@@ -13,6 +13,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     env,
     path::PathBuf,
+    sync::Arc,
     time::Instant,
 };
 
@@ -20,18 +21,23 @@ use lighthouse_model::{Fingerprint, Incomplete, Preview, Safety};
 use lighthouse_protocol::hash::Hasher;
 
 use super::{
-    AppliedFix, DeclinedFix, FixPlan, FixReport, FixRun, FixedBy, MAX_ROUNDS, PreviewedFix,
+    AppliedFix, DeclinedFix, FixPlan, FixReport, FixRun, FixedBy, MAX_ROUNDS, PreviewedFix, model,
     propose::{Phase, Proposal, Proposer, Taking},
     rewrite::run_verify,
 };
 use chain::{Links, Mark};
 use cycle::Trail;
 
-use crate::{Engine, Error, FixTimings, Outcome, Overlays};
+use crate::{Engine, Error, FixTimings, Outcome, Overlays, engine::Tally};
 
 /// The state of one fix run.
 pub(super) struct Orchestrator<'e> {
     proposer: Proposer<'e>,
+    /// What the checks of the run have spent on the models that classify:
+    /// one budget for them all, the first check's.
+    tally: Arc<Tally>,
+    /// The subjects the first check could not ask about.
+    unasked: Option<BTreeSet<Fingerprint>>,
     /// The text of every file that stands in for the disk: nothing is written
     /// until the last round has been verified.
     overlays: Overlays,
@@ -71,7 +77,7 @@ impl Orchestrator<'_> {
         let run = self
             .proposer
             .engine
-            .check_overlaid(&[], &[], &self.overlays);
+            .recheck(&self.overlays, self.tally.clone());
         self.timings.checks.push((self.round, started.elapsed()));
         run
     }
@@ -85,6 +91,11 @@ impl Orchestrator<'_> {
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
         if matches!(taking, Taking::Selected) {
             self.incomplete.extend(outcome.incomplete.iter().cloned());
+            self.unasked.get_or_insert_with(|| {
+                model::unasked(outcome)
+                    .map(|d| d.fingerprint.clone())
+                    .collect()
+            });
         }
         let started = Instant::now();
         let proposed = self
@@ -354,6 +365,11 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
     let proposer = Proposer::new(engine, plan, run).keeping(engine.cache.is_some());
     let mut orchestrator = Orchestrator {
         proposer: proposer.asking_models(),
+        tally: run
+            .initial
+            .as_ref()
+            .map_or_else(Arc::default, |initial| initial.tally.clone()),
+        unasked: None,
         overlays: Overlays::new(),
         original: BTreeMap::new(),
         trail: Trail::default(),

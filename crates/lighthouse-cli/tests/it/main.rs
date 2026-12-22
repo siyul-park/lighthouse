@@ -16,6 +16,7 @@ mod docs;
 mod environment;
 mod explore;
 mod fix;
+mod fix_budget;
 mod fix_chain;
 mod fix_edit;
 mod fix_events;

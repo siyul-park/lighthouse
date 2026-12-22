@@ -57,7 +57,7 @@ use config::{io_error, load_languages, test_naming, validate_config};
 pub use host::{Host, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;
-pub(crate) use models::{Pool, Refusal, named};
+pub(crate) use models::{Pool, Refusal, Tally, named};
 pub(crate) use phases::in_pool;
 pub(crate) use scopes::Scopes;
 use stated::Stated;
@@ -70,6 +70,9 @@ pub(crate) use text::Text;
 pub struct Outcome {
     pub run: Run,
     pub project: Project,
+    /// What the run has spent on the models that classify, which a fix hands
+    /// on to its next check.
+    pub(crate) tally: Arc<Tally>,
 }
 
 impl Outcome {
@@ -320,7 +323,7 @@ pub struct Engine {
     /// The projects `extends` can name.
     projects: Projects,
     /// The models the configuration binds to its rules.
-    binding: BoundModels,
+    pub(crate) binding: BoundModels,
     /// Compiled rules whose catalog rule is not in force (proposed, rejected,
     /// deprecated or superseded): they run only when a run selects them by id, such as
     /// `rule test`; configuration and projects never enable them.
@@ -582,7 +585,7 @@ impl Engine {
     pub fn check(&self, paths: &[PathBuf], only: &[String]) -> Result<Run, Error> {
         self.validate_only(only)?;
         let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        self.finished(self.run(scopes, gaps, only, (&Overlays::new(), true)))
+        self.finished(self.run(scopes, gaps, only, (&Overlays::new(), true, Arc::default())))
     }
 
     /// Like `check`, but the run is never answered from the last report, and
@@ -590,8 +593,7 @@ impl Engine {
     pub fn check_project(&self, paths: &[PathBuf], only: &[String]) -> Result<Outcome, Error> {
         self.validate_only(only)?;
         let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        let run = self.finished(self.run(scopes, gaps, only, (&Overlays::new(), false)))?;
-        self.outcome(run)
+        self.outcome_of((scopes, gaps), only, &Overlays::new(), Arc::default())
     }
 
     /// Like `check`, but the project is read with `overlays` standing in for
@@ -605,8 +607,27 @@ impl Engine {
     ) -> Result<Outcome, Error> {
         self.validate_only(only)?;
         let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        let run = self.finished(self.run(scopes, gaps, only, (overlays, false)))?;
-        self.outcome(run)
+        self.outcome_of((scopes, gaps), only, overlays, Arc::default())
+    }
+
+    /// The check of a fix run over the whole project with `overlays`: what its
+    /// earlier checks spent on models, `tally`, counts for this one too.
+    pub(crate) fn recheck(&self, overlays: &Overlays, tally: Arc<Tally>) -> Result<Outcome, Error> {
+        let (scopes, gaps) = Scopes::new(&[], &self.ws.root)?;
+        self.outcome_of((scopes, gaps), &[], overlays, tally)
+    }
+
+    /// A run that is never answered from the last report, with the project it
+    /// read.
+    fn outcome_of(
+        &self,
+        (scopes, gaps): (Scopes, Vec<Incomplete>),
+        only: &[String],
+        overlays: &Overlays,
+        tally: Arc<Tally>,
+    ) -> Result<Outcome, Error> {
+        let run = self.run(scopes, gaps, only, (overlays, false, tally.clone()));
+        self.outcome(self.finished(run)?, tally)
     }
 
     /// Checks the whole project, then reports only the diagnostics in `files`,
@@ -619,7 +640,7 @@ impl Engine {
             Scopes::files(files),
             Vec::new(),
             only,
-            (&Overlays::new(), true),
+            (&Overlays::new(), true, Arc::default()),
         ))
     }
 }

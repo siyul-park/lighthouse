@@ -27,7 +27,7 @@ use rayon::prelude::*;
 
 use super::{Scopes, client::Clients};
 
-pub(crate) use pool::{Pool, Refusal};
+pub(crate) use pool::{Pool, Refusal, Tally};
 
 mod pool;
 
@@ -114,15 +114,16 @@ impl super::Engine {
 
 impl<'a> RunModels<'a> {
     /// The models of a run of `engine` that reports `scopes`, keeping answers
-    /// in `cache`.
+    /// in `cache`, after what `tally` has spent.
     pub(super) fn new(
         engine: &'a super::Engine,
         scopes: &'a Scopes,
         cache: Result<Option<Cache>, CacheError>,
+        tally: Arc<Tally>,
     ) -> Self {
         let options = &engine.models;
         Self {
-            pool: Pool::of(engine, Task::Classification, cache),
+            pool: Pool::of(engine, Task::Classification, cache, tally),
             attached: &options.attached,
             scopes: (!options.all && options.fingerprints.is_none()).then_some(scopes),
             fingerprints: options.fingerprints.as_ref(),
@@ -356,7 +357,11 @@ impl<'a> RunModels<'a> {
                 let open = match refusal {
                     Refusal::Failed(reason) => Abstained::Failed(reason),
                     Refusal::Budget => {
-                        self.pool.count_over_budget(chunk.len());
+                        for &(p, i) in chunk {
+                            let ask = &pending[p].ask;
+                            self.pool
+                                .count_over_budget(&ask.rule.id, &ask.subjects[i].key);
+                        }
                         Abstained::OverBudget
                     }
                 };
@@ -413,7 +418,9 @@ impl<'a> RunModels<'a> {
     }
 
     /// What a model's answer makes of the subject at `(layer, i)`: failed when
-    /// P(fail) reaches the band, otherwise open for the next layer. The fail of
+    /// P(fail) reaches the band, otherwise open for the next layer. A subject
+    /// that a layer could not be asked about stays so unless a later one fails
+    /// it. The fail of
     /// the attached model on a sampled subject is an abstention instead, with
     /// what it said kept (`prior` is what the layers above made of it).
     fn verdict(
@@ -424,17 +431,24 @@ impl<'a> RunModels<'a> {
         answer: Answer,
     ) -> Answered {
         let kept = explored(prior);
-        let (noul, model) = match answer {
-            Ok(given) => given,
-            Err(Abstained::Undecided) if kept.is_some() => return prior.clone(),
-            Err(open) => return Answered::Abstained(open),
-        };
-        let Some(confidence) = fails(noul) else {
-            return if kept.is_some() {
+        let refused = matches!(
+            prior,
+            Answered::Abstained(Abstained::OverBudget | Abstained::Failed(_))
+        );
+        let open = || {
+            if kept.is_some() || refused {
                 prior.clone()
             } else {
                 Answered::Abstained(Abstained::Undecided)
-            };
+            }
+        };
+        let (noul, model) = match answer {
+            Ok(given) => given,
+            Err(Abstained::Undecided) => return open(),
+            Err(why) => return Answered::Abstained(why),
+        };
+        let Some(confidence) = fails(noul) else {
+            return open();
         };
         let subject = &item.ask.subjects[i].key;
         let sample = item.layers[layer].attached

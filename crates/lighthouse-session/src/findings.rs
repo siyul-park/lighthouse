@@ -10,6 +10,7 @@ use lighthouse_engine as engine;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
 };
+use lighthouse_plugin::Abstained;
 use lighthouse_spec::{Catalog, Rule, authored_severity};
 use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
 use serde_json::{Value, json};
@@ -262,6 +263,12 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
         ran: run.ran.clone(),
         active: run.active.clone(),
         unchecked: unchecked(&run.incomplete),
+        unasked: run
+            .reviews
+            .iter()
+            .filter(|d| d.review.as_deref().is_some_and(Abstained::refused))
+            .map(|d| d.fingerprint.as_str().to_owned())
+            .collect(),
         commit,
         dirty,
         catalog_version: Some(catalog.version().to_owned()),

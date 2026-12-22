@@ -211,6 +211,7 @@ fn an_edit_that_removes_the_last_use_of_a_symbol_is_judged_by_what_the_symbol_ge
             diagnostics: vec![target.clone()],
             ..Run::default()
         },
+        tally: Default::default(),
     };
     let after = Outcome {
         project: project_calling("int", false),
@@ -218,6 +219,7 @@ fn an_edit_that_removes_the_last_use_of_a_symbol_is_judged_by_what_the_symbol_ge
             diagnostics: vec![unused],
             ..Run::default()
         },
+        tally: Default::default(),
     };
     for aim in [Aim::Finding, Aim::File] {
         let edit = Proposal {
@@ -316,6 +318,7 @@ fn indexed() -> Outcome {
             read: BTreeMap::from([(FILE.into(), "h".to_owned())]),
             ..Run::default()
         },
+        tally: Default::default(),
     }
 }
 
@@ -382,5 +385,5 @@ fn a_binding_that_names_no_model_of_the_route_is_not_a_spent_budget() {
         .unwrap_err();
 
     assert_eq!(refused, Refusal::Failed("no model is bound".to_owned()));
-    assert_eq!(agents.usage().calls, 0);
+    assert_eq!(agents.tally().usage().calls, 0);
 }

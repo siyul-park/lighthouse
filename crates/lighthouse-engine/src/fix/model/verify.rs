@@ -6,6 +6,9 @@
 //! agent is kept when at least one of the findings it was asked about is gone;
 //! those still there are declined, one by one. Its files are judged together:
 //! the edit stands or falls whole.
+//!
+//! Whoever made a fix, a finding a model decided counts as gone only when the
+//! model could be asked about the changed text.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -13,6 +16,7 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, Fingerprint};
+use lighthouse_plugin::Abstained;
 
 use super::{Class, reach::reach};
 use crate::{
@@ -26,7 +30,7 @@ use crate::{
 /// The reason a finding is declined as still there.
 const UNRESOLVED: &str = "did not resolve the finding";
 
-/// Why fixes by a model are not kept.
+/// Why fixes are not kept.
 #[derive(Debug, Default)]
 pub(in crate::fix) struct Verdict {
     /// Why the fix of each finding is not kept.
@@ -35,9 +39,10 @@ pub(in crate::fix) struct Verdict {
     pub(in crate::fix) files: BTreeMap<PathBuf, String>,
 }
 
-/// Judges the fixes by a model among `kept` by the check of the state `after`
-/// them, which `before` them held the findings of. `merged` are the proposals
-/// that have the edits of a kept one and share its fate.
+/// Judges the fixes by a model among `kept`, and every fix of a finding a model
+/// decided, by the check of the state `after` them, which `before` them held
+/// the findings of. `merged` are the proposals that have the edits of a kept
+/// one and share its fate.
 pub(in crate::fix) fn judge(
     kept: &[Proposal],
     merged: &[(Proposal, Fingerprint)],
@@ -63,7 +68,47 @@ pub(in crate::fix) fn judge(
             }
         }
     }
+    reject_unasked(&mut verdict, kept, merged, (before, after));
     verdict
+}
+
+/// The subjects the check `run` left to review because no model could be asked.
+pub(in crate::fix) fn unasked(run: &Outcome) -> impl Iterator<Item = &Diagnostic> {
+    run.reviews
+        .iter()
+        .filter(|d| d.review.as_deref().is_some_and(Abstained::refused))
+}
+
+/// Rejects the fix of a finding a model decided when the check `after` it could
+/// not ask about its rule again in a file it is about: the finding is not known
+/// to be gone, also when the edit moved its fingerprint.
+fn reject_unasked(
+    verdict: &mut Verdict,
+    kept: &[Proposal],
+    merged: &[(Proposal, Fingerprint)],
+    (before, after): (&Outcome, &Outcome),
+) {
+    let by_model: BTreeSet<&Fingerprint> = before
+        .diagnostics
+        .iter()
+        .filter(|d| d.model_version.is_some())
+        .map(|d| &d.fingerprint)
+        .collect();
+    let open: BTreeSet<&Fingerprint> = unasked(before).map(|d| &d.fingerprint).collect();
+    for proposal in kept.iter().chain(merged.iter().map(|(p, _)| p)) {
+        if !by_model.contains(&proposal.fingerprint) {
+            continue;
+        }
+        let refused = unasked(after).find(|d| {
+            d.rule_id == proposal.rule_id
+                && !open.contains(&d.fingerprint)
+                && (d.file == proposal.file || proposal.files.contains(&d.file))
+        });
+        if let Some(why) = refused.and_then(|d| d.review.as_deref()) {
+            let reason = format!("the finding could not be asked about again: {why}");
+            reject(verdict, &[proposal], Class::Incomplete, reason);
+        }
+    }
 }
 
 /// Rolls back the files of `group` for `reason`, and declines each of its

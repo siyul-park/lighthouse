@@ -71,7 +71,7 @@ pub(super) fn run_digest(run: &Run, observations: &[String]) -> String {
     };
     part(&schema::VERSION.to_string());
     let set = |items: &[String]| -> BTreeSet<String> { items.iter().cloned().collect() };
-    for list in [&run.ran, &run.reported, &run.active] {
+    for list in [&run.ran, &run.reported, &run.active, &run.unasked] {
         let items = set(list);
         part(&items.len().to_string());
         items.iter().for_each(|item| part(item));

@@ -361,8 +361,8 @@ pub struct FixReport {
     /// What became of the findings given to a model, by rule; empty when
     /// no model was asked.
     pub models: BTreeMap<String, ModelCounts>,
-    /// Requests that went to a model this run (kept answers are not counted),
-    /// and what they cost.
+    /// Requests that went to a model this run, classification and agent
+    /// (kept answers are not counted), and what they cost.
     pub usage: lighthouse_model::Usage,
     /// Present when the model is an agent that edits: its runs and the time
     /// they took.

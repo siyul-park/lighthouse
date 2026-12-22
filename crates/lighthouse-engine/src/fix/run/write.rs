@@ -15,7 +15,7 @@ use lighthouse_protocol::hash;
 use super::{
     super::edits::{TextEdit, apply},
     super::lower::Sources,
-    super::model::{Class, Event},
+    super::model::{self, Class, Event},
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, EditUsage, FileChange, FixReport, FixedBy},
     Orchestrator,
@@ -108,8 +108,13 @@ impl Orchestrator<'_> {
             self.proposer
                 .note_model(&fix.rule_id, Event::Declined(Class::RolledBack));
         }
-        let still: BTreeSet<&Fingerprint> =
-            outcome.diagnostics.iter().map(|d| &d.fingerprint).collect();
+        // A finding that could not be asked about is still there.
+        let still: BTreeSet<&Fingerprint> = outcome
+            .diagnostics
+            .iter()
+            .chain(model::unasked(&outcome))
+            .map(|d| &d.fingerprint)
+            .collect();
         self.declined
             .retain(|fingerprint, _| still.contains(fingerprint));
         // A follow-up is not for a finding of the user: nothing is left to decline.
@@ -131,7 +136,16 @@ impl Orchestrator<'_> {
                 },
             );
         }
-        let (models, usage, model_edits) = self.model_counts(&kept);
+        self.note_unasked(&outcome, &changed);
+        let (models, edited, model_edits) = self.model_counts(&kept);
+        // The classification of every check of the run, and the agent.
+        let budget = self.proposer.engine.binding.budget;
+        self.notes.extend(self.tally.notes(budget));
+        let asked = self.tally.usage();
+        let usage = lighthouse_model::Usage {
+            calls: asked.calls + edited.calls,
+            cost: asked.cost + edited.cost,
+        };
         self.notes.extend(self.proposer.finish_kept());
         self.incomplete.extend(outcome.incomplete.iter().cloned());
         self.timings.write = started.elapsed();
@@ -150,6 +164,20 @@ impl Orchestrator<'_> {
             finished: outcome,
             timings: self.timings,
         })
+    }
+
+    /// Says how many subjects in the `changed` files no model could be asked
+    /// about, of those the first check had an answer for or did not have.
+    fn note_unasked(&mut self, outcome: &Outcome, changed: &[PathBuf]) {
+        let before = self.unasked.take().unwrap_or_default();
+        let new = model::unasked(outcome)
+            .filter(|d| changed.contains(&d.file) && !before.contains(&d.fingerprint))
+            .count();
+        if new > 0 {
+            self.notes.push(format!(
+                "{new} subject(s) in the files the fix changed could not be asked about and are left to review"
+            ));
+        }
     }
 
     /// What became of the findings given to a model, by rule, with the

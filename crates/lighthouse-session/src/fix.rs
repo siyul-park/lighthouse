@@ -77,8 +77,8 @@ pub struct Fixed {
     /// no model was asked.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub models: BTreeMap<String, ModelCounts>,
-    /// The requests that went to a model this run, and what they cost.
-    /// Absent when no model was asked.
+    /// The requests that went to a model this run, by every check of the fix
+    /// and by the agent, and what they cost. Absent when no model was asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
     /// What the checks of the run could not analyze, so that nothing was
@@ -417,13 +417,18 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
             .collect(),
         models: report.models.clone(),
         incomplete: report.incomplete.iter().map(Gap::from).collect(),
-        usage: (!report.models.is_empty()).then_some(Usage {
+        usage: (report.usage.calls > 0 || !report.models.is_empty()).then_some(Usage {
             usage: report.usage,
-            agent: report.model_edits.as_ref().map(|agent| Runs {
-                runs: agent.runs,
-                seconds: agent.seconds,
-                batches: agent.batches.iter().map(Batch::from).collect(),
-            }),
+            // An agent that was given no finding is not told of.
+            agent: report
+                .model_edits
+                .as_ref()
+                .filter(|_| !report.models.is_empty())
+                .map(|agent| Runs {
+                    runs: agent.runs,
+                    seconds: agent.seconds,
+                    batches: agent.batches.iter().map(Batch::from).collect(),
+                }),
         }),
         messages,
         shown,

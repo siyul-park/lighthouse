@@ -461,7 +461,8 @@ A run updates `findings` like this:
 - nothing is resolved outside the report scope (`check src/a.rs`, `--changed`, `--diff`
   narrow it), for rules that did not run (`--rule`), or under a directory that holds a
   file the run could not analyze. A gap that cannot be placed (a language provider that
-  failed) stops all resolving. "Not checked" never means "fixed";
+  failed) stops all resolving. Nor is a finding resolved while its subject is one no model could
+  be asked about (the budget was spent, or a model failed). "Not checked" never means "fixed";
 - an open finding of a rule the configuration no longer enables becomes `inactive`: it
   is not open, not resolved, and listed with `review list --status inactive`. It is
   reactivated if the rule is enabled again.

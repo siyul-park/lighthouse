@@ -25,6 +25,9 @@ pub struct Run {
     /// other rule become inactive.
     pub active: Vec<String>,
     pub unchecked: Unchecked,
+    /// The fingerprints of the subjects no model could be asked about: what
+    /// is remembered of them is not resolved.
+    pub unasked: Vec<String>,
     /// The commit and whether the working tree differed from it.
     pub commit: Option<String>,
     pub dirty: bool,

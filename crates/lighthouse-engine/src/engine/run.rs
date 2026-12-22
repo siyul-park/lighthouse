@@ -2,6 +2,7 @@
 //! suppress what the source waives and give every finding its identity.
 
 use super::judging::Judgment;
+use super::models::Tally;
 use super::*;
 use lighthouse_graph::Durability;
 use lighthouse_model::ucm::{Held, Model, View};
@@ -31,7 +32,7 @@ impl Engine {
         scopes: Scopes,
         gaps: Vec<Incomplete>,
         only: &[String],
-        (overlays, reuse): (&Overlays, bool),
+        (overlays, reuse, tally): (&Overlays, bool, Arc<Tally>),
     ) -> Result<Run, Error> {
         let selected = self.select_rules(only);
         let ran: BTreeSet<String> = selected.iter().map(|r| r.manifest().id.clone()).collect();
@@ -42,7 +43,7 @@ impl Engine {
             ..Run::default()
         };
         run.keyed.clone_from(&run.incomplete);
-        let models = RunModels::new(self, &scopes, self.open_cache().transpose());
+        let models = RunModels::new(self, &scopes, self.open_cache().transpose(), tally);
         let reporting = (reuse && overlays.is_empty())
             .then(|| self.reporting(&selected, (&scopes, only), (&models, &run)))
             .flatten();
@@ -165,7 +166,7 @@ impl Engine {
     fn conclude(run: &mut Run, models: &RunModels<'_>) {
         run.questions = models.subjects();
         run.probabilities = models.probabilities();
-        run.usage = models.pool.usage();
+        run.usage = models.pool.tally().usage();
         run.notices.extend(models.pool.finish());
     }
 
