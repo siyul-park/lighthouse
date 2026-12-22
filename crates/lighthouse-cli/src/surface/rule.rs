@@ -420,7 +420,7 @@ fn checked_text(checked: &RuleCheck) -> String {
         );
     }
     for i in &checked.interferes {
-        let how = if i.introduced {
+        let how = if i.found.introduced {
             "its fix introduces"
         } else {
             "it also breaks"
@@ -429,10 +429,10 @@ fn checked_text(checked: &RuleCheck) -> String {
             out,
             "interferes [{}] example {}: {how} {} at {} ({})",
             i.language,
-            i.example,
-            i.with,
-            i.places.join(", "),
-            i.message
+            i.found.example,
+            i.found.with,
+            i.found.places.join(", "),
+            i.found.message
         );
     }
     for line in &checked.incomplete {

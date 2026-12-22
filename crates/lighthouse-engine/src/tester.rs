@@ -19,6 +19,7 @@ use lighthouse_model::{
     Document, Format,
     ucm::{Requirement, Requirements},
 };
+use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
     AttributeParams, Catalog, Config, Example, ExampleKind, Files, Fix, Models, Rule,
@@ -40,9 +41,6 @@ pub use matched::{Hit, Matched, matched};
 
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
-
-/// Language of examples that need no language provider.
-const NEUTRAL: &str = "text";
 
 /// Runs the examples of catalog rules through the whole engine, the way
 /// `lighthouse check` would see them. The registry is built per example

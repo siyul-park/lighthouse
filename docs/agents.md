@@ -183,7 +183,7 @@ rule fires within what ran, and `gaps` lists the enabled rules only a model deci
 which the answer does not cover. Each fired finding carries the fix its rule declares
 (`fix`: who makes it, `safe` or `unsafe`, whether it runs). No file is written, nothing is
 remembered and no model is asked; the answer is the one a `check` of a copy with the edit
-applied would give, which a test checks. `basis` is always `evaluated`. A hunk that does not
+applied would give, which a test checks. A hunk that does not
 apply, or a refused edit, is a usage error (exit 2; `isError` for the tool) that names the
 file.
 

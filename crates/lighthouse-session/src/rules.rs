@@ -11,6 +11,7 @@ use std::{
 
 use lighthouse_engine::{Bounded, Contradicted, Interference};
 use lighthouse_logic::Classified;
+use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
 use lighthouse_report::docs::rule_markdown;
 use lighthouse_rpc::{StartOptions, Started};
@@ -20,9 +21,6 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::{Result, Selector, Session, config_file, examples};
-
-/// The language examples without a provider run in.
-const NEUTRAL: &str = "text";
 
 /// How many of the slowest rules the timings name.
 const SLOWEST: usize = 10;

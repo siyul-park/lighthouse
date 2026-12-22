@@ -440,11 +440,14 @@ fn scope_of(language: &str) -> Scope {
 fn interference() -> consistency::Interference {
     consistency::Interference {
         language: "text".to_owned(),
-        with: "local/short".to_owned(),
-        example: "ok".to_owned(),
-        introduced: false,
-        places: vec!["a.txt:1".to_owned()],
-        message: "too long".to_owned(),
+        found: lighthouse_engine::Interference {
+            rule: "local/again".to_owned(),
+            with: "local/short".to_owned(),
+            example: "ok".to_owned(),
+            introduced: false,
+            places: vec!["a.txt:1".to_owned()],
+            message: "too long".to_owned(),
+        },
     }
 }
 

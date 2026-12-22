@@ -3,16 +3,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The `Answer` kind: what the rules say of an edit.",
   "properties": {
-    "basis": {
-      "description": "How the answer was reached.",
-      "oneOf": [
-        {
-          "const": "evaluated",
-          "description": "By checking the code as it is and as the edit would make it.",
-          "type": "string"
-        }
-      ]
-    },
     "cleared": {
       "anyOf": [
         {
@@ -868,8 +858,7 @@
     "cleared",
     "unchanged",
     "gaps",
-    "incomplete",
-    "basis"
+    "incomplete"
   ],
   "title": "Answer",
   "type": "object"

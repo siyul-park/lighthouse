@@ -239,21 +239,11 @@ pub struct LikelyImplied {
 /// A conflict with another rule that an example of the rule declares
 /// and the code still has.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
 pub struct Interference {
     /// The language of the example.
     pub language: String,
-    /// The other rule.
-    pub with: String,
-    /// The example that shows it.
-    pub example: String,
-    /// Whether the fix of the rule introduces it, rather than the code
-    /// having it anyway.
-    pub introduced: bool,
-    /// Where the other rule reports, as `file:line`.
-    pub places: Vec<String>,
-    /// What the other rule says there.
-    pub message: String,
+    #[serde(flatten)]
+    pub found: lighthouse_engine::Interference,
 }
 
 /// What a search done in full covered, for one language.
@@ -350,7 +340,7 @@ impl RuleCheck {
         told.extend(
             self.interferes
                 .iter()
-                .map(|i| format!("interferes with {} ({})", i.with, i.example)),
+                .map(|i| format!("interferes with {} ({})", i.found.with, i.found.example)),
         );
         told.extend(
             self.incomplete
@@ -439,7 +429,12 @@ pub(crate) fn examine(
     check.interferes = analysis
         .declared
         .into_iter()
-        .flat_map(|(language, found)| found.into_iter().map(move |i| interference(&language, i)))
+        .flat_map(|(language, found)| {
+            found.into_iter().map(move |found| Interference {
+                language: language.clone(),
+                found,
+            })
+        })
         .collect();
     check.incomplete = test
         .incomplete
@@ -591,16 +586,5 @@ fn implier(c: &Cofire) -> LikelyImplied {
         cofire: (c.percent() * 10.0).round() / 10.0,
         subjects: c.subjects,
         basis: Basis::Empirical,
-    }
-}
-
-fn interference(language: &str, found: lighthouse_engine::Interference) -> Interference {
-    Interference {
-        language: language.to_owned(),
-        with: found.with,
-        example: found.example,
-        introduced: found.introduced,
-        places: found.places,
-        message: found.message,
     }
 }

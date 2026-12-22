@@ -39,7 +39,6 @@ pub struct Answer {
     pub gaps: Vec<String>,
     /// Parts of the project not analyzed, as `check` reports them.
     pub incomplete: Vec<Gap>,
-    pub basis: Basis,
 }
 
 impl Answer {
@@ -71,14 +70,6 @@ impl Answer {
 pub enum Kind {
     /// What the rules say of an edit that is proposed.
     WhatIf,
-}
-
-/// How the answer was reached.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Basis {
-    /// By checking the code as it is and as the edit would make it.
-    Evaluated,
 }
 
 /// A rule that bears on the answer.
@@ -272,7 +263,6 @@ pub fn what_if(
         unchanged: was.keys().filter(|k| is.contains_key(*k)).count(),
         gaps: Answer::undecided(session)?,
         incomplete: gaps.into_iter().map(Gap::from).collect(),
-        basis: Basis::Evaluated,
     })
 }
 
