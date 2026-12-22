@@ -4,7 +4,7 @@
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Contradiction, Refused, RuleCheck, Scope, Target, Verdict,
+    self, Basis, Bound, Contradiction, Refused, RuleCheck, Target, Verdict,
 };
 use serde_json::{Value, json};
 
@@ -427,8 +427,8 @@ fn blank() -> RuleCheck {
     }
 }
 
-fn scope_of(language: &str) -> Scope {
-    Scope {
+fn scope_of(language: &str) -> Bound {
+    Bound {
         language: language.to_owned(),
         declarations: 2,
         alphabet: "a".to_owned(),

@@ -125,7 +125,7 @@ pub struct RuleCheck {
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub bounded: Vec<Scope>,
+    pub bounded: Vec<Bound>,
     /// Why an analysis involving this rule could not be done in full.
     /// A line about the run of the project behind `likelyImpliedBy` is told
     /// here too, and does not change the verdict or the exit code.
@@ -249,7 +249,7 @@ pub struct Conflict {
 /// What a search done in full covered, for one language.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct Scope {
+pub struct Bound {
     pub language: String,
     /// The most declarations of the shapes searched.
     pub declarations: usize,
@@ -267,7 +267,7 @@ pub struct Assumed {
     pub digest: String,
 }
 
-impl From<(&(String, Bounded), &Catalog)> for Scope {
+impl From<(&(String, Bounded), &Catalog)> for Bound {
     fn from(((language, bounded), catalog): (&(String, Bounded), &Catalog)) -> Self {
         let named = |uid: &str| {
             catalog
@@ -445,7 +445,7 @@ pub(crate) fn examine(
     if check.incomplete.is_empty() && !check.contradicted() {
         let covered = analysis.bounded.iter();
         check.bounded = covered
-            .map(|b| Scope::from((b, &*candidate.catalog)))
+            .map(|b| Bound::from((b, &*candidate.catalog)))
             .collect();
     }
     let searched: Vec<&str> = check.bounded.iter().map(|s| s.language.as_str()).collect();
