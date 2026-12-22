@@ -10,13 +10,14 @@ spec:
     A package variable that a function assigns is shared mutable state with no
     owner. Every caller depends on the order of the assignments, and tests cannot
     run in parallel. A value that owns the state makes the writer and its lifetime
-    explicit. Assignment in `init`, in a function named `init...`, in the
-    initializer of the variable and in a `sync.Once` is the package's setup: Go
-    runs `init` functions once before `main`
+    explicit. Assignment in the initializer of the variable, in `init`, in a
+    function named `init` followed by an upper-case letter (the conventional name
+    of a helper `init` calls) and in a function literal passed to `sync.Once.Do`
+    is the package's setup: Go runs `init` functions once before `main`
     (https://go.dev/ref/spec#Package_initialization) and a `sync.Once` runs its
     function once (https://pkg.go.dev/sync#Once), so neither is a later
-    reassignment; `init...` is the name the helper that `init` or `Once.Do` calls
-    conventionally takes.
+    reassignment. A named function passed to `sync.Once.Do` is reported, since
+    what it is passed to is not read.
   scope:
     subject: symbol
     tests: exclude
@@ -30,7 +31,8 @@ spec:
     select: reference
     where: >-
       object.kind == 'write' && object.from.uses.exists(u, u.id == object.to.id && u.kind == 'var') && !object.to.external
-      && object.from.kind in ['function', 'method'] && !object.from.name.startsWith('init')
+      && object.from.kind in ['function', 'method']
+      && !(object.from.kind == 'function' && regex.matches(object.from.name, '^init($|\\p{Lu})'))
       && !object.enclosing.exists(c, c.to.qualified_name.startsWith('sync::Once'))
     message: "{{ object.from.name + ' assigns the package variable ' + object.to.name + '; keep the state in a value that owns it' }}"
     evidence:
@@ -146,3 +148,43 @@ spec:
     expect:
     - line: 7
       path: example.go
+  - name: go-a-name-that-only-starts-like-init
+    language: go
+    kind: invalid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        var closed bool
+
+        // Store is part of the example.
+        type Store struct{}
+
+        func initiateShutdown() {
+            closed = true
+        }
+
+        func (s *Store) initSession() {
+            closed = false
+        }
+    expect:
+    - line: 9
+    - line: 13
+  - name: go-assigned-in-a-helper-of-init
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        var level int
+
+        func init() {
+            initLevel()
+        }
+
+        func initLevel() {
+            level = 1
+        }

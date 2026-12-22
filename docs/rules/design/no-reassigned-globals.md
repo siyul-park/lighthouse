@@ -4,7 +4,7 @@
 
 `design/no-reassigned-globals` · symbol · info · cel · go
 
-*A package variable that a function assigns is shared mutable state with no owner. Every caller depends on the order of the assignments, and tests cannot run in parallel. A value that owns the state makes the writer and its lifetime explicit. Assignment in `init`, in a function named `init...`, in the initializer of the variable and in a `sync.Once` is the package's setup: Go runs `init` functions once before `main` (https://go.dev/ref/spec#Package_initialization) and a `sync.Once` runs its function once (https://pkg.go.dev/sync#Once), so neither is a later reassignment; `init...` is the name the helper that `init` or `Once.Do` calls conventionally takes.*
+*A package variable that a function assigns is shared mutable state with no owner. Every caller depends on the order of the assignments, and tests cannot run in parallel. A value that owns the state makes the writer and its lifetime explicit. Assignment in the initializer of the variable, in `init`, in a function named `init` followed by an upper-case letter (the conventional name of a helper `init` calls) and in a function literal passed to `sync.Once.Do` is the package's setup: Go runs `init` functions once before `main` (https://go.dev/ref/spec#Package_initialization) and a `sync.Once` runs its function once (https://pkg.go.dev/sync#Once), so neither is a later reassignment. A named function passed to `sync.Once.Do` is reported, since what it is passed to is not read.*
 
 A package variable SHOULD NOT be assigned after the package is initialized.
 
