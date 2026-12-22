@@ -393,10 +393,11 @@ pub(super) const HOST: &[HostNative] = &[
         "tests",
         r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"additionalProperties":false}}"#,
         "the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)",
-        PENDING,
+        "Go package testing, Examples: the names that tie a test function to a function, a type or a method, with a suffix (https://pkg.go.dev/testing#hdr-Examples)",
         NativeKind::Observation,
     )
-    .revised(2),
+    .revised(2)
+    .measured("2026-12-22, a CEL form that compares each declaration with the test names of its module (variants not even excluded), against the native, medians of 5 full checks on three repositories: time +0.3%, +13.1%, +0.9% and rules time +0.7%, +19.0%, +0.5%, over the 5% limit on the second (again +5.5% and +6.6% on a loaded machine)"),
     row(
         AttributeSubject::Symbol,
         "built",
@@ -1277,12 +1278,21 @@ pub(super) struct HostNative {
     kind: NativeKind,
     /// What the provider must be able to do for the value to exist.
     capability: Option<Capability>,
+    /// The measurement behind the cost exception of a value CEL computes.
+    measured: Option<&'static str>,
 }
 
 impl HostNative {
     /// The row, for providers that declare `capability`.
     const fn gated(mut self, capability: Capability) -> Self {
         self.capability = Some(capability);
+        self
+    }
+
+    /// The row, kept in the host although CEL computes it: `measurement`
+    /// says why.
+    const fn measured(mut self, measurement: &'static str) -> Self {
+        self.measured = Some(measurement);
         self
     }
 
@@ -1310,7 +1320,7 @@ pub(super) fn natives() -> Vec<Native> {
             languages: Languages::All,
             citation: row.citation.to_owned(),
             kind: row.kind,
-            measured: None,
+            measured: row.measured.map(str::to_owned),
             by: Observer::Host,
         })
         .collect()
@@ -1333,5 +1343,6 @@ const fn row(
         citation,
         kind,
         capability: None,
+        measured: None,
     }
 }
