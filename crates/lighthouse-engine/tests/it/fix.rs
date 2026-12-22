@@ -18,7 +18,6 @@ use lighthouse_plugin::{
 };
 use lighthouse_spec::Config;
 use lighthouse_spec::FixScope;
-use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -113,7 +112,7 @@ fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engin
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
     engine.fix(&plan, &FixRun::default()).unwrap()

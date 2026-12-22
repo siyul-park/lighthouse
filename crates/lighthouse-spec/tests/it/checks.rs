@@ -152,15 +152,19 @@ fn a_placeholder_the_binding_point_does_not_accept_is_refused_at_load() {
         Catalog::from_files(rule_with(&spec), &lighthouse_test_support::cel())
             .map_err(|e| e.to_string())
     };
-    for fine in [request::FILE, request::FILES, request::RULE] {
+    // A word in single braces is text the program gets as written.
+    for fine in [
+        request::FILE,
+        request::FILES,
+        request::RULE,
+        "{path}",
+        "{file.edition}",
+    ] {
         assert!(refused(&format!("[lint, \"{fine}\"]")).is_ok(), "{fine}");
     }
     for (bad, hint) in [
         ("{model}", "not a placeholder"),
         (request::LINE, "not a placeholder"),
-        ("{rule}", "it is `{{ request.rule.id }}` now"),
-        ("{path}", "it is gone"),
-        ("{file}", "it is `{{ request.file.path }}` now"),
     ] {
         let why = refused(&format!("[lint, \"{bad}\"]")).unwrap_err();
         assert!(why.contains(hint) && why.contains(bad), "{bad}: {why}");

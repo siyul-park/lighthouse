@@ -779,38 +779,6 @@
           ],
           "type": "object",
           "unevaluatedProperties": false
-        },
-        {
-          "$ref": "#/$defs/RpcFix",
-          "description": "A language plugin's fix method. Reserved: not yet supported.",
-          "properties": {
-            "priority": {
-              "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
-              "format": "int32",
-              "type": "integer"
-            },
-            "requires": {
-              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
-              "items": {
-                "$ref": "#/$defs/Capability"
-              },
-              "type": "array"
-            },
-            "safety": {
-              "$ref": "#/$defs/Safety",
-              "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
-            },
-            "type": {
-              "const": "rpc",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "safety"
-          ],
-          "type": "object",
-          "unevaluatedProperties": false
         }
       ],
       "properties": {
@@ -904,7 +872,7 @@
               "type": "null"
             }
           ],
-          "description": "How the findings in files of this language are fixed, in place of the\nrule's `fix`. The fix blocks of a rule are all `cel` or all `command`\n(a `model` or `rpc` fix stays the rule's own) and agree on `safety`,\n`priority` and `scope`."
+          "description": "How the findings in files of this language are fixed, in place of the\nrule's `fix`. The fix blocks of a rule are all `cel` or all `command`\n(a `model` fix stays the rule's own) and agree on `safety`,\n`priority` and `scope`."
         },
         "params": {
           "additionalProperties": true,
@@ -1039,16 +1007,6 @@
             "type": "string"
           },
           "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "RpcFix": {
-      "description": "A language plugin's fix method.",
-      "properties": {
-        "params": {
-          "additionalProperties": true,
-          "type": "object"
         }
       },
       "type": "object"

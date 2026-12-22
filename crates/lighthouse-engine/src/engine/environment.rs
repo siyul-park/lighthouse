@@ -125,7 +125,6 @@ impl<'a> Environment<'a> {
             Requirement::Capability(capability) => self.capability(place.language, *capability),
             Requirement::Program(program) => self.program(program),
             Requirement::Model(task) => self.route(place.rule, *task),
-            Requirement::Unserved => Err(Unavailable::NoProvider),
         }
     }
 
@@ -215,6 +214,6 @@ impl<'a> Environment<'a> {
 fn gated(requirement: &Requirement) -> bool {
     match requirement {
         Requirement::Capability(_) => true,
-        Requirement::Program(_) | Requirement::Model(_) | Requirement::Unserved => false,
+        Requirement::Program(_) | Requirement::Model(_) => false,
     }
 }

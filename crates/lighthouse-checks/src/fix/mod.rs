@@ -62,8 +62,8 @@ impl Arms {
 }
 
 impl Fixer {
-    /// `None` when the rule has no fix, or one of a kind another fixer
-    /// serves or that is not yet supported; an error when it cannot compile.
+    /// `None` when the rule has no fix, or one that the fix run itself
+    /// serves; an error when it cannot compile.
     pub(crate) fn new(comp: &Composition, rule: &Rule) -> Result<Option<Self>, Error> {
         let arm = |fix: Option<&Fix>, language: Option<&str>| -> Result<Option<Arm>, Error> {
             let Some(fix) = fix else {
@@ -75,11 +75,8 @@ impl Fixer {
                     safety: fix.safety,
                     requires: fix.requirements(Some(comp.cel())),
                 }),
-                // The fix run itself serves a command and a model. Rpc is not
-                // supported yet: the rule keeps its fix, no fixer is built, and
-                // the plan declines its findings with that reason. The rest of
-                // the pack is unaffected.
-                FixKind::Command(_) | FixKind::Model(_) | FixKind::Rpc(_) => None,
+                // The fix run itself serves a command and a model.
+                FixKind::Command(_) | FixKind::Model(_) => None,
             })
         };
         // A rule with no check of its own is checked only in the languages

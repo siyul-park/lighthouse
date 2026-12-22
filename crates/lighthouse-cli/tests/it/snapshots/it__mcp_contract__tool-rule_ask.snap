@@ -109,12 +109,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                       "type": "string"
                     },
                     "by": {
-                      "description": "What makes the fix of a rule.",
+                      "description": "The `type` of the fix.",
                       "enum": [
                         "cel",
                         "command",
-                        "model",
-                        "rpc"
+                        "model"
                       ],
                       "type": "string"
                     },
@@ -268,12 +267,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                       "type": "string"
                     },
                     "by": {
-                      "description": "What makes the fix of a rule.",
+                      "description": "The `type` of the fix.",
                       "enum": [
                         "cel",
                         "command",
-                        "model",
-                        "rpc"
+                        "model"
                       ],
                       "type": "string"
                     },
@@ -475,12 +473,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                       "type": "string"
                     },
                     "by": {
-                      "description": "What makes the fix of a rule.",
+                      "description": "The `type` of the fix.",
                       "enum": [
                         "cel",
                         "command",
-                        "model",
-                        "rpc"
+                        "model"
                       ],
                       "type": "string"
                     },
@@ -634,12 +631,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                       "type": "string"
                     },
                     "by": {
-                      "description": "What makes the fix of a rule.",
+                      "description": "The `type` of the fix.",
                       "enum": [
                         "cel",
                         "command",
-                        "model",
-                        "rpc"
+                        "model"
                       ],
                       "type": "string"
                     },

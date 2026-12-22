@@ -40,6 +40,11 @@ pub(crate) fn embedded() -> Files {
     files
 }
 
+/// Whether the binary embeds a catalog file at `path`.
+pub(super) fn is_embedded(path: &str) -> bool {
+    BUNDLED.iter().any(|root| root.get_file(path).is_some())
+}
+
 pub(super) fn read_dir(root: &Path) -> Result<Files, Error> {
     let mut files = Files::new();
     collect_dir(root, root, &mut files)?;

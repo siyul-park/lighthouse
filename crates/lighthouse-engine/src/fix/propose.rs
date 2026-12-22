@@ -23,7 +23,7 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Program, Server};
+use lighthouse_spec::Program;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -308,10 +308,7 @@ impl<'e> Proposer<'e> {
                     .get(fixer)
                     .map(|named| named.requirements.clone())
                     .unwrap_or_default(),
-                server: self
-                    .plan
-                    .get(fixer)
-                    .map_or(Server::Fixer, |named| named.server),
+                by: self.plan.get(fixer).map_or("cel", |named| named.by),
                 rule: FixRule {
                     id: rule.to_owned(),
                     requirement: String::new(),

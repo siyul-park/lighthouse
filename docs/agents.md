@@ -129,7 +129,7 @@ findings of the project, and as `result.fixes` (`artifactChanges` with
 or declined has none.
 
 - A group of a fixable rule has `fix`, which says who fixes (`cel`,
-  `command`, `rpc`, `model`), the safety, whether it runs (and `why` when it
+  `command`, `model`), the safety, whether it runs (and `why` when it
   does not), whether an `unsafe` fix is `written` or only previewed, and `apply`:
   `lighthouse check --fix --rule <id>` or the `fix` tool call
   `fix {"rule":["<id>"]}`. That step writes a `safe` fix and previews an

@@ -67,10 +67,10 @@ parts, and each answers a different question:
 A check is one provider, configured like every other provider in Lighthouse (fix,
 verify):
 
-- **`type`** names where evaluation happens: `cel` (an expression), `command` (a process), `rpc` (a plugin process) or `model` (the bound classification model).
+- **`type`** names where evaluation happens: `cel` (an expression), `command` (a process) or `model` (the bound classification model).
 - **Capabilities** in the manifest say how it behaves: `deterministic`, `abstains`, `cost`.
 
-**Fix.** A rule's `fix` is `cel`, `command`, `rpc` or `model`. A command is a [program](programs.md), the same shape as a command check. A check or fix that differs by language gives a full block per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt), which replaces the rule's own for the files of that language, with no field taken from it; a file of a language with neither is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the rules `[fix] rules` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
+**Fix.** A rule's `fix` is `cel`, `command` or `model`. A command is a [program](programs.md), the same shape as a command check. A check or fix that differs by language gives a full block per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt), which replaces the rule's own for the files of that language, with no field taken from it; a file of a language with neither is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the rules `[fix] rules` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
 
 A `select: reference` check whose `where` leads with `object.kind == '<kind>'` (the first conjunct of a chain of `&&`, nothing else) judges the references of that kind only, and builds no value for the others; any other form of `where` judges all, and so does a check a model abstains on.
 
@@ -336,7 +336,7 @@ There is no separate author, producer or reviewer field. The origins below are e
 | --- | --- | --- |
 | Intent | a person or agent decides up front | example judgments |
 | Existing artifact | a convention, an ADR, a style guide, an external standard; an agent writes the rule (no importer) | example judgments |
-| Existing tool rule | a golangci-lint, clippy, ruff or semgrep rule, or a script, wrapped by `command`/`rpc` | the tool's `fail` results, then judgments on them |
+| Existing tool rule | a golangci-lint, clippy, ruff or semgrep rule, or a script, wrapped by `command` | the tool's `fail` results, then judgments on them |
 | Recorded history | judgments, suppressions, repeated fixes of one shape, review comments, agent-session corrections | judgments with the same polarity |
 | Incident | a bug fix, postmortem, CI break or revert | the incident site `fail`, the fixed code `pass` |
 | Repository mining | change direction in refactor-like commits; prevalence in the tree ([learning.md](learning.md)) | weak `fail` (before, outlier) and `pass` (after, dominant) |

@@ -45,17 +45,6 @@ const MODEL: &str = "{model}";
 const FILE_ATTRIBUTE: (&str, &str) = ("{{ request.file.", " }}");
 /// Every placeholder a command line may have at some binding point.
 const PLACEHOLDERS: [&str; 6] = [FILES, FILE, RULE, LINE, SYMBOL, MODEL];
-/// The one-word placeholders the request paths replaced, with their spellings.
-const RENAMED: [(&str, &str); 5] = [
-    ("file", FILE),
-    ("files", FILES),
-    ("line", LINE),
-    ("symbol", SYMBOL),
-    ("rule", RULE),
-];
-/// Names that were placeholders once, so that the refusal can say they are gone.
-const RETIRED: [&str; 2] = ["path", "root"];
-
 /// The keys a program table may have, for the loaders that read it beside
 /// others.
 pub(crate) const FIELDS: [&str; 14] = [
@@ -734,16 +723,9 @@ fn placeholder(arg: &str) -> Option<&str> {
 }
 
 /// Why `arg` is not a command-line argument at `point`: it has a placeholder
-/// the point does not accept, mixes one into other text, or spells one the
-/// way it was spelled before.
+/// the point does not accept, or mixes one into other text.
 fn refused(arg: &str, point: Point) -> Option<String> {
     let accepted = point.accepts();
-    if arg.contains("{file.") {
-        return Some(format!(
-            "`{arg}` is gone; an attribute of the file is `{}<attribute>{}`",
-            FILE_ATTRIBUTE.0, FILE_ATTRIBUTE.1
-        ));
-    }
     for hole in holes_in(arg) {
         let (own, attribute) = (arg == hole, file_attribute(hole));
         let name = match attribute {
@@ -772,34 +754,18 @@ fn refused(arg: &str, point: Point) -> Option<String> {
             ));
         }
     }
-    for name in names_in(arg) {
-        let renamed = RENAMED.iter().find(|(old, _)| *old == name);
-        if renamed.is_none() && !RETIRED.contains(&name) && name != "model" {
-            continue;
+    if arg.contains(MODEL) {
+        if !accepted.contains(&MODEL) {
+            return Some(format!(
+                "`{MODEL}` is not a placeholder of a {point}; it accepts {}",
+                listed(accepted)
+            ));
         }
-        if name == "model" {
-            if accepted.contains(&MODEL) {
-                if arg != MODEL {
-                    return Some(format!(
-                        "`{arg}` is not a placeholder of its own: `{MODEL}` fills a whole argument"
-                    ));
-                }
-            } else {
-                return Some(format!(
-                    "`{MODEL}` is not a placeholder of a {point}; it accepts {}",
-                    listed(accepted)
-                ));
-            }
-            continue;
+        if arg != MODEL {
+            return Some(format!(
+                "`{arg}` is not a placeholder of its own: `{MODEL}` fills a whole argument"
+            ));
         }
-        let now = match renamed {
-            Some((_, now)) => format!("it is `{now}` now"),
-            None => "it is gone".to_owned(),
-        };
-        return Some(format!(
-            "`{{{name}}}` is not a placeholder of a {point} ({now}); it accepts {}",
-            listed(accepted)
-        ));
     }
     None
 }
@@ -825,21 +791,4 @@ fn holes_in(text: &str) -> Vec<&str> {
         from = close;
     }
     holes
-}
-
-/// The `{name}` words in `text`.
-fn names_in(text: &str) -> Vec<&str> {
-    let mut names = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find('{') {
-        let after = &rest[at + 1..];
-        match after.find('}') {
-            Some(end) if after[..end].chars().all(|c| c.is_ascii_lowercase()) && end > 0 => {
-                names.push(&after[..end]);
-                rest = &after[end + 1..];
-            }
-            _ => rest = after,
-        }
-    }
-    names
 }

@@ -7,8 +7,8 @@ use lighthouse_model::{
     Unavailable,
 };
 use lighthouse_report::{
-    Aim, Apply, Briefing, CheckBy, CheckInfo, Descriptor, Entry, FixBy, FixInfo, Format,
-    GroupOptions, Grouped, render,
+    Aim, Apply, Briefing, CheckInfo, Descriptor, Entry, FixInfo, Format, GroupOptions, Grouped,
+    render,
 };
 use serde_json::{Value, json};
 
@@ -277,7 +277,12 @@ fn a_finding_carries_no_fix_in_any_format() {
     assert!(!text.contains("\n    fix ["), "{text}");
 }
 
-fn fix_of(by: FixBy, safety: Safety, why: Option<Unavailable>, written: Option<bool>) -> FixInfo {
+fn fix_of(
+    by: &'static str,
+    safety: Safety,
+    why: Option<Unavailable>,
+    written: Option<bool>,
+) -> FixInfo {
     FixInfo {
         by,
         safety,
@@ -305,7 +310,7 @@ fn described(descriptor: Descriptor, tool_form: bool) -> String {
 fn descriptor(fix: Option<FixInfo>, brief: bool) -> Descriptor {
     Descriptor {
         check: CheckInfo {
-            by: CheckBy::Cel,
+            by: "cel",
             runs: true,
         },
         fix,
@@ -315,7 +320,7 @@ fn descriptor(fix: Option<FixInfo>, brief: bool) -> Descriptor {
 
 #[test]
 fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
-    let safe = descriptor(Some(fix_of(FixBy::Cel, Safety::Safe, None, None)), false);
+    let safe = descriptor(Some(fix_of("cel", Safety::Safe, None, None)), false);
     let text = described(safe.clone(), false);
     assert!(
         text.contains("  fix: safe (cel) \u{2014} lighthouse check --fix --rule acme/a\n"),
@@ -327,7 +332,7 @@ fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
         "{text}"
     );
 
-    let asked = fix_of(FixBy::Model, Safety::Unsafe, None, Some(false));
+    let asked = fix_of("model", Safety::Unsafe, None, Some(false));
     let text = described(descriptor(Some(asked), true), false);
     assert!(
         text.contains(
@@ -336,7 +341,7 @@ fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
         "{text}"
     );
 
-    let allowed = fix_of(FixBy::Command, Safety::Unsafe, None, Some(true));
+    let allowed = fix_of("command", Safety::Unsafe, None, Some(true));
     let text = described(descriptor(Some(allowed), true), false);
     assert!(
         text.contains("fix: unsafe (command, written under `[fix] unsafe`)"),
@@ -356,7 +361,7 @@ fn a_group_without_a_fix_or_with_one_that_does_not_run_points_to_the_brief() {
     );
 
     let idle = fix_of(
-        FixBy::Model,
+        "model",
         Safety::Unsafe,
         Some(Unavailable::NoAgentBinding),
         Some(false),
@@ -373,12 +378,7 @@ fn a_group_without_a_fix_or_with_one_that_does_not_run_points_to_the_brief() {
 
 #[test]
 fn a_group_in_json_carries_the_descriptor_once() {
-    let idle = fix_of(
-        FixBy::Command,
-        Safety::Safe,
-        Some(Unavailable::NoSandbox),
-        None,
-    );
+    let idle = fix_of("command", Safety::Safe, Some(Unavailable::NoSandbox), None);
     let descriptors = BTreeMap::from([("acme/a".to_owned(), descriptor(Some(idle), true))]);
     let entries = vec![
         entry("acme/a", Severity::Warn, "x.go", 1, &spread(1)),
@@ -444,30 +444,4 @@ fn gap() {
     assert_eq!(gap.kind, "incomplete");
     assert_eq!(gap.path, item.path);
     assert_eq!(gap.reason, item.reason);
-}
-
-#[test]
-fn a_check_is_decided_by_the_provider_named_by_its_type() {
-    assert_eq!(CheckBy::named("cel"), CheckBy::Cel);
-    assert_eq!(CheckBy::named("command"), CheckBy::Command);
-    assert_eq!(CheckBy::named("model"), CheckBy::Model);
-}
-
-#[test]
-#[should_panic(expected = "no word for a check of type `rpc`")]
-fn a_check_of_a_type_the_descriptor_cannot_say_is_refused() {
-    let _ = CheckBy::named("rpc");
-}
-
-#[test]
-fn every_check_of_the_bundled_rules_has_a_word() {
-    let names: std::collections::BTreeSet<_> = lighthouse_test_support::bundled()
-        .rules()
-        .flat_map(|rule| rule.checks().map(|check| check.kind.name()))
-        .collect();
-
-    assert!(names.len() >= 2, "{names:?}");
-    for name in names {
-        assert_eq!(CheckBy::named(name).as_str(), name);
-    }
 }

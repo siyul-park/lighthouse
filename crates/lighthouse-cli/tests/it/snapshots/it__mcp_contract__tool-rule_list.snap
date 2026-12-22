@@ -52,7 +52,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "description": "How its check runs here; absent for a rule without one.",
               "properties": {
                 "by": {
-                  "description": "What decides the findings of a rule.",
+                  "description": "The `type` of the check: what decides the findings of the rule.",
                   "enum": [
                     "cel",
                     "command",
@@ -86,12 +86,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "type": "string"
                 },
                 "by": {
-                  "description": "What makes the fix of a rule.",
+                  "description": "The `type` of the fix.",
                   "enum": [
                     "cel",
                     "command",
-                    "model",
-                    "rpc"
+                    "model"
                   ],
                   "type": "string"
                 },

@@ -41,7 +41,7 @@ languages and editors are added.
 | Agent loop | MCP server, Claude Code hooks, generated skill, `init --agent`; compact grouped agent output that says how each rule is fixed |
 | Autofix | one canonical fix per rule (`cel`, `command`), in-memory verification, rollback, atomic writes, user approval |
 | Resource model | `apiVersion`/`kind`/`metadata`/`spec` for every spec, JSON Schema per kind, `spec validate`, SARIF, `pattern` renamed to `rule`, severity `error`/`warn`/`info` |
-| Check providers | `check:` as `cel` with a standard library, `command`, `rpc` (reserved) or `model` (served by agent review tasks); every bundled rule re-expressed with identical findings; `severity` replaces `enforcement`; meaning version separate from check revision; ADR `status`, `supersedes`, `consequences` |
+| Check providers | `check:` as `cel` with a standard library, `command` or `model` (served by agent review tasks); every bundled rule re-expressed with identical findings; `severity` replaces `enforcement`; meaning version separate from check revision; ADR `status`, `supersedes`, `consequences` |
 | Speed | per-run attribute memo, parallel rule and provider runs (rayon), concurrent Go modules, `--timings` |
 | Fewer concepts | `spec::project` replaces config (projects replace presets and overrides); fields cut to requirement/scope/severity/options + context/consequences/status/supersedes + check/fix/examples/provenance; generated and test code handled by each rule's scope; camelCase options; UUID identity; rule ids in the ESLint convention, checked by `core/rule-naming`; ESLint-style `lighthouse:disable` directives; judgments (`pass`/`fail`/`notApplicable`) and SARIF suppressions replace verdicts; `judgments.jsonl` is the only source of truth |
 | Self-check and placement | `layers` (import-linter contracts), `feature-envy` and `misplaced-symbol` (Lanza & Marinescu thresholds), `no-hidden-target`; the low-precision heuristics `private-helper-callers`, `unique-type-names`, `tiny-modules` and `owner-file` are the candidate selectors of model checks; enum variants as a symbol kind; option shapes validated |
@@ -119,8 +119,7 @@ This adds findings, so it waits until automation exists to absorb them.
   - type-check edited packages from source over dependency export data;
   - cache failed units.
 - **Target:** a one-file edit costs under 40% of a cold run, reported per repository.
-- **Protocol, later:** LSP lifecycle, text sync, UTF-8 positions, and
-  `lighthouse/check` for `rpc` checks.
+- **Protocol, later:** LSP lifecycle, text sync and UTF-8 positions.
 
 ### The rule loop, completed
 

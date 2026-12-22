@@ -5,10 +5,10 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use lighthouse_engine::{Environment, FixBinding, FixPlan, Place};
+use lighthouse_engine::{Environment, FixPlan, Place};
 use lighthouse_model::Safety;
-use lighthouse_report::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo};
-use lighthouse_spec::{Catalog, Models, Rule, Server};
+use lighthouse_report::{Aim, Apply, CheckInfo, Descriptor, FixInfo};
+use lighthouse_spec::{Catalog, Models, Rule};
 
 use crate::{Result, Session, active_rules, permit::permitted};
 
@@ -59,7 +59,7 @@ impl Fixing {
         // No language is known here: `by` is the rule's own check's, and what
         // runs needs what any of its blocks needs besides a provider's
         // capabilities.
-        let by = CheckBy::named(rule.primary_check()?.kind.name());
+        let by = rule.primary_check()?.kind.name();
         let environment = Environment::new(self.sandboxed, &self.models, |_| None);
         let place = Place {
             rule: id,
@@ -68,7 +68,7 @@ impl Fixing {
         let fix = self.plan.get(id).map(|binding| {
             let why = environment.why_not(&place, &binding.requirements);
             FixInfo {
-                by: fix_by(binding),
+                by: binding.by,
                 safety: binding.cap,
                 runs: why.is_none(),
                 why,
@@ -89,16 +89,6 @@ impl Fixing {
             fix,
             brief,
         })
-    }
-}
-
-/// Who makes the fix a binding names, in the words of the descriptor.
-pub(crate) fn fix_by(binding: &FixBinding) -> FixBy {
-    match binding.server {
-        Server::Fixer => FixBy::Cel,
-        Server::Program => FixBy::Command,
-        Server::Agent => FixBy::Model,
-        Server::None => FixBy::Rpc,
     }
 }
 

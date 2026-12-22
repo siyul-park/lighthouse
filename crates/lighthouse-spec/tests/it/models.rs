@@ -5,7 +5,7 @@ use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
     CelFix, CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, RpcFix, Select, Subject,
+    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
 };
 
 const PROJECT: &str = r#"
@@ -604,14 +604,6 @@ fn the_scope_of_a_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_sc
         }),
     };
 
-    let rpc = Fix {
-        safety: Safety::Unsafe,
-        requires: Vec::new(),
-        priority: 0,
-        kind: FixKind::Rpc(RpcFix::default()),
-    };
-    assert_eq!(rpc.scope(FixScope::Files), FixScope::Files);
-    assert_eq!(rpc.scope(FixScope::Symbol), FixScope::Symbol);
     assert_eq!(
         model(Some(FixScope::Files)).scope(FixScope::Files),
         FixScope::Files

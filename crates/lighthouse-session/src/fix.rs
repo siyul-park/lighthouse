@@ -14,16 +14,13 @@ use lighthouse_engine::{
 };
 use lighthouse_model::{Fingerprint, Preview, slashed};
 use lighthouse_protocol::ToolEvent;
-use lighthouse_report::{Aim, Apply, FixBy};
+use lighthouse_report::{Aim, Apply};
 use lighthouse_spec::{Catalog, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::{
-    Result, Selector, Session,
-    check::cache_limit,
-    descriptor::{fix_by, fix_plan},
-    findings,
+    Result, Selector, Session, check::cache_limit, descriptor::fix_plan, findings,
     selector::long_enough,
 };
 
@@ -423,16 +420,15 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     })
 }
 
-/// Who made a fix, in the words of the descriptor: `model`, else what the
-/// rule's fix is (`cel`, `command`, `rpc`), and `cel` for a fixer the run
-/// named itself.
+/// Who made a fix, as the descriptor says it: `model`, else the `type` of the
+/// rule's fix, and `cel` for a fixer the run named itself.
 fn by(plan: &FixPlan, rule: &str, fixer: &FixedBy) -> String {
     let word = match plan.get(rule) {
-        Some(binding) if binding.fixer == *fixer => fix_by(binding),
-        _ if *fixer == FixedBy::Model => FixBy::Model,
-        _ => FixBy::Cel,
+        Some(binding) if binding.fixer == *fixer => binding.by,
+        _ if *fixer == FixedBy::Model => "model",
+        _ => "cel",
     };
-    word.as_str().to_owned()
+    word.to_owned()
 }
 
 /// Each fingerprint of the run and its previews by the prefix that names it.

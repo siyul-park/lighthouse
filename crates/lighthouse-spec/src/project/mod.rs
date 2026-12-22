@@ -47,7 +47,7 @@ use provider::ProviderSpec;
 pub use provider::{CommandProtocol, ModelProvider, RESERVED_PROVIDERS};
 use resolved::Resolved;
 use rules::{AttributeSetting, Place};
-pub use rules::{Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
+pub use rules::{Level, Precedence, RuleConfig, RuleSetting, Rules, Stage, Step};
 pub use sandbox::SandboxSpec;
 pub use signals::{SignalsSpec, Surface};
 use spec::PluginEntry;

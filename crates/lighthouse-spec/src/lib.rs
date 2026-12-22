@@ -39,7 +39,7 @@ pub use attribute::{
     Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
     CelValue,
 };
-pub use block::{Block, CheckBlock, FixBlock, Server};
+pub use block::{BLOCK_TYPES, Block, CheckBlock, FixBlock};
 pub use expression::{
     Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, RootReads, TemplatePart,
     VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list, parse_template,
@@ -51,9 +51,9 @@ pub use pack::{Pack, Section};
 pub use project::{
     BUNDLED, CommandProtocol, Config, DocSpec, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
     EventsSpec, FILE_NAME, FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec,
-    Layer, Layers, Level, ModelProvider, Models, OverrideSpec, PluginRef, ProjectSpec, Projects,
-    RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, SignalsSpec, Stage,
-    Step, Surface, TestNamingSpec, Trace, glob_set, is_relative,
+    Layer, Layers, Level, ModelProvider, Models, OverrideSpec, PluginRef, Precedence, ProjectSpec,
+    Projects, RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec,
+    SignalsSpec, Stage, Step, Surface, TestNamingSpec, glob_set, is_relative,
 };
 pub use walk::{Entries, Kind, RACY_NS, Raw, Stat, Walked, read_entries};
 
@@ -67,7 +67,7 @@ pub use env::{Env, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use files::{Listing, ProjectFiles};
-pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, RpcFix};
+pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix};
 pub use generated::markers as generated_markers;
 pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;

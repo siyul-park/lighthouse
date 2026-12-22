@@ -163,7 +163,7 @@ fn checked_in_schemas_match_the_types() {
 fn the_fix_schema_allows_only_the_fields_of_its_type() {
     let schema = lighthouse_session::schema_of("rule").unwrap().schema;
     let branches = schema["$defs"]["Fix"]["oneOf"].as_array().unwrap();
-    assert_eq!(branches.len(), 4);
+    assert_eq!(branches.len(), 3);
     for branch in branches {
         // A branch that takes the fields of a program by reference closes
         // what that reference leaves open.

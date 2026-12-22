@@ -94,18 +94,16 @@ impl Descriptor {
             None if tool_form => fix.apply.tool_line(),
             None => fix.apply.apply.clone(),
         };
-        format!(
-            "fix: {} ({}{how}) \u{2014} {next}",
-            fix.safety,
-            fix.by.as_str()
-        )
+        format!("fix: {} ({}{how}) \u{2014} {next}", fix.safety, fix.by)
     }
 }
 
 /// How the fix of a rule runs here.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct FixInfo {
-    pub by: FixBy,
+    /// The `type` of the fix.
+    #[schemars(extend("enum" = lighthouse_spec::BLOCK_TYPES))]
+    pub by: &'static str,
     /// The effective safety of the fix at best: a provider can only lower it.
     pub safety: Safety,
     /// False when the fix cannot run, and `why` says why.
@@ -118,16 +116,6 @@ pub struct FixInfo {
     pub written: Option<bool>,
     #[serde(flatten)]
     pub apply: Apply,
-}
-
-/// What makes the fix of a rule.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum FixBy {
-    Cel,
-    Command,
-    Model,
-    Rpc,
 }
 
 /// How a fix is applied, said both ways: the command line and the tool call.
@@ -148,55 +136,10 @@ pub struct ToolCall {
 /// How the check of a rule runs here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct CheckInfo {
-    pub by: CheckBy,
+    /// The `type` of the check: what decides the findings of the rule.
+    #[schemars(extend("enum" = lighthouse_spec::BLOCK_TYPES))]
+    pub by: &'static str,
     /// False when the check cannot run in this project, such as a command
     /// when the sandbox is unavailable.
     pub runs: bool,
-}
-
-/// What decides the findings of a rule.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum CheckBy {
-    Cel,
-    Command,
-    Model,
-}
-
-impl CheckBy {
-    /// The provider a check of the `type` `name` is decided by.
-    ///
-    /// # Panics
-    ///
-    /// On a `type` the descriptor has no word for: a new kind of check must be
-    /// named here, and a rule must not vanish from `rule show` for want of it.
-    pub fn named(name: &str) -> Self {
-        match name {
-            "cel" => Self::Cel,
-            "command" => Self::Command,
-            "model" => Self::Model,
-            other => panic!("the descriptor has no word for a check of type `{other}`"),
-        }
-    }
-
-    /// The word the descriptor calls the provider of a check by.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Cel => "cel",
-            Self::Command => "command",
-            Self::Model => "model",
-        }
-    }
-}
-
-impl FixBy {
-    /// The word the descriptor and the agent text call the provider by.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Cel => "cel",
-            Self::Command => "command",
-            Self::Model => "model",
-            Self::Rpc => "rpc",
-        }
-    }
 }
