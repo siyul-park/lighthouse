@@ -181,21 +181,27 @@ impl Rule {
     /// such value. See `RuleSpec::check_requirements`.
     pub fn check_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
         let own = self.0.spec.check_requirements(language, cel);
-        self.native_needs(own, language, AttributeUse::capabilities)
+        self.native_needs(own, language, |uses| match language {
+            Some(language) => uses.capabilities_in(language),
+            None => uses.capabilities(),
+        })
     }
 
     /// What the fix of the rule needs in `language`, natives included; see
     /// [`Rule::check_requirements`].
     pub fn fix_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
         let own = self.0.spec.fix_requirements(language, cel);
-        self.native_needs(own, language, AttributeUse::fix_capabilities)
+        self.native_needs(own, language, |uses| match language {
+            Some(language) => uses.fix_capabilities_in(language),
+            None => uses.fix_capabilities(),
+        })
     }
 
     fn native_needs(
         &self,
         own: Requirements,
         language: Option<&str>,
-        capabilities: fn(&AttributeUse) -> &[Capability],
+        capabilities: impl for<'a> Fn(&'a AttributeUse) -> &'a [Capability],
     ) -> Requirements {
         let uses = language.map_or(&*self.1, |language| self.1.in_block(language));
         capabilities(uses).iter().fold(own, |needs, capability| {

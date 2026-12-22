@@ -214,40 +214,49 @@ pub(super) fn settle(
         .map(|r| (r.id.clone(), r))
         .collect();
         let mut settled = settle_use(uses, direct.into_values().collect(), context);
-        // A block for each language the rule or an attribute it reads states
-        // on its own: a language needs only what computes its values there.
-        let mut keys: BTreeSet<&str> = uses.blocks.keys().map(String::as_str).collect();
-        if !settled.closure.is_empty() {
-            keys.extend(&languages);
+        for (key, block) in &uses.blocks {
+            let direct = refs(&block.reads, block.select, attributes);
+            let mut one = settle_use(block, direct, context);
+            let read = read_natives(block, &one.closure, None, &by_id, natives);
+            one.natives = native_versions(&read);
+            one.capabilities =
+                capabilities_of(block, &block.check_reads, &by_id, natives, attributes, None);
+            one.fix_capabilities =
+                capabilities_of(block, &block.fix_reads, &by_id, natives, attributes, None);
+            require_in(&mut one, block, context, natives);
+            settled.blocks.insert(key.clone(), one);
         }
-        for key in keys {
-            let Some(block) = uses.blocks.get(key).or_else(|| uses.blocks.get("")) else {
-                let mut one = settled.clone();
-                one.blocks.clear();
-                requires(&mut one, uses, Some(key), context, natives);
-                settled.blocks.insert(key.to_owned(), one);
-                continue;
-            };
-            let mut one = settle_use(block, refs(&block.reads, block.select, attributes), context);
-            requires(&mut one, block, Some(key), context, natives);
-            settled.blocks.insert(key.to_owned(), one);
-        }
-        // The rule as a whole means and needs what all its blocks do.
         if uses.blocks.is_empty() {
-            requires(&mut settled, uses, None, context, natives);
+            let read = read_natives(uses, &settled.closure, None, &by_id, natives);
+            settled.natives = native_versions(&read);
+            settled.capabilities =
+                capabilities_of(uses, &uses.check_reads, &by_id, natives, attributes, None);
+            settled.fix_capabilities =
+                capabilities_of(uses, &uses.fix_reads, &by_id, natives, attributes, None);
         } else {
-            let blocks: Vec<&AttributeUse> = uses
+            settled.natives = settled
                 .blocks
-                .keys()
-                .filter_map(|key| settled.blocks.get(key))
+                .values()
+                .flat_map(|b| b.natives.iter().cloned())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
                 .collect();
-            let natives = union(blocks.iter().map(|b| &b.natives));
-            let capabilities = union(blocks.iter().map(|b| &b.capabilities));
-            let fix_capabilities = union(blocks.iter().map(|b| &b.fix_capabilities));
-            settled.natives = natives;
-            settled.capabilities = capabilities;
-            settled.fix_capabilities = fix_capabilities;
+            settled.capabilities = settled
+                .blocks
+                .values()
+                .flat_map(|b| b.capabilities.iter().copied())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            settled.fix_capabilities = settled
+                .blocks
+                .values()
+                .flat_map(|b| b.fix_capabilities.iter().copied())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
         }
+        require_in(&mut settled, uses, context, natives);
         rule.set_attribute_use(settled);
     }
     Ok(())
@@ -622,45 +631,6 @@ fn walk<'a>(start: AttributeSubject, via: &[String], natives: &'a [crate::Native
 
 /// The natives a block reads, directly and through the attributes of its
 /// `closure`.
-/// Sets what `settled`, the use of `block` in `language`, reads of the natives
-/// and what a provider must be able to do for them to exist, directly or
-/// through the attributes the block reads.
-fn requires(
-    settled: &mut AttributeUse,
-    block: &AttributeUse,
-    language: Option<&str>,
-    context: (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
-    natives: &[crate::Native],
-) {
-    let (by_id, attributes, _) = context;
-    let reached = |settled: &AttributeUse| match language {
-        Some(language) => settled.closure_in(language).to_vec(),
-        None => settled.closure.clone(),
-    };
-    let read = read_natives(block, &reached(settled), language, by_id, natives);
-    settled.natives = native_versions(&read);
-    let needs = |reads: &[FieldRead]| {
-        let part = AttributeUse {
-            reads: reads.to_vec(),
-            ..block.clone()
-        };
-        let direct = refs(reads, block.select, attributes);
-        let part_reached = reached(&settle_use(&part, direct, context));
-        native_capabilities(&read_natives(
-            &part,
-            &part_reached,
-            language,
-            by_id,
-            natives,
-        ))
-    };
-    settled.capabilities = needs(&block.check_reads);
-    settled.fix_capabilities = needs(&block.fix_reads);
-}
-
-/// The natives the reads of `block` name, and those the attributes of
-/// `closure` read, in the block that computes each in `language`, or in any
-/// block without one.
 fn read_natives<'a>(
     block: &AttributeUse,
     closure: &[String],
@@ -700,13 +670,52 @@ fn read_natives<'a>(
     found
 }
 
-fn union<'a, T: Ord + Clone + 'a>(parts: impl Iterator<Item = &'a Vec<T>>) -> Vec<T> {
-    parts
-        .flatten()
-        .cloned()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect()
+/// What a provider must be able to do for the natives that `reads` of a block
+/// name, directly or through the attributes they read, to exist: of `language`
+/// only the blocks that compute those attributes there, else any block.
+fn capabilities_of(
+    block: &AttributeUse,
+    reads: &[FieldRead],
+    by_id: &BTreeMap<&str, &Attribute>,
+    natives: &[crate::Native],
+    attributes: &[Attribute],
+    language: Option<&str>,
+) -> Vec<Capability> {
+    let part = AttributeUse {
+        reads: reads.to_vec(),
+        ..block.clone()
+    };
+    let direct = refs(reads, block.select, attributes);
+    let reached = closure(&direct, |id| match language {
+        Some(language) => by_id[id]
+            .refs_in(language)
+            .iter()
+            .map(|r| r.id.clone())
+            .collect(),
+        None => by_id[id].linked().into_iter().map(str::to_owned).collect(),
+    });
+    native_capabilities(&read_natives(&part, &reached, language, by_id, natives))
+}
+
+/// Sets what the provider of each language must be able to do for the natives
+/// of `block`, when an attribute it reads reads others in another language.
+fn require_in(
+    settled: &mut AttributeUse,
+    block: &AttributeUse,
+    context: (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
+    natives: &[crate::Native],
+) {
+    if settled.closure.is_empty() {
+        return;
+    }
+    let (by_id, attributes, languages) = context;
+    for language in languages {
+        let needs = |reads: &[FieldRead]| {
+            capabilities_of(block, reads, by_id, natives, attributes, Some(language))
+        };
+        let needed = (needs(&block.check_reads), needs(&block.fix_reads));
+        settled.needed_in.insert((*language).to_owned(), needed);
+    }
 }
 
 /// The natives a block reads, as `<subject>.<field>` with their versions.
