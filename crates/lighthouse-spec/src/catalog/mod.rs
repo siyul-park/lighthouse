@@ -70,9 +70,8 @@ impl Catalog {
 
     /// The catalog compiled into the binary, read against `cel`: the packs
     /// of the bundled plugins only. It is the text the build was made with,
-    /// whose tests validate it in full, so it is not validated here; only
-    /// when an expression of it does not compile is it, for the error that
-    /// validation gives.
+    /// whose tests validate it in full, so it is not validated here. It is
+    /// when it does not load, for the error that validation gives.
     pub fn embedded(cel: &Env) -> Result<Self, Error> {
         Self::default()
             .assembled(load::embedded())?
@@ -84,12 +83,11 @@ impl Catalog {
     }
 
     /// This catalog with the catalogs of language plugins added to it: the
-    /// files of each, keyed
-    /// relative to its own catalog root, as [`Catalog::read_files`] returns
-    /// them. A pack of a plugin may use what the bundled packs define, so what
-    /// crosses them is validated over the union; the rules and attributes of
-    /// this catalog are not validated again. Fails when a file has the path of
-    /// a bundled one.
+    /// files of each, keyed relative to its own catalog root, as
+    /// [`Catalog::read_files`] returns them. A pack of a plugin may use what
+    /// the bundled packs define, so what crosses them is validated over the
+    /// union; the rules and attributes of this catalog are not validated
+    /// again. Fails when a file has the path of a bundled one.
     pub fn with(&self, plugins: Files, cel: &Env) -> Result<Self, Error> {
         if let Some(path) = plugins.keys().find(|path| load::is_embedded(path)) {
             return Err(Error::layout(
@@ -97,11 +95,9 @@ impl Catalog {
                 "a plugin catalog file has the path of a bundled one",
             ));
         }
-        self.clone().assembled(plugins)?.sealed(Some(cel), |union| {
-            validate::layer(union, cel, |id| {
-                self.rule(id).is_none() && self.attribute(id).is_none()
-            })
-        })
+        self.clone()
+            .assembled(plugins)?
+            .sealed(Some(cel), |union| validate::layer(union, cel, self))
     }
 
     /// The files of the catalog root `dir`, keyed by `/`-separated paths
@@ -118,7 +114,9 @@ impl Catalog {
     pub fn from_files(files: Files, cel: &Env) -> Result<Self, Error> {
         Self::default()
             .assembled(files)?
-            .sealed(Some(cel), |layer| validate::layer(layer, cel, |_| true))
+            .sealed(Some(cel), |layer| {
+                validate::layer(layer, cel, &Self::default())
+            })
     }
 
     /// This catalog with the documents of `files` as packs with their rules,
@@ -206,7 +204,9 @@ impl Catalog {
             });
         }
         catalog.deferred = true;
-        catalog.sealed(Some(cel), |layer| validate::layer(layer, cel, |_| true))
+        catalog.sealed(Some(cel), |layer| {
+            validate::layer(layer, cel, &Self::default())
+        })
     }
 
     /// `base` with `local` on top. Local packs, sections and rules are

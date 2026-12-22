@@ -574,6 +574,22 @@ fn with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
     assert!(error.to_string().contains("MUST, SHOULD or MAY"), "{error}");
 }
 
+/// Rules and attributes have their ids apart: an attribute of a plugin that
+/// has the id of a bundled rule is new, and validated.
+#[test]
+fn with_validates_an_added_attribute_that_has_the_id_of_a_bundled_rule() {
+    let cel = lighthouse_test_support::cel();
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata: { name: design/complexity }\nspec:\n  subject: symbol\n  field: again\n  description: ''\n  value: { type: cel, expression: 'true' }\n";
+    let files = [("p/again.yaml".to_owned(), attribute.to_owned())].into();
+
+    let error = Catalog::embedded(&cel)
+        .unwrap()
+        .with(files, &cel)
+        .unwrap_err();
+
+    assert!(error.to_string().contains("description"), "{error}");
+}
+
 #[test]
 fn a_root_loaded_over_the_embedded_catalog_replaces_its_own_files_and_adds_its_packs() {
     let dir = tempfile::tempdir().unwrap();

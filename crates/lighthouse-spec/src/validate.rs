@@ -10,13 +10,10 @@ use crate::{
     RuleStatus, Select, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
 };
 
-/// Everything a single layer must satisfy on its own. Each rule and attribute
-/// that `judged` names by id is validated, and what crosses them over them all.
-pub(crate) fn layer(
-    catalog: &Catalog,
-    cel: &Env,
-    judged: impl Fn(&str) -> bool,
-) -> Result<(), Error> {
+/// Everything a single layer must satisfy on its own. The rules and attributes
+/// of `valid`, which `catalog` holds and were validated before (none for an
+/// empty one), are not validated again; what crosses them all is.
+pub(crate) fn layer(catalog: &Catalog, cel: &Env, valid: &Catalog) -> Result<(), Error> {
     for pack in catalog.packs() {
         kebab(&pack.id)?;
         for section in &pack.sections {
@@ -25,10 +22,10 @@ pub(crate) fn layer(
     }
     unique(catalog)?;
     // Side by side; the first error in catalog order is the one reported.
-    let rules: Vec<_> = catalog.rules().filter(|d| judged(d.id())).collect();
+    let rules: Vec<_> = added_rules(catalog, valid).collect();
     let found: Vec<_> = rules.par_iter().map(|d| rule(d, cel)).collect();
     found.into_iter().collect::<Result<(), _>>()?;
-    attributes(catalog, cel, &judged)?;
+    attributes(catalog, cel, valid)?;
     lifecycle(catalog, catalog.rules())?;
     sources(catalog)
 }
@@ -106,17 +103,24 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
 
 /// Each attribute holds to what it says of itself, and the examples of the
 /// rules name attributes that exist.
-fn attributes(catalog: &Catalog, cel: &Env, judged: &impl Fn(&str) -> bool) -> Result<(), Error> {
-    for attribute in catalog.attributes().iter().filter(|a| judged(a.id())) {
+fn attributes(catalog: &Catalog, cel: &Env, valid: &Catalog) -> Result<(), Error> {
+    let added = catalog
+        .attributes()
+        .iter()
+        .filter(|a| valid.attribute(a.id()).is_none());
+    for attribute in added {
         attribute_alone(attribute, cel)?;
         attribute_params(attribute)?;
     }
     example_attributes(
         catalog,
-        catalog
-            .rules()
-            .filter(|d| d.pack() != LOCAL_PACK && judged(d.id())),
+        added_rules(catalog, valid).filter(|d| d.pack() != LOCAL_PACK),
     )
+}
+
+/// The rules of `catalog` that `valid` does not hold.
+fn added_rules<'c>(catalog: &'c Catalog, valid: &'c Catalog) -> impl Iterator<Item = &'c Rule> {
+    catalog.rules().filter(|d| valid.rule(d.id()).is_none())
 }
 
 /// The attributes the examples of `rules` set exist in `catalog`, and the
