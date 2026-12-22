@@ -29,7 +29,7 @@ use std::{
 use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Requirements};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Catalog, Fix, FixScope, Program, Rule, Server};
+use lighthouse_spec::{Catalog, Fix, FixScope, Program, Rule};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -80,7 +80,7 @@ impl FixPlan {
             let Some(fix) = rule.primary_fix() else {
                 continue;
             };
-            if fix.kind.block().served_by() == Server::Agent {
+            if !fix.deterministic() {
                 continue;
             }
             plan.insert(
@@ -89,7 +89,7 @@ impl FixPlan {
                     fixer: FixedBy::Fixer(rule.id().to_owned()),
                     cap: rule.fix_safety(None),
                     languages: languages_of(rule),
-                    server: fix.kind.block().served_by(),
+                    by: fix.kind.name(),
                     requirements: rule.fix_requirements(None, None),
                     rule: rule_of(rule),
                 },
@@ -99,13 +99,12 @@ impl FixPlan {
                 rule.id().to_owned(),
                 hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
             );
-            if fix.kind.block().served_by() == Server::Fixer {
-                plan.scopes
-                    .insert(rule.id().to_owned(), fix.scope(FixScope::Files));
-            }
-            if fix.kind.block().served_by() == Server::Program {
+            if fix.kind.program().is_some() {
                 plan.commands
                     .insert(rule.id().to_owned(), CommandRun::of(rule, fix));
+            } else {
+                plan.scopes
+                    .insert(rule.id().to_owned(), fix.scope(FixScope::Files));
             }
         }
         plan
@@ -123,9 +122,7 @@ impl FixPlan {
         cap: FixScope,
     ) -> Self {
         for rule in catalog.rules() {
-            let by_model = rule
-                .fixes()
-                .all(|fix| fix.kind.block().served_by() == Server::Agent);
+            let by_model = rule.fixes().all(|fix| !fix.deterministic());
             if !rule.has_check() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
@@ -135,7 +132,7 @@ impl FixPlan {
                     fixer: FixedBy::Model,
                     cap: rule.fix_safety(None),
                     languages: Vec::new(),
-                    server: Server::Agent,
+                    by: "model",
                     requirements: rule
                         .primary_fix()
                         .map_or_else(
@@ -299,8 +296,8 @@ pub struct FixBinding {
     /// [`Environment`](crate::Environment) cannot meet it, the rule's findings
     /// are declined with the reason.
     pub requirements: Requirements,
-    /// Who serves it: the fix block's own answer, never derived again.
-    pub server: Server,
+    /// The `type` of the fix that makes the proposals.
+    pub by: &'static str,
     pub rule: FixRule,
 }
 

@@ -74,7 +74,7 @@ fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
         .with(Requirement::Capability(Capability::CompleteReferences))
         .with(Requirement::Capability(Capability::Extent))
         .with(Requirement::Capability(Capability::Overlays))
-        .with(Requirement::Unserved);
+        .with(Requirement::Model(lighthouse_model::Task::Agent));
 
     let unmet = environment.gated(&place, &needs).unwrap_err();
     assert_eq!(
@@ -86,7 +86,6 @@ fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
             Requirement::Capability(Capability::Extent),
             Requirement::Capability(Capability::CompleteReferences),
         ],
-        "an unserved block is for the run to say, when it comes to it"
     );
     assert_eq!(
         environment.gated(&place, &needs.without_capabilities()),
@@ -149,14 +148,14 @@ fn an_environment_meets_exactly_the_capabilities_the_provider_offers() {
 }
 
 #[test]
-fn a_binding_is_served_by_what_the_block_of_its_rule_says() {
+fn a_binding_names_the_type_of_the_fix_of_its_rule() {
     let catalog = lighthouse_test_support::bundled();
     let plan = lighthouse_engine::FixPlan::from_catalog(catalog);
     let mut checked = 0;
     for (id, binding) in plan.bindings() {
         let rule = catalog.rule(id).unwrap();
         let block = rule.primary_fix().unwrap().kind.block();
-        assert_eq!(binding.server, block.served_by(), "{id}");
+        assert_eq!(binding.by, block.name(), "{id}");
         checked += 1;
     }
     assert!(checked > 5, "{checked}");
@@ -171,11 +170,11 @@ fn why_not() {
     };
     let environment = Environment::new(false, &models, |_| None).installed(Path::new("."));
     let met = Requirements::default().with(Requirement::Program("sh".to_owned()));
-    let unserved = Requirements::default().with(Requirement::Unserved);
 
     assert_eq!(environment.why_not(&place, &met), None);
+    let agent = Requirements::default().with(Requirement::Model(lighthouse_model::Task::Agent));
     assert_eq!(
-        environment.why_not(&place, &unserved),
-        Some(Unavailable::NoProvider)
+        environment.why_not(&place, &agent),
+        Some(Unavailable::NoAgentBinding)
     );
 }

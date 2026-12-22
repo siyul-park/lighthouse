@@ -10,10 +10,10 @@ use lighthouse_model::{
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::{
-    Block, Env, FixBlock, Point, Program, RuleSpec, Server,
+    Block, Env, FixBlock, Point, Program, RuleSpec,
     block::capabilities,
     expression::compile_problem,
     union::{refuse_strays, stray_field},
@@ -67,12 +67,11 @@ impl<'de> Deserialize<'de> for Fix {
             Some("cel") => &["edits", "scope"],
             Some("command") => &command,
             Some("model") => &["prompt", "scope"],
-            Some("rpc") => &["params"],
             other => {
                 return Err(D::Error::custom(match other {
-                    None => "a fix needs a `type`: cel, command, model or rpc".to_owned(),
+                    None => "a fix needs a `type`: cel, command or model".to_owned(),
                     Some(found) => {
-                        format!("fix `type` is `{found}`, expected cel, command, model or rpc")
+                        format!("fix `type` is `{found}`, expected cel, command or model")
                     }
                 }));
             }
@@ -123,8 +122,6 @@ pub enum FixKind {
     /// (`[fix] rules`); a listed rule without a fix of its own has
     /// this one with the defaults.
     Model(ModelFix),
-    /// A language plugin's fix method. Reserved: not yet supported.
-    Rpc(RpcFix),
 }
 
 /// One CEL expression that returns a list of edits, built with `remove`,
@@ -151,13 +148,6 @@ pub struct ModelFix {
     /// narrows that scope and the project never widens it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<FixScope>,
-}
-
-/// A language plugin's fix method.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct RpcFix {
-    #[serde(default, skip_serializing_if = "Map::is_empty")]
-    pub params: Map<String, Value>,
 }
 
 /// An external program that fixes a finding, by the process contract. Its
@@ -212,10 +202,6 @@ impl FixBlock for CelFix {
         self.scope.unwrap_or(FixScope::References).min(cap)
     }
 
-    fn served_by(&self) -> Server {
-        Server::Fixer
-    }
-
     fn per_language(&self) -> bool {
         true
     }
@@ -255,10 +241,6 @@ impl Block for CommandFix {
 impl FixBlock for CommandFix {
     fn scope(&self, cap: FixScope) -> FixScope {
         self.scope.unwrap_or(FixScope::File).min(cap)
-    }
-
-    fn served_by(&self) -> Server {
-        Server::Program
     }
 
     fn per_language(&self) -> bool {
@@ -310,10 +292,6 @@ impl FixBlock for ModelFix {
         self.scope.unwrap_or(FixScope::References).min(cap)
     }
 
-    fn served_by(&self) -> Server {
-        Server::Agent
-    }
-
     /// The fix by a model is the rule's own: one agent for the rule.
     fn per_language(&self) -> bool {
         false
@@ -322,53 +300,6 @@ impl FixBlock for ModelFix {
     fn problem(&self, _cel: &Env, safety: Safety) -> Option<String> {
         (safety == Safety::Safe)
             .then(|| "a fix by a model is never `safe`; use `unsafe`".to_owned())
-    }
-}
-
-impl Block for RpcFix {
-    fn name(&self) -> &'static str {
-        "rpc"
-    }
-
-    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
-        capabilities(declared).with(Requirement::Unserved)
-    }
-
-    fn deterministic(&self) -> bool {
-        true
-    }
-
-    fn sources(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
-    fn prompt(&self) -> Option<&str> {
-        None
-    }
-
-    fn program(&self) -> Option<&Program> {
-        None
-    }
-}
-
-impl FixBlock for RpcFix {
-    /// Nothing narrows it: the project's cap stands.
-    fn scope(&self, cap: FixScope) -> FixScope {
-        cap
-    }
-
-    fn served_by(&self) -> Server {
-        Server::None
-    }
-
-    /// The one that stands for a plugin's is the rule's own.
-    fn per_language(&self) -> bool {
-        false
-    }
-
-    /// Kept, and declined when a fix is asked for; see `FixPlan`.
-    fn problem(&self, _cel: &Env, _safety: Safety) -> Option<String> {
-        None
     }
 }
 

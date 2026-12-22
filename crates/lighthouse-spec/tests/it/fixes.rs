@@ -116,16 +116,9 @@ fn a_fix_names_its_type_and_the_type_decides_its_fields() {
     rejected(fixable(unknown), "wasm");
     let ops = "  fix:\n    safety: unsafe\n    type: ops\n    ops: []\n";
     rejected(fixable(ops), "ops");
-}
-
-#[test]
-fn the_rpc_type_is_kept_without_failing_the_pack() {
+    // Nothing serves a plugin's own fix method, so no rule can ask for one.
     let rpc = "  fix:\n    safety: unsafe\n    type: rpc\n    params: { method: fix }\n";
-
-    let catalog = Catalog::from_files(fixable(rpc), &lighthouse_test_support::cel()).unwrap();
-
-    let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
-    assert!(matches!(fix.kind, FixKind::Rpc(_)));
+    rejected(fixable(rpc), "expected cel, command or model");
 }
 
 #[test]

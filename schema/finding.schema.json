@@ -113,12 +113,11 @@
           "type": "string"
         },
         "by": {
-          "description": "What makes the fix of a rule.",
+          "description": "The `type` of the fix.",
           "enum": [
             "cel",
             "command",
-            "model",
-            "rpc"
+            "model"
           ],
           "type": "string"
         },

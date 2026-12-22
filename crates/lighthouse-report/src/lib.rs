@@ -11,7 +11,7 @@ mod text;
 
 pub mod docs;
 
-pub use descriptor::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo, ToolCall};
+pub use descriptor::{Aim, Apply, CheckInfo, Descriptor, FixInfo, ToolCall};
 pub use group::{Entry, GroupOptions, Grouped, Groups, Omitted};
 use std::fmt::Write;
 

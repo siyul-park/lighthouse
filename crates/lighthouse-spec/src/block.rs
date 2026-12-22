@@ -16,6 +16,9 @@ use crate::{
     CelCheck, Check, CheckKind, Env, Fix, FixKind, FixScope, Program, RuleSpec, Select, Subject,
 };
 
+/// Every `type` of a `check` and of a `fix`, as written in a rule file.
+pub const BLOCK_TYPES: [&str; 3] = ["cel", "command", "model"];
+
 /// What every check or fix block answers.
 pub trait Block {
     /// The `type` as written in a rule file.
@@ -58,26 +61,11 @@ pub trait CheckBlock: Block {
     fn problem(&self, cel: &Env, subject: Subject) -> Option<String>;
 }
 
-/// Who makes the proposals of a fix.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Server {
-    /// A registered fixer.
-    Fixer,
-    /// The program the fix run itself runs.
-    Program,
-    /// An agent that edits.
-    Agent,
-    /// Nobody yet.
-    None,
-}
-
 /// What a fix block answers besides [`Block`].
 pub trait FixBlock: Block {
     /// How far its change may go when the project allows up to `cap`: the
     /// narrower of the two, and nobody widens.
     fn scope(&self, cap: FixScope) -> FixScope;
-    /// Who serves it.
-    fn served_by(&self) -> Server;
     /// Whether a language may give its own block of this kind.
     fn per_language(&self) -> bool;
     /// What is wrong with it, for a fix of `safety`.
@@ -122,7 +110,6 @@ impl FixKind {
             Self::Cel(block) => block,
             Self::Command(block) => block.as_ref(),
             Self::Model(block) => block,
-            Self::Rpc(block) => block,
         }
     }
 

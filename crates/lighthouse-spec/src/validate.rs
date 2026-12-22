@@ -624,8 +624,8 @@ fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
     let kinds: BTreeSet<&str> = rule.fixes().map(|f| f.kind.name()).collect();
     if kinds.len() > 1 || !fix.kind.block().per_language() {
         return Err(
-            "the fixes of a rule are all `cel` or all `command`; a fix by a model, \
-                    and the one that stands for a plugin's, are the rule's own",
+            "the fixes of a rule are all `cel` or all `command`; a fix by a model \
+                    is the rule's own",
         );
     }
     // The fix plan holds these once for the rule, and the blocks write them

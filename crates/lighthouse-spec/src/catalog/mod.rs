@@ -83,8 +83,8 @@ impl Catalog {
             })
     }
 
-    /// The embedded catalog, read and not yet sealed, or this one, with the
-    /// catalogs of language plugins added to it: the files of each, keyed
+    /// This catalog with the catalogs of language plugins added to it: the
+    /// files of each, keyed
     /// relative to its own catalog root, as [`Catalog::read_files`] returns
     /// them. A pack of a plugin may use what the bundled packs define, so what
     /// crosses them is validated over the union; the rules and attributes of

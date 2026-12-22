@@ -2,7 +2,7 @@
 
 # Fix operations
 
-A rule's `fix:` block says how the findings of its rule are fixed. Its `type` is one of `cel`, `command`, `model` and `rpc`; it carries a `safety` cap, and may list the provider capabilities it `requires`:
+A rule's `fix:` block says how the findings of its rule are fixed. Its `type` is one of `cel`, `command` and `model`; it carries a `safety` cap, and may list the provider capabilities it `requires`:
 
 ```yaml
 fix:
@@ -125,7 +125,7 @@ A project tunes the attribute once, for every rule that reads it: `[attributes."
 
 ## Commands
 
-The `command` type is a program like the others ([programs](../programs.md)): its shape, environment, exit codes and sandboxing are the same everywhere, and it runs without a shell. Structured data goes through `rpc`, not through commands.
+The `command` type is a program like the others ([programs](../programs.md)): its shape, environment, exit codes and sandboxing are the same everywhere, and it runs without a shell.
 
 ```yaml
 fix:
@@ -145,4 +145,3 @@ fix:
 - **Command line:** `{{ request.file.path }}` (in the scratch copy), `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and `{{ request.rule.id }}` fill a whole argument each (`--out={{ request.file.path }}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working directory.
 - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, plus the declared `env`, plus `LIGHTHOUSE_RULE` (the finding as JSON: rule, file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as JSON) and `LIGHTHOUSE_API_VERSION`.
 - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a grace period; stdout and stderr are capped.
-The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the findings of its rule are declined as not yet supported.

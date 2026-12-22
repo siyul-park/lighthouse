@@ -14,7 +14,6 @@ use lighthouse_plugin::{
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
-use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -121,7 +120,7 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
 
@@ -226,7 +225,7 @@ fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
 
@@ -317,7 +316,7 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
     let asked = || ASKED.load(Ordering::SeqCst);
@@ -336,30 +335,6 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
     fs::write(&other, "TODO\n").unwrap();
     engine.fix(&plan, &FixRun::default()).unwrap();
     assert_eq!(asked(), 3, "the text is as it was: nothing is asked");
-}
-
-#[test]
-fn an_unsupported_fix_declines_its_findings_with_its_reason() {
-    let dir = project("TODO\n");
-    let engine = engine(&dir, "");
-    let mut unsupported = plan("fake/to-done", Safety::Safe);
-    unsupported.insert(
-        "fake/todo",
-        FixBinding {
-            requirements: Requirements::default().with(Requirement::Unserved),
-            server: Server::None,
-            ..unsupported.get("fake/todo").unwrap().clone()
-        },
-    );
-
-    let report = engine.fix(&unsupported, &FixRun::default()).unwrap();
-
-    assert_eq!(text(&dir), "TODO\n");
-    assert!(
-        report.declined[0].reason.contains("provider unavailable"),
-        "{}",
-        report.declined[0].reason
-    );
 }
 
 #[test]
@@ -433,7 +408,7 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
 
@@ -537,7 +512,7 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
 
@@ -609,7 +584,7 @@ fn a_fix_that_adds_a_warning_is_rolled_back_like_one_that_adds_an_error() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
 
@@ -729,7 +704,7 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
                     context: String::new(),
                 },
                 requirements: Requirements::default(),
-                server: Server::Fixer,
+                by: "cel",
             },
         );
 
@@ -753,15 +728,8 @@ fn a_fix_is_declined_for_review_exactly_when_what_it_needs_is_not_here() {
             Requirements::default().with(Requirement::Program("sh".to_owned())),
             true,
         ),
-        (Requirements::default().with(Requirement::Unserved), false),
         (
             Requirements::default().with(Requirement::Model(lighthouse_model::Task::Agent)),
-            false,
-        ),
-        (
-            Requirements::default()
-                .with(Requirement::Program("sh".to_owned()))
-                .with(Requirement::Unserved),
             false,
         ),
     ];

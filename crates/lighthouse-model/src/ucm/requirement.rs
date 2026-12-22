@@ -21,8 +21,6 @@ pub struct Unmet {
 /// is the order the reasons are given in: the first unmet one is shown.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Requirement {
-    /// Nothing serves this kind of block yet (an `rpc` fix).
-    Unserved,
     /// A model route bound to the rule serves this task.
     Model(Task),
     /// A program runs under the process contract (sandboxed when `[sandbox]
@@ -103,7 +101,7 @@ impl Requirement {
     pub fn capability(&self) -> Option<Capability> {
         match self {
             Self::Capability(capability) => Some(*capability),
-            Self::Unserved | Self::Model(_) | Self::Program(_) => None,
+            Self::Model(_) | Self::Program(_) => None,
         }
     }
 
@@ -111,7 +109,7 @@ impl Requirement {
     fn program(&self) -> Option<&str> {
         match self {
             Self::Program(program) => Some(program),
-            Self::Unserved | Self::Model(_) | Self::Capability(_) => None,
+            Self::Model(_) | Self::Capability(_) => None,
         }
     }
 }

@@ -10,7 +10,7 @@ The spec kinds (Rule, Pack, Project, check and fix specs, params schema) and the
 
 - `Catalog`: `bundled()`, `load`, `overlay` (the project layer over the bundled one), `load_local`.
 - `Rule`, `Pack`, `Section`: the documents of the catalog; `Rule::reference()` gives the protocol `RuleRef`.
-- `Check`, `CheckKind` (cel, command, rpc, model) and `Fix`, `FixKind`: how a rule is checked and fixed.
+- `Check`, `CheckKind` (cel, command, model) and `Fix`, `FixKind`: how a rule is checked and fixed.
 - `Config`: `lighthouse.toml` (rule levels, overrides, plugins, languages, model bindings).
 - `descriptors()`: the JSON Schema of every kind defined here.
 

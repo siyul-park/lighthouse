@@ -112,7 +112,7 @@ pub struct LanguageSpec {
     pub check: Option<Check>,
     /// How the findings in files of this language are fixed, in place of the
     /// rule's `fix`. The fix blocks of a rule are all `cel` or all `command`
-    /// (a `model` or `rpc` fix stays the rule's own) and agree on `safety`,
+    /// (a `model` fix stays the rule's own) and agree on `safety`,
     /// `priority` and `scope`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fix: Option<Fix>,

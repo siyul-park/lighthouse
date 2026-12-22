@@ -61,7 +61,7 @@ fix:
   `[fix] verify` programs must pass over the fixed texts first. Examples need no `fixed` for it.
   See [models.md](models.md#fixes-by-a-model) and [models.md](models.md#the-agent-that-edits).
 - **`command`** is a program ([programs.md](programs.md): the shape, the environment, the
-  placeholders, the exit codes) run for one finding; structured data goes through `rpc`. Its result
+  placeholders, the exit codes) run for one finding; Its result
   is changes: `output: files` (the default) takes what it changed in a scratch copy of the project,
   `output: stdout` with `stdin: file` makes it a filter, which writes the new text of `{{ request.file.path }}` and
   needs no copy. It goes the way an agent's change goes: one scratch copy, one collection of what
@@ -77,9 +77,7 @@ fix:
   with an implementation; `safe` only on rules that author `error`; every CEL expression and
   template compiles; operation parameters are well-typed (one of `before`/`after`, `node`
   or `file` and `span`); a command is a valid program (a program, known placeholders, an output it may have);
-  `rename` lists `complete-references`; placeholders fill whole arguments; an `rpc` fix is
-  kept but only that rule's findings are declined as not yet supported (it does not fail
-  the pack); and the rule has an invalid example with
+  `rename` lists `complete-references`; placeholders fill whole arguments; and the rule has an invalid example with
   `fixed`. The workspace tests also check that every bundled `fix` has its rule and a
   registered fixer, that every `reorder` key is registered and that the `requires` list
   covers what the operations need.

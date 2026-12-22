@@ -75,11 +75,8 @@ impl Fixer {
                     safety: fix.safety,
                     requires: fix.requirements(Some(comp.cel())),
                 }),
-                // The fix run itself serves a command and a model. Rpc is not
-                // supported yet: the rule keeps its fix, no fixer is built, and
-                // the plan declines its findings with that reason. The rest of
-                // the pack is unaffected.
-                FixKind::Command(_) | FixKind::Model(_) | FixKind::Rpc(_) => None,
+                // The fix run itself serves a command and a model.
+                FixKind::Command(_) | FixKind::Model(_) => None,
             })
         };
         // A rule with no check of its own is checked only in the languages
