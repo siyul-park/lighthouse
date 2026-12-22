@@ -5,8 +5,9 @@ use super::judging::Judgment;
 use super::*;
 use lighthouse_graph::Durability;
 use lighthouse_model::ucm::{Held, Model, View};
-use lighthouse_plugin::PROJECT_STATE;
+use lighthouse_plugin::{PROJECT_STATE, THIS_RUN};
 use lighthouse_protocol::hash::Hasher;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// What a run that is not answered by the report of the graph goes on with:
 /// the files read and what the model states of them.
@@ -81,17 +82,36 @@ impl Engine {
             inputs: &refs,
             project: &stated,
             models: &models,
-            overlaid: !overlays.is_empty(),
+            overlaid: !workspace.overlays.is_empty(),
         };
         let mut project = Hasher::new();
         project.update(&self.setup);
         project.update(&run.timings.files.tree);
+        // What the providers answered, and the files outside the project they
+        // read, which a program may read too.
+        project.update(&run.timings.answers);
         graph.set_input(&PROJECT_STATE, &(), project.hex(), Durability::Volatile)?;
+        let unstated: BTreeSet<&str> = selected
+            .iter()
+            .filter(|rule| rule.reads_project())
+            .map(|rule| rule.manifest().id.as_str())
+            .collect();
+        // A program may ask for another value at every run.
+        if selected
+            .iter()
+            .any(|rule| !rule.manifest().tools.is_empty())
+        {
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default();
+            graph.set_input(&THIS_RUN, &(), format!("{now:?}"), Durability::Volatile)?;
+        }
         let plan = self.plan(&judgment, false)?;
         let reads = plan.nodes();
         let started = Instant::now();
         self.judging_inputs(graph, &plan, &judgment)?;
         run.timings.commands = started.elapsed();
+        let unkept;
         {
             let scene = Scene {
                 workspace: &workspace,
@@ -104,6 +124,12 @@ impl Engine {
                 graph,
             };
             let (found, unsettled) = self.collect(&scene, plan, &mut run)?;
+            // Before the paths reported cut them: a finding outside them is as
+            // much one that something unseen may have caused.
+            unkept = found
+                .iter()
+                .chain(&run.reviews)
+                .any(|d| unstated.contains(d.rule_id.as_str()));
             let started = Instant::now();
             let held = Held::default();
             let view = View::new(graph, &held)?;
@@ -127,7 +153,12 @@ impl Engine {
         run.reported = scopes.0.clone();
         // A run with a gap its key does not decide is not the report of the
         // project: the next one tries again.
-        if let Some(reporting) = reporting.as_ref().filter(|_| !run.has_unkeyed_gap()) {
+        // Nor is one of a run in which a program that does not say what it
+        // reads found something: it is asked again.
+        if let Some(reporting) = reporting
+            .as_ref()
+            .filter(|_| !run.has_unkeyed_gap() && !unkept)
+        {
             self.remember(graph, reporting, reads, &run);
         }
         let started = Instant::now();

@@ -22,7 +22,7 @@ use crate::agent::{BIG, edit, pre_payload, stop, text_project};
 use crate::checks::home;
 
 /// A directory for sockets, short enough for the path of one.
-fn runtime() -> TempDir {
+pub(crate) fn runtime() -> TempDir {
     tempfile::Builder::new()
         .prefix("lh")
         .tempdir_in("/tmp")
@@ -30,7 +30,7 @@ fn runtime() -> TempDir {
 }
 
 /// The program, in the project at `dir`, with sockets in `runtime`.
-fn lighthouse(dir: &Path, runtime: &Path) -> Command {
+pub(crate) fn lighthouse(dir: &Path, runtime: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_lighthouse"));
     command
         .current_dir(dir)
@@ -46,12 +46,12 @@ fn socket(dir: &Path, runtime: &Path) -> PathBuf {
 }
 
 /// A `lighthouse serve` that ends with the test.
-struct Serving {
+pub(crate) struct Serving {
     child: Child,
 }
 
 impl Serving {
-    fn start(dir: &Path, runtime: &Path, idle: &str) -> Self {
+    pub(crate) fn start(dir: &Path, runtime: &Path, idle: &str) -> Self {
         let child = lighthouse(dir, runtime)
             .args(["serve", "--idle", idle])
             .stdout(Stdio::null())

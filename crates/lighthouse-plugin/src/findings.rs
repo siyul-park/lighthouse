@@ -46,6 +46,11 @@ pub static JUDGED: Input<(String, String), Judged> = Input::new("judged");
 /// it reads pulls it by the name of the input. `Volatile`.
 pub static PROJECT_STATE: Input<(), String> = Input::new("project_state");
 
+/// Which run this is, another value for every run, set by the host: a rule
+/// whose answer is not to be kept pulls it by the name of the input, so that its
+/// node never stands. `Volatile`.
+pub static THIS_RUN: Input<(), String> = Input::new("this_run");
+
 /// The files of the batch a file is in, for the rules that run a program over
 /// a batch: the files of its unit, or of its directory. `Volatile`.
 pub static BATCH: Input<String, Vec<String>> = Input::new("batch");
@@ -179,8 +184,11 @@ impl Queries for Pulled<'_> {
                 Err(e) => Err(PluginError::Failed(e.to_string())),
             };
         }
-        if kind == PROJECT_STATE.name() {
-            return match self.graph.input(&PROJECT_STATE, &()) {
+        let set = [&PROJECT_STATE, &THIS_RUN]
+            .into_iter()
+            .find(|input| input.name() == kind);
+        if let Some(input) = set {
+            return match self.graph.input(input, &()) {
                 Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
                 Err(e) => Err(PluginError::Failed(e.to_string())),
             };

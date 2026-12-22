@@ -82,8 +82,8 @@ fn check_with(project: &Project, args: &[&str]) -> String {
         .current_dir(dir)
         .envs(home(dir))
         .env("PATH", path)
-        // The parts of a batch are as many as the threads, so fixed here.
-        .env("RAYON_NUM_THREADS", "2")
+        // The parts of a batch are half as many as the threads, so fixed here.
+        .env("RAYON_NUM_THREADS", "4")
         .args(["check", "--no-store", "--format", "json", "--rule"])
         .arg("core/formatted")
         .args(args)

@@ -22,7 +22,9 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
-use lighthouse_plugin::{Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest};
+use lighthouse_plugin::{
+    Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest, THIS_RUN,
+};
 use lighthouse_process::{Environment, Home, Job, Policy, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -80,9 +82,27 @@ impl CommandRule {
         ctx: &Context,
         options_in: &OptionsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
-        if self.reads_project(meta.scope) {
+        let unstated = !self.cacheable(meta.scope);
+        if unstated {
             ctx.queries.pull(PROJECT_STATE.name(), "")?;
         }
+        let found = self.run_programs(meta, ctx, options_in)?;
+        // What the program read is not known, so only a clean answer is kept:
+        // one that finds something may be the doing of something outside the
+        // project, which nothing here would see change.
+        if unstated && !found.is_empty() {
+            ctx.queries.pull(THIS_RUN.name(), "")?;
+        }
+        Ok(found)
+    }
+
+    /// What the programs of the rule find, run as the scope asks.
+    fn run_programs(
+        &self,
+        meta: &RuleManifest,
+        ctx: &Context,
+        options_in: &OptionsIn,
+    ) -> Result<Vec<Diagnostic>, PluginError> {
         if meta.scope == RunScope::File {
             let Some((file, text)) = ctx.file else {
                 return Ok(Vec::new());
@@ -243,6 +263,10 @@ impl CommandRule {
                 .map(|(key, value)| format!("{key}={value}"))
                 .collect::<Vec<_>>()
                 .join(" ");
+            // A variable the item takes from the host is not in any key.
+            if item.values().any(|value| value.contains("${")) {
+                ctx.queries.pull(THIS_RUN.name(), "")?;
+            }
             declared.extend(item);
         }
         let environment = Environment::new(

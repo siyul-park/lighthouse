@@ -385,10 +385,16 @@ the programs it runs (their file, their version, the files that choose or
 configure them), so an edit that moves none of them runs it for no file. What a
 program reads is not observed, so the findings of a `command` check depend on:
 
-- the text of the file, for one that is `independent` or gets it on stdin, plus the
-  list of the project's files for one that `follows` what a file names;
-- otherwise the hash of the project's files and the configuration: any edit runs
-  it again. While texts stand in place of files (a fix run) it is not kept.
+- the text of the file, for a bundled or `independent` or `follows` command over a
+  file, plus the list of the project's files where the file's siblings may be read;
+- otherwise the hash of the project's files, the configuration and what the
+  providers answered (the files outside the project they read included): any edit
+  runs it again. Such an answer is kept only when it is complete and has no
+  findings, because a finding may come from outside the project (a module cache, a
+  toolchain): while it finds something it runs again, and so does the whole run.
+  A node whose `matrix` item takes a `${NAME}` is never kept, though the report
+  of a whole run that found nothing is, whatever the variable then holds. While
+  texts stand in place of files (a fix run) no such answer is kept.
 
 A rule that reads the directives, one that asks a model, and a command with an
 `env` of its own are not nodes and run every time. A rule that could not finish is

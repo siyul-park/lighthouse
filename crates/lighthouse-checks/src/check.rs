@@ -134,9 +134,10 @@ impl Check {
         // secret in its environment.
         meta.tools = kinds.command.as_ref().map_or_else(Vec::new, |c| c.tools());
         let uncached = kinds.cels().any(|rule| rule.after_suppression())
-            || kinds.command.as_ref().is_some_and(|command| {
-                !command.cacheable(meta.scope) && !command.reads_project(meta.scope)
-            });
+            || kinds
+                .command
+                .as_ref()
+                .is_some_and(|command| command.has_env());
         meta.revision = (!uncached).then_some(revision);
         Ok(Some(Self {
             meta,
@@ -254,7 +255,7 @@ impl Rule for Check {
         self.kinds
             .command
             .as_ref()
-            .is_some_and(|rule| rule.reads_project(self.meta.scope))
+            .is_some_and(|rule| !rule.cacheable(self.meta.scope))
     }
 
     fn reads(&self) -> Option<(&'static str, Reads)> {

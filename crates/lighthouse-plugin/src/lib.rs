@@ -44,7 +44,7 @@ pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
 pub use findings::{
     BATCH, BATCHED, Batched, COMMAND, FINDINGS, Findings, JUDGED, Judged, Judging, Key, PATHS,
-    PROJECT_STATE, TOOL, judge, queries, run_batches, set_judged,
+    PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_judged,
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 pub use lighthouse_protocol::{
@@ -480,9 +480,9 @@ pub trait Rule: Send + Sync {
     fn batches(&self) -> bool {
         false
     }
-    /// Whether the rule runs a program that does not say what it reads of the
-    /// project, so that it pulls [`PROJECT_STATE`]: its findings are a node
-    /// only for a project as it is on disk.
+    /// Whether the rule runs a program that does not say what it reads: its
+    /// findings are kept only while the project is as it is on disk and only
+    /// when there are none, since what it reads may be outside the project.
     fn reads_project(&self) -> bool {
         false
     }

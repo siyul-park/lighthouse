@@ -514,7 +514,7 @@ impl Engine {
     ) -> Result<Gathered, Error> {
         let run = Judgment {
             rules: scene.rules,
-            overlaid: false,
+            overlaid: !scene.workspace.overlays.is_empty(),
             inputs,
             project: scene.stated,
             models: scene.models,

@@ -12,22 +12,23 @@
 //!   and the modules it declares) is judged by its own run.
 //!
 //! A batch that fails answers nothing either. A large batch is split into
-//! parts, and the programs of all batches run side by side, at most one for
-//! each thread; their answers are joined in the order of the files.
+//! parts, and the programs of all batches run side by side, at most half as
+//! many as there are threads; their answers are joined in the order of the
+//! files.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     rc::Rc,
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use lighthouse_model::{Diagnostic, RunScope};
 use lighthouse_plugin::{BATCHED, Batched, Context, Error as PluginError, RuleManifest};
 use lighthouse_spec::{Batching, Stdin};
-use rayon::prelude::*;
 use serde_json::{Map, Value};
 
-use super::{CommandRule, Invocation, Printed, chunks};
+use super::{CommandRule, Invocation, Launch, Printed, chunks};
 
 /// The fewest files of a part of a batch run side by side with the others:
 /// enough that a part costs more than the start of its program.
@@ -75,15 +76,10 @@ impl CommandRule {
             && (self.bundled || self.arms.programs().all(|p| p.independent || p.follows))
     }
 
-    /// Whether the findings depend on whatever the programs read of the
-    /// project, which they do not say: the rule is not [cacheable] and keeps
-    /// no secret in its environment.
-    ///
-    /// [cacheable]: Self::cacheable
-    pub(crate) fn reads_project(&self, scope: RunScope) -> bool {
-        !self.cacheable(scope)
-            && self.arms.programs().next().is_some()
-            && self.arms.programs().all(|p| p.env.is_empty())
+    /// Whether a program keeps a variable in its environment, which may be a
+    /// secret.
+    pub(crate) fn has_env(&self) -> bool {
+        self.arms.programs().any(|p| !p.env.is_empty())
     }
 
     /// Whether the findings for a file of `language` also depend on which
@@ -201,10 +197,10 @@ impl CommandRule {
 /// A run of a program over some files.
 type Job<'a> = (Rc<Invocation<'a>>, Vec<PathBuf>);
 
-/// `files` in parts that are run side by side, one for each thread at most,
-/// none of fewer than [`PART`] files unless that is all there are.
+/// `files` in parts that are run side by side, [`bound`] at most, none of
+/// fewer than [`PART`] files unless that is all there are.
 fn parts(files: &[PathBuf]) -> std::slice::Chunks<'_, PathBuf> {
-    let parts = (files.len() / PART).clamp(1, rayon::current_num_threads());
+    let parts = (files.len() / PART).clamp(1, bound());
     files.chunks(files.len().div_ceil(parts).max(1))
 }
 
@@ -220,11 +216,7 @@ fn settle(mut jobs: Vec<Job>) -> Findings {
             .map(|(run, files)| run.arguments_of(run.program.together(), files).ok())
             .collect();
         let launches: Vec<_> = jobs.iter().map(|(run, _)| run.launch()).collect();
-        let printed: Vec<_> = launches
-            .par_iter()
-            .zip(commands)
-            .map(|(launch, command)| command.and_then(|c| launch.run(&c, &[], None).ok()))
-            .collect();
+        let printed = side_by_side(&launches, &commands);
         drop(launches);
         let mut again = Vec::new();
         for ((run, files), printed) in jobs.into_iter().zip(printed) {
@@ -241,6 +233,45 @@ fn settle(mut jobs: Vec<Job>) -> Findings {
         jobs = again;
     }
     answers
+}
+
+/// What each command printed, [`bound`] of them running at a time. The threads
+/// are its own and not the pool's: a batch may be run inside a query, which
+/// must not wait on the pool.
+fn side_by_side(launches: &[Launch], commands: &[Option<Vec<String>>]) -> Vec<Option<Printed>> {
+    let next = AtomicUsize::new(0);
+    let mut printed: Vec<Option<Printed>> = launches.iter().map(|_| None).collect();
+    let work = || {
+        let mut done = Vec::new();
+        loop {
+            let at = next.fetch_add(1, Ordering::Relaxed);
+            let (Some(launch), Some(command)) = (launches.get(at), commands.get(at)) else {
+                return done;
+            };
+            let ran = command.as_ref().and_then(|c| launch.run(c, &[], None).ok());
+            done.push((at, ran));
+        }
+    };
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..bound().min(launches.len()))
+            .map(|_| scope.spawn(work))
+            .collect();
+        for worker in workers {
+            let done = worker
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            for (at, ran) in done {
+                printed[at] = ran;
+            }
+        }
+    });
+    printed
+}
+
+/// The most programs of a round run side by side: half the threads, since a
+/// formatter such as Prettier or goimports keeps more than one core busy.
+fn bound() -> usize {
+    (rayon::current_num_threads() / 2).max(1)
 }
 
 impl Invocation<'_> {
