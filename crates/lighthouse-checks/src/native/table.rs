@@ -581,15 +581,6 @@ pub(super) const HOST: &[HostNative] = &[
     )
     .gated(Capability::Calls),
     row(
-        AttributeSubject::Symbol,
-        "owned",
-        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
-        "the symbol the test belongs to by its name",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
         AttributeSubject::File,
         "path",
         r#"{"type":"string"}"#,

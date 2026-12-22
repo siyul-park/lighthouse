@@ -20,7 +20,6 @@ use crate::{
         effective::{Takers, takers},
         homonyms::names,
         imports::imports,
-        owned::owned,
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
@@ -36,7 +35,6 @@ use crate::{
 /// The kinds of the indexes, which [`Queries`] answers by name.
 pub const TAKERS: &str = "takers";
 pub const USERS: &str = "users";
-pub const OWNED: &str = "owned";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
 pub const TYPES: &str = "types";
@@ -55,8 +53,6 @@ pub trait Indexes {
     fn takers(&self, ty: &str) -> Vec<SymbolId>;
     /// The symbols that call or reference `id`.
     fn users(&self, id: &SymbolId) -> Vec<SymbolId>;
-    /// The symbols a test is credited to.
-    fn owned(&self, test: &SymbolId) -> Vec<SymbolId>;
     /// The types and interfaces of the project with this name.
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
@@ -91,7 +87,6 @@ pub struct Computed<'a> {
     model: &'a (dyn Model + Sync),
     ws: &'a Workspace,
     takers: OnceLock<Takers>,
-    owned: OnceLock<BTreeMap<SymbolId, Vec<SymbolId>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
     types: OnceLock<BTreeMap<String, Vec<Data>>>,
@@ -110,7 +105,6 @@ impl<'a> Computed<'a> {
             model,
             ws,
             takers: OnceLock::new(),
-            owned: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
             types: OnceLock::new(),
@@ -138,11 +132,6 @@ impl Indexes for Computed<'_> {
     fn users(&self, id: &SymbolId) -> Vec<SymbolId> {
         let index = self.takers.get_or_init(|| takers(self.model));
         index.users.get(id).cloned().unwrap_or_default()
-    }
-
-    fn owned(&self, test: &SymbolId) -> Vec<SymbolId> {
-        let index = self.owned.get_or_init(|| owned(self.model, self.ws));
-        index.get(test).cloned().unwrap_or_default()
     }
 
     fn names(&self, name: &str) -> Vec<SymbolId> {
@@ -239,7 +228,6 @@ impl Computed<'_> {
         });
         Some(match kind {
             USERS => Arc::new(self.users(&id)),
-            OWNED => Arc::new(self.owned(&id)),
             SPLIT => Arc::new(self.split(&id)),
             PLACEMENT => Arc::new(self.placement(&id)),
             CALL_CYCLES => Arc::new(self.call_cycle(&id)),
@@ -319,10 +307,6 @@ impl Indexes for Queried<'_> {
 
     fn users(&self, id: &SymbolId) -> Vec<SymbolId> {
         self.pull(USERS, id.as_str())
-    }
-
-    fn owned(&self, test: &SymbolId) -> Vec<SymbolId> {
-        self.pull(OWNED, test.as_str())
     }
 
     fn names(&self, name: &str) -> Vec<SymbolId> {

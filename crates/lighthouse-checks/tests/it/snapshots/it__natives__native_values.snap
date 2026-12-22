@@ -616,31 +616,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.next": {
     "id": "m::Sink#interface"
   },
-  "symbol.owned": {
-    "col": 1,
-    "declaration": true,
-    "documented": false,
-    "end_line": 4,
-    "file": "m/a.ucm",
-    "file_stem": "a",
-    "file_test": false,
-    "generated": false,
-    "id": "m::Run#function",
-    "implementation": false,
-    "kind": "function",
-    "line": 4,
-    "module": "m",
-    "name": "Run",
-    "name_key": "run",
-    "owner_key": "",
-    "owner_kind": "",
-    "owner_visibility": "",
-    "pos": 4194305,
-    "qualified_name": "m::Run",
-    "test": false,
-    "test_role": "",
-    "visibility": "public"
-  },
   "symbol.owner": {
     "id": "m::Store#type"
   },

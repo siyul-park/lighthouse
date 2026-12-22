@@ -97,7 +97,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
-| `owned` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `owned` | cel |  |  | all |  |  |  | testing/owned |
 | `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
@@ -166,7 +166,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `name`: the declared name
 - `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
-- `owned`: the symbol the test belongs to by its name
+- `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `owner`: the declaration that owns this one, null without one
 - `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one

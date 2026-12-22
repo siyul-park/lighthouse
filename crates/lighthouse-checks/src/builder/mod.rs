@@ -1,8 +1,8 @@
 //! The values a check's expressions see, with the attributes the code model gives
 //! them. The base fields of every value are cheap and always there; the attributes
 //! behind the library functions and the derived fields (`receiver_affinity`,
-//! `owned`, ...) are computed once per run of a
-//! check over a file, and only when an expression asks for them.
+//! ...) are computed once per run of a check over a file, and only when an
+//! expression asks for them.
 
 use std::{
     cell::RefCell,
@@ -39,7 +39,6 @@ mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
-pub(crate) mod owned;
 mod ownership;
 pub(crate) mod parent;
 pub(crate) mod placement;
@@ -504,9 +503,6 @@ impl<'a> Builder<'a> {
         summary: Summary<'_>,
         needs: &Needs,
     ) {
-        if needs.field("owned") && symbol.kind == SymbolKind::Test {
-            map.insert("owned".to_owned(), self.owned(symbol));
-        }
         if needs.field("receiver_affinity") {
             map.insert(
                 "receiver_affinity".to_owned(),

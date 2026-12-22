@@ -323,7 +323,7 @@
   "testing/file-layout": {
     "check": {
       "read": {
-        "class": "98ab9154798b0e6c",
+        "class": "16173ee5eba3a1c3",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -334,7 +334,6 @@
             "load_after",
             "load_before",
             "name",
-            "owned",
             "pos",
             "references",
             "symbols",
@@ -351,7 +350,6 @@
                 "kind",
                 "load_after",
                 "name",
-                "owned",
                 "pos"
               ]
             }
@@ -361,31 +359,29 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "8dfe2de1821bb38c",
+      "class": "2dd61effd7b458d4",
       "reads": {
         "dynamic": true,
         "fields": [
-          "file",
           "id",
           "load_after",
-          "owned",
           "pos",
           "symbols",
           "test_role"
         ],
         "related": [
           {
-            "attributes": [],
+            "attributes": [
+              "owned"
+            ],
             "dynamic": true,
             "fields": [
               "callers",
               "declaration",
-              "file",
               "id",
               "kind",
               "load_after",
               "load_before",
-              "owned",
               "pos",
               "references",
               "test_role"
@@ -395,10 +391,8 @@
             "attributes": [],
             "dynamic": true,
             "fields": [
-              "file",
               "id",
               "load_after",
-              "owned",
               "pos",
               "test_role"
             ]

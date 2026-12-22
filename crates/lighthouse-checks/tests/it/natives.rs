@@ -71,7 +71,7 @@ fn the_natives_are_the_ones_approved() {
 const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
 
 /// The natives that carry [`PENDING`]; a row leaves the list with its fix.
-const FAILING: [&str; 24] = [
+const FAILING: [&str; 23] = [
     "comment.banner",
     "event.detail",
     "event.kind",
@@ -87,7 +87,6 @@ const FAILING: [&str; 24] = [
     "symbol.envy",
     "symbol.file_uses",
     "symbol.module_forms",
-    "symbol.owned",
     "symbol.param_structs",
     "symbol.placement",
     "symbol.receiver_affinity",
@@ -173,10 +172,9 @@ mod fixture {
 ";
 
     /// The subjects a rule can select, with what its scope names.
-    const SELECTS: [(&str, &str); 10] = [
+    const SELECTS: [(&str, &str); 9] = [
         ("symbol", "file"),
         ("function", "file"),
-        ("test", "test"),
         ("file", "file"),
         ("module", "module"),
         ("comment", "file"),
@@ -196,9 +194,6 @@ mod fixture {
             .collect();
         if select == "directive" {
             evidence.push_str("      file_directives: request.file.directives\n");
-        }
-        if select == "test" {
-            evidence.push_str("      owned_of_test: object.owned\n");
         }
         format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{select}\nspec:\n  title: Natives of {select}\n  context: A check.\n  scope: {{ subject: {scope}, tests: include }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: found\n    evidence:\n{evidence}{EXAMPLES}"
@@ -241,7 +236,6 @@ mod fixture {
             for (field, value) in diagnostic.evidence.as_object().into_iter().flatten() {
                 let key = match field.as_str() {
                     "file_directives" => "file.directives".to_owned(),
-                    "owned_of_test" => "symbol.owned".to_owned(),
                     _ => format!("{select}.{field}"),
                 };
                 let slot = found.entry(key).or_insert(Value::Null);

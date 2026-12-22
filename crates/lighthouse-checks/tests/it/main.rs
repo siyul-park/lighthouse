@@ -36,6 +36,7 @@ mod model_selects;
 mod module_natives;
 mod module_types;
 mod natives;
+mod owned_attributes;
 mod planting;
 mod pool;
 mod probe;
