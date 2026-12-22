@@ -1,0 +1,17 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/entrypoint }
+spec:
+  subject: symbol
+  field: entrypoint
+  description: >-
+    Whether the language itself calls the function when a program starts: Go
+    `init`, Go `main` of package `main`, Rust `main` at the root of a binary.
+  value:
+    type: cel
+    expression: >-
+      object.kind == 'function' && object.owner_key == ''
+        && ((object.language == 'go' && (object.name == 'init'
+              || (object.name == 'main' && size(object.module_forms) > 0 && object.module_forms[0].name == 'main')))
+          || (object.language == 'rust' && object.name == 'main'
+              && object.module.contains('[bin:') && !object.module.contains('/')))

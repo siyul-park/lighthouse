@@ -275,12 +275,9 @@ check:
 ```
 
 `select` binds one variable of the same name (`func` for `function`, which CEL
-reserves) with the fields of that kind: symbols have `id name kind visibility
-owner owner_kind owner_visibility file line module lang documented test generated callers callees
-references members`; functions add `statements top_level params returns
-max_nesting tokens branches calls`, tests the same; references have `kind resolution from to id file line col arguments enclosing` (each end with
-`kind id module name qualified_name external`); modules `path name test_of files symbols lines dependents declares`; files `path
-lang test generated lines symbols functions`. Absent values are empty strings, never null. `module`
+reserves) with the fields of that kind, listed in [Attributes](rules/attributes.md); each end of a
+reference (`from`, `to`) has `kind id module name qualified_name external`. Absent values are empty
+strings, never null. `module`
 rules run once over the project, the others once per file (a `reference` by the file it stands in). Projects add their
 own rules as `.lighthouse/rules/*.yaml` (a `Rule` with id `local/<name>`
 and a `cel` check), enabled through the `local` plugin of

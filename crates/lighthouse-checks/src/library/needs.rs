@@ -18,9 +18,9 @@ use lighthouse_spec::{
 /// `graph.reach` is called with where the rules follow calls.
 pub(crate) const MAX_HOPS: usize = 8;
 
-/// The fields of a symbol whose value is a node of the same model but no
+/// The field of a symbol whose value is a node of the same model but no
 /// further hop of it: the function view of the node is the node itself.
-const SAME_HOP: [&str; 2] = ["func", "owned"];
+const SAME_HOP: &str = "func";
 
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.
@@ -78,7 +78,7 @@ impl Needs {
                 .iter()
                 .filter(|native| native.node() == Some(AttributeSubject::Symbol))
                 .map(|native| native.field.clone())
-                .filter(|field| !SAME_HOP.contains(&field.as_str()))
+                .filter(|field| field != SAME_HOP)
                 .collect(),
             ..Self::default()
         }

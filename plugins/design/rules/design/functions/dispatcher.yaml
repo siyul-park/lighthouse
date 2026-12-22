@@ -1,0 +1,14 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/dispatcher }
+spec:
+  subject: function
+  field: dispatcher
+  description: >-
+    Whether the body is one multi-way branch whose every arm is a single
+    return: a table in code form, long but not complex.
+  value:
+    type: cel
+    expression: >-
+      object.top_level == 1 && size(object.flow) > 0 && object.flow[0].kind == 'switch'
+        && object.flow[0].nesting == 0 && object.flow[0].returning

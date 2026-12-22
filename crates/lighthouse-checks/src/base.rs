@@ -144,19 +144,23 @@ pub(crate) fn symbol_with(
 
 /// A symbol with its function summary; the metrics are zero for a symbol
 /// that has no body.
-pub(crate) fn function(project: &dyn Model, s: &Symbol) -> Option<Value> {
+pub(crate) fn function(project: &dyn Model, s: &Symbol, flow: bool) -> Option<Value> {
     let summary = project.function(&s.id)?;
-    Some(extended(
+    let mut value = extended(
         symbol(project, s),
         json!({
         "statements": summary.statements,
         "top_level": summary.top_level,
         "max_nesting": summary.max_nesting,
         "tokens": summary.tokens,
-        "branches": summary.flow.len(),
         "manual_assertions": summary.manual_assertions,
         }),
-    ))
+    );
+    // A list for each body, so it is made only for who reads it.
+    if flow {
+        value["flow"] = json!(summary.flow);
+    }
+    Some(value)
 }
 
 /// The ids of `references`, the references of `file` in order: `<from>#<kind>#<qualified_name>#<n>`

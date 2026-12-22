@@ -1,10 +1,7 @@
 //! Which test names an owner test: the convention that ties a top-level test
 //! function to one public symbol.
 
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex, PoisonError},
-};
+use std::sync::Arc;
 
 use lighthouse_model::ucm::{Model, Module, Symbol, SymbolId, SymbolKind};
 use lighthouse_plugin::TestNaming;
@@ -12,24 +9,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{indexes::Indexes, layout::contains};
 
-/// The tests of a project by the convention of a [`TestNaming`]. The tests of a
-/// set of modules are indexed by their names once, however many symbols and
-/// checks ask.
+/// The tests of a project by the convention of a [`TestNaming`]. The run's
+/// indexes hold the tests of a set of modules by their names, so they are made
+/// once however many symbols and checks ask.
 pub(crate) struct Tests<'p> {
     naming: TestNaming,
     project: &'p dyn Model,
-    credit: Credit<'p>,
+    indexes: &'p dyn Indexes,
 }
-
-/// Where the index of the tests of some modules comes from: a cache of the
-/// tests' own, or the run's indexes shared by every check.
-enum Credit<'p> {
-    Alone(Mutex<HashMap<Modules, Arc<Credited>>>),
-    Shared(&'p dyn Indexes),
-}
-
-/// A prefix of test names and the modules whose tests are indexed.
-type Modules = (String, Vec<String>);
 
 /// The tests of some modules with the part of their names after the prefix,
 /// sorted by it, and where each came in the modules' order.
@@ -47,17 +34,7 @@ impl<'p> Tests<'p> {
         Self {
             naming,
             project,
-            credit: Credit::Shared(indexes),
-        }
-    }
-
-    /// Tests whose index is made here, for what is computed once over a whole
-    /// project.
-    pub(crate) fn alone(naming: TestNaming, project: &'p dyn Model) -> Self {
-        Self {
-            naming,
-            project,
-            credit: Credit::Alone(Mutex::default()),
+            indexes,
         }
     }
 
@@ -102,18 +79,7 @@ impl<'p> Tests<'p> {
     }
 
     fn index(&self, modules: Vec<String>) -> Arc<Credited> {
-        let prefix = self.naming.prefix.as_str();
-        match &self.credit {
-            Credit::Shared(indexes) => indexes.credited(prefix, &modules),
-            Credit::Alone(cache) => {
-                let key = (prefix.to_owned(), modules);
-                let mut cache = cache.lock().unwrap_or_else(PoisonError::into_inner);
-                let found = cache.entry(key).or_insert_with_key(|(prefix, modules)| {
-                    Arc::new(credited(self.project, prefix, modules))
-                });
-                Arc::clone(found)
-            }
-        }
+        self.indexes.credited(self.naming.prefix.as_str(), &modules)
     }
 }
 

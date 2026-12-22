@@ -57,6 +57,8 @@ pub(crate) fn flagged_in(
         &lighthouse_test_support::cel(),
     )
     .unwrap();
+    // The bundled attributes are read by name, as a project's own rules do.
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
     let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
     world
         .diagnose_with(

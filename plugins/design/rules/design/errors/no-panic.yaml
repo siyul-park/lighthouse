@@ -44,8 +44,8 @@ spec:
     select: reference
     variables:
     - name: production
-      expression: object.from.kind in ['function', 'method'] && object.from.role != 'test' &&
-        object.from.role != 'entrypoint' && !params.allow_prefixes.exists(p, object.from.name.startsWith(p))
+      expression: object.from.kind in ['function', 'method'] && !object.from.test &&
+        !object.from.entrypoint && !params.allow_prefixes.exists(p, object.from.name.startsWith(p))
     - name: panics
       expression: "object.from.language == 'go' ? object.to.external && object.to.qualified_name == 'panic' :
         object.to.name in ['panic!', 'unreachable!', 'todo!', 'unimplemented!']"
@@ -303,6 +303,29 @@ spec:
         fn main() {
             let n: u32 = "3".parse().unwrap();
             println!("{n}");
+        }
+    params:
+      kinds:
+      - unwrap
+    canonical: false
+  - name: rust-main-returning-its-own-type
+    language: rust
+    kind: valid
+    files:
+    - path: src/main.rs
+      body: |-
+        struct Exit;
+
+        impl std::process::Termination for Exit {
+            fn report(self) -> std::process::ExitCode {
+                std::process::ExitCode::SUCCESS
+            }
+        }
+
+        fn main() -> Exit {
+            let n: u32 = "3".parse().unwrap();
+            println!("{n}");
+            Exit
         }
     params:
       kinds:

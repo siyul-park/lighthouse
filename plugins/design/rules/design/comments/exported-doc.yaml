@@ -69,7 +69,7 @@ spec:
     where: |-
       object.language != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
            && (object.conventional_method
-               || (params.exempt_interface_methods && object.role == 'implementation')))
+               || (params.exempt_interface_methods && object.implementation && !object.test)))
       && !object.documented
     message: exported {{ object.kind }} {{ object.name }} must have a doc comment
     evidence:
