@@ -42,11 +42,11 @@ fn standings_follow_the_latest_judgment() {
     judge_suppressed(&mut store, "left", "project-allowed");
     judge(&mut store, "broad", Judgment::NotApplicable);
     judge_suppressed(&mut store, "reconsidered", "named policy");
-    let subjects: Vec<_> = ["pass", "fail", "left", "broad", "reconsidered", "unjudged"]
+    let seen: Vec<_> = ["pass", "fail", "left", "broad", "reconsidered", "unjudged"]
         .iter()
-        .map(|f| observed(f, "design/a", "x.go").subject())
+        .map(|f| observed(f, "design/a", "x.go"))
         .collect();
-    let standings = store.standings_for(&subjects).unwrap();
+    let standings = store.standings_for(&seen).unwrap();
     let keys: Vec<_> = standings.keys().map(String::as_str).collect();
     assert_eq!(
         keys,

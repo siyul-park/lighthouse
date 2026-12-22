@@ -11,7 +11,7 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
 };
 use lighthouse_spec::{Catalog, Rule, authored_severity};
-use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Subject, Unchecked};
+use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
 use serde_json::{Value, json};
 
 use crate::git;
@@ -61,14 +61,6 @@ impl Remembered {
     }
 }
 
-/// What identifies a rule's wording and check, hashed once per rule
-/// however many findings it has.
-struct Versions {
-    meaning: String,
-    check: String,
-    wording: String,
-}
-
 /// What the store has to say about a run's findings, with what opening it
 /// skipped.
 type Rulings = (BTreeMap<String, Ruling>, Vec<String>);
@@ -83,11 +75,20 @@ impl Seen {
     fn of(&mut self, rule: &Rule, language: Option<&str>) -> &Versions {
         self.0
             .entry((rule.id().to_owned(), language.map(str::to_owned)))
-            .or_insert_with(|| Versions {
-                meaning: rule.meaning_version(),
-                check: rule.check_revision(language),
-                wording: rule.version(),
-            })
+            .or_insert_with(|| versions(rule, language))
+    }
+}
+
+/// What a sighting or a judgment records about `rule` for a finding in
+/// `language`; the catalog's own version is the caller's.
+pub(crate) fn versions(rule: &Rule, language: Option<&str>) -> Versions {
+    Versions {
+        rule_uid: rule.uid().map(str::to_owned),
+        meaning_version: Some(rule.meaning_version()),
+        check_revision: Some(rule.check_revision(language)),
+        rule_hash: Some(rule.version()),
+        catalog_version: None,
+        scope: Some(rule.scope.subject.to_string()),
     }
 }
 
@@ -218,9 +219,11 @@ fn record(
     };
     let store = kept.insert(store);
     let seen = run_of(root, catalog, run);
-    let subjects: Vec<Subject> = seen.observed.iter().map(Observed::subject).collect();
     store.record(&seen)?;
-    Ok((store.standings_for(&subjects)?, store.notices().to_vec()))
+    Ok((
+        store.standings_for(&seen.observed)?,
+        store.notices().to_vec(),
+    ))
 }
 
 /// The judgments already recorded, matched to this run's findings, without
@@ -233,11 +236,10 @@ fn read_only(
     let Some(store) = Store::open_existing(root)? else {
         return Ok((BTreeMap::new(), Vec::new()));
     };
-    let subjects: Vec<Subject> = observed_all(catalog, run)
-        .iter()
-        .map(Observed::subject)
-        .collect();
-    Ok((store.standings_for(&subjects)?, store.notices().to_vec()))
+    Ok((
+        store.standings_for(&observed_all(catalog, run))?,
+        store.notices().to_vec(),
+    ))
 }
 
 /// Every finding of the run as the store records it.
@@ -289,16 +291,17 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     let attributes = run.attributes.get(&d.fingerprint);
     let rule = catalog.rule(&d.rule_id);
     let mut record = Observed::from_diagnostic(d, attributes.cloned().unwrap_or_else(|| json!({})));
-    record.rule_uid = rule.and_then(|d| d.uid()).map(str::to_owned);
     record.authored_severity = authored_severity(d.severity, rule);
     record.params = options(rule, d, attributes, run);
     let language = attributes
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
-    let versions = rule.map(|d| seen.of(d, language));
-    record.meaning_version = versions.map(|v| v.meaning.clone());
-    record.check_revision = versions.map(|v| v.check.clone());
-    record.rule_hash = versions.map(|v| v.wording.clone());
+    if let Some(versions) = rule.map(|d| seen.of(d, language)) {
+        record.rule_uid.clone_from(&versions.rule_uid);
+        record.meaning_version.clone_from(&versions.meaning_version);
+        record.check_revision.clone_from(&versions.check_revision);
+        record.rule_hash.clone_from(&versions.rule_hash);
+    }
     record
 }
 

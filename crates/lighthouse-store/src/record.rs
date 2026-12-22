@@ -9,16 +9,6 @@ use serde_json::{Value, json};
 
 use crate::JudgmentEvent;
 
-/// A finding as the current run saw it: what the judgments on its fingerprint
-/// are compared with.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Subject {
-    pub fingerprint: String,
-    pub authored_severity: Severity,
-    pub meaning_version: Option<String>,
-    pub evidence_digest: String,
-}
-
 /// What one analysis run saw and what it covered. Findings absent from
 /// `observed` are resolved only inside `reported` and `ran`, and not where
 /// the run `unchecked` something.
@@ -149,16 +139,6 @@ impl Observed {
             model_version: diagnostic.model_version.clone(),
             rule_hash: None,
             allowance: None,
-        }
-    }
-
-    /// The finding as a judgment is compared with it.
-    pub fn subject(&self) -> Subject {
-        Subject {
-            fingerprint: self.fingerprint.clone(),
-            authored_severity: self.authored_severity,
-            meaning_version: self.meaning_version.clone(),
-            evidence_digest: self.evidence_digest(),
         }
     }
 

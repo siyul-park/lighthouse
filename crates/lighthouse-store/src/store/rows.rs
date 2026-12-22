@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::{
     Allowance, Error, FindingRecord, JudgmentEvent, JudgmentSpec, NewJudgment, Observed, Standing,
-    State, Subject, SuppressionEvent, SuppressionSpec, Versions, standings::Standings,
+    State, SuppressionEvent, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
@@ -63,7 +63,7 @@ pub(super) fn expand(conn: &Connection, prefix: &str) -> Result<String, Error> {
 
 pub(super) fn load_finding(conn: &Connection, prefix: &str) -> Result<FindingRecord, Error> {
     let full = expand(conn, prefix)?;
-    let standings = standings(conn)?;
+    let standings = Standings::of(judgments_of(conn, Some(&full))?);
     conn.query_row(
         &format!("SELECT {FINDING_COLUMNS} WHERE f.fingerprint = ?1"),
         params![full],
@@ -236,17 +236,27 @@ pub(super) fn insert_judgment(tx: &Transaction, event: &JudgmentEvent) -> Result
 }
 
 pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Result<FindingRecord> {
-    let authored_severity = severity(row, "authored_severity")?;
-    let subject = Subject {
+    let observed = Observed {
         fingerprint: row.get("fingerprint")?,
-        authored_severity,
+        rule: row.get("rule")?,
+        rule_uid: row.get("rule_uid")?,
+        severity: severity(row, "severity")?,
+        authored_severity: severity(row, "authored_severity")?,
+        path: row.get("path")?,
+        locator: json_column(row, "locator")?,
+        symbol: row.get("symbol")?,
+        message: row.get("last_message")?,
+        evidence: json_column(row, "last_evidence")?,
+        attributes: json_column(row, "last_attributes")?,
+        params: json_column(row, "last_params")?,
         meaning_version: row.get("meaning_version")?,
-        evidence_digest: row
-            .get::<_, Option<String>>("evidence_digest")?
-            .unwrap_or_default(),
+        check_revision: row.get("check_revision")?,
+        model_version: row.get("model_version")?,
+        rule_hash: row.get("rule_hash")?,
+        allowance: None,
     };
     let allowance = allowance(row)?;
-    let ruling = standings.ruling(&subject);
+    let ruling = standings.ruling(&observed);
     let standing = if allowance.is_some() {
         Some(Standing::Allowed)
     } else {
@@ -264,25 +274,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         State::Open
     };
     Ok(FindingRecord {
-        observed: Observed {
-            fingerprint: subject.fingerprint.clone(),
-            rule: row.get("rule")?,
-            rule_uid: row.get("rule_uid")?,
-            severity: severity(row, "severity")?,
-            authored_severity,
-            path: row.get("path")?,
-            locator: json_column(row, "locator")?,
-            symbol: row.get("symbol")?,
-            message: row.get("last_message")?,
-            evidence: json_column(row, "last_evidence")?,
-            attributes: json_column(row, "last_attributes")?,
-            params: json_column(row, "last_params")?,
-            meaning_version: subject.meaning_version,
-            check_revision: row.get("check_revision")?,
-            model_version: row.get("model_version")?,
-            rule_hash: row.get("rule_hash")?,
-            allowance: None,
-        },
+        observed,
         first_seen: row.get("first_seen")?,
         last_seen: row.get("last_seen")?,
         resolved_at,

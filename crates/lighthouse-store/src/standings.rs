@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{Judgment, Severity, SuppressionStatus};
 
-use crate::{JudgmentEvent, Proposed, Ruling, Standing, Subject};
+use crate::{JudgmentEvent, Observed, Proposed, Ruling, Standing};
 
 /// Every judgment of the cache, by fingerprint.
 pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentEvent>>);
@@ -25,22 +25,22 @@ impl Standings {
         Self(found)
     }
 
-    /// What the judgment that stands does to `subject`, if one does.
+    /// What the judgment that stands does to `finding`, if one does.
     ///
-    /// Among the judgments given under the subject's meaning version (a record
+    /// Among the judgments given under the finding's meaning version (a record
     /// that names none matches any), the stronger attribution stands, a person
     /// over an agent; at equal strength the later `generatedAtTime`, then the
     /// larger id. A weaker judgment is recorded and does not stand. When no
     /// judgment was given under the current meaning version, the same order
     /// picks among all of them, and the one that stands has expired.
-    pub(crate) fn ruling(&self, subject: &Subject) -> Option<Ruling> {
-        let all = self.0.get(&subject.fingerprint)?;
+    pub(crate) fn ruling(&self, finding: &Observed) -> Option<Ruling> {
+        let all = self.0.get(&finding.fingerprint)?;
         let same: Vec<&JudgmentEvent> = all
             .iter()
             .filter(|e| {
                 agree(
                     e.spec.meaning_version.as_deref(),
-                    subject.meaning_version.as_deref(),
+                    finding.meaning_version.as_deref(),
                 )
             })
             .collect();
@@ -55,16 +55,16 @@ impl Standings {
             .iter()
             .find(|s| s.spec.status == SuppressionStatus::Accepted);
         let hides = top.spec.judgment != Judgment::Fail || accepted.is_some();
-        let standing = if hides && subject.authored_severity == Severity::Error {
+        let standing = if hides && finding.authored_severity == Severity::Error {
             Standing::Unsuppressible
         } else if !agree(
             top.spec.meaning_version.as_deref(),
-            subject.meaning_version.as_deref(),
+            finding.meaning_version.as_deref(),
         ) {
             Standing::RuleChanged
         } else if !agree(
             top.spec.evidence_digest.as_deref(),
-            Some(subject.evidence_digest.as_str()),
+            Some(finding.evidence_digest().as_str()),
         ) {
             Standing::EvidenceChanged
         } else if hides {

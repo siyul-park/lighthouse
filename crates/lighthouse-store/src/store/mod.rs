@@ -16,7 +16,7 @@ use rusqlite::{
 
 use crate::{
     Error, Filter, FindingRecord, JudgmentEvent, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, Subject, SuppressionEvent, Unchecked, Versions, log, schema, standings::Standings,
+    RunSummary, SuppressionEvent, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -184,24 +184,24 @@ impl Store {
         Ok(summary)
     }
 
-    /// What the judgment that stands does to each of `subjects`, the findings a
+    /// What the judgment that stands does to each of `findings`, the findings a
     /// run saw: it keeps one out of reports, stands without hiding it, has
     /// expired because the rule or the evidence moved, or cannot hide it
     /// because the finding is an error (its authored severity, not its
     /// severity, decides). It is computed from the judgments alone, so it holds
     /// on a clone that has no findings recorded yet.
-    pub fn standings_for(&self, subjects: &[Subject]) -> Result<BTreeMap<String, Ruling>, Error> {
+    pub fn standings_for(&self, findings: &[Observed]) -> Result<BTreeMap<String, Ruling>, Error> {
         let standings = standings(&self.conn)?;
-        Ok(subjects
+        Ok(findings
             .iter()
-            .filter_map(|s| Some((s.fingerprint.clone(), standings.ruling(s)?)))
+            .filter_map(|f| Some((f.fingerprint.clone(), standings.ruling(f)?)))
             .collect())
     }
 
     /// The judgment that stands on `finding`, if it was judged.
     pub fn ruling(&self, finding: &FindingRecord) -> Result<Option<Ruling>, Error> {
         let of_finding = judgments_of(&self.conn, Some(&finding.fingerprint))?;
-        Ok(Standings::of(of_finding).ruling(&finding.subject()))
+        Ok(Standings::of(of_finding).ruling(finding))
     }
 
     /// The findings matching `filter`, by path and first sighting.

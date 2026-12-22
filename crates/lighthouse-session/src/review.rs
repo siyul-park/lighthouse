@@ -467,15 +467,13 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
     let Some(catalog) = catalog else {
         return Versions::default();
     };
-    let rule = catalog.rule(&finding.rule);
     let language = finding.attributes.get("language").and_then(Value::as_str);
+    let rule = catalog.rule(&finding.rule);
     Versions {
-        rule_uid: rule.and_then(|d| d.uid()).map(str::to_owned),
-        meaning_version: rule.map(|d| d.meaning_version()),
-        check_revision: rule.map(|d| d.check_revision(language)),
-        rule_hash: rule.map(Rule::version),
         catalog_version: Some(catalog.version().to_owned()),
-        scope: rule.map(|d| d.scope.subject.to_string()),
+        ..rule.map_or_else(Versions::default, |rule| {
+            crate::findings::versions(rule, language)
+        })
     }
 }
 
