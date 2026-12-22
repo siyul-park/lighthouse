@@ -770,6 +770,71 @@ spec:
     params:
       kinds:
       - params
+  - name: params-typescript-options-interface-of-optional-fields
+    language: typescript
+    kind: valid
+    files:
+    - path: sample.ts
+      body: |-
+        interface SendOptions {
+          url?: string;
+          method: string | undefined;
+          body?: string;
+        }
+
+        function send(timeout: number, retries: number, options: SendOptions): void {
+          void [timeout, retries, options];
+        }
+    params:
+      kinds:
+      - params
+  - name: params-python-parameter-dataclass
+    language: python
+    kind: invalid
+    files:
+    - path: sample.py
+      body: |-
+        from dataclasses import dataclass
+
+
+        @dataclass
+        class Request:
+            url: str
+            method: str
+            body: str
+
+
+        def send(timeout: int, retries: int, delay: int, request: Request) -> None:
+            del timeout, retries, delay, request
+    expect:
+    - line: 11
+    params:
+      kinds:
+      - params
+  - name: params-python-options-dataclass-with-defaults
+    language: python
+    kind: valid
+    files:
+    - path: sample.py
+      body: |-
+        from dataclasses import dataclass
+
+
+        @dataclass
+        class SendOptions:
+            """Part of the example."""
+
+            url: str = ""
+            method: str = ""
+            body: str | None = None
+
+
+        def send(a: int, b: int, c: int, d: int, options: SendOptions) -> None:
+            """Part of the example."""
+            del a, b, c, d, options
+    params:
+      kinds:
+      - params
   - name: params-typescript-method-over-the-limit
     language: typescript
     kind: invalid
