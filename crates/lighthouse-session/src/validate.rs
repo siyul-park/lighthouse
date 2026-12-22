@@ -306,9 +306,10 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
     files.dedup();
     // A local rule that does not build is reported with the documents that
     // hold it, not as a failure of validating them, so it is left out.
-    let registry = session
-        .in_process_registry()
-        .or_else(|_| session.bare_registry())?;
+    let registry = session.in_process_registry().or_else(|_| {
+        lighthouse_checks::registry(&session.comp, crate::libraries()?)
+            .map_err(|e| Box::<dyn std::error::Error + Send + Sync>::from(e.to_string()))
+    })?;
     let registry = Arc::new(registry);
     let mut sets = Sets::default();
     for file in &files {
