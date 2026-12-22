@@ -241,6 +241,85 @@ An `Attribute` is a value derived from natives (and other attributes) for each n
 - **Related nodes.** A node a read reaches through a relation (`callers`, `callees`, `references`, `uses`, `members`, `implementers`, `owner`, `prev`, `next`, `file.symbols`) is a node like the one the check judges: it has its natives, its relations and the `cel` attributes the rule reads of it, each built only where an expression reads it, up to 8 hops from the node of the check (a rule that reads 9 deep is refused when it loads). A node reached twice at one hop is built once, so a cycle of calls ends where the reads end. The attribute of a related node is the value the graph holds for the file the node is in, and an attribute that reads itself through related nodes is refused like one that reads itself.
 - **Absence.** An attribute that is not available for the language of a subject is absent on that subject, at run time and for each subject: a native is absent where it is not observed in the language (`file.blocks` of a Rust file), a `cel` attribute where it has no `value` for the language (neither the language's own nor the attribute's) or where its block reads one that is absent on the subject. Nothing is made up in its place for a language that has not the attribute: `has(object.blocks)` is false, and a branch that is not taken reads nothing. (A language that has a native whose list its provider leaves out when empty, such as `file.blocks` in Go, reads `[]`.) Only the error an expression returns decides: a missing key of a declared attribute the language has not, in an expression that reads it of a node (or in a variable it read), makes the judgment not applicable; a value, an unrelated error, or a key of a literal or of a field's value is never an absence. A check, a variable, an `abstain`, a message, an evidence, a fix or a model prompt that reads an attribute the subject has not is not applicable to it: it reports no finding and no failure, and the run says once, in its notices, what it did not apply to (`<rule>: not applicable to <language> subjects, which have no <attribute>`). Any other error of an expression keeps making the analysis incomplete. Only what is declared can be read (an undeclared name is refused when the rules load), so the error of a missing key that names a declared attribute of another language is never a mistake of the rule. A provider that lacks a capability a native needs is the static gate of the run, as for any requirement. A command line whose `{{ request.file.<name> }}` names a native the file's language has not is not applicable the same way, and the name is a read like any other (a native whose value is text, or the rule is refused when it loads). A rule whose blocks run in different suppression phases (one of them selects `directive`) runs in each phase and is not kept in the cache. `rule show` lists, for each language the rule has examples or blocks for, what it reads that the language has not (`May not apply: reads <attribute>, not available in <language>`), and `rule test` lists the same for its examples, which it runs all the same; both are information, never a refusal.
 
+### Where a value belongs
+
+A value is computed in one of three places. The number of rules that read it today is never a
+criterion for a native.
+
+| Place | Holds | Does not hold |
+| --- | --- | --- |
+| **Native** (a provider or the host) | what is there: a property, a relation or a published measure | a choice somebody could reasonably make differently |
+| **`cel` attribute** | an interpretation with a name of its own, shared by rules | thresholds of one rule |
+| **Rule** (`variables`, `where`, `params`) | the judgment: thresholds, exemptions, combinations, what to report | a value another rule computes too |
+
+Ask in this order; the first answer that decides, decides.
+
+1. **Does it judge?** It does if its definition needs any of: a threshold; an exemption; a
+   preference or idiom; a name for what the code is *for* (role, smell, "conventional"), unless its
+   citation defines it by form alone; a rule. If so it is not a native. Split it: the observations
+   under it go through this procedure, the judgment goes to step 5. A project-wide lookup keyed by a
+   judged pattern may stay in the host under the cost exception of step 3; the pattern is
+   configuration, never a constant in the code.
+2. **Is it one of three kinds?** If none, it is not a native.
+   - **Observation**: a property or relation the parser, type checker, build configuration or text
+     states directly.
+   - **Measure**: a metric defined by a publication, computed as published, or with each departure
+     stated in its description.
+   - **Closure**: a general graph relation of unbounded depth over observations, which CEL cannot
+     express.
+3. **Can CEL compute it from existing natives?** Then it is not a native, except:
+   - a published measure may be one;
+   - a field that restates one part of another native of the same node, and the inverse of a
+     relation, may be one;
+   - a value whose CEL form breaks the [cost limit](#cost-of-a-value) may be one, with the
+     measurement recorded beside it.
+4. **Does it meet every requirement below?** If not, change it until it does. If it does, it is a
+   native.
+5. **A judgment or a value CEL computes** is a `cel` attribute if two rules read it or a
+   publication names it; otherwise it is variables of its rule.
+
+#### Requirements of a native
+
+| | Requirement | Test |
+| --- | --- | --- |
+| R1 | **Defined without a rule.** One sentence says what it is; it names no rule, use or reason to want it | two people implementing it from the sentence alone give the same answer for the same code |
+| R2 | **Cited.** The language specification, a compiler or LSP interface, an established code-query model (CodeQL), or the publication of the metric. A closure cites the relation it closes and states its condition. "Defined by Lighthouse" is accepted only for identity, position and layout (id, path, line, span, blank lines) and for Lighthouse's own objects (rule, directive) | the citation defines this concept, not a related one |
+| R3 | **Complete.** It gives every case of the relation, not the ones today's rules want. Nothing is left out or marked for a reader. The one scope allowed is "code outside tests", stated in the description | no filter in the code is explained by a rule |
+| R4 | **Same in every language.** One name, type and meaning; absent, not empty, where a language has no such concept | one conformance fixture per language that has it |
+| R5 | **Smallest whole.** One concept per native; no object that collects unrelated keys for one reader | each key is part of the cited definition |
+| R6 | **Computed when read**, through the graph | a run whose rules do not read it does not compute it |
+
+#### Names and conventions
+
+- A name pattern the **toolchain itself acts on** is an observation: `TestXxx` in a `_test.go` file
+  (`go help testfunc`), `init`, exported identifiers in Go, `__init__`. So is a pattern of the test
+  runner or generated-code marker that the language provider documents as the one it follows.
+- A pattern people merely **follow** is an idiom, so it is judged: `New...` as a constructor,
+  `is...` for booleans, test names that repeat the subject's name. The pattern is a param of a
+  `cel` attribute; the provider may ship its language's default through `languages.<id>.params`,
+  not through a native.
+- A new param on an attribute moves the meaning of every rule that reads it. Introduce it together
+  with a change that moves those meanings anyway, so that no judgment expires twice.
+
+#### Cost of a value
+
+- A change of where a value is computed adds no more than 5% in time or peak memory, cold and warm,
+  on the repositories it is measured on.
+- When the CEL form breaks the limit, first add the missing general relation or index; only then
+  keep the value native under step 3.
+- A design that was not measured names its fallback; the implementation measures and records which
+  form was kept.
+- Generality never excuses building values nobody reads (R6).
+
+#### Enforcement
+
+- Every native states its kind (observation, measure, closure) and its citation; a test refuses
+  "defined by Lighthouse" outside the list of R2.
+- A native kept under the cost exception of step 3 names its measurement in the registry; a test
+  keeps the list of these exceptions, so that adding one shows in review.
+- Review of a new or changed native goes through the procedure in order and records the answer of
+  each step.
+
 ## Evidence
 
 Evidence is what was observed. It carries no result. Every record (evidence, judgment,
