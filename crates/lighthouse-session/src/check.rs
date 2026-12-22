@@ -20,7 +20,7 @@ use serde::Serialize;
 
 use crate::environment::User;
 use crate::{
-    Fixing, Remembered, Result, Selector, Session, findings, model::attached, review, scope,
+    Fixing, Remembered, Result, RuleSet, Session, findings, model::attached, review, scope,
 };
 
 /// The environment variable that sets the size limit of the cache, in MB.
@@ -384,7 +384,7 @@ pub(crate) fn check_with(
     let setup = started.elapsed();
     let mut notices = Vec::new();
     let enabled = catalog.rules().map(Rule::id).filter(|id| engine.active(id));
-    let rules = Selector::new(&request.rules)?.expand(enabled)?;
+    let rules = RuleSet::new(&request.rules)?.expand(enabled)?;
     let mut run = analyze(engine, &root, request, &rules, &mut notices)?;
     run.timings.setup = setup;
     run.timings.session = session

@@ -20,8 +20,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::{
-    Result, Selector, Session, check::cache_limit, descriptor::fix_plan, findings,
-    selector::long_enough,
+    Result, RuleSet, Session, check::cache_limit, descriptor::fix_plan, findings,
+    rule_set::long_enough,
 };
 
 /// What to fix, and how.
@@ -371,7 +371,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     let (skip, initial) = suppressed(&engine, root, catalog, request.store)?;
     let run = FixRun {
         paths: request.targets.paths.clone(),
-        rules: Selector::new(&request.targets.rules)?
+        rules: RuleSet::new(&request.targets.rules)?
             .expand(catalog.rules().map(Rule::id).filter(|id| engine.active(id)))?,
         fingerprints: request.targets.fingerprints.clone(),
         skip,

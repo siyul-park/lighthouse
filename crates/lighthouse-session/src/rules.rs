@@ -20,7 +20,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::{Result, Selector, Session, config_file, examples};
+use crate::{Result, RuleSet, Session, config_file, examples};
 
 /// How many of the slowest rules the timings name.
 const SLOWEST: usize = 10;
@@ -485,7 +485,7 @@ fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Rule>> {
         return Ok(catalog.rules().filter(|d| d.has_check()).collect());
     }
     let named = ids;
-    let ids = Selector::new(ids)?.expand(catalog.rules().map(Rule::id))?;
+    let ids = RuleSet::new(ids)?.expand(catalog.rules().map(Rule::id))?;
     // A pattern (`design/*`) selects the matching rules that have a check.
     ids.iter()
         .map(|id| {

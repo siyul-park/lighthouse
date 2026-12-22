@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use lighthouse_spec::{Catalog, Config, Rule};
 
-use crate::{Result, Selector};
+use crate::{Result, RuleSet};
 
 /// Which rules a model may fix.
 pub(crate) struct Permitted {
@@ -23,9 +23,9 @@ pub(crate) fn permitted(
     catalog: &Catalog,
     active: &dyn Fn(&str) -> bool,
 ) -> Result<Permitted> {
-    let selector = Selector::new(&config.fix().rules)?;
+    let named = RuleSet::new(&config.fix().rules)?;
     let known = catalog.rules().map(Rule::id).filter(|id| active(id));
-    let (listed, unmatched) = selector.resolve(known);
+    let (listed, unmatched) = named.resolve(known);
     let fixable = |id: &String| {
         catalog
             .rule(id)

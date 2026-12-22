@@ -10,7 +10,7 @@ use crate::Result;
 const GLOB_CHARS: [char; 4] = ['*', '?', '[', '{'];
 
 /// What `--rule` selects: ids, and globs such as `design/*` over them.
-pub(crate) struct Selector {
+pub(crate) struct RuleSet {
     patterns: Vec<Pattern>,
 }
 
@@ -19,8 +19,8 @@ struct Pattern {
     glob: Option<GlobMatcher>,
 }
 
-impl Selector {
-    /// The selector of these patterns; none selects everything.
+impl RuleSet {
+    /// The set of these patterns; none selects everything.
     pub(crate) fn new(patterns: &[String]) -> Result<Self> {
         let patterns = patterns
             .iter()
@@ -84,7 +84,7 @@ impl Selector {
     }
 }
 
-impl Selector {
+impl RuleSet {
     /// The `known` ids the patterns select, sorted, and the patterns that
     /// select none of them.
     pub(crate) fn resolve<'a>(

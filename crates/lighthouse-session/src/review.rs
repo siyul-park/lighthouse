@@ -20,7 +20,7 @@ use serde_json::Value;
 
 use crate::environment::User;
 use crate::{
-    Fixing, Result, Selector, Session, git::user_name, project::catalog_at, selector::long_enough,
+    Fixing, Result, RuleSet, Session, git::user_name, project::catalog_at, rule_set::long_enough,
     why,
 };
 
@@ -151,7 +151,7 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
     let Some(store) = Store::open_existing(root)? else {
         return Ok(None);
     };
-    let selector = Selector::new(&query.rules)?;
+    let named = RuleSet::new(&query.rules)?;
     let found = store.list(&Filter {
         rule: None,
         status: query.status,
@@ -159,7 +159,7 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
     Ok(Some(Listed {
         findings: found
             .into_iter()
-            .filter(|f| selector.matches(&f.rule))
+            .filter(|f| named.matches(&f.rule))
             .filter(|f| query.all_tiers || waits(f, query.status))
             .collect(),
         notices: store.notices().to_vec(),
