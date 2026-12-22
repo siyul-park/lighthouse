@@ -2,11 +2,11 @@
 //! revisions instead of recomputed.
 //!
 //! - An [`Input`] is set from outside with a [`Durability`]. A new
-//!   [`Revision`] starts only when the value's hash differs.
+//!   [`Revision`] starts only when the value's digest differs.
 //! - A [`Query`] is a function of a key and of what it reads through the
-//!   [`Graph`]. Every read is recorded with the hash seen.
+//!   [`Graph`]. Every read is recorded with the digest seen.
 //! - A pull validates a stored node, deps in order, and runs it only when a
-//!   dependency moved. A run that gives an equal hash keeps `changed_at`
+//!   dependency moved. A run that gives an equal digest keeps `changed_at`
 //!   (backdating), so what read it stays green. Nodes that read only durable
 //!   inputs are green without a walk while none of them changed.
 //! - A node keeps its last [`RETAINED`] values with what each read. A node
@@ -14,7 +14,7 @@
 //!   again, an edit and its revert, without running.
 //! - The store, `graph.db`, is the cache: rows are read when pulled, values
 //!   apart from hashes, and written back at [`Graph::commit`]. An evicted value
-//!   keeps its hash and dependencies.
+//!   keeps its digest and dependencies.
 //!
 //! The model is Salsa's red-green algorithm and Bazel's verifying traces,
 //! implemented at the size needed: Mokhov, Mitchell and Peyton Jones, *Build
@@ -44,7 +44,7 @@ pub use blob::{checkpoint, trim};
 pub use error::Error;
 pub use explain::{Explanation, Reason, Step};
 pub use graph::{Graph, Options, VERSION, holds};
-pub use node::RETAINED;
+pub use node::{Digest, RETAINED};
 pub use pool::{WORKER_STACK, configure_pool, worker_pool};
 pub use query::{Input, Key, Query, Value, digest};
 pub use reads::{Reads, keys, reads, revision};

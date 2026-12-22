@@ -1,4 +1,4 @@
-//! The values of `graph.db` by hash: the current value of a node and the values
+//! The values of `graph.db` by digest: the current value of a node and the values
 //! of its retained states are rows of one table, a value that several have is
 //! stored once, and one that none has is deleted at the commit.
 
@@ -10,7 +10,7 @@ use crate::{Error, Graph, pack::pack, store::Write};
 /// as the pages of the file are concerned.
 const ROW_BYTES: i64 = 64;
 
-/// Stores the value of a write, if it has one, and returns the hash the node
+/// Stores the value of a write, if it has one, and returns the digest the node
 /// had before, whose value may have no owner now.
 pub(crate) fn put(tx: &Transaction<'_>, write: &Write) -> Result<Option<Vec<u8>>, Error> {
     let before = tx
@@ -18,15 +18,15 @@ pub(crate) fn put(tx: &Transaction<'_>, write: &Write) -> Result<Option<Vec<u8>>
         .query_row(params![write.kind, write.key], |row| row.get(0))
         .optional()?;
     if let Some(value) = &write.value {
-        insert(tx, write.row.hash.as_slice(), value)?;
+        insert(tx, write.row.digest.as_slice(), value)?;
     }
     Ok(before)
 }
 
-/// Stores a value under its hash, unless it is stored already.
-pub(crate) fn insert(tx: &Transaction<'_>, hash: &[u8], value: &[u8]) -> Result<(), Error> {
+/// Stores a value under its digest, unless it is stored already.
+pub(crate) fn insert(tx: &Transaction<'_>, digest: &[u8], value: &[u8]) -> Result<(), Error> {
     tx.prepare_cached("INSERT OR IGNORE INTO blob(hash, value) VALUES (?1, ?2)")?
-        .execute(params![hash, pack(value)])?;
+        .execute(params![digest, pack(value)])?;
     Ok(())
 }
 
@@ -39,7 +39,7 @@ pub(crate) fn collect(tx: &Transaction<'_>, hashes: &[Vec<u8>]) -> Result<(), Er
     )?;
     hashes
         .iter()
-        .try_for_each(|hash| statement.execute([hash]).map(drop))?;
+        .try_for_each(|digest| statement.execute([digest]).map(drop))?;
     Ok(())
 }
 
@@ -166,12 +166,12 @@ fn node_values(tx: &Transaction<'_>, excess: i64) -> Result<Vec<(String, Vec<u8>
         Ok((row.get(0)?, row.get(1)?, row.get::<_, Vec<u8>>(2)?))
     })?;
     let pruned: Vec<(String, Vec<u8>, Vec<u8>)> = rows.collect::<Result<_, _>>()?;
-    for (kind, key, hash) in &pruned {
+    for (kind, key, digest) in &pruned {
         tx.prepare_cached(
             "DELETE FROM blob WHERE hash = ?1
              AND NOT EXISTS (SELECT 1 FROM node WHERE input = 1 AND node.hash = ?1)",
         )?
-        .execute([hash])?;
+        .execute([digest])?;
         tx.prepare_cached("DELETE FROM retained WHERE kind = ?1 AND key = ?2")?
             .execute(params![kind, key])?;
     }

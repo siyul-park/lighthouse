@@ -1,10 +1,10 @@
 //! The states a node retains, as `graph.db` keeps them: a row each, apart from
-//! the node's row, with the value by hash in `blob`. A state that was current
+//! the node's row, with the value by digest in `blob`. A state that was current
 //! on disk is retained with no bytes written.
 
 use rusqlite::{OptionalExtension, Transaction, params};
 
-use crate::{Durability, Error, blob, node::Hash, pack::pack};
+use crate::{Durability, Error, blob, node::Digest, pack::pack};
 
 /// What a node's retained states change by at a commit.
 pub(crate) struct Changes {
@@ -16,7 +16,7 @@ pub(crate) struct Changes {
 
 /// A retained state to store. A `value` of `None` is one the store has.
 pub(crate) struct TraceRow {
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Vec<u8>,
     pub durability: Durability,
     pub value: Option<std::sync::Arc<[u8]>>,
@@ -40,7 +40,7 @@ pub(crate) fn put(
     }
     for trace in &changes.added {
         if let Some(value) = &trace.value {
-            blob::insert(tx, trace.hash.as_slice(), value)?;
+            blob::insert(tx, trace.digest.as_slice(), value)?;
         }
         tx.prepare_cached(
             "INSERT INTO retained(kind, key, hash, deps, durability) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -48,7 +48,7 @@ pub(crate) fn put(
         .execute(params![
             kind,
             key,
-            trace.hash.as_slice(),
+            trace.digest.as_slice(),
             pack(&trace.deps),
             trace.durability.index() as i64,
         ])?;

@@ -1,6 +1,6 @@
 //! What `graph.db` stores of a value or a list of dependencies: the bytes as
 //! they are when they are short or do not shrink, else compressed. The first byte
-//! says which. A value is hashed before it is packed, so the hash is the same
+//! says which. A value is hashed before it is packed, so the digest is the same
 //! whichever way it is stored.
 
 use crate::Error;

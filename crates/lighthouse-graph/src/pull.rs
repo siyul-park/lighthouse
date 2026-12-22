@@ -9,13 +9,13 @@ use std::{
 use crate::{
     Durability, Error, Graph,
     frame::{Frame, cycle},
-    node::{Hash, Locked, Node, NodeId, Slot, State},
+    node::{Digest, Locked, Node, NodeId, Slot, State},
     query::Kind,
 };
 
 /// What a pull tells its caller about the node.
 pub(crate) struct Pulled {
-    pub hash: Hash,
+    pub digest: Digest,
     pub durability: Durability,
     pub value: Option<Arc<dyn Any + Send + Sync>>,
     /// The node has never been computed or set.
@@ -140,22 +140,22 @@ impl Graph {
 
 impl Pulled {
     /// An input as this process has it: one that was not set here has no
-    /// value, whatever the store remembers of it, and reads as the zero hash.
-    /// A persisted one the store has is known by its hash without its value:
+    /// value, whatever the store remembers of it, and reads as the zero digest.
+    /// A persisted one the store has is known by its digest without its value:
     /// validating what read it does not load it.
     fn input(node: &Node, want_value: bool) -> Self {
         let mut pulled = Self::of(node, want_value);
         let stored = node.persisted && node.on_disk;
         if node.value.is_none() && !(stored && !want_value) {
             pulled.missing = true;
-            pulled.hash = [0; 32];
+            pulled.digest = [0; 32];
         }
         pulled
     }
 
     fn of(node: &Node, want_value: bool) -> Self {
         Self {
-            hash: node.hash,
+            digest: node.digest,
             durability: node.durability,
             value: if want_value { node.value.clone() } else { None },
             missing: !node.present,

@@ -1,5 +1,5 @@
 //! `graph.db`: a table of nodes, a table of the earlier states they retain, the
-//! values of both by hash and one row of meta, in WAL mode. A node row is read
+//! values of both by digest and one row of meta, in WAL mode. A node row is read
 //! when the node is pulled or validated, its value apart from the rest; writes
 //! of a run go out in one transaction. A value is stored once, whoever has it
 //! as current or retained, so retaining a state copies no bytes. The file is
@@ -22,7 +22,7 @@ use rusqlite::{
 
 use crate::{
     Durability, Error, blob, db,
-    node::{Hash, Locked},
+    node::{Digest, Locked},
     pack::{pack, unpack},
     retained::{self, Changes},
 };
@@ -91,14 +91,14 @@ pub(crate) struct Write {
 /// A retained state as stored, without its value.
 pub(crate) struct StoredTrace {
     pub row: i64,
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Vec<u8>,
     pub durability: Durability,
 }
 
 /// What is stored of a node apart from its value.
 pub(crate) struct Row {
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Vec<u8>,
     pub changed_at: u64,
     pub verified_at: u64,
@@ -263,11 +263,11 @@ impl Store {
         let mut cursor = statement.query(params![kind, key])?;
         let mut found = Vec::new();
         while let Some(row) = cursor.next()? {
-            let hash: Vec<u8> = row.get(1)?;
-            if let Ok(hash) = Hash::try_from(hash.as_slice()) {
+            let digest: Vec<u8> = row.get(1)?;
+            if let Ok(digest) = Digest::try_from(digest.as_slice()) {
                 found.push(StoredTrace {
                     row: row.get(0)?,
-                    hash,
+                    digest,
                     deps: unpack(&row.get::<_, Vec<u8>>(2)?)?,
                     durability: Durability::from_index(row.get(3)?),
                 });
@@ -276,12 +276,12 @@ impl Store {
         Ok(found)
     }
 
-    /// The value with this hash.
-    pub(crate) fn blob(&self, hash: &Hash) -> Result<Option<Vec<u8>>, Error> {
+    /// The value with this digest.
+    pub(crate) fn blob(&self, digest: &Digest) -> Result<Option<Vec<u8>>, Error> {
         let conn = self.conn.locked();
         let mut statement = conn.prepare_cached("SELECT value FROM blob WHERE hash = ?1")?;
         statement
-            .query_row([hash.as_slice()], |row| row.get::<_, Vec<u8>>(0))
+            .query_row([digest.as_slice()], |row| row.get::<_, Vec<u8>>(0))
             .optional()?
             .map(|stored| unpack(&stored))
             .transpose()
@@ -388,12 +388,12 @@ fn unusable(error: io::Error) -> Error {
 }
 
 fn read_row(row: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Option<Row>> {
-    let hash: Vec<u8> = row.get(at)?;
-    let Ok(hash) = Hash::try_from(hash.as_slice()) else {
+    let digest: Vec<u8> = row.get(at)?;
+    let Ok(digest) = Digest::try_from(digest.as_slice()) else {
         return Ok(None);
     };
     Ok(Some(Row {
-        hash,
+        digest,
         deps: unpack(&row.get::<_, Vec<u8>>(at + 1)?)
             .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?,
         changed_at: row.get::<_, i64>(at + 2)? as u64,
@@ -413,8 +413,8 @@ fn put(tx: &rusqlite::Transaction<'_>, write: &Write, old: &mut Vec<Vec<u8>>) ->
         retained::put(tx, &write.kind, &write.key, changes, old)?;
     }
     if write.with_value {
-        // The value a node keeps under the same hash has an owner still.
-        old.extend(blob::put(tx, write)?.filter(|before| before.as_slice() != write.row.hash));
+        // The value a node keeps under the same digest has an owner still.
+        old.extend(blob::put(tx, write)?.filter(|before| before.as_slice() != write.row.digest));
     }
     let row = &write.row;
     tx.prepare_cached(
@@ -426,7 +426,7 @@ fn put(tx: &rusqlite::Transaction<'_>, write: &Write, old: &mut Vec<Vec<u8>>) ->
     .execute(params![
         write.kind,
         write.key,
-        row.hash.as_slice(),
+        row.digest.as_slice(),
         pack(&row.deps),
         row.changed_at as i64,
         row.verified_at as i64,

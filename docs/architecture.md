@@ -888,7 +888,7 @@ Dependencies point down only, by the layer table in `lighthouse.toml`; the proje
 | --- | --- | --- | --- |
 | [protocol](../crates/lighthouse-protocol/README.md) | 0 | wire types, framing and schemas for plugins and models; also the hashes and folds that host and plugin must compute alike | any lighthouse crate |
 | [process](../crates/lighthouse-process/README.md) | 0 | running a process: group, timeout, caps and the [sandbox](#sandbox) policy | what it runs |
-| graph | 0 | the incremental query graph and its store, the only cache of analysis | any lighthouse crate |
+| graph | 0 | the incremental query graph and its store, the only cache of analysis; how a cache database is opened and kept small (`db`) | any lighthouse crate |
 | [model](../crates/lighthouse-model/README.md) | 0 | every data shape Lighthouse speaks, and how a document is read and stored | processes, network, the store |
 | [plugin](../crates/lighthouse-plugin/README.md) | 1 | the plugin SPI (traits, manifests) and the Registry | spec and config |
 | [logic](../crates/lighthouse-logic/README.md) | 1 | the rules of a catalog read as logic: queries that say when a rule fires, and how far one can be reasoned about | checks, engines and plugins |
