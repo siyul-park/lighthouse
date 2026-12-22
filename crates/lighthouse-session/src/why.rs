@@ -88,7 +88,7 @@ pub(crate) fn precedence(session: Option<&Session>, finding: &FindingRecord) -> 
         .resolve(path, language, session.catalog.projects())?;
     let steps = rules
         .get(&finding.rule)
-        .map(|rule| rule.trace.0.clone())
+        .map(|rule| rule.precedence.0.clone())
         .unwrap_or_default();
     Ok(std::iter::once(authored).chain(steps).collect())
 }
