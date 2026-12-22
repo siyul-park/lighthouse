@@ -61,7 +61,7 @@ fix:
   `[fix] verify` programs must pass over the fixed texts first. Examples need no `fixed` for it.
   See [models.md](models.md#fixes-by-a-model) and [models.md](models.md#the-agent-that-edits).
 - **`command`** is a program ([programs.md](programs.md): the shape, the environment, the
-  placeholders, the exit codes) run for one finding; Its result
+  placeholders, the exit codes) run for one finding. Its result
   is changes: `output: files` (the default) takes what it changed in a scratch copy of the project,
   `output: stdout` with `stdin: file` makes it a filter, which writes the new text of `{{ request.file.path }}` and
   needs no copy. It goes the way an agent's change goes: one scratch copy, one collection of what
