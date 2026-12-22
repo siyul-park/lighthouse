@@ -3,6 +3,7 @@
 
 use std::{
     collections::BTreeMap,
+    fs,
     path::Path,
     sync::{Arc, Mutex},
     time::Duration,
@@ -373,4 +374,25 @@ fn a_plugin_may_not_declare_what_lighthouse_sets_or_forwards() {
         assert!(plugin_env_problem(bad).is_some(), "{bad}");
     }
     assert_eq!(plugin_env_problem("GOENV_DISABLE_GOCACHE"), None);
+}
+
+#[test]
+fn which_names_every_file_a_program_stands_for() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["a/tool", "b/tool"] {
+        fs::create_dir_all(dir.path().join(name).parent().unwrap()).unwrap();
+        fs::write(dir.path().join(name), "").unwrap();
+    }
+    let places = [dir.path().join("a"), dir.path().join("b")];
+    let path = std::env::join_paths(&places).unwrap();
+    let which = |program| lighthouse_process::which(program, dir.path(), Some(&path));
+
+    assert!(which("tool").eq(places.map(|place| place.join("tool"))));
+    assert!(which("a/tool").eq([dir.path().join("a/tool")]));
+    assert_eq!(which("a/none").next(), None, "a path to no file");
+    assert_eq!(which("a").next(), None, "a directory is not a program");
+    assert_eq!(
+        lighthouse_process::which("tool", dir.path(), None).next(),
+        None
+    );
 }

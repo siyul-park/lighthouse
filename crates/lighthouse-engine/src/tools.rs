@@ -296,14 +296,9 @@ fn probe(program: &Path, args: &[&str]) -> Result<String, String> {
 
 /// The file the search path finds for `tool`.
 fn which(tool: &str) -> Option<PathBuf> {
-    let direct = Path::new(tool);
-    if direct.components().count() > 1 {
-        return direct.canonicalize().ok();
-    }
-    env::split_paths(&env::var_os("PATH")?)
-        .map(|dir| dir.join(tool))
-        .find(|candidate| candidate.is_file())
-        .and_then(|candidate| candidate.canonicalize().ok())
+    let path = env::var_os("PATH");
+    let found = lighthouse_process::which(tool, Path::new(""), path.as_deref()).next()?;
+    found.canonicalize().ok()
 }
 
 #[cfg(test)]

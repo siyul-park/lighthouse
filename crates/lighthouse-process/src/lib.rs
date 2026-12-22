@@ -30,8 +30,9 @@ use launch::{Running, start};
 use sandbox::{Started, ended, runnable, wrap};
 use std::{
     collections::BTreeMap,
+    ffi::OsStr,
     io::{Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::Child,
     sync::{
         Arc, Mutex,
@@ -181,6 +182,24 @@ pub fn run(invocation: &Invocation) -> Result<Ran, String> {
 /// through, whatever its size.
 pub fn run_lines(invocation: &Invocation, lines: Lines) -> Result<Ran, String> {
     run_with(invocation, Some(lines))
+}
+
+/// The files `program` names, in the order they would be tried: the file at
+/// its path from `dir` when it holds a `/`, else the file of that name in each
+/// directory of `path`, a `PATH`.
+pub fn which<'a>(
+    program: &'a str,
+    dir: &Path,
+    path: Option<&'a OsStr>,
+) -> impl Iterator<Item = PathBuf> + use<'a> {
+    let written = program.contains('/').then(|| dir.join(program));
+    let searched = (path.filter(|_| written.is_none()).into_iter())
+        .flat_map(std::env::split_paths)
+        .map(move |place| place.join(program));
+    written
+        .into_iter()
+        .chain(searched)
+        .filter(|file| file.is_file())
 }
 
 /// Kills a program that is still running together with its process group,

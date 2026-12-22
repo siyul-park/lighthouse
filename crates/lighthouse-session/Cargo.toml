@@ -19,6 +19,7 @@ lighthouse-logic.workspace = true
 lighthouse-ml.workspace = true
 lighthouse-model.workspace = true
 lighthouse-plugin.workspace = true
+lighthouse-process.workspace = true
 lighthouse-protocol.workspace = true
 lighthouse-report.workspace = true
 lighthouse-rpc.workspace = true
@@ -34,6 +35,5 @@ toml.workspace = true
 toml_edit.workspace = true
 
 [dev-dependencies]
-lighthouse-process.workspace = true
 lighthouse-test-support = { path = "../lighthouse-test-support" }
 tempfile.workspace = true

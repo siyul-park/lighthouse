@@ -591,18 +591,10 @@ pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Pat
 /// The file `program` names when it lies inside `root`: a path relative to it
 /// or absolute, or a bare name found in a `PATH` directory inside it.
 fn inside(root: &Path, program: &str) -> Option<PathBuf> {
-    let candidates: Vec<PathBuf> = if program.contains('/') {
-        vec![root.join(program)]
-    } else {
-        let path = env::var_os("PATH")?;
-        env::split_paths(&path)
-            .map(|dir| dir.join(program))
-            .collect()
-    };
-    candidates
-        .into_iter()
-        .filter_map(|c| c.canonicalize().ok())
-        .find(|c| c.starts_with(root) && c.is_file())
+    let path = env::var_os("PATH");
+    lighthouse_process::which(program, root, path.as_deref())
+        .filter_map(|found| found.canonicalize().ok())
+        .find(|found| found.starts_with(root))
 }
 
 /// The file `arg` names when it is a path inside `root`, relative to it or
