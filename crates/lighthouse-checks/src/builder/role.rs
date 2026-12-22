@@ -47,8 +47,10 @@ impl Builder<'_> {
                 .map_or("", |(_, name)| name);
             map.insert("configures".to_owned(), json!(named));
         }
-        if needs.field("role") || needs.field("built") {
+        if needs.field("role") {
             map.insert("role".to_owned(), json!(self.role(symbol, summary)));
+        }
+        if needs.field("built") {
             map.insert("built".to_owned(), json!(self.built(symbol, summary)));
         }
     }
