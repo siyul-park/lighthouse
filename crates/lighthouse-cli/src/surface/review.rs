@@ -107,7 +107,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
             let notices = tasks.notices.clone();
             Reply::json(&match args.detail {
                 Detail::Compact => {
-                    let catalog = catalog_at(&root).ok();
+                    let catalog = catalog_at(&root, &ctx.user).ok();
                     let descriptors = match ctx.session() {
                         Ok(session) => Some(Fixing::of(&session)?.all(
                             &session.catalog,
@@ -202,7 +202,7 @@ pub(crate) fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -
         .is_some()
         .then(|| ctx.session())
         .transpose()?;
-    let recorded = review::resolve_placed(&ctx.root()?, session.as_ref(), &judgment)?;
+    let recorded = review::resolve_placed(&ctx.root()?, &ctx.user, session.as_ref(), &judgment)?;
     reply_of(&recorded, format)
 }
 

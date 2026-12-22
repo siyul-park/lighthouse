@@ -114,18 +114,9 @@ impl Environment {
     /// `LANG`, the user's `HOME` and `TMPDIR` or a home of the run's own, the
     /// `plugin` variables, the declared variables (a `${NAME}` in a value is the user's variable
     /// `NAME`) and the `context` Lighthouse passes. A variable that is not set
-    /// fails, naming the variable and never a value.
+    /// fails, naming the variable and never a value. The user's variables are
+    /// those `lookup` gives.
     pub fn new(
-        plugin: &[(String, String)],
-        declared: &BTreeMap<String, String>,
-        context: Vec<(String, String)>,
-        home: Home<'_>,
-    ) -> Result<Self, String> {
-        Self::new_in(plugin, declared, context, home, |name| env::var(name).ok())
-    }
-
-    /// [`Environment::new`] reading the user's variables through `lookup`.
-    pub fn new_in(
         plugin: &[(String, String)],
         declared: &BTreeMap<String, String>,
         context: Vec<(String, String)>,

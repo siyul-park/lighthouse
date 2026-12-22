@@ -3,6 +3,7 @@
 //! filters written as shell one-liners: `one` and `two` fix a line each and
 //! leave a trailing space that `tidy`, the safe fix that comes last, removes.
 
+use lighthouse_session::environment::User;
 use std::fs;
 
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use lighthouse_session::{
     fix::{self, Selection, Targets},
 };
 
-use crate::{cache_fixtures::write, checks::user_home, mcp::Client};
+use crate::{cache_fixtures::write, mcp::Client};
 
 /// A rule that flags the lines of `a.txt` that match `pattern`, and whose
 /// fix is the `sed` script; `invalid` is an example it flags and `fixed` what
@@ -218,8 +219,9 @@ fn a_preview_carries_the_follow_ups_of_its_own_change() {
 #[test]
 fn a_dry_run_shows_the_follow_up_with_the_preview_of_its_own_change() {
     let dir = notes(&["one", "two"], "safe");
-    user_home();
-    let session = Session::find_in(dir.path()).unwrap().unwrap();
+    let session = Session::find_in(dir.path(), &User::default())
+        .unwrap()
+        .unwrap();
 
     let fixed = fix::run(
         &session,

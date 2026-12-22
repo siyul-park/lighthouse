@@ -8,7 +8,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    env, fs, io,
+    fs, io,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -107,18 +107,9 @@ impl Scratch {
 
 /// Runs `programs` in turn over a copy of the project at `root` with `texts`
 /// in place of the files they name. The first that fails ends the run: its
-/// text and the tail of its output are the error.
+/// text and the tail of its output are the error. The user's variables are
+/// those `lookup` gives.
 pub(in crate::fix) fn run_verify(
-    project: &ProjectFiles,
-    texts: &Overlays,
-    programs: &[Program],
-    policy: &Policy,
-) -> Result<(), String> {
-    run_verify_in(project, texts, programs, policy, |name| env::var(name).ok())
-}
-
-/// [`run_verify`] reading the user's variables through `lookup`.
-pub(in crate::fix) fn run_verify_in(
     project: &ProjectFiles,
     texts: &Overlays,
     programs: &[Program],
@@ -133,7 +124,7 @@ pub(in crate::fix) fn run_verify_in(
         let own = program.policy(policy);
         let mut profile = own.profile(root, scratch.path()).caching();
         profile.writes.push(scratch.path().to_owned());
-        let environment = Environment::new_in(
+        let environment = Environment::new(
             &policy.plugin_env,
             &program.env,
             Vec::new(),

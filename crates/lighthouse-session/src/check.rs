@@ -2,6 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    env,
     path::{Path, PathBuf},
     sync::Arc,
     time::Instant,
@@ -17,6 +18,7 @@ use lighthouse_store::Store;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::environment::User;
 use crate::{
     Fixing, Remembered, Result, Selector, Session, findings, model::attached, review, scope,
 };
@@ -398,7 +400,7 @@ pub(crate) fn check_with(
         Remembered::default()
     };
     if request.store && request.record_model_labels {
-        messages.extend(record_model_labels(&root, &run));
+        messages.extend(record_model_labels(&root, &session.user, &run));
     }
     run.timings.store = started.elapsed();
     messages.extend(remembered.messages.iter().cloned());
@@ -436,14 +438,15 @@ pub(crate) fn check_with(
 /// The size limit of the cache in bytes: `LIGHTHOUSE_CACHE_LIMIT_MB`, else
 /// 256 MB.
 pub(crate) fn cache_limit() -> u64 {
-    lighthouse_model::var(CACHE_LIMIT_VAR)
+    env::var(CACHE_LIMIT_VAR)
+        .ok()
         .and_then(|mb| mb.trim().parse::<u64>().ok())
         .map_or(cache::DEFAULT_LIMIT, |mb| mb.saturating_mul(1 << 20))
 }
 
 /// Records what models failed as judgments attributed to them, in the role of
 /// a model: the reason names the model and its probability.
-fn record_model_labels(root: &Path, run: &Run) -> Vec<String> {
+fn record_model_labels(root: &Path, user: &User, run: &Run) -> Vec<String> {
     let reviews: Vec<_> = run
         .diagnostics
         .iter()
@@ -470,7 +473,7 @@ fn record_model_labels(root: &Path, run: &Run) -> Vec<String> {
     if reviews.is_empty() {
         return Vec::new();
     }
-    let recorded = match review::resolve_all(root, &reviews) {
+    let recorded = match review::resolve_all(root, user, &reviews) {
         Ok(recorded) => recorded,
         Err(e) => return vec![format!("model labels were not recorded: {e}")],
     };

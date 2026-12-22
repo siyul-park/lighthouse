@@ -7,6 +7,7 @@ use lighthouse_model::Judged;
 use lighthouse_spec::Rule;
 use lighthouse_store::Records;
 
+use crate::environment::User;
 use crate::{Result, Session};
 
 /// What the labels of a rule are drawn from.
@@ -17,6 +18,8 @@ pub struct Labelling {
     /// The table of reviewed findings, when there is one.
     pub table: Option<PathBuf>,
     pub config: Option<PathBuf>,
+    /// What of the user's own their projects are loaded with.
+    pub user: User,
 }
 
 impl Labelling {
@@ -43,7 +46,7 @@ impl Labelling {
                 .dir
                 .canonicalize()
                 .map_err(|e| format!("{}: {e}", repo.dir.display()))?;
-            let session = Session::load_in(&dir, self.config.as_deref())?;
+            let session = Session::load_in(&dir, self.config.as_deref(), &self.user)?;
             let session = match sessions.first() {
                 Some((_, first)) => session.stored_in(&first.store),
                 None => session,

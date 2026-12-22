@@ -2,6 +2,7 @@
 //! caller names. The project root is the current directory, which holds no
 //! rules of its own.
 
+use lighthouse_session::environment::User;
 use std::path::PathBuf;
 
 use clap::FromArgMatches;
@@ -20,7 +21,13 @@ fn core_project() -> (tempfile::TempDir, Context) {
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("lighthouse.toml");
     std::fs::write(&config, lighthouse_test_support::project("plugins = []\n")).unwrap();
-    (dir, Context::person(Some(config)))
+    (
+        dir,
+        Context {
+            user: User::default(),
+            ..Context::person(Some(config))
+        },
+    )
 }
 
 #[test]
@@ -39,7 +46,7 @@ fn run() {
 #[test]
 fn tool_open_world() {
     let dir = tempfile::tempdir().unwrap();
-    let session = Session::bare(PathBuf::from(dir.path())).unwrap();
+    let session = Session::bare(PathBuf::from(dir.path()), &User::default()).unwrap();
     for tool in tools() {
         assert!(
             !tool.open_world(&session),

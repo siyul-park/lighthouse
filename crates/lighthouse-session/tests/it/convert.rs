@@ -1,6 +1,7 @@
 //! The one-time conversion of external suppressions to directives.
 
 use lighthouse_model::{AgentKind, Attribution, Judgment};
+use lighthouse_session::environment::User;
 use lighthouse_session::review::{self, NewJudgment};
 
 use crate::fixture::{project, session};
@@ -24,7 +25,13 @@ fn convert() {
         expect_seen: None,
         lighthouse_version: "test".to_owned(),
     };
-    review::resolve_placed(dir.path(), Some(&session(dir.path())), &suppression).unwrap();
+    review::resolve_placed(
+        dir.path(),
+        &User::default(),
+        Some(&session(dir.path())),
+        &suppression,
+    )
+    .unwrap();
 
     let done = lighthouse_session::convert(&session(dir.path()), &kim(), None).unwrap();
 

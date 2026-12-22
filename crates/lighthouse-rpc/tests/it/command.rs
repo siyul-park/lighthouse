@@ -7,6 +7,11 @@ use lighthouse_process::Policy;
 use lighthouse_rpc::CommandModel;
 use lighthouse_spec::Config;
 
+/// The variables of this process.
+fn host(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
 fn provider(argv: &str) -> lighthouse_spec::ModelProvider {
     provider_of("protocol = \"typesafe\"\n", argv)
 }
@@ -58,6 +63,7 @@ fn command_new_runs_a_program_that_prints_the_answer() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
     let answer = command.classify(&request()).unwrap();
@@ -78,6 +84,7 @@ fn command_new_treats_an_omitted_answer_as_abstention() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap()
     .classify(&request())
@@ -100,6 +107,7 @@ fn command_new_rejects_an_answer_with_an_unknown_type() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap()
     .classify(&request())
@@ -120,6 +128,7 @@ fn command_new_fails_a_program_that_exits_with_an_error() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 
@@ -144,7 +153,8 @@ fn command_new_is_none_for_a_provider_that_is_not_a_command() {
             "p/m",
             "m",
             &provider,
-            &Policy::default()
+            &Policy::default(),
+            host,
         )
         .is_none()
     );
@@ -162,6 +172,7 @@ fn command_new_gives_the_program_the_login_variables_and_no_other_of_the_environ
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
     let failed = command.classify(&request()).unwrap_err().to_string();
@@ -188,6 +199,7 @@ fn a_command_without_a_protocol_serves_edit_and_neither_classifies_nor_chats() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 
@@ -230,6 +242,7 @@ fn a_plain_text_command_edits_in_the_directory_it_is_given_and_keeps_what_it_sai
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 
@@ -268,6 +281,7 @@ fn what_an_agent_said_is_kept_to_two_kilobytes_and_a_failure_is_an_error() {
         "m",
         &chatty,
         &Policy::default(),
+        host,
     )
     .unwrap()
     .edit(&asked)
@@ -279,6 +293,7 @@ fn what_an_agent_said_is_kept_to_two_kilobytes_and_a_failure_is_an_error() {
         "m",
         &failing,
         &Policy::default(),
+        host,
     )
     .unwrap()
     .edit(&asked)
@@ -299,6 +314,7 @@ fn a_command_with_a_protocol_does_not_edit() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 
@@ -330,6 +346,7 @@ fn an_agent_runs_with_a_home_of_its_own_and_writes_only_in_its_directory() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 
@@ -372,7 +389,7 @@ fn keyed(name: &str) -> lighthouse_spec::ModelProvider {
 fn a_key_reaches_the_program_by_its_environment_and_nowhere_else() {
     let work = tempfile::tempdir().unwrap();
     let provider = keyed("LIGHTHOUSE_RPC_TEST_KEY");
-    let command = CommandModel::new_in(
+    let command = CommandModel::new(
         &lighthouse_test_support::cel(),
         work.path(),
         "p/m",
@@ -410,7 +427,7 @@ fn the_version_of_a_model_holds_the_name_of_a_key_and_a_hash_of_its_value() {
     let work = tempfile::tempdir().unwrap();
     let version = |value: &str| {
         let provider = keyed("LIGHTHOUSE_RPC_TEST_ROTATED");
-        CommandModel::new_in(
+        CommandModel::new(
             &lighthouse_test_support::cel(),
             work.path(),
             "p/m",
@@ -447,6 +464,7 @@ fn a_key_that_is_not_set_fails_the_run_naming_the_variable() {
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
 

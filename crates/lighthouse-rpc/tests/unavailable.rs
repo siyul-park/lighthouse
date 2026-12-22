@@ -7,6 +7,11 @@ use lighthouse_process::{Policy, Simulation, simulate_unavailable};
 use lighthouse_rpc::CommandModel;
 use lighthouse_spec::{Config, Projects};
 
+/// The variables of this process.
+fn host(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
 #[test]
 fn an_agent_is_refused_when_the_sandbox_is_unavailable_and_never_runs_without_it() {
     let dir = tempfile::tempdir().unwrap();
@@ -26,6 +31,7 @@ fn an_agent_is_refused_when_the_sandbox_is_unavailable_and_never_runs_without_it
         "m",
         &provider,
         &Policy::default(),
+        host,
     )
     .unwrap();
     let _gone: Simulation = simulate_unavailable("no backend here");

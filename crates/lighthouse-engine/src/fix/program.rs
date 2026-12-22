@@ -3,7 +3,7 @@
 //! that needs neither the run nor the graph, so a node of the graph (see
 //! [`super::node`]) and the fix run both call it.
 
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, env, path::Path};
 
 use lighthouse_model::{Diagnostic, slashed};
 use lighthouse_plugin::Workspace;
@@ -143,6 +143,7 @@ pub(super) fn run(
             &serde_json::Value::Object(launch.options.clone()).to_string(),
         ),
         Home::User,
+        |name| env::var(name).ok(),
     )
     .map_err(fail)?;
     let policy = program.policy(&workspace.sandbox);

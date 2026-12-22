@@ -18,10 +18,7 @@ use lighthouse_model::{
 use lighthouse_process::Policy;
 use lighthouse_spec::{FixScope, Program};
 
-use super::{
-    Bounds, Change, Changes, Scratch, World, accept, run_verify, run_verify_in,
-    scope::first_outside,
-};
+use super::{Bounds, Change, Changes, Scratch, World, accept, run_verify, scope::first_outside};
 use crate::{Outcome, Overlays};
 
 fn span(from: (u32, u32), to: (u32, u32)) -> Span {
@@ -35,6 +32,11 @@ fn span(from: (u32, u32), to: (u32, u32)) -> Span {
             col: to.1,
         },
     }
+}
+
+/// The variables of this process.
+fn host(name: &str) -> Option<String> {
+    std::env::var(name).ok()
 }
 
 #[test]
@@ -158,6 +160,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
         &texts,
         &[sh("grep -q new a.txt"), sh("test ! -e skipped/b.txt")],
         &Policy::default(),
+        host,
     );
     assert_eq!(passed, Ok(()));
     assert_eq!(
@@ -170,6 +173,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
         &texts,
         &[sh("echo one >&2; echo two >&2; exit 3"), sh("exit 0")],
         &Policy::default(),
+        host,
     )
     .unwrap_err();
     assert!(failed.contains("exited 3"), "{failed}");
@@ -184,11 +188,21 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
             root.path().display()
         ))],
         &Policy::default(),
+        host,
     );
     assert_eq!(read, Ok(()), "a command read the .env of the project");
 
     let escaping = crate::Overlays::from([(PathBuf::from("../x"), String::new())]);
-    assert!(run_verify(files_of(root.path()), &escaping, &[], &Policy::default()).is_err());
+    assert!(
+        run_verify(
+            files_of(root.path()),
+            &escaping,
+            &[],
+            &Policy::default(),
+            host
+        )
+        .is_err()
+    );
 }
 
 /// Set in the child process the test below starts, with the `GIT_*`
@@ -258,7 +272,7 @@ fn a_secret_a_verify_program_prints_is_not_in_the_note_of_its_failure() {
     .into();
     program.output = Some(lighthouse_spec::Output::Lines);
 
-    let failed = run_verify_in(
+    let failed = run_verify(
         files_of(root.path()),
         &Overlays::new(),
         &[program],

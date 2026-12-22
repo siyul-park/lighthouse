@@ -8,7 +8,7 @@ The operations every frontend shares, and the composition root that wires store,
 
 ## Entry points
 
-- `Session::load`, `load_in`, `find_in`, `catalog`, `registry`: the configuration, the catalog layers and the plugins of a project, found from a directory without changing the process's.
+- `Session::load`, `load_in`, `find_in`, `catalog`, `registry`: the configuration, the catalog layers and the plugins of a project, found from a directory without changing the process's. What of the user's own they read is the `environment::User` they are given.
 - `check`, `Checked::render`, `Checked::report`, `fix::run`: run, narrow the report, remember the run.
 - `review::{list, show, history, prune, resolve}`: judgments through the store.
 - `create_rule`, `replace_rule`, `test_rules`, `validate_paths`: authoring.

@@ -13,6 +13,7 @@ use crate::terminal::{
     Result, docs,
     hook::{COMMAND, EDIT_TOOLS, Event},
 };
+use lighthouse_cli::surface::reply::ATTRIBUTED_TO;
 
 const MCP_FILE: &str = ".mcp.json";
 const SETTINGS_FILE: &str = ".claude/settings.json";
@@ -21,7 +22,6 @@ const SKILL_FILE: &str = ".claude/skills/lighthouse/SKILL.md";
 /// one time; the Stop hook checks every file the session edited.
 const PRE_TIMEOUT: u64 = 120;
 /// The variable `--attributed-to` reads, and what it says for Claude Code.
-const ATTRIBUTED_TO: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
 const AGENT: &str = "agent:claude-code";
 const POST_TIMEOUT: u64 = 120;
 const STOP_TIMEOUT: u64 = 300;

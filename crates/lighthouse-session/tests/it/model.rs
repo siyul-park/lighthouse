@@ -3,6 +3,7 @@
 //! The model is the `fake-model` plugin: it fails what says `maybe_bad`,
 //! passes what says `maybe_good` and is unsure of the rest.
 
+use lighthouse_session::environment::User;
 use std::{fs, path::Path};
 
 use lighthouse_engine::ModelOptions;
@@ -12,7 +13,7 @@ use lighthouse_session::{
 };
 use tempfile::TempDir;
 
-use crate::fixture::{canonical, in_dir, isolate, session, write};
+use crate::fixture::{canonical, in_dir, session, write};
 
 const RULE: &str = "local/naming-ban";
 
@@ -57,7 +58,6 @@ const PROVIDER: &str = "[models.providers.fake]\nplugin = \"fake-model\"\noption
 
 /// A project with the rule, five files, and `models` for its spec.
 fn project(models: &str) -> TempDir {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -137,6 +137,7 @@ fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
             repos: Vec::new(),
             table: Some(dir.join("labels.tsv")),
             config: None,
+            user: User::default(),
         },
         candidate: None,
         model: model.map(str::to_owned),
@@ -349,7 +350,7 @@ fn detach() {
     let dir = declared();
     labelled(dir.path());
     let nothing = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, RULE, kim())
+        lighthouse_session::model::detach(None, &User::default(), RULE, kim())
     });
     assert!(
         nothing
@@ -361,7 +362,7 @@ fn detach() {
 
     let model = attached(dir.path());
     let done = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, RULE, kim())
+        lighthouse_session::model::detach(None, &User::default(), RULE, kim())
     })
     .unwrap();
     assert_eq!(
@@ -377,7 +378,7 @@ fn detach() {
             .all(|m| m.binding != Binding::Attached)
     );
     let unknown = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, "local/none", kim())
+        lighthouse_session::model::detach(None, &User::default(), "local/none", kim())
     });
     assert!(unknown.err().unwrap().to_string().contains("unknown rule"));
 }

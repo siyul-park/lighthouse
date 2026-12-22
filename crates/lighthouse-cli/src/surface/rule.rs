@@ -533,7 +533,7 @@ fn write(
     let document: Value = serde_norway::from_str(text)
         .map_err(|e| format!("the document is not valid YAML or JSON: {e}"))?;
     let done = make(
-        &Session::load(ctx.config.as_deref())?,
+        &Session::load(ctx.config.as_deref(), &ctx.user)?,
         document,
         &ctx.attribution(None)?,
     )?;

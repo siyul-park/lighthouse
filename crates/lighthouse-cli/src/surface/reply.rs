@@ -9,13 +9,18 @@ use std::{
 use clap::{Args, ValueEnum};
 use lighthouse_model::under;
 use lighthouse_session::{
-    AgentKind, Attribution, Session, Warm, project_root,
+    AgentKind, Attribution, Session, Warm,
+    environment::User,
+    project_root,
     review::{attribute_to, person},
 };
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::surface::Result;
+
+/// The variable that says who records are attributed to.
+pub const ATTRIBUTED_TO: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
 
 /// The exit code of a run that found nothing wrong.
 const OK: u8 = 0;
@@ -65,6 +70,8 @@ pub struct Context {
     /// The project kept loaded between operations, for a host that serves
     /// them one after another.
     pub warm: Option<Arc<Mutex<Warm>>>,
+    /// What of the user's own projects are loaded with.
+    pub user: User,
 }
 
 impl Context {
@@ -74,6 +81,7 @@ impl Context {
             config,
             caller: Caller::Person,
             warm: None,
+            user: User::current(),
         }
     }
 
@@ -83,6 +91,7 @@ impl Context {
             config: None,
             caller: Caller::Agent(name.into()),
             warm: None,
+            user: User::current(),
         }
     }
 
@@ -105,7 +114,7 @@ impl Context {
     pub(crate) fn session(&self) -> Result<Session> {
         match self.kept() {
             Some(mut warm) => warm.session((&env::current_dir()?, self.config.as_deref()), false),
-            None => Session::load_or_default(self.config.as_deref()),
+            None => Session::load_or_default(self.config.as_deref(), &self.user),
         }
     }
 
@@ -132,7 +141,8 @@ impl Context {
             Caller::Person => person(&self.root()?),
             Caller::Agent(name) => Attribution::new(AgentKind::SoftwareAgent, Some(name.clone())),
         };
-        let by = attribute_to(spec, &default)?;
+        let ambient = env::var(ATTRIBUTED_TO).ok().filter(|text| !text.is_empty());
+        let by = attribute_to(spec.or(ambient.as_deref()), &default)?;
         if self.confined() && by.kind == AgentKind::Person {
             return Err(
                 "a person's judgment cannot be recorded through MCP: attribute it to `agent:<id>`"

@@ -23,7 +23,6 @@ mod task;
 mod text;
 mod time;
 mod usage;
-mod vars;
 
 pub mod annotation;
 pub mod glob;
@@ -41,7 +40,7 @@ pub use fix::{Preview, PreviewEdit, PreviewFile, Safety, Unavailable};
 pub use format::{Format, documents, to_yaml};
 pub use fs::{
     Base, STATE_DIR, file_in, on_disk, read_optional, under, write_atomic, write_atomic_guarded,
-    xdg_dir, xdg_dir_in, xdg_plugins,
+    xdg_dir,
 };
 pub use generated::GeneratedSpec;
 pub use model_ref::ModelRef;
@@ -56,7 +55,6 @@ pub use text::{
 };
 pub use time::{Duration, InvalidDuration, now};
 pub use usage::Usage;
-pub use vars::{replace_vars, var, var_os};
 pub use vocabulary::UnknownTerm;
 
 /// Rule options as configured in `lighthouse.toml`.

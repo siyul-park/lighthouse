@@ -4,17 +4,13 @@
 use std::fs;
 
 use lighthouse_engine::active;
-use lighthouse_session::{Session, skill_for};
-
-use crate::checks::user_home;
+use lighthouse_session::{Session, environment::User, skill_for};
 
 #[test]
 fn skill_for_lists_every_rule_the_engines_registry_enables() {
     let dir = tempfile::tempdir().unwrap();
-    let home = user_home();
-    if !home.join("lighthouse/plugins/lang-rust").exists() {
-        lighthouse_test_support::installed(home, &lighthouse_test_support::lang_rust());
-    }
+    let home = dir.path().join(".home");
+    lighthouse_test_support::installed(&home, &lighthouse_test_support::lang_rust());
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(
@@ -22,7 +18,11 @@ fn skill_for_lists_every_rule_the_engines_registry_enables() {
         ),
     )
     .unwrap();
-    let session = Session::find_in(dir.path()).unwrap().unwrap();
+    let user = User {
+        plugins: Some(home.join("lighthouse/plugins")),
+        ..User::default()
+    };
+    let session = Session::find_in(dir.path(), &user).unwrap().unwrap();
 
     // The registry the engine runs with has the language plugin started.
     let (registry, registered) = session.registry().unwrap();

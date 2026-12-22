@@ -6,7 +6,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use crate::{Error, vars};
+use crate::Error;
 
 /// The directory below a project's root that holds what Lighthouse keeps for
 /// it: the cache, the store, its own rules, models and datasets.
@@ -24,8 +24,6 @@ pub enum Base {
     Config,
     /// What the user installed: plugins.
     Data,
-    /// What can be fetched or built again: downloaded model weights.
-    Cache,
 }
 
 impl Base {
@@ -33,7 +31,6 @@ impl Base {
         match self {
             Self::Config => "XDG_CONFIG_HOME",
             Self::Data => "XDG_DATA_HOME",
-            Self::Cache => "XDG_CACHE_HOME",
         }
     }
 
@@ -41,7 +38,6 @@ impl Base {
         match self {
             Self::Config => ".config",
             Self::Data => ".local/share",
-            Self::Cache => ".cache",
         }
     }
 }
@@ -160,21 +156,11 @@ pub fn write_atomic_guarded(
     Ok(())
 }
 
-/// `$XDG_<KIND>_HOME/lighthouse`, else `$HOME/<default>/lighthouse`; `None`
-/// when neither is usable.
-pub fn xdg_dir(base: Base) -> Option<PathBuf> {
-    xdg_dir_in(base, vars::var_os)
-}
-
-/// [`xdg_dir`] reading the variables through `var`.
-pub fn xdg_dir_in(base: Base, var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
+/// `$XDG_<KIND>_HOME/lighthouse`, else `$HOME/<default>/lighthouse`, with the
+/// variables as `var` gives them; `None` when neither is usable.
+pub fn xdg_dir(base: Base, var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let absolute = |name: &str| var(name).map(PathBuf::from).filter(|p| p.is_absolute());
     let root = absolute(base.variable())
         .or_else(|| absolute("HOME").map(|home| home.join(base.fallback())))?;
     Some(root.join(APP))
-}
-
-/// The plugin directory of the user: `<data>/plugins`.
-pub fn xdg_plugins() -> Option<PathBuf> {
-    xdg_dir(Base::Data).map(|data| data.join("plugins"))
 }

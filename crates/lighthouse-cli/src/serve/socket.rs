@@ -1,6 +1,7 @@
 //! Where the server of a project listens, and the claim that there is one.
 
 use std::{
+    env,
     fs::{self, DirBuilder, File, OpenOptions},
     io,
     os::unix::{
@@ -9,8 +10,6 @@ use std::{
     },
     path::{Path, PathBuf},
 };
-
-use lighthouse_model::var_os;
 
 use lighthouse_protocol::hash::Hasher;
 
@@ -93,13 +92,13 @@ pub fn socket_in(directory: &Path, root: &Path) -> PathBuf {
 }
 
 fn directory() -> PathBuf {
-    match var_os("XDG_RUNTIME_DIR")
+    match env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|dir| dir.is_absolute())
     {
         Some(runtime) => runtime.join(DIR),
         None => {
-            let temp = var_os("TMPDIR")
+            let temp = env::var_os("TMPDIR")
                 .map(PathBuf::from)
                 .filter(|dir| dir.is_absolute())
                 .unwrap_or_else(|| PathBuf::from("/tmp"));
