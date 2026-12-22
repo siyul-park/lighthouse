@@ -26,6 +26,10 @@ const SOURCES_FILE: &str = "sources.yaml";
 pub const LOCAL_PACK: &str = "local";
 const LOCAL_SECTION: &str = "rules";
 
+/// The files that lie beneath those of a layer, where an example of it may
+/// find its `source`.
+type Beneath = fn(&str) -> Option<&'static str>;
+
 /// A set of packs with the sources they came from. A catalog is a layer:
 /// `overlay` stacks the project-local layer on the bundled one.
 #[derive(Debug, Clone, Default)]
@@ -74,7 +78,7 @@ impl Catalog {
     /// when it does not load, for the error that validation gives.
     pub fn embedded(cel: &Env) -> Result<Self, Error> {
         Self::default()
-            .assembled(load::embedded())?
+            .assembled(load::embedded(), alone)?
             .sealed(Some(cel), |_| Ok(()))
             .or_else(|error| {
                 Self::from_files(load::embedded(), cel)?;
@@ -85,8 +89,8 @@ impl Catalog {
     /// This catalog with the catalogs of language plugins added to it: the
     /// files of each, keyed relative to its own catalog root, as
     /// [`Catalog::read_files`] returns them. A pack of a plugin may use what
-    /// the bundled packs define, so what crosses them is validated over the
-    /// union; the rules and attributes of this catalog are not validated
+    /// the bundled packs define, their example files included, so what crosses
+    /// them is validated over the union; the rules and attributes of this catalog are not validated
     /// again. Fails when a file has the path of a bundled one.
     pub fn with(&self, plugins: Files, cel: &Env) -> Result<Self, Error> {
         if let Some(path) = plugins.keys().find(|path| load::is_embedded(path)) {
@@ -96,7 +100,7 @@ impl Catalog {
             ));
         }
         self.clone()
-            .assembled(plugins)?
+            .assembled(plugins, load::bundled_file)?
             .sealed(Some(cel), |union| validate::layer(union, cel, self))
     }
 
@@ -113,7 +117,7 @@ impl Catalog {
     /// names, and the pack lists it in a section.
     pub fn from_files(files: Files, cel: &Env) -> Result<Self, Error> {
         Self::default()
-            .assembled(files)?
+            .assembled(files, alone)?
             .sealed(Some(cel), |layer| {
                 validate::layer(layer, cel, &Self::default())
             })
@@ -121,7 +125,7 @@ impl Catalog {
 
     /// This catalog with the documents of `files` as packs with their rules,
     /// not yet sealed: packs by name, attributes by pack.
-    fn assembled(mut self, files: Files) -> Result<Self, Error> {
+    fn assembled(mut self, files: Files, beneath: Beneath) -> Result<Self, Error> {
         let mut packs = Vec::new();
         let mut rules: Vec<(String, Rule)> = Vec::new();
         let read: Vec<_> = files
@@ -146,7 +150,8 @@ impl Catalog {
                 format!("pack `{}` is defined twice", pack.metadata.name),
             ));
         }
-        self.packs.extend(assemble(&files, packs, rules)?);
+        self.packs
+            .extend(assemble((&files, beneath), packs, rules)?);
         self.packs.sort_by(|a, b| a.id.cmp(&b.id));
         self.attributes.sort_by(|a, b| a.pack().cmp(b.pack()));
         for attribute in &self.attributes {
@@ -198,7 +203,7 @@ impl Catalog {
                     intro: "Project-local rules with CEL checks.".to_owned(),
                     rules: rules
                         .into_iter()
-                        .map(|d| resolve_examples(&files, "", d))
+                        .map(|d| resolve_examples((&files, alone), "", d))
                         .collect::<Result<_, _>>()?,
                 }],
             });
@@ -471,4 +476,9 @@ impl Catalog {
     pub fn version(&self) -> &str {
         &self.version
     }
+}
+
+/// A layer with no files beneath it.
+fn alone(_: &str) -> Option<&'static str> {
+    None
 }

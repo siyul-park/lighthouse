@@ -51,3 +51,62 @@ fn list_reads_toml_and_json_and_reports_the_part_that_does_not_parse() {
     assert_eq!(found.len(), 1);
     assert_eq!(errors.len(), 1);
 }
+
+const IDENTITY: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\n";
+
+/// The `name` of the `metadata` is the one placed, in whatever way the
+/// mapping is written: not the same text in a label, in another key or in the
+/// key itself.
+#[test]
+fn list_places_the_value_of_the_name_key_of_metadata_in_every_format() {
+    let json = |metadata: &str| {
+        format!(
+            "{{\"apiVersion\": \"lighthouse/v1alpha1\", \"kind\": \"Rule\",\n \"metadata\": {metadata}}}"
+        )
+    };
+    let toml = |metadata: &str| {
+        format!("apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Rule\"\n{metadata}\n")
+    };
+    let cases = [
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{ labels: {{ name: a/one }}, name: a/one }}\n"),
+            at(3, 44),
+        ),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{ note: it's, name : a/one }}\n"),
+            at(3, 32),
+        ),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{\"name\": m}}\n"),
+            at(3, 20),
+        ),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata:\n  name: m\n"),
+            at(4, 9),
+        ),
+        (
+            Format::Json,
+            json("{\"labels\": {\"name\": \"a/one\"},\n  \"name\": \"a/one\"}"),
+            at(3, 12),
+        ),
+        (
+            Format::Toml,
+            toml("metadata = { labels = { name = \"a/one\" }, name = \"a/one\" }"),
+            at(3, 51),
+        ),
+        (
+            Format::Toml,
+            toml("[metadata]\nnamespace = \"a/one\"\nname = \"a/one\""),
+            at(5, 9),
+        ),
+    ];
+    for (format, text, place) in cases {
+        let (found, errors) = Document::list(format, Path::new("d"), &text);
+        assert!(errors.is_empty(), "{text}: {errors:?}");
+        assert_eq!(found[0].at, place, "{text}");
+    }
+}

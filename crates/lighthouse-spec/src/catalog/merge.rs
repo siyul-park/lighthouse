@@ -4,12 +4,12 @@ use lighthouse_model::Resource;
 
 use crate::{Error, Example, ExampleFile, Pack, PackSpec, Rule, Section, SectionSpec, is_relative};
 
-use super::{LOCAL_PACK, load::Files};
+use super::{Beneath, LOCAL_PACK, load::Files};
 
 /// Packs with their rules, in the order the packs list them. Every
 /// rule is listed once, in the section of the pack its id names.
 pub(super) fn assemble(
-    files: &Files,
+    files: (&Files, Beneath),
     packs: Vec<(String, Resource<PackSpec>)>,
     rules: Vec<(String, Rule)>,
 ) -> Result<Vec<Pack>, Error> {
@@ -105,7 +105,11 @@ pub(super) fn merge_sections(into: &mut Pack, from: &Pack) {
     }
 }
 
-pub(super) fn resolve_examples(files: &Files, dir: &str, rule: Rule) -> Result<Rule, Error> {
+pub(super) fn resolve_examples(
+    files: (&Files, Beneath),
+    dir: &str,
+    rule: Rule,
+) -> Result<Rule, Error> {
     let id = rule.id().to_owned();
     let mut resolved = Ok(());
     let rule = rule.map_spec(|mut spec| {
@@ -119,7 +123,7 @@ pub(super) fn resolve_examples(files: &Files, dir: &str, rule: Rule) -> Result<R
 }
 
 fn resolve_all(
-    files: &Files,
+    files: (&Files, Beneath),
     dir: &str,
     id: &str,
     examples: Vec<Example>,
@@ -136,7 +140,7 @@ fn resolve_all(
 
 /// Loads the text of the files that name a `source` in the catalog layer.
 fn resolve_files(
-    files: &Files,
+    (files, beneath): (&Files, Beneath),
     dir: &str,
     id: &str,
     list: Vec<ExampleFile>,
@@ -160,9 +164,12 @@ fn resolve_files(
         };
         let text = files
             .get(&key)
-            .ok_or_else(|| Error::invalid(id, format!("example source `{source}` does not exist")))?
-            .clone();
-        resolved.push(file.with_text(text));
+            .map(String::as_str)
+            .or_else(|| beneath(&key))
+            .ok_or_else(|| {
+                Error::invalid(id, format!("example source `{source}` does not exist"))
+            })?;
+        resolved.push(file.with_text(text.to_owned()));
     }
     Ok(resolved)
 }

@@ -574,6 +574,32 @@ fn with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
     assert!(error.to_string().contains("MUST, SHOULD or MAY"), "{error}");
 }
 
+/// An example of a plugin's rule may show a file the bundled catalog ships,
+/// whichever way the catalog of the plugin is loaded.
+#[test]
+fn with_finds_the_example_source_that_a_bundled_file_holds() {
+    let cel = lighthouse_test_support::cel();
+    let example = "  examples:\n    - name: t\n      kind: valid\n      language: go\n      files:\n        - path: a.go\n          source: testdata/unwrapped-errorf.go\n";
+    let dir = tempfile::tempdir().unwrap();
+    let files = files(&[
+        ("p/pack.yaml", pack("p", &[("s", &["a"])])),
+        (
+            "design/errors/a.yaml",
+            rule("p/a", &format!("{SPEC}{example}")),
+        ),
+    ]);
+    for (path, text) in &files {
+        let path = dir.path().join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    let catalog = Catalog::embedded(&cel).unwrap().with(files, &cel).unwrap();
+
+    let full = Catalog::load_over_embedded(dir.path(), &cel).unwrap();
+    assert_eq!(catalog.version(), full.version());
+}
+
 /// Rules and attributes have their ids apart: an attribute of a plugin that
 /// has the id of a bundled rule is new, and validated.
 #[test]
