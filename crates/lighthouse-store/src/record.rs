@@ -170,7 +170,7 @@ pub struct Filter {
 pub enum StatusFilter {
     /// Still reported: not resolved, inactive or kept out by a judgment.
     Open,
-    /// Kept out of reports by their latest judgment.
+    /// Kept out of reports by a judgment.
     Suppressed,
     /// Judged `notApplicable`: the rule should be narrowed.
     Narrowing,
@@ -222,7 +222,7 @@ pub struct Proposed {
     pub justification: String,
 }
 
-/// What the latest judgment does to a finding now.
+/// What the judgment that stands does to a finding now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Standing {
@@ -328,7 +328,7 @@ pub struct FindingRecord {
     pub dirty: Option<bool>,
     pub lighthouse_version: Option<String>,
     pub catalog_version: Option<String>,
-    /// The latest judgment, if the finding was judged.
+    /// The judgment that stands, if the finding was judged.
     pub judgment: Option<Judgment>,
     /// What that judgment does to the finding now.
     pub standing: Option<Standing>,

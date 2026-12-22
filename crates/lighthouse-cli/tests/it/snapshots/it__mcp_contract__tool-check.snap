@@ -85,7 +85,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "noStore": {
         "default": false,
-        "description": "Do not record this run in `.lighthouse/lighthouse.db` and do not apply\njudgments. By default a run is recorded: findings it no longer reports\nare marked resolved (never when the analysis was incomplete), and\nfindings whose latest judgment hides them stay out of the report.",
+        "description": "Do not record this run in `.lighthouse/lighthouse.db` and do not apply\njudgments. By default a run is recorded: findings it no longer reports\nare marked resolved (never when the analysis was incomplete), and\nfindings a judgment hides stay out of the report.",
         "type": "boolean"
       },
       "paths": {

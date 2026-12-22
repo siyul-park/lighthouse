@@ -58,7 +58,7 @@ pub struct CheckArgs {
     /// Do not record this run in `.lighthouse/lighthouse.db` and do not apply
     /// judgments. By default a run is recorded: findings it no longer reports
     /// are marked resolved (never when the analysis was incomplete), and
-    /// findings whose latest judgment hides them stay out of the report.
+    /// findings a judgment hides stay out of the report.
     #[arg(long)]
     pub no_store: bool,
     /// Run every rule instead of reusing the findings of earlier runs kept in

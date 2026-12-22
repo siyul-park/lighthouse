@@ -346,7 +346,7 @@ fn row(finding: &FindingRecord, fingerprint: &str) -> String {
     )
 }
 
-/// The latest judgment and, when it no longer applies, why.
+/// The judgment that stands and, when it no longer applies, why.
 fn review_text(finding: &FindingRecord) -> String {
     if let Some(allowance) = &finding.allowance {
         return format!("allowed:{}", allowance.justification);

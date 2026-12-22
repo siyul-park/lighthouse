@@ -19,7 +19,7 @@ use crate::git;
 /// What the store decided about a run's findings.
 #[derive(Default)]
 pub struct Remembered {
-    /// Findings left out of the report by their latest judgment.
+    /// Findings left out of the report by a judgment.
     pub suppressed: usize,
     /// The ones among them that a `fail` with an external suppression keeps in
     /// place: a report that lists suppressions lists these.
@@ -93,7 +93,7 @@ pub(crate) fn versions(rule: &Rule, language: Option<&str>) -> Versions {
 }
 
 /// Records the run in the project's store and removes from `run` the
-/// findings that their latest judgment hides. A judgment whose rule or
+/// findings that a judgment hides. A judgment whose rule or
 /// evidence changed no longer applies, and an error is never hidden; both stay
 /// in the report with a note. A store that cannot be used never fails the
 /// check: it is reported, and judgments already recorded are still applied

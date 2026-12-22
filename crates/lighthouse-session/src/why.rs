@@ -16,7 +16,7 @@ use crate::{Result, Session, findings};
 /// Precedents listed with their reasons.
 const RECENT: usize = 3;
 
-/// The latest judgment on a finding, and what it does to the finding now.
+/// The judgment that stands on a finding, and what it does to the finding now.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Hiding {
