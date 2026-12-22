@@ -39,7 +39,7 @@ pub struct RuleRow {
     /// How far the rule can be reasoned about, and why; absent for a compiled
     /// rule with no catalog rule.
     #[serde(flatten)]
-    pub tier: Option<Classified>,
+    pub decidability: Option<Classified>,
 }
 
 /// How far a rule is carried out.
@@ -167,7 +167,7 @@ impl TestTimings {
 /// `all`, every catalog rule too, implemented or not.
 pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleRow> {
     let catalog = &session.catalog;
-    let tier = |rule: &Rule| Some(lighthouse_logic::tier(session.comp.cel(), rule));
+    let classify = |rule: &Rule| Some(lighthouse_logic::decidability(session.comp.cel(), rule));
     let mut rows = Vec::new();
     if all {
         for rule in catalog.rules() {
@@ -178,7 +178,7 @@ pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleR
                     .severity
                     .map_or_else(|| "-".to_owned(), |s| s.to_string()),
                 title: rule.title.clone(),
-                tier: tier(rule),
+                decidability: classify(rule),
             });
         }
     }
@@ -192,7 +192,7 @@ pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleR
             status: Implementation::Implemented,
             severity: meta.severity.to_string(),
             title: meta.description.clone(),
-            tier: catalog.rule(&meta.id).and_then(tier),
+            decidability: catalog.rule(&meta.id).and_then(classify),
         });
     }
     rows

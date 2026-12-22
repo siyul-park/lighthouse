@@ -7,7 +7,7 @@ mod tests;
 use std::fmt;
 
 /// A construct the translator does not read. `as_str` is its token (the
-/// reason of a tier), `Display` its prose.
+/// reason of a decidability), `Display` its prose.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Construct {
     Unused,

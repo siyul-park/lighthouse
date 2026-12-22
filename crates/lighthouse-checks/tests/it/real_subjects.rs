@@ -13,7 +13,7 @@ use std::{
 };
 
 use lighthouse_engine::{Engine, Run};
-use lighthouse_logic::{Const, Op, Operand, Root, Tier, Ucq};
+use lighthouse_logic::{Const, Decidability, Op, Operand, Root, Ucq};
 use lighthouse_model::Diagnostic;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
@@ -203,7 +203,7 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
         let Some(select) = check.selects(rule.scope.subject) else {
             continue;
         };
-        if lighthouse_logic::tier(&cel, rule).tier != Tier::F {
+        if lighthouse_logic::decidability(&cel, rule).decidability != Decidability::Formal {
             continue;
         }
         let ucq = lighthouse_logic::translate(&cel, check, select)
@@ -517,8 +517,9 @@ fn planted_engine<F: Fn() -> Registry>(
     ruled.push((p.probe.clone(), &example.params));
     let config = rules_toml(listed(&registry), &ruled);
     let cel = planting.comp.cel().clone();
-    let orders =
-        std::sync::Arc::new(move |d: &Rule| lighthouse_logic::tier(&cel, d).tier == Tier::O);
+    let orders = std::sync::Arc::new(move |d: &Rule| {
+        lighthouse_logic::decidability(&cel, d).decidability == Decidability::Order
+    });
     let search =
         lighthouse_engine::ContradictionSearch::new(std::sync::Arc::new(catalog.clone()), orders);
     Engine::new(registry, config, &catalog, dir)

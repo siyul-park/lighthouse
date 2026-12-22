@@ -785,7 +785,8 @@ pub fn tester<'a>(
         Ok(Planted { registry, catalog })
     });
     let orders = Arc::new(move |rule: &lighthouse_spec::Rule| {
-        lighthouse_logic::tier(&cel, rule).tier == lighthouse_logic::Tier::O
+        lighthouse_logic::decidability(&cel, rule).decidability
+            == lighthouse_logic::Decidability::Order
     });
     RuleTester::new(move || own(), catalog)
         .version_files(lighthouse_test_support::version_files())

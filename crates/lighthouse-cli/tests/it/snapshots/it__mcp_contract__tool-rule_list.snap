@@ -74,6 +74,30 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "null"
               ]
             },
+            "decidability": {
+              "description": "How far a rule can be reasoned about without running it.",
+              "oneOf": [
+                {
+                  "const": "formal",
+                  "description": "A formal check: a union of conjunctive queries with comparisons.",
+                  "type": "string"
+                },
+                {
+                  "const": "order",
+                  "description": "An order check: its fix moves or reorders declarations.",
+                  "type": "string"
+                },
+                {
+                  "const": "undecided",
+                  "description": "A check no formal engine reads: a model, a command, a move across\nfiles, or CEL outside the fragment.",
+                  "type": "string"
+                }
+              ]
+            },
+            "decidabilityReason": {
+              "description": "`translated` for `formal`; `fix:move` or `fix:reorder` for `order`; for\n`undecided` one of\n`no-check`, `no-select`, `model`, `command`, `abstain`, `no-condition`,\n`placement` or `outside-fragment:<construct>`, the construct a stable token\nsuch as `ternary`, `index`, `flatten`, `two-fields`.",
+              "type": "string"
+            },
             "enabled": {
               "description": "Whether this project's configuration enables it.",
               "type": "boolean"
@@ -224,30 +248,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "type": "string"
                 }
               ]
-            },
-            "tier": {
-              "description": "How far a rule can be reasoned about without running it.",
-              "oneOf": [
-                {
-                  "const": "F",
-                  "description": "A formal check: a union of conjunctive queries with comparisons.",
-                  "type": "string"
-                },
-                {
-                  "const": "O",
-                  "description": "An order check: its fix moves or reorders declarations.",
-                  "type": "string"
-                },
-                {
-                  "const": "T",
-                  "description": "A check no formal engine reads: a model, a command, a move across\nfiles, or CEL outside the fragment.",
-                  "type": "string"
-                }
-              ]
-            },
-            "tierReason": {
-              "description": "`translated` for F; `fix:move` or `fix:reorder` for O; for T one of\n`no-check`, `no-select`, `model`, `command`, `abstain`, `no-condition`,\n`placement` or `outside-fragment:<construct>`, the construct a stable token\nsuch as `ternary`, `index`, `flatten`, `two-fields`.",
-              "type": "string"
             },
             "title": {
               "type": "string"

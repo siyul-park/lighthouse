@@ -98,7 +98,7 @@ fn a_rule_of_the_catalog_is_checked_as_it_is() {
 
     assert_eq!(checked.rule, "local/short");
     assert_eq!(checked.verdict, Verdict::Independent);
-    assert_eq!(checked.tier, "F");
+    assert_eq!(checked.decidability, "formal");
 }
 
 #[test]
@@ -421,8 +421,8 @@ fn likely_implied() {
 fn blank() -> RuleCheck {
     RuleCheck {
         rule: "local/x".to_owned(),
-        tier: "F".to_owned(),
-        tier_reason: "translated".to_owned(),
+        decidability: "formal".to_owned(),
+        decidability_reason: "translated".to_owned(),
         ..RuleCheck::default()
     }
 }

@@ -125,7 +125,9 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
                     row.id,
                     row.status,
                     row.severity,
-                    row.tier.as_ref().map_or("-", |t| t.tier.as_str()),
+                    row.decidability
+                        .as_ref()
+                        .map_or("-", |t| t.decidability.as_str()),
                     row.title
                 )
             } else {
@@ -134,7 +136,7 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
         }
         out.push_str(&omitted_line(omitted));
         if args.all {
-            out.push_str(&tier_line(&list.rules));
+            out.push_str(&decidability_line(&list.rules));
         }
         out
     })
@@ -403,8 +405,12 @@ fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "{}: {:?} ({:?} basis); tier {} ({})",
-        checked.rule, checked.verdict, checked.basis, checked.tier, checked.tier_reason
+        "{}: {:?} ({:?} basis); decidability {} ({})",
+        checked.rule,
+        checked.verdict,
+        checked.basis,
+        checked.decidability,
+        checked.decidability_reason
     );
     for c in &checked.contradicts {
         let _ = writeln!(out, "{}", c.told());
@@ -457,24 +463,25 @@ fn checked_text(checked: &RuleCheck) -> String {
     out
 }
 
-/// How many of the listed rules are in each tier.
-fn tier_line(items: &[RuleItem]) -> String {
+/// How many of the listed rules have each decidability.
+fn decidability_line(items: &[RuleItem]) -> String {
     let count = |wanted: &str| {
-        items
+        let found = items
             .iter()
             .filter(|i| {
                 i.row
-                    .tier
+                    .decidability
                     .as_ref()
-                    .is_some_and(|t| t.tier.as_str() == wanted)
+                    .is_some_and(|c| c.decidability.as_str() == wanted)
             })
-            .count()
+            .count();
+        format!("{wanted} {found}")
     };
     format!(
-        "tiers: F {}, O {}, T {}\n",
-        count("F"),
-        count("O"),
-        count("T")
+        "decidability: {}, {}, {}\n",
+        count("formal"),
+        count("order"),
+        count("undecided")
     )
 }
 

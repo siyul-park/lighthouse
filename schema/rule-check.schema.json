@@ -187,6 +187,14 @@
       },
       "type": "array"
     },
+    "decidability": {
+      "description": "How far the rule can be reasoned about without running it: `formal`,\n`order` or `undecided`.",
+      "type": "string"
+    },
+    "decidabilityReason": {
+      "description": "Why it has that decidability.",
+      "type": "string"
+    },
     "implied": {
       "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
       "items": {
@@ -321,16 +329,8 @@
     "rule": {
       "type": "string"
     },
-    "tier": {
-      "description": "How far the rule can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
-      "type": "string"
-    },
-    "tierReason": {
-      "description": "Why it is in that tier.",
-      "type": "string"
-    },
     "undecided": {
-      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
+      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (`undecided`): they may bear on this one.",
       "items": {
         "type": "string"
       },
@@ -370,8 +370,8 @@
   "required": [
     "rule",
     "verdict",
-    "tier",
-    "tierReason",
+    "decidability",
+    "decidabilityReason",
     "contradicts",
     "implied",
     "likelyImpliedBy",

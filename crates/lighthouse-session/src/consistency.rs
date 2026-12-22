@@ -9,7 +9,7 @@
 use std::path::Path;
 
 use lighthouse_engine::{Bounded, Contradicted, Overlays};
-use lighthouse_logic::Tier;
+use lighthouse_logic::Decidability;
 use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
@@ -98,11 +98,11 @@ pub struct RuleCheck {
     /// `incomplete`, `implied`, `conflicts`, `independent`. `implied` is
     /// never the verdict yet: proven implication is not computed.
     pub verdict: Verdict,
-    /// How far the rule can be reasoned about without running it: `F`
-    /// formal, `O` ordering, `T` the rest.
-    pub tier: String,
-    /// Why it is in that tier.
-    pub tier_reason: String,
+    /// How far the rule can be reasoned about without running it: `formal`,
+    /// `order` or `undecided`.
+    pub decidability: String,
+    /// Why it has that decidability.
+    pub decidability_reason: String,
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
@@ -120,7 +120,7 @@ pub struct RuleCheck {
     /// that it does not contradict.
     pub independent_of: Vec<String>,
     /// The enabled rules on the same subject and a shared language that
-    /// no formal analysis decides (tier `T`): they may bear on this one.
+    /// no formal analysis decides (`undecided`): they may bear on this one.
     pub undecided: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
@@ -406,11 +406,11 @@ pub(crate) fn examine(
         .catalog
         .rule(id)
         .ok_or_else(|| format!("unknown rule `{id}`"))?;
-    let tier = lighthouse_logic::tier(candidate.comp.cel(), rule);
+    let classified = lighthouse_logic::decidability(candidate.comp.cel(), rule);
     let mut check = RuleCheck {
         rule: id.to_owned(),
-        tier: tier.tier.as_str().to_owned(),
-        tier_reason: tier.tier_reason,
+        decidability: classified.decidability.as_str().to_owned(),
+        decidability_reason: classified.decidability_reason,
         ..RuleCheck::default()
     };
     if !rule.automated() {
@@ -500,7 +500,7 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     Ok((candidate, id))
 }
 
-/// The enabled rules of tier `T` that select what `rule` selects, in
+/// The enabled rules that are `undecided` and select what `rule` selects, in
 /// a language both apply to: as co-firing compares rules.
 pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
     let active = active_rules(session)?;
@@ -509,7 +509,10 @@ pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
         .filter(|d| share_a_sort(rule, d))
-        .filter(|d| lighthouse_logic::tier(session.comp.cel(), d).tier == Tier::T)
+        .filter(|d| {
+            lighthouse_logic::decidability(session.comp.cel(), d).decidability
+                == Decidability::Undecided
+        })
         .map(|d| d.id().to_owned())
         .collect();
     ids.sort_unstable();

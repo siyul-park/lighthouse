@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_spec::{Catalog, Env};
 
-use super::{Tier, tier};
+use super::{Decidability, decidability};
 
 const EXAMPLES: &str = "  examples:
     - name: bad
@@ -16,12 +16,12 @@ FIXED    - name: good
       files: [{ path: a.txt, body: x }]
 ";
 
-/// The tier of a rule whose `check` and `fix` blocks are `check` and `fix`.
-fn classify(check: &str, fix: &str) -> (Tier, String) {
+/// The decidability of a rule whose `check` and `fix` blocks are `check` and `fix`.
+fn classify(check: &str, fix: &str) -> (Decidability, String) {
     classify_in("symbol", check, fix)
 }
 
-fn classify_in(subject: &str, check: &str, fix: &str) -> (Tier, String) {
+fn classify_in(subject: &str, check: &str, fix: &str) -> (Decidability, String) {
     let fixed = if fix.is_empty() {
         ""
     } else {
@@ -40,8 +40,8 @@ fn classify_in(subject: &str, check: &str, fix: &str) -> (Tier, String) {
     let catalog = Catalog::from_local(BTreeMap::from([("probe.yaml".to_owned(), text)]), &env)
         .unwrap_or_else(|e| panic!("{e}"));
     let rule = catalog.rule("local/probe").unwrap();
-    let found = tier(&env, rule);
-    (found.tier, found.tier_reason)
+    let found = decidability(&env, rule);
+    (found.decidability, found.decidability_reason)
 }
 
 fn cel(condition: &str) -> String {
@@ -63,8 +63,14 @@ fn a_rule_without_a_check_or_with_a_model_or_a_command_is_text() {
     let model = "  check:\n    type: model\n    prompt: p\n";
     let command = "  check:\n    type: command\n    files: [\"**/*.md\"]\n    command: [echo, \"{{ request.file.path }}\"]\n    output: status\n    success: [0]\n";
 
-    assert_eq!(classify("", ""), (Tier::T, "no-check".to_owned()));
-    assert_eq!(classify(model, ""), (Tier::T, "model".to_owned()));
+    assert_eq!(
+        classify("", ""),
+        (Decidability::Undecided, "no-check".to_owned())
+    );
+    assert_eq!(
+        classify(model, ""),
+        (Decidability::Undecided, "model".to_owned())
+    );
     assert_eq!(classify_in("file", command, "").1, "command");
 }
 
@@ -72,7 +78,7 @@ fn a_rule_without_a_check_or_with_a_model_or_a_command_is_text() {
 fn a_where_of_false_without_abstain_is_no_condition() {
     assert_eq!(
         classify(&cel("false"), ""),
-        (Tier::T, "no-condition".to_owned())
+        (Decidability::Undecided, "no-condition".to_owned())
     );
 }
 
@@ -86,7 +92,7 @@ fn a_check_that_abstains_is_text() {
 fn a_check_of_the_fragment_is_formal() {
     assert_eq!(
         classify(&cel("object.n > 1"), ""),
-        (Tier::F, "translated".to_owned())
+        (Decidability::Formal, "translated".to_owned())
     );
 }
 
@@ -98,10 +104,13 @@ fn a_fix_that_moves_or_reorders_makes_a_rule_an_order() {
 
     assert_eq!(
         classify(&cel("object.n > 1"), &moves),
-        (Tier::O, "fix:move".to_owned())
+        (Decidability::Order, "fix:move".to_owned())
     );
     assert_eq!(classify(&cel("object.n > 1"), &reorders).1, "fix:reorder");
-    assert_eq!(classify(&cel("object.n > 1"), &removes).0, Tier::F);
+    assert_eq!(
+        classify(&cel("object.n > 1"), &removes).0,
+        Decidability::Formal
+    );
 }
 
 #[test]
@@ -110,11 +119,11 @@ fn a_move_to_the_edge_of_a_file_is_placement() {
 
     assert_eq!(
         classify(&cel("object.n > 1"), &across),
-        (Tier::T, "placement".to_owned())
+        (Decidability::Undecided, "placement".to_owned())
     );
     assert_eq!(
         classify(&cel("object.n > 1"), &fix("[move(symbol, before(symbol))]")).0,
-        Tier::O
+        Decidability::Order
     );
 }
 
@@ -122,14 +131,22 @@ fn a_move_to_the_edge_of_a_file_is_placement() {
 fn what_leaves_the_fragment_names_the_construct() {
     assert_eq!(
         classify(&cel("object.a > object.b"), ""),
-        (Tier::T, "outside-fragment:two-fields".to_owned())
+        (
+            Decidability::Undecided,
+            "outside-fragment:two-fields".to_owned()
+        )
     );
 }
 
 #[test]
-fn as_str_names_a_tier_by_its_letter() {
+fn as_str_names_a_decidability_by_its_word() {
     assert_eq!(
-        [Tier::F, Tier::O, Tier::T].map(Tier::as_str),
-        ["F", "O", "T"]
+        [
+            Decidability::Formal,
+            Decidability::Order,
+            Decidability::Undecided
+        ]
+        .map(Decidability::as_str),
+        ["formal", "order", "undecided"]
     );
 }

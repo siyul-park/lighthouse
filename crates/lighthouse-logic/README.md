@@ -7,4 +7,4 @@ it never runs a check, an engine or a plugin, and does not depend on
 - `translate`: the CEL `where` of a rule (variables inlined) as a union of
   conjunctive queries with comparisons (`Ucq`), or the first construct that
   leaves the fragment (`Reject`).
-- `tier`: how far a rule can be reasoned about without running it, and why.
+- `decidability`: how far a rule can be reasoned about without running it, and why.

@@ -233,7 +233,7 @@ fn model_train_hands_the_labelled_subjects_to_the_model_and_prints_its_metrics()
     assert_eq!(text.lines().count(), 3);
     for line in text.lines() {
         let parsed: Value = serde_json::from_str(line).unwrap();
-        assert_eq!(parsed["notices"].as_array().unwrap().len(), 3);
+        assert_eq!(parsed["messages"].as_array().unwrap().len(), 3);
         assert!(parsed["weight"].is_number());
         assert_eq!(line, lighthouse_protocol::canonical(&parsed));
     }
