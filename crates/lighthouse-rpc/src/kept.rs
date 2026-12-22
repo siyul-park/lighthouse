@@ -31,9 +31,9 @@ pub(crate) struct Kept {
 }
 
 impl Kept {
-    /// The place for the answer of `found`, started in `root`, under `base`; `None` when the build
-    /// cannot be identified (a bare command found on the `PATH`, an unreadable
-    /// binary, a directory too large to stamp).
+    /// The place for the answer of `found`, started in `root`, under `base`;
+    /// `None` when the build cannot be identified (a bare command found on the
+    /// `PATH`, an unreadable binary, a directory too large to stamp).
     pub(crate) fn of(base: &Path, found: &Found, root: &Path) -> Option<Self> {
         let key = build_key(found, root)?;
         let path = base

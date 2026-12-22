@@ -355,14 +355,15 @@ fn provided_by(
     let local = session.local.as_ref();
     // The local layer is not stacked over these catalogs: it may name rules
     // of plugins that `config` does not list.
-    let load = |listed: &[Found]| {
-        let comp = crate::compose()?.with_natives(natives(listed)?)?;
-        let base = shipped(&comp, listed)?;
-        Ok((projects_over(&base, local)?, base))
-    };
-    let found = crate::compose()
-        .and_then(|comp| projects_over(comp.bundled()?, local))
-        .and_then(|projects| settled(config, &projects, (dir, &search), load));
+    let found = crate::compose().and_then(|comp| {
+        let load = |listed: &[Found]| {
+            let comp = comp.with_natives(natives(listed)?)?;
+            let base = shipped(&comp, listed)?;
+            Ok((projects_over(&base, local)?, base))
+        };
+        let projects = projects_over(comp.bundled()?, local)?;
+        settled(config, &projects, (dir, &search), load)
+    });
     found.map(|(_, _, base)| base).map_err(|e| e.to_string())
 }
 
