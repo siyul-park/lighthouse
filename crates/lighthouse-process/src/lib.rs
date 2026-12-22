@@ -264,6 +264,8 @@ fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String
     };
     let stderr = capture(Some(pipes.stderr), invocation.max_output);
     let started = Instant::now();
+    // Looked at often at first: most programs are short.
+    let mut pause = Duration::from_millis(1);
     let status = loop {
         match exited(&mut *child) {
             Ok(Some(())) => {
@@ -281,7 +283,10 @@ fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String
                 stop(&mut *child, invocation.grace);
                 return Err(format!("timed out after {}s", invocation.limit.as_secs()));
             }
-            Ok(None) => thread::sleep(POLL),
+            Ok(None) => {
+                thread::sleep(pause);
+                pause = POLL.min(pause * 2);
+            }
             Err(e) => {
                 reap_running(&mut *child);
                 return Err(e.to_string());
