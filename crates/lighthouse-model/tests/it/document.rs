@@ -26,6 +26,16 @@ fn list_gives_the_place_each_yaml_document_names_itself() {
 }
 
 #[test]
+fn list_gives_the_place_of_a_name_in_metadata_written_on_one_line() {
+    let text = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata: { name: a/one }\n";
+
+    let (found, errors) = Document::list(Format::Yaml, Path::new("a.yaml"), text);
+
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(found[0].at, at(3, 19));
+}
+
+#[test]
 fn list_reads_toml_and_json_and_reports_the_part_that_does_not_parse() {
     let toml =
         "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Pack\"\n[metadata]\nname = \"a/p\"\n";
