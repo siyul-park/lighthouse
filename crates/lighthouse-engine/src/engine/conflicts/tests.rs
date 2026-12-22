@@ -4,17 +4,15 @@ use lighthouse_spec::Catalog;
 use lighthouse_test_support::{bundled, cel};
 
 use super::{
-    Conflicts, Found, Gaps, Nogood, NogoodKind, declared::candidates, proven::incomplete_entries,
-    resolved,
+    Conflicts, Found, Gaps, Nogood, declared::candidates, proven::incomplete_entries, resolved,
 };
 
 const FIRST: &str = "design/declaration-groups";
 const SECOND: &str = "design/top-down-order";
 
-fn nogood<'c>(catalog: &'c Catalog, ids: &[&str], kind: NogoodKind) -> Nogood<'c> {
+fn nogood<'c>(catalog: &'c Catalog, ids: &[&str]) -> Nogood<'c> {
     Nogood {
         members: ids.iter().map(|id| catalog.rule(id).unwrap()).collect(),
-        kind,
         witness: serde_json::json!({ "shape": "a public type A" }),
     }
 }
@@ -28,7 +26,7 @@ fn own<'c>(catalog: &'c Catalog, ids: &[&str]) -> BTreeSet<&'c str> {
 #[test]
 fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
     let catalog = bundled();
-    let pair = nogood(catalog, &[FIRST, SECOND], NogoodKind::Order);
+    let pair = nogood(catalog, &[FIRST, SECOND]);
 
     let entries = pair.entries(catalog, &own(catalog, &[FIRST]));
 
@@ -45,15 +43,15 @@ fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
 #[test]
 fn a_nogood_of_pack_rules_alone_is_told_to_no_document() {
     let catalog = bundled();
-    let pair = nogood(catalog, &[FIRST, SECOND], NogoodKind::Order);
+    let pair = nogood(catalog, &[FIRST, SECOND]);
 
     assert!(pair.entries(catalog, &BTreeSet::new()).is_empty());
 }
 
 #[test]
-fn a_rule_that_flags_every_order_alone_is_an_order_nogood_with_itself() {
+fn a_rule_that_flags_every_order_alone_is_a_nogood_with_itself() {
     let catalog = bundled();
-    let single = nogood(catalog, &[FIRST], NogoodKind::Order);
+    let single = nogood(catalog, &[FIRST]);
 
     let entries = single.entries(catalog, &own(catalog, &[FIRST]));
 
@@ -207,7 +205,7 @@ fn everything() -> Conflicts {
 #[test]
 fn found() {
     let found = Found {
-        nogoods: vec![nogood(bundled(), &[FIRST, SECOND], NogoodKind::Order)],
+        nogoods: vec![nogood(bundled(), &[FIRST, SECOND])],
         lost: Vec::new(),
         incomplete: Vec::new(),
         bounded: None,
@@ -311,14 +309,14 @@ fn gaps_add() {
 
 #[test]
 fn nogood_resolver() {
-    let pair = nogood(bundled(), &[FIRST, SECOND], NogoodKind::Order);
+    let pair = nogood(bundled(), &[FIRST, SECOND]);
 
     assert_eq!(pair.resolver(bundled()), None);
 }
 
 #[test]
 fn nogood_names() {
-    let pair = nogood(bundled(), &[SECOND, FIRST], NogoodKind::Order);
+    let pair = nogood(bundled(), &[SECOND, FIRST]);
 
     assert_eq!(pair.names(), [FIRST, SECOND]);
 }

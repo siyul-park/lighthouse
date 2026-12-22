@@ -1,6 +1,4 @@
-pub use conflicts::{
-    Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
-};
+pub use conflicts::{Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, Orders};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},

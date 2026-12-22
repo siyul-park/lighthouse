@@ -117,11 +117,6 @@
                 "const": "order",
                 "description": "No order of some declarations satisfies the rules.",
                 "type": "string"
-              },
-              {
-                "const": "covering",
-                "description": "Together the rules flag every subject.",
-                "type": "string"
               }
             ]
           },

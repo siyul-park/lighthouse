@@ -60,7 +60,6 @@ pub struct Found<'a> {
 /// it.
 pub struct Nogood<'a> {
     pub members: Vec<&'a spec::Rule>,
-    pub kind: NogoodKind,
     pub witness: Value,
 }
 
@@ -79,7 +78,6 @@ pub struct Contradicted {
     /// The rules that cannot hold together, sorted; one for a rule
     /// that flags every order of some declarations alone.
     pub names: Vec<String>,
-    pub kind: NogoodKind,
     pub witness: Value,
     /// The member that supersedes another, when one does: the order of the
     /// rules settles the contradiction.
@@ -87,25 +85,6 @@ pub struct Contradicted {
     /// Whether the same rules run with their default options contradict
     /// too: then the options and overrides of the project do not make it.
     pub at_defaults: bool,
-}
-
-/// What makes a set of rules unable to hold together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NogoodKind {
-    /// No order of some declarations satisfies them.
-    Order,
-    /// Together they flag every subject.
-    Covering,
-}
-
-impl NogoodKind {
-    /// The word the entries of a document and the output of a check use.
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Order => "order",
-            Self::Covering => "covering",
-        }
-    }
 }
 
 impl Conflicts {
@@ -328,7 +307,7 @@ impl Nogood<'_> {
                 };
                 let entry = json!({
                     "with": with,
-                    "kind": self.kind.as_str(),
+                    "kind": "order",
                     "basis": "proven",
                     "witness": self.witness,
                     "resolved": resolved,
@@ -435,7 +414,6 @@ impl Engine {
                 let names = nogood.names();
                 found.found.push(Contradicted {
                     language: language.clone(),
-                    kind: nogood.kind,
                     witness: nogood.witness.clone(),
                     resolved_by: nogood.resolver(&conflicts.catalog),
                     at_defaults: at_defaults.contains(&names),
@@ -468,7 +446,6 @@ fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec
         if members.len() == contradiction.rules.len() {
             found.push(Nogood {
                 members,
-                kind: NogoodKind::Order,
                 witness: witness(catalog, &contradiction.witness),
             });
         } else {
@@ -479,7 +456,6 @@ fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec
         match find(catalog, &single.rule) {
             Some(rule) => found.push(Nogood {
                 members: vec![rule],
-                kind: NogoodKind::Order,
                 witness: json!({ "shape": single.shape.describe(), "arrangements": [], "forced": [] }),
             }),
             None => lost.push(single.rule.clone()),

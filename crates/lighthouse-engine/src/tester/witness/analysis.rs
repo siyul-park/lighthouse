@@ -93,8 +93,8 @@ pub struct Forced {
 
 /// A rule that flags every arrangement of its smallest such shape: the
 /// rule is unsatisfiable by itself there, whatever the order, and is
-/// reported as its own nogood (`covering`, with: itself), never as a conflict
-/// with another rule.
+/// reported as a contradiction with itself, never as a conflict with another
+/// rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Single {
     pub rule: String,

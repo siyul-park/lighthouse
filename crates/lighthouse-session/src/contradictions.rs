@@ -48,7 +48,6 @@ impl Searched {
         self.add_contradicted(&Contradicted {
             language: language.to_owned(),
             names: nogood.names(),
-            kind: nogood.kind,
             witness: nogood.witness.clone(),
             resolved_by: nogood.resolver(catalog),
             at_defaults: true,
