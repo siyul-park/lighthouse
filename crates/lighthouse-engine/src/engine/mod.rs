@@ -2,10 +2,7 @@ pub use conflicts::{Conflicts, Contradicted, Contradictions, Found, Gaps, Orders
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -32,7 +29,7 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
-    Routing, RuleConfig, Subject as RuleSubject,
+    RuleConfig, Subject as RuleSubject,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -49,7 +46,6 @@ mod phases;
 mod project;
 mod regions;
 mod report;
-mod route;
 mod run;
 mod scopes;
 mod stated;
@@ -61,17 +57,14 @@ use config::{io_error, load_languages, test_naming, validate_config};
 pub use environment::{Environment, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;
+pub(crate) use models::{Pool, Refusal, named};
 pub(crate) use phases::in_pool;
-pub(crate) use route::{Member, Refusal, Route, Usage};
 pub(crate) use scopes::Scopes;
 use stated::Stated;
 pub(crate) use text::Text;
 
 /// Process exit code of a run whose analysis was incomplete.
 pub const EXIT_INCOMPLETE: u8 = 3;
-
-/// A model that fails this many requests is skipped for the rest of the run.
-const MAX_FAILURES: usize = 3;
 
 /// A run and the project it read: what a fix works from. The project is
 /// merged from the graph once the run is done, which a check that only
@@ -644,14 +637,6 @@ fn ignores(registry: &Registry, config: &Config) -> Vec<String> {
         .flat_map(|(_, patterns)| patterns.iter().cloned())
         .chain(config.ignores().iter().cloned())
         .collect()
-}
-
-/// The starting position shared by ordered and round-robin model bindings.
-fn rotation_start(routing: Routing, len: usize, turn: &AtomicUsize) -> usize {
-    match (routing, len) {
-        (Routing::RoundRobin, len) if len > 0 => turn.fetch_add(1, Ordering::SeqCst) % len,
-        _ => 0,
-    }
 }
 
 /// A rule of the catalog as a node of the `rule` subject: the rule has no file

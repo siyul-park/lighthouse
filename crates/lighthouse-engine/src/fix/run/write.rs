@@ -160,14 +160,14 @@ impl Orchestrator<'_> {
         }
         match &self.proposer.models {
             Some(models) => {
-                let usage = models.usage();
+                let (usage, took) = models.usage();
                 self.notes.extend(models.finish());
                 let edits = Some(EditUsage {
-                    runs: usage.usage.calls,
-                    seconds: usage.time.as_secs_f64(),
+                    runs: usage.calls,
+                    seconds: took.as_secs_f64(),
                     batches: models.traces(),
                 });
-                (models.account.counts(), usage.usage, edits)
+                (models.account.counts(), usage, edits)
             }
             None => Default::default(),
         }

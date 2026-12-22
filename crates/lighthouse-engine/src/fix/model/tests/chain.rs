@@ -3,7 +3,12 @@
 //! conflict. And the files a change reaches.
 
 use crate::fix::rewrite::files_of;
-use std::{collections::BTreeMap, fs, path::PathBuf, sync::Mutex};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
 use lighthouse_model::{
     Fingerprint, Severity,
@@ -12,7 +17,9 @@ use lighthouse_model::{
         Resolution, Signature, Symbol, Target, TypeRef,
     },
 };
-use lighthouse_plugin::{Capabilities, EditRequest, Edited, Error, FixRule, Model, ModelClient};
+use lighthouse_plugin::{
+    Capabilities, EditRequest, Edited, Error, FixRule, Model, ModelClient, Registry,
+};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, Models};
 
@@ -20,8 +27,7 @@ use super::{FILE, finding, proposal, run, symbol};
 use crate::fix::model::{Account, ModelFixer, edit::conflict, reach::reach, verify::judge};
 use crate::{
     Outcome, Overlays, Run,
-    cache::KeyBuilder,
-    engine::{Member, Refusal, Route},
+    engine::{Pool, Refusal},
     fix::{
         propose::{Aim, Proposal},
         rewrite::{Scratch, World},
@@ -324,14 +330,10 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
     let fixes = BTreeMap::new();
     let mut bound = Models::default();
     bound.agent.push("agent/m".to_owned());
+    let registry = Registry::default();
     let fixer = ModelFixer {
-        route: Route::of(
-            vec![Member {
-                reference: "agent/m".to_owned(),
-                client: Box::new(agent()),
-            }],
-            &bound,
-        ),
+        agents: Pool::over(&bound, &registry, vec![("agent/m", Arc::new(agent()))]),
+        took: Mutex::default(),
         fixes: &fixes,
         account: Account::default(),
         said: Mutex::default(),
@@ -369,22 +371,18 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
 
 #[test]
 fn a_binding_that_names_no_model_of_the_route_is_not_a_spent_budget() {
-    let mut bound = Models::default();
-    bound.agent.push("agent/m".to_owned());
-    let route = Route::of(
-        vec![Member {
-            reference: "agent/m".to_owned(),
-            client: Box::new(agent()),
-        }],
-        &bound,
-    );
+    let bound = Models::default();
+    let registry = Registry::default();
+    let agents = Pool::over(&bound, &registry, Vec::new());
 
-    let refused = route
-        .through::<String>(&[], &|_, _| KeyBuilder::new().finish(), &|_| {
-            Ok("never asked".to_owned())
-        })
+    let refused = agents
+        .ask(
+            std::iter::empty(),
+            |_| None,
+            |_| Ok("never asked".to_owned()),
+        )
         .unwrap_err();
 
     assert_eq!(refused, Refusal::Failed("no model is bound".to_owned()));
-    assert_eq!(route.usage().usage.calls, 0);
+    assert_eq!(agents.usage().calls, 0);
 }

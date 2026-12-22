@@ -8,10 +8,11 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::PoisonError,
+    time::Instant,
 };
 
 use lighthouse_model::{Diagnostic, Span, Unavailable, slashed};
-use lighthouse_plugin::{EditRequest, Edited, FixRule};
+use lighthouse_plugin::{EditRequest, Edited, FixRule, Model, ModelClient};
 use lighthouse_protocol::ToolEvent;
 use lighthouse_protocol::hash;
 use lighthouse_spec::FixScope;
@@ -20,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use super::{BatchTrace, Class, Event, ModelFixer};
 use crate::{
     cache::{Digest, KeyBuilder, digest_of},
-    engine::{Member, Refusal},
+    engine::{Refusal, named},
     fix::{
         brief::{Localized, Target, brief},
         context::localize,
@@ -152,9 +153,8 @@ impl ModelFixer<'_> {
             Ok(digest) => digest,
             Err(reason) => return Err(self.decline_all(batch, Class::Unanswered, reason)),
         };
-        let key = |_: &Member<'_>, model: &str| key(model, &prompt_digest, files);
-        let call = |member: &Member<'_>| run(member, &prompt, world);
-        let (attempt, model) = match self.route.through(&batch.binding, &key, &call) {
+        let ask = |model: &dyn ModelClient| run(model, &prompt, world);
+        let (attempt, model) = match self.ask(&batch.binding, (&prompt_digest, files), ask) {
             Ok(found) => found,
             Err(Refusal::Budget) => {
                 let reason = format!("left for review: {}", Unavailable::BudgetSpent);
@@ -200,6 +200,37 @@ impl ModelFixer<'_> {
         }
     }
 
+    /// The attempt of the first agent of `bound` that gives one, and its
+    /// `<provider>/<model>`. A kept answer is reused without a run: it is
+    /// kept under the model at its version and what it is asked.
+    fn ask(
+        &self,
+        bound: &[String],
+        (prompt, files): (&Digest, &Digest),
+        run: impl Fn(&dyn ModelClient) -> Result<Attempt, String>,
+    ) -> Result<(Attempt, String), Refusal> {
+        let models: Vec<_> = bound
+            .iter()
+            .filter_map(|reference| self.agents.model(reference))
+            .collect();
+        let key = |manifest: &Model| key(&named(manifest), prompt, files);
+        let order = self.agents.order(&bound.join(","), &models);
+        let (attempt, model) = self.agents.ask(
+            order,
+            |manifest| self.agents.kept(&key(manifest)),
+            |model| {
+                let started = Instant::now();
+                let answered = run(model);
+                *self.took.lock().unwrap_or_else(PoisonError::into_inner) += started.elapsed();
+                if let Ok(attempt) = &answered {
+                    self.agents.keep(key(model.manifest()), attempt);
+                }
+                answered
+            },
+        )?;
+        Ok((attempt, model.id.clone()))
+    }
+
     fn count(&self, batch: &Batch<'_>, event: Event) {
         for target in &batch.targets {
             self.account.add(&target.rule.id, event);
@@ -241,17 +272,16 @@ pub(in crate::fix) fn conflict(
     })
 }
 
-/// What `member` leaves of the scratch copy of the project once it has been
+/// What `model` leaves of the scratch copy of the project once it has been
 /// asked `prompt` in it. The copy is deleted on the way out, whatever happens.
-fn run(member: &Member<'_>, prompt: &str, world: &World<'_>) -> Result<Attempt, String> {
+fn run(model: &dyn ModelClient, prompt: &str, world: &World<'_>) -> Result<Attempt, String> {
     let scratch = Scratch::new(world.files, world.texts)
         .map_err(|e| format!("the scratch copy of the project failed: {e}"))?;
     let Edited {
         said,
         events,
         incomplete,
-    } = member
-        .client
+    } = model
         .edit(&EditRequest {
             prompt,
             dir: scratch.path(),
