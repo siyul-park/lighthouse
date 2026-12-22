@@ -55,6 +55,8 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
         &lighthouse_test_support::cel(),
     )
     .unwrap();
+    // The bundled attributes are read by name, as a project's own rules do.
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
     let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
     let options = json!({ "kinds": [kind], "envy": limits(kind, overrides) });
     world
@@ -160,6 +162,64 @@ fn feature_envy_leaves_exported_constructors_and_used_values_alone() {
         .unwrap()
         .name = "newSummary".to_owned();
     assert!(envy(&w, json!({})).is_empty(), "named like a constructor");
+}
+
+#[test]
+fn feature_envy_leaves_a_function_of_the_start_of_a_program_alone() {
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let init = w.func("m", "init", "m/a.ucm");
+    w.edge(ReferenceKind::Call, &init, &summary);
+    assert!(envy(&w, json!({})).is_empty(), "an initializer calls it");
+
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let table = w.symbol("m", "table", SymbolKind::Var, "m/a.ucm");
+    w.edge(ReferenceKind::Call, &table, &summary);
+    assert!(
+        envy(&w, json!({})).is_empty(),
+        "a variable's initializer calls it"
+    );
+
+    let (mut w, _) = envious(&["items", "total", "extra"]);
+    w.module("m", Some("main"), None);
+    assert!(envy(&w, json!({})).is_empty(), "in a program");
+}
+
+#[test]
+fn feature_envy_leaves_alone_a_function_that_names_the_type_outside_its_signature() {
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let store = w
+        .symbols
+        .iter()
+        .find(|s| s.name == "Store")
+        .unwrap()
+        .clone();
+    w.takes(&summary, &store);
+    assert_eq!(envy(&w, json!({})).len(), 1, "only the signature names it");
+
+    w.edge_at(
+        ReferenceKind::Type,
+        &summary,
+        &store,
+        w.line_of(&summary) + 1,
+    );
+    assert!(envy(&w, json!({})).is_empty(), "the body names it too");
+
+    // Constructing a class is a call in TypeScript and Python.
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let store = w
+        .symbols
+        .iter()
+        .find(|s| s.name == "Store")
+        .unwrap()
+        .clone();
+    w.takes(&summary, &store);
+    w.edge_at(
+        ReferenceKind::Call,
+        &summary,
+        &store,
+        w.line_of(&summary) + 1,
+    );
+    assert!(envy(&w, json!({})).is_empty(), "the body builds it");
 }
 
 #[test]
@@ -291,19 +351,64 @@ fn placement_keeps_a_function_the_target_cannot_import() {
 }
 
 #[test]
-fn placement_needs_a_clear_winner_among_several_modules() {
-    // Three symbols of `types` and one of `log`: `types` wins and is admissible.
+fn placement_keeps_a_function_that_uses_a_second_module() {
     let (mut w, clone) = cloner(&["array", "map", "struct"]);
     let write = w.func("log", "write", "log/a.ucm");
     w.edge(ReferenceKind::Call, &clone, &write);
-    assert_eq!(moves(&w), ["clone"]);
+    assert!(moves(&w).is_empty());
+}
 
-    // Two and two: moving to either would be moved back, so no move.
-    let (mut w, clone) = cloner(&["array", "map"]);
-    for name in ["write", "flush"] {
-        let used = w.func("log", name, "log/a.ucm");
+#[test]
+fn placement_keeps_a_function_that_uses_an_ancestor_module_or_generated_code_elsewhere() {
+    // `interp/op` is below `interp`, whose use is a use like any other.
+    let mut w = World::default();
+    w.symbol("types", "Value", SymbolKind::Type, "types/value.ucm");
+    let clone = w.func("interp/op", "clone", "interp/op/a.ucm");
+    w.summarize(&clone, 4, &[]);
+    w.private(&clone);
+    takes(&mut w, &clone, &["types::Value"]);
+    for name in ["array", "map"] {
+        let used = w.func("types", name, "types/value.ucm");
         w.edge(ReferenceKind::Call, &clone, &used);
     }
+    let load = w.func("interp/op", "load", "interp/op/b.ucm");
+    w.edge(ReferenceKind::Call, &load, &clone);
+    w.import("interp/op", "types");
+    assert_eq!(moves(&w), ["clone"], "a control");
+    let shared = w.func("interp", "shared", "interp/a.ucm");
+    w.edge(ReferenceKind::Call, &clone, &shared);
+    assert!(moves(&w).is_empty(), "an ancestor module");
+
+    let (mut w, clone) = cloner(&["array", "map", "struct"]);
+    w.files.insert("gen/a.ucm".to_owned(), true);
+    let generated = w.func("gen", "table", "gen/a.ucm");
+    w.edge(ReferenceKind::Call, &clone, &generated);
+    assert!(moves(&w).is_empty(), "generated code of a third module");
+}
+
+#[test]
+fn placement_keeps_a_function_that_a_third_module_calls() {
+    let (mut w, clone) = cloner(&["array", "map", "struct"]);
+    let child = w.func("interp/child", "run", "interp/child/a.ucm");
+    w.edge(ReferenceKind::Call, &child, &clone);
+    assert!(moves(&w).is_empty(), "a child module calls it");
+
+    let (mut w, clone) = cloner(&["array", "map", "struct"]);
+    let inside = w.func("types", "copy", "types/value.ucm");
+    w.edge(ReferenceKind::Call, &inside, &clone);
+    assert_eq!(
+        moves(&w),
+        ["clone"],
+        "a caller in the target needs no import"
+    );
+}
+
+#[test]
+fn placement_keeps_a_function_whose_helper_only_it_uses() {
+    let (mut w, clone) = cloner(&["array", "map", "struct"]);
+    let helper = w.func("interp", "size", "interp/a.ucm");
+    w.private(&helper);
+    w.edge(ReferenceKind::Call, &clone, &helper);
     assert!(moves(&w).is_empty());
 }
 
@@ -321,6 +426,20 @@ fn placement_leaves_the_order_of_a_function_that_is_a_method_in_all_but_name() {
     takes(&mut w, &sum, &["m::Store"]);
     assert_eq!(w.names(&w.check(METHOD, json!({}))), ["sum"]);
     assert!(moves(&w).is_empty());
+}
+
+#[test]
+fn the_order_of_a_short_method_in_all_but_name_waits_too() {
+    let mut w = World::default();
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    let sum = w.func("m", "sum", "m/a.ucm");
+    let total = w.member(&store, "Total", SymbolKind::Method, "m/a.ucm");
+    w.private(&sum);
+    w.edge(ReferenceKind::Call, &total, &sum);
+    takes(&mut w, &sum, &["m::Store"]);
+
+    assert_eq!(w.names(&w.check(METHOD, json!({}))), ["sum"]);
+    assert!(w.check("design/top-down-order", json!({})).is_empty());
 }
 
 #[test]
@@ -355,4 +474,21 @@ fn placement_selects_a_misfiled_helper_by_file_only() {
     // Every caller sits beside it: it lives with what it serves.
     w.symbols.iter_mut().find(|s| s.id == run.id).unwrap().file = "m/a.ucm".into();
     assert!(misfiled(&w).is_empty());
+}
+
+#[test]
+fn placement_selects_a_helper_that_uses_the_members_of_one_type_of_another_file() {
+    let mut w = World::default();
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/b.ucm");
+    let total = w.func("m", "total", "m/a.ucm");
+    w.summarize(&total, 4, &[]);
+    w.private(&total);
+    for name in ["first", "second", "third"] {
+        let field = w.member(&store, name, SymbolKind::Field, "m/b.ucm");
+        w.edge(ReferenceKind::Read, &total, &field);
+    }
+    let run = w.func("m", "run", "m/c.ucm");
+    w.edge(ReferenceKind::Call, &run, &total);
+
+    assert_eq!(misfiled(&w), ["total"]);
 }

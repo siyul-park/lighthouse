@@ -329,8 +329,8 @@ pub struct Conventions {
     pub test_globs: Vec<String>,
     /// Name prefixes that make a function a constructor, such as `New` in Go
     /// or `new` in Rust; a name is a constructor when it is a prefix or a
-    /// prefix followed by a new word. The project may replace them in
-    /// `[languages.<id>] constructorPrefixes`.
+    /// prefix followed by a new word. The host does not read them:
+    /// `design/constructor` has its own.
     #[serde(default)]
     pub constructor_prefixes: Vec<String>,
     /// How tests are named after the symbols they own. The project may

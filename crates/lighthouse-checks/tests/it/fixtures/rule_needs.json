@@ -5,21 +5,18 @@
   "design/declaration-groups": {
     "check": {
       "read": {
-        "class": "6b19bab139c9a260",
+        "class": "249ef5891f1a36ff",
         "reads": {
           "dynamic": false,
           "fields": [
             "constructor_named",
-            "func",
             "id",
             "kind",
-            "level",
             "line",
             "module",
             "name",
             "owner_key",
             "place",
-            "placement",
             "pos",
             "symbols",
             "visibility"
@@ -80,14 +77,12 @@
   },
   "design/layout": {
     "": {
-      "class": "f020410a8ff4e3a4",
+      "class": "9c9c2849d262e23f",
       "reads": {
         "dynamic": false,
         "fields": [
           "blocks",
-          "built",
           "configures",
-          "constructor_named",
           "groups",
           "hooks",
           "id",
@@ -107,14 +102,13 @@
         "related": [
           {
             "attributes": [
+              "constructor",
               "file_uses"
             ],
             "dynamic": false,
             "fields": [
               "blocks",
-              "built",
               "configures",
-              "constructor_named",
               "declaration",
               "file_test",
               "generated",
@@ -169,7 +163,7 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "211e96e49812f45e",
+        "class": "53c72a848c158701",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -181,10 +175,8 @@
             "implementation",
             "kind",
             "language",
-            "level",
             "line",
             "name",
-            "placement",
             "pos",
             "references",
             "shared_after_last_caller",

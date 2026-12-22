@@ -226,17 +226,6 @@ fn plugin_ref_timeout_is_a_duration_string() {
 }
 
 #[test]
-fn config_constructor_prefixes() {
-    let config = Config::parse_inline(
-        "[languages.go]\nconstructorPrefixes = [\"Make\"]\n[languages.rust]\ntags = 1\n",
-    )
-    .unwrap();
-    let prefixes: Vec<_> = config.constructor_prefixes().collect();
-    assert_eq!(prefixes, [("go", &["Make".to_owned()][..])]);
-    assert!(!options(&config, "go").contains_key("constructorPrefixes"));
-}
-
-#[test]
 fn config_test_naming() {
     let config = Config::parse_inline(
         "[languages.rust]\ntestNaming = { prefix = \"t_\", snakeCase = true }\n[languages.go]\ntags = 1\n",

@@ -38,10 +38,7 @@ mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
-mod ownership;
 pub(crate) mod parent;
-pub(crate) mod placement;
-mod role;
 pub(crate) mod split;
 #[cfg(test)]
 mod tests;
@@ -76,9 +73,7 @@ impl<'p> Summary<'p> {
 /// Builds the values of one check over one file (or the project).
 pub(crate) struct Builder<'a> {
     project: &'a dyn Model,
-    ws: &'a Workspace,
     needs: &'a Needs,
-    language: String,
     naming: Tests<'a>,
     indexes: &'a dyn Indexes,
     directives: Option<&'a Directives>,
@@ -155,9 +150,7 @@ impl<'a> Builder<'a> {
         } = over;
         Self {
             project,
-            ws,
             needs,
-            language: language.to_owned(),
             naming: Tests::new(ws.test_naming(language), project, indexes),
             indexes,
             directives: None,
@@ -481,6 +474,9 @@ impl<'a> Builder<'a> {
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
         }
+        if needs.field("type_references") {
+            map.insert("type_references".to_owned(), self.type_references(symbol));
+        }
         if needs.field("calls") {
             map.insert("calls".to_owned(), self.calls(symbol));
         }
@@ -505,15 +501,8 @@ impl<'a> Builder<'a> {
         hop: usize,
     ) {
         let needs = self.needs_at(hop);
-        if needs.field("receiver_affinity") {
-            map.insert(
-                "receiver_affinity".to_owned(),
-                self.receiver_affinity(symbol),
-            );
-        }
-        self.placement_fields(map, symbol, needs);
+        self.project_fields(map, symbol, needs);
         self.api_fields(map, symbol, summary, hop);
-        self.role_fields(map, symbol, summary, needs);
         self.tie_fields(map, symbol, needs);
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
@@ -522,13 +511,7 @@ impl<'a> Builder<'a> {
 
     /// The attributes about where a symbol sits among the types, modules and tests
     /// of the project.
-    fn placement_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
-        if needs.field("envy") {
-            map.insert("envy".to_owned(), self.envy(symbol));
-        }
-        if needs.field("placement") {
-            map.insert("placement".to_owned(), self.placement(symbol));
-        }
+    fn project_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
         if needs.field("split") {
             map.insert("split".to_owned(), self.split(symbol));
         }

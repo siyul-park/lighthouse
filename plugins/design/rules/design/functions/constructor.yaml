@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/constructor }
+spec:
+  subject: symbol
+  field: constructor
+  description: >-
+    Whether the name reads as a constructor's (`named`: a prefix, or one
+    followed by a new word) and the name of the type it builds (`type`): the one
+    it returns, else the one its name says, spelled as the file declares it or a
+    method of the file names it, else its owner, else its own name. `type` is
+    empty for what neither returns a type of its module nor is named so.
+  params:
+    properties:
+      prefixes:
+        type: array
+        items: { type: string }
+        default: []
+        description: The names, and beginnings of names, of constructors.
+    additionalProperties: false
+  languages:
+    go: { params: { prefixes: [New, new, MustNew, mustNew] } }
+    rust: { params: { prefixes: [new] } }
+    typescript: { params: { prefixes: [new, create] } }
+    python: { params: { prefixes: [new, create, from] } }
+  value:
+    type: cel
+    variables:
+      - name: rests
+        expression: >-
+          params.prefixes.filter(p, object.name.startsWith(p)
+                && regex.matches(object.name.substring(size(p)), '^($|[\\p{Lu}_0-9])'))
+              .map(p, object.name.substring(size(p)))
+      - name: named
+        expression: size(variables.rests) > 0
+      - name: rest
+        expression: (variables.rests.filter(r, r != '') + [''])[0]
+      - name: returned
+        expression: "object.constructs ? object.results.filter(r, r.definition != null) : []"
+      - name: lowered
+        expression: variables.rest.substring(0, 1).lowerAscii() + variables.rest.substring(1)
+      # The types the file declares and the ones its methods name.
+      - name: types
+        expression: >-
+          request.file.symbols.filter(s, s.module == object.module && s.kind in ['type', 'interface']).map(s, s.name)
+            + request.file.symbols.filter(s, s.module == object.module && s.kind == 'method' && s.owner_key != '')
+                .map(s, s.owner_key.substring(s.owner_key.lastIndexOf('::') + 2).split('#')[0])
+    expression: >-
+      {'named': variables.named,
+       'type': !object.constructs && !variables.named ? ''
+         : size(variables.returned) > 0 ? variables.returned[0].definition.name
+         : variables.rest != ''
+           ? (!(variables.rest in variables.types) && variables.lowered in variables.types ? variables.lowered : variables.rest)
+         : object.owner != null ? object.owner.name : object.name}

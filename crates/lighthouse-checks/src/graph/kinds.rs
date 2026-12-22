@@ -32,14 +32,13 @@ use crate::{
         homonyms::names,
         imports::imports,
         parent::{Used, Uses, parents},
-        placement::placements,
         split::splits,
         subjects, tests,
         users::{Use, users},
     },
     indexes::{
-        CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, PARENTS, PLACEMENT, Queried, SPLIT,
-        TESTS, TYPES, USERS, credit_of, of_file, tests_of,
+        CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, PARENTS, Queried, SPLIT, TESTS, TYPES,
+        USERS, credit_of, of_file, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -52,7 +51,7 @@ use lighthouse_spec::Catalog;
 /// What the rules of a class read of the subjects of a sort, by the class.
 /// `Stable`.
 pub static READS: Input<String, Reads> = Input::new("reads");
-/// How the languages name their tests and constructors. `Stable`.
+/// How the languages name their tests. `Stable`.
 pub static CONVENTIONS: Input<(), Conventions> = Input::new("conventions");
 
 pub static AGGREGATE: Query<Sort, Aggregate> = Query::new("aggregate", aggregate).transient();
@@ -66,7 +65,6 @@ pub static SUBJECT: Query<(String, String, String), Natives> =
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Conventions {
     pub test_naming: BTreeMap<String, TestNaming>,
-    pub constructors: BTreeMap<String, Vec<String>>,
 }
 
 /// An index over the whole project.
@@ -79,7 +77,6 @@ pub enum Aggregate {
     Types(BTreeMap<String, Vec<Data>>),
     Parents(Uses),
     Splits(BTreeMap<SymbolId, Data>),
-    Placements(BTreeMap<SymbolId, Data>),
     Tests(BTreeMap<String, Vec<String>>),
     Modules(BTreeMap<String, Data>),
 }
@@ -107,7 +104,6 @@ pub enum Sort {
     Types,
     Parents,
     Splits,
-    Placements,
     Tests,
     Modules,
 }
@@ -123,7 +119,6 @@ impl Sort {
             TYPES => Self::Types,
             PARENTS => Self::Parents,
             SPLIT => Self::Splits,
-            PLACEMENT => Self::Placements,
             TESTS => Self::Tests,
             MODULE => Self::Modules,
             _ => return None,
@@ -244,7 +239,6 @@ impl Pulling for Pulls {
         }
         let conventions = Conventions {
             test_naming: ws.test_naming.clone(),
-            constructors: ws.constructors.clone(),
         };
         graph.set_input(&CONVENTIONS, &(), conventions, Durability::Stable)
     }
@@ -276,7 +270,6 @@ pub(crate) fn workspace(graph: &Graph) -> Result<Workspace, Error> {
         .unwrap_or_default();
     let mut ws = Workspace::new("");
     ws.test_naming = conventions.test_naming;
-    ws.constructors = conventions.constructors;
     Ok(ws)
 }
 
@@ -343,16 +336,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
         Sort::Types => Aggregate::Types(types(model)),
         Sort::Parents => Aggregate::Parents(parents(model)),
         Sort::Splits => Aggregate::Splits(splits(model)),
-        Sort::Placements => {
-            let ws = workspace(graph)?;
-            let pull = Pull::new(graph);
-            let indexes = Queried::new(&pull);
-            let found = Aggregate::Placements(placements(model, &indexes, &ws));
-            match indexes.failure() {
-                Some(error) => return Err(failed(error.to_string())),
-                None => found,
-            }
-        }
         Sort::Tests => Aggregate::Tests(tests(model)),
         Sort::Modules => Aggregate::Modules(crate::modules::values(model)),
     };
@@ -394,9 +377,6 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         }
         (PARENTS, Aggregate::Parents(uses)) => Entry::Used(uses.of(key)),
         (SPLIT, Aggregate::Splits(map)) => Entry::Data(id().and_then(|id| map.get(&id).cloned())),
-        (PLACEMENT, Aggregate::Placements(map)) => {
-            Entry::Data(id().and_then(|id| map.get(&id).cloned()))
-        }
         (MODULE, Aggregate::Modules(map)) => Entry::Data(map.get(key.as_str()).cloned()),
         (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),
         _ => return Err(failed(format!("`{name}` is no index"))),

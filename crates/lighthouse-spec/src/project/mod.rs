@@ -298,7 +298,6 @@ impl Config {
                 id,
                 LanguageConfig {
                     options: language.options,
-                    constructors: language.constructor_prefixes,
                     test_naming: language.test_naming,
                 },
             );
@@ -400,19 +399,11 @@ impl Config {
     }
 
     /// `languages.<id>` options handed to the language's provider; the
-    /// `constructorPrefixes` key is the host's and is not among them.
+    /// `testNaming` key is the host's and is not among them.
     pub fn languages(&self) -> impl Iterator<Item = (&str, &Options)> {
         self.languages
             .iter()
             .map(|(id, l)| (id.as_str(), &l.options))
-    }
-
-    /// The constructor prefixes the project sets per language id, which replace
-    /// the ones the language's provider declares.
-    pub fn constructor_prefixes(&self) -> impl Iterator<Item = (&str, &[String])> {
-        self.languages
-            .iter()
-            .filter_map(|(id, l)| Some((id.as_str(), l.constructors.as_deref()?)))
     }
 
     /// The parts of the test naming convention the project replaces, per
@@ -698,7 +689,6 @@ impl Config {
 struct LanguageConfig {
     /// Handed to the language's provider.
     options: Options,
-    constructors: Option<Vec<String>>,
     test_naming: Option<TestNamingSpec>,
 }
 

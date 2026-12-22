@@ -272,7 +272,6 @@ impl Engine {
         // Maps of sorted keys: the same configuration is the same text.
         let maps = [
             serde_json::to_string(&self.ws.languages),
-            serde_json::to_string(&self.ws.constructors),
             serde_json::to_string(&self.ws.test_naming),
         ];
         for map in maps {

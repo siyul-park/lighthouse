@@ -81,7 +81,7 @@ spec:
           'cognitive': type(params.limits.cognitive) == int ? params.limits.cognitive : params.limits.cognitive[?object.role].orValue(params.limits.cognitive[?'default'].orValue(-1)),
           'nesting': type(params.limits.nesting) == int ? params.limits.nesting : params.limits.nesting[?object.role].orValue(params.limits.nesting[?'default'].orValue(-1))}
     - name: subject
-      expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
+      expression: 'object.role == ''constructor'' ? object.constructor.type + '' needs'' : object.name
         + '' has'''
     - name: rows
       expression: |-

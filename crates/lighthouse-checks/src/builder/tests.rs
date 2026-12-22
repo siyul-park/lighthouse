@@ -78,7 +78,7 @@ fn ring(size: usize) -> Fragment {
 fn built(source: &str) -> (usize, usize) {
     let project = Project::merge([ring(6)]);
     let ws = Workspace::new(".");
-    let indexes = Computed::new(&project, &ws);
+    let indexes = Computed::new(&project);
     let env = lighthouse_spec::Env::standard()
         .unwrap()
         .with_natives(crate::native::host());
@@ -206,7 +206,7 @@ fn literal(from: u32, to: u32) -> Span {
 
 fn function_of(project: &Project, source: &str) -> serde_json::Value {
     let ws = Workspace::new(".");
-    let indexes = Computed::new(project, &ws);
+    let indexes = Computed::new(project);
     let env = lighthouse_spec::Env::standard()
         .unwrap()
         .with_natives(crate::native::host());
@@ -224,7 +224,7 @@ fn function_of(project: &Project, source: &str) -> serde_json::Value {
 fn the_initializer_of_a_variable_is_no_call_of_a_function() {
     let project = held_by(SymbolKind::Var, &[("t::run", lines(1, 1), &[])]);
     let ws = Workspace::new(".");
-    let indexes = Computed::new(&project, &ws);
+    let indexes = Computed::new(&project);
     let env = lighthouse_spec::Env::standard()
         .unwrap()
         .with_natives(crate::native::host());
@@ -345,14 +345,4 @@ fn a_place_is_enclosed_by_the_literals_around_it_and_no_sibling() {
             vec![],
         ]
     );
-}
-
-#[test]
-fn reading_the_role_of_a_function_does_not_find_what_it_builds() {
-    let project = holding(&[]);
-
-    let function = function_of(&project, "object.role == 'function'");
-
-    assert_eq!(function["role"], "function");
-    assert_eq!(function.get("built"), None);
 }

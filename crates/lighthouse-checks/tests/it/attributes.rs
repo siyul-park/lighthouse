@@ -698,7 +698,7 @@ fn scaled_at_the_caller(world: &mut World, scale: u32) -> Vec<String> {
 /// A world whose function `run` is called from a test file only.
 fn called_from_a_test() -> World {
     let mut w = World::default();
-    w.files.insert("m/a_test.ucm".to_owned(), true);
+    w.files.insert("m/a_test.ucm".to_owned(), false);
     let run = w.func("m", "run", "m/a.ucm");
     let caller = w.func("m", "check", "m/a_test.ucm");
     w.edge(ReferenceKind::Call, &caller, &run);

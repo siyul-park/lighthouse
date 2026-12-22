@@ -418,14 +418,6 @@ pub(super) const HOST: &[HostNative] = &[
     .measured("2026-12-22, a CEL form that compares each declaration with the test names of its module (variants not even excluded), against the native, medians of 5 full checks on minivm, cel and lighthouse: time +0.3%, +13.1% and +0.9%, rules time +0.7%, +19.0% and +0.5%, over the 5% limit on cel (again +5.5% and +6.6% on a loaded machine)"),
     row(
         AttributeSubject::Symbol,
-        "built",
-        r#"{"type":"string"}"#,
-        "the name of the type a constructor returns, else the type of its module its name says, else its owner, else its own name",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "configures",
         r#"{"type":"string"}"#,
         "what the declaration configures, when it is a setter or option",
@@ -434,29 +426,20 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "constructor_named",
+        "type_references",
+        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"line":{"type":"integer"}},"additionalProperties":false}}"#,
+        "every place the declaration names a type of the project, signature included, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python)",
+        "CodeQL, TypeAccess",
+        NativeKind::Observation,
+    ),
+    row(
+        AttributeSubject::Symbol,
+        "constructs",
         r#"{"type":"boolean"}"#,
-        "whether the name is a constructor prefix of the language, or one followed by a new word",
-        PENDING,
+        "whether the function takes no receiver and its result is a type its own module declares, bare or in what the language wraps a result in (Go `*T` and `(T, error)`; Rust `Option<T>`, `Result<T, E>` and `Self`; TypeScript a nullable type and the awaited type of an async function; Python `Optional`, a union with `None`, and `Self` on a class or static method), or it is what the language itself calls to initialise an instance (TypeScript `constructor`, Python `__init__`); false for any other kind. A Rust associated function counts only when it returns its own type, while a TypeScript static method and a Python class or static method count for any type of their module",
+        "go/doc, Type.Funcs (\"functions returning this type\"); ECMA-262, class constructors; The Python Language Reference, object.__init__",
         NativeKind::Observation,
     ),
-    row(
-        AttributeSubject::Symbol,
-        "role",
-        r#"{"type":"string"}"#,
-        "`test` (a test or a declaration of test code), `implementation` (of a method a trait or interface declares), `constructor` (its provider states that it constructs, or its name is a constructor prefix of the language or one followed by a new word), `entrypoint` (Go `init` and `main` of package `main`, Rust `main` at the root of a binary), `method` or `function`, the first that holds; empty for any other kind",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Symbol,
-        "envy",
-        r#"{"type":"object","properties":{"target":{"type":"string"},"target_name":{"type":"string"},"count":{"type":"integer"},"member_names":{"type":"array","items":{"type":"string"}},"others":{"type":"array","items":{"type":"string"}},"same_module":{"type":"boolean"},"entry":{"type":"boolean"}},"additionalProperties":false}"#,
-        "the other type the method uses more than its own",
-        PENDING,
-        NativeKind::Measure,
-    )
-    .revised(4),
     row(
         AttributeSubject::Symbol,
         "load_after",
@@ -481,24 +464,6 @@ pub(super) const HOST: &[HostNative] = &[
         PENDING,
         NativeKind::Observation,
     ),
-    row(
-        AttributeSubject::Symbol,
-        "placement",
-        r#"{"type":"object","properties":{"level":{"type":"string"},"move":{"type":"boolean"},"file":{"type":"object","properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
-        "where the declaration belongs by its dependencies",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Symbol,
-        "receiver_affinity",
-        r#"{"type":"object","properties":{"owner":{"type":"string"},"owner_name":{"type":"string"},"callers":{"type":"array","items":{"type":"string"}},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"additionalProperties":false}"#,
-        "how much the method uses its receiver against its other inputs",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
     row(
         AttributeSubject::Symbol,
         "split",

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/movable }
+spec:
+  subject: symbol
+  field: movable
+  description: >-
+    Whether a function could be declared elsewhere: a private free function
+    that production code calls, that is no constructor, entry point or value,
+    and whose signature names no type outside the project and returns no text.
+  value:
+    type: cel
+    expression: >-
+      object.kind == 'function' && object.visibility == 'private' && object.owner_key == ''
+        && !(object.name in ['main', 'init']) && !object.test && !object.generated
+        && !object.constructor.named && size(object.references) == 0
+        && object.callers.exists(c, !c.test) && !object.startup
+        && !object.results.exists(r, regex.matches(r.text, '^[*&]*(mut )*(String|str|string)$'))
+        && !object.params.exists(p, regex.matches(p.text, '^[*&]*(mut )+(String|str|string)$'))
+        && !(object.params + object.results).exists(t, t.symbol == ''
+              && regex.matches(t.text, '^[*&]*(mut )*(\\.\\.\\.)*[\\p{L}\\p{N}_.:]*(\\.|::)[\\p{L}\\p{N}_.:]*$'))

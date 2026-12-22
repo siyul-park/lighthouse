@@ -749,7 +749,7 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
         detail: None,
     });
     let project = Project::merge(parts);
-    let indexes = crate::indexes::Computed::new(&project, &ws);
+    let indexes = crate::indexes::Computed::new(&project);
     let needs = crate::library::Needs::reading_fields(&everything());
     let over = crate::builder::Over {
         model: &project,

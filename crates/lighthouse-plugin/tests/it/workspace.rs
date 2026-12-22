@@ -27,13 +27,3 @@ fn workspace_test_naming() {
     ws.test_naming.insert("rust".to_owned(), rust.clone());
     assert_eq!(ws.test_naming("rust"), rust);
 }
-
-#[test]
-fn workspace_constructor_prefixes() {
-    let mut ws = Workspace::new("/p");
-    assert!(ws.constructor_prefixes("go").is_empty(), "unknown language");
-    ws.constructors
-        .insert("go".to_owned(), vec!["New".to_owned()]);
-    assert_eq!(ws.constructor_prefixes("go"), ["New"]);
-    assert!(ws.constructor_prefixes("rust").is_empty());
-}
