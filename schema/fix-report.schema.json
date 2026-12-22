@@ -22,7 +22,7 @@
           "fixer": {
             "type": "string"
           },
-          "follow_up": {
+          "followUp": {
             "description": "A safe fix of what the change of other fixes introduced, in a file they\nall edited: the part of the change that is not theirs. In a file one fix\nedited it is part of that fix.",
             "type": "boolean"
           },

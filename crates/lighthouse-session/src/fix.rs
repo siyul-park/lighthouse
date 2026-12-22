@@ -177,6 +177,7 @@ impl From<&BatchTrace> for Batch {
 
 /// A fix that was applied.
 #[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Applied {
     pub fingerprint: String,
     pub rule: String,

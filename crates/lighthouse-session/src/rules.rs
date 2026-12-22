@@ -68,6 +68,7 @@ lighthouse_model::vocabulary!(Implementation, "implementation" {
 
 /// The outcome of running examples.
 #[derive(Debug, Default, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct RuleTest {
     pub rules: usize,
     pub languages: usize,

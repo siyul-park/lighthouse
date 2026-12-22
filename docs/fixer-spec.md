@@ -90,7 +90,7 @@ fix:
   in at most two passes. Those fixes become part of the fix and its preview, so unformatted output of a
   reorder or an agent is formatted and not declined as `introduced`; the rule holds for any safe
   cleanup. In a file that several fixes of a round edit they cannot be told apart, and each is
-  reported as an applied fix of its own rule (`follow_up: true`, `(follow-up)` in the text), so
+  reported as an applied fix of its own rule (`followUp: true`, `(follow-up)` in the text), so
   that every change written belongs to exactly one fix. A preview is made in a round of its own
   where another would edit its file, so it carries the follow-ups of its own change. A finding no safe fix clears still counts against the change. A run that names its own
   `--fixer` settles nothing.

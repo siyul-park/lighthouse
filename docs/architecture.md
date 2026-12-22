@@ -793,7 +793,7 @@ at most 50:
    two passes, and check again. They become part of the fix, and so of its preview, when the
    fix is the only one that edits the file; in a file that several fixes of the round edit they
    cannot be told apart, and are reported as applied fixes of their own rule, marked
-   `follow_up`, so that every change written belongs to one fix reported. The fixes the run
+   `followUp`, so that every change written belongs to one fix reported. The fixes the run
    may not write are verified in rounds in which none shares a file with another, so that a
    preview carries the follow-ups of its own change.
    A changed file is dropped, back to its text

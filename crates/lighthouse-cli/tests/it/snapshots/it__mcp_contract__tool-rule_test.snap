@@ -75,7 +75,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "minimum": 0,
         "type": "integer"
       },
-      "not_applicable": {
+      "notApplicable": {
         "description": "One line per example in a language that lacks an attribute the rule\nreads: what reads it is not applicable there. Information; the\nexample is run all the same.",
         "items": {
           "type": "string"
