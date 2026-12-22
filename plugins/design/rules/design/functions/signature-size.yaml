@@ -84,8 +84,12 @@ spec:
         + '' has'''
     - name: structs
       expression: |-
-        object.param_structs.map(h, {'struct': h.struct,
-          'kept': h.fields.filter(o, !(params.allow_suffixes.exists(s, h.struct.endsWith(s)) && o))})
+        object.params.filter(p, p.definition != null && p.definition.parameter_object != null
+            && p.definition.parameter_object.function == object.id
+            && p.definition.parameter_object.users.all(u, object.callers.exists(c, c.id == u)))
+          .map(p, {'struct': p.definition.name,
+            'kept': p.definition.parameter_object.fields.filter(o,
+              !(params.allow_suffixes.exists(s, p.definition.name.endsWith(s)) && o))})
     - name: hidden
       expression: 'variables.structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
     - name: effective_param_count

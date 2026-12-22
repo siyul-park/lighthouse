@@ -436,24 +436,36 @@ fn what_is_not_known_to_be_a_node_is_not_checked() {
 }
 
 #[test]
-fn a_native_says_the_subject_of_the_nodes_its_value_is() {
-    let node = |schema: serde_json::Value| Native {
-        schema,
-        ..native("symbols")
+fn relations_are_the_names_a_value_holds_nodes_under() {
+    let relations = |schema: serde_json::Value| {
+        let found = Native {
+            schema,
+            ..native("near")
+        };
+        found
+            .relations(AttributeSubject::Symbol)
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
     };
+    let node = serde_json::json!({ "$ref": "#/$defs/symbol" });
+    let nullable = serde_json::json!({ "oneOf": [node, { "type": "null" }] });
 
     for schema in [
-        serde_json::json!({ "$ref": "#/$defs/symbol" }),
-        serde_json::json!({ "type": "array", "items": { "$ref": "#/$defs/symbol" } }),
-        serde_json::json!({ "oneOf": [{ "$ref": "#/$defs/symbol" }, { "type": "null" }] }),
+        node.clone(),
+        serde_json::json!({ "type": "array", "items": node }),
+        nullable.clone(),
     ] {
-        assert_eq!(node(schema).node(), Some(AttributeSubject::Symbol));
+        assert_eq!(relations(schema), ["near"]);
     }
-    assert_eq!(native("size").node(), None);
     assert_eq!(
-        node(serde_json::json!({ "type": "object", "properties": {} })).node(),
-        None
+        relations(serde_json::json!({ "type": "array", "items": {
+            "type": "object", "properties": { "id": { "type": "string" }, "definition": nullable }
+        } })),
+        ["definition"]
     );
+    assert!(relations(serde_json::json!({ "type": "object", "properties": {} })).is_empty());
+    assert!(relations(serde_json::json!({ "type": "string" })).is_empty());
 }
 
 #[test]

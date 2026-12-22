@@ -33,12 +33,6 @@ impl Builder<'_> {
                 json!(self.constructor_named(symbol)),
             );
         }
-        if needs.field("param_structs") {
-            map.insert(
-                "param_structs".to_owned(),
-                self.param_structs(symbol, summary),
-            );
-        }
         if needs.field("configures") {
             let named = summary
                 .get()

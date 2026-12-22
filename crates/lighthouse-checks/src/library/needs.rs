@@ -76,9 +76,9 @@ impl Needs {
             relations: cel
                 .natives()
                 .iter()
-                .filter(|native| native.node() == Some(AttributeSubject::Symbol))
-                .map(|native| native.field.clone())
-                .filter(|field| field != SAME_HOP)
+                .flat_map(|native| native.relations(AttributeSubject::Symbol))
+                .filter(|field| *field != SAME_HOP)
+                .map(str::to_owned)
                 .collect(),
             ..Self::default()
         }

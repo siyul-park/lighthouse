@@ -1,0 +1,23 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/parameter-object }
+spec:
+  subject: symbol
+  field: parameter_object
+  description: >-
+    For a type that has only fields and that one function takes: that
+    `function`, whether each of its `fields` is optional, and the `users`
+    outside test code that touch it or a field of it, the function aside. Null
+    for anything else.
+  value:
+    type: cel
+    variables:
+      - name: takers
+        expression: object.users.filter(u, u.takes)
+    expression: >-
+      !(object.kind in ['type', 'interface']) || size(variables.takers) != 1
+        || size(object.members) == 0 || !object.members.all(m, m.kind == 'field') ? null
+      : {'function': variables.takers[0].id,
+         'fields': object.members.map(m, m.optional),
+         'users': (object.users + object.members.map(m, m.users).flatten())
+           .filter(u, !u.test && u.id != variables.takers[0].id).map(u, u.id).distinct()}

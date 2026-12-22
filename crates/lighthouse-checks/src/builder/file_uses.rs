@@ -18,6 +18,9 @@ impl Builder<'_> {
         if needs.field("load_before") {
             map.insert("load_before".to_owned(), self.load_before(symbol));
         }
+        if needs.field("users") {
+            map.insert("users".to_owned(), self.users(symbol));
+        }
         if needs.field("file_uses") {
             map.insert("file_uses".to_owned(), self.file_uses(symbol));
         }

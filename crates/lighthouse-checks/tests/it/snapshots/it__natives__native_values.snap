@@ -512,13 +512,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "next": {
       "id": "m::Run#function"
     },
+    "optional": false,
     "owner": {
       "id": "m::Store#type"
     },
     "owner_key": "m::Store#type",
     "owner_kind": "type",
     "owner_visibility": "public",
-    "param_structs": [],
     "params": [],
     "placement": {
       "file": {},
@@ -567,6 +567,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "lines": 1,
       "statements": 1
     },
+    "users": [
+      {
+        "id": "m::Run#function",
+        "takes": false,
+        "test": false
+      }
+    ],
     "uses": [],
     "visibility": "public",
     "words": [
@@ -616,13 +623,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.next": {
     "id": "m::Sink#interface"
   },
+  "symbol.optional": false,
   "symbol.owner": {
     "id": "m::Store#type"
   },
   "symbol.owner_key": "",
   "symbol.owner_kind": "",
   "symbol.owner_visibility": "",
-  "symbol.param_structs": [],
   "symbol.params": [],
   "symbol.placement": {
     "file": {},
@@ -668,6 +675,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "lines": 1,
     "statements": 1
   },
+  "symbol.users": [],
   "symbol.uses": [],
   "symbol.visibility": "public",
   "symbol.words": [

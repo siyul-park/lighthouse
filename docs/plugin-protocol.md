@@ -568,7 +568,9 @@ tuple result is one entry). A
 
 A field symbol carries the same `type_ref` for the type of the field, and may carry
 `optional: true`: a caller may leave it out (Go pointer, slice, map, function,
-channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field).
+channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field;
+TypeScript `?`, or a union with `undefined` or `null`; Python a nullable annotation, or
+a dataclass field with a default).
 
 `events` (optional) lists what a function body does that a rule may flag and that needs the
 type of an operand, which a reference does not have (a panic or an unwrap is a call, and a
