@@ -145,9 +145,9 @@ fn exists_filter_and_size_read_as_some_member_or_none() {
     let empty = json!({"callers": []});
 
     for ucq in [&some, &filtered] {
-        assert!(holds(&ucq, &with, (&json!(null), &Value::Null), &json!({})));
+        assert!(holds(ucq, &with, (&json!(null), &Value::Null), &json!({})));
         assert!(!holds(
-            &ucq,
+            ucq,
             &without,
             (&json!(null), &Value::Null),
             &json!({})
