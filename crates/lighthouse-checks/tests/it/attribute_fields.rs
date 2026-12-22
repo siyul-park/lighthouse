@@ -22,11 +22,18 @@ fn no_bundled_attribute_field_is_a_field_the_builder_makes() {
     );
     for attribute in lighthouse_test_support::bundled().attributes() {
         let field = &attribute.field;
-        let literal = format!("\"{field}\"");
-        assert!(
-            !builder.contains(&literal),
-            "`{}` is a field of the model: the builder writes {literal}",
-            attribute.id()
-        );
+        // The ways the builder writes a field; a value that is spelled like
+        // one (the role `entrypoint`) is no field.
+        for written in [
+            format!("\"{field}\".to_owned()"),
+            format!("\"{field}\":"),
+            format!("[\"{field}\"]"),
+        ] {
+            assert!(
+                !builder.contains(&written),
+                "`{}` is a field of the model: the builder writes {written}",
+                attribute.id()
+            );
+        }
     }
 }

@@ -18,6 +18,7 @@ mod design_placement;
 mod design_rules;
 mod directives;
 mod document_attributes;
+mod entrypoint_attributes;
 mod fix_requirements;
 mod fixes;
 mod func_attributes;

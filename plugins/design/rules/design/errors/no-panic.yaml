@@ -44,8 +44,8 @@ spec:
     select: reference
     variables:
     - name: production
-      expression: object.from.kind in ['function', 'method'] && object.from.role != 'test' &&
-        object.from.role != 'entrypoint' && !params.allow_prefixes.exists(p, object.from.name.startsWith(p))
+      expression: object.from.kind in ['function', 'method'] && !object.from.test &&
+        !object.from.entrypoint && !params.allow_prefixes.exists(p, object.from.name.startsWith(p))
     - name: panics
       expression: "object.from.language == 'go' ? object.to.external && object.to.qualified_name == 'panic' :
         object.to.name in ['panic!', 'unreachable!', 'todo!', 'unimplemented!']"

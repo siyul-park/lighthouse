@@ -73,6 +73,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `doc` | native | observation | `{"type":"string"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
 | `documented` | native | observation | `{"type":"boolean"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `entrypoint` | cel |  |  | all |  |  |  | design/entrypoint |
 | `envy` | native | measure | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 4 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
@@ -141,6 +142,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `doc`: the doc comment text
 - `documented`: whether the declaration has a doc comment
 - `end_line`: the last line of the declaration
+- `entrypoint`: Whether the language itself calls the function when a program starts: Go `init`, Go `main` of package `main`, Rust `main` at the root of a binary.
 - `envy`: the other type the method uses more than its own
 - `file`: the path of the declaring file
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
