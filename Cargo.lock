@@ -2026,6 +2026,7 @@ dependencies = [
  "lighthouse-protocol",
  "postcard",
  "regex",
+ "saphyr",
  "schemars",
  "serde",
  "serde_json",

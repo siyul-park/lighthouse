@@ -598,6 +598,12 @@ fn with_finds_the_example_source_that_a_bundled_file_holds() {
 
     let full = Catalog::load_over_embedded(dir.path(), &cel).unwrap();
     assert_eq!(catalog.version(), full.version());
+    let shown =
+        include_str!("../../../../plugins/design/rules/design/errors/testdata/unwrapped-errorf.go");
+    for loaded in [&catalog, &full] {
+        let file = &loaded.rule("p/a").unwrap().spec().examples[0].files[0];
+        assert_eq!(file.text(), shown);
+    }
 }
 
 /// Rules and attributes have their ids apart: an attribute of a plugin that

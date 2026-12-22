@@ -40,11 +40,11 @@ fn list_reads_toml_and_json_and_reports_the_part_that_does_not_parse() {
     let toml =
         "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Pack\"\n[metadata]\nname = \"a/p\"\n";
     let (found, _) = Document::list(Format::Toml, Path::new("p.toml"), toml);
-    assert_eq!(found[0].at, at(4, 9));
+    assert_eq!(found[0].at, at(4, 8));
 
     let json = "{\n \"apiVersion\": \"lighthouse/v1alpha1\",\n \"kind\": \"Pack\",\n \"metadata\": {\n  \"name\": \"a/q\"\n }\n}";
     let (found, _) = Document::list(Format::Json, Path::new("q.json"), json);
-    assert_eq!(found[0].at, at(5, 12));
+    assert_eq!(found[0].at, at(5, 11));
 
     let broken = format!("{HEAD}  name: a/ok\n---\nkey: [unclosed\n");
     let (found, errors) = Document::list(Format::Yaml, Path::new("b.yaml"), &broken);
@@ -91,23 +91,66 @@ fn list_places_the_value_of_the_name_key_of_metadata_in_every_format() {
         (
             Format::Json,
             json("{\"labels\": {\"name\": \"a/one\"},\n  \"name\": \"a/one\"}"),
-            at(3, 12),
+            at(3, 11),
         ),
         (
             Format::Toml,
             toml("metadata = { labels = { name = \"a/one\" }, name = \"a/one\" }"),
-            at(3, 51),
+            at(3, 50),
         ),
         (
             Format::Toml,
             toml("[metadata]\nnamespace = \"a/one\"\nname = \"a/one\""),
+            at(5, 8),
+        ),
+        (Format::Toml, toml("metadata.name = \"a/one\""), at(3, 17)),
+        (Format::Toml, toml("metadata . name = \"a/one\""), at(3, 19)),
+        (Format::Toml, toml("metadata.\"name\" = \"a/one\""), at(3, 19)),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{ note: 'it''s }}', name: a/one }}\n"),
+            at(3, 36),
+        ),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{ note: x=\"y, name: a/one }}\n"),
+            at(3, 31),
+        ),
+        (
+            Format::Yaml,
+            format!("{IDENTITY}metadata: {{ note: né, name: a/one }}\n"),
+            at(3, 30),
+        ),
+        (
+            Format::Yaml,
+            "# é\r\napiVersion: lighthouse/v1alpha1\r\nkind: Rule\r\nmetadata:\r\n  name: a/one\r\n"
+                .to_owned(),
             at(5, 9),
         ),
-        (Format::Toml, toml("metadata.name = \"a/one\""), at(3, 18)),
+        (
+            Format::Json,
+            json("{\"name\": \"a\\/one\",\n  \"note\": \"a/one\"}"),
+            at(2, 23),
+        ),
+        (
+            Format::Json,
+            json("{\n\t\"note\": \"\\ud83d\\ude00 é\", \"name\": \"a/one\"}"),
+            at(3, 37),
+        ),
+        (
+            Format::Yaml,
+            format!("# nothing\n--- # here\n{IDENTITY}metadata: {{ name: a/one }}\n"),
+            at(5, 19),
+        ),
+        (
+            Format::Json,
+            format!("[{},\n{}]", "{\"metadata\": \"a/one\"}", json("{\"name\": \"a/one\"}")),
+            at(3, 23),
+        ),
         (
             Format::Toml,
             toml("  [metadata]\n  name = \"a/one\""),
-            at(4, 11),
+            at(4, 10),
         ),
     ];
     for (format, text, place) in cases {
