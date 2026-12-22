@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_model::Resource;
 
-use crate::{Error, Example, ExampleFile, Pack, PackSpec, Rule, Section, SectionSpec, validate};
+use crate::{Error, Example, ExampleFile, Pack, PackSpec, Rule, Section, SectionSpec, is_relative};
 
 use super::{LOCAL_PACK, load::Files};
 
@@ -147,7 +147,7 @@ fn resolve_files(
             resolved.push(file);
             continue;
         };
-        if !validate::relative(source) {
+        if !is_relative(source) {
             return Err(Error::invalid(
                 id,
                 format!("example source `{source}` escapes its directory"),
