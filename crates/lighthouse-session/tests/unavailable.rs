@@ -2,7 +2,7 @@
 //! is process-wide.
 
 use lighthouse_process::{Simulation, simulate_unavailable};
-use lighthouse_report::{Aim, CheckBy};
+use lighthouse_report::Aim;
 use lighthouse_session::environment::User;
 use lighthouse_session::{Fixing, Session};
 
@@ -57,6 +57,6 @@ fn a_rule_with_a_program_in_any_block_does_not_run_where_programs_cannot() {
         .describe(rule, Aim::Rule("local/mixed"))
         .unwrap();
 
-    assert_eq!(described.check.by, CheckBy::Cel);
+    assert_eq!(described.check.by, "cel");
     assert!(!described.check.runs);
 }

@@ -152,7 +152,7 @@ pub(crate) fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result
         let _ = writeln!(
             markdown,
             "check: {} ({})\n{}",
-            descriptor.check.by.as_str(),
+            descriptor.check.by,
             if descriptor.check.runs {
                 "runs"
             } else {
@@ -485,7 +485,7 @@ fn answered(answer: &Answer) -> String {
         let Delta::Full(items) = delta else { continue };
         for item in items {
             let fix = item.fix.as_ref().map_or(String::new(), |fix| {
-                format!(" (fix: {}, {})", fix.safety, fix.by.as_str())
+                format!(" (fix: {}, {})", fix.safety, fix.by)
             });
             let _ = writeln!(
                 out,

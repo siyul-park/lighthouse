@@ -514,7 +514,7 @@ pub(crate) fn shipped(comp: &Composition, plugins: &[Found]) -> Result<Catalog> 
     if files.is_empty() {
         return Ok(comp.bundled()?.clone());
     }
-    Ok(Catalog::embedded_with(comp.cel(), files)?)
+    Ok(comp.bundled()?.with(files, comp.cel())?)
 }
 
 /// The bundled catalog with the catalogs of the plugins found in

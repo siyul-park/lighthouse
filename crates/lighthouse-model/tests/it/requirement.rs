@@ -45,9 +45,9 @@ fn requirements_without_capabilities_keep_the_rest() {
 #[test]
 fn requirements_extend_by_union() {
     let mut all = Requirements::default();
-    all.extend([Requirement::Unserved]);
+    all.extend([Requirement::Program("sh".to_owned())]);
     all.extend(needs().iter().cloned());
-    assert!(all.contains(&Requirement::Unserved));
+    assert!(all.contains(&Requirement::Program("sh".to_owned())));
     assert_eq!(all.iter().count(), 4);
 }
 
@@ -91,7 +91,6 @@ fn capability() {
         Some(Capability::Extent)
     );
     for other in [
-        Requirement::Unserved,
         Requirement::Model(Task::Agent),
         Requirement::Program("gofmt".to_owned()),
     ] {

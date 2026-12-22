@@ -47,14 +47,10 @@ fn why(models: &Models, requirements: &Requirements) -> Result<(), Unavailable> 
 }
 
 #[test]
-fn what_needs_nothing_runs_and_what_nothing_serves_does_not() {
+fn what_needs_nothing_runs() {
     let models = models("");
 
     assert_eq!(why(&models, &Requirements::default()), Ok(()));
-    assert_eq!(
-        why(&models, &needs(Requirement::Unserved)),
-        Err(Unavailable::NoProvider)
-    );
 }
 
 #[test]

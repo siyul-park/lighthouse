@@ -22,7 +22,7 @@ use crate::{
     attribute::{self, Values},
     base,
     builder::Builder,
-    eval::{Frame, Template, Var, cel_var, compile, compile_all},
+    eval::{Frame, Template, Var, cel_var, compile_all, compile_shared},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
@@ -59,7 +59,7 @@ impl CelRule {
         let select = check
             .selects(rule.scope.subject)
             .ok_or_else(|| Error::invalid(id, "a project rule needs a `select`"))?;
-        let condition = compile(cel, id, "where", &check.condition)?;
+        let condition = compile_shared(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
         let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
         let at = check
@@ -75,10 +75,11 @@ impl CelRule {
         let abstain = Abstain::new(cel, rule, check, (select, uses), block)?;
         let expressions = check
             .expressions()
-            .map(|(what, source)| compile(cel, id, &what, source))
-            .collect::<Result<Vec<Program>, Error>>()?;
+            .map(|(what, source)| compile_shared(cel, id, &what, source))
+            .collect::<Result<Vec<_>, Error>>()?;
         let roots = expressions
             .iter()
+            .map(Arc::as_ref)
             .chain(message.programs())
             .collect::<Vec<&Program>>();
         let variables = library::variables(
@@ -255,7 +256,7 @@ pub(crate) struct CelRule {
     attributes: Vec<AttributeRef>,
     select: Select,
     variables: Variables,
-    condition: Program,
+    condition: Arc<Program>,
     message: Template,
     evidence: Vec<(String, Program)>,
     at: Option<At>,
@@ -270,23 +271,23 @@ pub(crate) struct CelRule {
 }
 
 struct Identity {
-    subject: Program,
-    snippet: Option<Program>,
+    subject: Arc<Program>,
+    snippet: Option<Arc<Program>>,
 }
 
 impl Identity {
     fn compile(cel: &Env, id: &str, identity: &lighthouse_spec::Identity) -> Result<Self, Error> {
         Ok(Self {
-            subject: compile(cel, id, "identity.subject", &identity.subject)?,
+            subject: compile_shared(cel, id, "identity.subject", &identity.subject)?,
             snippet: optional(cel, id, "identity.snippet", &identity.snippet)?,
         })
     }
 }
 
 struct At {
-    symbol: Option<Program>,
-    line: Option<Program>,
-    end_line: Option<Program>,
+    symbol: Option<Arc<Program>>,
+    line: Option<Arc<Program>>,
+    end_line: Option<Arc<Program>>,
 }
 
 impl At {
@@ -354,9 +355,9 @@ fn optional(
     id: &str,
     what: &str,
     source: &Option<String>,
-) -> Result<Option<Program>, Error> {
+) -> Result<Option<Arc<Program>>, Error> {
     source
         .as_deref()
-        .map(|source| compile(cel, id, what, source))
+        .map(|source| compile_shared(cel, id, what, source))
         .transpose()
 }

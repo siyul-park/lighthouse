@@ -6,8 +6,8 @@ use lighthouse_model::{
     ucm::{Capability, Requirement, Requirements},
 };
 use lighthouse_spec::{
-    CelCheck, CelFix, Check, CheckKind, CommandCheck, CommandFix, Fix, FixKind, FixScope,
-    ModelCheck, ModelFix, Program, RpcFix, Server,
+    BLOCK_TYPES, CelCheck, CelFix, Check, CheckKind, CommandCheck, CommandFix, Fix, FixKind,
+    FixScope, ModelCheck, ModelFix, Program,
 };
 
 fn cel() -> lighthouse_spec::Env {
@@ -114,24 +114,22 @@ fn a_command_fix_needs_its_program() {
 }
 
 #[test]
-fn a_model_fix_needs_an_agent_and_an_rpc_fix_needs_what_nothing_serves() {
+fn a_model_fix_needs_an_agent() {
     let model = fix(FixKind::Model(ModelFix {
         prompt: None,
         scope: None,
     }));
-    let rpc = fix(FixKind::Rpc(RpcFix::default()));
 
     assert!(
         model
             .requirements(None)
             .contains(&Requirement::Model(Task::Agent))
     );
-    assert!(rpc.requirements(None).contains(&Requirement::Unserved));
 }
 
 #[test]
-fn each_kind_of_fix_says_who_serves_it_and_how_far_it_goes() {
-    let servers: Vec<_> = [
+fn each_kind_of_fix_says_how_far_it_goes() {
+    let scopes: Vec<_> = [
         cel_fix("[]"),
         FixKind::Command(Box::new(CommandFix {
             program: program("gofmt"),
@@ -141,27 +139,21 @@ fn each_kind_of_fix_says_who_serves_it_and_how_far_it_goes() {
             prompt: None,
             scope: None,
         }),
-        FixKind::Rpc(RpcFix::default()),
     ]
     .into_iter()
-    .map(|kind| {
-        (
-            kind.name(),
-            kind.block().served_by(),
-            kind.block().scope(FixScope::Files),
-        )
-    })
+    .map(|kind| (kind.name(), kind.block().scope(FixScope::Files)))
     .collect();
 
     assert_eq!(
-        servers,
+        scopes,
         [
-            ("cel", Server::Fixer, FixScope::References),
-            ("command", Server::Program, FixScope::File),
-            ("model", Server::Agent, FixScope::References),
-            ("rpc", Server::None, FixScope::Files),
+            ("cel", FixScope::References),
+            ("command", FixScope::File),
+            ("model", FixScope::References),
         ]
     );
+    let names: Vec<_> = scopes.iter().map(|(name, _)| *name).collect();
+    assert_eq!(names, BLOCK_TYPES);
 }
 
 #[test]
@@ -192,7 +184,7 @@ fn a_rule_with_no_fix_has_the_fix_by_model_the_project_may_give_it() {
 
     let by_model = rule.fix_by_model();
 
-    assert_eq!(by_model.kind.block().served_by(), Server::Agent);
+    assert_eq!(by_model.kind.name(), "model");
     assert_eq!(by_model.safety, Safety::Unsafe);
 }
 
@@ -210,6 +202,17 @@ fn asks_model_is_a_model_check_in_any_block() {
 #[test]
 fn block_of_each_kind_answers_to_its_own_name() {
     let checks = [
+        CheckKind::Cel(CelCheck {
+            select: None,
+            variables: Vec::new(),
+            condition: "true".to_owned(),
+            message: "m".to_owned(),
+            evidence: Default::default(),
+            at: None,
+            identity: None,
+            abstain: None,
+            prompt: None,
+        }),
         CheckKind::Model(ModelCheck::default()),
         CheckKind::Command(CommandCheck {
             program: program("gofmt"),
@@ -219,15 +222,9 @@ fn block_of_each_kind_answers_to_its_own_name() {
 
     let names: Vec<_> = checks.iter().map(|kind| kind.block().name()).collect();
 
-    assert_eq!(names, ["model", "command"]);
-    assert!(!checks[0].block().deterministic());
-    assert!(!checks[1].block().names_files());
-}
-
-#[test]
-fn rpc_fix() {
-    let rpc = RpcFix::default();
-
-    assert_eq!(rpc.params.len(), 0);
-    assert_eq!(FixKind::Rpc(rpc).block().name(), "rpc");
+    assert_eq!(names, ["cel", "model", "command"]);
+    assert!(names.iter().all(|name| BLOCK_TYPES.contains(name)));
+    assert_eq!(names.len(), BLOCK_TYPES.len());
+    assert!(!checks[1].block().deterministic());
+    assert!(!checks[2].block().names_files());
 }

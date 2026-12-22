@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use lighthouse_model::{RunScope, Severity};
-use lighthouse_spec::{Catalog, ExampleFile, Rule, Subject, authored_severity};
+use lighthouse_spec::{Catalog, Env, ExampleFile, Rule, Subject, authored_severity};
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
 
@@ -499,8 +501,39 @@ fn embedded() {
     assert!(catalog.rule("core/max-lines").is_some());
 }
 
+/// A run trusts the bundled catalog, so the build validates all of it.
 #[test]
-fn embedded_with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
+fn every_bundled_and_shipped_pack_is_valid_in_full() {
+    let cel = lighthouse_test_support::cel();
+    let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+    let empty = tempfile::tempdir().unwrap();
+
+    let bundled = Catalog::load_over_embedded(empty.path(), &cel).unwrap();
+
+    assert_eq!(
+        bundled.version(),
+        Catalog::embedded(&cel).unwrap().version()
+    );
+    for plugin in ["lang-go", "lang-markdown", "lang-rust"] {
+        Catalog::load_over_embedded(&plugins.join(plugin).join("rules"), &cel).unwrap();
+    }
+}
+
+/// An environment that rejects the optional syntax cannot compile some
+/// bundled expression: a run says so as a full load does.
+#[test]
+fn a_bundled_expression_that_does_not_compile_is_the_error_of_a_full_load() {
+    let cel = Env::new(cel::Env::stdlib().with_optional_support(false), []);
+    let empty = tempfile::tempdir().unwrap();
+    let full = Catalog::load_over_embedded(empty.path(), &cel).unwrap_err();
+
+    let trusted = Catalog::embedded(&cel).unwrap_err();
+
+    assert_eq!(trusted.to_string(), full.to_string());
+}
+
+#[test]
+fn with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
     let dir = tempfile::tempdir().unwrap();
     for (path, text) in base() {
         let path = dir.path().join(path);
@@ -513,7 +546,16 @@ fn embedded_with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
         ["p/pack.yaml", "p/s/a.yaml"]
     );
 
-    let catalog = Catalog::embedded_with(&lighthouse_test_support::cel(), files).unwrap();
+    let cel = lighthouse_test_support::cel();
+    let embedded = Catalog::embedded(&cel).unwrap();
+
+    let catalog = embedded.with(files, &cel).unwrap();
+
+    let full = Catalog::load_over_embedded(dir.path(), &cel).unwrap();
+    assert_eq!(catalog.version(), full.version());
+    let attributes =
+        |c: &Catalog| -> Vec<String> { c.attributes().iter().map(|a| a.id().to_owned()).collect() };
+    assert_eq!(attributes(&catalog), attributes(&full));
 
     let ids: Vec<_> = catalog.packs().iter().map(|p| &*p.id).collect();
     assert_eq!(ids, ["core", "design", "p", "testing"]);
@@ -521,8 +563,31 @@ fn embedded_with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
 
     let mut clash = Catalog::read_files(dir.path()).unwrap();
     clash.insert("core/pack.yaml".to_owned(), String::new());
-    let error = Catalog::embedded_with(&lighthouse_test_support::cel(), clash).unwrap_err();
+    let error = embedded.with(clash, &cel).unwrap_err();
     assert!(error.to_string().contains("core/pack.yaml"), "{error}");
+
+    // A plugin's files change without a build, so they are validated.
+    let mut broken = Catalog::read_files(dir.path()).unwrap();
+    let rule = broken["p/s/a.yaml"].replace("MUST", "might");
+    broken.insert("p/s/a.yaml".to_owned(), rule);
+    let error = embedded.with(broken, &cel).unwrap_err();
+    assert!(error.to_string().contains("MUST, SHOULD or MAY"), "{error}");
+}
+
+/// Rules and attributes have their ids apart: an attribute of a plugin that
+/// has the id of a bundled rule is new, and validated.
+#[test]
+fn with_validates_an_added_attribute_that_has_the_id_of_a_bundled_rule() {
+    let cel = lighthouse_test_support::cel();
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata: { name: design/complexity }\nspec:\n  subject: symbol\n  field: again\n  description: ''\n  value: { type: cel, expression: 'true' }\n";
+    let files = [("p/again.yaml".to_owned(), attribute.to_owned())].into();
+
+    let error = Catalog::embedded(&cel)
+        .unwrap()
+        .with(files, &cel)
+        .unwrap_err();
+
+    assert!(error.to_string().contains("description"), "{error}");
 }
 
 #[test]

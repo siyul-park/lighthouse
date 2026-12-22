@@ -59,7 +59,7 @@ impl Catalog {
     }
 
     /// The catalog root `dir` as one layer with the bundled catalog, as
-    /// [`Catalog::embedded_with`] does for a plugin: a pack of the root may
+    /// [`Catalog::with`] does for a plugin: a pack of the root may
     /// read what the bundled packs define, and a file of the root replaces the
     /// bundled file of its path (the root is that bundled pack's own source).
     pub fn load_over_embedded(dir: &Path, cel: &Env) -> Result<Self, Error> {
@@ -68,29 +68,36 @@ impl Catalog {
         Self::from_files(files, cel)
     }
 
-    /// The catalog compiled into the binary, validated against `cel`: the
-    /// packs of the bundled plugins only.
+    /// The catalog compiled into the binary, read against `cel`: the packs
+    /// of the bundled plugins only. It is the text the build was made with,
+    /// whose tests validate it in full, so it is not validated here. It is
+    /// when it does not load, for the error that validation gives.
     pub fn embedded(cel: &Env) -> Result<Self, Error> {
-        Self::from_files(load::embedded(), cel)
+        Self::default()
+            .assembled(load::embedded())?
+            .sealed(Some(cel), |_| Ok(()))
+            .or_else(|error| {
+                Self::from_files(load::embedded(), cel)?;
+                Err(error)
+            })
     }
 
-    /// The embedded catalog with the catalogs of language plugins added to
-    /// it: the files of each, keyed relative to its own catalog root, as
+    /// This catalog with the catalogs of language plugins added to it: the
+    /// files of each, keyed relative to its own catalog root, as
     /// [`Catalog::read_files`] returns them. A pack of a plugin may use what
-    /// the bundled packs define, so the union is validated as one layer.
-    /// Fails when two files claim the same path.
-    pub fn embedded_with(cel: &Env, plugins: Files) -> Result<Self, Error> {
-        let mut files = load::embedded();
-        for (path, text) in plugins {
-            if files.contains_key(&path) {
-                return Err(Error::layout(
-                    &path,
-                    "a plugin catalog file has the path of a bundled one",
-                ));
-            }
-            files.insert(path, text);
+    /// the bundled packs define, so what crosses them is validated over the
+    /// union; the rules and attributes of this catalog are not validated
+    /// again. Fails when a file has the path of a bundled one.
+    pub fn with(&self, plugins: Files, cel: &Env) -> Result<Self, Error> {
+        if let Some(path) = plugins.keys().find(|path| load::is_embedded(path)) {
+            return Err(Error::layout(
+                path,
+                "a plugin catalog file has the path of a bundled one",
+            ));
         }
-        Self::from_files(files, cel)
+        self.clone()
+            .assembled(plugins)?
+            .sealed(Some(cel), |union| validate::layer(union, cel, self))
     }
 
     /// The files of the catalog root `dir`, keyed by `/`-separated paths
@@ -105,7 +112,16 @@ impl Catalog {
     /// `Project` and `SourceMap`; a rule belongs to the pack its id
     /// names, and the pack lists it in a section.
     pub fn from_files(files: Files, cel: &Env) -> Result<Self, Error> {
-        let mut catalog = Self::default();
+        Self::default()
+            .assembled(files)?
+            .sealed(Some(cel), |layer| {
+                validate::layer(layer, cel, &Self::default())
+            })
+    }
+
+    /// This catalog with the documents of `files` as packs with their rules,
+    /// not yet sealed: packs by name, attributes by pack.
+    fn assembled(mut self, files: Files) -> Result<Self, Error> {
         let mut packs = Vec::new();
         let mut rules: Vec<(String, Rule)> = Vec::new();
         let read: Vec<_> = files
@@ -116,22 +132,33 @@ impl Catalog {
             let loaded = loaded?;
             packs.extend(loaded.packs.into_iter().map(|p| (path.clone(), p)));
             rules.extend(loaded.rules.into_iter().map(|d| (loaded.dir.clone(), d)));
-            catalog.attributes.extend(loaded.attributes);
-            catalog.projects.extend(loaded.projects);
-            catalog.sources.extend(loaded.sources);
+            self.attributes.extend(loaded.attributes);
+            self.projects.extend(loaded.projects);
+            self.sources.extend(loaded.sources);
         }
         packs.sort_by(|a, b| a.1.metadata.name.cmp(&b.1.metadata.name));
-        catalog.packs = assemble(&files, packs, rules)?;
-        for attribute in &catalog.attributes {
+        if let Some((path, pack)) = packs
+            .iter()
+            .find(|(_, new)| self.packs.iter().any(|p| p.id == new.metadata.name))
+        {
+            return Err(Error::layout(
+                path,
+                format!("pack `{}` is defined twice", pack.metadata.name),
+            ));
+        }
+        self.packs.extend(assemble(&files, packs, rules)?);
+        self.packs.sort_by(|a, b| a.id.cmp(&b.id));
+        self.attributes.sort_by(|a, b| a.pack().cmp(b.pack()));
+        for attribute in &self.attributes {
             let pack = attribute.pack();
-            if !catalog.packs.iter().any(|p| p.id == pack) {
+            if !self.packs.iter().any(|p| p.id == pack) {
                 return Err(Error::invalid(
                     attribute.id(),
                     format!("names pack `{pack}`, which is not defined"),
                 ));
             }
         }
-        catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
+        Ok(self)
     }
 
     /// Builds the project-local layer from the files of
@@ -177,7 +204,9 @@ impl Catalog {
             });
         }
         catalog.deferred = true;
-        catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
+        catalog.sealed(Some(cel), |layer| {
+            validate::layer(layer, cel, &Self::default())
+        })
     }
 
     /// `base` with `local` on top. Local packs, sections and rules are

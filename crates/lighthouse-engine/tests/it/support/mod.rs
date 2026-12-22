@@ -19,7 +19,6 @@ use lighthouse_plugin::{
     Workspace,
 };
 use lighthouse_spec::Config;
-use lighthouse_spec::Server;
 use tempfile::TempDir;
 
 /// The language manifest of the toy language: it analyzes overlays.
@@ -460,7 +459,7 @@ pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
                 context: String::new(),
             },
             requirements: Requirements::default(),
-            server: Server::Fixer,
+            by: "cel",
         },
     );
     plan

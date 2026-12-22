@@ -131,8 +131,14 @@ fn locate(format: Format, part: &str, name: &str) -> Option<Position> {
 }
 
 /// `metadata:` at the left margin, then the first `name:` at the indent of its
-/// first key, before the block ends.
+/// first key, before the block ends; or a `metadata: { name: ... }` of one line.
 fn yaml_name(lines: &[&str]) -> Option<usize> {
+    if let Some(at) = lines
+        .iter()
+        .position(|l| l.starts_with("metadata:") && l.contains('{') && l.contains("name:"))
+    {
+        return Some(at);
+    }
     let start = lines.iter().position(|l| l.trim_end() == "metadata:")?;
     let mut depth = None;
     for (at, line) in lines.iter().enumerate().skip(start + 1) {

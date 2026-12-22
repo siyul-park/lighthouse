@@ -1,6 +1,8 @@
 //! The one CEL environment: the standard library with the extensions the
 //! `cel` crate ships, and the official ones it lacks (see `ext`).
 
+use std::sync::Arc;
+
 use cel::Value;
 use lighthouse_spec::{Env, children, is_empty_list, root_reads, variable_reads};
 
@@ -26,6 +28,19 @@ fn compile_reads_the_optional_syntax_and_refuses_a_broken_expression() {
     let cel = cel();
     assert!(cel.compile("line.?name.orValue(\"\")").is_ok());
     assert!(cel.compile("line.name ==").is_err());
+}
+
+#[test]
+fn an_environment_with_more_natives_shares_the_programs_compiled_before() {
+    let cel = cel();
+    let before = cel.compile_shared("1 + 1").unwrap();
+
+    let after = cel.clone().with_natives(cel.natives().to_vec());
+
+    assert!(Arc::ptr_eq(
+        &before,
+        &after.compile_shared("1 + 1").unwrap()
+    ));
 }
 
 #[test]

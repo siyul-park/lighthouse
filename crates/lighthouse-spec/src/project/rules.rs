@@ -40,16 +40,16 @@ pub struct RuleConfig {
     pub evaluation: Option<Evaluation>,
     /// The layers that set the level, in the order they applied; empty for a
     /// rule not resolved from a project.
-    pub trace: Trace,
+    pub precedence: Precedence,
 }
 
 /// The layers a rule's level went through. Provenance, not part of what a
 /// rule says: it never takes part in equality.
 #[derive(Debug, Clone, Default, Eq, Serialize, JsonSchema)]
 #[serde(transparent)]
-pub struct Trace(pub Vec<Step>);
+pub struct Precedence(pub Vec<Step>);
 
-impl PartialEq for Trace {
+impl PartialEq for Precedence {
     fn eq(&self, _: &Self) -> bool {
         true
     }
@@ -96,7 +96,7 @@ impl RuleConfig {
             agent: None,
             safety: None,
             evaluation: None,
-            trace: Trace::default(),
+            precedence: Precedence::default(),
         }
     }
 }
@@ -265,7 +265,7 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
         };
         match into.get_mut(id) {
             Some(prev) => {
-                prev.trace.0.push(step);
+                prev.precedence.0.push(step);
                 prev.level = next.level;
                 for (key, value) in &next.params {
                     let merged = match prev.params.get(key) {
@@ -289,7 +289,7 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
             }
             None => {
                 let mut first = next.clone();
-                first.trace = Trace(vec![step]);
+                first.precedence = Precedence(vec![step]);
                 into.insert(id.clone(), first);
             }
         }

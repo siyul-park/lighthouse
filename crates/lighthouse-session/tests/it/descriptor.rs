@@ -1,9 +1,8 @@
 //! How the check and the fix of a rule run on this machine, for this
 //! project.
 
-use lighthouse_report::{Aim, CheckBy, FixBy};
+use lighthouse_report::Aim;
 use lighthouse_session::Fixing;
-use lighthouse_spec::Server;
 
 use crate::fixture::{UNSANDBOXED, project, project_with, session};
 
@@ -34,8 +33,8 @@ fn fixing_all() {
     // A rule that is not in the catalog has no descriptor.
     assert!(all.keys().eq(["core/max-lines", "local/short"]));
     let short = &all["local/short"];
-    assert_eq!(short.check.by, CheckBy::Cel);
-    assert_eq!(short.fix.as_ref().unwrap().by, FixBy::Command);
+    assert_eq!(short.check.by, "cel");
+    assert_eq!(short.fix.as_ref().unwrap().by, "command");
 }
 
 #[test]
@@ -46,7 +45,7 @@ fn fixing_describe() {
     let rule = session.catalog.rule("local/short").unwrap();
 
     let whole = fixing.describe(rule, Aim::Rule("local/short")).unwrap();
-    assert_eq!(whole.check.by, CheckBy::Cel);
+    assert_eq!(whole.check.by, "cel");
     assert!(whole.check.runs);
     let fix = whole.fix.unwrap();
     assert!(fix.runs && fix.why.is_none());
@@ -118,7 +117,7 @@ fn a_rule_with_a_model_block_does_not_run_where_no_classifier_is_bound() {
         .describe(rule, Aim::Rule("local/judged"))
         .unwrap();
 
-    assert_eq!(described.check.by, CheckBy::Cel);
+    assert_eq!(described.check.by, "cel");
     assert!(!described.check.runs);
 }
 
@@ -251,11 +250,10 @@ fn the_descriptor_says_what_the_project_and_the_machine_allow() {
                     let runs = if fixed_by_model {
                         binding.agent && sandbox_ok
                     } else {
-                        match rule.primary_fix().unwrap().kind.block().served_by() {
-                            Server::Fixer => true,
-                            Server::Program => sandbox_ok,
-                            Server::Agent => binding.agent && sandbox_ok,
-                            Server::None => false,
+                        match rule.primary_fix().unwrap().kind.name() {
+                            "cel" => true,
+                            "command" => sandbox_ok,
+                            _ => binding.agent && sandbox_ok,
                         }
                     };
                     assert_eq!(fix.runs, runs, "fix of {context}");

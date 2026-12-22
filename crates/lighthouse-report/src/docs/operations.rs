@@ -183,9 +183,9 @@ pub fn fix_operations_markdown() -> String {
     let mut out = format!(
         "{NOTICE}\n\n# Fix operations\n\n\
          A rule's `fix:` block says how the findings of its rule are fixed. Its \
-         `type` is one of `cel`, `command`, `model` and `rpc`; it carries a `safety` \
+         `type` is one of `cel`, `command` and `model`; it carries a `safety` \
          cap, and may list the provider capabilities it `requires`:\n\n\
-         ```yaml\nfix:\n  safety: safe        # safe | unsafe\n  type: cel           # cel | command | model | rpc\n  edits: \"[...]\"\n```\n\n\
+         ```yaml\nfix:\n  safety: safe        # safe | unsafe\n  type: cel           # cel | command | model\n  edits: \"[...]\"\n```\n\n\
          The `cel` type is one CEL expression, `edits`, that returns a list of edits \
          (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns \
          patches. CEL never mutates: the constructors below build values that state \
@@ -222,7 +222,7 @@ pub fn fix_operations_markdown() -> String {
         "\n## Commands\n\n\
          The `command` type is a program like the others ([programs](../programs.md)): its \
          shape, environment, exit codes and sandboxing are the same everywhere, and it runs \
-         without a shell. Structured data goes through `rpc`, not through commands.\n\n\
+         without a shell.\n\n\
          ```yaml\nfix:\n  safety: unsafe\n  type: command\n  command: [\"gofmt\", \"-s\", \"-w\", \"{{ request.file.path }}\"]\n  output: files   # files | stdout\n  stdin: none     # none | file\n  env: {}         # extra variables\n  timeout: 30s\n  scope: file\n```\n\n\
          - **Exit codes:** a code in `success` (default `[0]`) means it ran; an empty result \
          changes nothing and is `unchanged`, with what the program said as the reason. Any other \
@@ -243,9 +243,7 @@ pub fn fix_operations_markdown() -> String {
          file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as \
          JSON) and `LIGHTHOUSE_API_VERSION`.\n\
          - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a \
-         grace period; stdout and stderr are capped.\n\
-         The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the \
-         findings of its rule are declined as not yet supported.\n",
+         grace period; stdout and stderr are capped.\n",
     );
     out
 }

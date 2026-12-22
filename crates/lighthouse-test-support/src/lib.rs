@@ -42,7 +42,9 @@ pub fn registry() -> Registry {
 /// of plugin packs: one registry pulls its attributes one way, so every pack is
 /// made over the bundled catalog with them.
 pub fn with_packs(files: lighthouse_spec::Files) -> Registry {
-    let catalog = Catalog::embedded_with(shared().cel(), files).expect("the packs load");
+    let catalog = bundled()
+        .with(files, shared().cel())
+        .expect("the packs load");
     lighthouse_checks::registry_of(shared(), &catalog, libraries()).expect("the packs build")
 }
 
@@ -96,7 +98,9 @@ pub fn full() -> &'static Catalog {
             let dir = workspace().join("plugins").join(plugin).join("rules");
             files.extend(Catalog::read_files(&dir).expect("a plugin catalog reads"));
         }
-        Catalog::embedded_with(shared().cel(), files).expect("the catalogs of the plugins load")
+        bundled()
+            .with(files, shared().cel())
+            .expect("the catalogs of the plugins load")
     })
 }
 

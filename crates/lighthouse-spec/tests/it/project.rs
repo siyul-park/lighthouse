@@ -2,8 +2,8 @@ use std::{path::Path, sync::Arc, time::Duration};
 
 use lighthouse_model::{Format, Metadata, Resource, Safety, Severity};
 use lighthouse_spec::{
-    Config, Error, Level, PluginRef, ProjectSpec, Projects, RuleConfig, RuleSetting, Rules, Stage,
-    Step, Trace, glob_set,
+    Config, Error, Level, PluginRef, Precedence, ProjectSpec, Projects, RuleConfig, RuleSetting,
+    Rules, Stage, Step, glob_set,
 };
 use serde_json::json;
 
@@ -638,8 +638,8 @@ rules = { "core/a" = { level = "error", params = { depth = 7 } } }
 }
 
 #[test]
-fn trace() {
-    let trace = |text: &str, path: &str, lang: &str| {
+fn precedence() {
+    let precedence = |text: &str, path: &str, lang: &str| {
         let body = text
             .replace("[rules]", "[spec.rules]")
             .replace("[[overrides]]", "[[spec.overrides]]");
@@ -649,7 +649,7 @@ fn trace() {
         let config = Config::parse_as(Format::Toml, "lighthouse.toml", &text).unwrap();
         let rules = config.resolve(Path::new(path), lang, &projects()).unwrap();
         rules["core/a"]
-            .trace
+            .precedence
             .0
             .iter()
             .map(|s| {
@@ -662,7 +662,7 @@ fn trace() {
             })
             .collect::<Vec<_>>()
     };
-    let got = trace(
+    let got = precedence(
         &format!("extends = [\"core/recommended\"]\n{LAYERED}"),
         "internal/x.go",
         "go",
@@ -698,19 +698,19 @@ fn trace() {
         ]
     );
     // Overrides the file does not match leave no step.
-    let got = trace(LAYERED, "pkg/x.rs", "rust");
+    let got = precedence(LAYERED, "pkg/x.rs", "rust");
     assert_eq!(got, [project]);
-    // The trace is provenance: two rules that say the same are equal, whatever
+    // The precedence is provenance: two rules that say the same are equal, whatever
     // layers said it.
-    assert_eq!(Trace::default(), Trace(vec![]));
+    assert_eq!(Precedence::default(), Precedence(vec![]));
     let rules = Config::parse_inline("[rules]\n\"core/a\" = \"warn\"")
         .unwrap()
         .resolve(Path::new("x"), "text", &projects())
         .unwrap();
-    assert_eq!(rules["core/a"].trace.0.len(), 1);
+    assert_eq!(rules["core/a"].precedence.0.len(), 1);
     assert_eq!(rules["core/a"], RuleConfig::new(Some(Severity::Warn)));
-    // A rule only an override names starts its trace there.
-    let got = trace(
+    // A rule only an override names starts its precedence there.
+    let got = precedence(
         "[[overrides]]\nfiles = [\"a/**\"]\nrules = { \"core/a\" = \"off\" }",
         "a/x",
         "text",
