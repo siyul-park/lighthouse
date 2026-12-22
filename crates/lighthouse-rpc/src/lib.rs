@@ -234,10 +234,14 @@ pub fn start(
 /// it. An entry with `path` uses that directory (relative to `root`); other
 /// ids are looked up in `search`, and one found nowhere is left out, for the
 /// engine to report as unknown. An id found in two places is an error, as is
-/// a broken manifest of a listed plugin; the broken manifests of other
-/// plugins are in `broken`, for the run to mention.
+/// a broken manifest of a listed plugin where it is looked for; the other
+/// broken manifests are in `broken`, for the run to mention.
 pub fn listed(config: &Config, root: &Path, search: &[PathBuf]) -> Result<Discovered, Error> {
     let discovered = discover(search)?;
+    let searched = |id: &str| {
+        let mut plugins = config.plugins().iter();
+        plugins.any(|plugin| plugin.path.is_none() && plugin.id == id)
+    };
     let mut ignored = Vec::new();
     for broken in discovered.broken {
         match &broken {
@@ -245,7 +249,7 @@ pub fn listed(config: &Config, root: &Path, search: &[PathBuf]) -> Result<Discov
                 if path
                     .parent()
                     .and_then(Path::file_name)
-                    .is_some_and(|name| config.lists(&name.to_string_lossy())) =>
+                    .is_some_and(|name| searched(&name.to_string_lossy())) =>
             {
                 return Err(broken);
             }

@@ -126,6 +126,19 @@ fn a_broken_manifest_only_matters_to_the_plugin_it_names() {
     let error = listed(&config("[\"bad\"]"), dir.path(), &search).unwrap_err();
     assert!(matches!(error, Error::Io { .. }), "{error}");
 
+    // One named by `path` is not searched for, so a broken namesake is no error.
+    let own = dir.path().join("own");
+    fs::create_dir(&own).unwrap();
+    fs::write(
+        own.join("lighthouse-plugin.toml"),
+        plugin_document("bad", "c", ""),
+    )
+    .unwrap();
+    let named = config("[{ id = \"bad\", path = \"own\" }]");
+    let chosen = listed(&named, dir.path(), &search).unwrap();
+    assert_eq!((chosen.found.len(), chosen.broken.len()), (1, 1));
+    fs::remove_dir_all(own).unwrap();
+
     fs::write(
         dir.path().join("bad/lighthouse-plugin.toml"),
         plugin_document("x", "c", "extra = 1\n"),
