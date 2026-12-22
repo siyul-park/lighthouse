@@ -86,7 +86,7 @@ spec:
           && request.file.pair != null && request.file.pair.sourced && request.file.pair.found == ''
           && !params.allow.exists(g, glob.matches(request.file.pair.base, g))
       - name: owned
-        expression: "object.kind == 'test' && has(object.owned) && object.owned != null ? object.owned : {}"
+        expression: "object.kind == 'test' && object.owned != null ? object.owned : {}"
       - name: misplaced
         expression: >-
           size(variables.owned) > 0 && object.file.endsWith('_test.go')

@@ -1,0 +1,38 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: testing/owned }
+spec:
+  subject: symbol
+  field: owned
+  description: >-
+    The symbol a test is the owner test of: one whose `tests` name it (`TestGet`
+    is a test of `Get`) and that it uses, itself or through a member, outside
+    test and generated code. Of several, the one in the source file the test
+    file is named after, else the first by id. Null for a test that owns
+    nothing, for one that owns only symbols of other files while it uses its own
+    source file, and for what is no test.
+  value:
+    type: cel
+    variables:
+      # What the test uses, and the owners of what it uses.
+      - name: owners
+        expression: >-
+          object.kind != 'test' ? [] :
+          (object.uses.map(u, !u.test && !u.generated && u.tests.exists(t, t.id == object.id),
+             {'id': u.id, 'name': u.name, 'file': u.file, 'file_stem': u.file_stem, 'pos': u.pos})
+           + object.uses.map(u, u.owner != null && !u.owner.test && !u.owner.generated
+                 && u.owner.tests.exists(t, t.id == object.id),
+             {'id': u.owner.id, 'name': u.owner.name, 'file': u.owner.file,
+              'file_stem': u.owner.file_stem, 'pos': u.owner.pos}))
+            .sortBy(s, s.id)
+      # The stem of the source file the test file is named after.
+      - name: stem
+        expression: >-
+          object.file_stem.endsWith('_test')
+            ? object.file_stem.substring(0, size(object.file_stem) - 5) : ''
+      - name: paired
+        expression: variables.owners.filter(s, s.file_stem == variables.stem)
+    expression: >-
+      size(variables.paired) > 0 ? variables.paired[0]
+      : size(variables.owners) == 0 || object.uses.exists(u, u.file_stem == variables.stem) ? null
+      : variables.owners[0]

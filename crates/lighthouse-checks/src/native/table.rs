@@ -373,12 +373,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "metrics",
-        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"dispatcher":{"type":"boolean"},"flat_dispatch":{"type":"boolean"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
-        "size and complexity measures of the body, with `measured` telling whether an analyzer made them",
-        PENDING,
+        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
+        "size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
+        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params",
         NativeKind::Measure,
     )
-    .revised(2),
+    .revised(3),
     row(
         AttributeSubject::Symbol,
         "unit",
@@ -396,7 +396,8 @@ pub(super) const HOST: &[HostNative] = &[
         PENDING,
         NativeKind::Observation,
     )
-    .revised(2),
+    .revised(2)
+    .measured("2026-12-22, a CEL form that compares each declaration with the test names of its module (variants not even excluded), against the native, medians of 5 full checks on minivm, cel and lighthouse: time +0.3%, +13.1% and +0.9%, rules time +0.7%, +19.0% and +0.5%, over the 5% limit on cel (again +5.5% and +6.6% on a loaded machine)"),
     row(
         AttributeSubject::Symbol,
         "built",
@@ -556,11 +557,11 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Function,
-        "branches",
-        r#"{"type":"integer"}"#,
-        "the number of branches of the control flow",
-        PENDING,
-        NativeKind::Measure,
+        "flow",
+        r#"{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"]},"nesting":{"type":"integer"},"arms":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"guard":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources",
+        "Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Function,
@@ -579,15 +580,6 @@ pub(super) const HOST: &[HostNative] = &[
         NativeKind::Observation,
     )
     .gated(Capability::Calls)
-    .revised(2),
-    row(
-        AttributeSubject::Symbol,
-        "owned",
-        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
-        "the symbol the test belongs to by its name",
-        PENDING,
-        NativeKind::Observation,
-    )
     .revised(2),
     row(
         AttributeSubject::File,
@@ -1287,12 +1279,21 @@ pub(super) struct HostNative {
     kind: NativeKind,
     /// What the provider must be able to do for the value to exist.
     capability: Option<Capability>,
+    /// The measurement behind the cost exception of a value CEL computes.
+    measured: Option<&'static str>,
 }
 
 impl HostNative {
     /// The row, for providers that declare `capability`.
     const fn gated(mut self, capability: Capability) -> Self {
         self.capability = Some(capability);
+        self
+    }
+
+    /// The row, kept in the host although CEL computes it: `measurement`
+    /// says why.
+    const fn measured(mut self, measurement: &'static str) -> Self {
+        self.measured = Some(measurement);
         self
     }
 
@@ -1320,7 +1321,7 @@ pub(super) fn natives() -> Vec<Native> {
             languages: Languages::All,
             citation: row.citation.to_owned(),
             kind: row.kind,
-            measured: None,
+            measured: row.measured.map(str::to_owned),
             by: Observer::Host,
         })
         .collect()
@@ -1343,5 +1344,6 @@ const fn row(
         citation,
         kind,
         capability: None,
+        measured: None,
     }
 }

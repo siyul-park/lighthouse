@@ -18,9 +18,6 @@ const ID: &str = "metrics";
 /// and methods declared in the focused file to what is measured of each.
 pub const MEASURES: &str = "metrics/function";
 
-/// Deepest nesting of a flat dispatch's arms.
-const FLAT_DISPATCH_NESTING: u32 = 2;
-
 /// What is measured of one function.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Measures {
@@ -42,10 +39,6 @@ pub struct Measures {
     /// and methods of its module; calls from test files do not count.
     pub fan_in: u32,
     pub fan_out: u32,
-    /// Whether the body is [`is_dispatcher`].
-    pub dispatcher: bool,
-    /// Whether the body is [`is_flat_dispatch`].
-    pub flat_dispatch: bool,
 }
 
 impl Measures {
@@ -91,8 +84,6 @@ impl Measures {
             nesting: summary.max_nesting,
             fan_in: count(project.callers(&symbol.id), &|id| !project.in_test(id)),
             fan_out: count(project.callees(&symbol.id), &|_| true),
-            dispatcher: is_dispatcher(summary),
-            flat_dispatch: is_flat_dispatch(summary),
         }
     }
 }
@@ -150,37 +141,4 @@ pub(crate) fn measure(model: &dyn Model, symbol: &Symbol) -> Option<Measures> {
     }
     let summary = model.function(&symbol.id)?;
     Some(Measures::of(model, symbol, summary))
-}
-
-/// A body that is one multi-way branch with a single return per arm: a table
-/// in code form, long but not complex.
-fn is_dispatcher(summary: &FunctionSummary) -> bool {
-    summary.top_level == 1
-        && summary
-            .flow
-            .first()
-            .is_some_and(|f| f.kind == FlowKind::Switch && f.nesting == 0 && f.returning)
-}
-
-/// A body whose only top-level branching is one multi-way branch, whatever
-/// its arms do, nested at most two levels: many paths, one shape. Statements
-/// around the branch and guards (an `if` that only jumps) do not branch. Its
-/// cyclomatic complexity overstates how hard it is to follow; only cognitive
-/// complexity can still mark it.
-fn is_flat_dispatch(summary: &FunctionSummary) -> bool {
-    let mut top_level = summary.flow.iter().filter(|f| {
-        f.nesting == 0
-            && !f.guard
-            && matches!(
-                f.kind,
-                FlowKind::If
-                    | FlowKind::ElseIf
-                    | FlowKind::Loop
-                    | FlowKind::Catch
-                    | FlowKind::Switch
-            )
-    });
-    summary.max_nesting <= FLAT_DISPATCH_NESTING
-        && top_level.next().is_some_and(|f| f.kind == FlowKind::Switch)
-        && top_level.next().is_none()
 }

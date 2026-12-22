@@ -92,10 +92,10 @@ spec:
           'max': variables.role_limits.statements, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
          {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.metrics.cyclomatic, 'all': variables.unit.cyclomatic,
-          'max': variables.role_limits.cyclomatic, 'skip': params.ignore_dispatch && (variables.metrics.dispatcher || variables.metrics.flat_dispatch),
+          'max': variables.role_limits.cyclomatic, 'skip': params.ignore_dispatch && (object.dispatcher || object.flat_dispatch),
           'hint': 'simplify the decisions'},
          {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': variables.metrics.cognitive, 'all': variables.unit.cognitive,
-          'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && variables.metrics.dispatcher,
+          'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && object.dispatcher,
           'hint': 'flatten the control flow'}]
     - name: folds
       expression: 'variables.metrics.measured && variables.unit.caller == null && size(variables.unit.helpers) > 0'

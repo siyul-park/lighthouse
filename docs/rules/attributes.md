@@ -73,6 +73,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `doc` | native | observation | `{"type":"string"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
 | `documented` | native | observation | `{"type":"boolean"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `entrypoint` | cel |  |  | all |  |  |  | design/entrypoint |
 | `envy` | native | measure | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 4 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
@@ -90,13 +91,13 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `load_after` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
-| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
 | `module_forms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
-| `owned` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `owned` | cel |  |  | all |  |  |  | testing/owned |
 | `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
@@ -141,6 +142,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `doc`: the doc comment text
 - `documented`: whether the declaration has a doc comment
 - `end_line`: the last line of the declaration
+- `entrypoint`: Whether the language itself calls the function when a program starts: Go `init`, Go `main` of package `main`, Rust `main` at the root of a binary.
 - `envy`: the other type the method uses more than its own
 - `file`: the path of the declaring file
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
@@ -158,13 +160,13 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `load_after`: the declarations of its file, or of its class body, that must be bound above it, each with its `id` and `pos`: what the code it runs as the file loads uses, and what every function that code calls uses, to any depth; empty in a language that does not order its declarations
 - `load_before`: the declarations and the top-level code of its file that need it bound as the file loads, by the same relation as `load_after`, each with its `id` (empty for top-level code) and `pos`; empty in a language that does not order its declarations
 - `members`: the members of a type
-- `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them
+- `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
 - `module`: the module the declaration belongs to
 - `module_forms`: the spellings of the module name, each with its key
 - `name`: the declared name
 - `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
-- `owned`: the symbol the test belongs to by its name
+- `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `owner`: the declaration that owns this one, null without one
 - `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one
@@ -200,7 +202,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `branches` | native | measure | `{"type":"integer"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `dispatcher` | cel |  |  | all |  |  |  | design/dispatcher |
+| `flat_dispatch` | cel |  |  | all |  |  |  | design/flat-dispatch |
+| `flow` | native | observation | `{"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure | 1 | host |
 | `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `manual_assertions` | native | observation | `{"type":"integer"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
@@ -208,7 +212,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
 | `top_level` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
-- `branches`: the number of branches of the control flow
+- `dispatcher`: Whether the body is one multi-way branch whose every arm is a single return: a table in code form, long but not complex.
+- `flat_dispatch`: Whether the only branching at the top level of the body is one multi-way branch, nested at most two levels: many paths, one shape. An `if` that only jumps does not count.
+- `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `manual_assertions`: the assertions written by hand in a test body
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper

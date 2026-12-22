@@ -32,15 +32,14 @@ use crate::{
         effective::{Takers, takers},
         homonyms::names,
         imports::imports,
-        owned::owned,
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
         subjects, tests,
     },
     indexes::{
-        CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, OWNED, PARENTS, PLACEMENT, Queried,
-        SPLIT, TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
+        CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, PARENTS, PLACEMENT, Queried, SPLIT,
+        TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -74,7 +73,6 @@ pub struct Conventions {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Aggregate {
     Takers(Takers),
-    Owned(BTreeMap<SymbolId, Vec<SymbolId>>),
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
     CallCycles(BTreeMap<String, Vec<String>>),
@@ -102,7 +100,6 @@ pub enum Entry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Sort {
     Takers,
-    Owned,
     Names,
     Imports,
     CallCycles,
@@ -119,7 +116,6 @@ impl Sort {
     fn of(index: &str) -> Option<Self> {
         Some(match index {
             TAKERS | USERS => Self::Takers,
-            OWNED => Self::Owned,
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
             CALL_CYCLES => Self::CallCycles,
@@ -340,7 +336,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
     let model: &dyn Model = &view;
     let found = match sort {
         Sort::Takers => Aggregate::Takers(takers(model)),
-        Sort::Owned => Aggregate::Owned(owned(model, &workspace(graph)?)),
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
         Sort::CallCycles => Aggregate::CallCycles(call_cycles(model)),
@@ -391,7 +386,6 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
             Entry::Ids(t.takers.get(key.as_str()).cloned().unwrap_or_default())
         }
         (USERS, Aggregate::Takers(t)) => ids(&t.users),
-        (OWNED, Aggregate::Owned(map)) => ids(map),
         (NAMES, Aggregate::Names(map)) => {
             Entry::Ids(map.get(key.as_str()).cloned().unwrap_or_default())
         }

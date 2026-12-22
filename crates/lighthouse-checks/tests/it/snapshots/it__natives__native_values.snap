@@ -304,7 +304,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     }
   ],
   "file.test": false,
-  "function.branches": 0,
+  "function.flow": [],
   "function.forwards_to": {
     "id": "m::Run#function"
   },
@@ -450,7 +450,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.file_test": false,
   "symbol.file_uses": [],
   "symbol.func": {
-    "branches": 0,
     "built": "Store",
     "call_cycle": [],
     "callees": [],
@@ -489,10 +488,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "cognitive": 0,
       "cyclomatic": 1,
       "depth": 0,
-      "dispatcher": false,
       "fan_in": 1,
       "fan_out": 0,
-      "flat_dispatch": false,
       "lines": 1,
       "measured": true,
       "params": 0,
@@ -595,10 +592,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "cognitive": 0,
     "cyclomatic": 0,
     "depth": 0,
-    "dispatcher": false,
     "fan_in": 0,
     "fan_out": 0,
-    "flat_dispatch": false,
     "lines": 0,
     "measured": false,
     "params": 0,
@@ -620,31 +615,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.name_key": "store",
   "symbol.next": {
     "id": "m::Sink#interface"
-  },
-  "symbol.owned": {
-    "col": 1,
-    "declaration": true,
-    "documented": false,
-    "end_line": 4,
-    "file": "m/a.ucm",
-    "file_stem": "a",
-    "file_test": false,
-    "generated": false,
-    "id": "m::Run#function",
-    "implementation": false,
-    "kind": "function",
-    "line": 4,
-    "module": "m",
-    "name": "Run",
-    "name_key": "run",
-    "owner_key": "",
-    "owner_kind": "",
-    "owner_visibility": "",
-    "pos": 4194305,
-    "qualified_name": "m::Run",
-    "test": false,
-    "test_role": "",
-    "visibility": "public"
   },
   "symbol.owner": {
     "id": "m::Store#type"
