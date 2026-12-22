@@ -984,10 +984,10 @@ spec:
               check(LIMIT)
 
 
-          def check(value):
-              assert value == 1
-
-
           class TestOther:
               def test_again(self):
                   check(LIMIT)
+
+
+          def check(value):
+              assert value == 1
