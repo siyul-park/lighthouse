@@ -261,8 +261,13 @@ impl<'a> RuleTester<'a> {
             rule: rule.id(),
             language: None,
         };
+        // A program at a path is one of the example's own files.
+        let dir = match materialize(example, &self.version_files) {
+            Ok(dir) => dir,
+            Err(why) => return Some(why),
+        };
         Environment::new(false, &Models::default(), |_| None)
-            .installed()
+            .installed(dir.path())
             .satisfies(
                 &place,
                 &Requirements::default().with(Requirement::Program(program.clone())),

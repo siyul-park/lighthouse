@@ -297,9 +297,8 @@ impl Fixed {
 
 impl Previewed {
     /// The fix `fix` as reported, its application naming the findings it was
-    /// made for by the first characters of their fingerprints that tell them
-    /// apart, `widths` of each.
-    fn new(fix: &PreviewedFix, plan: &FixPlan, widths: &BTreeMap<&str, usize>) -> Self {
+    /// made for by the prefixes of their fingerprints, `prefixes` of each.
+    fn new(fix: &PreviewedFix, plan: &FixPlan, prefixes: &BTreeMap<&str, &str>) -> Self {
         let preview = &fix.preview;
         let fingerprint = preview.fingerprint.as_str();
         let batch: Vec<&str> = fix
@@ -307,9 +306,7 @@ impl Previewed {
             .iter()
             .map(|member| {
                 let member = member.as_str();
-                member
-                    .get(..widths.get(member).copied().unwrap_or(member.len()))
-                    .unwrap_or(member)
+                prefixes.get(member).copied().unwrap_or(member)
             })
             .collect();
         let diff = preview
@@ -388,7 +385,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         .iter()
         .map(|c| unified_diff(&c.path, &c.before, &c.after))
         .collect();
-    let widths = shortest(&report);
+    let prefixes = shortest(&report);
     let shown = report
         .applied
         .iter()
@@ -409,7 +406,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         previews: report
             .previews
             .iter()
-            .map(|fix| Previewed::new(fix, &plan, &widths))
+            .map(|fix| Previewed::new(fix, &plan, &prefixes))
             .collect(),
         models: report.models.clone(),
         usage: (!report.models.is_empty()).then_some(Usage {
@@ -438,9 +435,8 @@ fn by(plan: &FixPlan, rule: &str, fixer: &FixedBy) -> String {
     word.as_str().to_owned()
 }
 
-/// How many characters of each fingerprint of the run and its previews tell it
-/// apart from the others, by fingerprint.
-fn shortest(report: &lighthouse_engine::FixReport) -> BTreeMap<&str, usize> {
+/// Each fingerprint of the run and its previews by the prefix that names it.
+fn shortest(report: &lighthouse_engine::FixReport) -> BTreeMap<&str, &str> {
     let all: BTreeSet<&str> = report
         .finished
         .diagnostics
@@ -454,8 +450,8 @@ fn shortest(report: &lighthouse_engine::FixReport) -> BTreeMap<&str, usize> {
         )
         .collect();
     let all: Vec<&str> = all.into_iter().collect();
-    let widths = Fingerprint::prefix_widths(&all);
-    all.into_iter().zip(widths).collect()
+    let cut = Fingerprint::prefixes(&all);
+    all.into_iter().zip(cut).collect()
 }
 
 /// Reads the project as it is before any fix, recording it when the run uses

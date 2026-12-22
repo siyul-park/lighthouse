@@ -4,12 +4,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{read_optional, write_atomic};
+use lighthouse_model::{read_optional, slashed, write_atomic};
 use lighthouse_session::{
     DOCS_DIR, NOTICE, SKILL_MARKER, Session, configured_docs, contained, pack_docs, skill_for,
 };
 
 use crate::terminal::{Result, reference};
+use lighthouse_session::environment::User;
 
 /// Where the skill of Lighthouse's own reference lies.
 const SKILL_DOC: &str = "skills/lighthouse/SKILL.md";
@@ -83,7 +84,7 @@ pub(crate) fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
 
 /// The agent skill of this project: its catalog and configuration.
 pub(crate) fn skill_text(config: Option<&Path>) -> Result<String> {
-    skill_for(&Session::load_or_default(config)?)
+    skill_for(&Session::load_or_default(config, &User::current())?)
 }
 
 /// Every document `generate` writes and `check` compares, rendered before
@@ -91,7 +92,7 @@ pub(crate) fn skill_text(config: Option<&Path>) -> Result<String> {
 /// after saying that nothing is configured. Every path is resolved inside the
 /// root here, before anything changes.
 fn outputs(config: Option<&Path>, reference: bool) -> Result<Option<Outputs>> {
-    let session = Session::load_or_default(config)?;
+    let session = Session::load_or_default(config, &User::current())?;
     let mut files = configured_docs(&session)?;
     let mut own = BTreeSet::new();
     if reference {
@@ -190,12 +191,4 @@ fn orphans(outputs: &Outputs) -> Result<Vec<PathBuf>> {
     }
     found.sort();
     Ok(found)
-}
-
-/// `path` with `/` between its parts, as a project writes it.
-fn slashed(path: &Path) -> String {
-    path.iter()
-        .map(|part| part.to_string_lossy())
-        .collect::<Vec<_>>()
-        .join("/")
 }

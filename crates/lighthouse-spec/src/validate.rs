@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
-    RuleStatus, Select, catalog::LOCAL_PACK, options::KINDS, sources::has_keyword,
+    RuleStatus, Select, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
 };
 
 /// Everything a single layer must satisfy on its own.
@@ -97,10 +97,6 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
     check(rule, cel)?;
     fix(rule, cel)?;
     languages(rule, cel)
-}
-
-pub(crate) fn relative(path: &str) -> bool {
-    !path.is_empty() && !path.starts_with('/') && path.split('/').all(|part| part != "..")
 }
 
 /// Each attribute holds to what it says of itself, and the examples of the
@@ -452,9 +448,9 @@ fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
     }
     let mut paths = BTreeSet::new();
     for file in &example.files {
-        if !relative(&file.path) || !paths.insert(&file.path) {
+        if !is_relative(&file.path) || !paths.insert(&file.path) {
             return Err(fail(format!(
-                "file path `{}` is absolute, escaping or repeated",
+                "file path `{}` is not a plain relative path, or is repeated",
                 file.path
             )));
         }

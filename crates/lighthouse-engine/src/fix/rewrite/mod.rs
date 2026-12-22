@@ -25,8 +25,6 @@ use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, ProjectFiles};
 
 use scope::{first_outside, reached};
-#[cfg(test)]
-pub(in crate::fix) use scratch::run_verify_in;
 pub(in crate::fix) use scratch::{Change, Changes, Scratch, run_verify};
 
 use super::model::Class;

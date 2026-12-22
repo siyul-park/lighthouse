@@ -374,6 +374,7 @@ impl LabelSource {
             path.is_file().then_some(path)
         });
         Ok(Labelling {
+            user: ctx.user.clone(),
             repos,
             table,
             config: ctx.config.clone(),

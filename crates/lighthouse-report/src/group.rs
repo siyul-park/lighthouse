@@ -147,13 +147,13 @@ impl Grouped {
     pub fn of(entries: Vec<Entry>, options: &GroupOptions) -> Self {
         let limit = options.limit;
         let fingerprints: Vec<&str> = entries.iter().map(|e| e.fingerprint.as_str()).collect();
-        let widths = Fingerprint::prefix_widths(&fingerprints);
-        let mut buckets: BTreeMap<(Severity, &str), Vec<(&Entry, usize)>> = BTreeMap::new();
-        for (entry, width) in entries.iter().zip(widths) {
+        let prefixes = Fingerprint::prefixes(&fingerprints);
+        let mut buckets: BTreeMap<(Severity, &str), Vec<(&Entry, &str)>> = BTreeMap::new();
+        for (entry, prefix) in entries.iter().zip(prefixes) {
             buckets
                 .entry((entry.severity, entry.rule.as_str()))
                 .or_default()
-                .push((entry, width));
+                .push((entry, prefix));
         }
         let mut ordered: Vec<_> = buckets.into_iter().collect();
         ordered.sort_by_key(|((severity, rule), rows)| (*severity, Reverse(rows.len()), *rule));
@@ -215,7 +215,7 @@ impl Grouped {
 
 impl Group {
     /// The first `take` of `rows` by file and position.
-    fn build(mut rows: Vec<(&Entry, usize)>, take: usize, options: &GroupOptions) -> Self {
+    fn build(mut rows: Vec<(&Entry, &str)>, take: usize, options: &GroupOptions) -> Self {
         rows.sort_by(|(a, _), (b, _)| (&a.path, a.line, a.col).cmp(&(&b.path, b.line, b.col)));
         rows.truncate(take);
         let first = rows[0].0;
@@ -243,17 +243,13 @@ impl Group {
             }
         }
         let mut files: BTreeMap<String, Vec<Instance>> = BTreeMap::new();
-        for ((entry, width), mut attributes) in rows.into_iter().zip(attributes) {
+        for ((entry, prefix), mut attributes) in rows.into_iter().zip(attributes) {
             attributes.retain(|key, _| !shared.contains_key(key));
             files.entry(entry.path.clone()).or_default().push(Instance {
                 line: entry.line,
                 col: entry.col,
                 message: entry.message.clone(),
-                fingerprint: entry
-                    .fingerprint
-                    .get(..width)
-                    .unwrap_or(&entry.fingerprint)
-                    .to_owned(),
+                fingerprint: prefix.to_owned(),
                 evidence: attributes,
                 note: entry.note.clone(),
                 review: mixed && entry.review,

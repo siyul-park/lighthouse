@@ -3,9 +3,9 @@
 //! that needs neither the run nor the graph, so a node of the graph (see
 //! [`super::node`]) and the fix run both call it.
 
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, env, path::Path};
 
-use lighthouse_model::Diagnostic;
+use lighthouse_model::{Diagnostic, slashed};
 use lighthouse_plugin::Workspace;
 use lighthouse_process::{Environment, Home, Job, Ran, context, expand};
 use lighthouse_protocol::hash;
@@ -114,7 +114,7 @@ pub(super) fn run(
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default(),
         ]),
-        FILE => Some(vec![finding.file.to_string_lossy().replace('\\', "/")]),
+        FILE => Some(vec![slashed(&finding.file)]),
         LINE => Some(vec![finding.span.start.line.to_string()]),
         SYMBOL => Some(vec![finding.symbol.clone().unwrap_or_default()]),
         RULE => Some(vec![finding.rule_id.clone()]),
@@ -143,6 +143,7 @@ pub(super) fn run(
             &serde_json::Value::Object(launch.options.clone()).to_string(),
         ),
         Home::User,
+        |name| env::var(name).ok(),
     )
     .map_err(fail)?;
     let policy = program.policy(&workspace.sandbox);

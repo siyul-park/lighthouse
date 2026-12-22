@@ -356,11 +356,11 @@ fn note_of(diagnostic: &Diagnostic, briefing: &Briefing) -> Option<String> {
 /// accepts when a finding asks for review, and the summary.
 fn full_text(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefing) -> String {
     let (shown, omitted) = select(diagnostics, briefing.limit);
-    let widths = widths(diagnostics);
+    let prefixes = prefixes(diagnostics);
     let mut out = String::new();
     for diagnostic in &shown {
-        let width = widths[diagnostic.fingerprint.as_str()];
-        out.push_str(&block(&finding(diagnostic, briefing, width), width));
+        let prefix = prefixes[diagnostic.fingerprint.as_str()];
+        out.push_str(&block(&finding(diagnostic, briefing, prefix), prefix));
         out.push('\n');
     }
     if omitted > 0 {
@@ -420,11 +420,11 @@ fn compact(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Bri
 /// for review.
 fn full(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefing) -> Full {
     let (shown, omitted) = select(diagnostics, briefing.limit);
-    let widths = widths(diagnostics);
+    let prefixes = prefixes(diagnostics);
     let findings = shown
         .iter()
         .map(|d| {
-            let record = finding(d, briefing, widths[d.fingerprint.as_str()]);
+            let record = finding(d, briefing, prefixes[d.fingerprint.as_str()]);
             serde_json::to_value(record).expect("finding serializes")
         })
         .collect();
@@ -439,15 +439,14 @@ fn full(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefi
     }
 }
 
-/// How many characters of each fingerprint tell it apart from the others of
-/// the run, by fingerprint.
-fn widths(diagnostics: &[Diagnostic]) -> BTreeMap<&str, usize> {
-    let fingerprints: Vec<&str> = diagnostics.iter().map(|d| d.fingerprint.as_str()).collect();
-    let widths = Fingerprint::prefix_widths(&fingerprints);
-    fingerprints.into_iter().zip(widths).collect()
+/// Each fingerprint of the run by the prefix it is printed at.
+fn prefixes(diagnostics: &[Diagnostic]) -> BTreeMap<&str, &str> {
+    let all: Vec<&str> = diagnostics.iter().map(|d| d.fingerprint.as_str()).collect();
+    let cut = Fingerprint::prefixes(&all);
+    all.into_iter().zip(cut).collect()
 }
 
-fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) -> Finding<'a> {
+fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, prefix: &str) -> Finding<'a> {
     let rule = briefing
         .catalog
         .and_then(|catalog| catalog.rule(&diagnostic.rule_id));
@@ -481,16 +480,12 @@ fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) ->
         note: note_of(diagnostic, briefing),
         fingerprint,
         resolve: briefing.needs_review(diagnostic).then(|| Resolve {
-            command: resolve_command(prefix(fingerprint, width)),
+            command: resolve_command(prefix),
         }),
     }
 }
 
-fn prefix(fingerprint: &str, width: usize) -> &str {
-    fingerprint.get(..width).unwrap_or(fingerprint)
-}
-
-fn block(finding: &Finding, width: usize) -> String {
+fn block(finding: &Finding, prefix: &str) -> String {
     let location = &finding.location;
     let authored = if finding.authored == finding.severity {
         String::new()
@@ -501,7 +496,7 @@ fn block(finding: &Finding, width: usize) -> String {
         "{}  {}{authored}  {}:{}:{}\n",
         finding.rule, finding.severity, location.path, location.line, location.column
     );
-    for (label, value) in fields(finding, width) {
+    for (label, value) in fields(finding, prefix) {
         let mut lines = value.lines();
         let first = format!("  {label:<13}{}", lines.next().unwrap_or_default());
         let _ = writeln!(out, "{}", first.trim_end());
@@ -514,7 +509,7 @@ fn block(finding: &Finding, width: usize) -> String {
 
 /// The labeled lines of a finding's block, in reading order; a value may span
 /// several lines.
-fn fields(finding: &Finding, width: usize) -> Vec<(&'static str, String)> {
+fn fields(finding: &Finding, prefix: &str) -> Vec<(&'static str, String)> {
     let mut fields = Vec::new();
     if let Some(symbol) = finding.symbol {
         fields.push(("owner:", symbol.to_owned()));
@@ -534,10 +529,7 @@ fn fields(finding: &Finding, width: usize) -> Vec<(&'static str, String)> {
         fields.push(("expected:", lines.join("\n")));
     }
     fields.extend(finding.note.clone().map(|text| ("note:", text)));
-    fields.push((
-        "fingerprint:",
-        prefix(finding.fingerprint, width).to_owned(),
-    ));
+    fields.push(("fingerprint:", prefix.to_owned()));
     if let Some(resolve) = &finding.resolve {
         fields.push(("resolve:", resolve.command.clone()));
     }

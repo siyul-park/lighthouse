@@ -7,6 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use lighthouse_model::on_disk;
 use lighthouse_report::docs::{Context, MAX_TEMPLATE_BYTES, Standing, render_source};
 use lighthouse_spec::DocSpec;
 
@@ -49,23 +50,11 @@ pub fn configured_docs(session: &Session) -> Result<BTreeMap<PathBuf, String>> {
 /// root is refused. Call it before reading or writing the path.
 pub fn contained(root: &Path, relative: &str) -> Result<PathBuf> {
     let canonical = root.canonicalize()?;
-    let target = root.join(relative);
-    let mut existing = target.as_path();
-    let mut rest = Vec::new();
-    while fs::symlink_metadata(existing).is_err() {
-        let (Some(parent), Some(name)) = (existing.parent(), existing.file_name()) else {
-            return Err(format!("{relative} is not under the project root").into());
-        };
-        rest.push(name);
-        existing = parent;
-    }
-    let mut resolved = existing
-        .canonicalize()
-        .map_err(|e| format!("{relative}: {}", os_message(&e)))?;
+    let resolved =
+        on_disk(&root.join(relative)).map_err(|e| format!("{relative}: {}", os_message(&e)))?;
     if !resolved.starts_with(&canonical) {
         return Err(format!("{relative} resolves outside the project root").into());
     }
-    resolved.extend(rest.iter().rev());
     Ok(resolved)
 }
 

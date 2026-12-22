@@ -108,7 +108,7 @@ fn analyze(ctx: &Context, args: &CheckArgs) -> Result<Checked> {
     match ctx.kept() {
         Some(mut warm) => warm.check((&env::current_dir()?, ctx.config.as_deref()), request),
         None => {
-            let session = Session::load(ctx.config.as_deref())?;
+            let session = Session::load(ctx.config.as_deref(), &ctx.user)?;
             lighthouse_session::check(&session, &request(&session)?)
         }
     }
@@ -127,7 +127,7 @@ fn apply(ctx: &Context, args: &FixArgs, store: bool, cache: bool) -> Result<Fixe
                 .into(),
         );
     }
-    let session = Session::load(ctx.config.as_deref())?;
+    let session = Session::load(ctx.config.as_deref(), &ctx.user)?;
     let request = Selection {
         targets: Targets {
             paths: ctx.paths(&session.root, &args.paths)?,

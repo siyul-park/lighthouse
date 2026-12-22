@@ -7,11 +7,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_graph::{Error, Graph, Input, Query};
-use lighthouse_logic::Assumption;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Alphabet, Arrangement, Incomplete, Language, Shape, enumerate,
+    Alphabet, Arrangement, Assumption, Incomplete, Language, Shape, enumerate,
     search::{Search, Table},
 };
 
@@ -94,8 +93,8 @@ pub struct Forced {
 
 /// A rule that flags every arrangement of its smallest such shape: the
 /// rule is unsatisfiable by itself there, whatever the order, and is
-/// reported as its own nogood (`covering`, with: itself), never as a conflict
-/// with another rule.
+/// reported as a contradiction with itself, never as a conflict with another
+/// rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Single {
     pub rule: String,

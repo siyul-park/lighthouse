@@ -4,11 +4,11 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Incomplete, Severity, slashed};
+use lighthouse_model::{Diagnostic, Incomplete, Severity, slashed, under};
 use lighthouse_report::{Detail, FixInfo, Gap};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
@@ -230,11 +230,10 @@ pub fn what_if(
     check: &mut dyn FnMut(CheckRequest) -> Result<Checked>,
 ) -> Result<Answer> {
     let overlays = patch::overlays(&session.root, question.edit)?;
-    let scope: Vec<PathBuf> = overlays
-        .keys()
-        .cloned()
-        .chain(within(&session.root, question.paths)?)
-        .collect();
+    let mut scope: Vec<PathBuf> = overlays.keys().cloned().collect();
+    for path in question.paths {
+        scope.push(under(&session.root, path)?);
+    }
     let mut before = check(CheckRequest::unremembered(&session.root, Overlays::new()))?;
     let mut after = check(CheckRequest::unremembered(&session.root, overlays))?;
     for checked in [&mut before, &mut after] {
@@ -278,30 +277,6 @@ pub fn what_if(
         incomplete: gaps.into_iter().map(Gap::from).collect(),
         basis: Basis::Evaluated,
     })
-}
-
-/// `paths` as paths under the project root.
-fn within(root: &Path, paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
-    let root = root.canonicalize()?;
-    paths
-        .iter()
-        .map(|path| {
-            let absolute = path
-                .canonicalize()
-                .map_err(|e| format!("`{}`: {e}", path.display()))?;
-            absolute
-                .strip_prefix(&root)
-                .map(Path::to_owned)
-                .map_err(|_| {
-                    format!(
-                        "`{}` is outside the project root {}",
-                        path.display(),
-                        root.display()
-                    )
-                    .into()
-                })
-        })
-        .collect()
 }
 
 /// The findings of `some` that `other` does not have, by fingerprint.

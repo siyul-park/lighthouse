@@ -681,8 +681,8 @@ fn the_cost_of_the_bound_three() {
 }
 
 /// The assumption of a rule with this uid.
-fn assumption(uid: &str) -> lighthouse_logic::Assumption {
-    lighthouse_logic::Assumption {
+fn assumption(uid: &str) -> super::Assumption {
+    super::Assumption {
         uid: uid.to_owned(),
         digest: "1".to_owned(),
     }

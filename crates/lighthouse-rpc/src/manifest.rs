@@ -189,13 +189,12 @@ pub struct Provides {
     pub models: Vec<String>,
 }
 
-/// Where plugin manifests are searched: `<root>/.lighthouse/plugins`,
-/// `$XDG_DATA_HOME/lighthouse/plugins` (default `~/.local/share/lighthouse/plugins`)
-/// and `plugins` next to the executable. A
+/// Where plugin manifests are searched: `<root>/.lighthouse/plugins`, the
+/// `user`'s plugin directory and `plugins` next to the executable. A
 /// development checkout is reached only through an explicit `path`.
-pub fn search_dirs(root: &Path) -> Vec<PathBuf> {
+pub fn search_dirs(root: &Path, user: Option<&Path>) -> Vec<PathBuf> {
     let mut dirs = vec![root.join(STATE_DIR).join("plugins")];
-    dirs.extend(lighthouse_model::xdg_plugins());
+    dirs.extend(user.map(Path::to_owned));
     // `current_exe` leaves a symlink unresolved on macOS; an install links
     // `bin/lighthouse` to the executable that has its plugins beside it.
     if let Some(dir) = env::current_exe()

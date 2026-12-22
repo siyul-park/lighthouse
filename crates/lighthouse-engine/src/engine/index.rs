@@ -451,7 +451,7 @@ impl Engine {
             return Ok(lane.regions.clone().unwrap_or_default());
         }
         let key = graph.query(&UNIT, &lane.at(id))?;
-        Ok(key.iter().map(|b| format!("{b:02x}")).collect())
+        Ok(blake3::Hash::from(*key).to_hex().to_string())
     }
 
     /// What the provider is given of a unit: its files, or the host files of

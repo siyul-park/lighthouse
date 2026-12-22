@@ -4,11 +4,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_logic::{Assumption, Env, Nogoods, hitting_sets, is_minimal_hitting};
-
 use super::{
-    Alphabet, Arrangement, Contradiction, Flagged, Forced, Incomplete, Language, Shape, Witness,
-    text,
+    Alphabet, Arrangement, Assumption, Contradiction, Env, Flagged, Forced, Incomplete, Label,
+    Language, Shape, Witness, hitting_sets, is_minimal_hitting, text,
 };
 
 /// The rows of every shape of a search, smallest first.
@@ -26,7 +24,7 @@ pub(super) struct Row {
 /// What the shapes taught: the nogoods and what keeps the search from being
 /// complete.
 pub(super) struct Search {
-    pub(super) nogoods: Nogoods,
+    pub(super) nogoods: Label,
     /// The first shape that showed each nogood: the smallest, as the shapes
     /// come smallest first.
     pub(super) shapes: BTreeMap<Env, usize>,
@@ -114,7 +112,7 @@ impl Search {
         bound: usize,
     ) -> Self {
         let mut search = Self {
-            nogoods: Nogoods::default(),
+            nogoods: Label::default(),
             shapes: BTreeMap::new(),
             reasons: Vec::new(),
         };

@@ -1,5 +1,6 @@
 //! Judgments: who judges, which findings wait, and recording a judgment.
 
+use lighthouse_session::environment::User;
 use std::path::Path;
 
 use lighthouse_report::Detail;
@@ -212,8 +213,18 @@ fn history() {
             .is_empty()
     );
 
-    review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Pass)).unwrap();
-    review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Fail)).unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Pass),
+    )
+    .unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Fail),
+    )
+    .unwrap();
     let events = review::history(dir.path(), &fingerprint[..10]).unwrap();
     let judged: Vec<Judgment> = events.iter().map(|e| e.spec.judgment).collect();
     assert_eq!(judged, [Judgment::Pass, Judgment::Fail]);
@@ -239,7 +250,12 @@ fn resolve() {
     let dir = project("warn");
     let fingerprint = remember(&session(dir.path())).remove(0);
 
-    let recorded = review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    let recorded = review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Pass),
+    )
+    .unwrap();
     assert_eq!(recorded.event.spec.judgment, Judgment::Pass);
     // The judgment is stamped with the versions of the rule it is about.
     assert_eq!(
@@ -250,7 +266,11 @@ fn resolve() {
     assert!(recorded.warnings.is_empty());
     assert_eq!(waiting(dir.path()), 0, "a judged warning waits for no one");
 
-    let short = review::resolve(dir.path(), &judgment("abc", Judgment::Pass));
+    let short = review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment("abc", Judgment::Pass),
+    );
     assert!(short.is_err());
 
     // A finding that is gone says so to whoever judges it late.
@@ -258,7 +278,12 @@ fn resolve() {
     let fingerprint = remember(&session(gone.path())).remove(0);
     write(gone.path(), "a.txt", "a\n");
     remember(&session(gone.path()));
-    let late = review::resolve(gone.path(), &judgment(&fingerprint, Judgment::Fail)).unwrap();
+    let late = review::resolve(
+        gone.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Fail),
+    )
+    .unwrap();
     assert!(
         late.warnings.iter().any(|w| w.contains("already resolved")),
         "{:?}",
@@ -271,21 +296,27 @@ fn resolve_placed() {
     let dir = project("warn");
     let fingerprint = remember(&session(dir.path())).remove(0);
 
-    let plain =
-        review::resolve_placed(dir.path(), None, &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    let plain = review::resolve_placed(
+        dir.path(),
+        &User::default(),
+        None,
+        &judgment(&fingerprint, Judgment::Pass),
+    )
+    .unwrap();
     assert!(plain.suppression.is_none(), "nothing to place");
 
     let mut suppressed = judgment(&fingerprint, Judgment::Fail);
     suppressed.suppress = Some("kept".to_owned());
     suppressed.attribution = Attribution::new(AgentKind::Person, Some("kim".to_owned()));
-    let error = review::resolve_placed(dir.path(), None, &suppressed).unwrap_err();
+    let error =
+        review::resolve_placed(dir.path(), &User::default(), None, &suppressed).unwrap_err();
     assert!(
         error.to_string().contains("needs the project's session"),
         "{error}"
     );
 
     suppressed.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
-    let recorded = review::resolve_placed(dir.path(), None, &suppressed).unwrap();
+    let recorded = review::resolve_placed(dir.path(), &User::default(), None, &suppressed).unwrap();
     let placed = recorded.suppression.expect("an agent's goes to the log");
     assert_eq!(placed.kind, lighthouse_model::SuppressionKind::External);
 }
@@ -298,7 +329,7 @@ fn accept() {
     let mut proposal = judgment(&fingerprint, Judgment::Fail);
     proposal.suppress = Some("kept".to_owned());
     proposal.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
-    let proposed = review::resolve_placed(dir.path(), None, &proposal).unwrap();
+    let proposed = review::resolve_placed(dir.path(), &User::default(), None, &proposal).unwrap();
     assert_eq!(
         proposed.suppression.as_ref().map(|p| p.status),
         Some(lighthouse_model::SuppressionStatus::UnderReview)
@@ -377,7 +408,7 @@ fn resolve_all() {
         judgment("0000000000000000", Judgment::Pass),
         judgment(&found[1], Judgment::Fail),
     ];
-    let done = review::resolve_all(dir.path(), &reviews).unwrap();
+    let done = review::resolve_all(dir.path(), &User::default(), &reviews).unwrap();
     assert_eq!(done.len(), 3);
     assert!(done[0].is_ok());
     assert!(
@@ -460,7 +491,12 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
     let alone = in_full(dir.path(), &fingerprint);
     assert_eq!(alone.suppressions.unwrap(), []);
 
-    review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Pass),
+    )
+    .unwrap();
     let shown = in_full(dir.path(), &fingerprint);
     let hidden = &shown.suppressions.unwrap()[0];
     assert_eq!(hidden.judgment, Judgment::Pass);
@@ -471,13 +507,18 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
 
     let mut kept = judgment(&fingerprint, Judgment::Fail);
     kept.suppress = Some("on purpose".to_owned());
-    review::resolve(dir.path(), &kept).unwrap();
+    review::resolve(dir.path(), &User::default(), &kept).unwrap();
     let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
     assert_eq!(hidden.suppression.as_deref(), Some("on purpose"));
     assert_eq!(hidden.standing, Standing::Suppressed);
 
     // A `fail` that suppresses nothing hides nothing, and says so.
-    review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Fail)).unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Fail),
+    )
+    .unwrap();
     let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
     assert_eq!(hidden.standing, Standing::Judged);
     assert!(hidden.note.starts_with("reported"), "{}", hidden.note);
@@ -487,7 +528,12 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
 fn an_error_is_never_hidden_and_the_judgment_says_why() {
     let dir = project("error");
     let fingerprint = remember(&session(dir.path())).remove(0);
-    review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&fingerprint, Judgment::Pass),
+    )
+    .unwrap();
     let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
     assert_eq!(hidden.standing, Standing::Unsuppressible);
     assert!(hidden.note.contains("definitive"), "{}", hidden.note);
@@ -513,8 +559,13 @@ fn precedents_count_the_judgments_on_other_findings_of_the_rule() {
     assert_eq!(found.len(), 3);
     let mut said = judgment(&found[0], Judgment::Pass);
     said.reason = Some("generated file".to_owned());
-    review::resolve(dir.path(), &said).unwrap();
-    review::resolve(dir.path(), &judgment(&found[1], Judgment::Fail)).unwrap();
+    review::resolve(dir.path(), &User::default(), &said).unwrap();
+    review::resolve(
+        dir.path(),
+        &User::default(),
+        &judgment(&found[1], Judgment::Fail),
+    )
+    .unwrap();
 
     let precedents = in_full(dir.path(), &found[2]).precedents.unwrap();
     assert_eq!(

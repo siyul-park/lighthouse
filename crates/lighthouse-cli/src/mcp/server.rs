@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::surface::{Context, Reply, reply::Body, tools};
 use lighthouse_session::Warm;
+use lighthouse_session::environment::User;
 use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler,
     model::{
@@ -25,9 +26,16 @@ use crate::mcp::{definitions, resources};
 const ANONYMOUS: &str = "mcp-agent";
 
 /// The server of one client: the project it keeps loaded serves every call.
-#[derive(Default)]
 pub(crate) struct Lighthouse {
     warm: Arc<Mutex<Warm>>,
+}
+
+impl Default for Lighthouse {
+    fn default() -> Self {
+        Self {
+            warm: Arc::new(Mutex::new(Warm::new(User::current()))),
+        }
+    }
 }
 
 impl ServerHandler for Lighthouse {

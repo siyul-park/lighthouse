@@ -10,9 +10,6 @@
 
 mod formula;
 mod reject;
-#[cfg(test)]
-mod tests;
-
 use std::{borrow::Cow, cell::Cell, rc::Rc};
 
 /// The calls that compare, and the operator each is.

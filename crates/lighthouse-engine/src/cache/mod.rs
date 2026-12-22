@@ -41,7 +41,7 @@ pub enum Error {
         source: io::Error,
     },
     #[error("a value cannot be hashed: {0}")]
-    Hash(#[from] serde_json::Error),
+    Encode(#[from] serde_json::Error),
     #[error("{0}")]
     Graph(#[from] lighthouse_graph::Error),
 }

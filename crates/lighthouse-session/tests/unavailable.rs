@@ -3,6 +3,7 @@
 
 use lighthouse_process::{Simulation, simulate_unavailable};
 use lighthouse_report::{Aim, CheckBy};
+use lighthouse_session::environment::User;
 use lighthouse_session::{Fixing, Session};
 
 const RULE: &str = r#"apiVersion: lighthouse/v1alpha1
@@ -48,7 +49,7 @@ fn a_rule_with_a_program_in_any_block_does_not_run_where_programs_cannot() {
     std::fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
     std::fs::write(dir.path().join(".lighthouse/rules/mixed.yaml"), RULE).unwrap();
     let _gone: Simulation = simulate_unavailable("no backend here");
-    let session = Session::load_in(dir.path(), None).unwrap();
+    let session = Session::load_in(dir.path(), None, &User::default()).unwrap();
     let rule = session.catalog.rule("local/mixed").unwrap();
 
     let described = Fixing::of(&session)

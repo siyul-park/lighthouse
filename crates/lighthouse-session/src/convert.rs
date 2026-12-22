@@ -149,7 +149,8 @@ pub fn convert(
     done.suppressed = -i64::try_from(converted.len()).unwrap_or(0);
     done.allowed = i64::try_from(after.suppressed.len()).unwrap_or(0)
         - i64::try_from(before.suppressed.len()).unwrap_or(0);
-    (done.retired, done.reattributed) = leave_the_log(root, store, &converted, (acceptor, commit))?;
+    (done.retired, done.reattributed) =
+        leave_the_log(session, store, &converted, (acceptor, commit))?;
     Ok(done)
 }
 
@@ -157,7 +158,7 @@ pub fn convert(
 /// an agent among them is recorded again as the acceptor's. How many records
 /// left and how many decisions moved.
 fn leave_the_log(
-    root: &Path,
+    session: &Session,
     mut store: Store,
     converted: &[&FindingRecord],
     (acceptor, commit): (&Attribution, Option<String>),
@@ -172,7 +173,8 @@ fn leave_the_log(
     drop(store);
     for fingerprint in &agents {
         resolve(
-            root,
+            &session.root,
+            &session.user,
             &NewJudgment {
                 fingerprint: (*fingerprint).to_owned(),
                 judgment: Judgment::Fail,

@@ -66,7 +66,10 @@ impl Engine {
             .iter()
             .flat_map(|rule| rule.manifest().tools.iter().cloned())
             .collect();
-        hasher.update(tools::state(&tools.into_iter().collect::<Vec<_>>()));
+        hasher.update(tools::state(
+            &self.ws.root,
+            &tools.into_iter().collect::<Vec<_>>(),
+        ));
         for rule in selected {
             hasher.update(self.rule_setting(*rule));
         }

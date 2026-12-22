@@ -28,6 +28,7 @@ use crate::terminal::{
     hook::{self, Event},
     streams::Io,
 };
+use lighthouse_session::environment::User;
 
 /// How long the first server of a session serves without a command.
 const SESSION_IDLE: &str = "30m";
@@ -100,7 +101,7 @@ pub(crate) fn command(
         },
         None => {
             let commands = Commands {
-                warm: Arc::new(Mutex::new(Warm::new())),
+                warm: Arc::new(Mutex::new(Warm::new(User::current()))),
                 execute,
             };
             match serve::serve(&socket_for(&root), idle, (&serve::identity(), &commands))? {

@@ -66,7 +66,7 @@ fn a_listed_plugins_ignores_are_read_from_its_manifest_without_starting_it() {
     )
     .unwrap();
     let config = lighthouse_spec::Config::parse_inline("plugins = [\"p\", \"unknown\"]\n").unwrap();
-    let search = lighthouse_rpc::search_dirs(root.path());
+    let search = lighthouse_rpc::search_dirs(root.path(), None);
     assert_eq!(
         lighthouse_rpc::plugin_ignores(&config, root.path(), &search).unwrap(),
         ["gen/", "tmp/"]
@@ -144,7 +144,7 @@ fn plugin_version_files() {
     )
     .unwrap();
     let config = lighthouse_spec::Config::parse_inline("plugins = [\"p\", \"unknown\"]\n").unwrap();
-    let search = lighthouse_rpc::search_dirs(root.path());
+    let search = lighthouse_rpc::search_dirs(root.path(), None);
 
     let found = lighthouse_rpc::plugin_version_files(&config, root.path(), &search).unwrap();
 
@@ -165,7 +165,7 @@ fn plugin_dir(root: &Path, name: &str, spec_extra: &str) {
 
 fn plugin_env_of(root: &Path, plugins: &str) -> Result<Vec<(String, String)>, String> {
     let config = lighthouse_spec::Config::parse_inline(&format!("plugins = {plugins}\n")).unwrap();
-    let search = lighthouse_rpc::search_dirs(root);
+    let search = lighthouse_rpc::search_dirs(root, None);
     lighthouse_rpc::plugin_env(&config, root, &search).map_err(|e| e.to_string())
 }
 

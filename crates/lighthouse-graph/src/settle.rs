@@ -9,8 +9,8 @@ use std::{
 use crate::{
     Durability, Error, Graph,
     frame::Frame,
-    node::{Cause, Dep, Hash, Locked, Node, NodeId, Slot, Trace},
-    query::{Kind, hash},
+    node::{Cause, Dep, Digest, Locked, Node, NodeId, Slot, Trace},
+    query::{Kind, digest_bytes},
     shared::now,
 };
 
@@ -54,7 +54,7 @@ impl Graph {
         self.moved(&snapshot.deps, kind)
     }
 
-    /// The first of the leading dependencies, validated in order, whose hash
+    /// The first of the leading dependencies, validated in order, whose digest
     /// is not the one recorded.
     fn moved(&self, deps: &[Dep], kind: &dyn Kind) -> Result<Option<Cause>, Error> {
         let looked = kind.deciding().unwrap_or(usize::MAX);
@@ -65,11 +65,11 @@ impl Graph {
                 .transpose()?;
             let moved = match pulled {
                 // Read as unset: whatever it is set to since is news.
-                Some(pulled) if dep.hash == [0; 32] => {
+                Some(pulled) if dep.digest == [0; 32] => {
                     (!pulled.missing).then(|| Cause::DepMoved(dep.id.clone()))
                 }
                 Some(pulled) if !pulled.missing => {
-                    (pulled.hash != dep.hash).then(|| Cause::DepMoved(dep.id.clone()))
+                    (pulled.digest != dep.digest).then(|| Cause::DepMoved(dep.id.clone()))
                 }
                 _ => Some(Cause::UnknownDep(dep.id.clone())),
             };
@@ -98,7 +98,7 @@ impl Graph {
                     let Some(value) = kind.decode(&blob) else {
                         continue;
                     };
-                    let expected = trace.hash;
+                    let expected = trace.digest;
                     self.take(slot, trace, blob, value)?;
                     self.audit(slot, kind, expected)?;
                     return Ok(true);
@@ -120,13 +120,13 @@ impl Graph {
     ) -> Result<(), Error> {
         let revision = self.shared.revision.load(Ordering::Acquire);
         let mut node = slot.node.locked();
-        let same = node.hash == trace.hash;
+        let same = node.digest == trace.digest;
         self.shared.retain(&mut node, &slot.id)?;
-        node.forget_trace(trace.hash, &trace.deps);
+        node.forget_trace(trace.digest, &trace.deps);
         if !same {
             node.changed_at = revision;
         }
-        node.hash = trace.hash;
+        node.digest = trace.digest;
         node.deps = trace.deps;
         node.durability = trace.durability;
         node.verified_at = revision;
@@ -156,7 +156,7 @@ impl Graph {
                 self.shared.mark_verified(slot, &mut node);
             }
             self.shared.dirty.touch(slot, &mut node);
-            (want_value && node.value.is_none(), node.hash)
+            (want_value && node.value.is_none(), node.digest)
         };
         self.audit(slot, kind, expected)?;
         if needs_value && !self.load_value(slot, kind, expected)? {
@@ -167,7 +167,7 @@ impl Graph {
 
     /// Verify mode, for a sample of the nodes taken without running: runs the
     /// node again and compares, unless that starts a program.
-    fn audit(&self, slot: &Slot, kind: &'static dyn Kind, expected: Hash) -> Result<(), Error> {
+    fn audit(&self, slot: &Slot, kind: &'static dyn Kind, expected: Digest) -> Result<(), Error> {
         if self.shared.sampled() && !kind.starts_program(self, &slot.id.key) {
             self.verify(&slot.id, kind, expected)?;
         }
@@ -175,21 +175,26 @@ impl Graph {
     }
 
     /// Runs the node again and compares.
-    fn verify(&self, id: &NodeId, kind: &'static dyn Kind, expected: Hash) -> Result<(), Error> {
+    fn verify(&self, id: &NodeId, kind: &'static dyn Kind, expected: Digest) -> Result<(), Error> {
         let inside = self.within(&Frame::new(id.clone(), self.frame.clone()));
         let output = kind.execute(&inside, &id.key)?;
-        if hash(&output.blob) != expected {
+        if digest_bytes(&output.blob) != expected {
             return Err(Error::Impure(self.shared.label(id)));
         }
         Ok(())
     }
 
-    /// Reads the stored value, if it is there and is what its hash says.
-    fn load_value(&self, slot: &Arc<Slot>, kind: &dyn Kind, expected: Hash) -> Result<bool, Error> {
+    /// Reads the stored value, if it is there and is what its digest says.
+    fn load_value(
+        &self,
+        slot: &Arc<Slot>,
+        kind: &dyn Kind,
+        expected: Digest,
+    ) -> Result<bool, Error> {
         let bytes = self.shared.store.value(&slot.id.kind, &slot.id.key)?;
         let decoded = bytes
             .as_ref()
-            .filter(|bytes| hash(bytes) == expected)
+            .filter(|bytes| digest_bytes(bytes) == expected)
             .and_then(|bytes| kind.decode(bytes));
         let (Some(bytes), Some(value)) = (bytes, decoded) else {
             return Ok(false);
@@ -200,7 +205,7 @@ impl Graph {
         Ok(true)
     }
 
-    /// Runs the query and keeps the value. An equal hash keeps `changed_at`:
+    /// Runs the query and keeps the value. An equal digest keeps `changed_at`:
     /// the backdating that lets what read it stay green.
     fn execute(
         &self,
@@ -214,12 +219,12 @@ impl Graph {
         let started = Instant::now();
         let output = kind.execute(self, &slot.id.key)?;
         let cost = started.elapsed();
-        let new_hash = hash(&output.blob);
+        let new_digest = digest_bytes(&output.blob);
         let (deps, durability) = frame.take_reads();
         let revision = self.shared.revision.load(Ordering::Acquire);
         self.shared.executed.locked().push(slot.id.clone());
         let mut node = slot.node.locked();
-        let same = node.present && node.hash == new_hash;
+        let same = node.present && node.digest == new_digest;
         let deps: Arc<[Dep]> = deps.into();
         if node.present && (!same || node.deps != deps) {
             self.shared.retain(&mut node, &slot.id)?;
@@ -227,9 +232,9 @@ impl Graph {
         if !same {
             node.changed_at = revision;
         }
-        node.forget_trace(new_hash, &deps);
+        node.forget_trace(new_digest, &deps);
         node.present = true;
-        node.hash = new_hash;
+        node.digest = new_digest;
         node.deps = deps;
         node.durability = durability;
         node.verified_at = revision;
@@ -237,7 +242,7 @@ impl Graph {
         node.value = Some(output.value);
         let kept = !kind.transient();
         node.blob = kept.then_some(output.blob);
-        // A value the store holds already is the one the hash says.
+        // A value the store holds already is the one the digest says.
         node.value_dirty = kept && !(same && node.on_disk);
         node.cause = cause;
         node.used_at = now();

@@ -6,7 +6,6 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 use assert_cmd::Command;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::{
     cache_fixtures::write,
@@ -230,7 +229,7 @@ fn model_train_hands_the_labelled_subjects_to_the_model_and_prints_its_metrics()
         .path()
         .join(format!(".lighthouse/datasets/sha256/{hex}.jsonl"));
     let text = fs::read_to_string(&path).unwrap();
-    assert_eq!(format!("{:x}", Sha256::digest(text.as_bytes())), hex);
+    assert_eq!(lighthouse_protocol::hash::sha256(&text), hex);
     assert_eq!(text.lines().count(), 3);
     for line in text.lines() {
         let parsed: Value = serde_json::from_str(line).unwrap();

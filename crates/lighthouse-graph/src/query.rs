@@ -9,7 +9,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     Error, Graph,
-    node::{Hash, Locked, NodeId},
+    node::{Digest, Locked, NodeId},
 };
 
 /// What a key is: encoded to identify a node, decoded to run its query.
@@ -203,7 +203,7 @@ impl<K, V> Query<K, V> {
     /// Makes the first `deps` dependencies of the query, in the order it reads
     /// them, the whole of what decides that its value is current: when they
     /// have not moved, the rest are not validated. A query declares this when
-    /// what it reads first states what the rest are in (a hash of the state
+    /// what it reads first states what the rest are in (a digest of the state
     /// of the inputs), and the rest only say it again; they stay recorded, so
     /// that what reads them is known to be in use.
     pub const fn decided_by(self, deps: usize) -> Self {
@@ -224,8 +224,8 @@ impl<K, V> Query<K, V> {
     }
 
     /// Keeps the value in memory only: it is never written to the store, so a
-    /// process that needs it computes it again. Its hash and what it read are
-    /// kept, and its hash is recorded for what reads it, as for any query.
+    /// process that needs it computes it again. Its digest and what it read are
+    /// kept, and its digest is recorded for what reads it, as for any query.
     pub const fn transient(self) -> Self {
         Self {
             transient: true,
@@ -240,10 +240,10 @@ impl<K: Key, V: Value> Query<K, V> {
         self.name
     }
 
-    /// The hash of the value for a key, validated like a pull but without
+    /// The digest of the value for a key, validated like a pull but without
     /// loading the value: what a key built from the graph is made of.
-    /// Recorded as read, so the reader runs again when the hash moves.
-    pub fn hash(&'static self, graph: &Graph, key: &K) -> Result<[u8; 32], Error> {
+    /// Recorded as read, so the reader runs again when the digest moves.
+    pub fn digest(&'static self, graph: &Graph, key: &K) -> Result<Digest, Error> {
         graph.hash_of(self, key)
     }
 
@@ -331,16 +331,16 @@ pub(crate) fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Error> {
     postcard::from_bytes(bytes).map_err(|err| Error::Encode(err.to_string()))
 }
 
-/// The hash a node of this value has: what a stored value says of itself.
+/// The digest a node of this value has: what a stored value says of itself.
 ///
 /// # Errors
 ///
 /// The value cannot be encoded.
-pub fn digest<V: Value>(value: &V) -> Result<[u8; 32], Error> {
-    Ok(hash(&encode(value)?))
+pub fn digest<V: Value>(value: &V) -> Result<Digest, Error> {
+    Ok(digest_bytes(&encode(value)?))
 }
 
-pub(crate) fn hash(blob: &[u8]) -> Hash {
+pub(crate) fn digest_bytes(blob: &[u8]) -> Digest {
     blake3::hash(blob).into()
 }
 

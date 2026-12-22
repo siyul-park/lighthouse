@@ -119,6 +119,33 @@ fn a_damaged_store_is_replaced() {
     assert_eq!(pull(&graph), from_scratch(&sim.project, &sim.known));
 }
 
+#[cfg(unix)]
+#[test]
+fn a_store_of_another_version_that_cannot_be_removed_is_an_error() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    use lighthouse_graph::{Error, Graph, Options};
+
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("graph.db");
+    let sim = Sim::new();
+    drop(open(Some(&path), &sim.project));
+    let mut file = fs::read(&path).expect("read");
+    // `user_version`, big-endian at byte 60 of the header.
+    file[60..64].copy_from_slice(&1u32.to_be_bytes());
+    fs::write(&path, file).expect("write");
+    for beside in ["graph.db-wal", "graph.db-shm"] {
+        fs::write(dir.path().join(beside), []).expect("write");
+    }
+    let mode = |bits| fs::set_permissions(dir.path(), fs::Permissions::from_mode(bits));
+    mode(0o500).expect("read-only");
+
+    let opened = Graph::open(&path, Options::default());
+
+    mode(0o700).expect("writable");
+    assert!(matches!(opened, Err(Error::Store(_))), "{:?}", opened.err());
+}
+
 #[test]
 fn trimming_drops_values_and_keeps_results() {
     let dir = tempfile::tempdir().expect("dir");
@@ -510,7 +537,7 @@ mod lazy {
     })
     .transient();
     static HASHED: Query<String, usize> = Query::new("hashed", |graph, name| {
-        LEN.hash(graph, name).map(|hash| usize::from(hash[0]))
+        LEN.digest(graph, name).map(|digest| usize::from(digest[0]))
     });
 
     fn reopen(path: &std::path::Path) -> Graph {
@@ -568,21 +595,21 @@ mod lazy {
     }
 
     #[test]
-    fn a_hash_read_moves_with_the_value_and_is_not_a_value_read() {
+    fn a_digest_read_moves_with_the_value_and_is_not_a_value_read() {
         let mut graph = Graph::in_memory(Options::default()).expect("open");
         let name = "a".to_owned();
         graph
             .set_input(&BIG, &name, "one".to_owned(), Durability::Volatile)
             .expect("set");
-        let first = LEN.hash(&graph, &name).expect("hash");
+        let first = LEN.digest(&graph, &name).expect("digest");
         graph
             .set_input(&BIG, &name, "three".to_owned(), Durability::Volatile)
             .expect("set");
-        assert_ne!(LEN.hash(&graph, &name).expect("hash"), first);
+        assert_ne!(LEN.digest(&graph, &name).expect("digest"), first);
         let after = *graph.query(&HASHED, &name).expect("pull");
         assert_eq!(
             after,
-            usize::from(LEN.hash(&graph, &name).expect("hash")[0])
+            usize::from(LEN.digest(&graph, &name).expect("digest")[0])
         );
     }
 }

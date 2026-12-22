@@ -12,7 +12,7 @@ Runs the rules over an indexed project: reads and indexes the files, runs the ru
 - `Engine::fix`, `preview_fixes`: the fix loop and its dry description; `FixPlan`, `FixRun`, `FixReport`.
 - `Run::exit_code`: 0, 1 (findings), 3 (`EXIT_INCOMPLETE`).
 - `RuleTester`: runs the examples of rules through the whole engine.
-- `cache::Cache`: the result cache (`.lighthouse/cache/results.db`).
+- `cache::Cache`: the answers of models and the fixes they proposed, by key (`.lighthouse/cache/results.db`).
 - `CommandModels`, `ModelOptions`: model asking; `Timings`.
 
 ## Invariants

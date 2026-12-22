@@ -11,8 +11,8 @@ use std::{
 use crate::{
     Durability, Error,
     dirty::Dirty,
-    node::{Bytes, Dep, Hash, Locked, Node, NodeId, Slot, Trace},
-    query::{Kind, decode, encode, hash},
+    node::{Bytes, Dep, Digest, Locked, Node, NodeId, Slot, Trace},
+    query::{Kind, decode, digest_bytes, encode},
     retained::{Changes, TraceRow},
     store::{Meta, Row, Store, Write},
 };
@@ -149,7 +149,7 @@ impl Shared {
         };
         node.present = true;
         node.input = row.input;
-        node.hash = row.hash;
+        node.digest = row.digest;
         node.deps = deps;
         node.changed_at = row.changed_at;
         node.verified_at = row.verified_at;
@@ -164,21 +164,21 @@ impl Shared {
 
     /// The dependencies as stored, their kinds named as this process has them.
     fn deps_of(&self, bytes: &[u8]) -> Option<Arc<[Dep]>> {
-        let deps = decode::<Vec<(String, Vec<u8>, Hash)>>(bytes).ok()?;
+        let deps = decode::<Vec<(String, Vec<u8>, Digest)>>(bytes).ok()?;
         let kinds = self
             .kinds
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(
             deps.into_iter()
-                .map(|(kind, key, hash)| Dep {
+                .map(|(kind, key, digest)| Dep {
                     id: NodeId {
                         kind: kinds
                             .get(kind.as_str())
                             .map_or_else(|| Arc::from(kind), |found| found.name.clone()),
                         key: key.into(),
                     },
-                    hash,
+                    digest,
                 })
                 .collect(),
         )
@@ -195,7 +195,7 @@ impl Shared {
             .into_iter()
             .filter_map(|row| {
                 Some(Trace {
-                    hash: row.hash,
+                    digest: row.digest,
                     deps: self.deps_of(&row.deps)?,
                     durability: row.durability,
                     bytes: Bytes::Stored(row.row),
@@ -206,14 +206,14 @@ impl Shared {
         Ok(())
     }
 
-    /// The bytes of a retained state, if they are what its hash says.
+    /// The bytes of a retained state, if they are what its digest says.
     pub(crate) fn trace_bytes(&self, trace: &Trace) -> Result<Option<Arc<[u8]>>, Error> {
         let bytes = match &trace.bytes {
             Bytes::Memory(blob) => return Ok(Some(blob.clone())),
-            Bytes::Disk | Bytes::Stored(_) => self.store.blob(&trace.hash)?,
+            Bytes::Disk | Bytes::Stored(_) => self.store.blob(&trace.digest)?,
         };
         Ok(bytes
-            .filter(|bytes| hash(bytes) == trace.hash)
+            .filter(|bytes| digest_bytes(bytes) == trace.digest)
             .map(Into::into))
     }
 
@@ -275,7 +275,7 @@ impl Shared {
     }
 
     /// Gives a persisted input the value the store has of it, if that is the
-    /// value its hash is of, and keeps its row from aging out while it is read.
+    /// value its digest is of, and keeps its row from aging out while it is read.
     pub(crate) fn recall(
         &self,
         slot: &Arc<Slot>,
@@ -285,7 +285,7 @@ impl Shared {
     ) -> Result<(), Error> {
         if want_value && node.value.is_none() && node.on_disk {
             let bytes = self.store.value(&slot.id.kind, &slot.id.key)?;
-            if let Some(bytes) = bytes.filter(|bytes| hash(bytes) == node.hash)
+            if let Some(bytes) = bytes.filter(|bytes| digest_bytes(bytes) == node.digest)
                 && let Some(value) = kind.decode(&bytes)
             {
                 node.value = Some(value);
@@ -393,7 +393,7 @@ pub(crate) fn drop_value(node: &mut Node) {
 pub(crate) fn write_of(slot: &Arc<Slot>, revision: u64) -> Write {
     let node = slot.node.locked();
     let row = Row {
-        hash: node.hash,
+        digest: node.digest,
         deps: deps_blob(&node.deps),
         changed_at: node.changed_at,
         // An input is confirmed by being set: what is written is as of now.
@@ -452,7 +452,7 @@ fn changes_of(node: &Node) -> Changes {
             Bytes::Stored(_) => return None,
         };
         Some(TraceRow {
-            hash: trace.hash,
+            digest: trace.digest,
             deps: deps_blob(&trace.deps),
             durability: trace.durability,
             value,
@@ -465,9 +465,9 @@ fn changes_of(node: &Node) -> Changes {
 }
 
 fn deps_blob(deps: &[Dep]) -> Vec<u8> {
-    let deps: Vec<(&str, &[u8], Hash)> = deps
+    let deps: Vec<(&str, &[u8], Digest)> = deps
         .iter()
-        .map(|dep| (&*dep.id.kind, &*dep.id.key, dep.hash))
+        .map(|dep| (&*dep.id.kind, &*dep.id.key, dep.digest))
         .collect();
     encode(&deps).unwrap_or_default()
 }

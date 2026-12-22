@@ -1830,7 +1830,6 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
- "sha2",
  "syn 2.0.119",
  "tempfile",
  "toml",
@@ -1944,7 +1943,6 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_norway",
- "sha2",
  "tempfile",
  "tokio",
  "toml",
@@ -1997,8 +1995,8 @@ name = "lighthouse-logic"
 version = "0.1.0"
 dependencies = [
  "cel",
- "lighthouse-protocol",
  "lighthouse-spec",
+ "lighthouse-test-support",
  "schemars",
  "serde",
  "serde_json",
@@ -2192,11 +2190,13 @@ version = "0.1.0"
 dependencies = [
  "lang-cel",
  "lighthouse-checks",
+ "lighthouse-logic",
  "lighthouse-model",
  "lighthouse-plugin",
  "lighthouse-rpc",
  "lighthouse-spec",
  "rayon",
+ "serde_json",
  "toml",
 ]
 

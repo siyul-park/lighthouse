@@ -4,7 +4,7 @@ use lighthouse_spec::{AttributeParams, Catalog, Env as Cel, Rule};
 use serde_json::{Map, json};
 
 use super::{
-    Assumption, Env, Label, MAX_RULES, Nogoods, Unsolved, digest, hitting_sets, is_hitting,
+    Assumption, Env, Label, MAX_RULES, Unsolved, digest, hitting_sets, is_hitting,
     is_minimal_hitting,
 };
 
@@ -170,7 +170,7 @@ fn insert_drops_the_supersets_and_refuses_a_superset() {
 }
 
 #[test]
-fn the_order_of_insertion_does_not_change_the_label_or_the_nogoods() {
+fn the_order_of_insertion_does_not_change_the_label() {
     let table: [&[&[&str]]; 3] = [
         &[&["a", "b"], &["a"], &["b", "c"], &["c"]],
         &[&["a", "b", "c"], &["a", "b"], &["b", "c"], &["a", "c"]],
@@ -180,45 +180,20 @@ fn the_order_of_insertion_does_not_change_the_label_or_the_nogoods() {
         let all: Vec<Env> = envs.iter().map(|e| env(e)).collect();
         let reference = Label::new(all.clone());
         for order in orders(&all) {
-            let mut nogoods = Nogoods::default();
-            for e in &order {
-                nogoods.insert(e.clone());
-            }
             assert_eq!(Label::new(order.clone()), reference, "{order:?}");
-            assert_eq!(
-                nogoods.iter().collect::<Vec<_>>(),
-                reference.iter().collect::<Vec<_>>(),
-                "{order:?}"
-            );
         }
     }
 }
 
 #[test]
 fn a_nogood_of_one_rule_replaces_its_supersets() {
-    let mut nogoods = Nogoods::default();
+    let mut nogoods = Label::default();
     nogoods.insert(env(&["a", "b"]));
 
     assert!(nogoods.insert(env(&["a"])));
     assert!(!nogoods.insert(env(&["a", "c"])));
     assert!(nogoods.contains(&env(&["a"])) && !nogoods.contains(&env(&["a", "c"])));
     assert_eq!(nogoods.iter().count(), 1);
-}
-
-#[test]
-#[cfg(not(debug_assertions))]
-fn the_empty_environment_is_never_a_nogood() {
-    let mut nogoods = Nogoods::default();
-
-    assert!(!nogoods.insert(Env::default()));
-    assert_eq!(nogoods.iter().count(), 0);
-}
-
-#[test]
-#[cfg(debug_assertions)]
-#[should_panic(expected = "the empty environment is no nogood")]
-fn the_empty_environment_is_never_a_nogood() {
-    Nogoods::default().insert(Env::default());
 }
 
 #[test]

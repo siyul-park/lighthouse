@@ -1,16 +1,48 @@
 //! The layers of the configuration: the user's file and the repository-local
 //! one over the project's.
 
-use lighthouse_session::environment;
+use lighthouse_session::environment::{self, User};
 
 use crate::fixture::{canonical, project, repo, session, write};
 
 #[test]
-fn user_file() {
-    crate::fixture::isolate();
-    let file = environment::user_file().unwrap();
-    assert!(file.ends_with("lighthouse/config.toml"), "{file:?}");
-    assert!(file.starts_with(lighthouse_model::var("XDG_CONFIG_HOME").unwrap()));
+fn a_user_is_read_below_their_xdg_directories() {
+    let user = User::of(|name| (name == "HOME").then(|| "/home/ada".into()));
+
+    assert_eq!(
+        user.file,
+        Some("/home/ada/.config/lighthouse/config.toml".into())
+    );
+    assert_eq!(
+        user.plugins,
+        Some("/home/ada/.local/share/lighthouse/plugins".into())
+    );
+    assert_eq!(User::of(|_| None), User::default());
+}
+
+#[test]
+fn current() {
+    assert_eq!(User::current(), User::of(|name| std::env::var_os(name)));
+}
+
+#[test]
+fn a_user_file_sets_what_the_project_does_not() {
+    let dir = project("error");
+    let home = tempfile::tempdir().unwrap();
+    write(home.path(), "config.toml", "[fix]\nunsafe = true\n");
+    let user = User {
+        file: Some(home.path().join("config.toml")),
+        ..User::default()
+    };
+    let session = lighthouse_session::Session::load_in(dir.path(), None, &user).unwrap();
+
+    let settings = environment::settings(&session, false);
+
+    assert!(
+        settings
+            .iter()
+            .any(|s| s.key == "fix.unsafe" && s.value == true)
+    );
 }
 
 #[test]
@@ -61,7 +93,7 @@ fn a_committed_local_file_is_refused() {
         "[fix]\nunsafe = true\n",
     );
     super::fixture::git(dir.path(), &["add", "-f", ".lighthouse/local.toml"]);
-    let refused = lighthouse_session::Session::find_in(&canonical(dir.path()))
+    let refused = lighthouse_session::Session::find_in(&canonical(dir.path()), &User::default())
         .err()
         .unwrap();
     assert!(

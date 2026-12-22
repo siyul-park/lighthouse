@@ -15,6 +15,7 @@ use lighthouse_rpc::{Started, discover, search_dirs};
 use lighthouse_spec::{Config, local_files};
 use lighthouse_store::Store;
 
+use crate::environment::User;
 use crate::{
     CheckRequest, Checked, Result, Session,
     check::{cache_limit, check, check_with},
@@ -28,9 +29,10 @@ use crate::{
 /// again, and the engine, its plugins and the store are built anew. Otherwise
 /// the engine serves the request with the graph it has: what changed on disk
 /// is read through the inputs of the graph, as a command line run reads it.
-#[derive(Default)]
 pub struct Warm {
     loaded: Option<Loaded>,
+    /// What of the user's own the projects are loaded with.
+    user: User,
 }
 
 struct Loaded {
@@ -66,8 +68,8 @@ struct Held {
 
 impl Warm {
     /// A host that has loaded nothing yet.
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(user: User) -> Self {
+        Self { loaded: None, user }
     }
 
     /// The project that `dir` belongs to, as [`Session::load_in`] (when
@@ -129,7 +131,7 @@ impl Warm {
             .filter(|loaded| loaded.is_current(dir, config));
         let loaded = match current {
             Some(loaded) => loaded,
-            None => Loaded::load(dir, config)?,
+            None => Loaded::load(dir, config, &self.user)?,
         };
         Ok(self.loaded.insert(loaded))
     }
@@ -144,9 +146,9 @@ impl fmt::Debug for Warm {
 }
 
 impl Loaded {
-    fn load(dir: &Path, config: Option<&Path>) -> Result<Self> {
-        let watched = watch(dir, config);
-        let session = Session::open(dir, config, false)?;
+    fn load(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
+        let watched = watch(dir, config, user);
+        let session = Session::open(dir, config, false, user)?;
         Ok(Self {
             stamp: Stamp::of(&session, watched),
             configured: config.is_some() || dir.ancestors().any(|a| Config::file_in(a).is_some()),
@@ -157,7 +159,7 @@ impl Loaded {
 
     /// Whether the project is as it was loaded.
     fn is_current(&self, dir: &Path, config: Option<&Path>) -> bool {
-        let watched = watch(dir, config);
+        let watched = watch(dir, config, &self.session.user);
         self.stamp.watched == watched && self.stamp == Stamp::of(&self.session, watched)
     }
 
@@ -218,7 +220,7 @@ fn held<'a>(session: &Session, limit: u64, slot: &'a mut Option<Held>) -> Result
 /// the configuration, the personal files, the project's own rules, and the
 /// manifests, programs and catalogs of the plugins in the places plugins are
 /// looked for. A file that cannot be read is part of it by the reason.
-fn watch(dir: &Path, config: Option<&Path>) -> String {
+fn watch(dir: &Path, config: Option<&Path>, user: &User) -> String {
     let mut hash = Hasher::new();
     let mut field = |name: &str, value: &[u8]| {
         hash.update(name);
@@ -237,7 +239,7 @@ fn watch(dir: &Path, config: Option<&Path>) -> String {
     for path in file
         .iter()
         .map(PathBuf::as_path)
-        .chain(environment::user_file().as_deref())
+        .chain(user.file.as_deref())
         .chain([environment::local_file(root).as_path()])
     {
         field("file", path.as_os_str().as_encoded_bytes());
@@ -253,7 +255,7 @@ fn watch(dir: &Path, config: Option<&Path>) -> String {
         Ok(None) => field("rules", b"none"),
         Err(e) => field("rules", e.to_string().as_bytes()),
     }
-    match discover(&search_dirs(root)) {
+    match discover(&search_dirs(root, user.plugins.as_deref())) {
         Ok(found) => {
             for plugin in found.found {
                 field("plugin", plugin.dir.as_os_str().as_encoded_bytes());

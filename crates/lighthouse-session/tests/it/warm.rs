@@ -3,6 +3,7 @@
 
 use lighthouse_engine::ModelOptions;
 use lighthouse_report::Format;
+use lighthouse_session::environment::User;
 use lighthouse_session::{CheckRequest, Session, Warm};
 
 use crate::fixture::{LONG, project, session, write};
@@ -19,7 +20,7 @@ fn request(session: &Session) -> CheckRequest {
 
 #[test]
 fn warm_new() {
-    let warm = Warm::new();
+    let warm = Warm::new(User::default());
 
     assert!(format!("{warm:?}").contains("loaded: false"));
 }
@@ -27,7 +28,7 @@ fn warm_new() {
 #[test]
 fn warm_session() {
     let dir = project("error");
-    let mut warm = Warm::new();
+    let mut warm = Warm::new(User::default());
     let at = (dir.path(), None);
 
     let first = warm.session(at, true).unwrap();
@@ -56,7 +57,7 @@ fn warm_session() {
 #[test]
 fn warm_check() {
     let dir = project("error");
-    let mut warm = Warm::new();
+    let mut warm = Warm::new(User::default());
     let at = (dir.path(), None);
     let cold = |dir: &std::path::Path| {
         let session = session(dir);
@@ -114,7 +115,7 @@ fn warm_check() {
 #[test]
 fn overlays_stand_in_for_files_for_one_request_only() {
     let dir = project("error");
-    let mut warm = Warm::new();
+    let mut warm = Warm::new(User::default());
     let at = (dir.path(), None);
     let plain = |warm: &mut Warm| {
         warm.check(at, |session| Ok(request(session)))
@@ -161,7 +162,7 @@ fn overlays_stand_in_for_files_for_one_request_only() {
 #[test]
 fn an_overlaid_request_that_remembers_or_narrows_to_changes_is_refused() {
     let dir = project("error");
-    let mut warm = Warm::new();
+    let mut warm = Warm::new(User::default());
     let at = (dir.path(), None);
     let overlays = || [(std::path::PathBuf::from("a.txt"), "a\n".to_owned())].into();
     let remembered = warm.check(at, |session| {

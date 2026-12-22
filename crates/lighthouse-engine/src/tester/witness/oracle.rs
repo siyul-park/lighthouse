@@ -7,14 +7,13 @@
 use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::{Durability, Graph};
-use lighthouse_logic::Assumption;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Attribute, AttributeParams, Catalog, Rule};
 use serde_json::{Map, Value};
 
 use super::{
-    Alphabet, CellKey, FLAGS, Flags, FlagsKey, Incomplete, Language, Provenance, Scratch, Setting,
-    VERDICT, Verdict, enumerate, run,
+    Alphabet, Assumption, CellKey, FLAGS, Flags, FlagsKey, Incomplete, Language, Provenance,
+    Scratch, Setting, VERDICT, Verdict, enumerate, run,
 };
 
 /// Runs the rules of a cell over the shapes that can break their order.

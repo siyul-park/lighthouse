@@ -62,3 +62,33 @@ fn a_program_that_did_not_start_is_asked_again_in_the_next_run() {
     assert_ne!(ask(&mut graph), refused);
     assert_eq!(starts(dir.path()), 1);
 }
+
+#[test]
+fn a_relative_program_is_found_from_the_project_root() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("graph.db");
+    let mut graph = Graph::open(&db, lighthouse_graph::Options::default()).unwrap();
+    program(dir.path(), "1.0");
+
+    identities(&mut graph, dir.path(), &[], &["./fake-tool".to_owned()]).unwrap();
+
+    assert_eq!(starts(dir.path()), 1);
+}
+
+#[test]
+fn a_long_answer_is_an_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("graph.db");
+    let mut graph = Graph::open(&db, lighthouse_graph::Options::default()).unwrap();
+    let tool = program(dir.path(), "$(head -c 200000 /dev/zero | tr '\\0' v)")
+        .display()
+        .to_string();
+    let ask = |graph: &mut Graph| {
+        identities(graph, dir.path(), &[], std::slice::from_ref(&tool)).unwrap()
+    };
+
+    ask(&mut graph);
+    ask(&mut graph);
+
+    assert_eq!(starts(dir.path()), 1, "what did not answer is asked again");
+}

@@ -2,9 +2,9 @@
 //! of their functions. A body edit leaves it as it was, which is the early
 //! cutoff; anything else of a file is in it.
 
+use lighthouse_protocol::hash::Hasher;
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use quote::ToTokens;
-use sha2::{Digest, Sha256};
 use syn::{ImplItem, Item, TraitItem};
 
 use crate::project::SourceFile;
@@ -24,13 +24,13 @@ pub(crate) fn of(files: &[&SourceFile]) -> String {
 }
 
 pub(crate) fn digest(parts: &[&str]) -> String {
-    let mut hasher = Sha256::new();
+    let mut hasher = Hasher::new();
     for part in parts {
-        hasher.update(part.len().to_string().as_bytes());
-        hasher.update(b":");
-        hasher.update(part.as_bytes());
+        hasher.update(part.len().to_string());
+        hasher.update(":");
+        hasher.update(part);
     }
-    hex(&hasher.finalize())
+    hasher.hex()
 }
 
 /// The digest of a file without the bodies of its functions: what the rest of
@@ -122,10 +122,6 @@ fn undocumented(tokens: TokenStream) -> TokenStream {
         }
     }
     out.into_iter().collect()
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 #[cfg(test)]

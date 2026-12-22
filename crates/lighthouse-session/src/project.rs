@@ -18,6 +18,7 @@ use lighthouse_rpc::{CommandModel, PluginCatalog, Registered, StartOptions, Star
 use lighthouse_spec::{Catalog, Files, ProjectFiles, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
+use crate::environment::User;
 use crate::{Result, environment, permit::permitted};
 
 /// What `init` writes and what a project without a config is checked with.
@@ -52,24 +53,26 @@ pub struct Session {
     pub comp: Composition,
     /// Where loading the session took its time, part by part.
     pub(crate) loading: Vec<(&'static str, Duration)>,
+    /// What of the user's own the project was loaded with.
+    pub(crate) user: User,
 }
 
 impl Session {
     /// Loads `config`, or discovers `lighthouse.toml` upward from the current
     /// directory, and the project's local rules.
-    pub fn load(config: Option<&Path>) -> Result<Self> {
-        Self::load_in(&env::current_dir()?, config)
+    pub fn load(config: Option<&Path>, user: &User) -> Result<Self> {
+        Self::load_in(&env::current_dir()?, config, user)
     }
 
     /// Like `load`, for the project `dir` belongs to.
-    pub fn load_in(dir: &Path, config: Option<&Path>) -> Result<Self> {
-        Self::open(dir, config, true)
+    pub fn load_in(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
+        Self::open(dir, config, true, user)
     }
 
     /// Like `load`, but a missing `lighthouse.toml` means the default
     /// configuration over the current directory.
-    pub fn load_or_default(config: Option<&Path>) -> Result<Self> {
-        Self::open(&env::current_dir()?, config, false)
+    pub fn load_or_default(config: Option<&Path>, user: &User) -> Result<Self> {
+        Self::open(&env::current_dir()?, config, false, user)
     }
 
     /// The project that `dir` or a directory above it configures with a
@@ -77,12 +80,17 @@ impl Session {
     /// or the local rules are broken. Unlike `load`, it never reads the
     /// process's current directory, so a hook can name the project it was
     /// started for.
-    pub fn find_in(dir: &Path) -> Result<Option<Self>> {
+    pub fn find_in(dir: &Path, user: &User) -> Result<Option<Self>> {
         for ancestor in dir.ancestors() {
             if let Some(path) = Config::file_in(ancestor) {
                 let text =
                     fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                return Ok(Some(Self::assemble(&path, &text, ancestor.to_owned())?));
+                return Ok(Some(Self::assemble(
+                    &path,
+                    &text,
+                    ancestor.to_owned(),
+                    user,
+                )?));
             }
         }
         Ok(None)
@@ -97,21 +105,26 @@ impl Session {
         }
     }
 
-    pub(crate) fn open(here: &Path, config: Option<&Path>, required: bool) -> Result<Self> {
+    pub(crate) fn open(
+        here: &Path,
+        config: Option<&Path>,
+        required: bool,
+        user: &User,
+    ) -> Result<Self> {
         if let Some(path) = config {
             let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            return Self::assemble(path, &text, here.to_owned());
+            return Self::assemble(path, &text, here.to_owned(), user);
         }
-        match Self::find_in(here)? {
+        match Self::find_in(here, user)? {
             Some(session) => Ok(session),
             None if required => Err(format!("no {FILE_NAME} found (run `lighthouse init`)").into()),
-            None => Self::assemble(Path::new(FILE_NAME), DEFAULT_CONFIG, here.to_owned()),
+            None => Self::assemble(Path::new(FILE_NAME), DEFAULT_CONFIG, here.to_owned(), user),
         }
     }
 
     /// Builds the session from the text of the configuration file at `path`
     /// and the rule files read here, once.
-    fn assemble(path: &Path, text: &str, root: PathBuf) -> Result<Self> {
+    fn assemble(path: &Path, text: &str, root: PathBuf, user: &User) -> Result<Self> {
         let mut loading = Vec::new();
         let mut since = Instant::now();
         let mut lap = |part: &'static str| {
@@ -122,9 +135,9 @@ impl Session {
         };
         let comp = crate::compose()?;
         let format = Format::of_path(path).unwrap_or(Format::Toml);
-        let personal = environment::read(&root)?;
-        let layers = personal.iter().map(|p| p.layer.clone()).collect();
-        let (own, layers) = Layers::build(format, &path.display().to_string(), text, layers)?;
+        let personal = environment::read(&root, user)?;
+        let (own, layers) =
+            Layers::build(format, &path.display().to_string(), text, personal.clone())?;
         lap("config");
         let bundled = lighthouse_checks::ids(&comp, &crate::libraries()?)?;
         lap("bundled catalog");
@@ -152,7 +165,7 @@ impl Session {
             .map(|files| Catalog::from_local(files, comp.cel()))
             .transpose()?;
         lap("local rules");
-        let search = lighthouse_rpc::search_dirs(&root);
+        let search = lighthouse_rpc::search_dirs(&root, user.plugins.as_deref());
         let projects = match &local {
             Some(local) => comp.bundled()?.projects().with(local.projects())?,
             None => comp.bundled()?.projects().clone(),
@@ -180,7 +193,7 @@ impl Session {
             config = next;
         };
         lap("plugin catalogs");
-        let program_files = program_files(&config, local.as_ref(), &root);
+        let program_files = program_files(&config, local.as_ref(), &root, &search);
         let plugin_env = lighthouse_rpc::plugin_env(&config, &root, &search)?;
         let config = config.with_plugin_env(plugin_env);
         environment::check_local(&root, &personal, &catalog)?;
@@ -196,13 +209,14 @@ impl Session {
             layers,
             comp,
             loading,
+            user: user.clone(),
         })
     }
 
     /// A session over `root` with the default configuration and no local
     /// rules: for commands that must work on a project whose own files
     /// are broken or out of date.
-    pub fn bare(root: PathBuf) -> Result<Self> {
+    pub fn bare(root: PathBuf, user: &User) -> Result<Self> {
         let comp = crate::compose()?;
         Ok(Self {
             config: Config::parse(DEFAULT_CONFIG)?,
@@ -215,14 +229,20 @@ impl Session {
             layers: Layers::default(),
             comp,
             loading: Vec::new(),
+            user: user.clone(),
         })
+    }
+
+    /// Where the manifests of the project's plugins are searched.
+    pub(crate) fn plugin_dirs(&self) -> Vec<PathBuf> {
+        lighthouse_rpc::search_dirs(&self.root, self.user.plugins.as_deref())
     }
 
     /// The files of the project, or of a copy of it at `root`: the listed
     /// plugins' `ignores` and the project's own, as every run sees them. They
     /// are read from the plugins' manifests, so that no process starts.
     pub fn project_files(&self, root: &Path) -> Result<ProjectFiles> {
-        let search = lighthouse_rpc::search_dirs(&self.root);
+        let search = self.plugin_dirs();
         let mut ignores = lighthouse_rpc::plugin_ignores(&self.config, &self.root, &search)?;
         ignores.extend(self.config.ignores().iter().cloned());
         Ok(ProjectFiles::new(root, &ignores)?)
@@ -233,7 +253,7 @@ impl Session {
     /// as `core`, the listed plugins and the project name them. Only the root
     /// is read: a shim that finds none there would look above the project.
     pub fn version_files(&self) -> Result<BTreeMap<String, String>> {
-        let search = lighthouse_rpc::search_dirs(&self.root);
+        let search = self.plugin_dirs();
         let mut names = lighthouse_checks::core_version_files();
         names.extend(lighthouse_rpc::plugin_version_files(
             &self.config,
@@ -269,7 +289,7 @@ impl Session {
     /// With a cache directory in `options` a plugin it holds the answer of is
     /// not started until a request needs it.
     pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<Started> {
-        let search = lighthouse_rpc::search_dirs(&self.root);
+        let search = self.plugin_dirs();
         let in_process = self.in_process_registry()?;
         Ok(lighthouse_rpc::start(
             &in_process,
@@ -302,8 +322,16 @@ impl Session {
         let cel = self.comp.cel().clone();
         let commands_root = self.root.clone();
         let commands: CommandModels = Arc::new(move |name, model, provider| {
-            CommandModel::new(&cel, &commands_root, name, model, provider, &policy)
-                .map(|command| Box::new(command) as Box<dyn ModelClient>)
+            CommandModel::new(
+                &cel,
+                &commands_root,
+                name,
+                model,
+                provider,
+                &policy,
+                |name| env::var(name).ok(),
+            )
+            .map(|command| Box::new(command) as Box<dyn ModelClient>)
         });
         let engine = Engine::new(registry, config, catalog, root)?.with_commands(commands);
         Ok(match attribute_deadline()? {
@@ -395,8 +423,7 @@ impl Session {
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
     /// provides the pack is not listed.
     fn missing_pack(&self, name: &str, pack: &str) -> String {
-        let plugin =
-            lighthouse_rpc::plugin_of_pack(pack, &[], &lighthouse_rpc::search_dirs(&self.root));
+        let plugin = lighthouse_rpc::plugin_of_pack(pack, &[], &self.plugin_dirs());
         format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
     }
 
@@ -477,10 +504,10 @@ pub fn config_file(root: &Path) -> Option<PathBuf> {
 /// plugins its configuration lists, and the project's layer on top. When the
 /// configuration does not load, the bundled one with the project's layer. Fails
 /// when the project's layer is broken.
-pub fn catalog_at(root: &Path) -> Result<Catalog> {
+pub fn catalog_at(root: &Path, user: &User) -> Result<Catalog> {
     let comp = crate::compose()?;
     let local = load_local(root, comp.cel())?;
-    if let Ok(Some(session)) = Session::find_in(root)
+    if let Ok(Some(session)) = Session::find_in(root, user)
         && session.root == root
     {
         return Ok((*session.catalog).clone());
@@ -547,14 +574,19 @@ pub(crate) fn repository_catalog(
 /// and command checks of its own rules. A program outside the project
 /// names no file; the programs of a plugin's catalog are not among them.
 /// The warm cache reads these back, so a change to one reloads the project.
-pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Path) -> Vec<PathBuf> {
+pub(crate) fn program_files(
+    config: &Config,
+    local: Option<&Catalog>,
+    root: &Path,
+    search: &[PathBuf],
+) -> Vec<PathBuf> {
     let mut argv: Vec<Vec<String>> = config
         .fix()
         .verify
         .iter()
         .map(|program| program.command.clone())
         .collect();
-    for plugin in lighthouse_rpc::local_plugins(config, root, &lighthouse_rpc::search_dirs(root)) {
+    for plugin in lighthouse_rpc::local_plugins(config, root, search) {
         argv.push(plugin.argv);
     }
     for provider in config.providers().values() {
@@ -591,18 +623,10 @@ pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Pat
 /// The file `program` names when it lies inside `root`: a path relative to it
 /// or absolute, or a bare name found in a `PATH` directory inside it.
 fn inside(root: &Path, program: &str) -> Option<PathBuf> {
-    let candidates: Vec<PathBuf> = if program.contains('/') {
-        vec![root.join(program)]
-    } else {
-        let path = env::var_os("PATH")?;
-        env::split_paths(&path)
-            .map(|dir| dir.join(program))
-            .collect()
-    };
-    candidates
-        .into_iter()
-        .filter_map(|c| c.canonicalize().ok())
-        .find(|c| c.starts_with(root) && c.is_file())
+    let path = env::var_os("PATH");
+    lighthouse_process::which(program, root, path.as_deref())
+        .filter_map(|found| found.canonicalize().ok())
+        .find(|found| found.starts_with(root))
 }
 
 /// The file `arg` names when it is a path inside `root`, relative to it or

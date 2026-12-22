@@ -12,6 +12,7 @@ use lighthouse_model::{
     ucm::{ReferenceKind, SymbolKind},
 };
 use lighthouse_spec::{Catalog, CheckKind};
+use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
 /// A project with types, functions of each visibility, methods, a constant, a
@@ -168,7 +169,7 @@ fn the_query_holds_of_the_subjects_the_rule_reports() {
             let found = count(subjects.iter().filter_map(|d| {
                 let both: Value = serde_json::from_str(&d.message).ok()?;
                 let file = both.get("f").unwrap_or(&Value::Null);
-                ucq.holds(&both["s"], file, &options).then(|| place(d))
+                holds(&ucq, &both["s"], (file, &Value::Null), &options).then(|| place(d))
             }));
             saw += subjects.len();
             flagged += found.values().sum::<usize>();

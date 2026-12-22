@@ -31,7 +31,7 @@ pub(crate) struct Node {
     pub present: bool,
     pub input: bool,
     pub persisted: bool,
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Arc<[Dep]>,
     pub changed_at: u64,
     pub verified_at: u64,
@@ -59,11 +59,11 @@ pub(crate) struct Node {
     pub traces_lost: Vec<i64>,
 }
 
-/// An earlier state of a node: its value's hash, what it read, and where the
+/// An earlier state of a node: its value's digest, what it read, and where the
 /// bytes of the value are.
 #[derive(Debug, Clone)]
 pub(crate) struct Trace {
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Arc<[Dep]>,
     pub durability: Durability,
     pub bytes: Bytes,
@@ -78,11 +78,11 @@ pub(crate) enum Bytes {
     Stored(i64),
 }
 
-/// A node that was read, with the hash seen.
+/// A node that was read, with the digest seen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Dep {
     pub id: NodeId,
-    pub hash: Hash,
+    pub digest: Digest,
 }
 
 /// Whether some thread is validating or running the node.
@@ -110,7 +110,9 @@ pub(crate) struct NodeId {
     pub key: Arc<[u8]>,
 }
 
-pub(crate) type Hash = [u8; 32];
+/// A BLAKE3 or SHA-256 value: what says of a value or of the parts of a key
+/// which one it is.
+pub type Digest = [u8; 32];
 
 impl Node {
     pub(crate) fn new() -> Self {
@@ -119,7 +121,7 @@ impl Node {
             present: false,
             input: false,
             persisted: false,
-            hash: [0; 32],
+            digest: [0; 32],
             deps: Arc::from([]),
             changed_at: 0,
             verified_at: 0,
@@ -153,9 +155,9 @@ impl Node {
             Some(blob) => Bytes::Memory(blob),
             None => return,
         };
-        self.forget_trace(self.hash, &self.deps.clone());
+        self.forget_trace(self.digest, &self.deps.clone());
         let trace = Trace {
-            hash: self.hash,
+            digest: self.digest,
             deps: self.deps.clone(),
             durability: self.durability,
             bytes,
@@ -169,10 +171,10 @@ impl Node {
 
     /// Drops the traces of this value read from these dependencies: the node
     /// has that as its current state.
-    pub(crate) fn forget_trace(&mut self, hash: Hash, deps: &[Dep]) {
+    pub(crate) fn forget_trace(&mut self, digest: Digest, deps: &[Dep]) {
         let (gone, kept) = std::mem::take(&mut self.traces)
             .into_iter()
-            .partition(|trace| trace.hash == hash && *trace.deps == *deps);
+            .partition(|trace| trace.digest == digest && *trace.deps == *deps);
         self.traces = kept;
         self.traces_dirty |= !gone.is_empty();
         gone.iter().for_each(|trace| self.lose(trace));
@@ -184,10 +186,10 @@ impl Node {
         }
     }
 
-    /// The node as an input just set to a value of this hash.
+    /// The node as an input just set to a value of this digest.
     pub(crate) fn become_input(
         &mut self,
-        hash: Hash,
+        digest: Digest,
         durability: Durability,
         revision: u64,
         persisted: bool,
@@ -195,7 +197,7 @@ impl Node {
         self.present = true;
         self.input = true;
         self.persisted = persisted;
-        self.hash = hash;
+        self.digest = digest;
         self.deps = Arc::from([]);
         self.durability = durability;
         self.changed_at = revision;
