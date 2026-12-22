@@ -85,7 +85,6 @@ impl Cache {
     }
 
     /// What was stored under `key`. A value that cannot be read is a miss.
-    /// Counting the lookup as a hit or a miss is [`Cache::count`]'s.
     pub fn get<T: DeserializeOwned>(&self, key: &Digest) -> Option<T> {
         let found = self.read(key)?;
         let value = serde_json::from_slice(&found.0).ok()?;

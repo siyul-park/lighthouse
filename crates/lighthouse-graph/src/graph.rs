@@ -14,7 +14,7 @@ use crate::{
     explain, fan,
     frame::Frame,
     node::{Locked, NodeId},
-    query::{Kind, decode, digest_of, encode},
+    query::{Kind, decode, digest_bytes, encode},
     shared::{Shared, Versions, settle_clean, write_of},
     store::{Store, Write},
 };
@@ -185,7 +185,7 @@ impl Graph {
             key: encode(key)?.into(),
         };
         let blob = encode(&value)?;
-        let new_digest = digest_of(&blob);
+        let new_digest = digest_bytes(&blob);
         let slot = self.shared.slot(&id);
         let mut node = slot.node.locked();
         self.shared.load(&mut node, &id)?;

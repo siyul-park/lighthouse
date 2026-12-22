@@ -136,8 +136,8 @@ impl Session {
         let comp = crate::compose()?;
         let format = Format::of_path(path).unwrap_or(Format::Toml);
         let personal = environment::read(&root, user)?;
-        let layers = personal.iter().map(|p| p.layer.clone()).collect();
-        let (own, layers) = Layers::build(format, &path.display().to_string(), text, layers)?;
+        let (own, layers) =
+            Layers::build(format, &path.display().to_string(), text, personal.clone())?;
         lap("config");
         let bundled = lighthouse_checks::ids(&comp, &crate::libraries()?)?;
         lap("bundled catalog");

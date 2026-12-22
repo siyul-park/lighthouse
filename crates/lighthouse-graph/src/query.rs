@@ -337,10 +337,10 @@ pub(crate) fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Error> {
 ///
 /// The value cannot be encoded.
 pub fn digest<V: Value>(value: &V) -> Result<Digest, Error> {
-    Ok(digest_of(&encode(value)?))
+    Ok(digest_bytes(&encode(value)?))
 }
 
-pub(crate) fn digest_of(blob: &[u8]) -> Digest {
+pub(crate) fn digest_bytes(blob: &[u8]) -> Digest {
     blake3::hash(blob).into()
 }
 

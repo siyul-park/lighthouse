@@ -21,11 +21,6 @@ const USER_FILE: &str = "config.toml";
 /// lists.
 pub const LOCAL_PATH: &str = ".lighthouse/local.toml";
 
-/// A personal file that exists: where it is, and what it says.
-pub(crate) struct Personal {
-    pub(crate) layer: Layer,
-}
-
 /// An environment key as `config show` prints it.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Setting {
@@ -69,7 +64,7 @@ pub fn local_file(root: &Path) -> PathBuf {
 }
 
 /// The personal files that exist, user first, then local: the later wins.
-pub(crate) fn read(root: &Path, user: &User) -> Result<Vec<Personal>> {
+pub(crate) fn read(root: &Path, user: &User) -> Result<Vec<Layer>> {
     [user.file.clone(), Some(local_file(root))]
         .into_iter()
         .flatten()
@@ -82,8 +77,7 @@ pub(crate) fn read(root: &Path, user: &User) -> Result<Vec<Personal>> {
                 )
                 .into());
             }
-            let layer = Layer::parse(&origin, &text)?;
-            Ok(Personal { layer })
+            Ok(Layer::parse(&origin, &text)?)
         })
         .collect()
 }
@@ -91,10 +85,9 @@ pub(crate) fn read(root: &Path, user: &User) -> Result<Vec<Personal>> {
 /// Rejects a rule the repository-local file binds that the project does
 /// not have: a typo would bind nothing. The user's file holds for every
 /// repository, so a rule this one lacks is not an error there.
-pub(crate) fn check_local(root: &Path, personal: &[Personal], catalog: &Catalog) -> Result<()> {
+pub(crate) fn check_local(root: &Path, personal: &[Layer], catalog: &Catalog) -> Result<()> {
     let local = local_file(root).display().to_string();
-    let layers = personal.iter().map(|p| &p.layer);
-    for layer in layers.filter(|layer| layer.origin == local) {
+    for layer in personal.iter().filter(|layer| layer.origin == local) {
         if let Some(id) = layer
             .spec
             .rules

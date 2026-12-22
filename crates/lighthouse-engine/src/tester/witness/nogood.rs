@@ -124,7 +124,7 @@ impl Label {
 
     /// Keeps `env` and drops the stored supersets of it, unless a stored
     /// environment is a subset of it; whether it was kept.
-    fn insert(&mut self, env: Env) -> bool {
+    pub(super) fn insert(&mut self, env: Env) -> bool {
         if self.0.iter().any(|stored| stored.is_subset(&env)) {
             return false;
         }
@@ -134,34 +134,8 @@ impl Label {
     }
 
     /// Whether `env` is stored.
-    fn contains(&self, env: &Env) -> bool {
-        self.0.contains(env)
-    }
-}
-
-/// The minimal environments that cannot hold together. An environment with a
-/// stored subset is never stored, so it is never reported again.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct Nogoods(Label);
-
-impl Nogoods {
-    /// Stores `env` and drops the stored supersets of it; whether it was
-    /// stored. A nogood with a stored subset is refused, and so is the empty
-    /// environment: it would rule out every environment, which says nothing
-    /// about rules.
-    pub(super) fn insert(&mut self, env: Env) -> bool {
-        debug_assert!(!env.is_empty(), "the empty environment is no nogood");
-        !env.is_empty() && self.0.insert(env)
-    }
-
-    /// Whether `env` is one of the nogoods.
     pub(super) fn contains(&self, env: &Env) -> bool {
         self.0.contains(env)
-    }
-
-    /// What it holds, in order.
-    pub(super) fn iter(&self) -> impl Iterator<Item = &Env> {
-        self.0.iter()
     }
 }
 
@@ -187,8 +161,6 @@ impl std::fmt::Display for Unsolved {
         }
     }
 }
-
-impl std::error::Error for Unsolved {}
 
 /// Whether `env` is a minimal witness: it flags every arrangement, and
 /// removing any one rule leaves an arrangement unflagged.

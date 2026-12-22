@@ -22,7 +22,7 @@ mod search;
 mod text;
 
 use analysis::{CellKey, FLAGS, Flags, FlagsKey, Provenance, Setting, VERDICT};
-use nogood::{Assumption, Env, Nogoods, hitting_sets, is_minimal_hitting};
+use nogood::{Assumption, Env, Label, hitting_sets, is_minimal_hitting};
 pub use oracle::{Cell, Oracle, Searched};
 pub(crate) use scratch::Scratch;
 

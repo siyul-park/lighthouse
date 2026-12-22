@@ -12,7 +12,7 @@ use crate::{
     Durability, Error,
     dirty::Dirty,
     node::{Bytes, Dep, Digest, Locked, Node, NodeId, Slot, Trace},
-    query::{Kind, decode, digest_of, encode},
+    query::{Kind, decode, digest_bytes, encode},
     retained::{Changes, TraceRow},
     store::{Meta, Row, Store, Write},
 };
@@ -213,7 +213,7 @@ impl Shared {
             Bytes::Disk | Bytes::Stored(_) => self.store.blob(&trace.digest)?,
         };
         Ok(bytes
-            .filter(|bytes| digest_of(bytes) == trace.digest)
+            .filter(|bytes| digest_bytes(bytes) == trace.digest)
             .map(Into::into))
     }
 
@@ -285,7 +285,7 @@ impl Shared {
     ) -> Result<(), Error> {
         if want_value && node.value.is_none() && node.on_disk {
             let bytes = self.store.value(&slot.id.kind, &slot.id.key)?;
-            if let Some(bytes) = bytes.filter(|bytes| digest_of(bytes) == node.digest)
+            if let Some(bytes) = bytes.filter(|bytes| digest_bytes(bytes) == node.digest)
                 && let Some(value) = kind.decode(&bytes)
             {
                 node.value = Some(value);

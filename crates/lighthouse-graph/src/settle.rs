@@ -10,7 +10,7 @@ use crate::{
     Durability, Error, Graph,
     frame::Frame,
     node::{Cause, Dep, Digest, Locked, Node, NodeId, Slot, Trace},
-    query::{Kind, digest_of},
+    query::{Kind, digest_bytes},
     shared::now,
 };
 
@@ -178,7 +178,7 @@ impl Graph {
     fn verify(&self, id: &NodeId, kind: &'static dyn Kind, expected: Digest) -> Result<(), Error> {
         let inside = self.within(&Frame::new(id.clone(), self.frame.clone()));
         let output = kind.execute(&inside, &id.key)?;
-        if digest_of(&output.blob) != expected {
+        if digest_bytes(&output.blob) != expected {
             return Err(Error::Impure(self.shared.label(id)));
         }
         Ok(())
@@ -194,7 +194,7 @@ impl Graph {
         let bytes = self.shared.store.value(&slot.id.kind, &slot.id.key)?;
         let decoded = bytes
             .as_ref()
-            .filter(|bytes| digest_of(bytes) == expected)
+            .filter(|bytes| digest_bytes(bytes) == expected)
             .and_then(|bytes| kind.decode(bytes));
         let (Some(bytes), Some(value)) = (bytes, decoded) else {
             return Ok(false);
@@ -219,7 +219,7 @@ impl Graph {
         let started = Instant::now();
         let output = kind.execute(self, &slot.id.key)?;
         let cost = started.elapsed();
-        let new_digest = digest_of(&output.blob);
+        let new_digest = digest_bytes(&output.blob);
         let (deps, durability) = frame.take_reads();
         let revision = self.shared.revision.load(Ordering::Acquire);
         self.shared.executed.locked().push(slot.id.clone());
