@@ -205,6 +205,11 @@ fn the_group_order_and_the_layout_agree_on_a_rust_file_with_comments() {
     assert_eq!(findings(&dir, "design/top-down-order"), 0);
 }
 
+/// The deadline of an attribute for a large input: a debug build beside other
+/// tests is far slower than the default allows for, and what these tests bound
+/// is work, not time.
+const AMPLE_TIME: (&str, &str) = ("LIGHTHOUSE_ATTRIBUTE_DEADLINE", "600");
+
 /// 500 types, then their methods in the reverse order of the types: every
 /// block but one is displaced, the shape that made the old expression crawl.
 fn reversed_blocks(types: usize) -> String {
@@ -243,6 +248,7 @@ fn a_file_of_a_thousand_reversed_declarations_is_ordered_in_bounded_work() {
     };
 
     let out = lighthouse(dir.path())
+        .env(AMPLE_TIME.0, AMPLE_TIME.1)
         .args([
             "check",
             "--fix",
@@ -262,7 +268,13 @@ fn a_file_of_a_thousand_reversed_declarations_is_ordered_in_bounded_work() {
     // a function of the 1000 declarations.
     assert!(rounds <= MAX_ORDER_ROUNDS, "{rounds} rounds:\n{stderr}");
     assert!(checks <= MAX_ORDER_CHECKS, "{checks} checks:\n{stderr}");
-    assert_eq!(findings(&dir, "design/declaration-groups"), 0);
+    // An incomplete check would exit 3, so success says the file is ordered.
+    lighthouse(dir.path())
+        .env(AMPLE_TIME.0, AMPLE_TIME.1)
+        .args(["check", "--rule", "design/declaration-groups"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("declaration-groups").not());
 }
 
 /// The rounds and whole checks the reorder of one file takes (one each), with room for a
