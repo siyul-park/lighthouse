@@ -4,11 +4,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_logic::{Assumption, Env, Nogoods, hitting_sets, is_minimal_hitting};
-
 use super::{
-    Alphabet, Arrangement, Contradiction, Flagged, Forced, Incomplete, Language, Shape, Witness,
-    text,
+    Alphabet, Arrangement, Assumption, Contradiction, Env, Flagged, Forced, Incomplete, Language,
+    Nogoods, Shape, Witness, hitting_sets, is_minimal_hitting, text,
 };
 
 /// The rows of every shape of a search, smallest first.

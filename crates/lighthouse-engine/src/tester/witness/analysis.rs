@@ -7,11 +7,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_graph::{Error, Graph, Input, Query};
-use lighthouse_logic::Assumption;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Alphabet, Arrangement, Incomplete, Language, Shape, enumerate,
+    Alphabet, Arrangement, Assumption, Incomplete, Language, Shape, enumerate,
     search::{Search, Table},
 };
 

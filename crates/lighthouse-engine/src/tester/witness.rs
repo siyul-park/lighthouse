@@ -14,6 +14,7 @@ use serde_json::{Map, Value};
 mod analysis;
 mod build;
 mod describe;
+mod nogood;
 mod oracle;
 mod run;
 mod scratch;
@@ -21,6 +22,7 @@ mod search;
 mod text;
 
 use analysis::{CellKey, FLAGS, Flags, FlagsKey, Provenance, Setting, VERDICT};
+use nogood::{Assumption, Env, Nogoods, hitting_sets, is_minimal_hitting};
 pub use oracle::{Cell, Oracle, Searched};
 pub(crate) use scratch::Scratch;
 

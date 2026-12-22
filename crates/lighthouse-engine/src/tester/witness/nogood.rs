@@ -1,5 +1,5 @@
 //! Environments, labels and nogoods, the part of an assumption-based truth
-//! maintenance system (de Kleer 1986) the conflicts of rules need. An
+//! maintenance system (de Kleer 1986) the search needs. An
 //! assumption is a rule; an environment is a set of them; the label of a
 //! datum is the minimal environments it holds in; a nogood is a minimal
 //! environment that cannot hold together. Nothing here runs a rule: the
@@ -32,7 +32,7 @@ impl Assumption {
     /// The assumption `rule` is when it runs with the `configured`
     /// options for `language` and reads attributes with `attributes`; see
     /// `digest`.
-    pub fn of(
+    pub(super) fn of(
         rule: &Rule,
         configured: &Map<String, Value>,
         language: Option<&str>,
@@ -47,31 +47,31 @@ impl Assumption {
 
 /// A sorted set of assumptions.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct Env(BTreeSet<Assumption>);
+pub(super) struct Env(BTreeSet<Assumption>);
 
 impl Env {
     /// The environment of these assumptions.
-    pub fn new(assumptions: impl IntoIterator<Item = Assumption>) -> Self {
+    pub(super) fn new(assumptions: impl IntoIterator<Item = Assumption>) -> Self {
         Self(assumptions.into_iter().collect())
     }
 
     /// How many it holds.
-    pub fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         self.0.len()
     }
 
     /// Whether it holds none.
-    pub fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
     /// What it holds, in order.
-    pub fn iter(&self) -> impl Iterator<Item = &Assumption> {
+    pub(super) fn iter(&self) -> impl Iterator<Item = &Assumption> {
         self.0.iter()
     }
 
     /// Whether `assumption` is in this environment.
-    pub fn has(&self, assumption: &Assumption) -> bool {
+    pub(super) fn has(&self, assumption: &Assumption) -> bool {
         self.0.contains(assumption)
     }
 
@@ -95,11 +95,11 @@ impl Env {
 
 /// A minimal antichain of environments: none is a subset of another.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Label(BTreeSet<Env>);
+pub(super) struct Label(BTreeSet<Env>);
 
 impl Label {
     /// What it holds, in order.
-    pub fn iter(&self) -> impl Iterator<Item = &Env> {
+    pub(super) fn iter(&self) -> impl Iterator<Item = &Env> {
         self.0.iter()
     }
 
@@ -142,32 +142,32 @@ impl Label {
 /// The minimal environments that cannot hold together. An environment with a
 /// stored subset is never stored, so it is never reported again.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Nogoods(Label);
+pub(super) struct Nogoods(Label);
 
 impl Nogoods {
     /// Stores `env` and drops the stored supersets of it; whether it was
     /// stored. A nogood with a stored subset is refused, and so is the empty
     /// environment: it would rule out every environment, which says nothing
     /// about rules.
-    pub fn insert(&mut self, env: Env) -> bool {
+    pub(super) fn insert(&mut self, env: Env) -> bool {
         debug_assert!(!env.is_empty(), "the empty environment is no nogood");
         !env.is_empty() && self.0.insert(env)
     }
 
     /// Whether `env` is one of the nogoods.
-    pub fn contains(&self, env: &Env) -> bool {
+    pub(super) fn contains(&self, env: &Env) -> bool {
         self.0.contains(env)
     }
 
     /// What it holds, in order.
-    pub fn iter(&self) -> impl Iterator<Item = &Env> {
+    pub(super) fn iter(&self) -> impl Iterator<Item = &Env> {
         self.0.iter()
     }
 }
 
 /// Why the hitting sets are not found.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Unsolved {
+pub(super) enum Unsolved {
     /// More rules than [`MAX_RULES`] flag the arrangements. The
     /// caller reports the cell as `basis: incomplete`, never as "no
     /// conflict".
@@ -192,7 +192,7 @@ impl std::error::Error for Unsolved {}
 
 /// Whether `env` is a minimal witness: it flags every arrangement, and
 /// removing any one rule leaves an arrangement unflagged.
-pub fn is_minimal_hitting(env: &Env, flagged: &[Env]) -> bool {
+pub(super) fn is_minimal_hitting(env: &Env, flagged: &[Env]) -> bool {
     is_hitting(env, flagged)
         && env
             .iter()
@@ -203,7 +203,7 @@ pub fn is_minimal_hitting(env: &Env, flagged: &[Env]) -> bool {
 /// "every arrangement is flagged", the product, kept minimal, of the labels
 /// `{{D} : D flags a}` of the arrangements. An arrangement no rule flags
 /// leaves no set.
-pub fn hitting_sets(flagged: &[Env]) -> Result<Label, Unsolved> {
+pub(super) fn hitting_sets(flagged: &[Env]) -> Result<Label, Unsolved> {
     let rules: BTreeSet<&Assumption> = flagged.iter().flat_map(Env::iter).collect();
     if rules.len() > MAX_RULES {
         return Err(Unsolved::TooMany(rules.len()));
