@@ -324,7 +324,7 @@ impl<'a> Builder<'a> {
     /// `null`. That is "not applicable", never a failure.
     pub(crate) fn function(&self, symbol: &Symbol) -> Option<Value> {
         self.project.function(&symbol.id)?;
-        let mut value = base::function(self.project, symbol, self.needs.field("flow"))?;
+        let mut value = base::function(self.project, symbol, &|f| self.needs.field(f))?;
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
     }
@@ -335,7 +335,7 @@ impl<'a> Builder<'a> {
         if symbol.kind != SymbolKind::Test {
             return None;
         }
-        let mut value = base::function(self.project, symbol, self.needs.field("flow"))
+        let mut value = base::function(self.project, symbol, &|f| self.needs.field(f))
             .unwrap_or_else(|| base::symbol(self.project, symbol));
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
@@ -622,7 +622,7 @@ impl<'a> Builder<'a> {
         let mut fields = self.fields(symbol, summary, hop);
         if needs.field("func") {
             let mut func =
-                base::function(self.project, symbol, needs.field("flow")).unwrap_or(Value::Null);
+                base::function(self.project, symbol, &|f| needs.field(f)).unwrap_or(Value::Null);
             if let Some(map) = func.as_object_mut() {
                 map.extend(fields.clone());
             }

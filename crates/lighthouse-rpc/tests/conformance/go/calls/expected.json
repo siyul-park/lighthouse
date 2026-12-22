@@ -68,20 +68,14 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::local#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
           "max_nesting": 1,
           "params": 4,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -489,6 +483,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 14,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 16,
@@ -544,6 +542,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 64,
+            "line": 20
+          },
           "doc": "Run calls what the project declares, what it does not, and a function value.",
           "extent": {
             "end": {

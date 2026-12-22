@@ -9,30 +9,24 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 1
             },
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 1
             },
             {
-              "kind": "else-if",
-              "nesting": 0
+              "kind": "else-if"
             },
             {
-              "kind": "else",
-              "nesting": 0
+              "kind": "else"
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "kind": "loop",
@@ -40,19 +34,18 @@
             },
             {
               "kind": "if",
-              "nesting": 2
+              "nesting": 2,
+              "then": "break"
             },
             {
-              "kind": "catch",
-              "nesting": 0
+              "kind": "catch"
             },
             {
-              "kind": "catch",
-              "nesting": 0
+              "kind": "catch"
             },
             {
-              "kind": "if",
-              "nesting": 0
+              "condition": "value",
+              "kind": "if"
             }
           ],
           "max_nesting": 3,
@@ -82,15 +75,13 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "return"
             },
             {
-              "kind": "recursion",
-              "nesting": 0
+              "kind": "recursion"
             },
             {
-              "kind": "recursion",
-              "nesting": 0
+              "kind": "recursion"
             }
           ],
           "max_nesting": 1,
@@ -118,7 +109,6 @@
             {
               "arms": 2,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -146,8 +136,7 @@
           "flow": [
             {
               "arms": 1,
-              "kind": "switch",
-              "nesting": 0
+              "kind": "switch"
             }
           ],
           "max_nesting": 1,
@@ -176,12 +165,13 @@
         {
           "flow": [
             {
+              "condition": "value",
               "kind": "if",
-              "nesting": 1
+              "nesting": 1,
+              "then": "return"
             }
           ],
           "max_nesting": 2,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -195,6 +185,118 @@
           "symbol": "flow::nest#function",
           "tokens": 12,
           "top_level": 2
+        },
+        {
+          "flow": [
+            {
+              "kind": "assert"
+            },
+            {
+              "kind": "loop"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "break"
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "continue"
+            },
+            {
+              "kind": "logic",
+              "nesting": 1,
+              "operators": 1
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "throw",
+              "to": "AssertionError"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            },
+            {
+              "kind": "else-if",
+              "nesting": 1,
+              "then": "call",
+              "to": "stop"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "call",
+              "to": "pytest::fail"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "throw"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "return"
+            },
+            {
+              "condition": "value",
+              "kind": "if"
+            }
+          ],
+          "max_nesting": 2,
+          "params": 3,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "Any"
+              },
+              {
+                "text": "Any"
+              },
+              {
+                "text": "Any"
+              }
+            ],
+            "results": [
+              {
+                "text": "Any"
+              }
+            ]
+          },
+          "statements": 20,
+          "symbol": "flow::branches#function",
+          "tokens": 91,
+          "top_level": 3
+        },
+        {
+          "params": 1,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "Any"
+              }
+            ],
+            "results": [
+              {
+                "text": "Any"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": "flow::lazy#function",
+          "tokens": 1,
+          "top_level": 1
         }
       ],
       "modules": [
@@ -301,10 +403,142 @@
               "to": "print"
             }
           ]
+        },
+        {
+          "from": {
+            "symbol": "flow::branches#function"
+          },
+          "references": [
+            {
+              "arguments": [
+                {}
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 60
+                },
+                "start": {
+                  "col": 14,
+                  "line": 60
+                }
+              },
+              "to": "range"
+            },
+            {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 66
+                },
+                "start": {
+                  "col": 19,
+                  "line": 66
+                }
+              },
+              "to": "AssertionError"
+            },
+            {
+              "arguments": [
+                {
+                  "parameter": "node"
+                }
+              ],
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 68
+                },
+                "start": {
+                  "col": 13,
+                  "line": 68
+                }
+              },
+              "to": "flow::walk#function"
+            },
+            {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 72
+                },
+                "start": {
+                  "col": 20,
+                  "line": 72
+                }
+              },
+              "to": "pytest::fail"
+            },
+            {
+              "arguments": [
+                {}
+              ],
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 78
+                },
+                "start": {
+                  "col": 20,
+                  "line": 78
+                }
+              },
+              "to": "await_"
+            }
+          ]
+        },
+        {
+          "from": {
+            "module": "flow"
+          },
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 82
+                },
+                "start": {
+                  "col": 6,
+                  "line": 82
+                }
+              },
+              "to": "flow::Count#type",
+              "when": "load"
+            }
+          ]
         }
       ],
       "symbols": [
         {
+          "body": {
+            "col": 5,
+            "line": 2
+          },
           "extent": {
             "end": {
               "col": 29,
@@ -332,6 +566,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 50,
@@ -359,6 +597,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 33
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -386,6 +628,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 25,
@@ -413,6 +659,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 51
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -435,6 +685,98 @@
             "start": {
               "col": 1,
               "line": 50
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 5,
+            "line": 59
+          },
+          "extent": {
+            "end": {
+              "col": 29,
+              "line": 79
+            },
+            "start": {
+              "col": 1,
+              "line": 58
+            }
+          },
+          "file": "flow.py",
+          "id": "flow::branches#function",
+          "kind": "function",
+          "name": "branches",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 79
+            },
+            "start": {
+              "col": 1,
+              "line": 58
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 17,
+              "line": 82
+            },
+            "start": {
+              "col": 1,
+              "line": 82
+            }
+          },
+          "file": "flow.py",
+          "id": "flow::Count#type",
+          "kind": "type",
+          "name": "Count",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 82
+            },
+            "start": {
+              "col": 1,
+              "line": 82
+            }
+          },
+          "type_ref": {
+            "text": "int"
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 18,
+            "line": 84
+          },
+          "extent": {
+            "end": {
+              "col": 19,
+              "line": 84
+            },
+            "start": {
+              "col": 1,
+              "line": 84
+            }
+          },
+          "file": "flow.py",
+          "id": "flow::lazy#function",
+          "kind": "function",
+          "name": "lazy",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 84
+            },
+            "start": {
+              "col": 1,
+              "line": 84
             }
           },
           "visibility": "public"

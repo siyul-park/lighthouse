@@ -77,6 +77,14 @@ func (m remap) symbols(all []sdk.Symbol, path string) ([]sdk.Symbol, map[string]
 			dropped[symbol.ID] = true
 			continue
 		}
+		if symbol.Body != nil {
+			// A body ends where its declaration does, which the host shows.
+			body, ok := m.span(sdk.Span{Start: *symbol.Body, End: symbol.Span.End})
+			symbol.Body = nil
+			if ok {
+				symbol.Body = &body.Start
+			}
+		}
 		symbol.Span, symbol.File = span, path
 		if symbol.Extent != nil {
 			extent, ok := m.span(*symbol.Extent)

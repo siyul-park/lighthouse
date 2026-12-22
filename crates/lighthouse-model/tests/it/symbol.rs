@@ -26,7 +26,7 @@ fn a_new_symbol_has_no_owner_role_or_type_and_a_new_place_no_extent_or_doc() {
     assert!(symbol.owner.is_none() && place.extent.is_none() && place.doc.is_none());
     assert_eq!(place.whole(), span);
     assert!(!symbol.implementation);
-    assert!(symbol.role.is_none() && symbol.type_ref.is_none() && !symbol.optional);
+    assert!(symbol.type_ref.is_none() && !symbol.optional);
 }
 
 #[test]

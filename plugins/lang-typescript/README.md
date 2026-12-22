@@ -12,16 +12,16 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 - `main.ts`, `provider.ts`: the entry, and the `Provider` with `manifest()` and `index(params)`.
 - `project.ts`, `project/` (`paths.ts`, `selfref.ts`): one program per owning `tsconfig.json` or `jsconfig.json` (project references followed), a default program for files in none, the overlay-aware compiler host.
 - `index.ts`, `index/` (`unit.ts`, `diagnostics.ts`): groups files and fences by program; the fragment of one file.
-- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `references.ts` (with `references/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts` (with `tests/assertions.ts`), `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
+- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `references.ts` (with `references/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts`, `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
 
 ## Attributes and capabilities
 
 | Attribute | Source |
 | --- | --- |
 | `modules` | one per file (its path without extension) |
-| `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields |
+| `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields and type aliases; `body` |
 | `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; every other call too, named by its import (`vitest::it::each`, `external`, `syntactic`) or `unresolved` (a global as written, a method by its name); `syntactic` otherwise only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
-| `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
+| `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs` |
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...); the outermost one is a test symbol that holds the calls inside it |
 | `comments` | every comment (the host reads the `@generated` header) |
 

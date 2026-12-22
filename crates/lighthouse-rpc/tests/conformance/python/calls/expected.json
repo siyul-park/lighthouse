@@ -7,20 +7,13 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "calls::local#function",
           "tokens": 1,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -38,30 +31,19 @@
           "top_level": 8
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "calls::Walker::step#method",
           "tokens": 1,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "calls::Runner::step#method",
           "tokens": 1,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -331,6 +313,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 5,
+            "line": 8
+          },
           "extent": {
             "end": {
               "col": 9,
@@ -358,6 +344,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 9,
@@ -412,6 +402,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 13,
@@ -467,6 +461,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 30
+          },
           "extent": {
             "end": {
               "col": 13,
@@ -495,6 +493,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 34
+          },
           "extent": {
             "end": {
               "col": 13,

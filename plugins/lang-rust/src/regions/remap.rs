@@ -28,6 +28,12 @@ impl Remap<'_> {
         })
     }
 
+    /// Where a position of the fence stands in the host.
+    fn position(&self, at: Position) -> Option<Position> {
+        self.span(Span { start: at, end: at })
+            .map(|span| span.start)
+    }
+
     /// The empty span at the first byte of the fence that the host shows.
     fn start(&self) -> Option<Span> {
         let at = self.lines.position(self.text.first_shown()?);
@@ -64,6 +70,8 @@ impl Remap<'_> {
                     symbol.span = span;
                     symbol.file = path.to_owned();
                     symbol.extent = symbol.extent.and_then(|extent| self.span(extent));
+                    // A body ends where its declaration does.
+                    symbol.body = symbol.body.and_then(|start| self.position(start));
                     symbols.push(symbol);
                 }
                 None => {

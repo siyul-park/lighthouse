@@ -51,7 +51,6 @@ pub(super) fn symbol(name: &str, lines: (u32, u32), end_col: u32) -> (Symbol, Pl
         owner: None,
         file: FILE.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,

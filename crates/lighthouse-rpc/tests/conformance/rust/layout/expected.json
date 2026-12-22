@@ -25,8 +25,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -50,8 +48,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -72,10 +68,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout/tests::adds#test",
           "tokens": 15,
@@ -84,23 +76,16 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "layout/tests::adds_many#test",
           "tokens": 43,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout/tests::sums_privately#test",
           "tokens": 18,
@@ -315,6 +300,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 35,
+            "line": 2
+          },
           "doc": "Adds two numbers.",
           "extent": {
             "end": {
@@ -343,6 +332,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 6
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -370,6 +363,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 15,
+            "line": 15
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -397,6 +394,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -424,6 +425,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -462,10 +467,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout/more::from_a_file_module#test",
           "tokens": 9,
@@ -537,6 +538,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 25,
+            "line": 4
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -575,9 +580,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -603,6 +605,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 21,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -641,10 +647,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout[test:integration]::through_the_public_api#test",
           "tokens": 19,
@@ -653,33 +655,23 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
-          "params": 0,
-          "returns": 0,
           "statements": 3,
           "symbol": "layout[test:integration]::table_of_structs#test",
           "tokens": 55,
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout[test:integration]::async_case#test",
           "tokens": 9,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -694,11 +686,8 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "layout::add#function",
-          "max_nesting": 0,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -716,10 +705,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -734,10 +720,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout[test:integration]::not_a_test_by_path#function",
           "tokens": 9,
@@ -1234,6 +1216,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1261,6 +1247,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 16
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1288,6 +1278,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 24
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1315,6 +1309,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 31
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1342,6 +1340,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 37
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1369,6 +1371,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 43,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1396,6 +1402,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 48
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1434,11 +1444,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "layout[test:integration]/common::two#function",
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "layout[test:other]::shares_the_helper#test",
           "tokens": 8,
@@ -1478,6 +1484,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 24,
+            "line": 4
+          },
           "extent": {
             "end": {
               "col": 2,

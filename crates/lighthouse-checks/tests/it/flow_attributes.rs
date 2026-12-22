@@ -1,6 +1,6 @@
 //! `function.flow`, and `design/dispatcher` and `design/flat-dispatch` over it.
 
-use lighthouse_model::ucm::{Flow, FlowKind, FlowKind::*};
+use lighthouse_model::ucm::{Condition, Flow, FlowKind, FlowKind::*, Then};
 use serde_json::json;
 
 use crate::{func_attributes::flagged, support::World};
@@ -27,22 +27,75 @@ fn flow_states_every_construct_with_all_it_says_of_it() {
         returning: true,
         ..at(Switch, 0)
     };
-    let guard = Flow {
-        guard: true,
+    let early = Flow {
+        then: Some(Then::Return),
         ..at(If, 1)
     };
     let logic = Flow {
         operators: 2,
         ..at(Logic, 2)
     };
-    let flow = [switch, guard, at(ElseIf, 0), logic];
-    let expected = "object.flow == [\
-        {'kind': 'switch', 'nesting': 0, 'arms': 3, 'operators': 0, 'returning': true, 'guard': false},\
-        {'kind': 'if', 'nesting': 1, 'arms': 0, 'operators': 0, 'returning': false, 'guard': true},\
-        {'kind': 'else-if', 'nesting': 0, 'arms': 0, 'operators': 0, 'returning': false, 'guard': false},\
-        {'kind': 'logic', 'nesting': 2, 'arms': 0, 'operators': 2, 'returning': false, 'guard': false}]";
+    let checked = Flow {
+        then: Some(Then::Call),
+        to: Some("testing::T::Fatal".to_owned()),
+        condition: Some(Condition::Value),
+        ..at(If, 0)
+    };
+    let thrown = Flow {
+        then: Some(Then::Throw),
+        to: Some("m::Broken#type".to_owned()),
+        ..at(ElseIf, 0)
+    };
+    let flow = [switch, early, at(ElseIf, 0), logic, checked, thrown];
+    // Every key, whatever the provider left out: a condition is `comparison`
+    // unless it tests a value, and `to` names nothing without a name.
+    let item = |kind: &str,
+                nesting: u32,
+                arms: u32,
+                operators: u32,
+                returning: bool,
+                then: &str,
+                name: &str,
+                qualified: &str,
+                condition: &str| {
+        format!(
+            "{{'kind': '{kind}', 'nesting': {nesting}, 'arms': {arms}, 'operators': {operators}, 'returning': {returning}, 'then': '{then}', 'to': {{'name': '{name}', 'qualified_name': '{qualified}'}}, 'condition': '{condition}'}}"
+        )
+    };
+    let expected = format!(
+        "object.flow == [{}]",
+        [
+            item("switch", 0, 3, 0, true, "", "", "", ""),
+            item("if", 1, 0, 0, false, "return", "", "", "comparison"),
+            item("else-if", 0, 0, 0, false, "", "", "", "comparison"),
+            item("logic", 2, 0, 2, false, "", "", "", ""),
+            item(
+                "if",
+                0,
+                0,
+                0,
+                false,
+                "call",
+                "Fatal",
+                "testing::T::Fatal",
+                "value"
+            ),
+            item(
+                "else-if",
+                0,
+                0,
+                0,
+                false,
+                "throw",
+                "Broken",
+                "m::Broken",
+                "comparison"
+            ),
+        ]
+        .join(", ")
+    );
 
-    assert!(holds(expected, 3, 1, &flow));
+    assert!(holds(&expected, 3, 1, &flow));
     assert!(holds("object.flow == []", 0, 1, &[]));
 }
 
@@ -54,16 +107,16 @@ fn dispatchers_are_single_switches_whose_arms_only_return() {
         ..at(Switch, 0)
     };
     let dispatcher = |top_level, flow: &[Flow]| holds("object.dispatcher", 1, top_level, flow);
-    assert!(dispatcher(1, &[table, at(Logic, 1)]));
-    assert!(!dispatcher(2, &[table]));
+    assert!(dispatcher(1, &[table.clone(), at(Logic, 1)]));
+    assert!(!dispatcher(2, std::slice::from_ref(&table)));
     assert!(!dispatcher(
         1,
         &[Flow {
             returning: false,
-            ..table
+            ..table.clone()
         }]
     ));
-    assert!(!dispatcher(1, &[at(If, 0), table]));
+    assert!(!dispatcher(1, &[at(If, 0), table.clone()]));
     assert!(!dispatcher(
         1,
         &[Flow {
@@ -75,7 +128,7 @@ fn dispatchers_are_single_switches_whose_arms_only_return() {
 }
 
 #[test]
-fn flat_dispatch_is_one_top_level_switch_nested_at_most_two_levels_among_guards() {
+fn flat_dispatch_is_one_top_level_switch_nested_at_most_two_levels_among_early_exits() {
     let flat = |nesting, flow: &[Flow]| holds("object.flat_dispatch", nesting, 1, flow);
     let arms = [at(Switch, 0), at(If, 1), at(Logic, 1), at(Loop, 2)];
     assert!(flat(2, &arms));
@@ -85,10 +138,15 @@ fn flat_dispatch_is_one_top_level_switch_nested_at_most_two_levels_among_guards(
     assert!(!flat(0, &[at(Switch, 0), at(Switch, 0)]));
     assert!(!flat(0, &[at(If, 1)]));
     let guard = Flow {
-        guard: true,
+        then: Some(Then::Return),
         ..at(If, 0)
     };
-    assert!(flat(0, &[guard, at(Switch, 0), guard]));
-    assert!(!flat(0, &[guard, at(If, 0), at(Switch, 0)]));
+    assert!(flat(0, &[guard.clone(), at(Switch, 0), guard.clone()]));
+    assert!(!flat(0, &[guard.clone(), at(If, 0), at(Switch, 0)]));
     assert!(!flat(0, &[guard]));
+    let call = Flow {
+        then: Some(Then::Call),
+        ..at(If, 0)
+    };
+    assert!(!flat(0, &[call, at(Switch, 0)]));
 }

@@ -72,16 +72,13 @@ impl Plugin for Fixture {
             capabilities: vec![Capability::Overlays, Capability::Calls],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
-                constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
-                    .map(str::to_owned)
-                    .to_vec(),
                 ..Conventions::default()
             },
             ..LanguageManifest::new("go", vec!["**/*.ucm".to_owned()])
         }
         .with_comments(Comments::line("//").with_block("/*", "*/"));
         let python = LanguageManifest {
-            capabilities: Vec::new(),
+            capabilities: vec![Capability::Calls],
             conventions: Conventions {
                 test_globs: vec!["**/*_pytest.pyu".to_owned()],
                 test_naming: TestNaming {
@@ -154,7 +151,6 @@ impl World {
             owner: None,
             file: file.into(),
             name: name.to_owned(),
-            role: None,
             optional: false,
             type_ref: None,
             embedded: false,
@@ -222,10 +218,26 @@ impl World {
             forwards_to: None,
             signature: Default::default(),
             events: Vec::new(),
-            manual_assertions: 0,
             constructs: false,
-            configures: None,
         });
+    }
+
+    /// `function` takes a parameter written `text`.
+    pub fn param(&mut self, function: &Symbol, text: &str) {
+        let summary = self
+            .summaries
+            .iter_mut()
+            .find(|s| s.symbol == function.id)
+            .unwrap();
+        summary.params += 1;
+        summary
+            .signature
+            .params
+            .push(lighthouse_model::ucm::TypeRef {
+                text: text.to_owned(),
+                symbol: None,
+                exported: None,
+            });
     }
 
     /// `function` takes a `ty` as a parameter: its signature names it and,

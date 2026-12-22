@@ -10,10 +10,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "explicit::explicit#function",
           "tokens": 2,
@@ -29,6 +25,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 19,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -67,10 +67,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "inherits::inherits#function",
           "tokens": 2,
@@ -86,6 +82,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 19,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -124,10 +124,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "unset::unset#function",
           "tokens": 2,
@@ -143,6 +139,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 16,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 18,

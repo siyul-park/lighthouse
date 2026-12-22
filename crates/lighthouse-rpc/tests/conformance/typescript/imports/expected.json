@@ -7,9 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -25,8 +22,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -267,6 +262,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 49,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 66,
@@ -294,6 +293,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -443,8 +446,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -465,9 +466,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -578,6 +576,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 44,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -605,6 +607,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 40,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -655,6 +661,9 @@
               "col": 1,
               "line": 11
             }
+          },
+          "type_ref": {
+            "text": "string"
           },
           "visibility": "public"
         }

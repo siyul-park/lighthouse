@@ -107,7 +107,7 @@ vocabulary!(ReferenceKind, "reference kind" {
 
 /// A construct and the number of enclosing nesting constructs (including
 /// nested functions) around it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flow {
     pub kind: FlowKind,
     pub nesting: u32,
@@ -120,14 +120,38 @@ pub struct Flow {
     /// `Switch`: every arm, default included, is a single return.
     #[serde(default)]
     pub returning: bool,
-    /// `If`: no `else`, and a body that only jumps (`return`, `break`,
-    /// `continue`, `panic`).
+    /// `If`, `ElseIf` without `else` and with one statement: what it is.
     #[serde(default)]
-    pub guard: bool,
+    pub then: Option<Then>,
+    /// What a `then` calls or throws, spelled as a reference's target.
+    #[serde(default)]
+    pub to: Option<String>,
+    /// `If`, `ElseIf`: set when the condition tests a value as it stands.
+    #[serde(default)]
+    pub condition: Option<Condition>,
+}
+
+/// What raises or leaves a branch, or calls in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Then {
+    Return,
+    Break,
+    Continue,
+    Goto,
+    Throw,
+    Call,
+}
+
+/// How a condition that does not only compare or negate tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Condition {
+    Value,
 }
 
 impl Flow {
-    /// A construct with no arms, operators, returning arms or guard; set those directly.
+    /// A construct with no arms, operators, returning arms or branch; set those directly.
     pub fn new(kind: FlowKind, nesting: u32) -> Self {
         Self {
             kind,
@@ -135,7 +159,9 @@ impl Flow {
             arms: 0,
             operators: 0,
             returning: false,
-            guard: false,
+            then: None,
+            to: None,
+            condition: None,
         }
     }
 }
@@ -156,6 +182,7 @@ impl Flow {
 /// - a run of like `&&`/`||`/`and`/`or` operators: one `Logic` whose
 ///   `operators` counts the operators in the run; `??` and `?.` emit nothing.
 /// - a direct call to the enclosing function: `Recursion`.
+/// - an assert statement: `Assert`.
 /// - nested functions, lambdas and closures emit nothing but raise the
 ///   nesting of what they contain.
 ///
@@ -173,6 +200,7 @@ pub enum FlowKind {
     Jump,
     Logic,
     Recursion,
+    Assert,
 }
 
 /// All fragments merged: sorted, symbols deduplicated, reference targets resolved.
@@ -365,7 +393,6 @@ pub struct Symbol {
     pub owner: Option<SymbolId>,
     pub file: PathBuf,
     pub name: String,
-    pub role: Option<SymbolRole>,
     /// A field a caller may leave out (an `Option`, a collection, a pointer).
     #[serde(default)]
     pub optional: bool,
@@ -397,6 +424,10 @@ pub struct Place {
     /// takes along.
     #[serde(default)]
     pub extent: Option<Span>,
+    /// The body of a function, method or test, delimiters included, as the
+    /// parser states it.
+    #[serde(default)]
+    pub body: Option<Span>,
     pub doc: Option<String>,
 }
 
@@ -408,6 +439,7 @@ impl Place {
             symbol,
             span,
             extent: None,
+            body: None,
             doc: None,
         }
     }
@@ -436,7 +468,6 @@ impl Symbol {
             owner: None,
             file,
             name: name.into(),
-            role: None,
             optional: false,
             type_ref: None,
             embedded: false,
@@ -444,18 +475,6 @@ impl Symbol {
             implements: Vec::new(),
         }
     }
-}
-
-/// What a declaration of a test file is for, when its language can tell.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SymbolRole {
-    /// Test code that checks on behalf of tests, such as a function that takes
-    /// the test framework's handle.
-    TestHelper,
-    /// Test data and code that builds it: types, constants, variables and
-    /// functions that need no handle.
-    Fixture,
 }
 
 /// Who may use a symbol, as the language defines it; `Internal` is

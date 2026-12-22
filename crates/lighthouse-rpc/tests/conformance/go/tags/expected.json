@@ -28,32 +28,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 36,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 21,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return flavor"
-              ]
-            }
-          ]
-        },
         "path": "mode.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -101,6 +79,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 20,
+            "line": 4
+          },
           "doc": "Mode names the build flavor.",
           "extent": {
             "end": {

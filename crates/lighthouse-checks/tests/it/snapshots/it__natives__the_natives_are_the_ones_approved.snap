@@ -16,7 +16,6 @@ symbol.file_stem v1 {"type":"string"}
 symbol.module v1 {"type":"string"}
 symbol.language v1 {"type":"string"}
 symbol.module_forms v1 {"items":{"type":"object"},"type":"array"}
-symbol.test_role v1 {"type":"string"}
 symbol.test v1 {"type":"boolean"}
 symbol.file_test v1 {"type":"boolean"}
 symbol.generated v1 {"type":"boolean"}
@@ -30,7 +29,7 @@ symbol.documented v1 {"type":"boolean"}
 symbol.doc v1 {"type":"string"}
 symbol.span v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 symbol.words v1 {"items":{"type":"string"},"type":"array"}
-symbol.type v3 {"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}
+symbol.type v4 {"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}
 symbol.params v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
 symbol.results v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
 symbol.users v1 {"items":{"additionalProperties":false,"properties":{"caller":{"type":"boolean"},"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
@@ -48,7 +47,6 @@ symbol.func v2 {"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}
 symbol.metrics v3 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
 symbol.unit v2 {"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}
 symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}
-symbol.configures v1 {"type":"string"}
 symbol.type_references v1 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"line":{"type":"integer"}},"type":"object"},"type":"array"}
 symbol.constructs v1 {"type":"boolean"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
@@ -61,8 +59,8 @@ function.statements v1 {"type":"integer"}
 function.top_level v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
-function.flow v1 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}
-function.manual_assertions v1 {"type":"integer"}
+function.flow v2 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"condition":{"enum":["","comparison","value"],"type":"string"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"enum":["","return","break","continue","goto","throw","call"],"type":"string"},"to":{"additionalProperties":false,"properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}},"type":"object"},"type":"array"}
+function.body v1 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}
 symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 file.path v1 {"type":"string"}
 file.language v1 {"type":"string"}
@@ -116,8 +114,10 @@ comment.blank v2 {"additionalProperties":false,"properties":{"end":{"additionalP
 comment.next v1 {"type":"string"}
 comment.next_name v1 {"type":"string"}
 comment.span v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
-event.kind v1 {"type":"string"}
-event.detail v1 {"type":"string"}
+event.kind v2 {"type":"string"}
+event.detail v2 {"type":"string"}
+event.operands v1 {"items":{"type":"string"},"type":"array"}
+event.asserts_error v1 {"type":["boolean","null"]}
 event.line v1 {"type":"integer"}
 event.end_line v1 {"type":"integer"}
 event.col v1 {"type":"integer"}
@@ -148,5 +148,4 @@ directive.place v2 {"additionalProperties":false,"properties":{"end":{"additiona
 directive.extent v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 directive.rule_extent v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 file.blocks v1 {"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}
-file.inline_bodies v1 {"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}
 file.edition v1 {"type":"string"}

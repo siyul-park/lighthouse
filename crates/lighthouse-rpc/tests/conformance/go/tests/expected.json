@@ -32,46 +32,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 39,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 25,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return a + b"
-              ]
-            },
-            {
-              "close": {
-                "col": 39,
-                "line": 7
-              },
-              "line": 7,
-              "open": {
-                "col": 25,
-                "line": 7
-              },
-              "plain": true,
-              "statements": [
-                "return a * 2"
-              ]
-            }
-          ]
-        },
         "path": "calc.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -95,8 +59,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -126,6 +88,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 24,
+            "line": 4
+          },
           "doc": "Add adds.",
           "extent": {
             "end": {
@@ -154,6 +120,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 7
+          },
           "doc": "Double doubles.",
           "extent": {
             "end": {
@@ -186,73 +156,23 @@
     {
       "comments": [],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 42,
-                "line": 22
-              },
-              "line": 22,
-              "open": {
-                "col": 31,
-                "line": 22
-              },
-              "plain": true,
-              "statements": [
-                "helper(t)"
-              ]
-            },
-            {
-              "close": {
-                "col": 43,
-                "line": 26
-              },
-              "line": 26,
-              "open": {
-                "col": 28,
-                "line": 26
-              },
-              "plain": true,
-              "statements": [
-                "_ = Add(1, 1)"
-              ]
-            },
-            {
-              "close": {
-                "col": 38,
-                "line": 34
-              },
-              "line": 34,
-              "open": {
-                "col": 23,
-                "line": 34
-              },
-              "plain": true,
-              "statements": [
-                "_ = Double(2)"
-              ]
-            }
-          ]
-        },
         "path": "calc_test.go"
       },
       "functions": [
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "kind": "if",
-              "nesting": 2
+              "nesting": 2,
+              "then": "call",
+              "to": "testing::T::Fatal"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 3,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -267,10 +187,8 @@
           "top_level": 2
         },
         {
-          "flow": [],
           "max_nesting": 2,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -285,11 +203,8 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": ".::helper",
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -304,20 +219,13 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::Testing#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -334,13 +242,11 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -355,10 +261,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": ".::ExampleDouble#test",
           "tokens": 8,
@@ -700,6 +602,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 33,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -727,6 +633,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 16
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -754,6 +664,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 22
+          },
           "extent": {
             "end": {
               "col": 43,
@@ -781,6 +695,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 16,
+            "line": 24
+          },
           "extent": {
             "end": {
               "col": 18,
@@ -795,7 +713,6 @@
           "id": ".::Testing#function",
           "kind": "function",
           "name": "Testing",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 18,
@@ -809,6 +726,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 26
+          },
           "extent": {
             "end": {
               "col": 44,
@@ -823,7 +744,6 @@
           "id": ".::helper#function",
           "kind": "function",
           "name": "helper",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 44,
@@ -837,6 +757,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 28
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -864,6 +788,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 34
+          },
           "extent": {
             "end": {
               "col": 39,

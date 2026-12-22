@@ -258,7 +258,11 @@ fn the_rust_provider_indexes_modules_that_reach_each_other() {
 fn measures_weigh_a_function_the_way_the_hotspots_do() {
     let mut w = World::default();
     let f = w.func("m", "f", "m/a.ucm");
-    w.summarize(&f, 3, &[Flow::new(FlowKind::If, 0); 2]);
+    w.summarize(
+        &f,
+        3,
+        &[Flow::new(FlowKind::If, 0), Flow::new(FlowKind::If, 0)],
+    );
     let project = w.project();
     let measured = Measures::of(&project, &f, project.function(&f.id).unwrap());
     assert_eq!(

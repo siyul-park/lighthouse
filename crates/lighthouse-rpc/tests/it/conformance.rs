@@ -38,7 +38,6 @@ struct Lang {
     manifest_id: &'static str,
     globs: &'static [&'static str],
     test_globs: &'static [&'static str],
-    constructor_prefixes: &'static [&'static str],
     capabilities: &'static [&'static str],
     /// The `comments` of the manifest: the line token, the block pair and
     /// the directive prefix.
@@ -58,7 +57,6 @@ const GO: Lang = Lang {
     manifest_id: "lang-go",
     globs: &["**/*.go"],
     test_globs: &["**/*_test.go"],
-    constructor_prefixes: &["New", "new", "MustNew", "mustNew"],
     capabilities: &[
         "semantic-references",
         "calls",
@@ -78,7 +76,6 @@ const RUST: Lang = Lang {
     manifest_id: "lang-rust",
     globs: &["**/*.rs"],
     test_globs: &["**/tests/**/*.rs", "**/tests.rs", "**/benches/**/*.rs"],
-    constructor_prefixes: &["new"],
     capabilities: &["calls", "extent", "overlays", "source-ast"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
@@ -96,7 +93,6 @@ const TYPESCRIPT: Lang = Lang {
         "**/*.spec.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "**/__tests__/**",
     ],
-    constructor_prefixes: &["new", "create"],
     capabilities: &["semantic-references", "calls", "extent", "overlays"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
@@ -116,7 +112,6 @@ const PYTHON: Lang = Lang {
         "**/tests/**",
         "**/test/**",
     ],
-    constructor_prefixes: &["new", "create", "from"],
     capabilities: &["semantic-references", "calls", "extent", "overlays"],
     comments: ("#", None, None),
 };
@@ -426,10 +421,6 @@ fn initialize_declares_the_language_and_checks_the_protocol_version() {
         assert_eq!(declared.id, lang.id);
         assert_eq!(declared.globs, lang.globs);
         assert_eq!(declared.conventions.test_globs, lang.test_globs);
-        assert_eq!(
-            declared.conventions.constructor_prefixes,
-            lang.constructor_prefixes
-        );
         assert_eq!(declared.capabilities, lang.capabilities);
         let (line, block, directive) = lang.comments;
         assert_eq!(declared.comments.line_comment.as_deref(), Some(line));

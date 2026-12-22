@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass
 
 from lang_python.symbols import MODULE_BODY, Decl
-from lang_python.extent import doc_of, extent_of, span_for
+from lang_python.extent import body_of, doc_of, extent_of, span_for
 from lang_python.project import Model, ParsedFile
 from lang_python.project import SNIPPETS_DIR
 from lang_python.modules import directory_of, tested_module
@@ -12,7 +12,6 @@ from lang_python.tests import is_test_file
 from lang_python.extent import span_of
 from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
-from lang_python.tests import role_of
 from lang_python.functions import Functions, Types
 from lang_python.references import Target, Uses
 from lang_python.sdk.server import hold
@@ -152,9 +151,13 @@ class Unit:
             doc = doc_of(decl)
             if doc is not None:
                 symbol["doc"] = doc
-        role = role_of(decl, self.test)
-        if role is not None:
-            symbol["role"] = role
+        if decl.body is not None:
+            body = body_of(decl.body, lines)
+            symbol["body"] = body["start"]
+            if body["end"] != symbol["span"]["end"]:
+                symbol["body_end"] = body["end"]
+        if type(decl.node).__name__ == "TypeAlias":
+            symbol["type_ref"] = self.types.ref(decl.node.value, self.resolver, self.module_scope)  # type: ignore[attr-defined]
         if decl.kind == "field":
             field = self.types.field(decl, self.resolver, self.module_scope)
             if field is not None:

@@ -44,21 +44,34 @@ spec:
     type: cel
     select: function
     variables:
+    # The checks written out by hand: an `if` without `else` that compares or
+    # negates and whose one statement fails the test.
+    - name: by_hand
+      expression: >-
+        !object.file_test ? 0
+        : size(object.flow.filter(f, f.kind in ['if', 'else-if'] && f.condition == 'comparison'
+            && (object.language == 'go' ? f.then == 'call'
+                  && regex.matches(f.to.qualified_name, '^testing::[A-Z]+::(Fatal|Fatalf|Error|Errorf|Fail|FailNow)$')
+              : object.language == 'typescript' ? f.then == 'throw'
+              : object.language == 'python' ?
+                  (f.then == 'throw' && regex.matches(f.to.name, '^(AssertionError|Failed|failureException|\\w+Failure)$'))
+                  || (f.then == 'call' && f.to.name == 'fail')
+              : false)))
     - name: manual
-      expression: object.manual_assertions > 0 && !object.name.startsWith('Benchmark')
+      expression: variables.by_hand > 0 && !object.name.startsWith('Benchmark')
         && has(request.module) && request.module.imports.exists(i, params.libraries.exists(l,
         i == l || i.startsWith(l + '/')))
     where: variables.manual
     message: |-
       {{ !variables.manual ? ''
          : (object.kind == 'test' ? 'test' : object.test_role == 'test-helper' ? 'test helper' : 'function')
-           + ' ' + object.name + ' compares and fails by hand ' + string(object.manual_assertions)
+           + ' ' + object.name + ' compares and fails by hand ' + string(variables.by_hand)
            + " time(s); use the project's assertion library" }}
     evidence:
       kind: 'variables.manual ? ''manual'' : '''''
       kinds: 'variables.manual ? [''manual''] : []'
       symbol: object.id
-      manual_assertions: object.manual_assertions
+      manual_assertions: variables.by_hand
     identity:
       subject: object.id
   provenance:
@@ -253,6 +266,171 @@ spec:
         def test_get_rejects_none() -> None:
             with pytest.raises(TypeError):
                 get(None)
+  - name: each-written-out-check-go
+    language: go
+    kind: invalid
+    params:
+      libraries:
+      - assertions
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.26
+    - path: assertions/assertions.go
+      body: |-
+        package assertions
+
+        func Equal(got, want int) bool { return got == want }
+    - path: store_test.go
+      body: |-
+        package store_test
+
+        import (
+        	"testing"
+
+        	"example.com/store/assertions"
+        )
+
+        type suite struct{ *testing.T }
+
+        type logger struct{}
+
+        func (logger) Error(...any) {}
+
+        func negated(t *testing.T, ok bool) {
+        	_ = assertions.Equal(1, 1)
+        	if !ok {
+        		t.Error("ok")
+        	}
+        }
+
+        func combined(tb testing.TB, a, b int) {
+        	if (a < 1 || b > 2) && !(a == b) {
+        		tb.FailNow()
+        	}
+        }
+
+        func embedded(s suite, n int) {
+        	if n != 1 {
+        		s.T.Fatal(n)
+        	}
+        }
+
+        func otherwise(t *testing.T, n int) {
+        	if n != 1 {
+        		t.Fatal(n)
+        	} else {
+        		t.Log(n)
+        	}
+        	if n != 2 {
+        		t.Log(n)
+        		t.Fatal(n)
+        	}
+        	if failed() {
+        		t.Fatal(n)
+        	}
+        	var l logger
+        	if n != 3 {
+        		l.Error(n)
+        	}
+        }
+
+        func failed() bool { return false }
+    expect:
+    - line: 15
+      path: store_test.go
+    - line: 22
+      path: store_test.go
+    - line: 28
+      path: store_test.go
+  - name: each-written-out-check-typescript
+    language: typescript
+    kind: invalid
+    files:
+    - path: store.test.ts
+      body: |-
+        import { expect } from "chai";
+
+        export function thrown(got: number): void {
+          expect(got).to.equal(1);
+          if (got !== 1) throw new Error("got");
+        }
+
+        export function combined(a: number, b: number, c: boolean): void {
+          if ((a < 1 || b > 2) && !c) {
+            throw new Error("range");
+          }
+        }
+
+        export function otherwise(a: number, call: () => boolean): void {
+          if (a === 1) {
+            throw new Error("a");
+          } else {
+            call();
+          }
+          if (a === 2) {
+            call();
+            throw new Error("a");
+          }
+          if (call()) {
+            throw new Error("a");
+          }
+          if (a === 3) {
+            call();
+          }
+        }
+    expect:
+    - line: 3
+      path: store.test.ts
+    - line: 8
+      path: store.test.ts
+  - name: each-written-out-check-python
+    language: python
+    kind: invalid
+    files:
+    - path: test_sample.py
+      body: |-
+        import pytest
+        from pytest import fail
+
+
+        def raises_assertion(x):
+            if x != 1:
+                raise AssertionError("x")
+            with pytest.raises(TypeError):
+                x()
+
+
+        def calls_fail(x):
+            if not x:
+                fail("no")
+
+
+        def raises_a_failure(x):
+            if x > 5:
+                raise TestFailure("big")
+
+
+        def simulates(x):
+            if x > 1:
+                print(x)
+            if x == 2:
+                raise ValueError
+            else:
+                pass
+            if x < 0:
+                raise OSError("simulated")
+            if x < 0:
+                raise
+    expect:
+    - line: 5
+      path: test_sample.py
+    - line: 12
+      path: test_sample.py
+    - line: 17
+      path: test_sample.py
   fix:
     safety: unsafe
     type: model

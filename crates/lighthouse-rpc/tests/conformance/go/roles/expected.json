@@ -18,31 +18,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 54,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 33,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return \"hi \" + name"
-              ]
-            }
-          ]
-        },
         "path": "roles.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -72,6 +51,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 32,
+            "line": 4
+          },
           "doc": "Greet greets.",
           "extent": {
             "end": {
@@ -134,98 +117,6 @@
                 }
               ]
             }
-          ],
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 57,
-                "line": 11
-              },
-              "line": 11,
-              "open": {
-                "col": 28,
-                "line": 11
-              },
-              "plain": true,
-              "statements": [
-                "return fixture{name: \"ann\"}"
-              ]
-            },
-            {
-              "close": {
-                "col": 49,
-                "line": 13
-              },
-              "line": 13,
-              "open": {
-                "col": 34,
-                "line": 13
-              },
-              "plain": true,
-              "statements": [
-                "return f.name"
-              ]
-            },
-            {
-              "close": {
-                "col": 63,
-                "line": 15
-              },
-              "line": 15,
-              "open": {
-                "col": 31,
-                "line": 15
-              },
-              "plain": true,
-              "statements": [
-                "check(t, newFixture().label())"
-              ]
-            },
-            {
-              "close": {
-                "col": 48,
-                "line": 17
-              },
-              "line": 17,
-              "open": {
-                "col": 36,
-                "line": 17
-              },
-              "plain": true,
-              "statements": [
-                "measure(b)"
-              ]
-            },
-            {
-              "close": {
-                "col": 72,
-                "line": 19
-              },
-              "line": 19,
-              "open": {
-                "col": 40,
-                "line": 19
-              },
-              "plain": true,
-              "statements": [
-                "assertGreeting(t, Greet(name))"
-              ]
-            },
-            {
-              "close": {
-                "col": 50,
-                "line": 28
-              },
-              "line": 28,
-              "open": {
-                "col": 29,
-                "line": 28
-              },
-              "plain": true,
-              "statements": [
-                "_ = Greet(names[0])"
-              ]
-            }
           ]
         },
         "path": "roles_test.go"
@@ -233,9 +124,6 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -253,9 +141,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::fixture#type"
@@ -277,10 +162,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -295,11 +177,8 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": ".::measure",
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -314,10 +193,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -338,13 +214,12 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "call",
+              "to": "testing::TB::Fatal"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 1,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -362,10 +237,7 @@
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -727,7 +599,6 @@
           "provides": [
             "label\"example.com/roles\":func()(string)"
           ],
-          "role": "fixture",
           "span": {
             "end": {
               "col": 35,
@@ -786,7 +657,6 @@
           "id": ".::want#const",
           "kind": "const",
           "name": "want",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 22,
@@ -814,7 +684,6 @@
           "id": ".::names#var",
           "kind": "var",
           "name": "names",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 28,
@@ -828,6 +697,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 58,
@@ -842,7 +715,6 @@
           "id": ".::newFixture#function",
           "kind": "function",
           "name": "newFixture",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 58,
@@ -856,6 +728,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 50,
@@ -884,6 +760,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 15
+          },
           "extent": {
             "end": {
               "col": 64,
@@ -911,6 +791,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 35,
+            "line": 17
+          },
           "extent": {
             "end": {
               "col": 49,
@@ -938,6 +822,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 73,
@@ -952,7 +840,6 @@
           "id": ".::check#function",
           "kind": "function",
           "name": "check",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 73,
@@ -966,6 +853,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 48,
+            "line": 21
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -980,7 +871,6 @@
           "id": ".::assertGreeting#function",
           "kind": "function",
           "name": "assertGreeting",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 2,
@@ -994,6 +884,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 28
+          },
           "extent": {
             "end": {
               "col": 51,
@@ -1008,7 +902,6 @@
           "id": ".::measure#function",
           "kind": "function",
           "name": "measure",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 51,

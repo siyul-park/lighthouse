@@ -7,9 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -25,9 +22,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -43,9 +37,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -61,8 +52,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -86,10 +75,7 @@
           "top_level": 3
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -106,9 +92,6 @@
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -124,9 +107,6 @@
           "top_level": 3
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -142,9 +122,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -160,10 +137,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 3,
           "symbol": "refs::advance#function",
           "tokens": 7,
@@ -524,6 +497,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 6
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -552,6 +529,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -607,6 +588,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -635,6 +620,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 18
+          },
           "extent": {
             "end": {
               "col": 33,
@@ -662,6 +651,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 24
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -689,6 +682,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 29
+          },
           "extent": {
             "end": {
               "col": 18,
@@ -716,6 +713,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 36
+          },
           "extent": {
             "end": {
               "col": 28,
@@ -743,6 +744,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 40
+          },
           "extent": {
             "end": {
               "col": 18,
@@ -797,6 +802,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 47
+          },
           "extent": {
             "end": {
               "col": 14,

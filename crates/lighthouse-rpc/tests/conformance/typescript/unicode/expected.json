@@ -7,9 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -25,10 +22,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "src/u::日本語#function",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -124,6 +118,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 77,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 104,
@@ -151,6 +149,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 56,

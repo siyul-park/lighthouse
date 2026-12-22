@@ -28,7 +28,6 @@
             {
               "arms": 2,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -62,6 +61,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 36,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -156,9 +159,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -212,6 +212,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 2
+          },
           "doc": "Plain code.",
           "extent": {
             "end": {

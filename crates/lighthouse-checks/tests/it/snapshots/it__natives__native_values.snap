@@ -92,6 +92,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "directive.settled": true,
   "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
+  "event.asserts_error": true,
   "event.col": 1,
   "event.detail": "boom",
   "event.end_col": 1,
@@ -130,11 +131,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "pos": 4194305,
     "qualified_name": "m::Run",
     "test": false,
-    "test_role": "",
     "visibility": "public"
   },
   "event.kind": "error-compare",
   "event.line": 5,
+  "event.operands": [
+    "m::ErrBoom"
+  ],
   "file.comments": [
     {
       "attached": false,
@@ -297,12 +300,21 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     }
   ],
   "file.test": false,
-  "file.text": "{\"files\":[{\"path\":\"m/a.ucm\",\"lang\":\"go\",\"generated\":false,\"test\":false,\"stem\":null,\"syntactic\":false,\"ordered\":false,\"regions\":[],\"analysis_language\":null,\"attributes\":{}}],\"modules\":[{\"path\":\"m\",\"name\":\"m\",\"test_of\":null,\"language\":null,\"example\":false},{\"path\":\"m[test]\",\"name\":\"m[test]\",\"test_of\":\"m\",\"language\":null,\"example\":false},{\"path\":\"m/sub\",\"name\":\"m/sub\",\"test_of\":null,\"language\":null,\"example\":false}],\"symbols\":[{\"id\":\"m::Store#type\",\"kind\":\"type\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Store\",\"role\":null,\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[{\"path\":\"m::Sink#interface\"}]},{\"id\":\"m::Sink#interface\",\"kind\":\"interface\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Sink\",\"role\":null,\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]},{\"id\":\"m::Store::Put#method\",\"kind\":\"method\",\"visibility\":\"public\",\"owner\":\"m::Store#type\",\"file\":\"m/a.ucm\",\"name\":\"Put\",\"role\":null,\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]},{\"id\":\"m::Run#function\",\"kind\":\"function\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Run\",\"role\":null,\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]}],\"places\":[{\"symbol\":\"m::Store#type\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"extent\":null,\"doc\":null},{\"symbol\":\"m::Sink#interface\",\"span\":{\"start\":{\"line\":2,\"col\":1},\"end\":{\"line\":2,\"col\":1}},\"extent\":null,\"doc\":null},{\"symbol\":\"m::Store::Put#method\",\"span\":{\"start\":{\"line\":3,\"col\":1},\"end\":{\"line\":3,\"col\":1}},\"extent\":null,\"doc\":null},{\"symbol\":\"m::Run#function\",\"span\":{\"start\":{\"line\":4,\"col\":1},\"end\":{\"line\":4,\"col\":1}},\"extent\":null,\"doc\":null}],\"references\":[{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m::helper#function\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m::Store::Put#method\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m/sub::deep#function\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"import\",\"from\":{\"module\":\"m\"},\"to\":{\"path\":\"fmt\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]}],\"functions\":[{\"symbol\":\"m::Store::Put#method\",\"max_nesting\":0,\"statements\":1,\"top_level\":1,\"params\":0,\"returns\":0,\"tokens\":0,\"flow\":[],\"forwards_to\":null,\"signature\":{\"params\":[],\"results\":[]},\"events\":[],\"manual_assertions\":0,\"constructs\":false,\"configures\":null},{\"symbol\":\"m::Run#function\",\"max_nesting\":0,\"statements\":1,\"top_level\":1,\"params\":0,\"returns\":0,\"tokens\":0,\"flow\":[],\"forwards_to\":null,\"signature\":{\"params\":[],\"results\":[]},\"events\":[{\"kind\":\"error-compare\",\"span\":{\"start\":{\"line\":5,\"col\":1},\"end\":{\"line\":5,\"col\":1}},\"detail\":\"boom\"}],\"manual_assertions\":0,\"constructs\":false,\"configures\":null}],\"comments\":[{\"file\":\"m/a.ucm\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"text\":\"// run does things\",\"attached_to\":null},{\"file\":\"m/a.ucm\",\"span\":{\"start\":{\"line\":2,\"col\":1},\"end\":{\"line\":2,\"col\":1}},\"text\":\"// lighthouse:disable-next-line local/event -- shown\",\"attached_to\":null}]}",
+  "file.text": "{\"files\":[{\"path\":\"m/a.ucm\",\"lang\":\"go\",\"generated\":false,\"test\":false,\"stem\":null,\"syntactic\":false,\"ordered\":false,\"regions\":[],\"analysis_language\":null,\"attributes\":{}}],\"modules\":[{\"path\":\"m\",\"name\":\"m\",\"test_of\":null,\"language\":null,\"example\":false},{\"path\":\"m[test]\",\"name\":\"m[test]\",\"test_of\":\"m\",\"language\":null,\"example\":false},{\"path\":\"m/sub\",\"name\":\"m/sub\",\"test_of\":null,\"language\":null,\"example\":false}],\"symbols\":[{\"id\":\"m::Store#type\",\"kind\":\"type\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Store\",\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[{\"path\":\"m::Sink#interface\"}]},{\"id\":\"m::Sink#interface\",\"kind\":\"interface\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Sink\",\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]},{\"id\":\"m::Store::Put#method\",\"kind\":\"method\",\"visibility\":\"public\",\"owner\":\"m::Store#type\",\"file\":\"m/a.ucm\",\"name\":\"Put\",\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]},{\"id\":\"m::Run#function\",\"kind\":\"function\",\"visibility\":\"public\",\"owner\":null,\"file\":\"m/a.ucm\",\"name\":\"Run\",\"optional\":false,\"type_ref\":null,\"embedded\":false,\"implementation\":false,\"implements\":[]}],\"places\":[{\"symbol\":\"m::Store#type\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"extent\":null,\"body\":null,\"doc\":null},{\"symbol\":\"m::Sink#interface\",\"span\":{\"start\":{\"line\":2,\"col\":1},\"end\":{\"line\":2,\"col\":1}},\"extent\":null,\"body\":null,\"doc\":null},{\"symbol\":\"m::Store::Put#method\",\"span\":{\"start\":{\"line\":3,\"col\":1},\"end\":{\"line\":3,\"col\":1}},\"extent\":null,\"body\":null,\"doc\":null},{\"symbol\":\"m::Run#function\",\"span\":{\"start\":{\"line\":4,\"col\":1},\"end\":{\"line\":4,\"col\":1}},\"extent\":null,\"body\":{\"start\":{\"line\":4,\"col\":1},\"end\":{\"line\":4,\"col\":1}},\"doc\":null}],\"references\":[{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m::helper#function\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m::Store::Put#method\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"call\",\"from\":{\"symbol\":\"m::Run#function\"},\"to\":{\"path\":\"m/sub::deep#function\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]},{\"kind\":\"import\",\"from\":{\"module\":\"m\"},\"to\":{\"path\":\"fmt\"},\"resolution\":\"syntactic\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"when\":\"call\",\"external\":false,\"arguments\":[]}],\"functions\":[{\"symbol\":\"m::Store::Put#method\",\"max_nesting\":0,\"statements\":1,\"top_level\":1,\"params\":0,\"returns\":0,\"tokens\":0,\"flow\":[],\"forwards_to\":null,\"signature\":{\"params\":[],\"results\":[]},\"events\":[],\"constructs\":false},{\"symbol\":\"m::Run#function\",\"max_nesting\":0,\"statements\":1,\"top_level\":1,\"params\":0,\"returns\":0,\"tokens\":0,\"flow\":[],\"forwards_to\":null,\"signature\":{\"params\":[],\"results\":[]},\"events\":[{\"kind\":\"error-compare\",\"span\":{\"start\":{\"line\":5,\"col\":1},\"end\":{\"line\":5,\"col\":1}},\"detail\":\"boom\",\"operands\":[\"m::ErrBoom\"],\"asserts_error\":null},{\"kind\":\"error-assert\",\"span\":{\"start\":{\"line\":6,\"col\":1},\"end\":{\"line\":6,\"col\":1}},\"detail\":\"*Boom\",\"operands\":[],\"asserts_error\":true}],\"constructs\":false}],\"comments\":[{\"file\":\"m/a.ucm\",\"span\":{\"start\":{\"line\":1,\"col\":1},\"end\":{\"line\":1,\"col\":1}},\"text\":\"// run does things\",\"attached_to\":null},{\"file\":\"m/a.ucm\",\"span\":{\"start\":{\"line\":2,\"col\":1},\"end\":{\"line\":2,\"col\":1}},\"text\":\"// lighthouse:disable-next-line local/event -- shown\",\"attached_to\":null}]}",
+  "function.body": {
+    "end": {
+      "col": 1,
+      "line": 4
+    },
+    "start": {
+      "col": 1,
+      "line": 4
+    }
+  },
   "function.flow": [],
   "function.forwards_to": {
     "id": "m::Run#function"
   },
-  "function.manual_assertions": 0,
   "function.max_nesting": 0,
   "function.statements": 1,
   "function.tokens": 0,
@@ -345,7 +357,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "pos": 5242881,
         "qualified_name": "m::helper",
         "test": false,
-        "test_role": "",
         "visibility": "private"
       }
     ],
@@ -431,7 +442,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.callers": [],
   "symbol.calls": [],
   "symbol.col": 1,
-  "symbol.configures": "",
   "symbol.constructs": false,
   "symbol.declaration": true,
   "symbol.doc": "",
@@ -450,7 +460,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     ],
     "calls": [],
     "col": 1,
-    "configures": "",
     "constructs": false,
     "declaration": true,
     "doc": "",
@@ -469,7 +478,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "line": 3,
     "load_after": [],
     "load_before": [],
-    "manual_assertions": 0,
     "max_nesting": 0,
     "members": [],
     "metrics": {
@@ -529,7 +537,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "split": {},
     "statements": 1,
     "test": false,
-    "test_role": "",
     "tests": [],
     "tokens": 0,
     "top_level": 1,
@@ -634,7 +641,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "symbol.split": {},
   "symbol.test": false,
-  "symbol.test_role": "",
   "symbol.tests": [],
   "symbol.type": {
     "exported": false,

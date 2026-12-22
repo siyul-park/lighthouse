@@ -2,17 +2,18 @@ import ast
 import unittest
 
 from lang_python.flow import FlowWalker
+from lang_python.symbols import dotted
 
 
 def walk(source: str, recursive: str = "") -> FlowWalker:
     node = ast.parse(source).body[0]
-    walker = FlowWalker(lambda call: isinstance(call.func, ast.Name) and call.func.id == recursive)
+    walker = FlowWalker(lambda call: isinstance(call.func, ast.Name) and call.func.id == recursive, dotted)
     walker.run(node.body)
     return walker
 
 
 def kinds(walker: FlowWalker) -> list[tuple[str, int]]:
-    return [(e["kind"], e["nesting"]) for e in walker.events]
+    return [(e["kind"], e.get("nesting", 0)) for e in walker.events]
 
 
 class FlowWalkerTests(unittest.TestCase):
@@ -34,7 +35,7 @@ class FlowWalkerTests(unittest.TestCase):
         self.assertEqual((walker.count, walker.deepest, walker.events), (1, 0, []))
 
     def test_flow_walker_run_reads_an_expression_body(self):
-        walker = FlowWalker(lambda call: False)
+        walker = FlowWalker(lambda call: False, dotted)
         walker.run(ast.parse("lambda: a if b else c", mode="eval").body.body)
         self.assertEqual((walker.count, kinds(walker)), (1, [("if", 0)]))
 
@@ -49,8 +50,8 @@ class FlowWalkerTests(unittest.TestCase):
         found = kinds(walker)
         self.assertIn(("catch", 0), found)
         self.assertEqual([e for e in walker.events if e["kind"] == "logic"], [
-            {"kind": "logic", "nesting": 0, "operators": 2},
-            {"kind": "logic", "nesting": 0, "operators": 1},
+            {"kind": "logic", "operators": 2},
+            {"kind": "logic", "operators": 1},
         ])  # fmt: skip
         self.assertIn(("recursion", 0), found)
         switch = next(e for e in walker.events if e["kind"] == "switch")

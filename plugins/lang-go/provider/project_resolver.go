@@ -21,8 +21,6 @@ type resolver struct {
 	local *goModule
 	// interfaces caches, per package, the interfaces its code names.
 	interfaces sync.Map
-	// constructors caches, per package, the constructors that take options.
-	constructors sync.Map
 	// exported are the exported interfaces of a package, by package path.
 	exported sync.Map
 }

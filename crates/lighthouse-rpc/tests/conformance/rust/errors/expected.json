@@ -43,10 +43,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "errors::fine#function",
           "tokens": 2,
@@ -62,6 +58,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 15,
+            "line": 4
+          },
           "doc": "Fine: a file beside one that does not parse.",
           "extent": {
             "end": {

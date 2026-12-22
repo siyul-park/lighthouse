@@ -9,24 +9,21 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
-              "kind": "else-if",
-              "nesting": 0
+              "kind": "else-if"
             },
             {
-              "kind": "else",
-              "nesting": 0
+              "kind": "else"
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "kind": "if",
-              "nesting": 1
+              "nesting": 1,
+              "then": "continue"
             },
             {
               "kind": "logic",
@@ -39,8 +36,7 @@
               "operators": 1
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "kind": "loop",
@@ -48,39 +44,35 @@
             },
             {
               "kind": "if",
-              "nesting": 2
+              "nesting": 2,
+              "then": "break"
             },
             {
               "kind": "jump",
               "nesting": 3
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "arms": 3,
-              "kind": "switch",
-              "nesting": 0
+              "kind": "switch"
             },
             {
-              "kind": "catch",
-              "nesting": 0
+              "kind": "catch"
             },
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 1
             },
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
+              "condition": "value",
               "kind": "if",
               "nesting": 1
             }
@@ -116,7 +108,6 @@
             {
               "arms": 2,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -143,8 +134,7 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
               "kind": "recursion",
@@ -172,8 +162,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -192,6 +180,87 @@
           "symbol": "src/flow::arrow#function",
           "tokens": 3,
           "top_level": 1
+        },
+        {
+          "flow": [
+            {
+              "kind": "loop"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "break"
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "continue"
+            },
+            {
+              "kind": "logic",
+              "nesting": 1,
+              "operators": 1
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "throw",
+              "to": "Error"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            },
+            {
+              "kind": "else-if",
+              "nesting": 1,
+              "then": "call",
+              "to": "stop"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "call",
+              "to": "console::log"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "throw",
+              "to": "ready"
+            }
+          ],
+          "max_nesting": 2,
+          "params": 3,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "boolean"
+              },
+              {
+                "text": "number"
+              },
+              {
+                "text": "() => void"
+              }
+            ],
+            "results": [
+              {
+                "text": "number"
+              }
+            ]
+          },
+          "statements": 12,
+          "symbol": "src/flow::branches#function",
+          "tokens": 108,
+          "top_level": 2
         }
       ],
       "modules": [
@@ -285,10 +354,84 @@
               "to": "src/flow::fact#function"
             }
           ]
+        },
+        {
+          "from": {
+            "symbol": "src/flow::branches#function"
+          },
+          "references": [
+            {
+              "arguments": [
+                {
+                  "constant": true,
+                  "parameter": "message"
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 73
+                },
+                "start": {
+                  "col": 26,
+                  "line": 73
+                }
+              },
+              "to": "Error"
+            },
+            {
+              "arguments": [
+                {
+                  "parameter": "n"
+                }
+              ],
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 75
+                },
+                "start": {
+                  "col": 7,
+                  "line": 75
+                }
+              },
+              "to": "src/flow::fact#function"
+            },
+            {
+              "arguments": [
+                {
+                  "parameter": "data"
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 79
+                },
+                "start": {
+                  "col": 26,
+                  "line": 79
+                }
+              },
+              "to": "console::log"
+            }
+          ]
         }
       ],
       "symbols": [
         {
+          "body": {
+            "col": 75,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -316,6 +459,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 44,
+            "line": 50
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -343,6 +490,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 41,
+            "line": 61
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -370,6 +521,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 65
+          },
           "extent": {
             "end": {
               "col": 43,
@@ -393,6 +548,67 @@
               "col": 14,
               "line": 65
             }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 79,
+            "line": 67
+          },
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 84
+            },
+            "start": {
+              "col": 1,
+              "line": 67
+            }
+          },
+          "file": "src/flow.ts",
+          "id": "src/flow::branches#function",
+          "kind": "function",
+          "name": "branches",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 84
+            },
+            "start": {
+              "col": 1,
+              "line": 67
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 28,
+              "line": 86
+            },
+            "start": {
+              "col": 1,
+              "line": 86
+            }
+          },
+          "file": "src/flow.ts",
+          "id": "src/flow::Count#type",
+          "kind": "type",
+          "name": "Count",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 86
+            },
+            "start": {
+              "col": 1,
+              "line": 86
+            }
+          },
+          "type_ref": {
+            "text": "number"
           },
           "visibility": "public"
         }

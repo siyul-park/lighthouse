@@ -14,14 +14,12 @@ const TEST_SUFFIX: &str = "_test";
 
 impl Builder<'_> {
     /// The attributes of a file that a provider states or that name another file:
-    /// `blocks`, `inline_bodies`, `edition` and `pair`, each when a check reads it.
+    /// `blocks`, `edition` and `pair`, each when a check reads it.
     pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
-        for name in ["blocks", "inline_bodies"] {
-            if self.needs.field(name)
-                && let Some(list) = self.provider_list(file, name)
-            {
-                value[name] = list;
-            }
+        if self.needs.field("blocks")
+            && let Some(list) = self.provider_list(file, "blocks")
+        {
+            value["blocks"] = list;
         }
         if self.needs.field("edition")
             && let Some(edition) = file.attributes.get("edition")
@@ -34,8 +32,7 @@ impl Builder<'_> {
     }
 
     /// A list a provider states in the file attribute `name` (the `const` and
-    /// `var` declarations as `blocks`, the functions with a body on one line
-    /// as `inline_bodies`): empty when it states none for a language that has
+    /// `var` declarations as `blocks`): empty when it states none for a language that has
     /// the attribute, and none for a language that has not.
     pub(super) fn provider_list(&self, file: &File, name: &str) -> Option<Value> {
         file.attributes.get(name).cloned().or_else(|| {

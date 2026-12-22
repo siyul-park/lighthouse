@@ -7,8 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -31,8 +29,7 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
@@ -56,9 +53,6 @@
           "top_level": 4
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -74,10 +68,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "asyncs::lock#function",
           "tokens": 2,
@@ -238,6 +228,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 5,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 13,
@@ -265,6 +259,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 10
+          },
           "extent": {
             "end": {
               "col": 19,
@@ -292,6 +290,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 12,
@@ -319,6 +321,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 23
+          },
           "extent": {
             "end": {
               "col": 16,

@@ -71,20 +71,14 @@ fn the_natives_are_the_ones_approved() {
 const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
 
 /// The natives that carry [`PENDING`]; a row leaves the list with its fix.
-const FAILING: [&str; 15] = [
+const FAILING: [&str; 9] = [
     "comment.banner",
-    "event.detail",
-    "event.kind",
-    "file.inline_bodies",
     "file.pair",
-    "function.manual_assertions",
     "module.parent",
     "module.types",
-    "symbol.configures",
     "symbol.homonyms",
     "symbol.module_forms",
     "symbol.split",
-    "symbol.test_role",
     "symbol.tests",
     "symbol.unit",
 ];
@@ -272,7 +266,23 @@ fn world() -> crate::support::World {
             kind: lighthouse_model::ucm::EventKind::ErrorCompare,
             span: crate::support::at(5),
             detail: Some("boom".to_owned()),
+            operands: vec!["m::ErrBoom".to_owned()],
+            asserts_error: None,
         });
+    w.summaries
+        .iter_mut()
+        .find(|s| s.symbol == run.id)
+        .unwrap()
+        .events
+        .push(lighthouse_model::ucm::Event {
+            kind: lighthouse_model::ucm::EventKind::ErrorAssert,
+            span: crate::support::at(6),
+            detail: Some("*Boom".to_owned()),
+            operands: Vec::new(),
+            asserts_error: Some(true),
+        });
+    let body = w.places.iter_mut().find(|p| p.symbol == run.id).unwrap();
+    body.body = Some(body.span);
     w.module("m/sub", Some("m/sub"), None);
     let deep = w.func("m/sub", "deep", "m/sub/c.ucm");
     w.edge(ReferenceKind::Call, &deep, &helper);

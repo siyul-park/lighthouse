@@ -68,8 +68,6 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -92,10 +90,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -110,19 +105,13 @@
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "impls::Stack::check#method",
           "tokens": 9,
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -143,9 +132,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -161,10 +147,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -180,10 +163,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -199,10 +179,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "impls::Named::shout#method",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -219,9 +196,7 @@
         },
         {
           "constructs": true,
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -245,9 +220,7 @@
         },
         {
           "constructs": true,
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -270,10 +243,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -289,10 +259,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -308,10 +275,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -328,9 +292,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -348,10 +309,6 @@
           "top_level": 3
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "impls::Dog::wag#method",
           "tokens": 2,
@@ -956,6 +913,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 13
+          },
           "doc": "An empty stack.",
           "extent": {
             "end": {
@@ -985,6 +946,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1013,6 +978,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1041,6 +1010,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 62,
+            "line": 31
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1126,6 +1099,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 41
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1240,6 +1217,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 53
+          },
           "doc": "The name.",
           "extent": {
             "end": {
@@ -1272,6 +1253,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 59
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1303,6 +1288,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 65
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1358,6 +1347,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 73
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1386,6 +1379,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 79
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1469,6 +1466,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 89
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1499,6 +1500,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 95
+          },
           "doc": "The name.",
           "extent": {
             "end": {
@@ -1560,6 +1565,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 109
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1591,6 +1600,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 114
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1618,6 +1631,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 102
+          },
           "extent": {
             "end": {
               "col": 29,

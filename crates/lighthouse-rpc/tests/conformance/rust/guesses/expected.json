@@ -81,90 +81,55 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::A::run#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::A::tick#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::A::once#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::B::run#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::B::tick#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::C::run#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::D::run#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::E::run#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -179,10 +144,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -197,10 +159,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -215,10 +174,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -235,30 +191,19 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::P::register#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "guesses::Q::register#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -603,6 +548,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 8
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -631,6 +580,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 22,
@@ -659,6 +612,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 10
+          },
           "extent": {
             "end": {
               "col": 22,
@@ -687,6 +644,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -715,6 +676,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 22,
@@ -743,6 +708,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 17
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -771,6 +740,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -799,6 +772,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 23
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -827,6 +804,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 36,
+            "line": 27
+          },
           "doc": "Five private `run` methods: too common to guess.",
           "extent": {
             "end": {
@@ -855,6 +836,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 32
+          },
           "doc": "Two private `tick` methods: both are possible targets.",
           "extent": {
             "end": {
@@ -883,6 +868,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 36,
+            "line": 37
+          },
           "doc": "One private `once` method.",
           "extent": {
             "end": {
@@ -911,6 +900,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 42
+          },
           "doc": "The receiver is known, so the call is exact and nothing is guessed.",
           "extent": {
             "end": {
@@ -993,6 +986,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 50
+          },
           "extent": {
             "end": {
               "col": 30,
@@ -1021,6 +1018,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 53
+          },
           "extent": {
             "end": {
               "col": 30,
@@ -1049,6 +1050,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 58
+          },
           "doc": "Two `pub` `register` methods: a call on an unknown receiver may exercise\neither, which is what an owner test looks for.",
           "extent": {
             "end": {

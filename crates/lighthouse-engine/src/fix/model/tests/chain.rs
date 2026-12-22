@@ -50,9 +50,7 @@ fn function(name: &str, file: &str, result: &str) -> (Symbol, Place, FunctionSum
             }],
         },
         events: Vec::new(),
-        manual_assertions: 0,
         constructs: false,
-        configures: None,
     };
     (symbol, place, summary)
 }

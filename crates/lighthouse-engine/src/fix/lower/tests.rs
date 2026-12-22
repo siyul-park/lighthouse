@@ -55,7 +55,6 @@ fn symbol(text: &str, name: &str, from: u32, to: u32) -> (Symbol, Place) {
         owner: None,
         file: FILE.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,

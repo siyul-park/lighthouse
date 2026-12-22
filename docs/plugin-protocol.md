@@ -1,10 +1,10 @@
-# Plugin protocol 0.16
+# Plugin protocol 0.17
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.16.json`](../protocol/schema/lighthouse-protocol-0.16.json),
+[`protocol/schema/lighthouse-protocol-0.17.json`](../protocol/schema/lighthouse-protocol-0.17.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.16"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.17"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -73,7 +73,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.16",
+{ "protocolVersion": "0.17",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,11 +83,11 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.16",
+{ "protocolVersion": "0.17",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
-                    "conventions": { "test_globs": ["**/*_test.go"], "constructor_prefixes": ["New", "new", "MustNew", "mustNew"],
+                    "conventions": { "test_globs": ["**/*_test.go"],
                                      "test_naming": { "prefix": "Test", "snake_case": false, "variants": true, "ancestors": false } },
                     "capabilities": ["semantic-references"] }] } }
 ```
@@ -104,9 +104,6 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   scoped to this language; another language still sees those files.
 - `conventions.test_globs` mark test files for the whole host: rules skip or
   target them by this flag.
-- `conventions.constructor_prefixes` are the name prefixes that make a function a
-  constructor in the language. The host does not read them: the attribute
-  `design/constructor` has its own, which a project replaces in its params.
 - `conventions.test_naming` is how a top-level test is named after the public symbol it
   owns, for `testing/no-missing-owner` and `testing/no-duplicate-owner`: `prefix` (`Test` in Go, none in Rust; a test without it is
   no owner), `snake_case` (names compared in snake case, as Rust tests are written),
@@ -237,7 +234,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   the host refuses a result that names an attribute the manifest does not declare or whose value does not have the
   declared shape. A rule reads one as `request.file.<name>`, and a program as
   `{{ request.file.<name> }}` ([programs](programs.md#the-command-line)); the Rust provider states the `edition` of
-  the crate that holds each file, the Go provider the `blocks` and `inline_bodies` of a file. `stem` is the
+  the crate that holds each file, the Go provider the `blocks` of a file. `stem` is the
   name of the file without the extension and without what its language reads as no part of the name (Go's
   build constraint suffixes), and `syntactic` says the provider read the file from its source alone.
   What the host states of a file is typed on the file, not among its `attributes`: `ordered`, `regions` and
@@ -399,12 +396,6 @@ The host treats failures as follows, always turning them into
   symbol is the id of its direct container.
 - `visibility`: `public` (importable by anyone), `internal` (importable only
   inside the project), `private`.
-- `role` (optional): on the declarations of a test file whose purpose the
-  language can tell, `test-helper` (test code that checks on behalf of tests;
-  in Go a function that takes `*testing.T`, `*testing.B`, `*testing.F` or
-  `testing.TB`) or `fixture` (test data and the code that builds it: types,
-  constants, variables and functions that need no handle). Test entry points
-  are `test` symbols and carry no role; methods and fields carry none either.
 - A provider whose language runs statements when a module loads (JavaScript,
   Python) declares them as one bodyless `function` named `<module>` (CPython's
   name for the code of a module), so that the calls and references they make have
@@ -525,7 +516,14 @@ name, the declaring package when the name is not exported, and the signature).
 
 ### Function summaries and control flow
 
-`functions` holds one summary per function or method with a body:
+A function, method or test symbol has `body` when it has a body: the position where it
+starts, delimiters included, as the parser states it (the `{` of a block; without one, the
+first statement or the expression, such as the statements of a Python `def` or the expression
+of an arrow function or a lambda). The body ends, exclusive, where `span` does; `body_end`
+states the end only where it does not.
+
+`functions` holds one summary per function or method with a body; `max_nesting`, `params`,
+`returns` and `flow` are left out when 0 or empty:
 `max_nesting` (deepest nesting level, a flat body is 0), `statements` (all
 statements in the body, case clauses counting as statements), `top_level`
 (statements directly in the body), `params`, `returns`, `tokens` (leaf tokens of
@@ -543,10 +541,7 @@ interface declares elsewhere: a method of a trait impl in Rust, a method of a ty
 that satisfies an interface its package names or imports in Go; the host adds the
 methods that satisfy an interface of another package (`pending`, see "Method sets"). `constructs` (optional) marks an
 associated function without a receiver that returns `Self` or its owner type, bare
-or in a `Result` or `Option`. `configures` (optional) is the symbol id of the type a
-functional-option builder configures: a function without a receiver whose only result
-is a function that takes that type, or a pointer to it, as its only parameter (written
-out or a named type of the package); Go only.
+or in a `Result` or `Option`.
 
 `signature` (optional) is `{ params, results }`, the types of the parameters
 (receiver excluded) and results, one `TypeRef` per occurrence in order (a Rust
@@ -565,7 +560,9 @@ tuple result is one entry). A
   `types.Object.Exported` of the name as written (an alias that exports an
   unexported type counts as exported); Rust: declared `pub`.
 
-A field symbol carries the same `type_ref` for the type of the field, and may carry
+A type symbol that is no struct, class, interface or enum body (a Go defined type or alias,
+a Rust `type`, a TypeScript type alias, a Python `type` statement) carries `type_ref`, the
+type it is written with. A field symbol carries the same `type_ref` for the type of the field, and may carry
 `optional: true`: a caller may leave it out (Go pointer, slice, map, function,
 channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field;
 TypeScript `?`, or a union with `undefined` or `null`; Python a nullable annotation, or
@@ -573,39 +570,48 @@ a dataclass field with a default).
 
 `events` (optional) lists what a function body does that a rule may flag and that needs the
 type of an operand, which a reference does not have (a panic or an unwrap is a call, and a
-reference), in source order, each `{ kind, span, detail? }`. The kinds are the same for every
-language and each is reported only where the language has it; only a function with
-a body has events, and a plugin that reports none leaves the field out. Closures
-count for the function that contains them; functions declared inside a body have
-summaries of their own.
+reference), in source order, each `{ kind, span, detail?, operands?, asserts_error? }`. The kinds
+are the same for every language and each is reported only where the language has it; only a
+function with a body has events, and a plugin that reports none leaves the field out. Closures
+count for the function that contains them; functions declared inside a body have summaries of
+their own.
 
 | kind | maps |
 | --- | --- |
-| `error-compare` | Go: `==` or `!=` where one operand has type `error` and the other is not `nil` (or a `switch` on an error with a case other than `nil`), after go-errorlint's `comparison`; `detail` is the error operand. `io.EOF`, `sql.ErrNoRows` and the body of an `Is(error) bool` method are exempt |
-| `error-assert` | Go: a type assertion to an error type, or a type switch, on an `error` value, after go-errorlint's `asserts`; `detail` is the asserted type, or the operand of a type switch |
-| `errorf-unwrapped` | Go: `fmt.Errorf` with a literal format that has no `%w` and an argument that is an error, after go-errorlint's `errorf`; `detail` is the verb that formats the first such argument |
-
-`manual_assertions` (optional, test files only) counts the checks a function
-writes out by hand: an `if` with no `else` whose condition compares or negates
-and whose only effect is to fail the test. What fails a test is, in Go, `Fatal`,
-`Fatalf`, `Error`, `Errorf`, `Fail` or `FailNow` on a `testing` handle; in
-TypeScript, a `throw`; in Python, raising `AssertionError`, `Failed`,
-`failureException` or a `...Failure` class, or a call of `fail`. Rust reports
-none. It lets rules ask whether tests use the project's assertion library.
+| `error-compare` | Go: `==` or `!=` between an operand of type `error` and one that is not `nil`, or a `switch` on an error with such a case. `detail` is the text of the compared or switched error. `operands` are the qualified names of the operands in source order (for a switch its tag, then its cases other than `nil`), `''` for one that names no package-level variable; left out when every one is `''` |
+| `error-assert` | Go: a type assertion or a type switch on an `error` value. `detail` is the text of the asserted type, or of the switched operand. `asserts_error` says whether the one asserted type implements `error`; left out where no one type is asserted |
+| `error-format` | Go: a call of `fmt.Errorf` with a constant format, without argument indexes, that formats at least one argument implementing `error`; `detail` is the verbs of those arguments, in order, joined by a space (`%w`, `%v %w`) |
 
 `flow` lists control-flow constructs in source order, each with the number of
-enclosing nesting constructs (nested functions included) around it. Providers
-map syntax onto these kinds:
+enclosing nesting constructs (nested functions included) around it (`nesting`,
+left out at 0). Providers map syntax onto these kinds:
 
 | kind | maps |
 | --- | --- |
-| `if`, `else-if`, `else` | conditional, chained conditional, final branch; an `else if` is `else-if` at the nesting of its `if`; an `if` with no `else` whose body is one `return`, `break`, `continue`, `goto` or `panic` is a `guard` |
+| `if`, `else-if`, `else` | conditional, chained conditional, final branch; an `else if` is `else-if` at the nesting of its `if` |
 | `switch` | `switch`, type switch, `match`, `select`: one event; `arms` counts arms other than the default; `returning` when every arm, default included, is a single return |
 | `loop` | every loop form |
 | `catch` | one per exception handler |
 | `jump` | `goto`, labeled `break` and `continue` |
 | `logic` | one event per run of like `&&`/`\|\|` operators; `operators` counts them |
 | `recursion` | a call of the enclosing function, resolved semantically |
+| `assert` | an assert statement (Python); it adds nothing to cyclomatic or cognitive complexity |
+
+An `if` or `else-if` also states:
+
+- `then`, when it has no `else` and its body is one statement that is a `return`,
+  `break`, `continue`, `goto`, `throw` (what raises in the language: `throw`,
+  `raise`, the `panic` of Go and Rust) or `call`. With a `call` or a `throw`,
+  `to` is what is called, or thrown or constructed, spelled as the `to` of a
+  reference; left out when it is no name (a Go or Rust panic, a call of a
+  function value).
+- `condition: "value"` when an operand of the `and` and `or` of its condition is a
+  value tested as it stands, not a comparison or a negation (a pattern of `if let`
+  or `let else` included). Without it the host reads the condition as a
+  comparison, so a provider states `value` wherever it holds, also on a
+  conditional expression.
+
+A language without statements (CEL) states `condition` only.
 
 Nested functions and closures emit nothing but raise the nesting of what they
 contain. Cyclomatic complexity is `1 + if + else-if + loop + catch + switch

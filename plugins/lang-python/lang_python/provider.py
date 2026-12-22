@@ -32,7 +32,6 @@ SETTINGS = ["pyproject.toml"]
 ALIASES = ["python", "py", "py3", "python3", "rusthon"]
 SOURCE_GLOB = "**/*.{py,pyi}"
 TEST_GLOBS = ["**/test_*.py", "**/*_test.py", "**/conftest.py", "**/tests/**", "**/test/**"]
-CONSTRUCTOR_PREFIXES = ["new", "create", "from"]
 CAPABILITIES = ["semantic-references", "calls", "extent", "overlays"]
 
 
@@ -45,7 +44,6 @@ def language() -> LanguageManifest:
         "priority": 0,
         "conventions": {
             "test_globs": TEST_GLOBS,
-            "constructor_prefixes": CONSTRUCTOR_PREFIXES,
             "test_naming": {"prefix": "test_", "snake_case": True, "variants": False, "ancestors": False},
         },
         "comments": {"line_comment": "#"},

@@ -80,9 +80,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -107,6 +104,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 16,
+            "line": 7
+          },
           "doc": "Run runs the thing.\nIt returns one.",
           "extent": {
             "end": {

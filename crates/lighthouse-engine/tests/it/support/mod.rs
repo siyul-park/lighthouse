@@ -69,7 +69,6 @@ impl LanguageProvider for Toy {
                             owner: None,
                             file: source.file.path.clone(),
                             name: name.to_owned(),
-                            role: None,
                             optional: false,
                             type_ref: None,
                             embedded: false,

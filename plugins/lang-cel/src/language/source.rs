@@ -124,6 +124,7 @@ impl Snippet {
         );
         let place = Place {
             extent: Some(span),
+            body: Some(span),
             ..Place::new(self.id.clone(), span)
         };
         (symbol, place)

@@ -927,3 +927,67 @@ spec:
       - line: 5
       - line: 8
       - line: 20
+    - name: go-a-function-with-the-handle-is-a-helper-below-the-tests
+      language: go
+      kind: valid
+      files:
+      - path: go.mod
+        body: |-
+          module example
+
+          go 1.22
+      - path: limit_test.go
+        body: |-
+          package example
+
+          import "testing"
+
+          const limit = 1
+
+          func TestLimit(t *testing.T) {
+          	check(t, limit)
+          }
+
+          func check(tb testing.TB, n int) {
+          	if n != 1 {
+          		tb.Fatal(n)
+          	}
+          }
+    - name: typescript-a-function-that-calls-the-assert-module-is-a-helper
+      language: typescript
+      kind: valid
+      files:
+      - path: limit.test.ts
+        body: |-
+          import { equal as same } from "node:assert/strict";
+          import { it } from "node:test";
+
+          const LIMIT = 1;
+
+          it("is one", () => {
+            check(LIMIT);
+          });
+
+          function check(value: number): void {
+            same(value, 1);
+          }
+    - name: python-a-function-with-an-assert-is-a-helper-and-a-test-class-is-no-fixture
+      language: python
+      kind: valid
+      files:
+      - path: test_limit.py
+        body: |-
+          LIMIT = 1
+
+
+          def test_limit():
+              check(LIMIT)
+
+
+          def check(value):
+              assert value == 1
+
+
+          class TestOther:
+              def test_again(self):
+                  check(LIMIT)

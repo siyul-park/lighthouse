@@ -10,13 +10,12 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 1
+              "nesting": 1,
+              "then": "throw",
+              "to": "Error"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 2,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "src/__tests__/sub::sub#test",
           "tokens": 31,
@@ -175,6 +174,14 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 3
+          },
+          "body_end": {
+            "col": 2,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -210,10 +217,7 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -228,20 +232,13 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "max_nesting": 2,
-          "params": 0,
-          "returns": 0,
           "statements": 5,
           "symbol": "src/calc.test::add#test",
           "tokens": 60,
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "src/calc.test::Calc#test",
           "tokens": 22,
@@ -250,13 +247,10 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "src/calc.test::table#test",
           "tokens": 32,
@@ -266,23 +260,18 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "throw",
+              "to": "Error"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 1,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "src/calc.test::by hand#test",
           "tokens": 22,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -1127,7 +1116,6 @@
           "id": "src/calc.test::rows#const",
           "kind": "const",
           "name": "rows",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 2,
@@ -1155,7 +1143,6 @@
           "id": "src/calc.test::Row#type",
           "kind": "type",
           "name": "Row",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 26,
@@ -1200,6 +1187,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1214,7 +1205,6 @@
           "id": "src/calc.test::check#function",
           "kind": "function",
           "name": "check",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 2,
@@ -1242,7 +1232,6 @@
           "id": "src/calc.test::FIXTURE#const",
           "kind": "const",
           "name": "FIXTURE",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 25,
@@ -1256,6 +1245,14 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 17
+          },
+          "body_end": {
+            "col": 2,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -1283,6 +1280,14 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 29
+          },
+          "body_end": {
+            "col": 2,
+            "line": 31
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -1310,6 +1315,14 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 33
+          },
+          "body_end": {
+            "col": 2,
+            "line": 37
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -1337,6 +1350,14 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 39
+          },
+          "body_end": {
+            "col": 2,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -1364,6 +1385,14 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 40,
+            "line": 45
+          },
+          "body_end": {
+            "col": 2,
+            "line": 47
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -1399,8 +1428,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -1424,8 +1451,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -1449,8 +1474,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -1482,6 +1505,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 51,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1509,6 +1536,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 51,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1563,6 +1594,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 10
+          },
           "extent": {
             "end": {
               "col": 4,

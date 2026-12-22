@@ -21,10 +21,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::Generated#function",
           "tokens": 2,
@@ -40,6 +36,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 18,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 20,
@@ -89,10 +89,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::Unmarshal#function",
           "tokens": 2,
@@ -108,6 +104,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 18,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 20,
@@ -157,10 +157,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::Mentions#function",
           "tokens": 2,
@@ -176,6 +172,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 17,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 19,
@@ -222,34 +222,11 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 28,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 15,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "Generated()"
-              ]
-            }
-          ]
-        },
         "path": "plain.go"
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": ".::Generated",
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": ".::Plain#function",
           "tokens": 5,
@@ -288,6 +265,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 14,
+            "line": 4
+          },
           "doc": "Plain is written by hand.",
           "extent": {
             "end": {

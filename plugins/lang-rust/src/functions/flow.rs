@@ -4,22 +4,31 @@ use super::*;
 
 impl Walker<'_> {
     pub(super) fn if_expr(&mut self, i: &ExprIf, chained: bool) {
+        let only = match (&i.else_branch, i.then_branch.stmts.as_slice()) {
+            (None, [statement]) => then_of(statement),
+            _ => None,
+        };
+        let at = self.flow.len();
         self.flow.push(Flow {
-            kind: if chained {
+            then: only.as_ref().map(|(then, _)| *then),
+            condition: (!comparing(&i.cond)).then_some(Condition::Value),
+            ..self.at(if chained {
                 FlowKind::ElseIf
             } else {
                 FlowKind::If
-            },
-            nesting: self.nesting,
-            arms: 0,
-            operators: 0,
-            returning: false,
-            guard: !chained && i.else_branch.is_none() && only_jumps(&i.then_branch),
+            })
         });
+        let sites = self.sites.len();
         self.scoped(|w| {
             w.visit_expr(&i.cond);
             w.nested_in(|w| w.visit_block(&i.then_branch));
         });
+        // The walk of the branch records the call, resolved where it can be.
+        if let Some((_, Some(callee))) = only {
+            let span = ident_span(self.file, callee.at);
+            let found = self.sites[sites..].iter().find(|site| site.span == span);
+            self.flow[at].to = Some(found.map_or(callee.written, |site| site.to.clone()));
+        }
         match i.else_branch.as_ref().map(|(_, e)| &**e) {
             Some(Expr::If(next)) => self.if_expr(next, true),
             Some(Expr::Block(b)) => {
@@ -40,12 +49,9 @@ impl Walker<'_> {
     pub(super) fn match_expr(&mut self, m: &ExprMatch) {
         let arms = m.arms.iter().filter(|a| !is_default(a)).count();
         self.flow.push(Flow {
-            kind: FlowKind::Switch,
-            nesting: self.nesting,
             arms: u32::try_from(arms).unwrap_or(u32::MAX),
-            operators: 0,
             returning: self.match_returning(m),
-            guard: false,
+            ..self.at(FlowKind::Switch)
         });
         self.visit_expr(&m.expr);
         self.nested_in(|w| {
@@ -97,12 +103,8 @@ impl Walker<'_> {
                 .take_while(|o| std::mem::discriminant(*o) == std::mem::discriminant(&ops[at]))
                 .count();
             self.flow.push(Flow {
-                kind: FlowKind::Logic,
-                nesting: self.nesting,
-                arms: 0,
                 operators: u32::try_from(run).unwrap_or(u32::MAX),
-                returning: false,
-                guard: false,
+                ..self.at(FlowKind::Logic)
             });
             at += run;
         }
@@ -158,6 +160,13 @@ impl Walker<'_> {
     }
 }
 
+/// The callee of a call, or of what a branch throws: its last name, and all of
+/// it as written.
+struct Callee<'a> {
+    at: &'a proc_macro2::Ident,
+    written: String,
+}
+
 fn is_default(arm: &syn::Arm) -> bool {
     if arm.guard.is_some() {
         return false;
@@ -177,14 +186,73 @@ fn is_return(body: &Expr) -> bool {
     }
 }
 
-/// A block of one `return`, `break`, `continue` or `panic!`.
-pub(super) fn only_jumps(block: &syn::Block) -> bool {
-    match block.stmts.as_slice() {
-        [Stmt::Expr(e, _)] => {
-            matches!(e, Expr::Return(_) | Expr::Break(_) | Expr::Continue(_))
-                || matches!(e, Expr::Macro(m) if m.mac.path.is_ident("panic"))
+/// What the one statement of a branch is, and what it calls.
+fn then_of(statement: &Stmt) -> Option<(Then, Option<Callee<'_>>)> {
+    let e = match statement {
+        Stmt::Macro(m) => return Some(macro_of(&m.mac)),
+        Stmt::Expr(e, _) => match peel(e) {
+            Expr::Await(a) => peel(&a.base),
+            e => e,
+        },
+        _ => return None,
+    };
+    Some(match e {
+        Expr::Return(_) => (Then::Return, None),
+        Expr::Break(_) => (Then::Break, None),
+        Expr::Continue(_) => (Then::Continue, None),
+        Expr::Macro(m) => macro_of(&m.mac),
+        Expr::Call(c) => (Then::Call, path_of(&c.func)),
+        Expr::MethodCall(m) => {
+            let written = m.method.to_string();
+            (
+                Then::Call,
+                Some(Callee {
+                    at: &m.method,
+                    written,
+                }),
+            )
         }
-        [Stmt::Macro(m)] => m.mac.path.is_ident("panic"),
+        _ => return None,
+    })
+}
+
+fn path_of(func: &Expr) -> Option<Callee<'_>> {
+    let Expr::Path(p) = peel(func) else {
+        return None;
+    };
+    let at = last_ident(&p.path)?;
+    Some(Callee {
+        at,
+        written: joined(&p.path),
+    })
+}
+
+/// `panic!` raises; any other macro is called, by its name with its `!`.
+fn macro_of(mac: &syn::Macro) -> (Then, Option<Callee<'_>>) {
+    if mac.path.is_ident("panic") {
+        return (Then::Throw, None);
+    }
+    let callee = last_ident(&mac.path).map(|at| Callee {
+        at,
+        written: format!("{}!", joined(&mac.path)),
+    });
+    (Then::Call, callee)
+}
+
+fn joined(path: &syn::Path) -> String {
+    let segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+    segments.join("::")
+}
+
+/// A comparison, a negation, or `&&` and `||` of those only.
+fn comparing(e: &Expr) -> bool {
+    match peel(e) {
+        Expr::Binary(b) if is_logic(&b.op) => comparing(&b.left) && comparing(&b.right),
+        Expr::Binary(b) => matches!(
+            b.op,
+            BinOp::Eq(_) | BinOp::Ne(_) | BinOp::Lt(_) | BinOp::Le(_) | BinOp::Gt(_) | BinOp::Ge(_)
+        ),
+        Expr::Unary(u) => matches!(u.op, syn::UnOp::Not(_)),
         _ => false,
     }
 }
