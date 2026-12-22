@@ -25,6 +25,7 @@ mod flow_attributes;
 mod func_attributes;
 mod go;
 mod holding_attributes;
+mod homonym_attributes;
 mod ir_subjects;
 mod layout;
 mod layout_values;

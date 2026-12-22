@@ -57,7 +57,7 @@ pub trait Indexes {
     fn users(&self, id: &SymbolId) -> Vec<SymbolId>;
     /// The symbols a test is credited to.
     fn owned(&self, test: &SymbolId) -> Vec<SymbolId>;
-    /// The exported types of the project with this name.
+    /// The types and interfaces of the project with this name.
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
     fn imports(&self, module: &str) -> Vec<String>;
