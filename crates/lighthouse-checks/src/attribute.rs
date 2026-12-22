@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+use cel::common::types::CelNull;
 use cel::{Program, common::value::Val};
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
@@ -438,7 +439,7 @@ pub(crate) fn subject(
 ) -> Option<Subject> {
     let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Subject::Made(node(native.json(), deps, id))
+        Subject::Made(overlaid(native, deps, id))
     } else {
         Subject::Held(Arc::clone(natives), place)
     })
@@ -506,24 +507,49 @@ fn reads_nodes(deps: &Values) -> bool {
         .any(|(_, subject, _)| *subject != AttributeSubject::File)
 }
 
+/// The node `native` with the values of the attributes of `deps` that are its
+/// fields, made without the JSON form in between.
+fn overlaid(native: &Data, deps: &Values, id: &str) -> Var {
+    let cel::Value::Map(map) = native.cel() else {
+        return cel_var(&Value::Null);
+    };
+    let mut fields = (*map.map).clone();
+    for (field, value) in fields_of(deps, Some(id)) {
+        fields.insert(field.to_owned().into(), value.cel());
+    }
+    Var::try_from(cel::Value::Map(cel::objects::Map {
+        map: Arc::new(fields),
+    }))
+    .unwrap_or_else(|_| Box::new(CelNull))
+}
+
+/// The values of the attributes of `deps` that are fields of the node `id` (the
+/// file when `None`), by field.
+fn fields_of<'d>(
+    deps: &'d Values,
+    id: Option<&'d str>,
+) -> impl Iterator<Item = (&'d str, &'d Data)> {
+    deps.iter().filter_map(move |(field, subject, values)| {
+        let at = match (subject, id) {
+            (AttributeSubject::File, None) => "",
+            (AttributeSubject::File, Some(_)) | (_, None) => return None,
+            (_, Some(id)) => id,
+        };
+        let Evaluated::Valued(values) = values.as_ref() else {
+            return None;
+        };
+        Some((field.as_str(), values.get(at)?))
+    })
+}
+
 /// Puts the values of the attributes of `deps` that are fields of the node
 /// `id` (the file when `None`) into `value`.
 fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
     let Some(map) = value.as_object_mut() else {
         return;
     };
-    for (field, subject, values) in deps {
-        let at = match (subject, id) {
-            (AttributeSubject::File, None) => Some(""),
-            (AttributeSubject::File, Some(_)) | (_, None) => None,
-            (_, Some(id)) => Some(id),
-        };
-        let Evaluated::Valued(values) = values.as_ref() else {
-            continue;
-        };
-        if let Some(native) = at.and_then(|at| values.get(at)) {
-            map.insert(field.clone(), native.json());
-        }
+    for (field, data) in fields_of(deps, id) {
+        map.insert(field.to_owned(), data.json());
     }
 }
 
