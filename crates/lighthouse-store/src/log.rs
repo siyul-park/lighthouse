@@ -319,7 +319,7 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Records::default()),
-        Err(source) => return Err(io(path, source)),
+        Err(source) => return Err(Error::io(path, source)),
     };
     let mut read = Records::default();
     let mut suppressions = Vec::new();
@@ -392,17 +392,17 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
 /// not at all. A last line an interrupted write cut short is cut off first.
 pub(crate) fn append(path: &Path, lines: &[String]) -> Result<(), Error> {
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|source| io(dir, source))?;
+        fs::create_dir_all(dir).map_err(|source| Error::io(dir, source))?;
     }
     let mut file = OpenOptions::new()
         .create(true)
         .read(true)
         .append(true)
         .open(path)
-        .map_err(|source| io(path, source))?;
+        .map_err(|source| Error::io(path, source))?;
     let mut text = String::new();
-    if ends_without_newline(&mut file).map_err(|source| io(path, source))? {
-        let torn = cut_torn_line(&mut file).map_err(|source| io(path, source))?;
+    if ends_without_newline(&mut file).map_err(|source| Error::io(path, source))? {
+        let torn = cut_torn_line(&mut file).map_err(|source| Error::io(path, source))?;
         if !torn {
             text.push('\n');
         }
@@ -413,7 +413,7 @@ pub(crate) fn append(path: &Path, lines: &[String]) -> Result<(), Error> {
     }
     file.write_all(text.as_bytes())
         .and_then(|()| file.sync_all())
-        .map_err(|source| io(path, source))
+        .map_err(|source| Error::io(path, source))
 }
 
 /// Rewrites the log without the `Suppression` records of `fingerprints`, and
@@ -427,7 +427,7 @@ pub(crate) fn drop_suppressions(
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
-        Err(source) => return Err(io(path, source)),
+        Err(source) => return Err(Error::io(path, source)),
     };
     let mut dropped = 0;
     let mut kept = String::with_capacity(text.len());
@@ -446,8 +446,8 @@ pub(crate) fn drop_suppressions(
     }
     if dropped > 0 {
         let scratch = path.with_extension("jsonl.tmp");
-        fs::write(&scratch, kept).map_err(|source| io(&scratch, source))?;
-        fs::rename(&scratch, path).map_err(|source| io(path, source))?;
+        fs::write(&scratch, kept).map_err(|source| Error::io(&scratch, source))?;
+        fs::rename(&scratch, path).map_err(|source| Error::io(path, source))?;
     }
     Ok(dropped)
 }
@@ -531,11 +531,4 @@ fn ends_without_newline(file: &mut fs::File) -> std::io::Result<bool> {
     file.seek(SeekFrom::End(-1))?;
     file.read_exact(&mut last)?;
     Ok(last[0] != b'\n')
-}
-
-fn io(path: &Path, source: std::io::Error) -> Error {
-    Error::Io {
-        path: path.display().to_string(),
-        source,
-    }
 }

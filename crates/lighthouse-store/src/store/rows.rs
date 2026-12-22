@@ -1,9 +1,9 @@
 //! Reading and writing the rows of the store: findings, judgments and
 //! suppressions, and the errors that come with the database.
 
-use std::{collections::BTreeMap, path::Path};
+use std::collections::BTreeMap;
 
-use lighthouse_model::{Attribution, Fingerprint, Judgment, Role, Severity, evidence_digest};
+use lighthouse_model::{Attribution, Fingerprint, Judgment, Role, Severity};
 use rusqlite::{
     Connection, OptionalExtension, Row, Transaction, named_params, params, types::Type,
 };
@@ -172,7 +172,7 @@ pub(super) fn record_of(
             .and_then(Value::as_str)
             .map(str::to_owned),
         scope: versions.scope,
-        evidence_digest: Some(evidence_digest(&finding.evidence)),
+        evidence_digest: Some(finding.evidence_digest()),
         snapshot,
         commit: review.commit.clone(),
     })
@@ -294,13 +294,6 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
             .as_ref()
             .is_some_and(|r| r.record.spec.judgment == Judgment::NotApplicable),
     })
-}
-
-pub(super) fn io(path: &Path, source: std::io::Error) -> Error {
-    Error::Io {
-        path: path.display().to_string(),
-        source,
-    }
 }
 
 pub(super) fn parse<T: std::str::FromStr>(text: &str) -> rusqlite::Result<T>

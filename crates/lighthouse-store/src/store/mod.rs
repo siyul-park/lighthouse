@@ -67,7 +67,7 @@ impl Store {
     pub fn open(root: &Path) -> Result<Self, Error> {
         let path = Self::path_in(root);
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|source| io(dir, source))?;
+            fs::create_dir_all(dir).map_err(|source| Error::io(dir, source))?;
         }
         let log = Self::log_path_in(root);
         Self::connect(&path, Some(log))
@@ -153,14 +153,11 @@ impl Store {
             tx.commit()?;
             return Ok(summary);
         }
-        let kept = remembered(&tx)?;
+        let open = open_observations(&tx)?;
         for (observed, digest) in run.observed.iter().zip(digests) {
-            match kept.get(observed.fingerprint.as_str()) {
-                Some(Kept::Open(was)) if *was == digest => {
-                    unchanged.insert(observed.fingerprint.as_str());
-                    continue;
-                }
-                _ => {}
+            if open.get(&observed.fingerprint) == Some(&digest) {
+                unchanged.insert(observed.fingerprint.as_str());
+                continue;
             }
             let seen = upsert(&tx, (observed, &digest), run, &now)?;
             // A finding the run lists twice is opened or reopened once.
@@ -450,14 +447,6 @@ enum Seen {
     Open,
 }
 
-/// What the store holds of a finding, as far as telling it from what a run saw.
-enum Kept {
-    /// Open and active, as an observation with this digest.
-    Open(String),
-    /// Resolved or inactive: seeing it again changes that.
-    Closed,
-}
-
 fn retry_busy<T>(mut attempt: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
     let mut tries = 0;
     loop {
@@ -494,22 +483,14 @@ fn diagnose(error: Error, path: &Path) -> Error {
     }
 }
 
-/// The findings the store holds, by fingerprint.
-fn remembered(tx: &Transaction) -> Result<BTreeMap<String, Kept>, Error> {
+/// The observation digest of each open, active finding the store holds, by
+/// fingerprint: a run that sees one of them the same leaves it as it is.
+fn open_observations(tx: &Transaction) -> Result<BTreeMap<String, String>, Error> {
     let mut stmt = tx.prepare(
-        "SELECT fingerprint, resolved_at IS NULL AND inactive_at IS NULL, observation FROM findings",
+        "SELECT fingerprint, observation FROM findings \
+         WHERE resolved_at IS NULL AND inactive_at IS NULL AND observation IS NOT NULL",
     )?;
-    let rows = stmt.query_map([], |row| {
-        let open: bool = row.get(1)?;
-        let digest: Option<String> = row.get(2)?;
-        Ok((
-            row.get::<_, String>(0)?,
-            match digest {
-                Some(digest) if open => Kept::Open(digest),
-                _ => Kept::Closed,
-            },
-        ))
-    })?;
+    let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
