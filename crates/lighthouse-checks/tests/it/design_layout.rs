@@ -101,8 +101,10 @@ fn groups_put_the_constructor_of_a_type_in_its_block_after_the_public_functions(
 #[test]
 fn groups_skip_test_files_members_of_interfaces_and_nested_functions() {
     let mut w = World::default();
+    // `testing/test-role`: a function with the handle is a helper, no fixture.
     let helper = w.func("m", "helper", "m/a_test.ucm");
     w.private(&helper);
+    w.param(&helper, "*testing.T");
     w.symbol("m", "A", SymbolKind::Type, "m/a_test.ucm");
     let iface = w.symbol("n", "Reader", SymbolKind::Interface, "n/a.ucm");
     w.member(&iface, "Read", SymbolKind::Method, "n/a.ucm");

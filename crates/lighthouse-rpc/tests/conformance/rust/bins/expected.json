@@ -10,11 +10,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "bins::api#function",
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "bins[bin:tool]::main#function",
           "tokens": 6,
@@ -75,6 +71,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 11,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -113,10 +113,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "bins[bin:bins]/cli::run#function",
           "tokens": 11,
@@ -155,6 +151,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 14,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -208,9 +208,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -235,6 +232,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 21,
+            "line": 2
+          },
           "doc": "The library surface.",
           "extent": {
             "end": {
@@ -274,10 +275,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "bins[bin:bins]::main#function",
           "tokens": 20,
@@ -346,6 +343,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 11,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,

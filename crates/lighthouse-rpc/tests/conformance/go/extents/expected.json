@@ -272,32 +272,12 @@
                 }
               ]
             }
-          ],
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 34,
-                "line": 45
-              },
-              "line": 45,
-              "open": {
-                "col": 20,
-                "line": 45
-              },
-              "plain": true,
-              "statements": [
-                "return plain"
-              ]
-            }
           ]
         },
         "path": "extents.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::Service#type"
@@ -319,9 +299,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -732,6 +709,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 38
+          },
           "doc": "Run runs the service.",
           "extent": {
             "end": {
@@ -789,6 +770,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 45
+          },
           "extent": {
             "end": {
               "col": 35,

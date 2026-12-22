@@ -31,7 +31,10 @@ const READ: &str = "{{ [\
     request.file.copy.private_ranks.map(v, string(v)).join(',')].join('\\n') }}";
 
 fn probe() -> (Catalog, Checks) {
+    // `design/configures` reads the written result type of a language, so the
+    // option of this world is named here.
     let attribute = LAYOUT
+        .replace("s.configures", "(s.name == 'WithName' ? 'Alpha' : '')")
         .replace("name: design/layout", &format!("name: {COPY}"))
         .replace("field: layout", "field: copy");
     let rule = format!(
@@ -63,11 +66,6 @@ fn world() -> World {
     let beta = w.symbol("m", "beta", SymbolKind::Type, file);
     w.private(&beta);
     let with = w.func("m", "WithName", file);
-    w.summaries
-        .iter_mut()
-        .find(|s| s.symbol == with.id)
-        .unwrap()
-        .configures = Some("m::Alpha".to_owned());
     let new_alpha = w.func("m", "NewAlpha", file);
     let new_beta = w.func("m", "newBeta", file);
     w.private(&new_beta);

@@ -104,4 +104,4 @@ testing/scenario-cases	T	model
 testing/self-validating	T	model
 testing/simple-tables	T	model
 testing/specific-evidence	T	model
-testing/standard-assertions	T	outside-fragment:computed-comprehension
+testing/standard-assertions	T	outside-fragment:ternary

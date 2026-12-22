@@ -74,8 +74,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -104,6 +102,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 5,
+            "line": 2
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -139,10 +141,11 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
+          "flow": [
+            {
+              "kind": "assert"
+            }
+          ],
           "statements": 1,
           "symbol": "tests/test_mod::test_compute#test",
           "tokens": 7,
@@ -209,6 +212,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 5,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 27,

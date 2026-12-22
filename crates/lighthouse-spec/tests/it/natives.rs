@@ -210,6 +210,70 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
     assert_eq!(needs("path"), (false, false, false));
 }
 
+/// An attribute that reads a native for one language only does not ask it of
+/// the providers of the others.
+#[test]
+fn a_rule_needs_of_each_language_what_its_attributes_read_there() {
+    use lighthouse_model::ucm::{Capability, Requirement};
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    select: file
+    where: object.long
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let attribute = "apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: p/long }
+spec:
+  subject: file
+  field: long
+  description: Whether the file is long.
+  value: { type: cel, expression: 'false' }
+  languages:
+    go:
+      value: { type: cel, expression: 'object.lines > 1' }
+";
+    let env = lighthouse_test_support::cel();
+    let natives = env
+        .natives()
+        .iter()
+        .cloned()
+        .map(|mut n| {
+            if n.subject == AttributeSubject::File && n.field == "lines" {
+                n.capability = Some(Capability::Extent);
+            }
+            n
+        })
+        .collect();
+    let env = env.with_natives(natives);
+    let mut files = rule_with(check);
+    files.insert("p/s/long.yaml".to_owned(), attribute.to_owned());
+    let catalog = Catalog::from_files(files, &env).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+    let needs = |language| {
+        rule.check_requirements(language, None)
+            .contains(&Requirement::Capability(Capability::Extent))
+    };
+
+    assert_eq!(
+        (needs(Some("go")), needs(Some("rust")), needs(None)),
+        (true, false, true)
+    );
+}
+
 #[test]
 fn fix_capabilities_follow_what_the_fix_reads_and_the_check_ones_what_the_check_reads() {
     use lighthouse_model::ucm::{Capability, Requirement};

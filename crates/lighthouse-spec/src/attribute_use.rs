@@ -46,6 +46,9 @@ pub struct AttributeUse {
     /// exist, and for those its fix reads.
     pub(crate) capabilities: Vec<Capability>,
     pub(crate) fix_capabilities: Vec<Capability>,
+    /// The two of them for the provider of each language, `""` for those the
+    /// attributes have no block of their own for; empty when none is read.
+    pub(crate) needed_in: BTreeMap<String, (Vec<Capability>, Vec<Capability>)>,
     /// What each block that judges a language on its own reads (`""`: the
     /// rule's own), settled alike; empty when the rule has only its own.
     /// This value, the union, is what the rule means.
@@ -113,6 +116,25 @@ impl AttributeUse {
     /// What a provider must be able to do for the natives read to exist.
     pub fn capabilities(&self) -> &[Capability] {
         &self.capabilities
+    }
+
+    /// [`Self::capabilities`] of the provider of `language`: only the blocks
+    /// that compute the attributes there ask.
+    pub fn capabilities_in(&self, language: &str) -> &[Capability] {
+        self.needs(language)
+            .map_or(&self.capabilities, |(check, _)| check)
+    }
+
+    /// [`Self::fix_capabilities`] of the provider of `language`.
+    pub fn fix_capabilities_in(&self, language: &str) -> &[Capability] {
+        self.needs(language)
+            .map_or(&self.fix_capabilities, |(_, fix)| fix)
+    }
+
+    fn needs(&self, language: &str) -> Option<&(Vec<Capability>, Vec<Capability>)> {
+        self.needed_in
+            .get(language)
+            .or_else(|| self.needed_in.get(""))
     }
 
     /// What a provider must be able to do for the natives the fix reads to

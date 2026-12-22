@@ -8,7 +8,7 @@ from lang_python.extent import start_of
 from lang_python.visibility import Reach
 from lang_python.flow import FlowWalker
 from lang_python.sdk.wire import FunctionSummary, Signature, TypeRef
-from lang_python.tests import body_statements, is_test_file, manual_assertions
+from lang_python.tests import body_statements
 
 NO_OVERRIDE = frozenset({"__init__", "__new__", "__init_subclass__", "__class_getitem__"})
 MODULE_HOOKS = frozenset({"__getattr__", "__dir__"})
@@ -56,7 +56,8 @@ class Types:
     def __init__(self, reach: Reach):
         self.reach = reach
 
-    def _ref(self, annotation: ast.expr | None, resolver: Resolver, scope: Scope) -> TypeRef:
+    def ref(self, annotation: ast.expr | None, resolver: Resolver, scope: Scope) -> TypeRef:
+        """A type as an annotation or a `type` statement writes it."""
         if annotation is None:
             return {"text": UNTYPED}
         ref: TypeRef = {"text": _text_of(annotation)}
@@ -73,18 +74,18 @@ class Types:
         optional = _nullable(decl.annotation) or (
             decl.default and "dataclass" in (decl.owner.traits if decl.owner else ())
         )
-        return self._ref(decl.annotation, resolver, scope), bool(optional)
+        return self.ref(decl.annotation, resolver, scope), bool(optional)
 
     def signature(self, decl: Decl, resolver: Resolver, scope: Scope) -> Signature | None:
         """The types a def's annotations give its parameters and result; None when it has neither."""
         node = decl.body
         if node is None:
             return None
-        params = [self._ref(arg.annotation, resolver, scope) for arg in _own_parameters(node, decl)]
+        params = [self.ref(arg.annotation, resolver, scope) for arg in _own_parameters(node, decl)]
         results: list[TypeRef] = []
         if returns(node) == 1:
             annotation = node.returns if isinstance(node, FUNCTION_NODES) else None
-            results.append(self._ref(annotation, resolver, scope))
+            results.append(self.ref(annotation, resolver, scope))
         if not params and not results:
             return None
         return {"params": params, "results": results}
@@ -175,25 +176,28 @@ class Functions:
         self.resolver = resolver_of(model, parsed)
         self.types = types
         self.module_scope = parsed.scopes().module(parsed.tree)
-        self.test = is_test_file(parsed.rel)
 
     def summary(self, decl: Decl, scope: Scope) -> FunctionSummary:
         """The summary of one declaration with a body: its flow, size, signature and the roles it plays."""
         node = decl.body
-        walker = FlowWalker(lambda call: self._calls_self(call, decl, scope))
+        walker = FlowWalker(lambda call: self._calls_self(call, decl, scope), lambda expr: self._target(expr, scope))
         walker.run(node.body)  # type: ignore[union-attr]
         statements = [] if isinstance(node, ast.Lambda) else body_statements(node)
         params = _own_parameters(node, decl)
         summary: FunctionSummary = {
             "symbol": decl.id,
-            "max_nesting": walker.deepest,
             "statements": walker.count,
             "top_level": 1 if isinstance(node, ast.Lambda) else len(statements),
-            "params": len(params),
-            "returns": returns(node),
             "tokens": self._token_count(node, statements),
-            "flow": walker.events,
         }
+        if walker.deepest:
+            summary["max_nesting"] = walker.deepest
+        if params:
+            summary["params"] = len(params)
+        if returns(node):
+            summary["returns"] = returns(node)
+        if walker.events:
+            summary["flow"] = walker.events
         forwards = self._forward_target(decl, node, scope)
         if forwards is not None:
             summary["forwards_to"] = forwards
@@ -204,10 +208,6 @@ class Functions:
             summary["implementation"] = True
         if self.types.constructs(decl, self.resolver, self.module_scope):
             summary["constructs"] = True
-        if self.test:
-            manual = manual_assertions(node)
-            if manual > 0:
-                summary["manual_assertions"] = manual
         return summary
 
     def _token_count(self, node: ast.AST, statements: list[ast.stmt]) -> int:
@@ -221,6 +221,14 @@ class Functions:
         line, col = start_of(statements[0], self.parsed.lines)
         last = statements[-1]
         return tokens.count((line, col), (last.end_lineno, last.end_col_offset))
+
+    def _target(self, expr: ast.expr, scope: Scope) -> str | None:
+        """The project declaration a name stands for, else the name as written, its parts joined by `::`."""
+        value = self.resolver.expr_value(expr, scope)
+        if isinstance(value, DeclVal):
+            return value.decl.id
+        written = dotted(expr)
+        return None if written is None else written.replace(".", "::")
 
     def _calls_self(self, call: ast.Call, decl: Decl, scope: Scope) -> bool:
         value = self.resolver.expr_value(call.func, scope)

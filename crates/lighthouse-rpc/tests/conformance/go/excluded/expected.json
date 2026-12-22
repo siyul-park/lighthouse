@@ -3,33 +3,11 @@
     {
       "comments": [],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 37,
-                "line": 3
-              },
-              "line": 3,
-              "open": {
-                "col": 21,
-                "line": 3
-              },
-              "plain": true,
-              "statements": [
-                "return \"linux\""
-              ]
-            }
-          ]
-        },
         "path": "os_linux.go",
         "stem": "os"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -54,6 +32,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 20,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 38,

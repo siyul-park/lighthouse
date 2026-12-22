@@ -10,60 +10,36 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/inner::f#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/inner::hidden#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/inner/deeper::g#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/inner/open::h#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/named::n#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "reexports/named::unexported#function",
           "tokens": 2,
@@ -160,6 +136,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 16,
+            "line": 4
+          },
           "extent": {
             "end": {
               "col": 18,
@@ -187,6 +167,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 6
+          },
           "extent": {
             "end": {
               "col": 30,
@@ -214,6 +198,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 22,
@@ -241,6 +229,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 22,
@@ -268,6 +260,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 16,
+            "line": 18
+          },
           "extent": {
             "end": {
               "col": 18,
@@ -295,6 +291,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 27,

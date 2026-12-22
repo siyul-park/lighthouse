@@ -7,10 +7,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "src/h::Base::speak#method",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -26,10 +23,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -45,10 +39,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -64,9 +55,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "src/h::Dog::wrap#method",
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -87,8 +76,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -110,9 +97,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -131,9 +115,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -151,9 +132,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "src/h::add#function",
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -177,8 +156,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -560,6 +537,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 8
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -615,6 +596,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -643,6 +628,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 18
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -671,6 +660,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 22
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -699,6 +692,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 26
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -727,6 +724,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 30
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -755,6 +756,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 35
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -782,6 +787,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 57,
+            "line": 39
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -809,6 +818,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 44,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 2,

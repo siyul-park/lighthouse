@@ -68,6 +68,7 @@ mod suppress_convert;
 mod suppress_propose;
 mod suppress_write;
 mod surface;
+mod symbol_attributes;
 mod tools;
 mod version;
 mod version_files;

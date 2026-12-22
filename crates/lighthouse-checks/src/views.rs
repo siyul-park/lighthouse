@@ -3,6 +3,7 @@
 //! into a map: `variables.found` is the value of the variable `found` as the
 //! evaluation holds it.
 
+use std::sync::Arc;
 use std::{
     fmt::{self, Debug},
     sync::OnceLock,
@@ -84,7 +85,8 @@ impl<F: Fields> Indexer for View<F> {
 
 /// The context of a run: what `request` holds.
 pub(crate) struct Request {
-    file: OnceLock<Var>,
+    /// Shared by the copies for the modules: a file holds all its symbols.
+    file: Arc<OnceLock<Var>>,
     /// The module of the subject judged, when it has one.
     module: Option<Var>,
     rule: Var,
@@ -98,7 +100,7 @@ impl Request {
     /// The request of a run of `rule` over `language`.
     pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
         Self {
-            file: OnceLock::new(),
+            file: Arc::default(),
             module: None,
             rule: cel_var(&json!({ "id": id, "severity": severity })),
             language: cel_var(&Value::String(language.to_owned())),

@@ -7,10 +7,12 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
+          "flow": [
+            {
+              "kind": "assert"
+            }
+          ],
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -25,10 +27,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "test_roles::Sample#type",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -44,10 +43,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "test_roles::make_sample#function",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -63,10 +59,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -231,7 +224,6 @@
           "id": "test_roles::FIXTURE_ROWS#const",
           "kind": "const",
           "name": "FIXTURE_ROWS",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 22,
@@ -259,7 +251,6 @@
           "id": "test_roles::DEFAULT#const",
           "kind": "const",
           "name": "DEFAULT",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 14,
@@ -287,7 +278,6 @@
           "id": "test_roles::Sample#type",
           "kind": "type",
           "name": "Sample",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 14,
@@ -329,6 +319,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 12
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -343,7 +337,6 @@
           "id": "test_roles::assert_positive#function",
           "kind": "function",
           "name": "assert_positive",
-          "role": "test-helper",
           "span": {
             "end": {
               "col": 17,
@@ -357,6 +350,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 16
+          },
           "extent": {
             "end": {
               "col": 20,
@@ -371,7 +368,6 @@
           "id": "test_roles::make_sample#function",
           "kind": "function",
           "name": "make_sample",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 20,
@@ -385,6 +381,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 21
+          },
           "extent": {
             "end": {
               "col": 25,
@@ -399,7 +399,6 @@
           "id": "test_roles::sample#function",
           "kind": "function",
           "name": "sample",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 25,
@@ -413,6 +412,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 34,

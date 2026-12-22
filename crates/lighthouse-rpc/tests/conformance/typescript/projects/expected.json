@@ -7,8 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -60,6 +58,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 45,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -95,8 +97,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -125,6 +125,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 46,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -160,9 +164,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "lib/src/text::shout#function",
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -241,6 +243,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 45,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,

@@ -10,10 +10,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -29,10 +26,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -215,6 +209,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -246,6 +244,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 6,

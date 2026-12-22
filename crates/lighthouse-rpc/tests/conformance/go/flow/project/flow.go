@@ -124,3 +124,44 @@ func inner(a int, rest ...int) int { return a + len(rest) }
 func (t *Tree) left0() *Tree { return t.child() }
 
 func (t *Tree) child() *Tree { return t.left }
+
+func branches(ready bool, n int, stop func()) {
+	for n > 0 {
+		if !ready {
+			break
+		}
+		if ready && n == 1 {
+			continue
+		}
+		if ready {
+			panic("ready")
+		}
+		if n == 2 {
+			inner(n)
+		} else if n == 3 {
+			stop()
+		}
+		if n == 4 {
+			println(n)
+		}
+		if n == 5 {
+			n--
+		}
+		if ready || n == 6 {
+			(&Tree{}).Sum()
+		}
+	}
+}
+
+// Level is a defined type, Handler an alias of a written function type.
+type Level int
+
+type Handler = func(*Tree) error
+
+type Chain Tree
+
+type Option func(*Tree)
+
+func oneLine() int { return 1 }
+
+func external() {}

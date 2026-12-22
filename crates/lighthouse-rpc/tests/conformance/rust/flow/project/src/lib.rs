@@ -128,3 +128,31 @@ pub async fn asyncs() -> u32 {
     };
     f.await
 }
+
+pub fn branch(ready: bool, n: u32) -> u32 {
+    for i in 0..n {
+        if !ready {
+            break;
+        }
+        if ready && i == 1 {
+            continue;
+        }
+        if ready {
+            panic!("ready");
+        }
+        if i == 2 {
+            touch();
+        } else if i == 3 {
+            assert!(ready);
+        }
+        if i == 4 {
+            i.to_string();
+        }
+        if i == 5 {
+            let _ = i;
+        }
+    }
+    0
+}
+
+pub type Count = u32;

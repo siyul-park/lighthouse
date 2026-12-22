@@ -78,8 +78,6 @@
       },
       "functions": [
         {
-          "configures": ".::Program",
-          "flow": [],
           "max_nesting": 1,
           "params": 1,
           "returns": 1,
@@ -101,9 +99,7 @@
           "top_level": 1
         },
         {
-          "configures": ".::Program",
           "constructs": true,
-          "flow": [],
           "max_nesting": 1,
           "params": 1,
           "returns": 1,
@@ -127,8 +123,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -294,9 +288,16 @@
               "line": 7
             }
           },
+          "type_ref": {
+            "text": "func(*example.com/options.Program)"
+          },
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 43,
+            "line": 10
+          },
           "doc": "WithName names the program.",
           "extent": {
             "end": {
@@ -325,6 +326,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 36,
+            "line": 15
+          },
           "doc": "WithAlias is an option of the named type.",
           "extent": {
             "end": {
@@ -353,6 +358,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 59,
+            "line": 20
+          },
           "doc": "Apply is not an option: it takes two arguments.",
           "extent": {
             "end": {

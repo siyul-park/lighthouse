@@ -13,32 +13,25 @@ import (
 
 type eventWalker struct {
 	*unit
-	// inIs is set inside an `Is(error) bool` method, where comparing and
-	// asserting on errors is the point.
-	inIs  bool
 	found []sdk.Event
 }
 
 // The kinds of body events, as the protocol names them.
 const (
-	eventErrorCompare    = "error-compare"
-	eventErrorAssert     = "error-assert"
-	eventErrorfUnwrapped = "errorf-unwrapped"
+	eventErrorCompare = "error-compare"
+	eventErrorAssert  = "error-assert"
+	eventErrorFormat  = "error-format"
 )
 
 // errorType is the predeclared `error`.
 var errorType = types.Universe.Lookup("error").Type()
 
-// allowedSentinels are the errors the standard library documents as returned
-// unwrapped, by package path and name. go-errorlint lets one be compared only
-// when it comes straight from the function that documents it; this check does
-// not follow that flow and lets the comparison be.
-var allowedSentinels = map[string]string{"io": "EOF", "database/sql": "ErrNoRows"}
-
 func (w *eventWalker) visit(n ast.Node) bool {
 	switch n := n.(type) {
 	case *ast.CallExpr:
-		w.call(n)
+		if isFmtErrorf(n, w.info()) {
+			w.errorf(n)
+		}
 	case *ast.BinaryExpr:
 		w.binary(n)
 	case *ast.SwitchStmt:
@@ -51,18 +44,9 @@ func (w *eventWalker) visit(n ast.Node) bool {
 	return true
 }
 
-func (w *eventWalker) call(n *ast.CallExpr) {
-	if _, ok := n.Fun.(*ast.Ident); ok {
-		return
-	}
-	if isFmtErrorf(n, w.info()) {
-		w.errorf(n)
-	}
-}
-
-// errorf reports a fmt.Errorf whose format has no %w and whose arguments
-// include an error. The format is read as the compiler folded it, so a
-// constant or a concatenation counts and anything else is skipped; the detail is the verb that formats the first one.
+// errorf states a fmt.Errorf that formats an error: the detail is the verbs of
+// its error arguments. The format is read as the compiler folded it, so a
+// constant or a concatenation counts and anything else is skipped.
 func (w *eventWalker) errorf(n *ast.CallExpr) {
 	if len(n.Args) < 2 {
 		return
@@ -72,20 +56,23 @@ func (w *eventWalker) errorf(n *ast.CallExpr) {
 		return
 	}
 	verbs, ok := formatVerbs(constant.StringVal(value))
-	if !ok || slices.Contains(verbs, 'w') {
+	if !ok {
 		return
 	}
+	var formatted []string
 	for i, arg := range n.Args[1:] {
 		if i < len(verbs) && hasErrorMethod(w.info().TypeOf(arg)) {
-			w.add(eventErrorfUnwrapped, n.Pos(), n.End(), "%"+string(verbs[i]))
-			return
+			formatted = append(formatted, "%"+string(verbs[i]))
 		}
+	}
+	if len(formatted) > 0 {
+		w.add(sdk.Event{Kind: eventErrorFormat, Detail: strings.Join(formatted, " ")}, n.Pos(), n.End())
 	}
 }
 
-// binary reports == and != between an error and anything but nil.
+// binary states == and != between an error and anything but nil.
 func (w *eventWalker) binary(n *ast.BinaryExpr) {
-	if w.inIs || (n.Op != token.EQL && n.Op != token.NEQ) {
+	if n.Op != token.EQL && n.Op != token.NEQ {
 		return
 	}
 	info := w.info()
@@ -93,46 +80,80 @@ func (w *eventWalker) binary(n *ast.BinaryExpr) {
 	if x.IsNil() || y.IsNil() || !(isError(x.Type) || isError(y.Type)) {
 		return
 	}
-	if allowedSentinel(n.X, info) || allowedSentinel(n.Y, info) {
-		return
-	}
 	operand := n.X
 	if !isError(x.Type) {
 		operand = n.Y
 	}
-	w.add(eventErrorCompare, n.Pos(), n.End(), w.text(operand))
+	w.compare(n.Pos(), n.End(), operand, n.X, n.Y)
 }
 
-// switchOn reports a switch on an error that has a case other than nil.
+// switchOn states a switch on an error that has a case other than nil.
 func (w *eventWalker) switchOn(n *ast.SwitchStmt) {
-	if w.inIs || n.Tag == nil || !isError(w.info().TypeOf(n.Tag)) {
+	if n.Tag == nil || !isError(w.info().TypeOf(n.Tag)) {
 		return
 	}
+	operands := []ast.Expr{n.Tag}
 	for _, stmt := range n.Body.List {
 		clause, ok := stmt.(*ast.CaseClause)
 		if !ok {
 			continue
 		}
 		for _, expr := range clause.List {
-			if !w.info().Types[expr].IsNil() && !allowedSentinel(expr, w.info()) {
-				w.add(eventErrorCompare, n.Tag.Pos(), n.Tag.End(), w.text(n.Tag))
-				return
+			if !w.info().Types[expr].IsNil() {
+				operands = append(operands, expr)
 			}
 		}
 	}
+	if len(operands) > 1 {
+		w.compare(n.Tag.Pos(), n.Tag.End(), n.Tag, operands...)
+	}
 }
 
-// assert reports x.(T) on an error x when T is an error type.
+// compare states a comparison of operands, of which detail is the error.
+func (w *eventWalker) compare(from, to token.Pos, detail ast.Expr, operands ...ast.Expr) {
+	names := make([]string, len(operands))
+	named := false
+	for i, operand := range operands {
+		names[i] = w.variable(operand)
+		named = named || names[i] != ""
+	}
+	if !named {
+		names = nil
+	}
+	w.add(sdk.Event{Kind: eventErrorCompare, Detail: w.text(detail), Operands: names}, from, to)
+}
+
+// variable is the qualified name of the package-level variable e names, or "".
+func (w *eventWalker) variable(e ast.Expr) string {
+	var id *ast.Ident
+	switch x := unparen(e).(type) {
+	case *ast.Ident:
+		id = x
+	case *ast.SelectorExpr:
+		id = x.Sel
+	default:
+		return ""
+	}
+	v, ok := w.info().Uses[id].(*types.Var)
+	if !ok || v.Pkg() == nil || v.Parent() != v.Pkg().Scope() {
+		return ""
+	}
+	if name, ok := w.res.object(v); ok {
+		return name
+	}
+	return target(v.Pkg().Path(), v.Name())
+}
+
+// assert states x.(T) on an error x.
 func (w *eventWalker) assert(n *ast.TypeAssertExpr) {
-	if w.inIs || n.Type == nil || !isError(w.info().TypeOf(n.X)) {
+	if n.Type == nil || !isError(w.info().TypeOf(n.X)) {
 		return
 	}
-	if hasErrorMethod(w.info().TypeOf(n.Type)) {
-		w.add(eventErrorAssert, n.Pos(), n.End(), w.text(n.Type))
-	}
+	asserts := hasErrorMethod(w.info().TypeOf(n.Type))
+	w.add(sdk.Event{Kind: eventErrorAssert, Detail: w.text(n.Type), AssertsError: &asserts}, n.Pos(), n.End())
 }
 
-// typeSwitch reports a type switch on an error.
+// typeSwitch states a type switch on an error.
 func (w *eventWalker) typeSwitch(n *ast.TypeSwitchStmt) {
 	var guard ast.Expr
 	switch s := n.Assign.(type) {
@@ -144,14 +165,15 @@ func (w *eventWalker) typeSwitch(n *ast.TypeSwitchStmt) {
 		}
 	}
 	assert, ok := guard.(*ast.TypeAssertExpr)
-	if !ok || w.inIs || !isError(w.info().TypeOf(assert.X)) {
+	if !ok || !isError(w.info().TypeOf(assert.X)) {
 		return
 	}
-	w.add(eventErrorAssert, assert.Pos(), assert.End(), w.text(assert.X))
+	w.add(sdk.Event{Kind: eventErrorAssert, Detail: w.text(assert.X)}, assert.Pos(), assert.End())
 }
 
-func (w *eventWalker) add(kind string, from, to token.Pos, detail string) {
-	w.found = append(w.found, sdk.Event{Kind: kind, Span: span(w.fset, from, to), Detail: detail})
+func (w *eventWalker) add(event sdk.Event, from, to token.Pos) {
+	event.Span = span(w.fset, from, to)
+	w.found = append(w.found, event)
 }
 
 // text is the source of a node.
@@ -164,15 +186,13 @@ func (w *eventWalker) text(n ast.Node) string {
 	return string(w.src[start:end])
 }
 
-// events are the places a body handles an error in a way that
-// stops working once the error is wrapped, as go-errorlint reads them: an
-// error compared with == or != (or switched on), an assertion or type switch
-// on an error, and a fmt.Errorf that formats an error without %w.
+// events are the places a body compares or asserts on an error, or formats
+// one into another.
 func (u *unit) events(d *ast.FuncDecl) []sdk.Event {
 	if d.Body == nil {
 		return nil
 	}
-	w := &eventWalker{unit: u, inIs: isErrorIs(d, u.info())}
+	w := &eventWalker{unit: u}
 	ast.Inspect(d.Body, w.visit)
 	slices.SortStableFunc(w.found, func(a, b sdk.Event) int {
 		if a.Span.Start.Line != b.Span.Start.Line {
@@ -181,20 +201,6 @@ func (u *unit) events(d *ast.FuncDecl) []sdk.Event {
 		return a.Span.Start.Col - b.Span.Start.Col
 	})
 	return w.found
-}
-
-// isErrorIs reports a method `Is(error) bool`.
-func isErrorIs(d *ast.FuncDecl, info *types.Info) bool {
-	if d.Recv == nil || d.Name.Name != "Is" {
-		return false
-	}
-	fn, ok := info.Defs[d.Name].(*types.Func)
-	if !ok {
-		return false
-	}
-	sig := fn.Type().(*types.Signature)
-	return sig.Params().Len() == 1 && isError(sig.Params().At(0).Type()) &&
-		sig.Results().Len() == 1 && types.Identical(sig.Results().At(0).Type(), types.Typ[types.Bool])
 }
 
 // hasErrorMethod reports whether the type has the method `Error() string`.
@@ -210,16 +216,6 @@ func isFmtErrorf(n *ast.CallExpr, info *types.Info) bool {
 	}
 	fn, ok := info.Uses[sel.Sel].(*types.Func)
 	return ok && fn.Pkg() != nil && fn.Pkg().Path() == "fmt" && fn.Name() == "Errorf"
-}
-
-// allowedSentinel reports one of allowedSentinels.
-func allowedSentinel(e ast.Expr, info *types.Info) bool {
-	sel, ok := e.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	v, ok := info.Uses[sel.Sel].(*types.Var)
-	return ok && v.Pkg() != nil && allowedSentinels[v.Pkg().Path()] == v.Name()
 }
 
 // formatVerbs are the verbs of a printf format in argument order, `*` widths

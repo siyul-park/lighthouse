@@ -32,46 +32,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 52,
-                "line": 18
-              },
-              "line": 18,
-              "open": {
-                "col": 35,
-                "line": 18
-              },
-              "plain": true,
-              "statements": [
-                "return r.ID + n"
-              ]
-            },
-            {
-              "close": {
-                "col": 49,
-                "line": 20
-              },
-              "line": 20,
-              "open": {
-                "col": 29,
-                "line": 20
-              },
-              "plain": true,
-              "statements": [
-                "return Pair{}, nil"
-              ]
-            }
-          ]
-        },
         "path": "signatures.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -98,9 +62,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 2,
           "signature": {
             "params": [],
@@ -527,6 +488,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 18
+          },
           "extent": {
             "end": {
               "col": 53,
@@ -554,6 +519,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 50,

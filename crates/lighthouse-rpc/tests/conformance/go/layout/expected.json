@@ -48,47 +48,12 @@
                 }
               ]
             }
-          ],
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 68,
-                "line": 13
-              },
-              "line": 13,
-              "open": {
-                "col": 25,
-                "line": 13
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Sprint(helpers.Count(\"hello\"))"
-              ]
-            },
-            {
-              "close": {
-                "col": 39,
-                "line": 15
-              },
-              "line": 15,
-              "open": {
-                "col": 14,
-                "line": 15
-              },
-              "plain": true,
-              "statements": [
-                "fmt.Println(Greeting())"
-              ]
-            }
           ]
         },
         "path": "cmd/app/main.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -104,10 +69,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "cmd/app::main#function",
           "tokens": 10,
@@ -282,6 +243,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 13
+          },
           "doc": "Greeting is built at start.",
           "extent": {
             "end": {
@@ -310,6 +275,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 13,
+            "line": 15
+          },
           "extent": {
             "end": {
               "col": 40,
@@ -369,31 +338,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 42,
-                "line": 5
-              },
-              "line": 5,
-              "open": {
-                "col": 27,
-                "line": 5
-              },
-              "plain": true,
-              "statements": [
-                "return len(s)"
-              ]
-            }
-          ]
-        },
         "path": "internal/text/words.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -414,10 +362,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "internal/text::hidden#function",
           "tokens": 2,
@@ -460,6 +404,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 26,
+            "line": 5
+          },
           "doc": "Count counts words.",
           "extent": {
             "end": {
@@ -488,6 +436,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 15,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 17,

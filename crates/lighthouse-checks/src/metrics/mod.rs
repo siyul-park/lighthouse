@@ -50,7 +50,7 @@ impl Measures {
                 FlowKind::If | FlowKind::ElseIf | FlowKind::Loop | FlowKind::Catch => 1,
                 FlowKind::Switch => flow.arms,
                 FlowKind::Logic => flow.operators,
-                FlowKind::Else | FlowKind::Jump | FlowKind::Recursion => 0,
+                FlowKind::Else | FlowKind::Jump | FlowKind::Recursion | FlowKind::Assert => 0,
             };
             cognitive += match flow.kind {
                 FlowKind::If | FlowKind::Switch | FlowKind::Loop | FlowKind::Catch => {
@@ -61,6 +61,7 @@ impl Measures {
                 | FlowKind::Jump
                 | FlowKind::Logic
                 | FlowKind::Recursion => 1,
+                FlowKind::Assert => 0,
             };
         }
         let module = symbol.id.module();

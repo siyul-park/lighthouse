@@ -18,32 +18,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 28,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 18,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return 1"
-              ]
-            }
-          ]
-        },
         "path": "ok.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -68,6 +46,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 17,
+            "line": 4
+          },
           "doc": "Fine compiles.",
           "extent": {
             "end": {
@@ -143,32 +125,10 @@
     {
       "comments": [],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 36,
-                "line": 3
-              },
-              "line": 3,
-              "open": {
-                "col": 20,
-                "line": 3
-              },
-              "plain": true,
-              "statements": [
-                "return missing"
-              ]
-            }
-          ]
-        },
         "path": "typed.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -193,6 +153,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 19,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 37,

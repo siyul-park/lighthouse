@@ -8,7 +8,9 @@ pub(crate) mod signature;
 
 use std::collections::{HashMap, HashSet};
 
-use lighthouse_protocol::{Argument, Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
+use lighthouse_protocol::{
+    Argument, Condition, Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind, Then,
+};
 use syn::{
     BinOp, Block, Expr, ExprCall, ExprClosure, ExprIf, ExprMatch, ExprMethodCall, ExprPath,
     ExprStruct, Item, Local, Member, Pat, Stmt, UnOp,
@@ -402,7 +404,11 @@ impl<'i> Walker<'i> {
             hint = self.expr_hint(&init.expr);
             self.visit_expr(&init.expr);
             if let Some((_, otherwise)) = &init.diverge {
-                self.event(FlowKind::If);
+                // The condition of `let else` is its pattern.
+                self.flow.push(Flow {
+                    condition: Some(Condition::Value),
+                    ..self.at(FlowKind::If)
+                });
                 self.nested_in(|w| w.visit_expr(otherwise));
             }
         }
@@ -410,15 +416,22 @@ impl<'i> Walker<'i> {
         self.bind(&local.pat, hint);
     }
 
-    fn event(&mut self, kind: FlowKind) {
-        self.flow.push(Flow {
+    /// A construct where the walk stands, with nothing else said of it.
+    fn at(&self, kind: FlowKind) -> Flow {
+        Flow {
             kind,
             nesting: self.nesting,
             arms: 0,
             operators: 0,
             returning: false,
-            guard: false,
-        });
+            then: None,
+            to: None,
+            condition: None,
+        }
+    }
+
+    fn event(&mut self, kind: FlowKind) {
+        self.flow.push(self.at(kind));
     }
 
     fn nested_in(&mut self, body: impl FnOnce(&mut Self)) {

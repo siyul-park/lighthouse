@@ -26,10 +26,6 @@ type interfaceSet struct {
 
 const resolutionSyntactic = "syntactic"
 
-// roles: what a function is for, as far as the types say. A method whose
-// signature an interface dictates is an implementation; a function without a
-// receiver that returns a type of its package builds it.
-
 // implementation reports whether the method satisfies an interface that the
 // package names or can reach through its imports: some candidate interface has
 // a method of the same name and the receiver type (or a pointer to it)
@@ -92,42 +88,6 @@ func (u *unit) constructs(d *ast.FuncDecl) bool {
 		return declaredIn(results.At(0).Type(), u.pkg.Types) && isError(results.At(1).Type())
 	}
 	return false
-}
-
-// configures names the type a functional-option builder configures: the
-// function has no receiver and its only result is a func type, written out or
-// named in the package, that takes T or *T, for a type T of the package, as its
-// only parameter and returns nothing. When constructors of the package take
-// that option type and build a type of the package, the builder configures
-// that one instead (see builtBy). It is empty for any other function.
-func (u *unit) configures(d *ast.FuncDecl) string {
-	if d.Recv != nil {
-		return ""
-	}
-	fn, ok := u.info().Defs[d.Name].(*types.Func)
-	if !ok {
-		return ""
-	}
-	results := fn.Type().(*types.Signature).Results()
-	if results.Len() != 1 {
-		return ""
-	}
-	result := types.Unalias(results.At(0).Type())
-	if named, ok := result.(*types.Named); ok && named.Obj().Pkg() != u.pkg.Types {
-		return ""
-	}
-	option, ok := result.Underlying().(*types.Signature)
-	if !ok || option.Params().Len() != 1 || option.Results().Len() != 0 {
-		return ""
-	}
-	owner, ok := namedType(option.Params().At(0).Type())
-	if !ok || owner.Pkg() != u.pkg.Types {
-		return ""
-	}
-	if built := u.res.constructorsOf(u.pkg).builtBy(result, u.fset.Position(d.Pos()).Filename); built != nil {
-		owner = built
-	}
-	return target(u.res.module(owner.Pkg()), owner.Name())
 }
 
 // unresolved states what the fence of a document uses by name where the type

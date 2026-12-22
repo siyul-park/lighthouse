@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/configures }
+spec:
+  subject: symbol
+  field: configures
+  description: >-
+    The name of the type that a functional option (Pike 2014) configures: the
+    function takes no receiver and returns only a function of one parameter, a
+    type of its package. When the constructors of the file that take this option
+    build one type, it is that type. Empty for anything else.
+  value:
+    type: cel
+    expression: "''"
+  languages:
+    go:
+      value:
+        type: cel
+        variables:
+          - name: option
+            expression: "object.kind == 'function' && object.owner_key == '' && size(object.results) == 1 ? object.results[0].text : ''"
+          # The option as the function type it is, written out or named.
+          - name: taken
+            expression: >-
+              variables.option == '' ? '' : variables.option.startsWith('func(') ? variables.option
+              : object.results[0].definition != null && object.results[0].definition.module == object.module
+                ? object.results[0].definition.type.text : ''
+          # The type of its one parameter, as `<package path>.<name>`: a type
+          # written without a path, a slice or a map is none of the package.
+          - name: parameter
+            expression: >-
+              !variables.taken.startsWith('func(chan ')
+                && regex.matches(variables.taken, '^func\\((?:\\w+ )?\\*?(?:[\\w.~-]+/)*[\\w.~-]+\\.\\w+(?:\\[.*\\])?\\)$')
+              ? regex.replace(variables.taken, '^func\\((?:\\w+ )?\\*?|(?:\\[.*\\])?\\)$', '') : ''
+          - name: target
+            expression: "variables.parameter.substring(variables.parameter.lastIndexOf('.') + 1)"
+          # The path is the package's own: it ends with the module's path and is
+          # not one the module imports. The root module, `.`, has no path to
+          # end with, so there it is one that no import names.
+          - name: declared
+            expression: >-
+              variables.parameter != ''
+                && cel.bind(path, variables.parameter.substring(0, variables.parameter.lastIndexOf('.')),
+                     object.module == '.'
+                       ? !request.module.imports.exists(i, path == i || path.endsWith('/' + i))
+                       : (path == object.module || path.endsWith('/' + object.module)) && !(path in request.module.imports))
+        expression: >-
+          !variables.declared ? '' : cel.bind(built,
+            request.file.option_builds.filter(b, b[0] == variables.option).map(b, b[1]).distinct(),
+            size(built) == 1 ? built[0] : variables.target)

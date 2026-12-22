@@ -8,10 +8,7 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -26,10 +23,7 @@
           "top_level": 0
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -46,9 +40,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -449,6 +440,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 40,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 42,
@@ -508,6 +503,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 8
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -564,6 +563,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 4,

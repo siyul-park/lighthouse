@@ -28,11 +28,12 @@ variants! {
         Function, Method, Type, Field, Variant, Const, Var, Interface, Test,
     }
     visibility: Visibility { Public, Private, Internal }
-    role: SymbolRole { TestHelper, Fixture }
     reference_kind: ReferenceKind { Call, Read, Write, Type, Import }
     resolution: Resolution { Semantic, Syntactic, Heuristic, Unresolved }
-    flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
-    event_kind: EventKind { ErrorCompare, ErrorAssert, ErrorfUnwrapped }
+    flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion, Assert }
+    event_kind: EventKind { ErrorCompare, ErrorAssert, ErrorFormat }
+    then: Then { Return, Break, Continue, Goto, Throw, Call }
+    condition: Condition { Value }
 }
 
 /// The core manifest of a language a plugin declared in `initialize`.
@@ -394,6 +395,12 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
         symbol: symbol_id.clone(),
         span: span(s.span),
         extent: s.extent.map(span),
+        body: s.body.map(|start| {
+            span(wire::Span {
+                start,
+                end: s.body_end.unwrap_or(s.span.end),
+            })
+        }),
         doc: s.doc,
     };
     let symbol = core::Symbol {
@@ -403,7 +410,6 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
         owner: s.owner.map(id).transpose()?,
         file: PathBuf::from(s.file),
         name: s.name,
-        role: s.role.map(role),
         optional: s.optional,
         type_ref: s.type_ref.map(type_ref),
         embedded: s.embedded,
@@ -467,7 +473,9 @@ fn flow(f: wire::Flow) -> core::Flow {
         arms: f.arms,
         operators: f.operators,
         returning: f.returning,
-        guard: f.guard,
+        then: f.then.map(then),
+        to: f.to,
+        condition: f.condition.map(condition),
     }
 }
 
@@ -490,9 +498,7 @@ fn function(f: wire::FunctionSummary) -> Result<(core::FunctionSummary, bool), S
             results: f.signature.results.into_iter().map(type_ref).collect(),
         },
         events: f.events.into_iter().map(event).collect(),
-        manual_assertions: f.manual_assertions,
         constructs: f.constructs,
-        configures: f.configures,
     };
     Ok((summary, implementation))
 }
@@ -510,6 +516,8 @@ fn event(e: wire::Event) -> core::Event {
         kind: event_kind(e.kind),
         span: span(e.span),
         detail: e.detail,
+        operands: e.operands,
+        asserts_error: e.asserts_error,
     }
 }
 

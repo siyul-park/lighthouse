@@ -42,33 +42,11 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 29,
-                "line": 6
-              },
-              "line": 6,
-              "open": {
-                "col": 19,
-                "line": 6
-              },
-              "plain": true,
-              "statements": [
-                "return 2"
-              ]
-            }
-          ]
-        },
         "path": "enter_other.go",
         "stem": "enter"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -93,6 +71,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 18,
+            "line": 6
+          },
           "doc": "Enter is part of the example.",
           "extent": {
             "end": {
@@ -132,13 +114,12 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "call",
+              "to": "testing::T::Fatal"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -230,6 +211,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 30,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -276,32 +261,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 29,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 19,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return 3"
-              ]
-            }
-          ]
-        },
         "path": "util_extra.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -326,6 +289,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 18,
+            "line": 4
+          },
           "doc": "Extra is part of the example.",
           "extent": {
             "end": {

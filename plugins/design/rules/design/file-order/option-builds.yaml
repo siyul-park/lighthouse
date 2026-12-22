@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/option-builds }
+spec:
+  subject: file
+  field: option_builds
+  description: >-
+    What the constructors of the file take and build: a pair of the written
+    type of a parameter, without a leading `[]`, and the constructed type, for
+    each parameter of each. `design/configures` reads it, so that the file is
+    searched once and not for each option.
+  value:
+    type: cel
+    expression: >-
+      request.file.symbols.filter(c, c.kind == 'function' && c.constructs)
+        .map(c, c.params.map(p, [p.text.startsWith('[]') ? p.text.substring(2) : p.text, c.constructor.type]))
+        .flatten()

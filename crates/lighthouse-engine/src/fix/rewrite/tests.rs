@@ -305,7 +305,6 @@ fn declared(name: &str, file: &str) -> (Symbol, Place) {
         owner: None,
         file: file.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,

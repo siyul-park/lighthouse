@@ -49,7 +49,11 @@ impl Extractor<'_> {
         match shape {
             Shape::Struct(fields) => self.fields(&owner, fields, serde_default(attrs)),
             Shape::Enum(e) => self.variants(&owner, e),
-            Shape::Plain => {}
+            Shape::Alias(ty) => {
+                if let Some(last) = self.frag.symbols.last_mut() {
+                    last.type_ref = Some(field_type(self.idx, m, ty));
+                }
+            }
         }
     }
 

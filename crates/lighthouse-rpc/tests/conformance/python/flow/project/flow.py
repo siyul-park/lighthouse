@@ -53,3 +53,32 @@ def nest():
             return 1
 
     return inner
+
+
+def branches(ready, n, stop):
+    assert n, "n"
+    for i in range(n):
+        if not ready:
+            break
+        if ready and i == 1:
+            continue
+        if ready:
+            raise AssertionError("ready")
+        if i == 2:
+            walk(i)
+        elif i == 3:
+            stop()
+        if i == 4:
+            pytest.fail("four")
+        if i == 5:
+            raise
+        if i == 6:
+            i += 1
+        if i == 7:
+            return await_(i)
+    return 1 if ready else 0
+
+
+type Count = int
+
+lazy = lambda x: x

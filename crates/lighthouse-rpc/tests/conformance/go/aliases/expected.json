@@ -74,63 +74,11 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 48,
-                "line": 16
-              },
-              "line": 16,
-              "open": {
-                "col": 28,
-                "line": 16
-              },
-              "plain": true,
-              "statements": [
-                "return len(r.data)"
-              ]
-            },
-            {
-              "close": {
-                "col": 43,
-                "line": 18
-              },
-              "line": 18,
-              "open": {
-                "col": 28,
-                "line": 18
-              },
-              "plain": true,
-              "statements": [
-                "return h(\"x\")"
-              ]
-            },
-            {
-              "close": {
-                "col": 42,
-                "line": 20
-              },
-              "line": 20,
-              "open": {
-                "col": 25,
-                "line": 20
-              },
-              "plain": true,
-              "statements": [
-                "return r.Read()"
-              ]
-            }
-          ]
-        },
         "path": "aliases.go"
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -146,8 +94,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -168,8 +114,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -353,6 +297,11 @@
               "line": 7
             }
           },
+          "type_ref": {
+            "exported": true,
+            "symbol": ".::Store",
+            "text": "example.com/aliases.Store"
+          },
           "visibility": "public"
         },
         {
@@ -380,6 +329,9 @@
               "col": 6,
               "line": 10
             }
+          },
+          "type_ref": {
+            "text": "func(string) error"
           },
           "visibility": "public"
         },
@@ -440,6 +392,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 16
+          },
           "doc": "Read returns the value count; its receiver is spelled through the alias.",
           "extent": {
             "end": {
@@ -469,6 +425,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 18
+          },
           "extent": {
             "end": {
               "col": 44,
@@ -496,6 +456,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 43,

@@ -7,8 +7,8 @@ use std::path::Path;
 use lighthouse_model::{
     Document, Position, Span,
     ucm::{
-        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target,
-        Visibility,
+        Condition, Flow, FlowKind, Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind,
+        Target, Visibility,
     },
 };
 
@@ -144,7 +144,11 @@ pub(crate) fn symbol_with(
 
 /// A symbol with its function summary; the metrics are zero for a symbol
 /// that has no body.
-pub(crate) fn function(project: &dyn Model, s: &Symbol, flow: bool) -> Option<Value> {
+pub(crate) fn function(
+    project: &dyn Model,
+    s: &Symbol,
+    want: &dyn Fn(&str) -> bool,
+) -> Option<Value> {
     let summary = project.function(&s.id)?;
     let mut value = extended(
         symbol(project, s),
@@ -153,12 +157,17 @@ pub(crate) fn function(project: &dyn Model, s: &Symbol, flow: bool) -> Option<Va
         "top_level": summary.top_level,
         "max_nesting": summary.max_nesting,
         "tokens": summary.tokens,
-        "manual_assertions": summary.manual_assertions,
         }),
     );
-    // A list for each body, so it is made only for who reads it.
-    if flow {
-        value["flow"] = json!(summary.flow);
+    // A list for each body and a place, so each is made only for who reads it.
+    if want("flow") {
+        value["flow"] = summary.flow.iter().map(construct).collect();
+    }
+    if want("body") {
+        value["body"] = project
+            .place(&s.id)
+            .and_then(|p| p.body)
+            .map_or(Value::Null, range);
     }
     Some(value)
 }
@@ -294,6 +303,34 @@ pub(crate) fn file(project: &dyn Model, f: &lighthouse_model::ucm::File, lines: 
     })
 }
 
+/// A control-flow construct as expressions read it: every key, whatever the
+/// provider left out.
+fn construct(flow: &Flow) -> Value {
+    let to = flow.to.as_deref().map(|to| {
+        let qualified =
+            SymbolId::parse(to).map_or_else(|| to.to_owned(), |id| id.qualified().to_owned());
+        let name = qualified.rsplit("::").next().unwrap_or_default().to_owned();
+        (name, qualified)
+    });
+    let (name, qualified) = to.unwrap_or_default();
+    let condition = match (flow.kind, flow.condition) {
+        (FlowKind::If | FlowKind::ElseIf, Some(Condition::Value)) => "value",
+        (FlowKind::If | FlowKind::ElseIf, None) => "comparison",
+        _ => "",
+    };
+    let mut value = json!(flow);
+    value["then"] = flow.then.map_or_else(|| json!(""), |then| json!(then));
+    value["to"] = json!({ "name": name, "qualified_name": qualified });
+    value["condition"] = json!(condition);
+    value
+}
+
+/// A range as the parser states it: `start` and the exclusive `end`.
+fn range(span: Span) -> Value {
+    let at = |p: Position| json!({ "line": p.line, "col": p.col });
+    json!({ "start": at(span.start), "end": at(span.end) })
+}
+
 /// A node with its place fields (`line`, `col`, `pos`, `end_line` and
 /// `documented`) only when `placed`: without them it is the declaration's
 /// shape, which a body edit leaves as it was. Only the fields `want` names
@@ -324,7 +361,6 @@ fn shaped(project: &dyn Model, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> 
     // what its language ignores in a name (Go's build constraint suffixes).
     put("file_stem", &|| json!(file_stem(project, &s.file)));
     put("module", &|| json!(s.id.module()));
-    put("test_role", &|| json!(s.role.map_or("", role)));
     put("test", &|| json!(project.in_test(&s.id)));
     put("file_test", &|| json!(file().is_some_and(|f| f.test)));
     put("generated", &|| json!(file().is_some_and(|f| f.generated)));
@@ -353,13 +389,6 @@ fn extended(mut value: Value, extra: Value) -> Value {
         into.extend(extra);
     }
     value
-}
-
-fn role(role: SymbolRole) -> &'static str {
-    match role {
-        SymbolRole::TestHelper => "test-helper",
-        SymbolRole::Fixture => "fixture",
-    }
 }
 
 fn path(p: &Path) -> String {

@@ -136,7 +136,9 @@ impl Extractor<'_> {
                 self.type_item(m, &u.ident, &u.vis, &u.attrs, u, Shape::Struct(&fields));
             }
             Item::Enum(e) => self.type_item(m, &e.ident, &e.vis, &e.attrs, e, Shape::Enum(e)),
-            Item::Type(t) => self.type_item(m, &t.ident, &t.vis, &t.attrs, t, Shape::Plain),
+            Item::Type(t) => {
+                self.type_item(m, &t.ident, &t.vis, &t.attrs, t, Shape::Alias(&t.ty));
+            }
             Item::Const(c) => {
                 self.value_item(m, &c.ident, &c.vis, &c.attrs, c, SymbolKind::Const);
                 self.initializer(m, &c.ident, SymbolKind::Const, &c.expr);
@@ -214,9 +216,10 @@ impl Extractor<'_> {
             extent: None,
             doc: None,
             name: String::new(),
-            role: None,
             optional: false,
             type_ref: None,
+            body: None,
+            body_end: None,
             embedded: false,
             provides: Vec::new(),
             requires: Vec::new(),
@@ -246,6 +249,9 @@ impl Extractor<'_> {
                 u.arguments.clone(),
             );
         }
+        if let Some(symbol) = self.frag.symbols.iter_mut().rev().find(|s| s.id == id) {
+            symbol.body = Some(span_of(self.src, block).start);
+        }
         let top_level = block
             .stmts
             .iter()
@@ -265,10 +271,8 @@ impl Extractor<'_> {
             forwards_to: measures.forwards_to,
             signature,
             events: Vec::new(),
-            manual_assertions: 0,
             implementation: role.implementation,
             constructs: role.constructs,
-            configures: None,
             pending: None,
         });
         for nested in &measures.nested {
@@ -600,7 +604,8 @@ struct Role {
 enum Shape<'a> {
     Struct(&'a syn::Fields),
     Enum(&'a syn::ItemEnum),
-    Plain,
+    /// A `type` item and the type it is written with.
+    Alias(&'a syn::Type),
 }
 
 struct Owner {

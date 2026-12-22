@@ -7,6 +7,9 @@ from lang_python.symbols import is_docstring
 from lang_python.sdk.wire import Flow
 
 SelfCall = Callable[[ast.Call], bool]
+"""Whether a call calls the function being walked."""
+Target = Callable[[ast.expr], str | None]
+"""The target of a callee or a raised value, spelled as a reference's; None when it is no name."""
 TRY_NODES = tuple(t for t in (ast.Try, getattr(ast, "TryStar", None)) if t is not None)
 LOOPS = (ast.For, ast.AsyncFor, ast.While)
 
@@ -14,8 +17,9 @@ LOOPS = (ast.For, ast.AsyncFor, ast.While)
 class FlowWalker:
     """Walks one function body: its flow events, the deepest nesting and the number of statements."""
 
-    def __init__(self, is_self_call: SelfCall):
+    def __init__(self, is_self_call: SelfCall, target: Target):
         self.is_self_call = is_self_call
+        self.target = target
         self.events: list[Flow] = []
         self.deepest = 0
         self.count = 0
@@ -49,6 +53,9 @@ class FlowWalker:
             self._nested(lambda: self._block(node.body))
         elif isinstance(node, ast.ClassDef):
             self._nested(lambda: self._block(node.body))
+        elif isinstance(node, ast.Assert):
+            self._event("assert")
+            self._children(node)
         else:
             self._children(node)
 
@@ -65,7 +72,7 @@ class FlowWalker:
         if isinstance(node, ast.BoolOp):
             self._logic(node)
         elif isinstance(node, ast.IfExp):
-            self._event("if")
+            self._branch("if", node.test)
             self._expr(node.test)
             self._nested(lambda: (self._expr(node.body), self._expr(node.orelse)))
         elif isinstance(node, ast.Lambda):
@@ -80,8 +87,38 @@ class FlowWalker:
                 else:
                     self._children(child)
 
+    def _branch(self, kind: str, test: ast.expr, only: list[ast.stmt] | None = None) -> None:
+        """An `if`, with what its one statement does when it has no `else`."""
+        event = self._at(kind)
+        if not _comparing(test):
+            event["condition"] = "value"
+        if only is not None and len(only) == 1:
+            self._then(event, only[0])
+        self.events.append(event)
+
+    def _then(self, event: Flow, statement: ast.stmt) -> None:
+        """What the one statement of a branch is, and what a call or a raise of it names."""
+        named: ast.expr | None = None
+        if isinstance(statement, ast.Return):
+            event["then"] = "return"
+        elif isinstance(statement, ast.Break):
+            event["then"] = "break"
+        elif isinstance(statement, ast.Continue):
+            event["then"] = "continue"
+        elif isinstance(statement, ast.Raise):
+            event["then"] = "throw"
+            named = statement.exc.func if isinstance(statement.exc, ast.Call) else statement.exc
+        elif isinstance(statement, ast.Expr):
+            value = statement.value.value if isinstance(statement.value, ast.Await) else statement.value
+            if isinstance(value, ast.Call):
+                event["then"] = "call"
+                named = value.func
+        to = None if named is None else self.target(named)
+        if to is not None:
+            event["to"] = to
+
     def _if_statement(self, node: ast.If, chained: bool) -> None:
-        self._event("else-if" if chained else "if")
+        self._branch("else-if" if chained else "if", node.test, None if node.orelse else node.body)
         self._expr(node.test)
         self._nested(lambda: self._block(node.body))
         other = node.orelse
@@ -116,7 +153,8 @@ class FlowWalker:
     def _match(self, node: ast.Match) -> None:
         arms = len([c for c in node.cases if not _irrefutable(c)])
         returning = bool(node.cases) and all(len(c.body) == 1 and isinstance(c.body[0], ast.Return) for c in node.cases)
-        flow: Flow = {"kind": "switch", "nesting": self.nesting, "arms": arms}
+        flow = self._at("switch")
+        flow["arms"] = arms
         if returning:
             flow["returning"] = True
         self.events.append(flow)
@@ -141,7 +179,9 @@ class FlowWalker:
             end = index
             while end < len(operators) and operators[end] is operators[index]:
                 end += 1
-            self.events.append({"kind": "logic", "nesting": self.nesting, "operators": end - index})
+            logic = self._at("logic")
+            logic["operators"] = end - index
+            self.events.append(logic)
             index = end
         for leaf in leaves:
             self._expr(leaf)
@@ -152,8 +192,14 @@ class FlowWalker:
         run()
         self.nesting -= 1
 
+    def _at(self, kind: str) -> Flow:
+        flow: Flow = {"kind": kind}  # type: ignore[typeddict-item]
+        if self.nesting:
+            flow["nesting"] = self.nesting
+        return flow
+
     def _event(self, kind: str) -> None:
-        self.events.append({"kind": kind, "nesting": self.nesting})  # type: ignore[typeddict-item]
+        self.events.append(self._at(kind))
 
 
 def _chain(node: ast.expr, operators: list[type], leaves: list[ast.expr]) -> None:
@@ -164,6 +210,15 @@ def _chain(node: ast.expr, operators: list[type], leaves: list[ast.expr]) -> Non
         if index > 0:
             operators.append(type(node.op))
         _chain(value, operators, leaves)
+
+
+def _comparing(expr: ast.expr) -> bool:
+    """A comparison, a negation, or `and` and `or` of those only."""
+    if isinstance(expr, ast.UnaryOp):
+        return isinstance(expr.op, ast.Not)
+    if isinstance(expr, ast.BoolOp):
+        return all(_comparing(v) for v in expr.values)
+    return isinstance(expr, ast.Compare)
 
 
 def _irrefutable(case: ast.match_case) -> bool:

@@ -43,12 +43,3 @@ description = "The top-level const and var declarations of the file: each block 
 version = 1
 citation = "The Go Programming Language Specification, Constant declarations and Variable declarations"
 schema = { type = "array", items = { type = "object", required = ["keyword", "line", "specs"], properties = { keyword = { type = "string" }, line = { type = "integer" }, specs = { type = "array", items = { type = "object", required = ["names", "line", "public", "keys"], properties = { names = { type = "array", items = { type = "string" } }, line = { type = "integer" }, public = { type = "boolean" }, keys = { type = "array", items = { type = "string" } } } } } } } }
-
-[[spec.attributes]]
-subject = "file"
-field = "inline_bodies"
-kind = "observation"
-description = "The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body."
-version = 1
-citation = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)"
-schema = { type = "array", items = { type = "object", required = ["line", "open", "close", "statements", "plain"], properties = { line = { type = "integer" }, open = { type = "object" }, close = { type = "object" }, statements = { type = "array", items = { type = "string" } }, plain = { type = "boolean" } } } }

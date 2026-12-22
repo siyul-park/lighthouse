@@ -64,7 +64,6 @@ fn declared(names: &[&str], extents: bool) -> Project {
                 owner: None,
                 file: FILE.into(),
                 name: (*name).to_owned(),
-                role: None,
                 optional: false,
                 type_ref: None,
                 embedded: false,

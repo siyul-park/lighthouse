@@ -2,7 +2,7 @@
 //! and the vocabulary that tells a declaration's owner and visibility. Order
 //! keys registered by other plugins use the same vocabulary.
 
-use lighthouse_model::ucm::{File, Model, Symbol, SymbolKind, SymbolRole, Visibility};
+use lighthouse_model::ucm::{File, Model, Symbol, SymbolKind, Visibility};
 use lighthouse_plugin::Context;
 
 /// The name of the function that stands for the statements a module runs when
@@ -26,13 +26,7 @@ pub fn declarations_in<'a>(project: &'a dyn Model, file: &File) -> Vec<Vec<&'a S
     let mut all: Vec<&Symbol> = project
         .symbols_in(&file.path)
         .filter(|s| is_declaration(project, s))
-        .filter(|s| {
-            if file.test {
-                s.role == Some(SymbolRole::Fixture)
-            } else {
-                !project.in_test(&s.id)
-            }
-        })
+        .filter(|s| file.test || !project.in_test(&s.id))
         .collect();
     all.sort_by_key(|s| (crate::base::span_of(project, &s.id).start, &s.id));
     let mut modules: Vec<(&str, Vec<&Symbol>)> = Vec::new();

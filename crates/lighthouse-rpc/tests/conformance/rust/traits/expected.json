@@ -39,9 +39,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -57,10 +54,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -76,8 +70,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -100,8 +92,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -124,8 +114,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -148,8 +136,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -172,9 +158,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "traits::Shape::area#method",
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -197,9 +181,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -508,6 +489,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 6
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -652,6 +637,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 20
+          },
           "doc": "Surface of the shape.",
           "extent": {
             "end": {
@@ -684,6 +673,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 42,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -711,6 +704,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 44,
+            "line": 29
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -738,6 +735,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 48,
+            "line": 33
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -765,6 +766,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 1,
+            "line": 40
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -792,6 +797,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 42,
+            "line": 44
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -879,6 +888,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 53
+          },
           "extent": {
             "end": {
               "col": 6,

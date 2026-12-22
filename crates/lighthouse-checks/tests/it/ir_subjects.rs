@@ -68,12 +68,18 @@ fn varied() -> Vec<World> {
     vec![crowded(), called, types]
 }
 
-fn probe(rule: &lighthouse_spec::Rule, in_file: bool) -> String {
-    let message = if in_file {
-        "{{ {'s': object, 'f': request.file} }}"
-    } else {
-        "{{ {'s': object} }}"
-    };
+/// The probe of `rule`: its subject, and beside it the `attributes` the query
+/// reads of it, which a dump of `object` does not hold.
+fn probe(rule: &lighthouse_spec::Rule, in_file: bool, attributes: &[&str]) -> String {
+    let read: Vec<String> = attributes
+        .iter()
+        .map(|field| format!("'{field}': object.{field}"))
+        .collect();
+    let file = if in_file { ", 'f': request.file" } else { "" };
+    let message = format!(
+        "{{{{ {{'s': object, 'a': {{ {} }}{file} }} }}}}",
+        read.join(", ")
+    );
     let scope = serde_json::to_string(&rule.scope).unwrap();
     // The attributes of a subject are built for the fields a check reads; indexing
     // by a computed key (never evaluated) asks for all of them.
@@ -85,8 +91,8 @@ fn probe(rule: &lighthouse_spec::Rule, in_file: bool) -> String {
     format!(
         "apiVersion: lighthouse/v1alpha1\\nkind: Rule\\nmetadata:\\n  name: local/probe\\nspec:\\n  title: Probe\\n  context: A probe.\\n  scope: {scope}\\n  requirement: A probe MUST hold.\\n  severity: warn\\n  check:\\n    type: cel\\n    select: {select}\\n    where: {all}\\n    message: {message}\\n  examples:\\n    - name: bad\\n      language: text\\n      kind: invalid\\n      files: [{{ path: a.txt, body: x }}]\\n      expect: [{{ line: 1 }}]\\n    - name: good\\n      language: text\\n      kind: valid\\n      files: [{{ path: a.txt, body: x }}]\\n",
         select = "SELECT",
-        message = serde_json::to_string(message).unwrap(),
-        all = serde_json::to_string(all).unwrap(),
+        message = serde_json::to_string(&message).unwrap(),
+        all = serde_json::to_string(&all).unwrap(),
     )
 }
 
@@ -128,12 +134,21 @@ fn the_query_holds_of_the_subjects_the_rule_reports() {
         }
         let options = rule.resolve_options(&Map::new(), Some("go")).unwrap();
         let options = Value::Object(options);
-        let text = probe(rule, select.scope() == RunScope::File).replace("SELECT", select.name());
-        let probe_catalog = Catalog::from_local(
+        // `test_role` is an attribute with a value on every declaration.
+        let attributes: &[&str] = if ucq.to_string().contains("S.test_role") {
+            &["test_role"]
+        } else {
+            &[]
+        };
+        let text = probe(rule, select.scope() == RunScope::File, attributes)
+            .replace("SELECT", select.name());
+        let local = Catalog::from_local(
             BTreeMap::from([("probe.yaml".to_owned(), text.replace("\\n", "\n"))]),
             comp.cel(),
         )
         .unwrap_or_else(|e| panic!("{id}: the probe: {e}"));
+        // The bundled attributes the probe reads are of the merged catalog.
+        let probe_catalog = Catalog::overlay(bundled, &local).unwrap();
         let probe_plugin = Checks::new(&comp, "local", &probe_catalog).unwrap();
         let pack = rule.pack().to_owned();
         let shipped_plugin = Checks::new(&comp, &pack, bundled).unwrap();
@@ -167,7 +182,9 @@ fn the_query_holds_of_the_subjects_the_rule_reports() {
             };
             let expected = count(reported.iter().map(place));
             let found = count(subjects.iter().filter_map(|d| {
-                let both: Value = serde_json::from_str(&d.message).ok()?;
+                let mut both: Value = serde_json::from_str(&d.message).ok()?;
+                let read = both["a"].as_object().cloned().unwrap_or_default();
+                both["s"].as_object_mut()?.extend(read);
                 let file = both.get("f").unwrap_or(&Value::Null);
                 holds(&ucq, &both["s"], (file, &Value::Null), &options).then(|| place(d))
             }));

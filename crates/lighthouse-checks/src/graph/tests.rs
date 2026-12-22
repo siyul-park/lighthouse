@@ -188,9 +188,7 @@ fn summary(symbol: SymbolId) -> FunctionSummary {
         forwards_to: None,
         signature: Default::default(),
         events: Vec::new(),
-        manual_assertions: 0,
         constructs: false,
-        configures: None,
     }
 }
 
@@ -747,6 +745,8 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
         kind: EventKind::ErrorCompare,
         span: at(1),
         detail: None,
+        operands: Vec::new(),
+        asserts_error: None,
     });
     let project = Project::merge(parts);
     let indexes = crate::indexes::Computed::new(&project);

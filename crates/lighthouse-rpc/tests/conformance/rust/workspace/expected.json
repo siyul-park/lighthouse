@@ -10,10 +10,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 3,
           "symbol": "app[bin:app]::main#function",
           "tokens": 27,
@@ -104,6 +100,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 11,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -171,9 +171,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -190,9 +187,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -270,6 +264,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -298,6 +296,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 11
+          },
           "doc": "Makes a thing.",
           "extent": {
             "end": {

@@ -188,11 +188,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::T::M#method",
           "tokens": 2,
@@ -505,6 +501,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 14,
+            "line": 16
+          },
           "doc": "M is part of the example.",
           "extent": {
             "end": {

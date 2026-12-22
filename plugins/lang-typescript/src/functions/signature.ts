@@ -28,6 +28,19 @@ export class Types {
     return ref;
   }
 
+  /** The type an alias is written with, as written, with the project type it names. */
+  alias(node: ts.TypeNode): TypeRef {
+    const ref: TypeRef = { text: node.getText().replace(/\s+/g, " ") };
+    if (!ts.isTypeReferenceNode(node)) return ref;
+    const named = this.model.checker.getSymbolAtLocation(node.typeName);
+    const decl = this.model.declsOfSymbol(named).find((d) => d.kind === "type" || d.kind === "interface");
+    if (decl !== undefined) {
+      ref.symbol = decl.id.slice(0, decl.id.lastIndexOf("#"));
+      ref.exported = this.reach.exported(decl);
+    }
+    return ref;
+  }
+
   /** The type of a field as written, and whether a caller may leave the field out. */
   field(node: ts.Node): { ref: TypeRef; optional: boolean } | undefined {
     const checker = this.model.checker;
