@@ -148,4 +148,15 @@ describe("the arguments of a call", () => {
       ],
     );
   });
+
+  it("stay with a method called on the result of a call", () => {
+    const calls = callReferences({
+      "run.ts":
+        'import { expect } from "vitest";\nexport function run(page: any) {\n  expect(add(2)).toBe(4);\n  page.locator("a")["poll"](() => {});\n}\nfunction add(n: number) { return n; }\n',
+    });
+    const named = (to: string) =>
+      calls.find((c) => c.to === to)!.arguments?.map((a) => [a.constant === true, a.function !== undefined]);
+    assert.deepEqual(named("toBe"), [[true, false]]);
+    assert.deepEqual(named("poll"), [[false, true]]);
+  });
 });

@@ -848,6 +848,11 @@
               "to": "calc::Account#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -945,6 +950,11 @@
               "to": "calc::Account#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

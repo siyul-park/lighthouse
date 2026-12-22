@@ -93,6 +93,15 @@ class UsesTests(unittest.TestCase):
         self.assertEqual([("function" in a) for a in arguments], [False, False, False, True, False])
         self.assertEqual(arguments[3]["function"]["start"], {"line": 5, "col": 24})
 
+    def test_a_method_called_on_the_result_of_a_call_keeps_its_arguments(self):
+        files = {
+            "lib/__init__.py": "",
+            "lib/app.py": "def make():\n    ...\n\n\ndef use():\n    make().write('x', lambda: 1)\n",
+        }
+        arguments = dict(stated("lib/app.py", files))["write"]
+        self.assertEqual([bool(a.get("constant")) for a in arguments], [True, False])
+        self.assertEqual([("function" in a) for a in arguments], [False, True])
+
     def test_uses_run(self):
         references, _ = uses()
         self.assertIn(("import", "lib/app", "lib/base", "semantic"), references)

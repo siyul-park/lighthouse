@@ -435,7 +435,10 @@ class Uses:
         return symbol is None or not (symbol.is_local() or symbol.is_parameter() or symbol.is_imported())
 
     def _attribute(self, node: ast.Attribute, scope: Scope, owner: Node, call: bool) -> None:
+        # A call in the receiver states its own arguments and leaves those of the call of the attribute.
+        arguments, self.arguments = self.arguments, []
         self._visit(node.value, scope, owner)
+        self.arguments = arguments
         site = self._attr_span(node)
         how: Use = "call" if call else "read" if isinstance(node.ctx, ast.Load) else "write"
         if self._is_super(node.value, scope):

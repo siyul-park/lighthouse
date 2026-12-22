@@ -350,12 +350,20 @@ export class Uses {
   }
 
   private access(node: ts.PropertyAccessExpression, from: Node, call: boolean): void {
-    this.visit(node.expression, from);
+    this.receiver(node.expression, from);
     this.use({ name: node.name, from, call: call, receiver: node.expression });
   }
 
+  /** The value a member is read of. A call in it states its own arguments and leaves those of the call of the member. */
+  private receiver(node: ts.Expression, from: Node): void {
+    const args = this.args;
+    this.args = [];
+    this.visit(node, from);
+    this.args = args;
+  }
+
   private elementAccess(node: ts.ElementAccessExpression, from: Node, call: boolean): void {
-    this.visit(node.expression, from);
+    this.receiver(node.expression, from);
     const argument = node.argumentExpression;
     if (ts.isStringLiteralLike(argument)) this.use({ name: argument, from, call: call, receiver: node.expression });
     else this.visit(argument, from);

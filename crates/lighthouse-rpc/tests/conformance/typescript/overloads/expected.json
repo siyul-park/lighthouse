@@ -215,6 +215,11 @@
               "to": "src/over::Writer::constructor#method"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

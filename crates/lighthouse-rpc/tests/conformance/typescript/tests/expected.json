@@ -367,6 +367,11 @@
               "to": "vitest::expect"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -608,6 +613,11 @@
               "to": "src/calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -698,6 +708,14 @@
               "to": "src/calc::Calc#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -713,6 +731,11 @@
               "to": "src/calc::Calc::mul#method"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -822,6 +845,9 @@
               "to": "src/calc::add#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1002,6 +1028,11 @@
               "to": "src/calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
