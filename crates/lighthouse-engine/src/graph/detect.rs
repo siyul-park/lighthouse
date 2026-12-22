@@ -73,7 +73,7 @@ impl Engine {
             stat: walk.stats.len(),
             read,
             entries,
-            tree: tree.iter().map(|b| format!("{b:02x}")).collect(),
+            tree: blake3::Hash::from(tree).to_hex().to_string(),
             commit: committing.elapsed(),
         };
         Ok(Detected {

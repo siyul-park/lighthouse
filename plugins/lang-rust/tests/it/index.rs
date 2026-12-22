@@ -12,7 +12,6 @@ use lighthouse_protocol::{
     self as wire, FileRef, Fragment, Incomplete, IndexParams, IndexResult, Message, Source,
     UnitRef, read_message, write_message,
 };
-use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
 /// The references of a fragment one by one, each with the holder its group states.
@@ -79,7 +78,7 @@ pub(crate) fn index_with_sources(
         .iter()
         .map(|path| FileRef {
             path: path.clone(),
-            hash: format!("{:x}", Sha256::digest(fs::read(root.join(path)).unwrap())),
+            hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast,
         })
         .collect();
@@ -640,7 +639,7 @@ fn crate_files(root: &Path, prefixes: &[&str]) -> (Vec<String>, UnitRef) {
         .filter(|path| prefixes.iter().any(|prefix| path.starts_with(prefix)))
         .map(|path| FileRef {
             path: path.clone(),
-            hash: format!("{:x}", Sha256::digest(fs::read(root.join(path)).unwrap())),
+            hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast: false,
         })
         .collect();
