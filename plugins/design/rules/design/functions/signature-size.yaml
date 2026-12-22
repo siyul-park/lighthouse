@@ -73,8 +73,6 @@ spec:
     type: cel
     select: function
     variables:
-    - name: metrics
-      expression: object.metrics
     - name: role_limits
       expression: |-
         {'params': type(params.limits.params) == int ? params.limits.params : params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1)),
@@ -82,14 +80,20 @@ spec:
     - name: subject
       expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
         + '' has'''
+    - name: caller_ids
+      expression: object.users.filter(u, u.caller).map(u, u.id)
     - name: structs
       expression: |-
-        object.param_structs.map(h, {'struct': h.struct,
-          'kept': h.fields.filter(o, !(params.allow_suffixes.exists(s, h.struct.endsWith(s)) && o))})
+        object.params.filter(p, p.definition != null && p.definition.parameter_object != null
+            && p.definition.parameter_object.function == object.id
+            && p.definition.parameter_object.users.all(u, u in variables.caller_ids))
+          .map(p, {'struct': p.definition.name,
+            'kept': p.definition.parameter_object.fields.filter(o,
+              !(params.allow_suffixes.exists(s, p.definition.name.endsWith(s)) && o))})
     - name: hidden
       expression: 'variables.structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
     - name: effective_param_count
-      expression: math.greatest(variables.metrics.params - size(variables.structs), 0) + size(variables.structs.map(g,
+      expression: math.greatest(object.metrics.params - size(variables.structs), 0) + size(variables.structs.map(g,
         g.kept).flatten())
     - name: note
       expression: |-
@@ -106,11 +110,11 @@ spec:
         : []
     - name: found
       expression: |-
-        (variables.metrics.measured && 'params' in params.kinds && variables.role_limits.params >= 0 && variables.effective_param_count > variables.role_limits.params
+        (object.metrics.measured && 'params' in params.kinds && variables.role_limits.params >= 0 && variables.effective_param_count > variables.role_limits.params
           ? [{'kind':'params','value':variables.effective_param_count,'max':variables.role_limits.params,'what':'parameters',
               'hint':object.role == 'constructor' ? 'split ' + object.built : 'split by responsibility'}] : [])
-        + (variables.metrics.measured && 'results' in params.kinds && variables.role_limits.results >= 0 && variables.metrics.results > variables.role_limits.results
-          ? [{'kind':'results','value':variables.metrics.results,'max':variables.role_limits.results,'what':'results',
+        + (object.metrics.measured && 'results' in params.kinds && variables.role_limits.results >= 0 && object.metrics.results > variables.role_limits.results
+          ? [{'kind':'results','value':object.metrics.results,'max':variables.role_limits.results,'what':'results',
               'hint':'split by responsibility'}] : [])
     - name: first
       expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'': '''', ''value'': 0, ''max'':
@@ -763,6 +767,71 @@ spec:
         }
     expect:
     - line: 7
+    params:
+      kinds:
+      - params
+  - name: params-typescript-options-interface-of-optional-fields
+    language: typescript
+    kind: valid
+    files:
+    - path: sample.ts
+      body: |-
+        interface SendOptions {
+          url?: string;
+          method: string | undefined;
+          body?: string;
+        }
+
+        function send(timeout: number, retries: number, options: SendOptions): void {
+          void [timeout, retries, options];
+        }
+    params:
+      kinds:
+      - params
+  - name: params-python-parameter-dataclass
+    language: python
+    kind: invalid
+    files:
+    - path: sample.py
+      body: |-
+        from dataclasses import dataclass
+
+
+        @dataclass
+        class Request:
+            url: str
+            method: str
+            body: str
+
+
+        def send(timeout: int, retries: int, delay: int, request: Request) -> None:
+            del timeout, retries, delay, request
+    expect:
+    - line: 11
+    params:
+      kinds:
+      - params
+  - name: params-python-options-dataclass-with-defaults
+    language: python
+    kind: valid
+    files:
+    - path: sample.py
+      body: |-
+        from dataclasses import dataclass
+
+
+        @dataclass
+        class SendOptions:
+            """Part of the example."""
+
+            url: str = ""
+            method: str = ""
+            body: str | None = None
+
+
+        def send(a: int, b: int, c: int, d: int, options: SendOptions) -> None:
+            """Part of the example."""
+            del a, b, c, d, options
     params:
       kinds:
       - params

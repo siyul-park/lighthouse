@@ -45,8 +45,9 @@ fn probe() -> (Catalog, Checks) {
     .into();
     let local = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
     let comp = lighthouse_test_support::composition();
-    let checks = Checks::new(&comp, "local", &local).unwrap();
+    // The bundled attributes the copy reads are of the merged catalog.
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    let checks = Checks::new(&comp, "local", &catalog).unwrap();
     (catalog, checks)
 }
 

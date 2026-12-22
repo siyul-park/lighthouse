@@ -17,13 +17,13 @@ use crate::{
     builder::{
         call_cycle::call_cycles,
         cohesion::types,
-        effective::{Takers, takers},
         homonyms::names,
         imports::imports,
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
         tests,
+        users::{Use, users},
     },
     layout::contains,
     metrics::{MEASURES, Measures, measure},
@@ -33,7 +33,6 @@ use crate::{
 };
 
 /// The kinds of the indexes, which [`Queries`] answers by name.
-pub const TAKERS: &str = "takers";
 pub const USERS: &str = "users";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
@@ -49,10 +48,9 @@ pub const CREDITED: &str = "credited";
 
 /// What attributes read of the whole project, one entry at a time.
 pub trait Indexes {
-    /// The functions that take the type, by its kind-less id.
-    fn takers(&self, ty: &str) -> Vec<SymbolId>;
-    /// The symbols that call or reference `id`.
-    fn users(&self, id: &SymbolId) -> Vec<SymbolId>;
+    /// Who uses `symbol` or takes it as a parameter, ascending by id. It is
+    /// held for each file, so that a project of many symbols keeps few entries.
+    fn users(&self, symbol: &Symbol) -> Vec<Use>;
     /// The exported types of the project with this name.
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
@@ -86,7 +84,7 @@ pub trait Indexes {
 pub struct Computed<'a> {
     model: &'a (dyn Model + Sync),
     ws: &'a Workspace,
-    takers: OnceLock<Takers>,
+    users: OnceLock<BTreeMap<SymbolId, Vec<Use>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
     types: OnceLock<BTreeMap<String, Vec<Data>>>,
@@ -104,7 +102,7 @@ impl<'a> Computed<'a> {
         Self {
             model,
             ws,
-            takers: OnceLock::new(),
+            users: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
             types: OnceLock::new(),
@@ -124,14 +122,9 @@ impl Indexes for Computed<'_> {
         measure(self.model, symbol)
     }
 
-    fn takers(&self, ty: &str) -> Vec<SymbolId> {
-        let index = self.takers.get_or_init(|| takers(self.model));
-        index.takers.get(ty).cloned().unwrap_or_default()
-    }
-
-    fn users(&self, id: &SymbolId) -> Vec<SymbolId> {
-        let index = self.takers.get_or_init(|| takers(self.model));
-        index.users.get(id).cloned().unwrap_or_default()
+    fn users(&self, symbol: &Symbol) -> Vec<Use> {
+        let index = self.users.get_or_init(|| users(self.model));
+        index.get(&symbol.id).cloned().unwrap_or_default()
     }
 
     fn names(&self, name: &str) -> Vec<SymbolId> {
@@ -227,7 +220,6 @@ impl Computed<'_> {
             SymbolId::new(key, &[], "", lighthouse_model::ucm::SymbolKind::Function)
         });
         Some(match kind {
-            USERS => Arc::new(self.users(&id)),
             SPLIT => Arc::new(self.split(&id)),
             PLACEMENT => Arc::new(self.placement(&id)),
             CALL_CYCLES => Arc::new(self.call_cycle(&id)),
@@ -238,13 +230,16 @@ impl Computed<'_> {
     /// The indexes whose key is a name.
     fn of_name(&self, kind: &str, key: &str) -> Option<Arc<dyn Any + Send + Sync>> {
         Some(match kind {
-            TAKERS => Arc::new(self.takers(key)),
             NAMES => Arc::new(self.names(key)),
             IMPORTS => Arc::new(self.imports(key)),
             TYPES => Arc::new(self.types(key)),
             PARENTS => Arc::new(self.parent(key)),
             TESTS => Arc::new(self.tests(key)),
             MODULE => Arc::new(self.module(key)),
+            USERS => {
+                let users = self.users.get_or_init(|| users(self.model));
+                Arc::new(of_file(users, self.model, key))
+            }
             _ => return None,
         })
     }
@@ -301,12 +296,10 @@ impl Indexes for Queried<'_> {
             .copied()
     }
 
-    fn takers(&self, ty: &str) -> Vec<SymbolId> {
-        self.pull(TAKERS, ty)
-    }
-
-    fn users(&self, id: &SymbolId) -> Vec<SymbolId> {
-        self.pull(USERS, id.as_str())
+    fn users(&self, symbol: &Symbol) -> Vec<Use> {
+        self.held::<BTreeMap<SymbolId, Vec<Use>>>(USERS, &symbol.file.to_string_lossy())
+            .and_then(|users| users.get(&symbol.id).cloned())
+            .unwrap_or_default()
     }
 
     fn names(&self, name: &str) -> Vec<SymbolId> {
@@ -356,6 +349,18 @@ impl Indexes for Queried<'_> {
             .unwrap_or_else(PoisonError::into_inner)
             .take()
     }
+}
+
+/// The entries of `users` for the symbols `file` declares.
+pub(crate) fn of_file(
+    users: &BTreeMap<SymbolId, Vec<Use>>,
+    model: &dyn Model,
+    file: &str,
+) -> BTreeMap<SymbolId, Vec<Use>> {
+    model
+        .symbols_in(std::path::Path::new(file))
+        .filter_map(|s| Some((s.id.clone(), users.get(&s.id)?.clone())))
+        .collect()
 }
 
 /// The key of the tests of some modules under a prefix.

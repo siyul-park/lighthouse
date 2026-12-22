@@ -8,9 +8,8 @@ use lighthouse_model::{
 };
 use serde_json::{Map, Value, json};
 
-use super::{Builder, Summary};
+use super::{Builder, Summary, users::declared};
 use crate::eval::{Var, cel_var};
-use crate::library::Needs;
 
 /// One event of a function, ready to be judged.
 pub(crate) struct EventSubject {
@@ -22,14 +21,16 @@ pub(crate) struct EventSubject {
 }
 
 impl Builder<'_> {
-    /// `params`, `results` and `type`, for the expressions that mention them.
+    /// `params`, `results`, `type` and `optional`, for the expressions that mention them,
+    /// of a node `hop` hops from the node of the check.
     pub(super) fn api_fields(
         &self,
         map: &mut Map<String, Value>,
         symbol: &Symbol,
         summary: Summary<'_>,
-        needs: &Needs,
+        hop: usize,
     ) {
+        let needs = self.needs_at(hop);
         if needs.field("params") || needs.field("results") {
             let signature = summary.get().map(|s| &s.signature);
             let list = |types: Option<&[TypeRef]>| {
@@ -37,7 +38,7 @@ impl Builder<'_> {
                     .unwrap_or_default()
                     .iter()
                     .enumerate()
-                    .map(|(at, t)| type_ref(Some(t), at))
+                    .map(|(at, t)| self.type_ref(Some(t), at, hop))
                     .collect::<Vec<_>>()
             };
             map.insert(
@@ -49,9 +50,33 @@ impl Builder<'_> {
                 json!(list(signature.map(|s| s.results.as_slice()))),
             );
         }
-        if needs.field("type") {
-            map.insert("type".to_owned(), type_ref(symbol.type_ref.as_ref(), 0));
+        if needs.field("optional") {
+            map.insert("optional".to_owned(), json!(symbol.optional));
         }
+        if needs.field("type") {
+            let written = self.type_ref(symbol.type_ref.as_ref(), 0, hop);
+            map.insert("type".to_owned(), written);
+        }
+    }
+
+    /// A type as a declaration `hop` hops from the node of the check writes it;
+    /// `known` is false for a field the provider gave no type. `definition` is
+    /// the declaration of the project it names, a node one hop further.
+    fn type_ref(&self, t: Option<&TypeRef>, index: usize, hop: usize) -> Value {
+        let mut value = json!({
+            "index": index,
+            "known": t.is_some(),
+            "text": t.map_or("", |t| t.text.as_str()),
+            "symbol": t.and_then(|t| t.symbol.as_deref()).unwrap_or_default(),
+            "exported": t.and_then(|t| t.exported).unwrap_or(false),
+        });
+        if self.needs_at(hop).field("definition") {
+            value["definition"] = t
+                .and_then(|t| t.symbol.as_deref())
+                .and_then(|ty| declared(self.project, ty))
+                .map_or(Value::Null, |s| self.related(s, hop + 1));
+        }
+        value
     }
 
     /// The events of a function, each as `event` sees it: `kind`, `detail`,
@@ -107,16 +132,5 @@ fn event_value(event: &Event, func: &Value) -> Value {
         "col": event.span.start.col,
         "end_col": event.span.end.col,
         "func": func,
-    })
-}
-
-/// A type reference; `known` is false for a field the provider gave no type.
-fn type_ref(t: Option<&TypeRef>, index: usize) -> Value {
-    json!({
-        "index": index,
-        "known": t.is_some(),
-        "text": t.map_or("", |t| t.text.as_str()),
-        "symbol": t.and_then(|t| t.symbol.as_deref()).unwrap_or_default(),
-        "exported": t.and_then(|t| t.exported).unwrap_or(false),
     })
 }

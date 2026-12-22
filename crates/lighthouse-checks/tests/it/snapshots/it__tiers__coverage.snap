@@ -2,11 +2,11 @@
 source: crates/lighthouse-checks/tests/it/tiers.rs
 expression: report
 ---
-101 rules: F 13, O 4, T 84
+101 rules: F 12, O 4, T 85
 
 core/allow-reason	T	outside-fragment:index
 core/formatted	T	command
-core/max-len	F	translated
+core/max-len	T	outside-fragment:split
 core/max-lines	F	translated
 core/no-conflicting-rules	F	translated
 core/no-contradictory-rules	F	translated

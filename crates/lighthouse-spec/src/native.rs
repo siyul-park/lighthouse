@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::AttributeSubject;
+use crate::schema::{Shape, shape_of};
 
 /// One native: a field of the nodes of `subject`, with its value's shape.
 #[derive(Debug, Clone, PartialEq)]
@@ -148,13 +149,25 @@ pub struct NativeSpec {
 }
 
 impl Native {
-    /// The subject whose nodes the value is: a node of one, a list of them, or
-    /// one that may be null; `None` for any other value.
-    pub fn node(&self) -> Option<AttributeSubject> {
-        match crate::schema::shape_of(&self.schema, String::new()) {
-            crate::schema::Shape::Node(subject) => Some(subject),
-            _ => None,
+    /// The names under which the value holds a node, or the nodes, of
+    /// `subject`, one of which may be null: the field, or the properties of the
+    /// objects it holds.
+    pub fn relations(&self, subject: AttributeSubject) -> Vec<&str> {
+        let is_node = |shape: &Shape<'_>| matches!(shape, Shape::Node(found) if *found == subject);
+        let shape = shape_of(&self.schema, String::new());
+        if is_node(&shape) {
+            return vec![&self.field];
         }
+        let Shape::Fields(schema, _) = shape else {
+            return Vec::new();
+        };
+        schema["properties"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(_, property)| is_node(&shape_of(property, String::new())))
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 }
 

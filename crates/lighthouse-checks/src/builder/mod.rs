@@ -34,7 +34,6 @@ mod api;
 pub(crate) mod call_cycle;
 mod calls;
 pub(crate) mod cohesion;
-pub(crate) mod effective;
 mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
@@ -47,7 +46,7 @@ pub(crate) mod split;
 #[cfg(test)]
 mod tests;
 mod unit;
-mod widths;
+pub(crate) mod users;
 
 /// The fields of a node that are where it is and what it says.
 const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "doc"];
@@ -441,8 +440,8 @@ impl<'a> Builder<'a> {
             );
         }
         self.file_fields(&mut value, file);
-        if self.needs.field("line_widths") {
-            value["line_widths"] = widths::line_widths(text.get());
+        if self.needs.field("text") {
+            value["text"] = json!(text.get());
         }
         if self.needs.field("directives") {
             value["directives"] = self
@@ -461,14 +460,16 @@ impl<'a> Builder<'a> {
     /// The fields on top of the base fields of a symbol, which only the
     /// expressions of this check ask for.
     fn extras(&self, symbol: &Symbol, summary: Summary<'_>) -> Map<String, Value> {
-        let mut extras = self.fields(symbol, summary, self.needs);
+        let mut extras = self.fields(symbol, summary, 0);
         self.relations(&mut extras, symbol, 0);
         extras
     }
 
     /// The extra fields that are no relation to other nodes: what a node
-    /// related to another one has, as the node itself.
-    fn fields(&self, symbol: &Symbol, summary: Summary<'_>, needs: &Needs) -> Map<String, Value> {
+    /// related to another one has, as the node itself, `hop` hops from the node
+    /// of the check.
+    fn fields(&self, symbol: &Symbol, summary: Summary<'_>, hop: usize) -> Map<String, Value> {
+        let needs = self.needs_at(hop);
         let mut extras = Map::new();
         let map = &mut extras;
         if needs.field("metrics") {
@@ -492,7 +493,7 @@ impl<'a> Builder<'a> {
         if needs.field("words") {
             map.insert("words".to_owned(), json!(crate::text::words(&symbol.name)));
         }
-        self.natives(map, symbol, summary, needs);
+        self.natives(map, symbol, summary, hop);
         extras
     }
 
@@ -501,8 +502,9 @@ impl<'a> Builder<'a> {
         map: &mut Map<String, Value>,
         symbol: &Symbol,
         summary: Summary<'_>,
-        needs: &Needs,
+        hop: usize,
     ) {
+        let needs = self.needs_at(hop);
         if needs.field("receiver_affinity") {
             map.insert(
                 "receiver_affinity".to_owned(),
@@ -510,7 +512,7 @@ impl<'a> Builder<'a> {
             );
         }
         self.placement_fields(map, symbol, needs);
-        self.api_fields(map, symbol, summary, needs);
+        self.api_fields(map, symbol, summary, hop);
         self.role_fields(map, symbol, summary, needs);
         self.tie_fields(map, symbol, needs);
         if needs.field("call_cycle") {
@@ -634,7 +636,7 @@ impl<'a> Builder<'a> {
         let placed = POSITIONAL.iter().any(|name| needs.field(name));
         // A related node holds what the rule reads of it, and its id.
         let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
-        let mut fields = self.fields(symbol, summary, needs);
+        let mut fields = self.fields(symbol, summary, hop);
         if needs.field("func") {
             let mut func =
                 base::function(self.project, symbol, needs.field("flow")).unwrap_or(Value::Null);

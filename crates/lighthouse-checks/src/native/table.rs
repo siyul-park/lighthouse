@@ -258,26 +258,44 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "type",
-        r#"{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"}},"additionalProperties":false}"#,
-        "the declared type of a field, parameter or variable",
+        r##"{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"},"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}},"additionalProperties":false}"##,
+        "the declared type of a field, parameter or variable; `definition` is the declaration of the project it names, null when there is none",
+        "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        NativeKind::Observation,
+    )
+    .revised(3),
+    row(
+        AttributeSubject::Symbol,
+        "params",
+        r##"{"type":"array","items":{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"},"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}},"additionalProperties":false}}"##,
+        "the parameters of a function, each as a typed symbol",
         "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
         NativeKind::Observation,
     )
     .revised(2),
     row(
         AttributeSubject::Symbol,
-        "params",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the parameters of a function, each as a typed symbol",
+        "results",
+        r##"{"type":"array","items":{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"},"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}},"additionalProperties":false}}"##,
+        "the results of a function, each as a typed symbol",
         "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        NativeKind::Observation,
+    )
+    .revised(2),
+    row(
+        AttributeSubject::Symbol,
+        "users",
+        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"test":{"type":"boolean"},"caller":{"type":"boolean"},"takes":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `caller`: whether it is one of the `callers`; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it",
+        "LSP 3.17, textDocument/references and textDocument/typeDefinition",
         NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
-        "results",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the results of a function, each as a typed symbol",
-        "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        "optional",
+        r#"{"type":"boolean"}"#,
+        "whether a field may be left out where its type is built, as `docs/plugin-protocol.md` lists for each language; false for any other kind",
+        "Go spec, The zero value; TypeScript handbook, Optional Properties; Python dataclasses, default values; serde, `default`",
         NativeKind::Observation,
     ),
     row(
@@ -424,14 +442,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "param_structs",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the structs only this function takes and only it, its callers and tests touch, one for each parameter, with whether each field is optional",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "role",
         r#"{"type":"string"}"#,
         "`test` (a test or a declaration of test code), `implementation` (of a method a trait or interface declares), `constructor` (its provider states that it constructs, or its name is a constructor prefix of the language or one followed by a new word), `entrypoint` (Go `init` and `main` of package `main`, Rust `main` at the root of a binary), `method` or `function`, the first that holds; empty for any other kind",
@@ -447,15 +457,6 @@ pub(super) const HOST: &[HostNative] = &[
         NativeKind::Measure,
     )
     .revised(4),
-    row(
-        AttributeSubject::Symbol,
-        "file_uses",
-        r#"{"type":"array","items":{"type":"string"}}"#,
-        "the ids of the declarations of its own file it uses, test code aside, ascending",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
     row(
         AttributeSubject::Symbol,
         "load_after",
@@ -567,7 +568,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Function,
         "manual_assertions",
         r#"{"type":"integer"}"#,
-        "the assertions written by hand in a test body",
+        "the checks a test file's function writes out by hand: an `if` with no `else` that compares or negates and only fails the test",
         PENDING,
         NativeKind::Observation,
     ),
@@ -649,10 +650,10 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::File,
-        "line_widths",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the width of each line",
-        PENDING,
+        "text",
+        r#"{"type":"string"}"#,
+        "the text of the file",
+        "LSP 3.17, TextDocumentItem.text",
         NativeKind::Observation,
     ),
     row(

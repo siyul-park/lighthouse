@@ -538,9 +538,17 @@ fn run(
         return Err(Stop::unprovided(format!("the revision of `{id}`")));
     }
     let path = std::path::Path::new(file);
-    let configured = graph
-        .input(&ATTRIBUTE_PARAMS, &key(id, path))?
-        .ok_or_else(|| Stop::unprovided(format!("the params of `{id}` in `{file}`")))?;
+    // The params of a file are set for the files a rule judges; a relation may
+    // lead to any other, where an attribute without params has none to set.
+    let configured = match graph.input(&ATTRIBUTE_PARAMS, &key(id, path))? {
+        Some(configured) => configured,
+        None if attribute.attribute.params.is_none() => Arc::default(),
+        None => {
+            return Err(Stop::unprovided(format!(
+                "the params of `{id}` in `{file}`"
+            )));
+        }
+    };
     let ws = workspace(graph)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;

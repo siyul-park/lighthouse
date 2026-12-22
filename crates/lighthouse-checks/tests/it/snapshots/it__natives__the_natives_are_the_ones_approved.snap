@@ -30,9 +30,11 @@ symbol.documented v1 {"type":"boolean"}
 symbol.doc v1 {"type":"string"}
 symbol.span v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 symbol.words v1 {"items":{"type":"string"},"type":"array"}
-symbol.type v2 {"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}
-symbol.params v1 {"items":{"type":"object"},"type":"array"}
-symbol.results v1 {"items":{"type":"object"},"type":"array"}
+symbol.type v3 {"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}
+symbol.params v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
+symbol.results v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
+symbol.users v1 {"items":{"additionalProperties":false,"properties":{"caller":{"type":"boolean"},"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
+symbol.optional v1 {"type":"boolean"}
 symbol.callers v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.callees v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.references v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
@@ -49,10 +51,8 @@ symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type
 symbol.built v1 {"type":"string"}
 symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
-symbol.param_structs v1 {"items":{"type":"object"},"type":"array"}
 symbol.role v1 {"type":"string"}
 symbol.envy v4 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
-symbol.file_uses v2 {"items":{"type":"string"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
@@ -76,7 +76,7 @@ file.lines v1 {"type":"integer"}
 file.functions v1 {"type":"integer"}
 file.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
-file.line_widths v1 {"items":{"type":"object"},"type":"array"}
+file.text v1 {"type":"string"}
 file.directives v1 {"items":{"type":"object"},"type":"array"}
 file.pair v2 {"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}
 module.path v1 {"type":"string"}

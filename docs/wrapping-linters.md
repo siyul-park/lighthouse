@@ -64,6 +64,47 @@ A tool that prints `path:line[:col]: message` on stderr, as `go vet` does, is wr
 rest (`# pkg` headers) is ignored, and an exit code other than `0` with no such line leaves the analysis
 incomplete.
 
+## A question of form
+
+No rule reads a syntax tree. A question of form is asked as follows:
+
+| Question | Use |
+| --- | --- |
+| Who calls what, with which arguments, inside which call | `select: reference`: `to.qualified_name`, `arguments`, `enclosing` |
+| Size, nesting, branches, parameters, types | natives of the function |
+| The text of a line or a comment | `request.file.text`, `object.text` |
+| Shape alone (a `defer` in a loop, an operator, a missing `else`) | a `command` check that wraps ast-grep or Semgrep, SARIF output |
+| Shape joined with types | the language's own linter (go-errorlint, clippy, typescript-eslint), wrapped |
+
+A wrapped tool's match cannot be joined with `request.module` or a symbol's natives in one
+expression.
+
+```yaml
+spec:
+  scope: { subject: project }
+  severity: warn
+  check:
+    type: command
+    command:
+    - ast-grep
+    - scan
+    - --format
+    - sarif
+    - --inline-rules
+    - |
+      id: no-defer-in-loop
+      language: go
+      severity: warning
+      message: defer runs when the function returns, not at the end of an iteration
+      rule:
+        kind: defer_statement
+        inside:
+          kind: for_statement
+          stopBy:
+            kind: func_literal
+    output: sarif
+```
+
 ## Verified against the tools' documentation
 
 - golangci-lint v2 writes SARIF with `--output.sarif.path=stdout` (or a file path), v1 with `--out-format sarif`
@@ -78,6 +119,9 @@ incomplete.
 - Clippy has no SARIF output of its own: `cargo clippy --message-format=json | clippy-sarif`
   (<https://github.com/psastras/sarif-rs>). It builds in `target` and reads the registry, so a
   project that wraps it says `[sandbox] write = ["target", "~/.cargo/registry", "~/.cargo/git"]`.
+- ast-grep 0.51.4, run as the check above: `scan --inline-rules` with `--format sarif` writes SARIF
+  2.1.0 with `columnKind` `unicodeCodePoints` and exits `0` for findings of severity `warning`. It
+  flags a `defer` directly in a loop and not one in a function literal inside the loop.
 - SARIF 2.1.0
   (<https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/sarif-v2.1.0-errata01-os-complete.html>):
   `columnKind` §3.14.27, `originalUriBaseIds` §3.14.14, `uriBaseId` resolution §3.4.4, `suppression` §3.35.

@@ -18,12 +18,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `inline_bodies` | native | observation | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | lang-go |
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `layout` | cel |  |  | rust |  |  |  | design/layout |
-| `line_widths` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `text` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.text | 1 | host |
 
 - `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and `keys`, the named types it declares, has or asserts).
 - `comments`: the comments of the file
@@ -35,12 +35,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
-- `line_widths`: the width of each line
 - `lines`: the number of lines
 - `pair`: the source file a test file is named after
 - `path`: the path of the file
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
+- `text`: the text of the file
 
 ### `design/layout`
 
@@ -78,7 +78,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
 | `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
-| `file_uses` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `file_uses` | cel |  |  | all |  |  |  | design/file-uses |
 | `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `homonyms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
@@ -97,28 +97,30 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `optional` | native | observation | `{"type":"boolean"}` | all |  | Go spec, The zero value; TypeScript handbook, Optional Properties; Python dataclasses, default values; serde, `default` | 1 | host |
 | `owned` | cel |  |  | all |  |  |  | testing/owned |
 | `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_visibility` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `param_structs` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
-| `params` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 1 | host |
+| `parameter_object` | cel |  |  | all |  |  |  | design/parameter-object |
+| `params` | native | observation | `{"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 2 | host |
 | `placement` | native | observation | `{"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `pos` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `prev` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `qualified_name` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `receiver_affinity` | native | observation | `{"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `references` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, textDocument/references | 2 | host |
-| `results` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 1 | host |
+| `results` | native | observation | `{"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 2 | host |
 | `role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `split` | native | observation | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `test_role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `tests` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
-| `type` | native | observation | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 2 | host |
+| `type` | native | observation | `{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 3 | host |
 | `unit` | native | observation | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `users` | native | observation | `{"items":{"additionalProperties":false,"properties":{"caller":{"type":"boolean"},"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/references and textDocument/typeDefinition | 1 | host |
 | `uses` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, textDocument/references | 2 | host |
 | `visibility` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Exported identifiers; The Rust Reference, Visibility and privacy | 1 | host |
 | `words` | native | measure | `{"items":{"type":"string"},"type":"array"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
@@ -147,7 +149,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file`: the path of the declaring file
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
 - `file_test`: whether the declaring file is a test file
-- `file_uses`: the ids of the declarations of its own file it uses, test code aside, ascending
+- `file_uses`: The ids of the declarations of its own file it uses, test code aside, ascending.
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
 - `homonyms`: the declarations of the same name in other modules
@@ -166,12 +168,13 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `name`: the declared name
 - `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
+- `optional`: whether a field may be left out where its type is built, as `docs/plugin-protocol.md` lists for each language; false for any other kind
 - `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `owner`: the declaration that owns this one, null without one
 - `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one
 - `owner_visibility`: the visibility of the owning declaration, empty without one
-- `param_structs`: the structs only this function takes and only it, its callers and tests touch, one for each parameter, with whether each field is optional
+- `parameter_object`: For a type that has only fields and that one function takes: that `function`, whether each of its `fields` is optional, and the `users` outside test code that touch it or a field of it, the function aside. Null for anything else.
 - `params`: the parameters of a function, each as a typed symbol
 - `placement`: where the declaration belongs by its dependencies
 - `pos`: the line and column as one orderable number
@@ -186,8 +189,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
-- `type`: the declared type of a field, parameter or variable
+- `type`: the declared type of a field, parameter or variable; `definition` is the declaration of the project it names, null when there is none
 - `unit`: the measures of the declaration with the helpers only it calls
+- `users`: the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `caller`: whether it is one of the `callers`; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it
 - `uses`: the distinct symbols this one calls, reads, writes or names as a type; guessed uses and the symbol itself are left out, so this is not the inverse of `references`
 - `visibility`: `public`, `private`, or `internal` for a declaration visible only inside the project
 - `words`: the name split at `_` and `-`, between a lower-case letter and an upper-case one, and before the last of a run of capitals that a lower-case letter follows, each word in lower case; a departure from the publication: digits and words written in one case are not split
@@ -216,7 +220,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `flat_dispatch`: Whether the only branching at the top level of the body is one multi-way branch, nested at most two levels: many paths, one shape. An `if` that only jumps does not count.
 - `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
-- `manual_assertions`: the assertions written by hand in a test body
+- `manual_assertions`: the checks a test file's function writes out by hand: an `if` with no `else` that compares or negates and only fails the test
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
 - `tokens`: the number of leaf tokens of the body

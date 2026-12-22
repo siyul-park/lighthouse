@@ -71,6 +71,14 @@ fn a_comprehension_reads_inside_its_range_and_body() {
 }
 
 #[test]
+fn what_is_read_behind_a_definition_is_a_hop_away() {
+    let needs = of("object.params.exists(p, p.definition.doc == '') && object.kind == 'x'");
+
+    assert!(needs.field("definition") && !needs.field("doc"));
+    assert!(needs.at(1).field("doc") && !needs.at(1).field("definition"));
+}
+
+#[test]
 fn the_holes_of_a_template_are_read() {
     let needs = Needs::of(
         &lighthouse_spec::Env::standard().unwrap(),

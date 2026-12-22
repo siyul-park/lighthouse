@@ -29,17 +29,17 @@ use crate::{
         call_cycle::call_cycles,
         cohesion::types,
         comment_subject,
-        effective::{Takers, takers},
         homonyms::names,
         imports::imports,
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
         subjects, tests,
+        users::{Use, users},
     },
     indexes::{
         CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, PARENTS, PLACEMENT, Queried, SPLIT,
-        TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
+        TESTS, TYPES, USERS, credit_of, of_file, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -72,7 +72,7 @@ pub struct Conventions {
 /// An index over the whole project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Aggregate {
-    Takers(Takers),
+    Users(BTreeMap<SymbolId, Vec<Use>>),
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
     CallCycles(BTreeMap<String, Vec<String>>),
@@ -92,6 +92,7 @@ pub enum Entry {
     Natives(Vec<Data>),
     Data(Option<Data>),
     Used(Used),
+    Users(BTreeMap<SymbolId, Vec<Use>>),
     Bool(bool),
     Credited(Arc<Credited>),
 }
@@ -99,7 +100,7 @@ pub enum Entry {
 /// The sorts of aggregate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Sort {
-    Takers,
+    Users,
     Names,
     Imports,
     CallCycles,
@@ -115,7 +116,7 @@ impl Sort {
     /// The sort of aggregate the index `name` is a projection of.
     fn of(index: &str) -> Option<Self> {
         Some(match index {
-            TAKERS | USERS => Self::Takers,
+            USERS => Self::Users,
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
             CALL_CYCLES => Self::CallCycles,
@@ -192,6 +193,7 @@ impl Queries for Pull<'_> {
             Entry::Natives(v) => Arc::new(v.clone()),
             Entry::Data(v) => Arc::new(v.clone()),
             Entry::Used(v) => Arc::new(v.clone()),
+            Entry::Users(v) => Arc::new(v.clone()),
             Entry::Bool(v) => Arc::new(*v),
             Entry::Credited(v) => v.clone(),
         })
@@ -335,7 +337,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
     let view = View::new(graph, &held)?;
     let model: &dyn Model = &view;
     let found = match sort {
-        Sort::Takers => Aggregate::Takers(takers(model)),
+        Sort::Users => Aggregate::Users(users(model)),
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
         Sort::CallCycles => Aggregate::CallCycles(call_cycles(model)),
@@ -372,20 +374,16 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
     let sort = Sort::of(name).ok_or_else(|| failed(format!("`{name}` is no index")))?;
     let aggregate = graph.query(&AGGREGATE, &sort)?;
     let id = || SymbolId::parse(key);
-    let ids = |map: &BTreeMap<SymbolId, Vec<SymbolId>>| {
-        Entry::Ids(
-            id().and_then(|id| map.get(&id).cloned())
-                .unwrap_or_default(),
-        )
-    };
     let strings = |map: &BTreeMap<String, Vec<String>>| {
         Entry::Strings(map.get(key.as_str()).cloned().unwrap_or_default())
     };
     Ok(match (name.as_str(), aggregate.as_ref()) {
-        (TAKERS, Aggregate::Takers(t)) => {
-            Entry::Ids(t.takers.get(key.as_str()).cloned().unwrap_or_default())
+        (USERS, Aggregate::Users(map)) => {
+            let held = Held::default();
+            let view = View::new(graph, &held)?;
+            let found = of_file(map, &view, key);
+            return view.failure().map_or(Ok(Entry::Users(found)), Err);
         }
-        (USERS, Aggregate::Takers(t)) => ids(&t.users),
         (NAMES, Aggregate::Names(map)) => {
             Entry::Ids(map.get(key.as_str()).cloned().unwrap_or_default())
         }

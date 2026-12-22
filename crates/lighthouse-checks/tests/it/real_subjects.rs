@@ -20,9 +20,8 @@ use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
 use serde_json::{Map, Value, json};
 
 /// The rules whose queries real subjects must exercise.
-const REQUIRED: [&str; 4] = [
+const REQUIRED: [&str; 3] = [
     "core/max-lines",
-    "core/max-len",
     "core/no-unused-allow",
     "testing/public-boundary",
 ];
