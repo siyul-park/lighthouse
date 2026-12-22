@@ -243,14 +243,14 @@ func (u *unit) usages(d *ast.FuncDecl) []occurrence {
 func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
 		span := span(u.fset, use.at.Pos(), use.at.End())
-		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external, arguments: u.arguments(use.args)})
+		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external, arguments: u.arguments(use.args, use.params)})
 	}
 }
 
 // arguments states the arguments of a call: whether each is a constant
-// (named constants too, as go/types evaluates them) and the span of a function
-// literal.
-func (u *unit) arguments(args []ast.Expr) []sdk.Argument {
+// (named constants too, as go/types evaluates them), the span of a function
+// literal and the parameter it is bound to.
+func (u *unit) arguments(args []ast.Expr, params []string) []sdk.Argument {
 	if len(args) == 0 {
 		return nil
 	}
@@ -262,6 +262,9 @@ func (u *unit) arguments(args []ast.Expr) []sdk.Argument {
 		if lit, ok := ast.Unparen(arg).(*ast.FuncLit); ok {
 			s := span(u.fset, lit.Pos(), lit.End())
 			out[i].Function = &s
+		}
+		if i < len(params) {
+			out[i].Parameter = params[i]
 		}
 	}
 	return out

@@ -98,6 +98,7 @@ impl Walker<'_> {
     /// literal, and the span of a closure.
     fn arguments<'e>(&self, args: impl Iterator<Item = &'e Expr>) -> Vec<Argument> {
         args.map(|a| Argument {
+            parameter: None,
             constant: is_literal(a),
             function: match peel(a) {
                 Expr::Closure(c) => Some(crate::extent::span_of(self.file, c)),
@@ -112,6 +113,7 @@ impl Walker<'_> {
             let hit = self.hit(&p.path, Ns::Value);
             if let Some((kind, id)) = self.call_target(&hit) {
                 let recursive = kind == ReferenceKind::Call && id == self.id;
+                self.bind_arguments(&id, c.args.len(), false);
                 if let Some(at) = last_ident(&p.path) {
                     self.add(kind, id, at);
                 }
@@ -129,6 +131,24 @@ impl Walker<'_> {
             self.visit_path(&p.path);
         } else {
             self.visit_expr(&c.func);
+        }
+    }
+
+    /// Names, on the first `own` arguments of the call being recorded, the
+    /// parameter of the function `id` each is bound to. A method call passes
+    /// no receiver.
+    fn bind_arguments(&mut self, id: &str, own: usize, method: bool) {
+        let Some(sig) = self.idx.sigs.get(id) else {
+            return;
+        };
+        let given = usize::from(method && sig.receiver);
+        for (argument, name) in self
+            .args
+            .iter_mut()
+            .take(own)
+            .zip(sig.params.iter().skip(given))
+        {
+            argument.parameter.clone_from(name);
         }
     }
 
@@ -236,6 +256,7 @@ impl Walker<'_> {
         {
             Some(id) => {
                 let recursive = id == self.id;
+                self.bind_arguments(&id, m.args.len(), true);
                 self.add(ReferenceKind::Call, id, &m.method);
                 if recursive {
                     self.event(FlowKind::Recursion);

@@ -84,7 +84,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "args"
                 }
               ],
               "external": true,
@@ -416,7 +417,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "args"
                 }
               ],
               "external": true,

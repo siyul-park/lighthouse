@@ -208,7 +208,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "text"
                 }
               ],
               "external": true,
@@ -238,7 +239,8 @@
                       "col": 17,
                       "line": 44
                     }
-                  }
+                  },
+                  "parameter": "callbackfn"
                 }
               ],
               "kind": "call",
@@ -264,7 +266,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

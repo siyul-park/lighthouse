@@ -167,7 +167,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

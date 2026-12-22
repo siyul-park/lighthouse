@@ -122,7 +122,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -147,7 +149,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -195,7 +199,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -213,7 +219,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -487,7 +495,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "x"
                 }
               ],
               "kind": "call",
@@ -507,7 +516,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "x"
                 }
               ],
               "kind": "call",

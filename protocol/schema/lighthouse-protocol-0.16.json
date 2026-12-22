@@ -36,6 +36,13 @@
             }
           ],
           "description": "The span of the argument when it is a function literal (a closure, an\narrow function, a lambda): the host derives which calls enclose a place\nfrom these spans."
+        },
+        "parameter": {
+          "description": "The name of the callee's parameter the argument is bound to, as its\ndeclaration spells it (the relation of Roslyn\n`IArgumentOperation.Parameter`). A variadic parameter's name repeats\nfor each argument it takes. Absent where the provider does not resolve\nthe declaration of the callee, the parameter has no name, or the\nargument binds several parameters or none.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "type": "object"

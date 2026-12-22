@@ -61,7 +61,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "value"
                 }
               ],
               "kind": "call",

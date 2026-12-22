@@ -19,6 +19,7 @@ from lang_python.project import (
     static_all,
 )
 from lang_python.project import COMPREHENSIONS, Scope
+from lang_python.binding import bind
 from lang_python.sdk.wire import Argument, Node, ReferenceKind, Resolution, Span, When
 
 MAX_CANDIDATES = 8
@@ -103,6 +104,9 @@ class Uses:
         self.when: When = "load"
         # The arguments of the call whose callee is being stated.
         self.arguments: list[Argument] = []
+        # That call, and whether the callee's receiver is given by what it is called on.
+        self.current: ast.Call | None = None
+        self.receiver_given = False
         # The arguments of the calls that call the one being read: `f(a)(b)` names `f`, and `b` is among its arguments.
         self.joined: list[Argument] = []
         # Annotations are not evaluated as the module loads when `from __future__ import annotations` is on.
@@ -351,7 +355,7 @@ class Uses:
         if isinstance(func, ast.Call):
             self.joined = stated
         else:
-            self.arguments = stated
+            self.arguments, self.current = stated, node
         if isinstance(func, ast.Name):
             self._use_name(func, scope, owner, call=True)
             self._guess_member(node, func.id, scope, owner)
@@ -359,7 +363,7 @@ class Uses:
             self._attribute(func, scope, owner, call=True)
         else:
             self._visit(func, scope, owner)
-        self.arguments = []
+        self.arguments, self.current, self.receiver_given = [], None, False
         for argument in node.args:
             self._visit(argument, scope, owner)
         for keyword in node.keywords:
@@ -437,14 +441,16 @@ class Uses:
     def _attribute(self, node: ast.Attribute, scope: Scope, owner: Node, call: bool) -> None:
         # A call in the receiver states its own arguments and leaves those of the call of the attribute.
         arguments, self.arguments = self.arguments, []
+        current, self.current = self.current, None
         self._visit(node.value, scope, owner)
-        self.arguments = arguments
+        self.arguments, self.current = arguments, current
         site = self._attr_span(node)
         how: Use = "call" if call else "read" if isinstance(node.ctx, ast.Load) else "write"
         if self._is_super(node.value, scope):
             self._super_member(node, scope, owner, call, site)
             return
         base = self.resolver.expr_value(node.value, scope)
+        self.receiver_given = isinstance(base, InstanceVal)
         if isinstance(base, ModuleVal) and base.loc is None:
             if call:
                 self._outside(node, scope, owner, site)
@@ -511,6 +517,7 @@ class Uses:
         for base in self.resolver.ancestors(cls):
             found = self.resolver.member(base, node.attr)
             if found is not None:
+                self.receiver_given = True
                 self._to_decl(found, site, owner, "call" if call else "read", "semantic")
                 return
 
@@ -544,14 +551,23 @@ class Uses:
         if call and decl.kind in TYPES:
             constructor = self.resolver.member(decl, "__init__")
             if constructor is not None:
-                self._reference("call", owner, constructor.id, site, resolution)
+                self.receiver_given = True
+                self._call_of(constructor, site, owner, resolution)
                 return
         if call and decl.kind in CALLABLE:
-            self._reference("call", owner, decl.id, site, resolution)
+            self._call_of(decl, site, owner, resolution)
             return
         if source == decl.id:
             return
         self._reference("write" if how == "write" else _use_of(decl), owner, decl.id, site, resolution)
+
+    def _call_of(self, decl: Decl, site: Span, owner: Node, resolution: Resolution) -> None:
+        """A call of a declaration; one that names resolve states the parameter each of its own arguments takes."""
+        stated = self.arguments
+        if resolution == "semantic" and self.current is not None:
+            self.arguments = bind(stated, self.current, decl, self.receiver_given)
+        self._reference("call", owner, decl.id, site, resolution)
+        self.arguments = stated
 
     # annotations
 

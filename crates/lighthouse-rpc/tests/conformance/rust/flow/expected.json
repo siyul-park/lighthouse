@@ -678,7 +678,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",
@@ -703,7 +705,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",

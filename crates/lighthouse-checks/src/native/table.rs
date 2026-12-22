@@ -726,11 +726,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Reference,
         "arguments",
-        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"additionalProperties":false}}"#,
-        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
+        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"additionalProperties":false}}"#,
+        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
         DEFINED,
     )
-    .gated(Capability::Calls),
+    .gated(Capability::Calls)
+    .revised(2),
     row(
         AttributeSubject::Reference,
         "enclosing",

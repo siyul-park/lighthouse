@@ -228,10 +228,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -332,10 +334,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",

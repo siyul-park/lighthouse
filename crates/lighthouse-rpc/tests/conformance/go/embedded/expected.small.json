@@ -360,7 +360,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "msg"
                 }
               ],
               "kind": "call",

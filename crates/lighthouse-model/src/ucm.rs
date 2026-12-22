@@ -564,6 +564,9 @@ pub struct Argument {
     pub constant: bool,
     /// The span of the argument when it is a function literal.
     pub function: Option<Span>,
+    /// The name of the callee's parameter the argument is bound to, where the
+    /// provider resolves it.
+    pub parameter: Option<String>,
 }
 
 /// What a [`Reference`] does with its target.

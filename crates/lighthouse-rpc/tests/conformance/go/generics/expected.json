@@ -485,7 +485,9 @@
           "references": [
             {
               "arguments": [
-                {},
+                {
+                  "parameter": "items"
+                },
                 {
                   "function": {
                     "end": {
@@ -496,7 +498,8 @@
                       "col": 33,
                       "line": 38
                     }
-                  }
+                  },
+                  "parameter": "f"
                 }
               ],
               "kind": "call",
@@ -542,10 +545,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "items"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "items"
                 }
               ],
               "kind": "call",
@@ -587,7 +592,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "item"
                 }
               ],
               "kind": "call",

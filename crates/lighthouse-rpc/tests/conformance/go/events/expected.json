@@ -1033,7 +1033,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "text"
                 }
               ],
               "external": true,
@@ -1156,9 +1157,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1185,9 +1189,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1214,9 +1221,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1346,9 +1356,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1390,9 +1403,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1418,8 +1434,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "format"
+                },
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1446,9 +1466,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1475,13 +1498,19 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 },
-                {},
                 {
-                  "constant": true
+                  "parameter": "a"
                 },
-                {}
+                {
+                  "constant": true,
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -1508,7 +1537,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "format"
                 }
               ],
               "external": true,
@@ -2961,7 +2991,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -3002,7 +3034,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "name"
                 }
               ],
               "external": true,
