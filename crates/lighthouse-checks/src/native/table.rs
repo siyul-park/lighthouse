@@ -800,8 +800,8 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Reference,
         "resolution",
         r#"{"type":"string"}"#,
-        "how the target was resolved",
-        "go/types, Info.Uses; CodeQL Go library, CallExpr.getTarget",
+        "how the target was found: `semantic` from type information, `syntactic` from names and imports alone, `heuristic` a guess among candidates, `unresolved` a name written that nothing denotes. The source defines the difference between compile-time information and text search with syntax-level heuristics; `heuristic` and `unresolved` are our own division of the latter",
+        "Sourcegraph documentation, Precise and Search-based code navigation (docs.sourcegraph.com, code_navigation)",
         NativeKind::Observation,
     ),
     row(
@@ -844,8 +844,8 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Reference,
         "enclosing",
         r#"{"type":"array","items":{"type":"object"}}"#,
-        "the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written",
-        "The Go Programming Language Specification, Function literals and Calls",
+        "the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written; of the enclosing nodes, the calls that hold the place inside a function-literal argument",
+        "golang.org/x/tools/go/ast/inspector, `Cursor.Enclosing` (\"an iterator over the nodes enclosing the current current node, starting with the Cursor itself\")",
         NativeKind::Observation,
     )
     .gated(Capability::Calls),

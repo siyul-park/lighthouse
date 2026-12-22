@@ -342,24 +342,24 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | The Go Programming Language Specification, Function literals and Calls | 1 | host |
+| `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | golang.org/x/tools/go/ast/inspector, `Cursor.Enclosing` ("an iterator over the nodes enclosing the current current node, starting with the Cursor itself") | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `from` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 | `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | CodeQL Go library, CallExpr and TypeExpr; LSP 3.17, DocumentHighlightKind; The Go Programming Language Specification, Import declarations | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `resolution` | native | observation | `{"type":"string"}` | all |  | go/types, Info.Uses; CodeQL Go library, CallExpr.getTarget | 1 | host |
+| `resolution` | native | observation | `{"type":"string"}` | all |  | Sourcegraph documentation, Precise and Search-based code navigation (docs.sourcegraph.com, code_navigation) | 1 | host |
 | `to` | native | observation | `{"type":["object","null"]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 
 - `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
-- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written
+- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written; of the enclosing nodes, the calls that hold the place inside a function-literal argument
 - `file`: the path of the file the reference stands in
 - `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file
 - `kind`: the kind of the reference: `call`, `read`, `write`, `type` or `import`
 - `line`: the line of the identifier that names the target
-- `resolution`: how the target was resolved
+- `resolution`: how the target was found: `semantic` from type information, `syntactic` from names and imports alone, `heuristic` a guess among candidates, `unresolved` a name written that nothing denotes. The source defines the difference between compile-time information and text search with syntax-level heuristics; `heuristic` and `unresolved` are our own division of the latter
 - `to`: the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing in the project resolves it, with `module` what leads its `::` path and `name` what ends it, and `external` as the provider stated
 
 ## event
