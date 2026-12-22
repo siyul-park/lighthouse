@@ -266,6 +266,56 @@ pub(crate) fn workspace(graph: &Graph) -> Result<Workspace, Error> {
     Ok(ws)
 }
 
+pub(crate) fn native(
+    graph: &Graph,
+    (kind, class, file): &(String, String, String),
+) -> Result<Natives, Error> {
+    graph.input(&VERSION, &"binary".to_owned())?;
+    let reads = graph
+        .input(&READS, class)?
+        .map(|reads| reads.as_ref().clone())
+        .unwrap_or_default();
+    let ws = workspace(graph)?;
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    let pull = Pull::new(graph);
+    let indexes = Queried::new(&pull);
+    let over = Over {
+        model: &view,
+        indexes: &indexes,
+        ws: &ws,
+    };
+    let path = Path::new(file);
+    let natives = if kind == COMMENT {
+        let text = lighthouse_spec::text(graph, file)?.unwrap_or_default();
+        let text = text.as_str();
+        view.comments_in(path)
+            .enumerate()
+            .map(|(at, comment)| {
+                let native = comment_subject(over, comment, text).map_err(failed)?;
+                Ok((format!("{at:08}"), Built::of(Some(native))))
+            })
+            .collect::<Result<Vec<_>, Error>>()?
+    } else {
+        let wanted: BTreeSet<String> = reads
+            .related
+            .iter()
+            .flat_map(|level| level.attributes.iter().cloned())
+            .collect();
+        let refs = if wanted.is_empty() {
+            Vec::new()
+        } else {
+            attribute::attributes_of(graph)?.refs_of(&wanted)
+        };
+        subjects(kind, over, &reads, path, Some((&refs, &pull)))
+            .map_err(failed)?
+            .into_iter()
+            .map(|(id, native)| (id, Built::of(native)))
+            .collect()
+    };
+    view.failure().map_or(Ok(Natives::of(natives)), Err)
+}
+
 fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
     let held = Held::default();
@@ -341,53 +391,6 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),
         _ => return Err(failed(format!("`{name}` is no index"))),
     })
-}
-
-fn native(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result<Natives, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
-    let reads = graph
-        .input(&READS, class)?
-        .map(|reads| reads.as_ref().clone())
-        .unwrap_or_default();
-    let ws = workspace(graph)?;
-    let held = Held::default();
-    let view = View::new(graph, &held)?;
-    let pull = Pull::new(graph);
-    let indexes = Queried::new(&pull);
-    let over = Over {
-        model: &view,
-        indexes: &indexes,
-        ws: &ws,
-    };
-    let path = Path::new(file);
-    let natives = if kind == COMMENT {
-        let text = lighthouse_spec::text(graph, file)?.unwrap_or_default();
-        let text = text.as_str();
-        view.comments_in(path)
-            .enumerate()
-            .map(|(at, comment)| {
-                let native = comment_subject(over, comment, text).map_err(failed)?;
-                Ok((format!("{at:08}"), Built::of(Some(native))))
-            })
-            .collect::<Result<Vec<_>, Error>>()?
-    } else {
-        let wanted: BTreeSet<String> = reads
-            .related
-            .iter()
-            .flat_map(|level| level.attributes.iter().cloned())
-            .collect();
-        let refs = if wanted.is_empty() {
-            Vec::new()
-        } else {
-            attribute::attributes_of(graph)?.refs_of(&wanted)
-        };
-        subjects(kind, over, &reads, path, Some((&refs, &pull)))
-            .map_err(failed)?
-            .into_iter()
-            .map(|(id, native)| (id, Built::of(native)))
-            .collect()
-    };
-    view.failure().map_or(Ok(Natives::of(natives)), Err)
 }
 
 fn failed(error: impl std::fmt::Display) -> Error {

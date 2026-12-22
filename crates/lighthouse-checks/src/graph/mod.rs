@@ -6,4 +6,4 @@ mod kinds;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use kinds::{Pull, Pulls, READS, SUBJECT, workspace};
+pub(crate) use kinds::{Pull, Pulls, READS, native, workspace};
