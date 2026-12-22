@@ -43,8 +43,8 @@ pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
 pub use findings::{
-    BATCH, BATCHED, Batched, COMMAND, FINDINGS, Findings, JUDGED, Judged, Judging, Key, PATHS,
-    PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_judged,
+    BATCH, BATCHED, Batched, CHECK_CONFIG, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key,
+    PATHS, PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_check_config,
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 use lighthouse_protocol::Units;

@@ -42,7 +42,7 @@ pub const PATHS: &str = "paths";
 
 /// How a rule judges: set by the host for each configuration of each rule.
 /// `Stable`.
-pub static JUDGED: Input<(String, String), Judged> = Input::new("judged");
+pub static CHECK_CONFIG: Input<(String, String), CheckConfig> = Input::new("judged");
 
 /// The state of the project as a program may read it, set by the host: a hash
 /// of its files and of the configuration. A rule whose program does not say what
@@ -75,7 +75,7 @@ pub static FINDINGS: Query<(String, String, String), Findings> =
 
 /// How one rule judges one configuration of its code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Judged {
+pub struct CheckConfig {
     /// The options the configuration resolved, as JSON of sorted keys.
     pub options: String,
     pub applies: Applicability,
@@ -89,7 +89,7 @@ pub struct Judged {
     pub attributes: AttributeParams,
 }
 
-impl Judged {
+impl CheckConfig {
     /// The configuration `options` and `applies` under `environment`.
     pub fn of(options: &Options, applies: Applicability, environment: String) -> Self {
         Self {
@@ -216,7 +216,7 @@ impl Queries for Pulled<'_> {
 /// What one run of a program found in each path, and what it said besides.
 type BatchRun = (BTreeMap<PathBuf, Vec<Diagnostic>>, Vec<String>);
 
-/// Runs the rule `id` over `file` (the project when empty) as `judged` says,
+/// Runs the rule `id` over `file` (the project when empty) as `config` says,
 /// through `graph`: the findings of the node, or of a rule that is not one.
 ///
 /// # Errors
@@ -226,12 +226,12 @@ pub fn judge(
     graph: &Graph,
     id: &str,
     file: &str,
-    judged: &Judged,
+    config: &CheckConfig,
     judging: &Judging,
 ) -> Result<Findings, Error> {
     let runtime = Runtime::of(graph)?;
     let rule = rule_of(runtime, id)?;
-    let options = options_of(judged, id)?;
+    let options = options_of(config, id)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let text = Text::lazy(|| match file {
@@ -253,7 +253,7 @@ pub fn judge(
             .map(|batch| batch.as_ref().clone())
             .unwrap_or_default();
         Batch {
-            variant: judged.variant(),
+            variant: config.variant(),
             files,
         }
     } else {
@@ -275,7 +275,7 @@ pub fn judge(
         analyses: &analyses,
         directives: judging.directives,
         notices: &notices,
-        applies: judged.applies.clone(),
+        applies: config.applies.clone(),
         batch: &batch,
         documents: judging.documents,
         models: judging.models,
@@ -300,17 +300,21 @@ pub fn judge(
     })
 }
 
-/// Sets `judged` as a configuration of `rule` and returns its variant.
+/// Sets `config` as a configuration of `rule` and returns its variant.
 ///
 /// # Errors
 ///
 /// The graph cannot encode it.
-pub fn set_judged(graph: &mut Graph, rule: &str, judged: Judged) -> Result<String, Error> {
-    let variant = judged.variant();
+pub fn set_check_config(
+    graph: &mut Graph,
+    rule: &str,
+    config: CheckConfig,
+) -> Result<String, Error> {
+    let variant = config.variant();
     graph.set_input(
-        &JUDGED,
+        &CHECK_CONFIG,
         &(rule.to_owned(), variant.clone()),
-        judged,
+        config,
         Durability::Stable,
     )?;
     Ok(variant)
@@ -350,8 +354,8 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
         by_rule.entry((&key.0, &key.1)).or_default().push(key);
     }
     for ((rule, variant), keys) in by_rule {
-        let judged = configuration(graph, rule, variant)?;
-        let options = options_of(&judged, rule)?;
+        let config = configuration(graph, rule, variant)?;
+        let options = options_of(&config, rule)?;
         let rule = rule_of(runtime, rule)?;
         let held = Held::default();
         let view = View::new(graph, &held)?;
@@ -360,7 +364,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
         for key in keys {
             batches.push((
                 key,
-                batch_paths(graph, (&judged, &view), &key.2, &mut workspace)?,
+                batch_paths(graph, (&config, &view), &key.2, &mut workspace)?,
             ));
         }
         let union: BTreeSet<PathBuf> = batches
@@ -369,7 +373,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
             .collect();
         let union: Vec<PathBuf> = union.into_iter().collect();
         let Ok((answered, notices)) =
-            run_batch(graph, rule, (&judged, &options), &union, &workspace)
+            run_batch(graph, rule, (&config, &options), &union, &workspace)
         else {
             continue;
         };
@@ -397,14 +401,14 @@ fn findings(
     (rule, file, variant): &(String, String, String),
 ) -> Result<Findings, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
-    let judged = configuration(graph, rule, variant)?;
+    let config = configuration(graph, rule, variant)?;
     let judging = Judging {
         models: &NoModels,
         directives: &Directives::default(),
         workspace: None,
         documents: &NO_DOCUMENTS,
     };
-    judge(graph, rule, file, &judged, &judging)
+    judge(graph, rule, file, &config, &judging)
 }
 
 /// Whether the rule of the node has tools, the programs it starts.
@@ -417,14 +421,14 @@ fn runs_tools(graph: &Graph, (rule, _, _): &(String, String, String)) -> bool {
 fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
     let (rule, variant, files) = key;
     graph.input(&VERSION, &"binary".to_owned())?;
-    let judged = configuration(graph, rule, variant)?;
+    let config = configuration(graph, rule, variant)?;
     let runtime = Runtime::of(graph)?;
     let rule = rule_of(runtime, rule)?;
     let identity = tools(graph, rule)?;
     let mut workspace = runtime.workspace.clone();
     let held = Held::default();
     let view = View::new(graph, &held)?;
-    let paths = batch_paths(graph, (&judged, &view), files, &mut workspace)?;
+    let paths = batch_paths(graph, (&config, &view), files, &mut workspace)?;
     drop(identity);
     if let Some(error) = view.failure() {
         return Err(error);
@@ -441,8 +445,8 @@ fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
         return Err(Error::Incomplete("the command is to be run".to_owned()));
     }
     drop(actions);
-    let options = options_of(&judged, &rule.manifest().id)?;
-    let (answered, notices) = run_batch(graph, rule, (&judged, &options), &paths, &workspace)?;
+    let options = options_of(&config, &rule.manifest().id)?;
+    let (answered, notices) = run_batch(graph, rule, (&config, &options), &paths, &workspace)?;
     Ok(told_of(&answered, &paths, notices))
 }
 
@@ -451,7 +455,7 @@ fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
 /// a copy the rule makes, so the overlays of `workspace` take them).
 fn batch_paths(
     graph: &Graph,
-    (judged, view): (&Judged, &View),
+    (config, view): (&CheckConfig, &View),
     files: &[String],
     workspace: &mut Workspace,
 ) -> Result<Vec<PathBuf>, Error> {
@@ -466,7 +470,7 @@ fn batch_paths(
     }
     paths.retain(|path| {
         view.file(path)
-            .is_some_and(|file| !judged.applies.excludes(view, file))
+            .is_some_and(|file| !config.applies.excludes(view, file))
     });
     Ok(paths)
 }
@@ -476,7 +480,7 @@ fn batch_paths(
 fn run_batch(
     graph: &Graph,
     rule: &dyn Rule,
-    (judged, options): (&Judged, &Options),
+    (config, options): (&CheckConfig, &Options),
     paths: &[PathBuf],
     workspace: &Workspace,
 ) -> Result<BatchRun, Error> {
@@ -492,7 +496,7 @@ fn run_batch(
         analyses: &Analyses::new(),
         directives: &Directives::default(),
         notices: &notices,
-        applies: judged.applies.clone(),
+        applies: config.applies.clone(),
         batch: &Batch::default(),
         documents: &NO_DOCUMENTS,
         models: &NoModels,
@@ -524,9 +528,9 @@ fn told_of(
     Batched { answered, notices }
 }
 
-fn configuration(graph: &Graph, rule: &str, variant: &str) -> Result<Arc<Judged>, Error> {
+fn configuration(graph: &Graph, rule: &str, variant: &str) -> Result<Arc<CheckConfig>, Error> {
     graph
-        .input(&JUDGED, &(rule.to_owned(), variant.to_owned()))?
+        .input(&CHECK_CONFIG, &(rule.to_owned(), variant.to_owned()))?
         .ok_or_else(|| Error::Encode(format!("{rule}: no configuration `{variant}`")))
 }
 
@@ -537,8 +541,8 @@ fn rule_of<'r>(runtime: &'r Runtime, id: &str) -> Result<&'r dyn Rule, Error> {
         .ok_or_else(|| Error::Encode(format!("no rule `{id}` is registered")))
 }
 
-fn options_of(judged: &Judged, id: &str) -> Result<Options, Error> {
-    serde_json::from_str(&judged.options)
+fn options_of(config: &CheckConfig, id: &str) -> Result<Options, Error> {
+    serde_json::from_str(&config.options)
         .map_err(|e| Error::Encode(format!("{id}: the options cannot be read: {e}")))
 }
 
