@@ -16,7 +16,7 @@ mod source;
 use analysis::{Analysis, external_module, function_catalog};
 use source::{FileDraft, Host, MappedText, Snippet, VariableDecl};
 
-pub struct Language {
+pub(crate) struct Language {
     manifest: LanguageManifest,
 }
 
@@ -28,7 +28,7 @@ struct Output {
 }
 
 impl Language {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let mut manifest = LanguageManifest::new("cel", Vec::new());
         manifest.aliases = vec!["cel".to_owned()];
         manifest.capabilities = [

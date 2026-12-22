@@ -5,7 +5,7 @@ use lighthouse_plugin::{CelLibrary, Plugin, PluginManifest};
 use crate::{language, libraries};
 
 /// The plugin id, and the prefix of its libraries' ids.
-pub const ID: &str = "lang-cel";
+pub(crate) const ID: &str = "lang-cel";
 
 /// The plugin that provides the libraries.
 pub struct Cel {
