@@ -30,12 +30,13 @@ use crate::{
         comment_subject,
         homonyms::names,
         imports::imports,
+        split::splits,
         subjects, tests,
         users::{Use, users},
     },
     indexes::{
-        CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, Queried, TESTS, USERS, credit_of, of_file,
-        tests_of,
+        CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, Queried, SPLIT, TESTS, USERS, credit_of,
+        of_file, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -71,6 +72,7 @@ pub enum Aggregate {
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
     CallCycles(BTreeMap<String, Vec<String>>),
+    Splits(BTreeMap<SymbolId, Data>),
     Tests(BTreeMap<String, Vec<String>>),
     Modules(BTreeMap<String, Data>),
 }
@@ -93,6 +95,7 @@ pub enum Sort {
     Names,
     Imports,
     CallCycles,
+    Splits,
     Tests,
     Modules,
 }
@@ -105,6 +108,7 @@ impl Sort {
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
             CALL_CYCLES => Self::CallCycles,
+            SPLIT => Self::Splits,
             TESTS => Self::Tests,
             MODULE => Self::Modules,
             _ => return None,
@@ -317,6 +321,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
         Sort::CallCycles => Aggregate::CallCycles(call_cycles(model)),
+        Sort::Splits => Aggregate::Splits(splits(model)),
         Sort::Tests => Aggregate::Tests(tests(model)),
         Sort::Modules => Aggregate::Modules(crate::modules::values(model)),
     };
@@ -336,6 +341,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
     }
     let sort = Sort::of(name).ok_or_else(|| failed(format!("`{name}` is no index")))?;
     let aggregate = graph.query(&AGGREGATE, &sort)?;
+    let id = || SymbolId::parse(key);
     let strings = |map: &BTreeMap<String, Vec<String>>| {
         Entry::Strings(map.get(key.as_str()).cloned().unwrap_or_default())
     };
@@ -352,6 +358,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (IMPORTS, Aggregate::Imports(map)) | (CALL_CYCLES, Aggregate::CallCycles(map)) => {
             strings(map)
         }
+        (SPLIT, Aggregate::Splits(map)) => Entry::Data(id().and_then(|id| map.get(&id).cloned())),
         (MODULE, Aggregate::Modules(map)) => Entry::Data(map.get(key.as_str()).cloned()),
         (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),
         _ => return Err(failed(format!("`{name}` is no index"))),
