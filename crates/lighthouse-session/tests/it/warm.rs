@@ -1,6 +1,7 @@
 //! A project kept loaded between requests: it answers as a cold load does,
 //! and sees what changed on disk between them.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use lighthouse_engine::ModelOptions;
@@ -8,7 +9,7 @@ use lighthouse_report::Format;
 use lighthouse_session::environment::User;
 use lighthouse_session::{CheckRequest, Session, Warm};
 
-use crate::fixture::{LONG, project, session, write};
+use crate::fixture::{LONG, in_dir, project, session, write};
 
 /// The request every test makes: the whole project, remembered nowhere.
 fn request(session: &Session) -> CheckRequest {
@@ -117,18 +118,33 @@ fn warm_check() {
 #[test]
 fn a_change_to_a_plugin_listed_by_path_loads_the_project_again() {
     let dir = project("error");
+    loads_again_at(dir.path(), dir.path());
+}
+
+#[test]
+fn a_plugin_program_is_read_from_a_project_given_by_a_relative_path() {
+    let dir = project("error");
+    let parent = dir.path().parent().unwrap();
+    let name = Path::new(dir.path().file_name().unwrap());
+
+    in_dir(parent, || loads_again_at(dir.path(), name));
+}
+
+/// Writes a plugin listed by `path` into the project at `dir`, opened as
+/// `at`: a change to each of its files loads the project again.
+fn loads_again_at(dir: &Path, at: &Path) {
     let manifest = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
     let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata: {name: p}\nspec: {title: P, intro: none, sections: []}\n";
-    write(dir.path(), "tool/lighthouse-plugin.toml", manifest);
-    write(dir.path(), "tool/rules/p/pack.yaml", pack);
-    write(dir.path(), "tool/run", "a");
+    write(dir, "tool/lighthouse-plugin.toml", manifest);
+    write(dir, "tool/rules/p/pack.yaml", pack);
+    write(dir, "tool/run", "a");
     write(
-        dir.path(),
+        dir,
         "lighthouse.toml",
         &lighthouse_test_support::project("plugins = [{ id = \"p\", path = \"tool\" }]\n"),
     );
     let mut warm = Warm::new(User::default());
-    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+    let mut catalog = || warm.session((at, None), true).unwrap().catalog;
 
     let mut loaded = catalog();
     assert!(Arc::ptr_eq(&loaded, &catalog()), "nothing changed");
@@ -144,12 +160,26 @@ fn a_change_to_a_plugin_listed_by_path_loads_the_project_again() {
             pack.replace("title: P", "title: Q"),
         ),
     ] {
-        write(dir.path(), file, &text);
+        // The program keeps its size and time: only reading it tells.
+        if file == "tool/run" {
+            rewrite(&dir.join(file), &text);
+        } else {
+            write(dir, file, &text);
+        }
         let again = catalog();
 
         assert!(!Arc::ptr_eq(&loaded, &again), "{file}");
         loaded = again;
     }
+}
+
+/// Writes `text` over `file` and keeps its modification time, so that only
+/// reading it tells a change of the same size.
+fn rewrite(file: &Path, text: &str) {
+    let modified = std::fs::metadata(file).unwrap().modified().unwrap();
+    std::fs::write(file, text).unwrap();
+    let file = std::fs::File::options().write(true).open(file).unwrap();
+    file.set_modified(modified).unwrap();
 }
 
 #[test]

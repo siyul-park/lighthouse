@@ -31,11 +31,11 @@ pub(crate) struct Kept {
 }
 
 impl Kept {
-    /// The place for the answer of `found` under `base`; `None` when the build
+    /// The place for the answer of `found`, started in `root`, under `base`; `None` when the build
     /// cannot be identified (a bare command found on the `PATH`, an unreadable
     /// binary, a directory too large to stamp).
-    pub(crate) fn of(base: &Path, found: &Found) -> Option<Self> {
-        let key = build_key(found)?;
+    pub(crate) fn of(base: &Path, found: &Found, root: &Path) -> Option<Self> {
+        let key = build_key(found, root)?;
         let path = base
             .join(found.id())
             .join(format!("initialize-{}.json", &key[..KEY_CHARS]));
@@ -76,8 +76,9 @@ impl Kept {
 
 /// A key that changes with the binary the plugin runs, the files beside it
 /// (a plugin that is a script runs files other than the one it is started by),
-/// its manifest version and the protocol and host that read its answer.
-fn build_key(found: &Found) -> Option<String> {
+/// the files of `root` its arguments name, its manifest version and the
+/// protocol and host that read its answer.
+fn build_key(found: &Found, root: &Path) -> Option<String> {
     let mut hash = Hasher::new();
     hash.update(found.program_stamp()?.as_bytes());
     hash.update([0]);
@@ -91,6 +92,15 @@ fn build_key(found: &Found) -> Option<String> {
     }
     let mut seen = 0;
     stamp(&found.dir, &found.dir, &mut hash, &mut seen)?;
+    let root = root.canonicalize().ok()?;
+    for arg in found.args() {
+        let Ok(named) = root.join(arg).canonicalize() else {
+            continue;
+        };
+        if named.starts_with(&root) && named.is_file() {
+            feed(&mut hash, arg, &fs::metadata(named).ok()?);
+        }
+    }
     Some(hash.hex())
 }
 
@@ -113,22 +123,25 @@ fn stamp(root: &Path, dir: &Path, hash: &mut Hasher, seen: &mut usize) -> Option
             }
             continue;
         }
-        let modified = meta
-            .modified()
-            .ok()
-            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map_or(0, |since| since.as_nanos());
-        hash.update(
-            entry
-                .path()
-                .strip_prefix(root)
-                .ok()?
-                .to_string_lossy()
-                .as_bytes(),
+        let path = entry.path();
+        feed(
+            hash,
+            &path.strip_prefix(root).ok()?.to_string_lossy(),
+            &meta,
         );
-        hash.update([0]);
-        hash.update(meta.len().to_le_bytes());
-        hash.update(modified.to_le_bytes());
     }
     Some(())
+}
+
+/// Feeds `hash` the name, size and modification time of one file.
+fn feed(hash: &mut Hasher, name: &str, meta: &fs::Metadata) {
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |since| since.as_nanos());
+    hash.update(name.as_bytes());
+    hash.update([0]);
+    hash.update(meta.len().to_le_bytes());
+    hash.update(modified.to_le_bytes());
 }

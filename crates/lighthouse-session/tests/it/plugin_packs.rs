@@ -290,3 +290,25 @@ fn a_local_rule_reads_a_native_of_a_plugin_that_a_local_project_lists() {
 
     assert!(session.catalog.rule("local/c").is_some());
 }
+
+#[test]
+fn spec_validate_sees_the_plugins_a_project_it_extends_lists() {
+    let dir = with_pack("");
+    write(
+        dir.path(),
+        ".lighthouse/rules/shared.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: shared}\nspec:\n  plugins: [{id: lang-x, path: plugins/lang-x}]\n",
+    );
+    write(
+        dir.path(),
+        "other.toml",
+        &lighthouse_test_support::project("extends = [\"shared\"]\n[rules]\n\"x/a\" = \"warn\"\n"),
+    );
+    let session = session(dir.path());
+
+    let found =
+        lighthouse_session::validate_paths(&session, &[dir.path().join("other.toml")], false)
+            .unwrap();
+
+    assert!(found.problems.is_empty(), "{:?}", found.problems);
+}

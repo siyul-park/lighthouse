@@ -241,7 +241,7 @@ pub fn listed(config: &Config, root: &Path, search: &[PathBuf]) -> Result<Discov
     let mut ignored = Vec::new();
     for broken in discovered.broken {
         match &broken {
-            Error::Manifest { path, .. }
+            Error::Manifest { path, .. } | Error::Io { path, .. }
                 if path
                     .parent()
                     .and_then(Path::file_name)

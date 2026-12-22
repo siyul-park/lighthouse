@@ -38,7 +38,7 @@ pub struct Session {
     /// finds the model trained on all of them.
     pub store: PathBuf,
     /// The catalog layer of `.lighthouse/rules`, when the project has one.
-    local: Option<Catalog>,
+    pub(crate) local: Option<Catalog>,
     /// The catalog as it ships: the bundled packs and the packs of the plugins
     /// the project lists.
     pub(crate) base: Arc<Catalog>,
@@ -168,28 +168,17 @@ impl Session {
         let local = local_over(&comp)?;
         lap("local rules");
         let search = lighthouse_rpc::search_dirs(&root, user.plugins.as_deref());
-        let projects = match &local {
-            Some(local) => comp.bundled()?.projects().with(local.projects())?,
-            None => comp.bundled()?.projects().clone(),
-        };
-        let mut config = inheriting(&own, &projects);
-        // The plugins an extended project lists are plugins of this one, and
-        // the catalogs they ship may hold projects that list more: go on
-        // until the listing no longer grows.
         // The natives the listed plugins declare join the registry, for the
         // packs they ship and for the project's own rules alike.
-        let (comp, local, base, catalog, listed) = loop {
-            let listed = lighthouse_rpc::listed(&config, &root, &search)?.found;
-            let comp = comp.with_natives(natives(&listed)?)?;
-            let local = local_over(&comp)?;
-            let base = shipped(&comp, &listed)?;
-            let catalog = layered(&base, local.as_ref())?;
-            let next = inheriting(&own, catalog.projects());
-            if next.plugins() == config.plugins() {
-                break (comp, local, base, catalog, listed);
-            }
-            config = next;
-        };
+        let projects = projects_over(&comp, local.as_ref())?;
+        let (config, listed, (catalog, (comp, local, base))) =
+            settled(&own, &projects, (&root, &search), |listed| {
+                let comp = comp.with_natives(natives(listed)?)?;
+                let local = local_over(&comp)?;
+                let base = shipped(&comp, listed)?;
+                let catalog = layered(&base, local.as_ref())?;
+                Ok((catalog, (comp, local, base)))
+            })?;
         lap("plugin catalogs");
         let program_files = program_files(&config, local.as_ref(), &root, &listed);
         let plugin_env = lighthouse_rpc::plugin_env(&listed)?;
@@ -557,6 +546,45 @@ pub(crate) fn listed_bundled(config: &Config, bundled: &[String]) -> impl Iterat
         })
 }
 
+/// The projects a configuration may extend before any plugin is listed: the
+/// bundled ones and the `local` ones.
+pub(crate) fn projects_over(comp: &Composition, local: Option<&Catalog>) -> Result<Projects> {
+    let bundled = comp.bundled()?.projects();
+    Ok(match local {
+        Some(local) => bundled.with(local.projects())?,
+        None => bundled.clone(),
+    })
+}
+
+/// What `own` lists, itself or by a project it extends: the plugins, found
+/// from `root` and in `search`, and what `load` makes of them. The plugins an
+/// extended project lists are plugins of this one, and the catalogs they ship
+/// may hold projects that list more: go on until the listing no longer grows.
+pub(crate) fn settled<T>(
+    own: &Config,
+    projects: &Projects,
+    (root, search): (&Path, &[PathBuf]),
+    load: impl Fn(&[Found]) -> Result<(Catalog, T)>,
+) -> Result<(Config, Vec<Found>, (Catalog, T))> {
+    let mut config = inheriting(own, projects);
+    loop {
+        let listed = lighthouse_rpc::listed(&config, root, search)?.found;
+        let loaded = load(&listed)?;
+        let next = inheriting(own, loaded.0.projects());
+        if next.plugins() == config.plugins() {
+            return Ok((config, listed, loaded));
+        }
+        config = next;
+    }
+}
+
+pub(crate) fn layered(base: &Catalog, local: Option<&Catalog>) -> Result<Catalog> {
+    match local {
+        Some(local) => Ok(Catalog::overlay(base, local)?),
+        None => Ok(base.clone()),
+    }
+}
+
 /// The natives the manifests of `plugins` declare, in their order.
 fn natives(plugins: &[Found]) -> Result<Vec<Native>> {
     let mut natives = Vec::new();
@@ -584,7 +612,19 @@ fn program_files(
         .iter()
         .map(|program| program.command.clone())
         .collect();
-    argv.extend(listed.iter().map(Found::argv));
+    argv.extend(listed.iter().map(|found| {
+        // A `path` entry is relative to the root as it was given: its program
+        // is named from where the directory really is.
+        let dir = found
+            .dir
+            .canonicalize()
+            .unwrap_or_else(|_| found.dir.clone());
+        Found {
+            dir,
+            ..found.clone()
+        }
+        .argv()
+    }));
     for provider in config.providers().values() {
         if let lighthouse_spec::ModelProvider::Command { program, .. } = provider {
             argv.push(program.command.clone());
@@ -643,13 +683,6 @@ fn inheriting(config: &Config, projects: &Projects) -> Config {
     config
         .inheriting(projects)
         .unwrap_or_else(|_| config.clone())
-}
-
-fn layered(base: &Catalog, local: Option<&Catalog>) -> Result<Catalog> {
-    match local {
-        Some(local) => Ok(Catalog::overlay(base, local)?),
-        None => Ok(base.clone()),
-    }
 }
 
 /// How long one attribute may take in one file, when
