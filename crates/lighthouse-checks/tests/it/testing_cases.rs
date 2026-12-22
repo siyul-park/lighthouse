@@ -11,6 +11,7 @@ use lighthouse_spec::Config;
 
 const DEPTH: &str = "testing/max-case-depth";
 const STYLE: &str = "testing/consistent-case-style";
+const POLL: &str = "testing/no-assertion-in-poll";
 
 /// The lines of the findings and of the candidates of one rule.
 struct Judged {
@@ -305,4 +306,121 @@ def helper() -> None:
     assert_eq!(found.findings, []);
     let file = "test_a.py".to_owned();
     assert_eq!(found.candidates, [(file.clone(), 4), (file, 8)]);
+}
+
+/// The part of testify the poll rule names by default, vendored so that its
+/// import paths are the real ones and nothing is downloaded.
+const TESTIFY: &str = "package require
+
+import \"testing\"
+
+type Assertions struct{}
+
+func New(t *testing.T) *Assertions { return &Assertions{} }
+
+func (a *Assertions) Eventually(cond func() bool) { cond() }
+
+func (a *Assertions) NoError(err error) {}
+
+func Eventually(t *testing.T, cond func() bool) { cond() }
+
+func Eventuallyf(t *testing.T, cond func() bool, msg string) { cond() }
+
+func Neverf(t *testing.T, cond func() bool, msg string) { cond() }
+
+func NoError(t *testing.T, err error) {}
+
+func ObjectsAreEqual(a, b any) bool { return a == b }
+";
+
+/// The findings of the poll rule in one test function with `body`.
+fn polled(body: &str) -> Option<Vec<u32>> {
+    let plugin: PathBuf = lighthouse_test_support::lang_go()?;
+    let test = format!(
+        "package sample
+
+import (
+\t\"testing\"
+
+\t\"github.com/stretchr/testify/require\"
+)
+
+func run() (int, error) {{ return 1, nil }}
+
+func TestRun(t *testing.T) {{
+{body}}}
+"
+    );
+    let found = judged(
+        ("lang-go", &plugin),
+        &[
+            (
+                "go.mod",
+                "module example.com/sample\n\ngo 1.23\n\nrequire github.com/stretchr/testify v1.0.0\n",
+            ),
+            (
+                "vendor/modules.txt",
+                "# github.com/stretchr/testify v1.0.0\n## explicit; go 1.23\ngithub.com/stretchr/testify/require\n",
+            ),
+            (
+                "vendor/github.com/stretchr/testify/require/require.go",
+                TESTIFY,
+            ),
+            ("sample_test.go", &test),
+        ],
+        POLL,
+    );
+    Some(found.findings.into_iter().map(|(_, line)| line).collect())
+}
+
+/// The code of issue #20: an assertion inside the condition of a default poller.
+#[test]
+fn an_assertion_in_a_testify_poll_is_reported() {
+    let body = "\trequire.Eventually(t, func() bool {
+\t\tgot, err := run()
+\t\trequire.NoError(t, err)
+\t\treturn got == 1
+\t})
+";
+    let Some(found) = polled(body) else {
+        return;
+    };
+
+    assert_eq!(found, [14]);
+}
+
+#[test]
+fn formatted_and_method_pollers_of_testify_are_pollers() {
+    let body = "\trequire.Eventuallyf(t, func() bool {
+\t\trequire.NoError(t, nil)
+\t\treturn true
+\t}, \"wait\")
+\trequire.Neverf(t, func() bool {
+\t\trequire.NoError(t, nil)
+\t\treturn false
+\t}, \"wait\")
+\trequire.New(t).Eventually(func() bool {
+\t\trequire.New(t).NoError(nil)
+\t\treturn true
+\t})
+";
+    let Some(found) = polled(body) else {
+        return;
+    };
+
+    assert_eq!(found, [13, 17, 21]);
+}
+
+#[test]
+fn a_comparison_or_a_constructor_of_testify_asserts_nothing() {
+    let body = "\trequire.Eventually(t, func() bool {
+\t\trequire.New(t)
+\t\treturn require.ObjectsAreEqual(1, 1)
+\t})
+";
+    let Some(found) = polled(body) else {
+        return;
+    };
+
+    assert_eq!(found, Vec::<u32>::new());
 }

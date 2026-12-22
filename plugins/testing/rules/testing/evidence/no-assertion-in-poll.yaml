@@ -17,9 +17,21 @@ spec:
       params:
         pollers:
         - github.com/stretchr/testify/require::Eventually
+        - github.com/stretchr/testify/require::Eventuallyf
         - github.com/stretchr/testify/require::Never
+        - github.com/stretchr/testify/require::Neverf
+        - github.com/stretchr/testify/require::Assertions::Eventually
+        - github.com/stretchr/testify/require::Assertions::Eventuallyf
+        - github.com/stretchr/testify/require::Assertions::Never
+        - github.com/stretchr/testify/require::Assertions::Neverf
         - github.com/stretchr/testify/assert::Eventually
+        - github.com/stretchr/testify/assert::Eventuallyf
         - github.com/stretchr/testify/assert::Never
+        - github.com/stretchr/testify/assert::Neverf
+        - github.com/stretchr/testify/assert::Assertions::Eventually
+        - github.com/stretchr/testify/assert::Assertions::Eventuallyf
+        - github.com/stretchr/testify/assert::Assertions::Never
+        - github.com/stretchr/testify/assert::Assertions::Neverf
         assertions:
         - '^github\.com/stretchr/testify/(assert|require)::'
         - '^testing::(T|B|F|TB)::(Error|Errorf|Fatal|Fatalf|Fail|FailNow)$'
@@ -57,10 +69,17 @@ spec:
     type: cel
     select: reference
     variables:
+    # What the default patterns name that asserts nothing: testify's constructors
+    # and comparisons, and Vitest's asymmetric matchers and settings.
+    - name: observes
+      expression: >-
+        '^github\\.com/stretchr/testify/(assert|require)::(New|CallerInfo|ObjectsAreEqual|ObjectsAreEqualValues|ObjectsExportedFieldsAreEqual)$'
+        + '|^vitest::expect::(not::)?(any|anything|arrayContaining|objectContaining|stringContaining|stringMatching|closeTo|schemaMatching|extend|addSnapshotSerializer|addEqualityTesters|getState|setState)$'
     - name: asserts
       expression: >-
         object.kind == 'call'
         && params.assertions.exists(p, regex.matches(object.to.qualified_name, p))
+        && !regex.matches(object.to.qualified_name, variables.observes)
     - name: polls
       expression: >-
         variables.asserts
@@ -273,4 +292,22 @@ spec:
 
         it("reads the value", async () => {
           await expect.poll(() => get()).toBe(1);
+        });
+  - name: typescript-asymmetric-matcher-in-the-poll
+    language: typescript
+    kind: valid
+    files:
+    - path: src/sample.ts
+      body: |-
+        /** Part of the example. */
+        export function get(): { id: number } {
+          return { id: 1 };
+        }
+    - path: src/sample.test.ts
+      body: |-
+        import { expect, it } from "vitest";
+        import { get } from "./sample";
+
+        it("reads the value", async () => {
+          await expect.poll(() => [get(), expect.objectContaining({ id: 1 })]).toBeTruthy();
         });
