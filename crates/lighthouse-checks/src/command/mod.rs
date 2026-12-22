@@ -25,7 +25,9 @@ use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
 use lighthouse_plugin::{
     Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest, THIS_RUN,
 };
-use lighthouse_process::{Environment, Home, Job, Policy, Ran, context, copy_project, expand};
+use lighthouse_process::{
+    Environment, Home, Job, Policy, Ran, context, copy_project, expand, referenced,
+};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Batching, Cwd, Output, Point, Program, Stdin, Stream, file_attribute,
@@ -263,11 +265,11 @@ impl CommandRule {
                 .map(|(key, value)| format!("{key}={value}"))
                 .collect::<Vec<_>>()
                 .join(" ");
-            // A variable the item takes from the host is not in any key.
-            if item.values().any(|value| value.contains("${")) {
-                ctx.queries.pull(THIS_RUN.name(), "")?;
-            }
             declared.extend(item);
+        }
+        // A variable taken from the host is not in any key.
+        if !referenced(&declared).is_empty() {
+            ctx.queries.pull(THIS_RUN.name(), "")?;
         }
         let environment = Environment::new(
             &ctx.workspace.sandbox.plugin_env,

@@ -11,7 +11,10 @@
 use std::{
     collections::BTreeMap,
     path::Path,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -70,6 +73,8 @@ pub struct Runtime {
     attribute_deadline: Duration,
     pub(crate) actions: Mutex<crate::findings::Actions>,
     pub(crate) statements: Mutex<crate::report::Statements>,
+    /// A rule pulled `this_run`: what it answered is not to be kept.
+    pub(crate) unkept: AtomicBool,
 }
 
 /// What the evaluations of one attribute cost: how often it was evaluated, over
@@ -109,6 +114,7 @@ impl Runtime {
             attribute_deadline: DEFAULT_ATTRIBUTE_DEADLINE,
             actions: Mutex::default(),
             statements: Mutex::default(),
+            unkept: AtomicBool::default(),
         }
     }
 
@@ -130,6 +136,12 @@ impl Runtime {
         graph
             .data::<Self>()
             .ok_or_else(|| Error::Unprovided("the registry of the graph".to_owned()))
+    }
+
+    /// Whether a rule said since the last call that its answer is not to be
+    /// kept, which a report made of it is not either.
+    pub fn take_unkept(&self) -> bool {
+        self.unkept.swap(false, Ordering::Relaxed)
     }
 
     /// The analyzers, rules and fixers the graph runs.

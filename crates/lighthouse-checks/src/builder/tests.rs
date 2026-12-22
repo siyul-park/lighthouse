@@ -346,3 +346,13 @@ fn a_place_is_enclosed_by_the_literals_around_it_and_no_sibling() {
         ]
     );
 }
+
+#[test]
+fn reading_the_role_of_a_function_does_not_find_what_it_builds() {
+    let project = holding(&[]);
+
+    let function = function_of(&project, "object.role == 'function'");
+
+    assert_eq!(function["role"], "function");
+    assert_eq!(function.get("built"), None);
+}

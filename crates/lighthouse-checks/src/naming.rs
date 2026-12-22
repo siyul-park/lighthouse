@@ -12,22 +12,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::{indexes::Indexes, layout::contains};
 
-/// How a test name maps to a symbol.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Match {
-    Exact,
-    Variant,
-}
-
-impl Match {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Exact => "exact",
-            Self::Variant => "variant",
-        }
-    }
-}
-
 /// The tests of a project by the convention of a [`TestNaming`]. The tests of a
 /// set of modules are indexed by their names once, however many symbols and
 /// checks ask.
@@ -84,10 +68,13 @@ impl<'p> Tests<'p> {
     /// test in an ancestor module may be credited to symbols in descendant modules, so the integration tests
     /// of a crate root count for every module of the crate, including the
     /// private ones whose public items the root re-exports.
-    pub(crate) fn credited_tests(&self, symbol: &Symbol) -> Vec<(&'p SymbolId, Match)> {
+    pub(crate) fn credited_tests(&self, symbol: &Symbol) -> Vec<&'p SymbolId> {
+        let Some(key) = key(&self.naming, self.project, symbol) else {
+            return Vec::new();
+        };
         let module = symbol.id.module();
         if !self.naming.ancestors {
-            return self.mapped(symbol, testing_modules(self.project, module));
+            return self.mapped(symbol, &key, testing_modules(self.project, module));
         }
         let modules = self
             .project
@@ -95,31 +82,23 @@ impl<'p> Tests<'p> {
             .filter(|m| m.path == module || tests_ancestor(m, module))
             .map(|m| m.path.clone())
             .collect();
-        self.mapped(symbol, modules)
+        self.mapped(symbol, &key, modules)
     }
 
-    fn mapped(&self, symbol: &Symbol, modules: Vec<String>) -> Vec<(&'p SymbolId, Match)> {
+    fn mapped(&self, symbol: &Symbol, key: &str, modules: Vec<String>) -> Vec<&'p SymbolId> {
         let naming = &self.naming;
-        let Some(key) = key(naming, self.project, symbol) else {
-            return Vec::new();
-        };
         let index = self.index(modules);
         let from = index
             .names
-            .partition_point(|(rest, ..)| rest.as_str() < key.as_str());
-        let mut found: Vec<(usize, &'p SymbolId, Match)> = index.names[from..]
+            .partition_point(|(rest, ..)| rest.as_str() < key);
+        let mut found: Vec<(usize, &'p SymbolId)> = index.names[from..]
             .iter()
-            .take_while(|(rest, ..)| rest.starts_with(key.as_str()))
-            .filter_map(|(rest, order, id)| {
-                let kind = maps(naming, self.project, rest, &key, symbol)?;
-                Some((*order, self.project.symbol(id).map(|s| &s.id)?, kind))
-            })
+            .take_while(|(rest, ..)| rest.starts_with(key))
+            .filter(|(rest, ..)| maps(naming, self.project, rest, key, symbol))
+            .filter_map(|(_, order, id)| Some((*order, &self.project.symbol(id)?.id)))
             .collect();
-        found.sort_by_key(|(order, ..)| *order);
-        found
-            .into_iter()
-            .map(|(_, test, kind)| (test, kind))
-            .collect()
+        found.sort_by_key(|(order, _)| *order);
+        found.into_iter().map(|(_, test)| test).collect()
     }
 
     fn index(&self, modules: Vec<String>) -> Arc<Credited> {
@@ -171,23 +150,16 @@ pub(crate) fn snake(name: &str) -> String {
     out
 }
 
-/// How the test whose name is `rest` after the prefix maps to `symbol`, whose
-/// name for tests is `key`.
-fn maps(
-    naming: &TestNaming,
-    project: &dyn Model,
-    rest: &str,
-    key: &str,
-    symbol: &Symbol,
-) -> Option<Match> {
-    if rest == key {
-        return Some(Match::Exact);
-    }
-    let tail = rest.strip_prefix(key)?.strip_prefix('_')?;
-    if tail.is_empty() || !naming.variants || names_a_member(project, symbol, tail) {
-        return None;
-    }
-    Some(Match::Variant)
+/// Whether the test whose name is `rest` after the prefix maps to `symbol`,
+/// whose name for tests is `key`: exactly, or as a variant of it.
+fn maps(naming: &TestNaming, project: &dyn Model, rest: &str, key: &str, symbol: &Symbol) -> bool {
+    rest == key
+        || rest
+            .strip_prefix(key)
+            .and_then(|tail| tail.strip_prefix('_'))
+            .is_some_and(|tail| {
+                !tail.is_empty() && naming.variants && !names_a_member(project, symbol, tail)
+            })
 }
 
 /// The name tests use for a symbol: the name, or `Owner_name` for a method.

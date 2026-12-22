@@ -45,14 +45,14 @@ symbol.next v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.func v2 {"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}
 symbol.metrics v2 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
 symbol.unit v2 {"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}
-symbol.tests v1 {"items":{"type":"object"},"type":"array"}
+symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}
 symbol.built v1 {"type":"string"}
 symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
 symbol.param_structs v1 {"items":{"type":"object"},"type":"array"}
 symbol.role v1 {"type":"string"}
 symbol.envy v4 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
-symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}
+symbol.file_uses v2 {"items":{"type":"string"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
@@ -127,7 +127,7 @@ event.line v1 {"type":"integer"}
 event.end_line v1 {"type":"integer"}
 event.col v1 {"type":"integer"}
 event.end_col v1 {"type":"integer"}
-event.func v1 {"type":"string"}
+event.func v2 {"$ref":"#/$defs/function"}
 rule.name v1 {"type":"string"}
 rule.kind v1 {"type":"string"}
 rule.pack v1 {"type":"string"}

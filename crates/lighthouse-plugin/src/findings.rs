@@ -13,7 +13,10 @@ use std::{
     any::Any,
     collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
-    sync::{Arc, PoisonError},
+    sync::{
+        Arc, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Instant,
 };
 
@@ -173,6 +176,7 @@ pub struct Batched {
 /// commands the host runs over batches.
 struct Pulled<'g> {
     graph: &'g Graph,
+    unkept: &'g AtomicBool,
     inner: Box<dyn Queries + 'g>,
 }
 
@@ -188,6 +192,9 @@ impl Queries for Pulled<'_> {
             .into_iter()
             .find(|input| input.name() == kind);
         if let Some(input) = set {
+            if kind == THIS_RUN.name() {
+                self.unkept.store(true, Ordering::Relaxed);
+            }
             return match self.graph.input(input, &()) {
                 Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
                 Err(e) => Err(PluginError::Failed(e.to_string())),
@@ -551,12 +558,16 @@ fn outcome(error: PluginError, id: &str) -> Error {
     }
 }
 
-fn queries_of<'g>(graph: &'g Graph, runtime: &Runtime) -> Pulled<'g> {
+fn queries_of<'g>(graph: &'g Graph, runtime: &'g Runtime) -> Pulled<'g> {
     let inner: Box<dyn Queries + 'g> = match runtime.registry.pulling() {
         Some(pulling) => pulling.queries(graph),
         None => Box::new(NoQueries),
     };
-    Pulled { graph, inner }
+    Pulled {
+        graph,
+        unkept: &runtime.unkept,
+        inner,
+    }
 }
 
 /// The file as the host knows it, for a file the merged model has not.

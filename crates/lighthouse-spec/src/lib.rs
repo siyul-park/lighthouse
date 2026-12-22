@@ -67,7 +67,7 @@ pub use kinds::{
     TREE, VIRTUAL, key, text,
 };
 pub use model_check::ModelCheck;
-pub use native::{Definition, Languages, Native, NativeSpec, Observer};
+pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
 pub use origin::{Mark, Origin, Origins, ReadPath, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};

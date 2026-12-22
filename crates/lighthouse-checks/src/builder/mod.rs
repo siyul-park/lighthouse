@@ -732,24 +732,20 @@ impl<'a> Builder<'a> {
         found
     }
 
-    /// The credited tests of a symbol, each a node with the way its name
-    /// matched and whether it is in a file the provider read from its source
-    /// alone (`syntactic`).
+    /// The credited tests of a symbol, each with its id and whether it is in a
+    /// file the provider read from its source alone (`syntactic`).
     fn tests(&self, symbol: &Symbol) -> Value {
         Value::Array(
             self.naming
                 .credited_tests(symbol)
                 .into_iter()
-                .filter_map(|(case, kind)| {
+                .filter_map(|case| {
                     let test = self.project.symbol(case)?;
-                    let mut value = self.node(test);
-                    value["match"] = json!(kind.as_str());
-                    value["syntactic"] = json!(
-                        self.project
-                            .file(&test.file)
-                            .is_some_and(lighthouse_model::ucm::File::is_syntactic)
-                    );
-                    Some(value)
+                    let syntactic = self
+                        .project
+                        .file(&test.file)
+                        .is_some_and(lighthouse_model::ucm::File::is_syntactic);
+                    Some(json!({"id": test.id.as_str(), "syntactic": syntactic}))
                 })
                 .collect(),
         )
