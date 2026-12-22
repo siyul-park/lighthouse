@@ -240,13 +240,6 @@ impl<K: Key, V: Value> Query<K, V> {
         self.name
     }
 
-    /// The digest of the value for a key, validated like a pull but without
-    /// loading the value: what a key built from the graph is made of.
-    /// Recorded as read, so the reader runs again when the digest moves.
-    pub fn digest(&'static self, graph: &Graph, key: &K) -> Result<Digest, Error> {
-        graph.hash_of(self, key)
-    }
-
     /// Whether the query has a value for the key that is not due to be written
     /// again: the store's mark of it is not older than half the commits the
     /// graph retains, the age at which a node found green is written again.

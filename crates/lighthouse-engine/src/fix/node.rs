@@ -34,7 +34,7 @@ use super::{
     lower::{Lowerer, Sources},
     model::choose_extent,
     program::{self, Launch, NO_ATTRIBUTES},
-    rewrite::{Bounds, Change, Changes, Standing, accept},
+    rewrite::{Base, Bounds, Change, Changes, accept},
 };
 
 /// How the fix of a rule is made. Set by the host for each rule with a fix of
@@ -128,12 +128,12 @@ pub(super) struct Made {
 }
 
 /// The project as the node reads it, for the scope of a fix.
-struct Stands<'a> {
+struct NodeBase<'a> {
     view: &'a dyn Model,
     sources: &'a Sources<'a>,
 }
 
-impl Standing for Stands<'_> {
+impl Base for NodeBase<'_> {
     fn project(&self) -> &dyn Model {
         self.view
     }
@@ -304,9 +304,9 @@ fn commanded(
         file: &finding.file,
         extents: &extents,
     };
-    let standing = Stands { view, sources };
-    let after = accept(changes, &bounds, &standing).map_err(|(_, why)| why)?;
-    let (edits, bases) = program::edits_of(&after, &standing).map_err(|(_, why)| why)?;
+    let base = NodeBase { view, sources };
+    let after = accept(changes, &bounds, &base).map_err(|(_, why)| why)?;
+    let (edits, bases) = program::edits_of(&after, &base).map_err(|(_, why)| why)?;
     Ok(Made {
         description: fixing.description.clone(),
         safety: Safety::Safe,
@@ -359,7 +359,7 @@ fn within(
         file: &finding.file,
         extents: &extents,
     };
-    accept(changes, &bounds, &Stands { view, sources })
+    accept(changes, &bounds, &NodeBase { view, sources })
         .map(|_| ())
         .map_err(|(_, why)| why)
 }

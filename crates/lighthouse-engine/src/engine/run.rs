@@ -42,21 +42,16 @@ impl Engine {
             ..Run::default()
         };
         run.keyed.clone_from(&run.incomplete);
-        let cache = self.open_cache().and_then(|opened| {
-            opened
-                .map_err(|e| {
-                    run.notices
-                        .insert(format!("the result cache is not used: {e}"));
-                })
-                .ok()
-        });
-        let models = RunModels::new(self, &scopes, cache.as_ref());
+        let models = RunModels::new(self, &scopes, self.open_cache().transpose());
         let reporting = (reuse && overlays.is_empty())
             .then(|| self.reporting(&selected, (&scopes, only), (&models, &run)))
             .flatten();
         let Some((inputs, stated)) =
             self.load(&selected, overlays, (reporting.as_ref(), &mut run))?
         else {
+            // The report of an earlier run stands: of the models there is
+            // only whether their answers can be kept.
+            run.notices.extend(models.pool.finish());
             return Ok(run);
         };
         let directives = Directives::default();
@@ -137,7 +132,7 @@ impl Engine {
             run.timings.fingerprints = started.elapsed();
         }
         run.notices.extend(models.unjudged(&selected));
-        Self::conclude(&mut run, (&models, cache.as_ref()));
+        Self::conclude(&mut run, &models);
         run.incomplete.sort();
         run.incomplete.dedup();
         run.reported = scopes.0.clone();
@@ -166,18 +161,12 @@ impl Engine {
         Ok(run)
     }
 
-    /// Takes what the models say of the run, and closes the result cache.
-    fn conclude(run: &mut Run, (models, cache): (&RunModels<'_>, Option<&Cache>)) {
+    /// Takes what the models say of the run, and closes their answer cache.
+    fn conclude(run: &mut Run, models: &RunModels<'_>) {
         run.questions = models.subjects();
         run.probabilities = models.probabilities();
-        run.usage = models.usage();
-        run.notices.extend(models.finish());
-        if let Some(cache) = cache
-            && let Err(e) = cache.finish()
-        {
-            run.notices
-                .insert(format!("the result cache was not saved: {e}"));
-        }
+        run.usage = models.pool.usage();
+        run.notices.extend(models.pool.finish());
     }
 
     /// Rejects a rule that is unknown or not enabled.

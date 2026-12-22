@@ -25,6 +25,7 @@ mod time;
 mod usage;
 
 pub mod annotation;
+pub mod exit;
 pub mod glob;
 pub mod graph;
 pub mod kept;

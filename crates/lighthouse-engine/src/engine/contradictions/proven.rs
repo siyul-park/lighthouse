@@ -8,27 +8,27 @@ use lighthouse_model::Document;
 use lighthouse_spec::Rule;
 use serde_json::{Value, json};
 
-use super::{Conflicts, Engine, Gaps, Input};
+use super::{ContradictionSearch, Engine, Gaps, Input};
 
 /// What the search finds among the order rules in force, told to the
 /// project's own rules that are members of it, by document.
 pub(super) fn of(
     engine: &Engine,
-    conflicts: &Conflicts,
+    search: &ContradictionSearch,
     (inputs, documents): (&[Input], &[Document]),
     notices: &mut BTreeSet<String>,
 ) -> BTreeMap<String, Vec<Value>> {
     let mut entries: BTreeMap<String, Vec<Value>> = BTreeMap::new();
-    let own = own_rules(conflicts, documents);
+    let own = own_rules(search, documents);
     if own.is_empty() {
         return entries;
     }
-    let catalog = &conflicts.catalog;
+    let catalog = &search.catalog;
     let mut guard = engine.lock_graph();
     let graph = engine.graph_in(&mut guard, notices);
     let mut gaps = Gaps::default();
-    for cell in conflicts.cells(engine, inputs, notices) {
-        let found = conflicts.search_cell(engine, graph, &cell);
+    for cell in search.cells(engine, inputs, notices) {
+        let found = search.search_cell(engine, graph, &cell);
         let mut tell = |key: String, value: Value| {
             let known = entries.entry(key).or_default();
             if !known.contains(&value) {
@@ -78,12 +78,12 @@ pub(super) fn incomplete_entries(
 }
 
 /// The rules of the catalog that the project's own documents are.
-fn own_rules<'c>(conflicts: &'c Conflicts, documents: &[Document]) -> BTreeSet<&'c str> {
+fn own_rules<'c>(search: &'c ContradictionSearch, documents: &[Document]) -> BTreeSet<&'c str> {
     documents
         .iter()
         .filter(|d| d.kind == "Rule")
-        .filter_map(|d| conflicts.catalog.rule(&d.name))
-        .filter(|rule| conflicts.orders(rule))
+        .filter_map(|d| search.catalog.rule(&d.name))
+        .filter(|rule| search.orders(rule))
         .map(Rule::key)
         .collect()
 }

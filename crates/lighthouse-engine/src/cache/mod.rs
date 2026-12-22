@@ -20,7 +20,7 @@ mod store;
 pub(crate) use fit::fit;
 pub(crate) use key::digest_of;
 pub use key::{Digest, KeyBuilder};
-pub use store::{Cache, DEFAULT_LIMIT, Stats};
+pub use store::{Cache, DEFAULT_LIMIT};
 
 /// Name of the cache directory under `.lighthouse`.
 const DIR: &str = "cache";

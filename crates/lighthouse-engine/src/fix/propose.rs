@@ -168,11 +168,11 @@ impl<'e> Proposer<'e> {
     pub(super) fn propose(
         &self,
         outcome: &Outcome,
-        texts: &Overlays,
+        overlays: &Overlays,
         phase: Phase,
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
-        let sources = Sources::new(&self.engine.ws.root, &outcome.project, texts);
+        let sources = Sources::new(&self.engine.ws.root, &outcome.project, overlays);
         let mut slots = Vec::new();
         let (mut proposals, mut declined) = (Vec::new(), BTreeMap::new());
         let mut asked_to_edit = Vec::new();
@@ -197,11 +197,7 @@ impl<'e> Proposer<'e> {
                 rule: &finding.rule_id,
                 language: None,
             };
-            if let Some(why) = self
-                .engine
-                .environment()
-                .why_not(&place, &binding.requirements)
-            {
+            if let Some(why) = self.engine.host().why_not(&place, &binding.requirements) {
                 decline(
                     finding,
                     format!("left for review: {why}; `review show` gives the brief"),
@@ -230,10 +226,10 @@ impl<'e> Proposer<'e> {
                 asked_to_edit.push((finding, binding));
                 continue;
             }
-            let slot = self.slot(outcome, finding, &binding, (&sources, texts), &mut asks);
+            let slot = self.slot(outcome, finding, &binding, (&sources, overlays), &mut asks);
             slots.push((finding, binding, slot));
         }
-        let fixed = self.pull(outcome, texts, &asks)?;
+        let fixed = self.pull(outcome, overlays, &asks)?;
         for (finding, binding, made) in slots {
             let made = match made {
                 Slot::Asked(at) => match fixed[at].as_deref() {
@@ -249,7 +245,7 @@ impl<'e> Proposer<'e> {
         }
         proposals.extend(self.propose_edits(
             outcome,
-            texts,
+            overlays,
             &sources,
             asked_to_edit,
             &mut decline,
@@ -331,11 +327,7 @@ impl<'e> Proposer<'e> {
             rule,
             language: Some(language),
         };
-        let unmet = self
-            .engine
-            .environment()
-            .gated(&place, requirements)
-            .err()?;
+        let unmet = self.engine.host().gated(&place, requirements).err()?;
         Unmet::first_capability(&unmet)
     }
 
@@ -356,7 +348,7 @@ impl<'e> Proposer<'e> {
         outcome: &Outcome,
         finding: &Diagnostic,
         binding: &FixBinding,
-        (sources, texts): (&Sources, &Overlays),
+        (sources, overlays): (&Sources, &Overlays),
         asks: &mut Vec<Ask>,
     ) -> Slot {
         let program = self
@@ -372,7 +364,7 @@ impl<'e> Proposer<'e> {
                 Slot::Asked(asks.len() - 1)
             }
             (Ok(None), Some(command)) => Slot::Done(Box::new(
-                self.propose_command(outcome, finding, (binding, command), (sources, texts))
+                self.propose_command(outcome, finding, (binding, command), (sources, overlays))
                     .map_err(|(_, reason)| reason),
             )),
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
@@ -460,7 +452,7 @@ impl<'e> Proposer<'e> {
     fn pull(
         &self,
         outcome: &Outcome,
-        texts: &Overlays,
+        overlays: &Overlays,
         asks: &[Ask],
     ) -> Result<Vec<Result<Arc<Fixed>, String>>, Error> {
         let mut guard = self.engine.lock_graph();
@@ -470,7 +462,7 @@ impl<'e> Proposer<'e> {
             .held
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .set_overlays(graph, texts)?;
+            .set_overlays(graph, overlays)?;
         let rules: BTreeSet<&str> = asks.iter().map(|a| a.finding.rule_id.as_str()).collect();
         for rule in rules {
             if let Some(fixing) = self.fixing(rule) {

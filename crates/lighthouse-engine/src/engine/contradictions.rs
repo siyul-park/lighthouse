@@ -4,7 +4,7 @@
 //! configuration of a language) and the contradictions it finds are handed to the
 //! rule documents that are members of them, as the document's `conflicts`
 //! field. A run in which no rule reads either never starts the search. The
-//! same search, [`Conflicts::search`], answers `spec validate` (the cells of a
+//! same search, [`ContradictionSearch::search`], answers `spec validate` (the cells of a
 //! project, [`Engine::contradictions`]) and `rule test` (the cells of a
 //! catalog): there is no other path to a contradiction.
 
@@ -35,7 +35,7 @@ const BOUND: usize = 2;
 
 /// What the search for contradictions needs besides the engine's own plugins
 /// and configuration.
-pub struct Conflicts {
+pub struct ContradictionSearch {
     catalog: Arc<Catalog>,
     /// Whether a rule orders declarations: the ones the search can hold
     /// to each other.
@@ -80,7 +80,7 @@ pub struct Contradicted {
     pub at_defaults: bool,
 }
 
-impl Conflicts {
+impl ContradictionSearch {
     /// The search over `catalog`, holding the rules `orders` accepts.
     pub fn new(catalog: Arc<Catalog>, orders: Orders) -> Self {
         Self { catalog, orders }
@@ -336,10 +336,10 @@ impl Engine {
             .filter(|d| d.kind == "Rule")
             .map(|d| (Documents::key(d).to_owned(), blank.clone()))
             .collect();
-        if let Some(conflicts) = &self.conflicts {
-            let entries = proven::of(self, conflicts, (inputs, documents), notices);
+        if let Some(search) = &self.search {
+            let entries = proven::of(self, search, (inputs, documents), notices);
             if declared {
-                for (key, list) in declared::candidates(conflicts, documents, &entries) {
+                for (key, list) in declared::candidates(search, documents, &entries) {
                     attributes
                         .entry(key)
                         .or_default()
@@ -364,7 +364,7 @@ impl Engine {
     /// the cells of the project, searched as a run reads them.
     pub fn contradictions(&self) -> Result<Contradictions, Error> {
         let mut found = Contradictions::default();
-        let Some(conflicts) = &self.conflicts else {
+        let Some(search) = &self.search else {
             return Ok(found);
         };
         let overlays = super::Overlays::new();
@@ -375,19 +375,19 @@ impl Engine {
         let mut guard = self.lock_graph();
         let graph = self.graph_in(&mut guard, &mut found.notices);
         let mut gaps = Gaps::default();
-        for cell in conflicts.cells(self, &inputs, &mut found.notices) {
+        for cell in search.cells(self, &inputs, &mut found.notices) {
             let (language, rules, _) = &cell;
-            let effective = conflicts.search_cell(self, graph, &cell);
+            let effective = search.search_cell(self, graph, &cell);
             let defaults = rules
                 .keys()
-                .filter_map(|id| Some((conflicts.catalog.rule(id)?, Options::new())))
+                .filter_map(|id| Some((search.catalog.rule(id)?, Options::new())))
                 .collect();
             let defaults = Cell {
                 language,
                 rules: defaults,
                 attributes: AttributeParams::new(),
             };
-            let baseline = conflicts.search(&self.registry, graph, &defaults);
+            let baseline = search.search(&self.registry, graph, &defaults);
             let at_defaults: BTreeSet<Vec<String>> =
                 baseline.contradicted.into_iter().map(|c| c.names).collect();
             found.notices.extend(effective.lost_notice(language));

@@ -10,7 +10,7 @@ use std::{
     },
 };
 
-use lighthouse_engine::{Conflicts, Engine};
+use lighthouse_engine::{ContradictionSearch, Engine};
 use lighthouse_spec::Config;
 use lighthouse_test_support::{bundled, registry};
 
@@ -34,7 +34,7 @@ fn engine() -> (Engine, Arc<AtomicUsize>, tempfile::TempDir) {
     .unwrap();
     let asked = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&asked);
-    let conflicts = Conflicts::new(
+    let search = ContradictionSearch::new(
         Arc::new(bundled().clone()),
         Arc::new(move |rule: &lighthouse_spec::Rule| {
             counted.fetch_add(1, Ordering::SeqCst);
@@ -43,7 +43,7 @@ fn engine() -> (Engine, Arc<AtomicUsize>, tempfile::TempDir) {
     );
     let engine = Engine::new(registry(), config, bundled(), dir.path())
         .unwrap()
-        .with_conflicts(conflicts);
+        .with_contradictions(search);
     (engine, asked, dir)
 }
 
@@ -78,7 +78,7 @@ fn a_run_with_the_rule_about_declared_conflicts_starts_the_search_too() {
 }
 
 #[test]
-fn engine_with_conflicts_keeps_the_search_it_is_given() {
+fn engine_with_contradictions_keeps_the_search_it_is_given() {
     let (engine, asked, _dir) = engine();
 
     let run = engine.check(&[], &[READING.to_owned()]).unwrap();
@@ -90,8 +90,8 @@ fn engine_with_conflicts_keeps_the_search_it_is_given() {
 #[test]
 fn a_search_that_cannot_be_done_in_full_is_a_notice_naming_the_language_and_why() {
     let (engine, _asked, _dir) = engine();
-    let everything = Conflicts::new(Arc::new(bundled().clone()), Arc::new(|_| true));
-    let engine = engine.with_conflicts(everything);
+    let everything = ContradictionSearch::new(Arc::new(bundled().clone()), Arc::new(|_| true));
+    let engine = engine.with_contradictions(everything);
 
     let run = engine.check(&[], &[READING.to_owned()]).unwrap();
 

@@ -19,7 +19,7 @@ use super::{
     super::preview::preview_of,
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, FixedBy},
-    Orchestrator, Standing,
+    Orchestrator, Previewable,
     blame::Blame,
     displaced::{displaced, moved_files, unordered},
     settle::{Joined, fold},
@@ -68,7 +68,7 @@ impl Orchestrator<'_> {
         // texts they replace are kept to put back what is rolled back.
         let mut prior: BTreeMap<PathBuf, Option<String>> = std::mem::take(&mut candidates.texts)
             .into_iter()
-            .map(|(file, text)| (file.clone(), self.texts.insert(file, text)))
+            .map(|(file, text)| (file.clone(), self.overlays.insert(file, text)))
             .collect();
         let after = if failed.len() == kept.len() && changed.is_empty() {
             None
@@ -93,7 +93,7 @@ impl Orchestrator<'_> {
                 let outcome = self.settle(before, run, &changed, &kept);
                 self.timings.settle += started.elapsed();
                 (settled, followed, joined) = outcome?;
-                fold(&mut kept, &mut merged, &self.texts, &candidates.bases);
+                fold(&mut kept, &mut merged, &self.overlays, &candidates.bases);
                 Some(settled)
             }
             None => None,
@@ -277,7 +277,7 @@ impl Orchestrator<'_> {
             });
             self.previewable.insert(
                 p.fingerprint.clone(),
-                Standing {
+                Previewable {
                     proposal: p.clone(),
                     shown,
                 },
@@ -302,7 +302,7 @@ impl Orchestrator<'_> {
     /// one on disk.
     pub(super) fn standing_text(&self, file: &Path) -> Option<String> {
         let root = &self.proposer.engine.ws.root;
-        self.texts
+        self.overlays
             .get(file)
             .cloned()
             .or_else(|| fs::read_to_string(root.join(file)).ok())

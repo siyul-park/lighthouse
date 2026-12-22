@@ -35,7 +35,7 @@ use crate::{
 
 /// What the scope of a fix is checked against: the project and the text a path
 /// has before the change.
-pub(in crate::fix) trait Standing {
+pub(in crate::fix) trait Base {
     fn project(&self) -> &dyn Model;
     fn text(&self, path: &Path) -> Option<String>;
 }
@@ -47,7 +47,7 @@ pub(in crate::fix) struct World<'a> {
     pub(in crate::fix) outcome: &'a Outcome,
     /// The texts that stand in for the files of the project: those of the
     /// rounds before, and every edit already accepted in this pass.
-    pub(in crate::fix) texts: &'a Overlays,
+    pub(in crate::fix) overlays: &'a Overlays,
     /// The files of the project as they stand now, which an answer is kept
     /// under: an edit made over other texts is another answer. Found when
     /// asked for.
@@ -58,19 +58,19 @@ impl<'a> World<'a> {
     pub(in crate::fix) fn new(
         files: &'a ProjectFiles,
         outcome: &'a Outcome,
-        texts: &'a Overlays,
+        overlays: &'a Overlays,
     ) -> Self {
         Self {
             files,
             outcome,
-            texts,
+            overlays,
             digest: OnceLock::new(),
         }
     }
 
     /// The text `path` has before the program runs.
     pub(in crate::fix) fn text(&self, path: &Path) -> Option<String> {
-        match self.texts.get(path) {
+        match self.overlays.get(path) {
             Some(text) => Some(text.clone()),
             None => fs::read_to_string(self.files.root().join(path)).ok(),
         }
@@ -98,7 +98,7 @@ impl<'a> World<'a> {
     /// The digest of the file as it stands: the text that stands in for it,
     /// else the hash of the file on disk.
     fn stand(&self, file: &File) -> String {
-        self.texts.get(&file.path).map_or_else(
+        self.overlays.get(&file.path).map_or_else(
             || {
                 self.outcome
                     .read
@@ -111,7 +111,7 @@ impl<'a> World<'a> {
     }
 }
 
-impl Standing for World<'_> {
+impl Base for World<'_> {
     fn project(&self) -> &dyn Model {
         &self.outcome.project
     }
@@ -138,7 +138,7 @@ pub(in crate::fix) fn collect(
     world: &World<'_>,
 ) -> Result<(Changes, BTreeMap<PathBuf, String>), String> {
     let changes = scratch
-        .changes(world.files, world.texts)
+        .changes(world.files, world.overlays)
         .map_err(|e| format!("the scratch copy of the project could not be read: {e}"))?;
     let mut bases = BTreeMap::new();
     for (path, change) in &changes {
@@ -161,7 +161,7 @@ pub(in crate::fix) fn collect(
 pub(in crate::fix) fn accept(
     changes: Changes,
     bounds: &Bounds<'_>,
-    world: &dyn Standing,
+    world: &dyn Base,
 ) -> Result<BTreeMap<PathBuf, String>, (Class, String)> {
     // The file of the findings is always reached: the others are looked for
     // only when the change is in some.
@@ -210,7 +210,7 @@ fn offence(
     path: &Path,
     change: &Change,
     (bounds, reach): (&Bounds<'_>, Option<&BTreeSet<PathBuf>>),
-    world: &dyn Standing,
+    world: &dyn Base,
 ) -> Option<String> {
     let shown = path.display();
     let who = bounds.who;

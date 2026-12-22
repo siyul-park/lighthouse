@@ -49,7 +49,7 @@ pub(super) fn labels(
             catalog: &session.catalog,
             models: models.clone(),
             version_files: version_files.clone(),
-            conflicts: None,
+            search: None,
         }
         .run(checker, example)
         .map_err(|e| format!("{} {}: {e}", rule.id(), example.name))?;

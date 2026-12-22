@@ -3,7 +3,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use serde_json::Value;
+use saphyr::{LoadableYamlNode, MarkedYaml};
+use serde::Deserialize;
+use serde_json::{Value, value::RawValue};
 
 use crate::{API_VERSION, Error, Format, Position, documents};
 
@@ -14,7 +16,7 @@ use crate::{API_VERSION, Error, Format, Position, documents};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document {
     pub file: PathBuf,
-    /// Where the name is written.
+    /// Where the value of the name starts, its quote included.
     pub at: Position,
     /// The document's `kind`, such as `Rule`.
     pub kind: String,
@@ -23,6 +25,17 @@ pub struct Document {
     /// The document's `metadata.uid`, when it has one.
     pub uid: Option<String>,
     pub labels: BTreeMap<String, String>,
+}
+
+/// The part of a document that says where its name is written.
+#[derive(Deserialize)]
+struct Named<N> {
+    metadata: Metadata<N>,
+}
+
+#[derive(Deserialize)]
+struct Metadata<N> {
+    name: N,
 }
 
 impl Document {
@@ -37,9 +50,12 @@ impl Document {
         for (first_line, part) in parts(format, text) {
             match documents(format, &label, part) {
                 Ok(docs) => {
-                    for mut document in docs.iter().filter_map(listing) {
+                    let listed = docs.iter().enumerate();
+                    for (index, mut document) in
+                        listed.filter_map(|(index, doc)| Some((index, Self::listing(doc)?)))
+                    {
                         document.file = file.to_owned();
-                        match locate(format, part, &document.name) {
+                        match locate(format, part, index) {
                             Some(at) => {
                                 document.at = Position {
                                     line: first_line + at.line,
@@ -58,6 +74,36 @@ impl Document {
             }
         }
         (found, errors)
+    }
+
+    /// The identity `doc` declares, if it is a Lighthouse document; the file and
+    /// place are the caller's to fill in.
+    fn listing(doc: &Value) -> Option<Self> {
+        if doc.get("apiVersion")?.as_str()? != API_VERSION {
+            return None;
+        }
+        let metadata = doc.get("metadata")?;
+        let labels = metadata
+            .get("labels")
+            .and_then(Value::as_object)
+            .map(|labels| {
+                labels
+                    .iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Some(Self {
+            file: PathBuf::new(),
+            at: Position { line: 1, col: 1 },
+            kind: doc.get("kind")?.as_str()?.to_owned(),
+            name: metadata.get("name")?.as_str()?.to_owned(),
+            uid: metadata
+                .get("uid")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            labels,
+        })
     }
 }
 
@@ -83,106 +129,52 @@ fn parts(format: Format, text: &str) -> Vec<(u32, &str)> {
         .collect()
 }
 
-/// The identity `doc` declares, if it is a Lighthouse document; the file and
-/// place are the caller's to fill in.
-fn listing(doc: &Value) -> Option<Document> {
-    if doc.get("apiVersion")?.as_str()? != API_VERSION {
-        return None;
-    }
-    let metadata = doc.get("metadata")?;
-    let labels = metadata
-        .get("labels")
-        .and_then(Value::as_object)
-        .map(|labels| {
-            labels
-                .iter()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                .collect()
-        })
-        .unwrap_or_default();
-    Some(Document {
-        file: PathBuf::new(),
-        at: Position { line: 1, col: 1 },
-        kind: doc.get("kind")?.as_str()?.to_owned(),
-        name: metadata.get("name")?.as_str()?.to_owned(),
-        uid: metadata
-            .get("uid")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        labels,
-    })
-}
-
-/// Where the `name` of the `metadata` of the document in `part` is written,
-/// as a line (0-based within the part, plus one) and column; the key is looked
-/// for inside the `metadata` block only, at the depth of its first key.
-fn locate(format: Format, part: &str, name: &str) -> Option<Position> {
-    let lines: Vec<&str> = part.lines().collect();
-    let found = match format {
-        Format::Yaml => yaml_name(&lines),
-        Format::Toml => toml_name(&lines),
-        Format::Json => json_name(&lines),
+/// Where the value of `metadata.name` starts, its quote included, in the
+/// document `index` of `part`: a line (from 1 within the part) and a column.
+fn locate(format: Format, part: &str, index: usize) -> Option<Position> {
+    let at = match format {
+        Format::Yaml => yaml_name(part, index),
+        Format::Toml => toml_name(part),
+        Format::Json => json_name(part, index),
     }?;
-    let col = lines[found].find(name).map_or(1, |c| c + 1);
+    let before = part.get(..at)?;
     Some(Position {
-        line: u32::try_from(found + 1).ok()?,
-        col: u32::try_from(col).ok().unwrap_or(1),
+        line: u32::try_from(before.matches('\n').count() + 1).ok()?,
+        col: u32::try_from(at - before.rfind('\n').map_or(0, |end| end + 1) + 1).ok()?,
     })
 }
 
-/// `metadata:` at the left margin, then the first `name:` at the indent of its
-/// first key, before the block ends; or a `metadata: { name: ... }` of one line.
-fn yaml_name(lines: &[&str]) -> Option<usize> {
-    if let Some(at) = lines
+/// The byte offset of the name in the document `index` of `part`, not counting
+/// the empty documents, which [`documents`] leaves out.
+fn yaml_name(part: &str, index: usize) -> Option<usize> {
+    let all = MarkedYaml::load_from_str(part).ok()?;
+    let document = all
         .iter()
-        .position(|l| l.starts_with("metadata:") && l.contains('{') && l.contains("name:"))
-    {
-        return Some(at);
-    }
-    let start = lines.iter().position(|l| l.trim_end() == "metadata:")?;
-    let mut depth = None;
-    for (at, line) in lines.iter().enumerate().skip(start + 1) {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
-        }
-        let here = line.len() - line.trim_start().len();
-        if here == 0 {
-            return None;
-        }
-        let depth = *depth.get_or_insert(here);
-        if here == depth && line.trim_start().starts_with("name:") {
-            return Some(at);
-        }
-    }
-    None
-}
-
-/// A `[metadata]` table with a `name`, or an inline `metadata = { name = ... }`.
-fn toml_name(lines: &[&str]) -> Option<usize> {
-    if let Some(at) = lines.iter().position(|l| {
-        let l = l.trim_start();
-        l.starts_with("metadata") && l.contains('=') && l.contains("name")
-    }) {
-        return Some(at);
-    }
-    let start = lines.iter().position(|l| l.trim() == "[metadata]")?;
-    lines
-        .iter()
-        .enumerate()
-        .skip(start + 1)
-        .take_while(|(_, l)| !l.trim_start().starts_with('['))
-        .find(|(_, l)| l.trim_start().starts_with("name"))
+        .filter(|document| !document.data.is_null())
+        .nth(index)?;
+    let name = document
+        .data
+        .as_mapping_get("metadata")?
+        .data
+        .as_mapping_get("name")?;
+    // The marker counts characters, not bytes.
+    part.char_indices()
+        .nth(name.span.start.index())
         .map(|(at, _)| at)
 }
 
-/// The first `"name"` after `"metadata"`.
-fn json_name(lines: &[&str]) -> Option<usize> {
-    let start = lines.iter().position(|l| l.contains("\"metadata\""))?;
-    lines
-        .iter()
-        .enumerate()
-        .skip(start)
-        .find(|(_, l)| l.contains("\"name\""))
-        .map(|(at, _)| at)
+fn toml_name(part: &str) -> Option<usize> {
+    let named: Named<toml::Spanned<String>> = toml::from_str(part).ok()?;
+    Some(named.metadata.name.span().start)
+}
+
+/// JSON has a parser of its own: a YAML one refuses some of its escapes.
+fn json_name(part: &str, index: usize) -> Option<usize> {
+    let document = serde_json::from_str::<Vec<&RawValue>>(part).map_or_else(
+        |_| serde_json::from_str(part).ok(),
+        |all| all.get(index).copied(),
+    )?;
+    let named: Named<&RawValue> = serde_json::from_str(document.get()).ok()?;
+    // A borrowed raw value is a slice of the text it was read from.
+    Some(named.metadata.name.get().as_ptr() as usize - part.as_ptr() as usize)
 }

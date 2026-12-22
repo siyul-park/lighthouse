@@ -26,7 +26,8 @@ use lighthouse_spec::{
 use serde_json::{Map, Value};
 
 use crate::{
-    Conflicts, Engine, Environment, FixPlan, FixRun, ModelOptions, Orders, Place, Run, unified_diff,
+    ContradictionSearch, Engine, FixPlan, FixRun, Host, ModelOptions, Orders, Place, Run,
+    unified_diff,
 };
 
 mod cross;
@@ -266,7 +267,7 @@ impl<'a> RuleTester<'a> {
             Ok(dir) => dir,
             Err(why) => return Some(why),
         };
-        Environment::new(false, &Models::default(), |_| None)
+        Host::new(false, &Models::default(), |_| None)
             .installed(dir.path())
             .satisfies(
                 &place,
@@ -363,11 +364,9 @@ impl<'a> RuleTester<'a> {
             catalog,
             models: ModelOptions::candidates_only(),
             version_files: self.version_files.clone(),
-            conflicts: self
-                .planting
-                .as_ref()
-                .zip(own.as_ref())
-                .map(|(p, own)| Conflicts::new(Arc::new(own.clone()), Arc::clone(&p.orders))),
+            search: self.planting.as_ref().zip(own.as_ref()).map(|(p, own)| {
+                ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&p.orders))
+            }),
         }
         .run_rules(&rules, example)?;
         // What stops the others from running does not stop the rule: an
@@ -623,7 +622,7 @@ pub struct ExampleRun<'a> {
     pub version_files: BTreeMap<String, String>,
     /// The search for contradictions between rules, when the example is
     /// about them.
-    pub conflicts: Option<Conflicts>,
+    pub search: Option<ContradictionSearch>,
 }
 
 impl ExampleRun<'_> {
@@ -649,8 +648,8 @@ impl ExampleRun<'_> {
         let mut engine = Engine::new(self.registry, self.config, self.catalog, dir.path())
             .map_err(|e| e.to_string())?
             .with_models(self.models);
-        if let Some(conflicts) = self.conflicts {
-            engine = engine.with_conflicts(conflicts);
+        if let Some(search) = self.search {
+            engine = engine.with_contradictions(search);
         }
         let run = engine.check(&[], rules).map_err(|e| e.to_string())?;
         Ok((run, engine, dir))

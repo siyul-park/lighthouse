@@ -28,6 +28,22 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
+  # A run trusts the bundled catalog and does not validate it, so what is
+  # released must be proven valid: the test that does, on this commit.
+  catalog:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the bundled catalog
+        # A filter that matches no test passes, so the one test is counted.
+        shell: bash
+        run: |
+          cargo test -p lighthouse-spec --test it -- \
+            --exact catalog::every_bundled_and_shipped_pack_is_valid_in_full | tee catalog.log
+          grep -q "test result: ok. 1 passed" catalog.log
+
   build:
     needs: version
     strategy:
@@ -71,7 +87,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [version, build]
+    needs: [version, build, catalog]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

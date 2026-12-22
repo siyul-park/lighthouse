@@ -4,7 +4,7 @@
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Contradiction, Kind, Refused, RuleCheck, Scope, Target, Verdict,
+    self, Basis, Contradiction, Refused, RuleCheck, Scope, Target, Verdict,
 };
 use serde_json::{Value, json};
 
@@ -137,7 +137,6 @@ fn contradiction(with: &[&str], resolved_by: Option<&str>) -> Contradiction {
     Contradiction {
         language: "go".to_owned(),
         with: with.iter().map(|w| (*w).to_owned()).collect(),
-        kind: Kind::Order,
         basis: Basis::Proven,
         witness: json!({ "shape": "a public type A, a public function B" }),
         resolved_by: resolved_by.map(str::to_owned),

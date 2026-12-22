@@ -10,7 +10,7 @@ use std::path::Path;
 
 use lighthouse_engine::{Bounded, Contradicted, Overlays};
 use lighthouse_logic::Tier;
-use lighthouse_model::Severity;
+use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
 use schemars::JsonSchema;
@@ -24,12 +24,6 @@ use crate::{
     cofiring::{Cofire, likely_implied_by, share_a_sort},
     rules::{RuleTest, test_catalog},
 };
-
-/// The exit code of a proven contradiction.
-const CONTRADICTED: u8 = 1;
-
-/// The exit code of an analysis that did not finish.
-const UNFINISHED: u8 = 3;
 
 /// What `rule check` checks.
 #[derive(Debug, Clone)]
@@ -183,7 +177,6 @@ pub struct Contradiction {
     /// The other rules; this one alone when it flags every order of
     /// some declarations.
     pub with: Vec<String>,
-    pub kind: Kind,
     pub basis: Basis,
     /// The shape of code, the order each rule forces and, at `--detail
     /// full`, every arrangement and who flags it.
@@ -209,14 +202,6 @@ impl Contradiction {
             self.with.join(", ")
         )
     }
-}
-
-/// What kind of contradiction it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    /// No order of some declarations satisfies the rules.
-    Order,
 }
 
 /// Rules that provably cover this one.
@@ -322,9 +307,9 @@ impl RuleCheck {
     /// else 0.
     pub fn code(&self) -> u8 {
         match (self.contradicted(), self.verdict) {
-            (true, _) => CONTRADICTED,
-            (false, Verdict::Incomplete) => UNFINISHED,
-            _ => 0,
+            (true, _) => exit::FOUND,
+            (false, Verdict::Incomplete) => exit::INCOMPLETE,
+            _ => exit::OK,
         }
     }
 
@@ -593,7 +578,6 @@ fn contradiction(c: &Contradicted, id: &str, detail: Detail) -> Contradiction {
     Contradiction {
         language: c.language.clone(),
         with,
-        kind: Kind::Order,
         basis: Basis::Proven,
         witness,
         resolved_by: c.resolved_by.clone(),

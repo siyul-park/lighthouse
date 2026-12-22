@@ -1,7 +1,7 @@
 //! What the project and the machine allow, said once for a rule, a command, a
 //! plugin and a model.
 
-use lighthouse_engine::{Environment, Place};
+use lighthouse_engine::{Host, Place};
 use lighthouse_model::{
     Task, Unavailable,
     ucm::{Requirement, Requirements, Unmet},
@@ -41,7 +41,7 @@ fn why(models: &Models, requirements: &Requirements) -> Result<(), Unavailable> 
         rule: "a/b",
         language: None,
     };
-    Environment::new(false, models, |_| None)
+    Host::new(false, models, |_| None)
         .satisfies(&place, requirements)
         .map_err(|unmet: Vec<Unmet>| unmet[0].reason)
 }
@@ -107,7 +107,7 @@ fn an_engine_runs_a_program_without_any_trust_step() {
     };
     assert_eq!(
         engine
-            .environment()
+            .host()
             .satisfies(&place, &needs(Requirement::Program("sh".to_owned()))),
         Ok(())
     );

@@ -68,9 +68,9 @@ fn the_scratch_copy_holds_the_files_and_texts_of_the_run_and_tells_what_was_chan
     fs::write(root.path().join(".env.local"), "KEY=fake\n").unwrap();
     fs::create_dir_all(root.path().join(".lighthouse")).unwrap();
     fs::write(root.path().join(".lighthouse/local.toml"), "x = 1\n").unwrap();
-    let texts = Overlays::from([("src/a.txt".into(), "overlay\n".to_owned())]);
+    let overlays = Overlays::from([("src/a.txt".into(), "overlay\n".to_owned())]);
 
-    let scratch = Scratch::new(files_of(root.path()), &texts).unwrap();
+    let scratch = Scratch::new(files_of(root.path()), &overlays).unwrap();
     let at = scratch.path().to_owned();
 
     assert_eq!(
@@ -83,7 +83,7 @@ fn the_scratch_copy_holds_the_files_and_texts_of_the_run_and_tells_what_was_chan
     }
     assert!(
         scratch
-            .changes(files_of(root.path()), &texts)
+            .changes(files_of(root.path()), &overlays)
             .unwrap()
             .is_empty()
     );
@@ -92,7 +92,7 @@ fn the_scratch_copy_holds_the_files_and_texts_of_the_run_and_tells_what_was_chan
     fs::write(at.join("src/a.txt"), "on disk\n").unwrap();
     fs::remove_file(at.join("src/c.txt")).unwrap();
     fs::write(at.join("new.txt"), "new\n").unwrap();
-    let changes = scratch.changes(files_of(root.path()), &texts).unwrap();
+    let changes = scratch.changes(files_of(root.path()), &overlays).unwrap();
 
     assert_eq!(
         changes[Path::new("src/b.txt")],
@@ -114,9 +114,9 @@ fn the_scratch_copy_holds_the_files_and_texts_of_the_run_and_tells_what_was_chan
 fn the_scratch_copy_is_a_clean_repository_of_its_own() {
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("a.txt"), "disk\n").unwrap();
-    let texts = Overlays::from([("a.txt".into(), "overlay\n".to_owned())]);
+    let overlays = Overlays::from([("a.txt".into(), "overlay\n".to_owned())]);
 
-    let scratch = Scratch::new(files_of(root.path()), &texts).unwrap();
+    let scratch = Scratch::new(files_of(root.path()), &overlays).unwrap();
     let git = |args: &[&str]| {
         let out = Command::new("git")
             .args(args)
@@ -148,7 +148,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
     fs::write(root.path().join(".gitignore"), "skipped/\n").unwrap();
     fs::create_dir(root.path().join("skipped")).unwrap();
     fs::write(root.path().join("skipped/b.txt"), "x\n").unwrap();
-    let texts = crate::Overlays::from([(PathBuf::from("a.txt"), "new\n".to_owned())]);
+    let overlays = crate::Overlays::from([(PathBuf::from("a.txt"), "new\n".to_owned())]);
     let sh = |script: &str| {
         let mut program = Program::of(vec!["sh".to_owned(), "-c".to_owned(), script.to_owned()]);
         program.timeout = Some(lighthouse_model::Duration::from_secs(20));
@@ -157,7 +157,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
 
     let passed = run_verify(
         files_of(root.path()),
-        &texts,
+        &overlays,
         &[sh("grep -q new a.txt"), sh("test ! -e skipped/b.txt")],
         &Policy::default(),
         host,
@@ -170,7 +170,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
 
     let failed = run_verify(
         files_of(root.path()),
-        &texts,
+        &overlays,
         &[sh("echo one >&2; echo two >&2; exit 3"), sh("exit 0")],
         &Policy::default(),
         host,
@@ -182,7 +182,7 @@ fn the_verify_programs_run_over_a_copy_that_holds_the_fixed_texts() {
     fs::write(root.path().join(".env"), "KEY=fake\n").unwrap();
     let read = run_verify(
         files_of(root.path()),
-        &texts,
+        &overlays,
         &[sh(&format!(
             "test ! -e .env && ! cat '{}/.env' 2>/dev/null",
             root.path().display()
@@ -365,14 +365,14 @@ const BEFORE: [(&str, &str); 5] = [
 /// Whether the scope accepts the files in `changed`, each rewritten.
 fn accepted(scope: FixScope, changed: &[&str]) -> Result<(), String> {
     let run = world_run();
-    let texts: Overlays = BEFORE
+    let overlays: Overlays = BEFORE
         .iter()
         .map(|(path, text)| (PathBuf::from(path), (*text).to_owned()))
         .collect();
     let changes: Changes = changed
         .iter()
         .map(|path| {
-            let old = &texts[Path::new(path)];
+            let old = &overlays[Path::new(path)];
             (
                 PathBuf::from(path),
                 Change::Text(old.replace("n int", "n, m int")),
@@ -388,7 +388,7 @@ fn accepted(scope: FixScope, changed: &[&str]) -> Result<(), String> {
     accept(
         changes,
         &bounds,
-        &World::new(files_of(Path::new(".")), &run, &texts),
+        &World::new(files_of(Path::new(".")), &run, &overlays),
     )
     .map(|_| ())
     .map_err(|(_, why)| why)

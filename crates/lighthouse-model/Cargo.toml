@@ -12,9 +12,10 @@ doctest = false
 lighthouse-graph.workspace = true
 lighthouse-protocol.workspace = true
 regex.workspace = true
+saphyr.workspace = true
 schemars.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 serde_norway.workspace = true
 thiserror.workspace = true
 toml.workspace = true

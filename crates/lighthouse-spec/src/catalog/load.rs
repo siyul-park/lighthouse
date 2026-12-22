@@ -40,6 +40,14 @@ pub(crate) fn embedded() -> Files {
     files
 }
 
+/// The text of the bundled catalog file at `path`, if it is text.
+pub(super) fn bundled_file(path: &str) -> Option<&'static str> {
+    BUNDLED
+        .iter()
+        .find_map(|root| root.get_file(path))
+        .and_then(include_dir::File::contents_utf8)
+}
+
 /// Whether the binary embeds a catalog file at `path`.
 pub(super) fn is_embedded(path: &str) -> bool {
     BUNDLED.iter().any(|root| root.get_file(path).is_some())

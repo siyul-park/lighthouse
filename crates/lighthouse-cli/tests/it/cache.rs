@@ -171,3 +171,22 @@ fn no_cache_neither_reads_nor_writes_the_cache() {
     cold(dir.path());
     assert!(!dir.path().join(CACHE).exists());
 }
+
+#[test]
+fn a_run_that_reuses_its_report_still_says_the_answers_of_models_are_not_kept() {
+    let dir = project(&rust());
+    let dir = dir.path();
+    check(dir, &[]);
+    check(dir, &[]);
+    let results = dir.join(CACHE).join("results.db");
+    std::fs::remove_file(&results).unwrap();
+    std::fs::create_dir(&results).unwrap();
+
+    let (run, _) = check(dir, &[]);
+
+    assert!(
+        run.stdout.contains("the answers of models are not kept"),
+        "{}",
+        run.stdout
+    );
+}

@@ -384,3 +384,76 @@ fn an_edit_made_safe_that_the_checks_of_the_project_reject_is_not_reported_appli
     assert!(fixed["applied"].as_array().unwrap().is_empty(), "{fixed}");
     assert_eq!(fixed["declined"].as_array().unwrap().len(), 1, "{fixed}");
 }
+
+/// Sets `budget` for the run of a project written by [`edited`].
+fn budgeted(dir: &TempDir, budget: usize) {
+    let path = dir.path().join("lighthouse.toml");
+    let text = fs::read_to_string(&path).unwrap();
+    let bound = "\"agent\" = \"agent/m\"";
+    let limited = text.replace(bound, &format!("\"budget\" = {budget}, {bound}"));
+    assert_ne!(limited, text);
+    fs::write(path, limited).unwrap();
+}
+
+/// An agent that only notes that it ran, in the file it returns.
+fn counting_agent() -> (String, TempDir) {
+    let marks = tempfile::tempdir().unwrap();
+    let calls = marks.path().join("calls");
+    (format!("echo x >> {:?}\n", calls.to_str().unwrap()), marks)
+}
+
+fn runs(marks: &TempDir) -> usize {
+    fs::read_to_string(marks.path().join("calls")).map_or(0, |t| t.lines().count())
+}
+
+#[test]
+fn the_budget_stops_the_agent_and_declines_what_is_left() {
+    let (agent, marks) = counting_agent();
+    let (dir, _agent) = edited(&agent, "", &format!("{LISTED}{UNSANDBOXED}"));
+    write(dir.path(), "src/other.rs", "pub fn bad_one() {}\n");
+    budgeted(&dir, 1);
+
+    let fixed = fix(dir.path(), json!({}));
+
+    assert_eq!(runs(&marks), 1, "{fixed}");
+    assert_eq!(fixed["usage"]["calls"], 1, "{fixed}");
+    let spent: Vec<_> = fixed["declined"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["reason"] == "left for review: budget spent")
+        .collect();
+    assert_eq!(spent.len(), 1, "{fixed}");
+}
+
+/// The agent's budget is its own: what the check of the fix asked the models
+/// that classify takes none of it.
+#[test]
+fn the_models_that_classify_spend_none_of_the_budget_of_the_agent() {
+    let (agent, marks) = counting_agent();
+    let bound = format!(
+        "[models]\nclassification = \"fake/any\"\nagent = \"agent/m\"\n[models.providers.fake]\nprotocol = \"typesafe\"\ncommand = [{:?}, \"command\"]\n",
+        lighthouse_test_support::fake_model()
+            .join("fake-model")
+            .to_str()
+            .unwrap()
+    );
+    let scripts = tempfile::tempdir().unwrap();
+    write(scripts.path(), "agent.sh", &agent);
+    let script = scripts.path().join("agent.sh");
+    let dir = project(&format!(
+        "{bound}[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{LISTED}{UNSANDBOXED}",
+        script.to_str().unwrap()
+    ));
+    write(
+        dir.path(),
+        "src/lib.rs",
+        "pub fn bad_one() {}\npub fn maybe_bad() {}\n",
+    );
+    budgeted(&dir, 1);
+
+    let fixed = fix(dir.path(), json!({}));
+
+    assert!(dir.path().join("calls").exists(), "no model classified");
+    assert_eq!(runs(&marks), 1, "{fixed}");
+}

@@ -18,14 +18,14 @@ use super::{
     super::model::{Class, Event},
     super::propose::Proposal,
     super::{DeclinedFix, FixedBy, PreviewedFix},
-    Orchestrator, Standing,
+    Orchestrator, Previewable,
 };
 use crate::{Outcome, Overlays};
 
 /// The state of a run at a point: its texts, the first text of every file it
 /// changed, its rounds and how many fixes it had applied.
 pub(super) struct Mark {
-    pub(super) texts: Overlays,
+    pub(super) overlays: Overlays,
     pub(super) original: BTreeMap<PathBuf, (String, String)>,
     pub(super) rounds: usize,
     applied: usize,
@@ -37,7 +37,7 @@ pub(super) type Links = BTreeMap<Fingerprint, usize>;
 impl Orchestrator<'_> {
     pub(super) fn mark(&self) -> Mark {
         Mark {
-            texts: self.texts.clone(),
+            overlays: self.overlays.clone(),
             original: self.original.clone(),
             rounds: self.rounds,
             applied: self.applied.len(),
@@ -74,7 +74,7 @@ impl Orchestrator<'_> {
         let root = &self.proposer.engine.ws.root;
         p.bases.iter().find_map(|(file, base)| {
             let now = self
-                .texts
+                .overlays
                 .get(file)
                 .cloned()
                 .or_else(|| fs::read_to_string(root.join(file)).ok());
@@ -115,7 +115,7 @@ impl Orchestrator<'_> {
         let Some((newest, mark)) = newest.and_then(|n| Some((n, marks.get(&n)?))) else {
             return false;
         };
-        self.texts.clone_from(&mark.texts);
+        self.overlays.clone_from(&mark.overlays);
         self.original.clone_from(&mark.original);
         let (undone, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.applied)
             .into_iter()
@@ -173,12 +173,12 @@ impl Orchestrator<'_> {
     /// declined, never lost, and never applied over texts that are not there.
     pub(super) fn withdraw(&mut self, mark: Mark) {
         self.forget_follow_ups(mark.applied);
-        (self.texts, self.original, self.rounds) = (mark.texts, mark.original, mark.rounds);
+        (self.overlays, self.original, self.rounds) = (mark.overlays, mark.original, mark.rounds);
         let withheld = self.applied.split_off(mark.applied);
         for fix in withheld {
             let model = fix.fixer == FixedBy::Model;
             match self.previewable.remove(&fix.fingerprint) {
-                Some(Standing {
+                Some(Previewable {
                     proposal,
                     shown: Ok(preview),
                 }) => {
@@ -194,7 +194,7 @@ impl Orchestrator<'_> {
                         batch: proposal.batch,
                     });
                 }
-                Some(Standing {
+                Some(Previewable {
                     shown: Err(declined),
                     ..
                 }) => {

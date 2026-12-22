@@ -15,10 +15,9 @@ use streams::Io;
 
 use command::{Agent, CacheCommand, Cli, Command, DocsCommand, InternalCommand, SpecCommand};
 
-use lighthouse_cli::surface::{
-    Context, Reply,
-    reply::{Body, USAGE},
-};
+use lighthouse_cli::surface::{Context, Reply, reply::Body};
+
+use lighthouse_model::exit;
 
 mod color;
 
@@ -81,7 +80,7 @@ fn execute(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> u8 {
         Ok(code) => code,
         Err(e) => {
             let _ = writeln!(io.err, "lighthouse: {e}");
-            USAGE
+            exit::USAGE
         }
     }
 }

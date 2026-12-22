@@ -103,7 +103,7 @@ pub(super) struct Followed {
 pub(super) fn fold(
     kept: &mut [Proposal],
     merged: &mut [(Proposal, Fingerprint)],
-    texts: &Overlays,
+    overlays: &Overlays,
     bases: &BTreeMap<PathBuf, String>,
 ) {
     for index in 0..kept.len() {
@@ -111,7 +111,7 @@ pub(super) fn fold(
         let files = kept[index].files.clone();
         for file in files {
             let alone = editors(kept, &file) == 1;
-            let (Some(base), Some(end)) = (bases.get(&file), texts.get(&file)) else {
+            let (Some(base), Some(end)) = (bases.get(&file), overlays.get(&file)) else {
                 continue;
             };
             if !alone || stands(&kept[index], &file, base, end) {
@@ -219,7 +219,7 @@ impl Orchestrator<'_> {
             let mut prior: Vec<(PathBuf, Option<String>)> = round
                 .texts
                 .into_iter()
-                .map(|(file, text)| (file.clone(), self.texts.insert(file, text)))
+                .map(|(file, text)| (file.clone(), self.overlays.insert(file, text)))
                 .collect();
             if seen.contains(&self.state_hash()) {
                 // The texts are as they were at an earlier state: a pass that
@@ -274,8 +274,8 @@ impl Orchestrator<'_> {
     /// Puts back the overlay `file` had: none removes it.
     pub(super) fn restore_text(&mut self, file: &Path, text: Option<String>) {
         match text {
-            Some(text) => self.texts.insert(file.to_owned(), text),
-            None => self.texts.remove(file),
+            Some(text) => self.overlays.insert(file.to_owned(), text),
+            None => self.overlays.remove(file),
         };
     }
 
@@ -384,7 +384,7 @@ impl Orchestrator<'_> {
             .iter()
             .filter_map(|file| {
                 let (base, _) = self.original.get(file)?;
-                replace_changed(file, base, self.texts.get(file)?)
+                replace_changed(file, base, self.overlays.get(file)?)
             })
             .collect();
         let whole = Proposal {
@@ -402,7 +402,7 @@ impl Orchestrator<'_> {
 /// those that changed none are left out.
 fn followed_in(
     (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
-    texts: &Overlays,
+    overlays: &Overlays,
 ) -> Vec<Followed> {
     kept.iter()
         .chain(merged.iter().map(|(p, _)| p))
@@ -410,7 +410,7 @@ fn followed_in(
             files: p
                 .files
                 .iter()
-                .filter(|f| texts.contains_key(*f))
+                .filter(|f| overlays.contains_key(*f))
                 .cloned()
                 .collect(),
             ..p.clone()

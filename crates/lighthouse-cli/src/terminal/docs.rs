@@ -10,6 +10,7 @@ use lighthouse_session::{
 };
 
 use crate::terminal::{Result, reference};
+use lighthouse_model::exit;
 use lighthouse_session::environment::User;
 
 /// Where the skill of Lighthouse's own reference lies.
@@ -79,7 +80,11 @@ pub(crate) fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
         let flag = if reference { " --reference" } else { "" };
         eprintln!("lighthouse: run `lighthouse docs generate{flag}` to refresh");
     }
-    Ok(u8::from(!problems.is_empty()))
+    Ok(if problems.is_empty() {
+        exit::OK
+    } else {
+        exit::FOUND
+    })
 }
 
 /// The agent skill of this project: its catalog and configuration.

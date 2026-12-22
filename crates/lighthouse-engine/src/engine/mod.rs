@@ -1,11 +1,8 @@
-pub use conflicts::{Conflicts, Contradicted, Contradictions, Found, Gaps, Orders};
+pub use contradictions::{Contradicted, ContradictionSearch, Contradictions, Found, Gaps, Orders};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -22,7 +19,7 @@ use ignore::gitignore::Gitignore;
 use lighthouse_graph::{Error as GraphError, Graph, Revision};
 use lighthouse_model::RunScope;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed,
+    Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed, exit,
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
@@ -32,15 +29,15 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
-    Routing, RuleConfig, Subject as RuleSubject,
+    RuleConfig, Subject as RuleSubject,
 };
 use rayon::prelude::*;
 use serde_json::Value;
 
 mod client;
 mod config;
-mod conflicts;
-mod environment;
+mod contradictions;
+mod host;
 mod index;
 mod injections;
 mod judging;
@@ -49,7 +46,6 @@ mod phases;
 mod project;
 mod regions;
 mod report;
-mod route;
 mod run;
 mod scopes;
 mod stated;
@@ -58,20 +54,14 @@ mod text;
 pub use client::CommandModels;
 pub use config::active;
 use config::{io_error, load_languages, test_naming, validate_config};
-pub use environment::{Environment, Place};
+pub use host::{Host, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;
+pub(crate) use models::{Pool, Refusal, named};
 pub(crate) use phases::in_pool;
-pub(crate) use route::{Member, Refusal, Route, Usage};
 pub(crate) use scopes::Scopes;
 use stated::Stated;
 pub(crate) use text::Text;
-
-/// Process exit code of a run whose analysis was incomplete.
-pub const EXIT_INCOMPLETE: u8 = 3;
-
-/// A model that fails this many requests is skipped for the rest of the run.
-const MAX_FAILURES: usize = 3;
 
 /// A run and the project it read: what a fix works from. The project is
 /// merged from the graph once the run is done, which a check that only
@@ -185,7 +175,7 @@ impl Run {
     /// stands for `FailOn { strict, .. }`.
     pub fn exit_code(&self, fail_on: impl Into<FailOn>, allow_incomplete: bool) -> u8 {
         if !self.incomplete.is_empty() && !allow_incomplete {
-            return EXIT_INCOMPLETE;
+            return exit::INCOMPLETE;
         }
         let fail_on = fail_on.into();
         let count = |severity: Severity| {
@@ -198,7 +188,7 @@ impl Run {
         let fails = count(Severity::Error) > 0
             || (fail_on.strict && warnings > 0)
             || fail_on.max_warnings.is_some_and(|max| warnings > max);
-        u8::from(fails)
+        if fails { exit::FOUND } else { exit::OK }
     }
 }
 
@@ -371,7 +361,7 @@ pub struct Engine {
     models: ModelOptions,
     /// What the search for contradictions between rules needs; without it
     /// a rule that reads `rule.conflicts` finds none.
-    conflicts: Option<Conflicts>,
+    search: Option<ContradictionSearch>,
 }
 
 /// Where the engine keeps the findings of its runs, and how much.
@@ -516,7 +506,7 @@ impl Engine {
             graph: std::sync::Mutex::new(None),
             held: std::sync::Mutex::new(Held::default()),
             models: ModelOptions::default(),
-            conflicts: None,
+            search: None,
         })
     }
 
@@ -541,9 +531,9 @@ impl Engine {
     }
 
     /// Lets a run search for contradictions between the rules of the
-    /// project, for the rules that read them (see [`Conflicts`]).
-    pub fn with_conflicts(mut self, conflicts: Conflicts) -> Self {
-        self.conflicts = Some(conflicts);
+    /// project, for the rules that read them (see [`ContradictionSearch`]).
+    pub fn with_contradictions(mut self, search: ContradictionSearch) -> Self {
+        self.search = Some(search);
         self
     }
 
@@ -644,14 +634,6 @@ fn ignores(registry: &Registry, config: &Config) -> Vec<String> {
         .flat_map(|(_, patterns)| patterns.iter().cloned())
         .chain(config.ignores().iter().cloned())
         .collect()
-}
-
-/// The starting position shared by ordered and round-robin model bindings.
-fn rotation_start(routing: Routing, len: usize, turn: &AtomicUsize) -> usize {
-    match (routing, len) {
-        (Routing::RoundRobin, len) if len > 0 => turn.fetch_add(1, Ordering::SeqCst) % len,
-        _ => 0,
-    }
 }
 
 /// A rule of the catalog as a node of the `rule` subject: the rule has no file

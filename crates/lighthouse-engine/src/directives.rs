@@ -247,8 +247,9 @@ pub(crate) fn apply<'g>(
         if located.is_empty() {
             continue;
         }
-        let first_code = (gate.text)(&file.path)
-            .map_or(u32::MAX, |text| first_code_line(project, &file.path, text));
+        let first_code = (gate.text)(&file.path).map_or(u32::MAX, |text| {
+            first_code_line(project, &file.path, text, syntaxes.own.first().copied())
+        });
         let mut reader = Reader {
             rules: gate.rules,
             first_code,
@@ -281,6 +282,42 @@ pub(crate) fn apply<'g>(
         allowed,
         directives,
     }
+}
+
+/// The line of the first thing in `file` that is neither blank, comment nor
+/// front matter, or `u32::MAX` when it has none: a `lighthouse:disable` above
+/// it is at the top of the file, and that is where one is written. Imports are
+/// code. `syntax` is the comment syntax of the file's language.
+pub fn first_code_line(
+    project: &dyn Model,
+    file: &Path,
+    text: &str,
+    syntax: Option<&Comments>,
+) -> u32 {
+    let comments: Vec<_> = project.comments_in(file).collect();
+    let covered = |line: u32, content: &str| {
+        comments.iter().any(|c| {
+            let (start, end) = (c.span.start, c.span.end);
+            if line < start.line || line > end.line {
+                return false;
+            }
+            // On the comment's first line, only a comment that starts the
+            // line covers it. The byte column may split a UTF-8 character;
+            // `get` below treats that as not covered instead of panicking.
+            start.line < line || {
+                let before = (content.len()).min(start.col.saturating_sub(1) as usize);
+                content
+                    .get(..before)
+                    .is_some_and(|text| text.trim().is_empty())
+            }
+        })
+    };
+    text.lines()
+        .enumerate()
+        .skip(front_matter(text, syntax))
+        .map(|(at, content)| (count(at) + 1, content))
+        .find(|(line, content)| !content.trim().is_empty() && !covered(*line, content))
+        .map_or(u32::MAX, |(line, _)| line)
 }
 
 /// The directives of the comments of `file`, in source order.
@@ -517,32 +554,18 @@ fn directive_span(at: &Located) -> Span {
     }
 }
 
-/// The line of the first thing in a file that is neither blank nor comment: a
-/// `lighthouse:disable` above it is at the top of the file. Imports are code.
-fn first_code_line(project: &dyn Model, file: &Path, text: &str) -> u32 {
-    let comments: Vec<_> = project.comments_in(file).collect();
-    let covered = |line: u32, content: &str| {
-        comments.iter().any(|c| {
-            let (start, end) = (c.span.start, c.span.end);
-            if line < start.line || line > end.line {
-                return false;
-            }
-            // On the comment's first line, only a comment that starts the
-            // line covers it. The byte column may split a UTF-8 character;
-            // `get` below treats that as not covered instead of panicking.
-            start.line < line || {
-                let before = (content.len()).min(start.col.saturating_sub(1) as usize);
-                content
-                    .get(..before)
-                    .is_some_and(|text| text.trim().is_empty())
-            }
-        })
-    };
-    text.lines()
-        .enumerate()
-        .map(|(at, content)| (count(at) + 1, content))
-        .find(|(line, content)| !content.trim().is_empty() && !covered(*line, content))
-        .map_or(u32::MAX, |(line, _)| line)
+/// How many lines the front matter of `text` takes: a document, in a language
+/// whose only comments are blocks (Markdown), may open with it between two
+/// `---` lines, as the parser of the language reads it.
+fn front_matter(text: &str, syntax: Option<&Comments>) -> usize {
+    let fence = |line: &str| line.trim_end() == "---";
+    let mut lines = text.lines();
+    let opens = syntax.is_some_and(|syntax| syntax.line_comment.is_none())
+        && lines.next().is_some_and(fence);
+    opens
+        .then(|| lines.position(fence))
+        .flatten()
+        .map_or(0, |closing| closing + 2)
 }
 
 /// A line count as the `u32` positions are in; a comment is never that long.

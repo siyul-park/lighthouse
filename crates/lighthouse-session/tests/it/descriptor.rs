@@ -209,7 +209,7 @@ fn spec_of(binding: &Binding, sandboxed: bool, routed: &[&str]) -> String {
 
 /// Whether the descriptor of every rule says what the project and the machine
 /// allow, computed here from the bindings and the sandbox alone, never through
-/// `Environment::satisfies`.
+/// `Host::satisfies`.
 #[test]
 fn the_descriptor_says_what_the_project_and_the_machine_allow() {
     let routed: Vec<&str> = lighthouse_test_support::bundled()
