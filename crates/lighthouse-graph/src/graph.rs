@@ -24,7 +24,7 @@ use crate::{
 /// read keeps itself alive. Sixty-four is a few days of commits at the pace a
 /// developer commits (each run, watch cycle or fix round is one), long enough
 /// that a branch switch does not lose the rows of the branch it left.
-pub const DEFAULT_RETAIN: u64 = 64;
+const DEFAULT_RETAIN: u64 = 64;
 
 /// Verify mode samples one green node in this many when on by default.
 const VERIFY_PERIOD: u64 = 64;
