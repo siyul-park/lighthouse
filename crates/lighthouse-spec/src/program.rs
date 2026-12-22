@@ -17,9 +17,9 @@ use serde_json::Value;
 use crate::{OptionType, OptionsSchema, Subject};
 
 /// How long a program may run when it names no `timeout`.
-pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
+pub(crate) const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long an agent and a verification command may run when they name none.
-pub const LONG_TIMEOUT: Duration = Duration::from_secs(600);
+pub(crate) const LONG_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The levels SARIF defines for a result.
 const LEVELS: [&str; 4] = ["error", "warning", "note", "none"];

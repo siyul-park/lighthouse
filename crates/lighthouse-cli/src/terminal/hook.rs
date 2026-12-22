@@ -106,7 +106,7 @@ impl Hook<'_> {
 }
 
 /// Runs the hook; a failure is reported on stderr and exits 1 (non-blocking).
-pub fn run(event: Event, allow_incomplete: bool, payload: &str, hook: &mut Hook<'_>) -> u8 {
+pub(crate) fn run(event: Event, allow_incomplete: bool, payload: &str, hook: &mut Hook<'_>) -> u8 {
     match reply(event, allow_incomplete, payload, hook) {
         Ok(Some(reply)) => {
             let _ = writeln!(hook.out, "{reply}");

@@ -39,7 +39,7 @@ pub use fixing::FixPolicy;
 use globset::{GlobBuilder, GlobSetBuilder};
 pub use layers::{BUNDLED, Layer, Layers};
 use lighthouse_model::{AttributeParams, Duration, Options, Severity, documents, resource};
-pub use lighthouse_model::{Format, Metadata, Resource};
+use lighthouse_model::{Format, Metadata, Resource};
 use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
 pub use models::{Evaluation, Models, Routing};
