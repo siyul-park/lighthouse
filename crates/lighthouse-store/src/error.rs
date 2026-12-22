@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use lighthouse_model::{Fingerprint, Judgment};
 use thiserror::Error;
 
@@ -64,4 +66,14 @@ pub enum Error {
         prefix: String,
         candidates: Vec<String>,
     },
+}
+
+impl Error {
+    /// `source`, met at the file or directory `path`.
+    pub(crate) fn io(path: &Path, source: std::io::Error) -> Self {
+        Self::Io {
+            path: path.display().to_string(),
+            source,
+        }
+    }
 }

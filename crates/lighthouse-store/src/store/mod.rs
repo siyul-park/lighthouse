@@ -15,8 +15,8 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentEvent, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, Subject, SuppressionEvent, Unchecked, Versions, log, schema,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Ruling, Run,
+    RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -67,7 +67,7 @@ impl Store {
     pub fn open(root: &Path) -> Result<Self, Error> {
         let path = Self::path_in(root);
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|source| io(dir, source))?;
+            fs::create_dir_all(dir).map_err(|source| Error::io(dir, source))?;
         }
         let log = Self::log_path_in(root);
         Self::connect(&path, Some(log))
@@ -153,14 +153,11 @@ impl Store {
             tx.commit()?;
             return Ok(summary);
         }
-        let kept = remembered(&tx)?;
+        let open = open_observations(&tx)?;
         for (observed, digest) in run.observed.iter().zip(digests) {
-            match kept.get(observed.fingerprint.as_str()) {
-                Some(Kept::Open(was)) if *was == digest => {
-                    unchanged.insert(observed.fingerprint.as_str());
-                    continue;
-                }
-                _ => {}
+            if open.get(&observed.fingerprint) == Some(&digest) {
+                unchanged.insert(observed.fingerprint.as_str());
+                continue;
             }
             let seen = upsert(&tx, (observed, &digest), run, &now)?;
             // A finding the run lists twice is opened or reopened once.
@@ -184,18 +181,24 @@ impl Store {
         Ok(summary)
     }
 
-    /// What the judgment that stands does to each of `subjects`, the findings a
+    /// What the judgment that stands does to each of `findings`, the findings a
     /// run saw: it keeps one out of reports, stands without hiding it, has
     /// expired because the rule or the evidence moved, or cannot hide it
     /// because the finding is an error (its authored severity, not its
     /// severity, decides). It is computed from the judgments alone, so it holds
     /// on a clone that has no findings recorded yet.
-    pub fn standings_for(&self, subjects: &[Subject]) -> Result<BTreeMap<String, Ruling>, Error> {
+    pub fn standings_for(&self, findings: &[Observed]) -> Result<BTreeMap<String, Ruling>, Error> {
         let standings = standings(&self.conn)?;
-        Ok(subjects
+        Ok(findings
             .iter()
-            .filter_map(|s| Some((s.fingerprint.clone(), standings.ruling(s)?)))
+            .filter_map(|f| Some((f.fingerprint.clone(), standings.ruling(f)?)))
             .collect())
+    }
+
+    /// The judgment that stands on `finding`, if it was judged.
+    pub fn ruling(&self, finding: &FindingRecord) -> Result<Option<Ruling>, Error> {
+        let of_finding = judgments_of(&self.conn, Some(&finding.fingerprint))?;
+        Ok(Standings::of(of_finding).ruling(finding))
     }
 
     /// The findings matching `filter`, by path and first sighting.
@@ -220,7 +223,7 @@ impl Store {
 
     /// The judgments on a finding, oldest first. The finding need not have
     /// been seen on this machine: a judgment from the judgment log is enough.
-    pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentEvent>, Error> {
+    pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentRecord>, Error> {
         let full = expand(&self.conn, fingerprint)?;
         judgments_of(&self.conn, Some(&full))
     }
@@ -259,15 +262,15 @@ impl Store {
                 actual: finding.last_seen,
             });
         }
-        let mut event = event_of(
+        let mut record = record_of(
             review,
             &finding,
             versions(&finding),
             lighthouse_model::now(),
         )?;
         if let Some(justification) = &review.suppress {
-            let suppression = SuppressionEvent::external(
-                &event,
+            let suppression = SuppressionRecord::external(
+                &record,
                 justification,
                 if review.proposed {
                     SuppressionStatus::UnderReview
@@ -275,12 +278,12 @@ impl Store {
                     SuppressionStatus::Accepted
                 },
             )?;
-            event.suppressions.push(suppression);
+            record.suppressions.push(suppression);
         }
         if let Some(path) = &self.log {
-            let lines = std::iter::once(log::line(&event.id, event.spec.clone()))
+            let lines = std::iter::once(log::line(&record.id, record.spec.clone()))
                 .chain(
-                    event
+                    record
                         .suppressions
                         .iter()
                         .map(|s| log::line(&s.id, s.spec.clone())),
@@ -288,9 +291,9 @@ impl Store {
                 .collect::<Result<Vec<_>, _>>()?;
             log::append(path, &lines)?;
         }
-        insert_judgment(&tx, &event)?;
+        insert_judgment(&tx, &record)?;
         tx.commit()?;
-        Ok(Resolved { event, finding })
+        Ok(Resolved { record, finding })
     }
 
     /// Removes the suppression records of `fingerprints` from the judgment log
@@ -380,8 +383,8 @@ impl Store {
             }
             schema::restore_guards(&tx)?;
         }
-        for event in &read.judgments {
-            insert_judgment(&tx, event)?;
+        for record in &read.judgments {
+            insert_judgment(&tx, record)?;
         }
         tx.commit()?;
         self.synced = Some(Synced {
@@ -444,14 +447,6 @@ enum Seen {
     Open,
 }
 
-/// What the store holds of a finding, as far as telling it from what a run saw.
-enum Kept {
-    /// Open and active, as an observation with this digest.
-    Open(String),
-    /// Resolved or inactive: seeing it again changes that.
-    Closed,
-}
-
 fn retry_busy<T>(mut attempt: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
     let mut tries = 0;
     loop {
@@ -488,22 +483,14 @@ fn diagnose(error: Error, path: &Path) -> Error {
     }
 }
 
-/// The findings the store holds, by fingerprint.
-fn remembered(tx: &Transaction) -> Result<BTreeMap<String, Kept>, Error> {
+/// The observation digest of each open, active finding the store holds, by
+/// fingerprint: a run that sees one of them the same leaves it as it is.
+fn open_observations(tx: &Transaction) -> Result<BTreeMap<String, String>, Error> {
     let mut stmt = tx.prepare(
-        "SELECT fingerprint, resolved_at IS NULL AND inactive_at IS NULL, observation FROM findings",
+        "SELECT fingerprint, observation FROM findings \
+         WHERE resolved_at IS NULL AND inactive_at IS NULL AND observation IS NOT NULL",
     )?;
-    let rows = stmt.query_map([], |row| {
-        let open: bool = row.get(1)?;
-        let digest: Option<String> = row.get(2)?;
-        Ok((
-            row.get::<_, String>(0)?,
-            match digest {
-                Some(digest) if open => Kept::Open(digest),
-                _ => Kept::Closed,
-            },
-        ))
-    })?;
+    let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 

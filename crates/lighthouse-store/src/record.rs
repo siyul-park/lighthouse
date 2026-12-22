@@ -7,17 +7,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::JudgmentEvent;
-
-/// A finding as the current run saw it: what the judgments on its fingerprint
-/// are compared with.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Subject {
-    pub fingerprint: String,
-    pub authored_severity: Severity,
-    pub meaning_version: Option<String>,
-    pub evidence_digest: String,
-}
+use crate::JudgmentRecord;
 
 /// What one analysis run saw and what it covered. Findings absent from
 /// `observed` are resolved only inside `reported` and `ran`, and not where
@@ -152,16 +142,6 @@ impl Observed {
         }
     }
 
-    /// The finding as a judgment is compared with it.
-    pub fn subject(&self) -> Subject {
-        Subject {
-            fingerprint: self.fingerprint.clone(),
-            authored_severity: self.authored_severity,
-            meaning_version: self.meaning_version.clone(),
-            evidence_digest: self.evidence_digest(),
-        }
-    }
-
     /// Identifies the evidence for as long as it says the same thing: a hash
     /// of its normalized values.
     pub fn evidence_digest(&self) -> String {
@@ -190,7 +170,7 @@ pub struct Filter {
 pub enum StatusFilter {
     /// Still reported: not resolved, inactive or kept out by a judgment.
     Open,
-    /// Kept out of reports by their latest judgment.
+    /// Kept out of reports by a judgment.
     Suppressed,
     /// Judged `notApplicable`: the rule should be narrowed.
     Narrowing,
@@ -222,11 +202,12 @@ impl StatusFilter {
     }
 }
 
-/// The standing of a judged finding with the judgment behind it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The judgment that stands on a finding, and what it does to it now.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Ruling {
     pub standing: Standing,
-    pub judgment: Judgment,
+    /// The judgment that stands: the strongest, not always the latest.
+    pub record: JudgmentRecord,
     /// The justification of the suppression that goes with it, if any.
     pub justification: Option<String>,
     /// The suppression proposed with it, if it awaits review.
@@ -241,7 +222,7 @@ pub struct Proposed {
     pub justification: String,
 }
 
-/// What the latest judgment does to a finding now.
+/// What the judgment that stands does to a finding now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Standing {
@@ -322,7 +303,7 @@ pub struct Versions {
 /// A recorded judgment with the finding as the judgment saw it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolved {
-    pub event: JudgmentEvent,
+    pub record: JudgmentRecord,
     pub finding: FindingRecord,
 }
 
@@ -339,7 +320,7 @@ pub struct FindingRecord {
     pub resolved_at: Option<String>,
     /// Set when the configuration no longer enables the finding's rule.
     pub inactive_at: Option<String>,
-    pub state: State,
+    pub state: Status,
     /// How many times it came back after being resolved.
     pub reopened: u32,
     /// Commit and cleanliness of the working tree at the last sighting.
@@ -347,7 +328,7 @@ pub struct FindingRecord {
     pub dirty: Option<bool>,
     pub lighthouse_version: Option<String>,
     pub catalog_version: Option<String>,
-    /// The latest judgment, if the finding was judged.
+    /// The judgment that stands, if the finding was judged.
     pub judgment: Option<Judgment>,
     /// What that judgment does to the finding now.
     pub standing: Option<Standing>,
@@ -401,14 +382,14 @@ impl FindingRecord {
 /// rest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum State {
+pub enum Status {
     Open,
     Resolved,
     Inactive,
     Suppressed,
 }
 
-impl fmt::Display for State {
+impl fmt::Display for Status {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Open => "open",

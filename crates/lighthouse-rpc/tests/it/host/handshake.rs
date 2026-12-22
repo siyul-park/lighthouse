@@ -7,7 +7,7 @@ use std::{
 };
 
 use lighthouse_plugin::{Plugin, Registry, Workspace};
-use lighthouse_rpc::register;
+use lighthouse_rpc::{RpcPlugin, StartOptions, register};
 use serde_json::{Value, json};
 
 use super::{
@@ -194,6 +194,37 @@ fn a_kept_answer_puts_the_start_of_the_process_off_to_its_first_request() {
     let indexed = index(provider.as_ref(), &ws(&fake), &["a.fake"]);
     assert_eq!(indexed.fragments.len(), 1, "{:?}", indexed.incomplete);
     assert!(fake.logs().join("log.request").exists());
+}
+
+#[test]
+fn a_kept_answer_is_not_taken_when_a_file_the_plugin_is_started_with_changed() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    fs::write(project.path().join("named"), "a").unwrap();
+    let mut found = lighthouse_rpc::load(fake.path()).unwrap();
+    found
+        .resource
+        .spec
+        .runtime
+        .as_mut()
+        .unwrap()
+        .args
+        .push("named".to_owned());
+    let options = StartOptions {
+        cache: Some(cache.path()),
+        ..StartOptions::default()
+    };
+    let connect = || drop(RpcPlugin::connect(&found, project.path(), T, &options).unwrap());
+    connect();
+    let asked = fake.log();
+    connect();
+    assert_eq!(fake.log(), asked, "the answer is kept");
+
+    fs::write(project.path().join("named"), "ab").unwrap();
+    connect();
+
+    assert_ne!(fake.log(), asked, "the plugin was asked again");
 }
 
 #[test]

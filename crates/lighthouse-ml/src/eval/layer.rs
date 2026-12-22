@@ -67,10 +67,10 @@ impl<'a> Overlay<'a> {
                 None => ask(model.as_ref(), told(self.rule, subject), subject),
             };
             match asked {
-                Ok((noul, by, cost)) => {
+                Ok((probability, by, cost)) => {
                     found.usage.usage.calls += 1;
                     found.usage.usage.cost += cost;
-                    let fails = fails(noul).is_some();
+                    let fails = fails(probability).is_some();
                     if label.observed.is_some() {
                         label.observed = Some(if fails {
                             Outcome::Fail
@@ -78,7 +78,7 @@ impl<'a> Overlay<'a> {
                             Outcome::Review
                         });
                     } else {
-                        found.answered(&label.key, noul, &by, fails);
+                        found.answered(&label.key, probability, &by, fails);
                     }
                 }
                 Err(e) => {

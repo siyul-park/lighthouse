@@ -18,8 +18,8 @@ use std::{
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
 use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
-    BATCH, COMMAND, FINDINGS, Findings, Judged, Judging, Key, Reads, Runtime, TOOL, judge,
-    run_batches, set_judged,
+    BATCH, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key, Reads, Runtime, TOOL, judge,
+    run_batches, set_check_config,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::AttributeParams;
@@ -49,7 +49,7 @@ pub(super) struct FilePlan<'s> {
 pub(super) struct Task<'r> {
     rule: &'r dyn Rule,
     level: Severity,
-    judged: Judged,
+    config: CheckConfig,
     variant: String,
     /// The findings are a node of the graph.
     node: bool,
@@ -202,8 +202,8 @@ impl Engine {
         attributes: BTreeMap<String, Options>,
     ) -> Task<'s> {
         let meta = rule.manifest();
-        let judged =
-            Judged::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
+        let config =
+            CheckConfig::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
             // Texts that stand in place of files are not in the state of the
             // project, and a node would read the files of one file alone.
@@ -213,8 +213,8 @@ impl Engine {
         Task {
             rule,
             level,
-            variant: judged.variant(),
-            judged,
+            variant: config.variant(),
+            config,
             node,
         }
     }
@@ -300,7 +300,7 @@ impl Engine {
         for task in tasks {
             let id = &task.rule.manifest().id;
             if seen.insert((id.clone(), task.variant.clone())) {
-                set_judged(graph, id, task.judged.clone())?;
+                set_check_config(graph, id, task.config.clone())?;
             }
             batching |= task.rule.batches();
             programs.extend(task.rule.manifest().tools.iter().cloned());
@@ -522,7 +522,7 @@ impl Engine {
             scene.graph,
             &task.rule.manifest().id,
             file,
-            &task.judged,
+            &task.config,
             &judging,
         )
         .map(Arc::new)

@@ -102,8 +102,12 @@ fn a_broken_manifest_only_matters_to_the_plugin_it_names() {
     .unwrap_err();
     assert!(matches!(err, Error::Manifest { .. }), "{err}");
 
-    for listing in ["[\"bad\"]", "[{ id = \"bad\", path = \"bad\" }]"] {
-        let error = listed(&config(listing), dir.path(), &search).unwrap_err();
+    // By `path` the plugin is not searched for: its own directory is read.
+    for (listing, search) in [
+        ("[\"bad\"]", &search[..]),
+        ("[{ id = \"bad\", path = \"bad\" }]", &[]),
+    ] {
+        let error = listed(&config(listing), dir.path(), search).unwrap_err();
         assert!(
             matches!(error, Error::Manifest { .. }),
             "{listing}: {error}"
@@ -116,6 +120,24 @@ fn a_broken_manifest_only_matters_to_the_plugin_it_names() {
     }
     let ignored = listed(&config("[\"other\"]"), dir.path(), &search).unwrap();
     assert_eq!((ignored.found.len(), ignored.broken.len()), (0, 1));
+
+    // Not UTF-8: the manifest cannot be read at all.
+    fs::write(dir.path().join("bad/lighthouse-plugin.toml"), [0xff]).unwrap();
+    let error = listed(&config("[\"bad\"]"), dir.path(), &search).unwrap_err();
+    assert!(matches!(error, Error::Io { .. }), "{error}");
+
+    // One named by `path` is not searched for, so a broken namesake is no error.
+    let own = dir.path().join("own");
+    fs::create_dir(&own).unwrap();
+    fs::write(
+        own.join("lighthouse-plugin.toml"),
+        plugin_document("bad", "c", ""),
+    )
+    .unwrap();
+    let named = config("[{ id = \"bad\", path = \"own\" }]");
+    let chosen = listed(&named, dir.path(), &search).unwrap();
+    assert_eq!((chosen.found.len(), chosen.broken.len()), (1, 1));
+    fs::remove_dir_all(own).unwrap();
 
     fs::write(
         dir.path().join("bad/lighthouse-plugin.toml"),

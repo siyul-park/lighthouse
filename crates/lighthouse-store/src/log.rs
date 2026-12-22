@@ -44,7 +44,7 @@ const ID_BYTES: usize = 16;
 
 /// A revision as the log holds it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RevisionEvent {
+pub struct RevisionRecord {
     pub id: String,
     pub spec: RevisionSpec,
 }
@@ -97,10 +97,10 @@ pub enum Change {
 
 /// A judgment as the log holds it, with the suppressions that go with it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct JudgmentEvent {
+pub struct JudgmentRecord {
     pub id: String,
     pub spec: JudgmentSpec,
-    pub suppressions: Vec<SuppressionEvent>,
+    pub suppressions: Vec<SuppressionRecord>,
 }
 
 /// The spec of the `Judgment` record: a label on one subject (here a finding),
@@ -162,7 +162,7 @@ impl Spec for JudgmentSpec {
 
 /// A suppression as the log holds it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SuppressionEvent {
+pub struct SuppressionRecord {
     pub id: String,
     pub spec: SuppressionSpec,
 }
@@ -189,7 +189,7 @@ impl Spec for SuppressionSpec {
     const KIND: &'static str = "Suppression";
 }
 
-impl JudgmentEvent {
+impl JudgmentRecord {
     /// The judgment of `spec` with the id its content determines.
     pub(crate) fn new(spec: JudgmentSpec) -> Result<Self, Error> {
         Ok(Self {
@@ -225,7 +225,7 @@ impl JudgmentEvent {
             let suppressions: Vec<Value> = self
                 .suppressions
                 .iter()
-                .map(SuppressionEvent::to_json)
+                .map(SuppressionRecord::to_json)
                 .collect();
             value["suppressions"] = Value::Array(suppressions);
         }
@@ -233,15 +233,15 @@ impl JudgmentEvent {
     }
 }
 
-impl Serialize for JudgmentEvent {
+impl Serialize for JudgmentRecord {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.to_json().serialize(serializer)
     }
 }
 
-impl JsonSchema for JudgmentEvent {
+impl JsonSchema for JudgmentRecord {
     fn schema_name() -> Cow<'static, str> {
-        "JudgmentEvent".into()
+        "JudgmentRecord".into()
     }
 
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
@@ -252,11 +252,11 @@ impl JsonSchema for JudgmentEvent {
     }
 }
 
-impl SuppressionEvent {
+impl SuppressionRecord {
     /// The external suppression that goes with `judgment`, written by whoever
     /// wrote the judgment, at the same time.
     pub(crate) fn external(
-        judgment: &JudgmentEvent,
+        judgment: &JudgmentRecord,
         justification: &str,
         status: SuppressionStatus,
     ) -> Result<Self, Error> {
@@ -290,9 +290,9 @@ impl SuppressionEvent {
 
 /// What a log line holds.
 enum Record {
-    Judgment(Box<JudgmentEvent>),
-    Suppression(Box<SuppressionEvent>),
-    Revision(Box<RevisionEvent>),
+    Judgment(Box<JudgmentRecord>),
+    Suppression(Box<SuppressionRecord>),
+    Revision(Box<RevisionRecord>),
 }
 
 /// The id of a spec: the hash of its canonical form.
@@ -319,7 +319,7 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Records::default()),
-        Err(source) => return Err(io(path, source)),
+        Err(source) => return Err(Error::io(path, source)),
     };
     let mut read = Records::default();
     let mut suppressions = Vec::new();
@@ -348,11 +348,15 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
             Err(e) => return Err(fail(e.to_string())),
         };
         match decode(value).map_err(fail)? {
-            Record::Judgment(event) if seen.insert(event.id.clone()) => read.judgments.push(*event),
-            Record::Suppression(event) if seen.insert(event.id.clone()) => {
-                suppressions.push(*event)
+            Record::Judgment(record) if seen.insert(record.id.clone()) => {
+                read.judgments.push(*record)
             }
-            Record::Revision(event) if seen.insert(event.id.clone()) => read.revisions.push(*event),
+            Record::Suppression(record) if seen.insert(record.id.clone()) => {
+                suppressions.push(*record)
+            }
+            Record::Revision(record) if seen.insert(record.id.clone()) => {
+                read.revisions.push(*record)
+            }
             _ => {}
         }
     }
@@ -388,17 +392,17 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
 /// not at all. A last line an interrupted write cut short is cut off first.
 pub(crate) fn append(path: &Path, lines: &[String]) -> Result<(), Error> {
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|source| io(dir, source))?;
+        fs::create_dir_all(dir).map_err(|source| Error::io(dir, source))?;
     }
     let mut file = OpenOptions::new()
         .create(true)
         .read(true)
         .append(true)
         .open(path)
-        .map_err(|source| io(path, source))?;
+        .map_err(|source| Error::io(path, source))?;
     let mut text = String::new();
-    if ends_without_newline(&mut file).map_err(|source| io(path, source))? {
-        let torn = cut_torn_line(&mut file).map_err(|source| io(path, source))?;
+    if ends_without_newline(&mut file).map_err(|source| Error::io(path, source))? {
+        let torn = cut_torn_line(&mut file).map_err(|source| Error::io(path, source))?;
         if !torn {
             text.push('\n');
         }
@@ -409,7 +413,7 @@ pub(crate) fn append(path: &Path, lines: &[String]) -> Result<(), Error> {
     }
     file.write_all(text.as_bytes())
         .and_then(|()| file.sync_all())
-        .map_err(|source| io(path, source))
+        .map_err(|source| Error::io(path, source))
 }
 
 /// Rewrites the log without the `Suppression` records of `fingerprints`, and
@@ -423,7 +427,7 @@ pub(crate) fn drop_suppressions(
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
-        Err(source) => return Err(io(path, source)),
+        Err(source) => return Err(Error::io(path, source)),
     };
     let mut dropped = 0;
     let mut kept = String::with_capacity(text.len());
@@ -442,8 +446,8 @@ pub(crate) fn drop_suppressions(
     }
     if dropped > 0 {
         let scratch = path.with_extension("jsonl.tmp");
-        fs::write(&scratch, kept).map_err(|source| io(&scratch, source))?;
-        fs::rename(&scratch, path).map_err(|source| io(path, source))?;
+        fs::write(&scratch, kept).map_err(|source| Error::io(&scratch, source))?;
+        fs::rename(&scratch, path).map_err(|source| Error::io(path, source))?;
     }
     Ok(dropped)
 }
@@ -479,12 +483,12 @@ fn decode(value: Value) -> Result<Record, String> {
         return Err("the id does not match the entry".to_owned());
     }
     Ok(match kind {
-        JudgmentSpec::KIND => Record::Judgment(Box::new(JudgmentEvent {
+        JudgmentSpec::KIND => Record::Judgment(Box::new(JudgmentRecord {
             id: name,
             spec: spec_of(value)?,
             suppressions: Vec::new(),
         })),
-        RevisionSpec::KIND => Record::Revision(Box::new(RevisionEvent {
+        RevisionSpec::KIND => Record::Revision(Box::new(RevisionRecord {
             id: name,
             spec: spec_of(value)?,
         })),
@@ -493,7 +497,7 @@ fn decode(value: Value) -> Result<Record, String> {
             if spec.kind == SuppressionKind::InSource {
                 return Err("an inSource suppression is never recorded: the directive in the code is the record".to_owned());
             }
-            Record::Suppression(Box::new(SuppressionEvent { id: name, spec }))
+            Record::Suppression(Box::new(SuppressionRecord { id: name, spec }))
         }
     })
 }
@@ -527,11 +531,4 @@ fn ends_without_newline(file: &mut fs::File) -> std::io::Result<bool> {
     file.seek(SeekFrom::End(-1))?;
     file.read_exact(&mut last)?;
     Ok(last[0] != b'\n')
-}
-
-fn io(path: &Path, source: std::io::Error) -> Error {
-    Error::Io {
-        path: path.display().to_string(),
-        source,
-    }
 }

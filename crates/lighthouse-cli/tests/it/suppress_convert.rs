@@ -61,6 +61,8 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
     resolve(&dir, "src/b.rs", "agent:claude-code");
     accept(&dir, "src/b.rs", "agent:opus-review");
     assert_eq!(listing(&dir, "suppressed").len(), 2);
+    // A later judgment of an agent does not stand over the person's.
+    resolve(&dir, "src/lib.rs", "agent:claude-code");
     assert!(
         log(&dir)
             .iter()

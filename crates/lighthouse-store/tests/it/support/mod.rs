@@ -101,7 +101,7 @@ pub fn standing_of(store: &Store, fingerprint: &str) -> Option<Standing> {
 /// store has recorded the finding.
 pub fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
     store
-        .standings_for(&[finding.subject()])
+        .standings_for(std::slice::from_ref(finding))
         .unwrap()
         .get(&finding.fingerprint)
         .map(|r| r.standing)

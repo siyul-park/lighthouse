@@ -63,7 +63,7 @@ impl RpcPlugin {
         let id = found.id();
         let failed = refused(id);
         let params = initialize_params(root).map_err(failed)?;
-        let kept = options.cache.and_then(|base| Kept::of(base, found));
+        let kept = options.cache.and_then(|base| Kept::of(base, found, root));
         if let Some(result) = kept.as_ref().and_then(Kept::read) {
             let client = Client::lazy(found, root, timeout, options.env, params, result.clone());
             return Self::from_result(found, root, timeout, client, result);

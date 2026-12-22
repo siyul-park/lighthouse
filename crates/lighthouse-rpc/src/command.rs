@@ -317,9 +317,12 @@ fn program_hash(root: &Path, argv: &[String]) -> String {
     let Some(program) = argv.first() else {
         return String::new();
     };
-    std::fs::read(root.join(program))
-        .map(hash::sha256)
-        .unwrap_or_default()
+    let file = root.join(program);
+    // Reading anything else, such as a pipe, may never return.
+    if !file.is_file() {
+        return String::new();
+    }
+    std::fs::read(file).map(hash::sha256).unwrap_or_default()
 }
 
 /// The variables a program's `env` expands, with a hash of the value of each:

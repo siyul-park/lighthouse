@@ -7,7 +7,7 @@ use std::{collections::BTreeMap, path::Path};
 use lighthouse_checks::Composition;
 use lighthouse_model::{Schema, schema_file};
 use lighthouse_report::docs::{
-    Context, DOCS_DIR, FunctionDoc, Standing, attributes_markdown, cel_functions_markdown,
+    Context, DOCS_DIR, FunctionDoc, ProjectRules, attributes_markdown, cel_functions_markdown,
     fix_operations_markdown, pages, render_skill,
 };
 
@@ -68,13 +68,13 @@ pub fn skill_for(session: &Session) -> Result<String> {
         .iter()
         .map(|pack| pack.id.as_str())
         .collect();
-    let context = Context::new(catalog, &packs, &standing(session)?);
+    let context = Context::new(catalog, &packs, &project_rules(session)?);
     Ok(render_skill(&context))
 }
 
 /// What the project says of the rules of its catalog: the ones it checks,
 /// and the ones it turned off and no override turns on.
-pub(crate) fn standing(session: &Session) -> Result<Standing> {
+pub(crate) fn project_rules(session: &Session) -> Result<ProjectRules> {
     let checked = crate::active_rules(session)?;
     let resolved = session
         .config
@@ -84,10 +84,10 @@ pub(crate) fn standing(session: &Session) -> Result<Standing> {
         .filter(|(id, rule)| rule.level.is_none() && !checked.contains(*id))
         .map(|(id, _)| id.clone())
         .collect();
-    Ok(Standing {
+    Ok(ProjectRules {
         checked,
         off,
-        ..Standing::default()
+        ..ProjectRules::default()
     })
 }
 

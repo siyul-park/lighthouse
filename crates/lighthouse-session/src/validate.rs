@@ -16,12 +16,16 @@ use std::{
 use lighthouse_checks::Composition;
 use lighthouse_model::{Format, Resource, documents, kind_of, resource};
 use lighthouse_plugin::{Registry, plugin_of};
-use lighthouse_rpc::PluginSpec;
+use lighthouse_rpc::{Found, PluginSpec};
 use lighthouse_spec::{Catalog, Rule};
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
 
-use crate::{Result, Session, contradictions, project::listed_bundled, rules::test_catalog};
+use crate::{
+    Result, Session, contradictions,
+    project::{listed_bundled, natives, projects_over, settled, shipped},
+    rules::test_catalog,
+};
 
 /// The rule that asks rules to be named well.
 const RULE_NAMING: &str = "core/rule-naming";
@@ -338,8 +342,9 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
     Ok(found)
 }
 
-/// The bundled catalog with the catalogs of the plugins `config` lists, found
-/// from the directory of the document at `path`.
+/// The bundled catalog with the catalogs of the plugins `config` lists, itself
+/// or by a project it extends, found from the directory of the document at
+/// `path`.
 fn provided_by(
     session: &Session,
     config: &Config,
@@ -347,8 +352,19 @@ fn provided_by(
 ) -> std::result::Result<Catalog, String> {
     let dir = Path::new(path).parent().unwrap_or(Path::new(""));
     let search = session.plugin_dirs();
-    let listed = lighthouse_rpc::listed(config, dir, &search).map_err(|e| e.to_string())?;
-    crate::project::shipped(&session.comp, &listed.found).map_err(|e| e.to_string())
+    let local = session.local.as_ref();
+    // The local layer is not stacked over these catalogs: it may name rules
+    // of plugins that `config` does not list.
+    let found = crate::compose().and_then(|comp| {
+        let load = |listed: &[Found]| {
+            let comp = comp.with_natives(natives(listed)?)?;
+            let base = shipped(&comp, listed)?;
+            Ok((projects_over(&base, local)?, base))
+        };
+        let projects = projects_over(comp.bundled()?, local)?;
+        settled(config, &projects, (dir, &search), load)
+    });
+    found.map(|(_, _, base)| base).map_err(|e| e.to_string())
 }
 
 /// What building the checks and fixes of the rules `own` says is wrong

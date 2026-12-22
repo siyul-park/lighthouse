@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, fmt::Write};
 use lighthouse_spec::{Attribute, AttributeSubject, Languages, Native, Observer};
 
 use super::{
-    AttributeDoc, NOTICE, Standing,
+    AttributeDoc, NOTICE, ProjectRules,
     render::{cell, render_params},
 };
 
@@ -123,7 +123,7 @@ fn row_of_native(native: &Native) -> Row {
 
 fn row_of_attribute(attribute: &Attribute) -> Row {
     let spec = attribute.spec();
-    let doc = AttributeDoc::new(attribute, &Standing::default());
+    let doc = AttributeDoc::new(attribute, &ProjectRules::default());
     let table = render_params(&doc.params);
     let languages: Vec<&str> = spec.languages.keys().map(String::as_str).collect();
     Row {

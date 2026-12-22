@@ -250,7 +250,7 @@
           "type": "null"
         }
       ],
-      "description": "The latest judgment, if the finding was judged."
+      "description": "The judgment that stands, if the finding was judged."
     },
     "justification": {
       "description": "The justification of the suppression that goes with the judgment.",
@@ -564,7 +564,7 @@
     "standing": {
       "anyOf": [
         {
-          "description": "What the latest judgment does to a finding now.",
+          "description": "What the judgment that stands does to a finding now.",
           "oneOf": [
             {
               "const": "suppressed",
@@ -617,7 +617,7 @@
     "suppressions": {
       "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `allowance` says which\ndirective. At full detail.",
       "items": {
-        "description": "The latest judgment on a finding, and what it does to the finding now.",
+        "description": "The judgment that stands on a finding, and what it does to the finding now.",
         "properties": {
           "at": {
             "type": "string"
@@ -705,7 +705,7 @@
             ]
           },
           "standing": {
-            "description": "What the latest judgment does to a finding now.",
+            "description": "What the judgment that stands does to a finding now.",
             "oneOf": [
               {
                 "const": "suppressed",

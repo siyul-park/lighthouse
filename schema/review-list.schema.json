@@ -220,7 +220,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "The latest judgment, if the finding was judged."
+                "description": "The judgment that stands, if the finding was judged."
               },
               "justification": {
                 "description": "The justification of the suppression that goes with the judgment.",
@@ -383,7 +383,7 @@
               "standing": {
                 "anyOf": [
                   {
-                    "description": "What the latest judgment does to a finding now.",
+                    "description": "What the judgment that stands does to a finding now.",
                     "oneOf": [
                       {
                         "const": "suppressed",

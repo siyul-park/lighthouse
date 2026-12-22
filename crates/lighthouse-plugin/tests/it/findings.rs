@@ -15,9 +15,9 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Options, Position, RunScope, Severity, Span, ucm::Applicability,
 };
 use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, Context, Directives, Error, FINDINGS,
-    Findings, Judged, Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Rule,
-    RuleManifest, Runtime, THIS_RUN, Workspace, judge, quiet_report, run_batches, set_judged,
+    Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, CheckConfig, Context, Directives, Error,
+    FINDINGS, Findings, Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Rule,
+    RuleManifest, Runtime, THIS_RUN, Workspace, judge, quiet_report, run_batches, set_check_config,
     set_run, state_report,
 };
 use serde_json::Value;
@@ -146,14 +146,14 @@ fn graph() -> Graph {
     Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap()
 }
 
-fn judged(options: &str) -> Judged {
+fn config(options: &str) -> CheckConfig {
     let options: Options = serde_json::from_str(options).unwrap();
-    Judged::of(&options, Applicability::default(), "env".to_owned())
+    CheckConfig::of(&options, Applicability::default(), "env".to_owned())
 }
 
 #[test]
 fn judged_of() {
-    let found = judged(r#"{"max":3}"#);
+    let found = config(r#"{"max":3}"#);
 
     assert_eq!(found.options, r#"{"max":3}"#);
     assert_eq!(found.environment, "env");
@@ -161,14 +161,14 @@ fn judged_of() {
 
 #[test]
 fn judged_variant() {
-    let a = judged(r#"{"max":3}"#);
-    let b = Judged {
+    let a = config(r#"{"max":3}"#);
+    let b = CheckConfig {
         environment: "other".to_owned(),
         ..a.clone()
     };
 
     assert_eq!(a.variant(), b.variant());
-    assert_ne!(a.variant(), judged(r#"{"max":4}"#).variant());
+    assert_ne!(a.variant(), config(r#"{"max":4}"#).variant());
 }
 
 #[test]
@@ -321,11 +321,11 @@ fn runtime_take_attributes() {
 }
 
 #[test]
-fn set_judged_names_the_variant() {
+fn set_check_config_names_the_variant() {
     let mut graph = graph();
-    let found = judged("{}");
+    let found = config("{}");
 
-    let variant = set_judged(&mut graph, RULE, found.clone()).unwrap();
+    let variant = set_check_config(&mut graph, RULE, found.clone()).unwrap();
 
     assert_eq!(variant, found.variant());
 }
@@ -333,8 +333,8 @@ fn set_judged_names_the_variant() {
 #[test]
 fn judge_runs_the_rule() {
     let mut graph = graph();
-    let found = judged("{}");
-    set_judged(&mut graph, RULE, found.clone()).unwrap();
+    let found = config("{}");
+    set_check_config(&mut graph, RULE, found.clone()).unwrap();
     let directives = Directives::default();
 
     let said = judge(
@@ -380,8 +380,8 @@ fn run_batches_runs_one_program_over_the_stale_batches_of_a_rule() {
         Workspace::new(""),
     );
     let mut graph = Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap();
-    let found = judged("{}");
-    let variant = set_judged(&mut graph, RULE, found).unwrap();
+    let found = config("{}");
+    let variant = set_check_config(&mut graph, RULE, found).unwrap();
     let wanted = vec![
         (RULE.to_owned(), variant.clone(), vec!["a".to_owned()]),
         (RULE.to_owned(), variant, vec!["b".to_owned()]),
@@ -451,7 +451,7 @@ fn unverified() -> Graph {
 #[test]
 fn state_report_keeps_the_body_that_quiet_report_gives() {
     let mut graph = unverified();
-    let variant = set_judged(&mut graph, RULE, judged("{}")).unwrap();
+    let variant = set_check_config(&mut graph, RULE, config("{}")).unwrap();
     set_run(&mut graph, "one".to_owned()).unwrap();
     assert_eq!(quiet_report(&graph, "all").unwrap(), None);
 
@@ -479,7 +479,7 @@ fn set_run_to_another_state_leaves_no_report_to_give() {
 
 #[test]
 fn judged_with_attributes() {
-    let plain = judged(r#"{"max":3}"#);
+    let plain = config(r#"{"max":3}"#);
     let set = |params: &str| {
         plain
             .clone()

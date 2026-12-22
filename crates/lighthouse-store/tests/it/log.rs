@@ -289,7 +289,7 @@ fn an_in_source_suppression_is_never_a_record_of_the_log() {
 }
 
 #[test]
-fn suppression_event() {
+fn suppression_record() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = Store::open(dir.path()).unwrap();
     store
@@ -297,18 +297,18 @@ fn suppression_event() {
         .unwrap();
     judge_suppressed(&mut store, "f1", "named policy");
 
-    let event = store.history("f1").unwrap().remove(0);
-    let suppression = &event.suppressions[0];
+    let record = store.history("f1").unwrap().remove(0);
+    let suppression = &record.suppressions[0];
 
-    assert_eq!(suppression.spec.judgment, event.id);
+    assert_eq!(suppression.spec.judgment, record.id);
     assert_eq!(suppression.spec.justification, "named policy");
     assert_eq!(
         suppression.spec.was_attributed_to,
-        event.spec.was_attributed_to
+        record.spec.was_attributed_to
     );
     assert_eq!(
         suppression.spec.generated_at_time,
-        event.spec.generated_at_time
+        record.spec.generated_at_time
     );
 }
 
@@ -320,14 +320,14 @@ fn to_json_shows_a_judgment_in_camel_case_with_its_id_label_and_suppressions() {
         .record(&run(vec![observed("f1", "design/a", "a.go")]))
         .unwrap();
     judge_suppressed(&mut store, "f1", "named policy");
-    let event = store.history("f1").unwrap().remove(0);
+    let record = store.history("f1").unwrap().remove(0);
 
-    let json = event.to_json();
+    let json = record.to_json();
 
     assert_eq!(json["ruleName"], "design/a");
     assert_eq!(json["judgment"], "fail");
     assert_eq!(json["wasAttributedTo"]["id"], "claude");
-    assert_eq!(json["id"], event.id.as_str());
+    assert_eq!(json["id"], record.id.as_str());
     assert_eq!(json["label"], "separate");
     assert_eq!(json["suppressions"][0]["kind"], "external");
     assert_eq!(json["suppressions"][0]["status"], "accepted");
@@ -347,17 +347,17 @@ fn the_records_of_the_log_have_schemas() {
 #[test]
 fn a_judgment_spec_is_what_a_recorded_judgment_shows() {
     let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
-    let event = store
+    let record = store
         .resolve(&review("f1", Judgment::Pass), stamp("sem1"))
         .unwrap()
-        .event;
+        .record;
 
-    let spec: lighthouse_store::JudgmentSpec = serde_json::from_value(event.to_json()).unwrap();
+    let spec: lighthouse_store::JudgmentSpec = serde_json::from_value(record.to_json()).unwrap();
 
     assert_eq!(spec.rule, "design/a");
     assert_eq!(spec.judgment, Judgment::Pass);
     assert_eq!(spec.meaning_version.as_deref(), Some("sem1"));
-    assert_eq!(spec.generated_at_time, event.spec.generated_at_time);
+    assert_eq!(spec.generated_at_time, record.spec.generated_at_time);
 }
 
 #[test]
