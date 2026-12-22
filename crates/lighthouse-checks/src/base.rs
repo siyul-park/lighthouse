@@ -33,6 +33,13 @@ const UNPLACED: Span = Span {
     end: Position { line: 1, col: 1 },
 };
 
+/// What the target of a reference is called.
+pub(crate) struct Named<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub qualified_name: &'a str,
+}
+
 pub(crate) fn visibility(v: Visibility) -> &'static str {
     match v {
         Visibility::Public => "public",
@@ -174,40 +181,50 @@ pub(crate) fn reference_ids<'a>(
         .collect()
 }
 
-/// A reference as the expressions see it, standing in `file` with the `id`.
+/// A reference as the expressions see it, standing in `file` with the `id`,
+/// its `from` as a node related to another has it.
 pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
-    let mut value = call(project, r, file, id);
-    value["from"] = graph_node(project, &r.from);
-    value
-}
-
-/// A reference as the calls a symbol holds are read: all of `reference` but
-/// the `from`, which is the symbol that holds it.
-pub(crate) fn call(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
     let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
+        // A name nothing in the project declares.
         Target::Path(p) => {
-            // A name nothing in the project declares: the module is what
-            // leads the `::` path, the name what ends it.
-            let (module, name) = match p.split_once("::") {
-                Some((module, _)) => (module, p.rsplit("::").next().unwrap_or(p)),
-                None => ("", p.as_str()),
-            };
+            let named = named(project, &r.to);
+            let module = p.split_once("::").map_or("", |(module, _)| module);
             json!({
-                "kind": "", "id": p, "module": module, "name": name,
-                "qualified_name": p, "external": r.external,
+                "kind": "", "id": named.id, "module": module, "name": named.name,
+                "qualified_name": named.qualified_name, "external": r.external,
             })
         }
     };
     json!({
         "kind": r.kind.as_str(),
         "resolution": serde_json::to_value(r.resolution).unwrap_or(Value::Null),
+        "from": graph_node(project, &r.from),
         "to": to,
         "id": id,
         "file": path(file),
         "line": r.span.start.line,
         "col": r.span.start.col,
     })
+}
+
+/// The id of what `target` names, its name and its `::` path.
+pub(crate) fn named<'a>(project: &'a dyn Model, target: &'a Target) -> Named<'a> {
+    let (id, name, qualified_name) = match target {
+        Target::Resolved(Node::Module(m)) => (m.as_str(), m.as_str(), m.as_str()),
+        Target::Resolved(Node::Symbol(id)) => (
+            id.as_str(),
+            project.symbol(id).map_or("", |s| s.name.as_str()),
+            id.qualified(),
+        ),
+        // The name is what ends the path.
+        Target::Path(p) => (p.as_str(), p.rsplit("::").next().unwrap_or(p), p.as_str()),
+    };
+    Named {
+        id,
+        name,
+        qualified_name,
+    }
 }
 
 /// A document of the project, such as a rule: its name, the pack its name

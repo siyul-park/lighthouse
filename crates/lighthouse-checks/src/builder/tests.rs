@@ -298,3 +298,50 @@ fn a_place_stated_by_several_guessed_calls_is_one_call() {
         "the first stated stands for the place"
     );
 }
+
+#[test]
+fn a_place_is_enclosed_by_the_literals_around_it_and_no_sibling() {
+    let project = holding(&[
+        (
+            "t::run",
+            lines(1, 1),
+            &[(false, Some(literal(1, 9))), (false, Some(literal(10, 14)))],
+        ),
+        ("t::first", lines(2, 2), &[(false, Some(literal(2, 4)))]),
+        ("t::in_first", lines(3, 3), &[]),
+        ("t::after_first", lines(5, 5), &[]),
+        ("t::second", lines(6, 6), &[(false, Some(literal(6, 8)))]),
+        ("t::in_second", lines(7, 7), &[]),
+        ("t::in_other_literal", lines(11, 11), &[]),
+        ("t::outside", lines(20, 20), &[]),
+    ]);
+
+    let f = function_of(&project, "object.calls.size() > 0");
+
+    let enclosing: Vec<Vec<String>> = f["calls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|call| {
+            call["enclosing"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| c["to"]["name"].as_str().unwrap().to_owned())
+                .collect()
+        })
+        .collect();
+    assert_eq!(
+        enclosing,
+        [
+            vec![],
+            vec!["run"],
+            vec!["first", "run"],
+            vec!["run"],
+            vec!["run"],
+            vec!["second", "run"],
+            vec!["run"],
+            vec![],
+        ]
+    );
+}

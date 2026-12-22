@@ -5,7 +5,12 @@
 //! each candidate): the calls here are the distinct places, the first one
 //! stated standing for the place.
 
-use std::{cell::OnceCell, collections::HashMap, path::Path, rc::Rc};
+use std::{
+    cmp::Reverse,
+    collections::{HashMap, HashSet},
+    path::Path,
+    rc::Rc,
+};
 
 use lighthouse_model::{
     Span,
@@ -21,18 +26,22 @@ pub(super) struct FileCalls<'a> {
     calls: Vec<Call<'a>>,
     /// The calls each declaration holds: indexes into `calls`.
     held: HashMap<String, Vec<usize>>,
-    /// The calls with a function literal among their arguments.
-    functions: Vec<usize>,
+    /// The function literals among the arguments of the calls, by where they
+    /// start, the outer of two before the inner.
+    literals: Vec<Literal>,
 }
 
 struct Call<'a> {
-    span: Span,
-    /// The spans of the function literals among its arguments.
-    literals: Vec<Span>,
     reference: &'a Reference,
     id: String,
-    /// What the calls it encloses read of it, made once.
-    outer: OnceCell<Value>,
+}
+
+struct Literal {
+    span: Span,
+    /// The call it is an argument of: an index into `calls`.
+    call: usize,
+    /// The nearest literal around it: an index into `literals`.
+    around: Option<usize>,
 }
 
 impl<'a> Builder<'a> {
@@ -50,7 +59,7 @@ impl<'a> Builder<'a> {
         Value::Array(
             held.into_iter()
                 .flatten()
-                .map(|&at| file.value(self, &symbol.file, &file.calls[at]))
+                .map(|&at| file.value(self, &file.calls[at]))
                 .collect(),
         )
     }
@@ -58,14 +67,7 @@ impl<'a> Builder<'a> {
     /// The calls whose function-literal argument contains `span` of `file`,
     /// innermost first.
     pub(super) fn enclosing(&self, file: &Path, span: Span) -> Value {
-        let calls = self.file_calls(file);
-        Value::Array(
-            calls
-                .enclosing(span)
-                .into_iter()
-                .map(|call| calls.outer(self, file, call))
-                .collect(),
-        )
+        self.file_calls(file).enclosing(self, span)
     }
 
     fn file_calls(&self, file: &Path) -> Rc<FileCalls<'a>> {
@@ -81,66 +83,44 @@ impl<'a> Builder<'a> {
 }
 
 impl<'a> FileCalls<'a> {
-    /// The call with the calls that enclose it.
-    fn value(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
-        let mut value = self.plain(builder, file, call);
-        let enclosing: Vec<Value> = self
-            .enclosing(call.span)
-            .into_iter()
-            .map(|outer| self.outer(builder, file, outer))
-            .collect();
-        value["enclosing"] = Value::Array(enclosing);
-        value
-    }
-
-    /// The call as a call that encloses another is read: its `id`, `kind`, `to`
-    /// and `span`, which is all the calls inside it ask of it.
-    fn outer(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
-        call.outer
-            .get_or_init(|| {
-                let value = self.plain(builder, file, call);
-                let to = &value["to"];
-                json!({
-                    "id": value["id"],
-                    "kind": value["kind"],
-                    "to": { "name": to["name"], "qualified_name": to["qualified_name"] },
-                })
-            })
-            .clone()
-    }
-
-    /// The call as a reference is read, without `from` and `enclosing`.
-    fn plain(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
-        let mut value = base::call(builder.project, call.reference, file, &call.id);
-        if let Some(map) = value.as_object_mut() {
-            map.insert("arguments".to_owned(), arguments(&call.reference.arguments));
-            for key in ["file", "line", "col", "resolution"] {
-                map.remove(key);
-            }
-            if let Some(to) = map.get_mut("to").and_then(Value::as_object_mut) {
-                to.retain(|key, _| matches!(key.as_str(), "id" | "name" | "qualified_name"));
-            }
-        }
-        value
+    /// The call with its arguments and the calls that enclose it.
+    fn value(&self, builder: &Builder<'a>, call: &Call<'a>) -> Value {
+        let to = base::named(builder.project, &call.reference.to);
+        json!({
+            "id": call.id,
+            "kind": call.reference.kind.as_str(),
+            "to": { "id": to.id, "name": to.name, "qualified_name": to.qualified_name },
+            "arguments": arguments(&call.reference.arguments),
+            "enclosing": self.enclosing(builder, call.reference.span),
+        })
     }
 
     /// The calls whose function-literal argument contains `span`, innermost
-    /// first.
-    fn enclosing(&self, span: Span) -> Vec<&Call<'a>> {
-        let mut found: Vec<(Span, &Call)> = self
-            .functions
-            .iter()
-            .map(|&at| &self.calls[at])
-            .filter_map(|call| {
-                let literal = call
-                    .literals
-                    .iter()
-                    .find(|l| l.start <= span.start && span.end <= l.end)?;
-                Some((*literal, call))
-            })
-            .collect();
-        found.sort_by(|(a, _), (b, _)| b.start.cmp(&a.start).then(a.end.cmp(&b.end)));
-        found.into_iter().map(|(_, call)| call).collect()
+    /// first, each with what the calls inside it ask of it.
+    fn enclosing(&self, builder: &Builder<'a>, span: Span) -> Value {
+        // Literals nest or stand apart, so those around `span` are the last
+        // one to start before it that reaches its end, and the ones around.
+        let after = self
+            .literals
+            .partition_point(|literal| literal.span.start <= span.start);
+        let mut at = after.checked_sub(1);
+        while let Some(literal) = at.map(|at| &self.literals[at])
+            && literal.span.end < span.end
+        {
+            at = literal.around;
+        }
+        let mut found = Vec::new();
+        while let Some(literal) = at.map(|at| &self.literals[at]) {
+            let call = &self.calls[literal.call];
+            let to = base::named(builder.project, &call.reference.to);
+            found.push(json!({
+                "id": call.id,
+                "kind": call.reference.kind.as_str(),
+                "to": { "name": to.name, "qualified_name": to.qualified_name },
+            }));
+            at = literal.around;
+        }
+        Value::Array(found)
     }
 
     fn of(builder: &Builder<'a>, file: &Path) -> Self {
@@ -149,36 +129,28 @@ impl<'a> FileCalls<'a> {
         let mut found = Self {
             calls: Vec::new(),
             held: HashMap::new(),
-            functions: Vec::new(),
+            literals: Vec::new(),
         };
-        let mut places: HashMap<Span, ()> = HashMap::new();
-        for (reference, id) in references.into_iter().zip(&ids) {
-            if reference.kind != ReferenceKind::Call || places.insert(reference.span, ()).is_some()
-            {
+        let mut places: HashSet<Span> = HashSet::new();
+        for (reference, id) in references.into_iter().zip(ids) {
+            if reference.kind != ReferenceKind::Call || !places.insert(reference.span) {
                 continue;
             }
             let at = found.calls.len();
-            let literals: Vec<Span> = reference
-                .arguments
-                .iter()
-                .filter_map(|a| a.function)
-                .collect();
-            if !literals.is_empty() {
-                found.functions.push(at);
-            }
+            let literals = reference.arguments.iter().filter_map(|a| a.function);
+            found.literals.extend(literals.map(|span| Literal {
+                span,
+                call: at,
+                around: None,
+            }));
             let holder = match &reference.from {
                 Node::Symbol(id) => id.as_str().to_owned(),
                 Node::Module(path) => path.clone(),
             };
             found.held.entry(holder).or_default().push(at);
-            found.calls.push(Call {
-                span: reference.span,
-                literals,
-                reference,
-                id: id.clone(),
-                outer: OnceCell::new(),
-            });
+            found.calls.push(Call { reference, id });
         }
+        nest(&mut found.literals);
         found
     }
 }
@@ -191,4 +163,27 @@ pub(crate) fn arguments(arguments: &[Argument]) -> Value {
             .map(|a| json!({ "constant": a.constant, "function": a.function.is_some() }))
             .collect(),
     )
+}
+
+/// Orders the literals by where they start and links each to the one around
+/// it. Of two calls with one span the one stated first is the inner.
+fn nest(literals: &mut [Literal]) {
+    literals.sort_by_key(|literal| {
+        (
+            literal.span.start,
+            Reverse(literal.span.end),
+            Reverse(literal.call),
+        )
+    });
+    let mut open: Vec<usize> = Vec::new();
+    for at in 0..literals.len() {
+        while open
+            .last()
+            .is_some_and(|&last| literals[last].span.end < literals[at].span.end)
+        {
+            open.pop();
+        }
+        literals[at].around = open.last().copied();
+        open.push(at);
+    }
 }
