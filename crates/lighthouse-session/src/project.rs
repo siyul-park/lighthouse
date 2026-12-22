@@ -271,7 +271,7 @@ impl Session {
     }
 
     /// The manifests of the listed plugins, as they are on disk now.
-    fn listed(&self) -> Result<Vec<Found>> {
+    pub(crate) fn listed(&self) -> Result<Vec<Found>> {
         Ok(lighthouse_rpc::listed(&self.config, &self.root, &self.plugin_dirs())?.found)
     }
 

@@ -115,13 +115,12 @@ fn warm_check() {
 }
 
 #[test]
-fn a_change_to_the_program_of_a_listed_plugin_loads_the_project_again() {
+fn a_change_to_a_plugin_listed_by_path_loads_the_project_again() {
     let dir = project("error");
-    write(
-        dir.path(),
-        "tool/lighthouse-plugin.toml",
-        "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\n[spec.runtime]\ncommand = \"./run\"\n",
-    );
+    let manifest = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata: {name: p}\nspec: {title: P, intro: none, sections: []}\n";
+    write(dir.path(), "tool/lighthouse-plugin.toml", manifest);
+    write(dir.path(), "tool/rules/p/pack.yaml", pack);
     write(dir.path(), "tool/run", "a");
     write(
         dir.path(),
@@ -131,13 +130,26 @@ fn a_change_to_the_program_of_a_listed_plugin_loads_the_project_again() {
     let mut warm = Warm::new(User::default());
     let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
 
-    let first = catalog();
-    let same = catalog();
-    write(dir.path(), "tool/run", "b");
-    let changed = catalog();
+    let mut loaded = catalog();
+    assert!(Arc::ptr_eq(&loaded, &catalog()), "nothing changed");
 
-    assert!(Arc::ptr_eq(&first, &same));
-    assert!(!Arc::ptr_eq(&first, &changed));
+    for (file, text) in [
+        ("tool/run", "b".to_owned()),
+        (
+            "tool/lighthouse-plugin.toml",
+            manifest.replace("\"0\"", "\"1\""),
+        ),
+        (
+            "tool/rules/p/pack.yaml",
+            pack.replace("title: P", "title: Q"),
+        ),
+    ] {
+        write(dir.path(), file, &text);
+        let again = catalog();
+
+        assert!(!Arc::ptr_eq(&loaded, &again), "{file}");
+        loaded = again;
+    }
 }
 
 #[test]
