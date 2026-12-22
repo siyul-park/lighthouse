@@ -79,7 +79,7 @@ pub(crate) struct Write {
     pub key: Vec<u8>,
     pub row: Row,
     pub with_value: bool,
-    pub value: Option<Vec<u8>>,
+    pub value: Option<std::sync::Arc<[u8]>>,
     /// What changed in the node's retained states.
     pub traces: Option<Changes>,
 }

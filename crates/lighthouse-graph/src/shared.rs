@@ -413,7 +413,7 @@ pub(crate) fn write_of(slot: &Arc<Slot>, revision: u64) -> Write {
         .blob
         .as_ref()
         .filter(|_| !node.input || node.persisted)
-        .map(|blob| blob.to_vec());
+        .cloned();
     Write {
         kind: slot.id.kind.to_string(),
         key: slot.id.key.to_vec(),
@@ -447,7 +447,7 @@ pub(crate) fn settle_clean(slot: &Arc<Slot>) {
 fn changes_of(node: &Node) -> Changes {
     let added = node.traces.iter().rev().filter_map(|trace| {
         let value = match &trace.bytes {
-            Bytes::Memory(blob) => Some(blob.to_vec()),
+            Bytes::Memory(blob) => Some(blob.clone()),
             Bytes::Disk => None,
             Bytes::Stored(_) => return None,
         };
