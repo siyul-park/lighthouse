@@ -102,6 +102,36 @@ fn of_several_owners_the_one_in_the_paired_file_is_taken() {
 }
 
 #[test]
+fn of_several_owners_elsewhere_the_first_by_id_is_taken() {
+    let mut w = module();
+    let function = w.func("m", "Store_Get", "m/b.ucm");
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    let method = w.member(&store, "Get", SymbolKind::Method, "m/a.ucm");
+    test(
+        &mut w,
+        "TestStore_Get",
+        "m/c_test.ucm",
+        &[&function, &method],
+    );
+
+    assert_eq!(owned(&w, &["Get", "Store_Get"]), ["TestStore_Get Get"]);
+}
+
+#[test]
+fn a_type_of_generated_or_test_code_is_not_owned_through_a_member() {
+    let mut w = module();
+    let generated = w.symbol("m", "Gen", SymbolKind::Type, "m/gen.ucm");
+    w.files.insert("m/gen.ucm".to_owned(), true);
+    let made = w.member(&generated, "Run", SymbolKind::Method, "m/a.ucm");
+    let fake = w.symbol("m", "Fake", SymbolKind::Type, "m/fake_test.ucm");
+    let faked = w.member(&fake, "Run", SymbolKind::Method, "m/a.ucm");
+    test(&mut w, "TestGen", "m/a_test.ucm", &[&made]);
+    test(&mut w, "TestFake", "m/a_test.ucm", &[&faked]);
+
+    assert_eq!(owned(&w, &["Gen", "Fake"]), ["TestFake -", "TestGen -"]);
+}
+
+#[test]
 fn an_owner_elsewhere_is_taken_unless_the_test_uses_its_own_source_file() {
     let mut w = module();
     let get = w.func("m", "Get", "m/a.ucm");
