@@ -8,7 +8,7 @@ use std::{
 };
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Incomplete, Severity, slashed, under};
+use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity, slashed, under};
 use lighthouse_report::{Detail, FixInfo, Gap};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
@@ -20,9 +20,6 @@ mod verdict;
 pub use verdict::Verdict;
 
 use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findings, patch};
-
-/// The first characters of a fingerprint a compact record shows.
-const PREFIX: usize = lighthouse_model::Fingerprint::MIN_PREFIX;
 
 /// The `Answer` kind: what the rules say of an edit.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -172,7 +169,7 @@ impl Delta {
                         d.span.start.line,
                         d.span.start.col,
                         d.message.clone(),
-                        d.fingerprint.as_str()[..PREFIX].to_owned(),
+                        Fingerprint::prefix(d.fingerprint.as_str()).to_owned(),
                     ));
                 }
                 Delta::Compact(groups.into_values().collect())

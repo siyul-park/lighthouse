@@ -399,3 +399,16 @@ fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
         .unwrap();
     assert!(none.is_empty());
 }
+
+#[test]
+fn ruling() {
+    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let found = store.finding("f1").unwrap();
+    assert_eq!(store.ruling(&found).unwrap(), None);
+
+    judge(&mut store, "f1", Judgment::Pass);
+
+    let ruling = store.ruling(&found).unwrap().unwrap();
+    assert_eq!(ruling.standing, Standing::Suppressed);
+    assert_eq!(ruling.event, store.history("f1").unwrap()[0]);
+}

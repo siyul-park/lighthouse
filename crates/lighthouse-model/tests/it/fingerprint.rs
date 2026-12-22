@@ -221,3 +221,9 @@ fn a_finding_is_anchored_to_its_symbol_else_to_the_innermost_symbol_around_it() 
         "a symbol the project lacks falls back to the one around the finding"
     );
 }
+
+#[test]
+fn prefix() {
+    assert_eq!(Fingerprint::prefix("d63283d0f44c"), "d63283d");
+    assert_eq!(Fingerprint::prefix("abc"), "abc");
+}

@@ -345,6 +345,11 @@ impl Fingerprint {
             .map(|(&whole, width)| whole.get(..width).unwrap_or(whole))
             .collect()
     }
+
+    /// `fingerprint` cut to [`Self::MIN_PREFIX`] characters.
+    pub fn prefix(fingerprint: &str) -> &str {
+        fingerprint.get(..Self::MIN_PREFIX).unwrap_or(fingerprint)
+    }
 }
 
 /// A hash of evidence with whitespace in its strings collapsed, so

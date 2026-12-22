@@ -146,7 +146,7 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         }
         if let Some(reason) = spec.reason {
             recent.push(Precedent {
-                fingerprint: other.fingerprint[..Fingerprint::MIN_PREFIX].to_owned(),
+                fingerprint: Fingerprint::prefix(&other.fingerprint).to_owned(),
                 path: other.path.clone(),
                 judgment: spec.judgment,
                 reason,

@@ -264,7 +264,7 @@ fn resolved_text(recorded: &Recorded) -> String {
     let mut out = format!(
         "recorded {}{suppressed} for {} {}\n",
         event.spec.judgment,
-        &event.spec.fingerprint[..Fingerprint::MIN_PREFIX],
+        Fingerprint::prefix(&event.spec.fingerprint),
         event.spec.rule
     );
     if let Some(refused) = recorded
