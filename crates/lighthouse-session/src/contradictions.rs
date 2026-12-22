@@ -1,12 +1,12 @@
 //! The contradictions among rules that `rule test` and `spec validate`
 //! report: the same search a run makes for a rule that reads
-//! `rule.conflicts` ([`lighthouse_engine::Conflicts::search`]), over the
+//! `rule.conflicts` ([`lighthouse_engine::ContradictionSearch::search`]), over the
 //! rules of a catalog under test or over the cells of a project. There is
 //! no other path to one.
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_engine::{Bounded, Cell, Conflicts, Contradicted, Gaps};
+use lighthouse_engine::{Bounded, Cell, Contradicted, ContradictionSearch, Gaps};
 use lighthouse_model::Options;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
@@ -71,17 +71,17 @@ pub(crate) fn in_catalog(
     (languages, under_test): (&BTreeSet<String>, &[&Rule]),
 ) -> Searched {
     let mut searched = Searched::default();
-    let conflicts = Conflicts::new(Arc::new(catalog.clone()), session.orders());
+    let search = ContradictionSearch::new(Arc::new(catalog.clone()), session.orders());
     let registry = Arc::new(registry);
     let mut gaps = Gaps::default();
     for language in languages.iter().filter(|language| {
         under_test
             .iter()
-            .any(|d| d.applies_to(language) && conflicts.orders(d))
+            .any(|d| d.applies_to(language) && search.orders(d))
     }) {
         let rules: Vec<(&Rule, Options)> = catalog
             .rules()
-            .filter(|d| d.automated() && d.applies_to(language) && conflicts.orders(d))
+            .filter(|d| d.automated() && d.applies_to(language) && search.orders(d))
             .map(|d| (d, Options::new()))
             .collect();
         if rules.is_empty() {
@@ -92,7 +92,7 @@ pub(crate) fn in_catalog(
             rules,
             attributes: AttributeParams::new(),
         };
-        let found = conflicts.search_once(&registry, &cell);
+        let found = search.search_once(&registry, &cell);
         searched.unsearched.extend(found.lost_notice(language));
         gaps.add(language, &found);
         if let Some(bounded) = &found.bounded {
@@ -123,7 +123,7 @@ pub(crate) fn in_project(
     path: &str,
 ) -> Searched {
     let mut searched = Searched::default();
-    let conflicts = Conflicts::new(Arc::clone(&session.catalog), session.orders());
+    let search = ContradictionSearch::new(Arc::clone(&session.catalog), session.orders());
     let found = session
         .engine_with(
             Arc::clone(registry),
@@ -131,7 +131,7 @@ pub(crate) fn in_project(
             &session.catalog,
             &session.root,
         )
-        .map(|engine| engine.with_conflicts(conflicts))
+        .map(|engine| engine.with_contradictions(search))
         .map_err(|e| e.to_string())
         .and_then(|engine| engine.contradictions().map_err(|e| e.to_string()));
     match found {

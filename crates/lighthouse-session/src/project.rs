@@ -11,7 +11,7 @@ use std::{
 };
 
 use lighthouse_checks::Composition;
-use lighthouse_engine::{CommandModels, Conflicts, Engine, Orders};
+use lighthouse_engine::{CommandModels, ContradictionSearch, Engine, Orders};
 use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
 use lighthouse_rpc::{CommandModel, Found, Registered, StartOptions, Started};
@@ -362,7 +362,10 @@ impl Session {
         let engine = self
             .engine_with(registry, config, &self.catalog, &self.root)?
             .with_incomplete(started.registered.incomplete.clone())
-            .with_conflicts(Conflicts::new(Arc::clone(&self.catalog), self.orders()));
+            .with_contradictions(ContradictionSearch::new(
+                Arc::clone(&self.catalog),
+                self.orders(),
+            ));
         let listed = permitted(&self.config, &self.catalog, &|id| engine.active(id))?;
         let mut notices = started.registered.notices.clone();
         if !sandbox.enabled {

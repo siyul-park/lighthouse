@@ -1,4 +1,4 @@
-pub use conflicts::{Conflicts, Contradicted, Contradictions, Found, Gaps, Orders};
+pub use contradictions::{Contradicted, ContradictionSearch, Contradictions, Found, Gaps, Orders};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -36,7 +36,7 @@ use serde_json::Value;
 
 mod client;
 mod config;
-mod conflicts;
+mod contradictions;
 mod environment;
 mod index;
 mod injections;
@@ -364,7 +364,7 @@ pub struct Engine {
     models: ModelOptions,
     /// What the search for contradictions between rules needs; without it
     /// a rule that reads `rule.conflicts` finds none.
-    conflicts: Option<Conflicts>,
+    search: Option<ContradictionSearch>,
 }
 
 /// Where the engine keeps the findings of its runs, and how much.
@@ -509,7 +509,7 @@ impl Engine {
             graph: std::sync::Mutex::new(None),
             held: std::sync::Mutex::new(Held::default()),
             models: ModelOptions::default(),
-            conflicts: None,
+            search: None,
         })
     }
 
@@ -534,9 +534,9 @@ impl Engine {
     }
 
     /// Lets a run search for contradictions between the rules of the
-    /// project, for the rules that read them (see [`Conflicts`]).
-    pub fn with_conflicts(mut self, conflicts: Conflicts) -> Self {
-        self.conflicts = Some(conflicts);
+    /// project, for the rules that read them (see [`ContradictionSearch`]).
+    pub fn with_contradictions(mut self, search: ContradictionSearch) -> Self {
+        self.search = Some(search);
         self
     }
 

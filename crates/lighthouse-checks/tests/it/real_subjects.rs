@@ -519,10 +519,11 @@ fn planted_engine<F: Fn() -> Registry>(
     let cel = planting.comp.cel().clone();
     let orders =
         std::sync::Arc::new(move |d: &Rule| lighthouse_logic::tier(&cel, d).tier == Tier::O);
-    let conflicts = lighthouse_engine::Conflicts::new(std::sync::Arc::new(catalog.clone()), orders);
+    let search =
+        lighthouse_engine::ContradictionSearch::new(std::sync::Arc::new(catalog.clone()), orders);
     Engine::new(registry, config, &catalog, dir)
         .unwrap_or_else(|e| panic!("{id} {}: {e}", example.name))
-        .with_conflicts(conflicts)
+        .with_contradictions(search)
 }
 
 #[test]
