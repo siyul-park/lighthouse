@@ -18,12 +18,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `inline_bodies` | native | observation | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | lang-go |
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `layout` | cel |  |  | rust |  |  |  | design/layout |
-| `line_widths` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `text` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.text | 1 | host |
 
 - `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and `keys`, the named types it declares, has or asserts).
 - `comments`: the comments of the file
@@ -35,12 +35,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
-- `line_widths`: the width of each line
 - `lines`: the number of lines
 - `pair`: the source file a test file is named after
 - `path`: the path of the file
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
+- `text`: the text of the file
 
 ### `design/layout`
 

@@ -28,7 +28,6 @@ mod ir_subjects;
 mod layout;
 mod layout_values;
 mod library;
-mod line_widths;
 mod meaning_versions;
 mod model_selects;
 mod module_natives;

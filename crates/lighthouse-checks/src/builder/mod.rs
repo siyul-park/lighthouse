@@ -47,7 +47,6 @@ pub(crate) mod split;
 mod tests;
 mod unit;
 pub(crate) mod users;
-mod widths;
 
 /// The fields of a node that are where it is and what it says.
 const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "doc"];
@@ -441,8 +440,8 @@ impl<'a> Builder<'a> {
             );
         }
         self.file_fields(&mut value, file);
-        if self.needs.field("line_widths") {
-            value["line_widths"] = widths::line_widths(text.get());
+        if self.needs.field("text") {
+            value["text"] = json!(text.get());
         }
         if self.needs.field("directives") {
             value["directives"] = self

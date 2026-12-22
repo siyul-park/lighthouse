@@ -650,10 +650,10 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::File,
-        "line_widths",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the width of each line",
-        PENDING,
+        "text",
+        r#"{"type":"string"}"#,
+        "the text of the file",
+        "LSP 3.17, TextDocumentItem.text",
         NativeKind::Observation,
     ),
     row(

@@ -35,23 +35,36 @@ spec:
   check:
     type: cel
     variables:
+    # A trimmed line no formatter can wrap: an import, a comment that is one
+    # URL, or a single string literal.
+    - name: unbreakable
+      expression: >-
+        '^(?:import[ (]|use |from )'
+        + '|^(?:///|//!|//|/\\*|\\*/|\\*|#|--)\\s*\\S*?://\\S+?\\s*(?:\\*/)*$'
+        + '|^(?:"[^"]*"|`[^`]*`)[,;]?$'
+    - name: lines
+      expression: request.file.text.replace('\r\n', '\n').split('\n')
     - name: wide
       expression: >-
         params.enabled && !(request.file.language in ['text', 'markdown'])
-        ? request.file.line_widths.filter(l, l.width > params.max_width && !l.exempt)
+        ? variables.lines.filter(l, size(l) > params.max_width
+            && !regex.matches(l.trim(), variables.unbreakable))
         : []
+    # An equal line above the first wide one would be wide too.
+    - name: first
+      expression: variables.lines.indexOf(variables.wide[0]) + 1
     where: size(variables.wide) > 0
     message: >-
       {{ string(size(variables.wide)) + ' lines are wider than '
          + string(params.max_width) + ' columns (first: line '
-         + string(variables.wide[0].line) + ')' }}
+         + string(variables.first) + ')' }}
     evidence:
       kind: "'width'"
       lines: object.lines
       max_width: params.max_width
     at:
-      line: variables.wide[0].line
-      endLine: variables.wide[0].line
+      line: variables.first
+      endLine: variables.first
     identity:
       subject: object.path
   provenance:
@@ -207,3 +220,53 @@ spec:
         # Title
 
         A paragraph is wrapped by its renderer, so a line of it is as wide as the author likes.
+  - name: unbreakable-forms
+    language: yaml
+    kind: valid
+    params: { enabled: true, max_width: 10 }
+    files:
+    - path: forms.yaml
+      body: |-
+        forms: |
+          /// https://example.com/a
+          //! https://example.com/a
+          // https://example.com/a
+          /* https://example.com/a */
+          * https://example.com/a
+          */ https://example.com/a
+          # https://example.com/a
+          -- https://example.com/a
+          import a.b.c.d
+          import("a/b/c")
+          use a::b::c::d;
+          from a import b
+          "a long literal"
+          "a long literal",
+          `a long literal`;
+  - name: breakable-forms
+    language: yaml
+    kind: invalid
+    params: { enabled: true, max_width: 10 }
+    files:
+    - path: forms.yaml
+      body: |-
+        forms: |
+          // see https://example.com/a
+          // https://
+          "one" + "two words"
+          "an open literal
+          imports are wide
+          éééééé
+    expect:
+    - line: 2
+      message: '5 lines are wider than 10 columns (first: line 2)'
+  - name: carriage-returns-are-not-counted
+    language: yaml
+    kind: invalid
+    params: { enabled: true, max_width: 10 }
+    files:
+    - path: crlf.yaml
+      body: "k: 1234567\r\nlong: 123456\r\n"
+    expect:
+    - line: 2
+      message: '1 lines are wider than 10 columns (first: line 2)'

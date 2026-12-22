@@ -76,7 +76,7 @@ file.lines v1 {"type":"integer"}
 file.functions v1 {"type":"integer"}
 file.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
-file.line_widths v1 {"items":{"type":"object"},"type":"array"}
+file.text v1 {"type":"string"}
 file.directives v1 {"items":{"type":"object"},"type":"array"}
 file.pair v2 {"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}
 module.path v1 {"type":"string"}
