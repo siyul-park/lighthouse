@@ -393,11 +393,11 @@ pub(super) const HOST: &[HostNative] = &[
         "tests",
         r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"additionalProperties":false}}"#,
         "the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)",
-        "Go package testing, Examples: the names that tie a test function to a function, a type or a method, with a suffix (https://pkg.go.dev/testing#hdr-Examples)",
+        PENDING,
         NativeKind::Observation,
     )
     .revised(2)
-    .measured("2026-12-22, a CEL form that compares each declaration with the test names of its module (variants not even excluded), against the native, medians of 5 full checks on three repositories: time +0.3%, +13.1%, +0.9% and rules time +0.7%, +19.0%, +0.5%, over the 5% limit on the second (again +5.5% and +6.6% on a loaded machine)"),
+    .measured("2026-12-22, a CEL form that compares each declaration with the test names of its module (variants not even excluded), against the native, medians of 5 full checks on minivm, cel and lighthouse: time +0.3%, +13.1% and +0.9%, rules time +0.7%, +19.0% and +0.5%, over the 5% limit on cel (again +5.5% and +6.6% on a loaded machine)"),
     row(
         AttributeSubject::Symbol,
         "built",
@@ -559,8 +559,8 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Function,
         "flow",
-        r#"{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"nesting":{"type":"integer"},"arms":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"guard":{"type":"boolean"}},"additionalProperties":false}}"#,
-        "the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`)",
+        r#"{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"]},"nesting":{"type":"integer"},"arms":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"guard":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources",
         "Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure",
         NativeKind::Observation,
     ),

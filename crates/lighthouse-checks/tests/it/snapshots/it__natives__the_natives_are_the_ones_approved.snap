@@ -65,7 +65,7 @@ function.statements v1 {"type":"integer"}
 function.top_level v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
-function.flow v1 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}
+function.flow v1 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}
 function.manual_assertions v1 {"type":"integer"}
 symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 file.path v1 {"type":"string"}
