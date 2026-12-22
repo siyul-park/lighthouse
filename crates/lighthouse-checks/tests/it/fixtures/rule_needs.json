@@ -80,7 +80,7 @@
   },
   "design/layout": {
     "": {
-      "class": "416d5058d134c3b0",
+      "class": "f020410a8ff4e3a4",
       "reads": {
         "dynamic": false,
         "fields": [
@@ -88,7 +88,6 @@
           "built",
           "configures",
           "constructor_named",
-          "file_uses",
           "groups",
           "hooks",
           "id",
@@ -107,7 +106,9 @@
         ],
         "related": [
           {
-            "attributes": [],
+            "attributes": [
+              "file_uses"
+            ],
             "dynamic": false,
             "fields": [
               "blocks",
@@ -116,7 +117,6 @@
               "constructor_named",
               "declaration",
               "file_test",
-              "file_uses",
               "generated",
               "groups",
               "hooks",
