@@ -293,7 +293,7 @@ pub struct FixBinding {
     /// to apply.
     pub languages: Vec<String>,
     /// What the fix needs to run wherever the file is: when the
-    /// [`Environment`](crate::Environment) cannot meet it, the rule's findings
+    /// [`Host`](crate::Host) cannot meet it, the rule's findings
     /// are declined with the reason.
     pub requirements: Requirements,
     /// The `type` of the fix that makes the proposals.

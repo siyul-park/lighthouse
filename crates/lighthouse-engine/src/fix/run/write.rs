@@ -55,7 +55,7 @@ impl Orchestrator<'_> {
         let outcome = outcome?;
         let started = Instant::now();
         let changed: Vec<PathBuf> = self
-            .texts
+            .overlays
             .iter()
             .filter(|(path, text)| {
                 self.original
@@ -94,7 +94,7 @@ impl Orchestrator<'_> {
             .map(|path| FileChange {
                 path: (*path).clone(),
                 before: self.original[*path].0.clone(),
-                after: self.texts[*path].clone(),
+                after: self.overlays[*path].clone(),
             })
             .collect();
         for (path, why) in &skipped {
@@ -160,14 +160,14 @@ impl Orchestrator<'_> {
         }
         match &self.proposer.models {
             Some(models) => {
-                let usage = models.usage();
+                let (usage, took) = models.usage();
                 self.notes.extend(models.finish());
                 let edits = Some(EditUsage {
-                    runs: usage.usage.calls,
-                    seconds: usage.time.as_secs_f64(),
+                    runs: usage.calls,
+                    seconds: took.as_secs_f64(),
                     batches: models.traces(),
                 });
-                (models.account.counts(), usage.usage, edits)
+                (models.account.counts(), usage, edits)
             }
             None => Default::default(),
         }
@@ -204,7 +204,7 @@ impl Orchestrator<'_> {
         outcome: &Outcome,
     ) -> Option<(String, String)> {
         let root = &self.proposer.engine.ws.root;
-        let sources = Sources::new(root, &outcome.project, &self.texts);
+        let sources = Sources::new(root, &outcome.project, &self.overlays);
         let mut done: Vec<&PathBuf> = Vec::new();
         for path in changed.iter().filter(|p| !skipped.contains_key(*p)) {
             let target = root.join(path);
@@ -216,7 +216,7 @@ impl Orchestrator<'_> {
                     _ => Err("changed concurrently".to_owned()),
                 }
             };
-            if let Err(e) = write_atomic_guarded(&target, &self.texts[path], &guard) {
+            if let Err(e) = write_atomic_guarded(&target, &self.overlays[path], &guard) {
                 for written in done {
                     let _ = write_atomic(&root.join(written), &self.original[written].0);
                 }
@@ -230,7 +230,11 @@ impl Orchestrator<'_> {
     /// The new text of every file the kept proposals edit. Files whose edits
     /// cannot be applied are `failed`.
     pub(super) fn round(&self, kept: &[Proposal], before: &Outcome) -> Round {
-        let sources = Sources::new(&self.proposer.engine.ws.root, &before.project, &self.texts);
+        let sources = Sources::new(
+            &self.proposer.engine.ws.root,
+            &before.project,
+            &self.overlays,
+        );
         let mut by_file: BTreeMap<PathBuf, Vec<&TextEdit>> = BTreeMap::new();
         for edit in kept.iter().flat_map(|p| &p.edits) {
             by_file.entry(edit.file.clone()).or_default().push(edit);

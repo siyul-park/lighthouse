@@ -71,7 +71,7 @@ fn non_ascii_code_before_a_comment_does_not_panic_when_finding_the_file_top() {
     }]);
     let text =
         "let s = \"é\";\n          // lighthouse:disable-next-line a/x -- reason\nfn f() {}\n";
-    assert_eq!(first_code_line(&project, &path, text), 1);
+    assert_eq!(first_code_line(&project, &path, text, None), 1);
 }
 
 #[test]
@@ -205,4 +205,60 @@ fn a_directive_that_names_no_rule_of_the_catalog_has_no_rule_node() {
         &BTreeMap::from([("a/x".to_owned(), json!({"name": "a/x"}))]),
     );
     assert_eq!(known["rule"]["name"], "a/x");
+}
+
+/// A comment of `file` from the start of `line` to the end of `end`.
+fn comment_on(file: &str, (line, end): (u32, u32), text: &str) -> Comment {
+    Comment {
+        file: PathBuf::from(file),
+        span: Span {
+            start: Position { line, col: 1 },
+            end: Position {
+                line: end,
+                col: count(text.len()) + 1,
+            },
+        },
+        text: text.to_owned(),
+        attached_to: None,
+    }
+}
+
+#[test]
+fn first_code_is_below_blank_lines_comments_and_the_front_matter_of_a_document() {
+    let hash = lighthouse_protocol::Comments::line("#");
+    let slashes = slashes();
+    let markdown = lighthouse_protocol::Comments::default().with_block("<!--", "-->");
+    let cases = [
+        ("\n# a\n\n# b\nkey: 1\n", &hash, vec![(2, 2), (4, 4)], 5),
+        (
+            "/* a\n b */\n// c\npackage p\n",
+            &slashes,
+            vec![(1, 2), (3, 3)],
+            4,
+        ),
+        ("# only\n", &hash, vec![(1, 1)], u32::MAX),
+        ("---\ntitle: A\n---\n# Title\n", &markdown, Vec::new(), 4),
+        (
+            "---\r\na: 1\r\n---\r\n\r\n<!-- c -->\r\ntext\r\n",
+            &markdown,
+            vec![(5, 5)],
+            6,
+        ),
+        ("---\nnever closed\n", &markdown, Vec::new(), 1),
+        // A YAML document marker is code, and a comment may precede it.
+        ("---\na: 1\n---\n", &hash, Vec::new(), 1),
+    ];
+    for (text, syntax, comments, expected) in cases {
+        let project = lighthouse_model::ucm::Project::merge([lighthouse_model::ucm::Fragment {
+            comments: comments
+                .iter()
+                .map(|&lines| comment_on("x", lines, "#"))
+                .collect(),
+            ..Default::default()
+        }]);
+
+        let found = first_code_line(&project, &PathBuf::from("x"), text, Some(syntax));
+
+        assert_eq!(found, expected, "{text:?}");
+    }
 }

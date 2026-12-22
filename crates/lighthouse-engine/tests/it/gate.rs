@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use lighthouse_engine::{Environment, Place};
+use lighthouse_engine::{Host, Place};
 use lighthouse_model::{
     Unavailable,
     ucm::{Capability, Requirement, Requirements, Unmet},
@@ -65,7 +65,7 @@ fn gate_refuses_a_language_no_provider_serves() {
 fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
     let models = models();
     let offered = [Capability::Overlays];
-    let environment = Environment::new(false, &models, |_| Some(offered.as_slice()));
+    let host = Host::new(false, &models, |_| Some(offered.as_slice()));
     let place = Place {
         rule: "a/b",
         language: Some("go"),
@@ -76,7 +76,7 @@ fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
         .with(Requirement::Capability(Capability::Overlays))
         .with(Requirement::Model(lighthouse_model::Task::Agent));
 
-    let unmet = environment.gated(&place, &needs).unwrap_err();
+    let unmet = host.gated(&place, &needs).unwrap_err();
     assert_eq!(
         unmet
             .iter()
@@ -88,7 +88,7 @@ fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
         ],
     );
     assert_eq!(
-        environment.gated(&place, &needs.without_capabilities()),
+        host.gated(&place, &needs.without_capabilities()),
         Ok(()),
         "what is not a capability is not the provider's to lack"
     );
@@ -106,9 +106,9 @@ fn installed_asks_that_a_program_is_on_the_path() {
     let present = Requirements::default().with(Requirement::Program("sh".to_owned()));
     let path = Requirements::default().with(Requirement::Program("/no/such/dir/tool".to_owned()));
 
-    let environment = Environment::new(false, &models, |_| None);
+    let host = Host::new(false, &models, |_| None);
     assert_eq!(
-        environment.satisfies(&place, &missing),
+        host.satisfies(&place, &missing),
         Ok(()),
         "the gate does not look"
     );
@@ -116,22 +116,22 @@ fn installed_asks_that_a_program_is_on_the_path() {
     std::fs::create_dir(dir.path().join("bin")).unwrap();
     std::fs::write(dir.path().join("bin/tool"), "").unwrap();
     let below = Requirements::default().with(Requirement::Program("bin/tool".to_owned()));
-    let environment = environment.installed(dir.path());
-    assert_eq!(environment.satisfies(&place, &below), Ok(()));
-    assert!(environment.satisfies(&place, &missing).is_err());
-    assert_eq!(environment.satisfies(&place, &present), Ok(()));
+    let host = host.installed(dir.path());
+    assert_eq!(host.satisfies(&place, &below), Ok(()));
+    assert!(host.satisfies(&place, &missing).is_err());
+    assert_eq!(host.satisfies(&place, &present), Ok(()));
     assert!(
-        environment.satisfies(&place, &path).is_err(),
+        host.satisfies(&place, &path).is_err(),
         "a path to no file is not installed"
     );
 }
 
 #[test]
-fn an_environment_meets_exactly_the_capabilities_the_provider_offers() {
+fn a_host_meets_exactly_the_capabilities_the_provider_offers() {
     let models = models();
     let provided: [&[Capability]; 3] = [&[], &[Capability::Extent], Capability::ALL];
     for offered in provided {
-        let environment = Environment::new(false, &models, |_| Some(offered));
+        let host = Host::new(false, &models, |_| Some(offered));
         for capability in Capability::ALL {
             let needs = Requirements::default().with(Requirement::Capability(*capability));
             let place = Place {
@@ -139,7 +139,7 @@ fn an_environment_meets_exactly_the_capabilities_the_provider_offers() {
                 language: Some("go"),
             };
             assert_eq!(
-                environment.satisfies(&place, &needs).is_ok(),
+                host.satisfies(&place, &needs).is_ok(),
                 offered.contains(capability),
                 "{capability}"
             );
@@ -168,13 +168,13 @@ fn why_not() {
         rule: "a/b",
         language: None,
     };
-    let environment = Environment::new(false, &models, |_| None).installed(Path::new("."));
+    let host = Host::new(false, &models, |_| None).installed(Path::new("."));
     let met = Requirements::default().with(Requirement::Program("sh".to_owned()));
 
-    assert_eq!(environment.why_not(&place, &met), None);
+    assert_eq!(host.why_not(&place, &met), None);
     let agent = Requirements::default().with(Requirement::Model(lighthouse_model::Task::Agent));
     assert_eq!(
-        environment.why_not(&place, &agent),
+        host.why_not(&place, &agent),
         Some(Unavailable::NoAgentBinding)
     );
 }

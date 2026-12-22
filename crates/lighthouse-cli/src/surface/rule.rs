@@ -33,8 +33,9 @@ use crate::surface::{
         RuleTestArgs, SignalDismissArgs,
     },
     list::{Page, omitted_line, page},
-    reply::{Context, FOUND, Format, Reply},
+    reply::{Context, Format, Reply},
 };
+use lighthouse_model::exit;
 
 /// The `RuleList` kind: the rules with a rule, or every one.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -200,7 +201,7 @@ pub(crate) fn refusal(
 ) -> Result<Reply> {
     let refused = error.downcast::<Refused>()?;
     let reply = Reply::data(format, &refused.check, || format!("{refused}\n"))?;
-    Ok(reply.with_code(FOUND))
+    Ok(reply.with_code(exit::FOUND))
 }
 
 /// `rule signals`.
@@ -343,7 +344,7 @@ pub(crate) fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result
         timings: args.timings.then(|| ran.timings.clone()),
         ran,
     };
-    let code = if report.ok { 0 } else { FOUND };
+    let code = if report.ok { exit::OK } else { exit::FOUND };
     let reply = Reply::data(format, &report, || {
         let mut out = String::new();
         for failure in &report.ran.failures {

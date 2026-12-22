@@ -12,6 +12,7 @@ use lighthouse_session::{Session, config_file, local_dir, schema_file, schemas, 
 use serde_json::Value;
 
 use crate::terminal::Result;
+use lighthouse_model::exit;
 use lighthouse_session::environment::User;
 
 /// Validates the documents under `paths`; the project's configuration and
@@ -51,7 +52,11 @@ pub(crate) fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool)
         report.files,
         report.problems.len()
     );
-    Ok(u8::from(!report.problems.is_empty()))
+    Ok(if report.problems.is_empty() {
+        exit::OK
+    } else {
+        exit::FOUND
+    })
 }
 
 /// Prints one schema, lists the kinds, or with `write` writes every schema

@@ -12,7 +12,7 @@ fix:
   priority: 0             # higher goes first when fixes overlap; default 0
   requires: [extent]      # optional provider capabilities; absent means declined
   # exactly one of:
-  type: cel               # cel | command | model | rpc
+  type: cel               # cel | command | model
   edits: >-               # CEL that returns a list of edits
     [move(object, after(request.finding.evidence.caller))]
   command: [gofmt, -s, -w, "{{ request.file.path }}"]   # a program (programs.md): no shell
@@ -21,7 +21,6 @@ fix:
   scope: file             # symbol | file | references | files: how far it may change files (a command: file by default; cel and model: references)
   model:                  # an agent rewrites the extent of the finding; see models.md
     prompt: "Rename, do not delete."   # optional: added to the fix prompt
-  rpc: {}                 # reserved: a language plugin's own fix method; not yet supported
 ```
 
 - **`cel`** is one CEL expression, `edits`, that returns a list of edits, as a Kubernetes

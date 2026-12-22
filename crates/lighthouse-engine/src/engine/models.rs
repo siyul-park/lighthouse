@@ -13,23 +13,23 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
-    sync::{
-        Arc, Mutex, PoisonError,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Arc, Mutex, PoisonError},
 };
 
-use crate::cache::{Cache, Digest, KeyBuilder, digest_of};
-use lighthouse_model::{Diagnostic, ModelRef};
+use crate::cache::{Cache, Digest, Error as CacheError, KeyBuilder, digest_of};
+use lighthouse_model::{Diagnostic, ModelRef, Task};
 use lighthouse_plugin::{
     Abstained, Answered, Ask, Decided, Explored, Model, ModelClient, Models, Question, Settle,
     Subject, fails, request_of,
 };
 use lighthouse_protocol::hash::sha256;
-use lighthouse_spec::{Models as BoundModels, Routing};
 use rayon::prelude::*;
 
-use super::{MAX_FAILURES, Scopes, client::Clients, rotation_start};
+use super::{Scopes, client::Clients};
+
+pub(crate) use pool::{Pool, Refusal};
+
+mod pool;
 
 /// The most questions put to a model in one request.
 pub(super) const MAX_QUESTIONS: usize = 32;
@@ -42,11 +42,10 @@ const SAMPLE_SPAN: f64 = 4_294_967_296.0;
 const OFF: &str = "models are off";
 const UNBOUND: &str = "no model is bound";
 
-/// What a run needs to ask models: who is bound, how much may be spent, and
-/// where answers are kept.
+/// What a run needs to ask the models that classify: who is bound, what to
+/// ask them of, and what they said.
 pub(super) struct RunModels<'a> {
-    clients: Clients<'a>,
-    pub(super) binding: &'a BoundModels,
+    pub(super) pool: Pool<'a>,
     /// The model attached to a rule by a revision, by rule id.
     attached: &'a BTreeMap<String, String>,
     /// The paths whose findings the run reports; the whole project when it
@@ -54,9 +53,6 @@ pub(super) struct RunModels<'a> {
     scopes: Option<&'a Scopes>,
     /// The only subjects models are asked about, by fingerprint.
     fingerprints: Option<&'a BTreeSet<String>>,
-    budget: AtomicUsize,
-    /// Where answers are kept between runs: the cache of the run.
-    answers: Option<&'a Cache>,
     /// Models are not asked: the subjects stay for review.
     off: bool,
     collect: bool,
@@ -64,16 +60,8 @@ pub(super) struct RunModels<'a> {
     /// The probability of failing each subject was given, by fingerprint, and
     /// the model that gave it: the answer of the last one that gave one.
     answered: Mutex<BTreeMap<String, (f64, String)>>,
-    /// Failures of each model this run, and the last reason, by reference.
-    failures: Failures,
-    /// Requests that went through each layer, by layer id.
-    turns: Mutex<BTreeMap<String, Arc<AtomicUsize>>>,
-    notes: Mutex<BTreeSet<String>>,
-    /// Models built so far, by reference; `None` for one that cannot serve.
-    built: Mutex<BTreeMap<String, Option<Arc<dyn ModelClient + 'a>>>>,
     /// What rules asked and has not been put to the models yet, by group.
     queued: Mutex<BTreeMap<String, Vec<Pending<'a>>>>,
-    usage: Mutex<Usage>,
 }
 
 /// What a rule asked and has not had answered: its binding layers, most
@@ -94,24 +82,9 @@ pub(super) struct Layer<'a> {
     /// The references of the models, joined with `,`.
     pub(super) id: String,
     models: Vec<Arc<dyn ModelClient + 'a>>,
-    /// Requests that went through the layer this run, to rotate its models.
-    turn: Arc<AtomicUsize>,
     /// The layer is the model a revision attached, the first one.
     pub(super) attached: bool,
 }
-
-/// What the models of a run were asked and cost.
-#[derive(Default)]
-struct Usage {
-    /// Requests that went through to a model, and what they cost.
-    usage: lighthouse_model::Usage,
-    /// Subjects left to review because the budget was spent.
-    over_budget: usize,
-}
-
-/// Failures shared by every binding of the same model in one run.
-#[derive(Default)]
-pub(super) struct Failures(Mutex<BTreeMap<String, (usize, String)>>);
 
 /// The `i`th subject of the `p`th ask.
 type At = (usize, usize);
@@ -119,53 +92,6 @@ type At = (usize, usize);
 /// P(fail) and the model that gave it as evidence names it, or why the
 /// subject stays open.
 type Answer = Result<(f64, String), Abstained>;
-
-/// Why a model did not answer a request.
-enum Miss {
-    /// The budget refused it.
-    Budget,
-    /// It failed, or has failed too often to be asked.
-    Failed(String),
-}
-
-impl<'a> Layer<'a> {
-    /// The models in the order a request tries them: as written, or rotated
-    /// by one more than the request before.
-    pub(super) fn order(&self, routing: Routing) -> Vec<&Arc<dyn ModelClient + 'a>> {
-        let start = rotation_start(routing, self.models.len(), &self.turn);
-        self.models
-            .iter()
-            .cycle()
-            .skip(start)
-            .take(self.models.len())
-            .collect()
-    }
-
-    /// The configured model order, for looking up cached answers without
-    /// consuming a request turn.
-    pub(super) fn models(&self) -> &[Arc<dyn ModelClient + 'a>] {
-        &self.models
-    }
-}
-
-impl Failures {
-    /// Records a failed request and whether this is the threshold failure.
-    pub(super) fn record(&self, model: &str, reason: &str) -> bool {
-        let mut failures = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (count, last) = failures.entry(model.to_owned()).or_default();
-        *count += 1;
-        last.clear();
-        last.push_str(reason);
-        *count == MAX_FAILURES
-    }
-
-    /// The last failure once a model has reached the per-run limit.
-    pub(super) fn skipped(&self, model: &str) -> Option<String> {
-        let failures = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (count, last) = failures.get(model)?;
-        (*count >= MAX_FAILURES).then(|| last.clone())
-    }
-}
 
 impl super::Engine {
     /// The model `reference` (`<provider>/<model>`) as a client, for the
@@ -192,27 +118,19 @@ impl<'a> RunModels<'a> {
     pub(super) fn new(
         engine: &'a super::Engine,
         scopes: &'a Scopes,
-        cache: Option<&'a Cache>,
+        cache: Result<Option<Cache>, CacheError>,
     ) -> Self {
         let options = &engine.models;
         Self {
-            clients: engine.clients(),
-            binding: &engine.binding,
+            pool: Pool::of(engine, Task::Classification, cache),
             attached: &options.attached,
             scopes: (!options.all && options.fingerprints.is_none()).then_some(scopes),
             fingerprints: options.fingerprints.as_ref(),
-            budget: AtomicUsize::new(engine.binding.budget),
-            answers: cache,
             off: options.off,
             collect: options.collect,
             seen: Mutex::default(),
             answered: Mutex::default(),
-            failures: Failures::default(),
-            turns: Mutex::default(),
-            notes: Mutex::default(),
-            built: Mutex::default(),
             queued: Mutex::default(),
-            usage: Mutex::default(),
         }
     }
 
@@ -238,74 +156,6 @@ impl<'a> RunModels<'a> {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(subject.key.clone(), (noul, model.to_owned()));
-    }
-
-    /// Notes that `manifest`'s model failed, and returns the reason.
-    pub(super) fn note_failure(&self, manifest: &Model, reason: String) -> String {
-        self.note(format!("model {} failed: {reason}", manifest.id));
-        reason
-    }
-
-    /// Counts a failure of the whole request to a model; at [`MAX_FAILURES`]
-    /// the model is skipped for the rest of the run. Returns the reason.
-    pub(super) fn failure(&self, manifest: &Model, reason: String) -> String {
-        let reason = self.note_failure(manifest, reason);
-        if self.failures.record(&manifest.id, &reason) {
-            self.note(format!(
-                "model {} failed {MAX_FAILURES} times; it is skipped for the rest of the run",
-                manifest.id
-            ));
-        }
-        reason
-    }
-
-    /// Why a model is skipped, when it failed [`MAX_FAILURES`] times.
-    pub(super) fn skipped(&self, reference: &str) -> Option<String> {
-        self.failures.skipped(reference)
-    }
-
-    /// Counts a request that goes to a model.
-    pub(super) fn count_call(&self, cost: f64) {
-        let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
-        usage.usage.calls += 1;
-        usage.usage.cost += cost;
-    }
-
-    /// Counts subjects left to review for want of budget.
-    pub(super) fn count_over_budget(&self, subjects: usize) {
-        self.usage
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .over_budget += subjects;
-    }
-
-    /// How many questions were put to models this run, and what they cost.
-    pub(super) fn usage(&self) -> lighthouse_model::Usage {
-        self.usage
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .usage
-    }
-
-    /// What went wrong with the models: a failure never makes the run
-    /// incomplete, but it is not silent.
-    pub(super) fn finish(&self) -> Vec<String> {
-        let mut notes: Vec<String> =
-            std::mem::take(&mut *self.notes.lock().unwrap_or_else(PoisonError::into_inner))
-                .into_iter()
-                .collect();
-        let spent = self
-            .usage
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .over_budget;
-        if spent > 0 {
-            notes.push(format!(
-                "the model budget ({}) was spent: {spent} subject(s) are left to review",
-                self.binding.budget
-            ));
-        }
-        notes
     }
 
     /// The notice for the rules of `rules` whose model check did not run: no
@@ -341,7 +191,8 @@ impl<'a> RunModels<'a> {
         }
         let attached = self.attached.get(rule).map(|model| vec![model.clone()]);
         let bound = std::iter::once(attached).chain(
-            self.binding
+            self.pool
+                .binding
                 .classifiers(rule)
                 .map(|route| Some(route.to_vec())),
         );
@@ -350,74 +201,25 @@ impl<'a> RunModels<'a> {
             let Some(references) = references else {
                 continue;
             };
-            let models: Vec<_> = references.iter().filter_map(|r| self.model(r)).collect();
+            let models: Vec<_> = references
+                .iter()
+                .filter_map(|r| self.pool.model(r))
+                .collect();
             if models.is_empty() {
                 continue;
             }
             let ids: Vec<&str> = models.iter().map(|m| m.manifest().id.as_str()).collect();
             let id = ids.join(",");
             if found.iter().all(|layer| layer.id != id) {
-                let turn = self.turn(&id);
                 let attached = at == 0;
                 found.push(Layer {
                     id,
                     models,
-                    turn,
                     attached,
                 });
             }
         }
         found
-    }
-
-    /// The counter of the layer `id`, shared by every binding that names it.
-    fn turn(&self, id: &str) -> Arc<AtomicUsize> {
-        let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
-        Arc::clone(turns.entry(id.to_owned()).or_default())
-    }
-
-    /// The model of `reference`, built once per run.
-    fn model(&self, reference: &str) -> Option<Arc<dyn ModelClient + 'a>> {
-        let mut built = self.built.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(model) = built.get(reference) {
-            return model.clone();
-        }
-        let model = self.resolve(reference);
-        built.insert(reference.to_owned(), model.clone());
-        model
-    }
-
-    fn resolve(&self, reference: &str) -> Option<Arc<dyn ModelClient + 'a>> {
-        let provider = ModelRef::parse(reference)
-            .and_then(|model| Some((self.binding.provider(model.provider)?, model.model)));
-        let Some((provider, model)) = provider else {
-            self.note(format!(
-                "model `{reference}` does not resolve to a declared provider; that binding is skipped"
-            ));
-            return None;
-        };
-        let model: Arc<dyn ModelClient + 'a> =
-            Arc::from(self.clients.build(reference, model, &provider));
-        if model
-            .manifest()
-            .capabilities
-            .classification
-            .is_some_and(|capability| capability.supported)
-        {
-            Some(model)
-        } else {
-            self.note(format!(
-                "model `{reference}` does not list `classification`; that binding is skipped"
-            ));
-            None
-        }
-    }
-
-    pub(super) fn note(&self, note: String) {
-        self.notes
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(note);
     }
 
     /// Whether models are asked about a subject: it is one the run is limited
@@ -430,25 +232,14 @@ impl<'a> RunModels<'a> {
             .is_none_or(|scopes| scopes.contains(Path::new(&subject.state.file)))
     }
 
-    /// Takes one unit of the budget for a request to a model that costs.
-    pub(super) fn spend(&self) -> bool {
-        self.budget
-            .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
-                left.checked_sub(1)
-            })
-            .is_ok()
-    }
-
     /// The probability of failing a model gave the `i`th subject of `item`
     /// in an earlier run.
     pub(super) fn recall(&self, model: &Model, item: &Pending<'a>, i: usize) -> Option<f64> {
-        self.answers?.get(&Self::key(model, item, i))
+        self.pool.kept(&Self::key(model, item, i))
     }
 
     pub(super) fn keep(&self, model: &Model, item: &Pending<'a>, i: usize, noul: f64) {
-        if let Some(answers) = self.answers {
-            answers.put(Self::key(model, item, i), &noul);
-        }
+        self.pool.keep(Self::key(model, item, i), &noul);
     }
 
     /// The key of an answer: the check's revision, the model at its version,
@@ -527,7 +318,7 @@ impl<'a> RunModels<'a> {
                 out.push((at, Err(Abstained::Undecided)));
                 continue;
             }
-            let kept = route.models().iter().find_map(|model| {
+            let kept = route.models.iter().find_map(|model| {
                 let manifest = model.manifest();
                 let noul = self.recall(manifest, item, at.1)?;
                 Some((noul, named(manifest)))
@@ -538,8 +329,8 @@ impl<'a> RunModels<'a> {
             }
         }
         for chunk in todo.chunks(MAX_QUESTIONS) {
-            let order = route.order(self.binding.routing);
-            out.extend(self.send(&order, pending, chunk));
+            let order = self.pool.order(&route.id, &route.models);
+            out.extend(self.send(order, pending, chunk));
         }
         out
     }
@@ -547,28 +338,31 @@ impl<'a> RunModels<'a> {
     /// One request, put to the models of the layer in turn until one answers.
     /// Only a failure or a refusal of the budget moves on; an abstention is an
     /// answer. Every model out, the subjects are left to review.
-    fn send(
+    fn send<'m>(
         &self,
-        order: &[&Arc<dyn ModelClient + 'a>],
+        order: impl Iterator<Item = &'m Arc<dyn ModelClient + 'a>>,
         pending: &[Pending<'a>],
         chunk: &[At],
-    ) -> Vec<(At, Answer)> {
-        let mut failure = None;
-        for model in order {
-            match self.attempt(model.as_ref(), pending, chunk) {
-                Ok(answers) => return answers,
-                Err(Miss::Failed(reason)) => failure = Some(reason),
-                Err(Miss::Budget) => {}
+    ) -> Vec<(At, Answer)>
+    where
+        'a: 'm,
+    {
+        let answered = self
+            .pool
+            .ask(order, |_| None, |model| self.attempt(model, pending, chunk));
+        match answered {
+            Ok((answers, _)) => answers,
+            Err(refusal) => {
+                let open = match refusal {
+                    Refusal::Failed(reason) => Abstained::Failed(reason),
+                    Refusal::Budget => {
+                        self.pool.count_over_budget(chunk.len());
+                        Abstained::OverBudget
+                    }
+                };
+                chunk.iter().map(|&at| (at, Err(open.clone()))).collect()
             }
         }
-        let open = match failure {
-            Some(reason) => Abstained::Failed(reason),
-            None => {
-                self.count_over_budget(chunk.len());
-                Abstained::OverBudget
-            }
-        };
-        chunk.iter().map(|&at| (at, Err(open.clone()))).collect()
     }
 
     /// The request to one model: the state of the subject, one question per
@@ -578,22 +372,13 @@ impl<'a> RunModels<'a> {
         model: &dyn ModelClient,
         pending: &[Pending<'a>],
         chunk: &[At],
-    ) -> Result<Vec<(At, Answer)>, Miss> {
+    ) -> Result<Vec<(At, Answer)>, String> {
         let manifest = model.manifest();
-        if let Some(reason) = self.skipped(&manifest.id) {
-            return Err(Miss::Failed(reason));
-        }
-        if manifest.cost > 0.0 && !self.spend() {
-            return Err(Miss::Budget);
-        }
         let params = request_of(
             pending[chunk[0].0].ask.subjects[chunk[0].1].state.clone(),
             chunk.iter().map(|&(p, _)| &pending[p].ask.rule),
         );
-        self.count_call(manifest.cost);
-        let result = model
-            .classify(&params)
-            .map_err(|e| Miss::Failed(self.failure(manifest, e.to_string())))?;
+        let result = model.classify(&params).map_err(|e| e.to_string())?;
         if let Some(reason) = chunk.iter().find_map(|&(p, _)| {
             let rule = &pending[p].ask.rule.id;
             match result.answers.get(rule) {
@@ -606,7 +391,7 @@ impl<'a> RunModels<'a> {
                 _ => None,
             }
         }) {
-            return Err(Miss::Failed(self.failure(manifest, reason)));
+            return Err(reason);
         }
         let by = named(manifest);
         Ok(chunk
@@ -653,7 +438,7 @@ impl<'a> RunModels<'a> {
         };
         let subject = &item.ask.subjects[i].key;
         let sample = item.layers[layer].attached
-            && sampled(&item.ask.rule.id, subject, self.binding.explore);
+            && sampled(&item.ask.rule.id, subject, self.pool.binding.explore);
         if sample {
             return Answered::Abstained(Abstained::Explored(Explored { model, confidence }));
         }
@@ -720,7 +505,7 @@ impl Models for RunModels<'_> {
 }
 
 /// The model as evidence names it: `<provider>/<model>@<version>`.
-pub(super) fn named(model: &Model) -> String {
+pub(crate) fn named(model: &Model) -> String {
     format!("{}@{}", model.id, model.version)
 }
 

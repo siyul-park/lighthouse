@@ -5,7 +5,7 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use lighthouse_engine::{Environment, FixPlan, Place};
+use lighthouse_engine::{FixPlan, Host, Place};
 use lighthouse_model::Safety;
 use lighthouse_report::{Aim, Apply, CheckInfo, Descriptor, FixInfo};
 use lighthouse_spec::{Catalog, Models, Rule};
@@ -60,13 +60,13 @@ impl Fixing {
         // runs needs what any of its blocks needs besides a provider's
         // capabilities.
         let by = rule.primary_check()?.kind.name();
-        let environment = Environment::new(self.sandboxed, &self.models, |_| None);
+        let host = Host::new(self.sandboxed, &self.models, |_| None);
         let place = Place {
             rule: id,
             language: None,
         };
         let fix = self.plan.get(id).map(|binding| {
-            let why = environment.why_not(&place, &binding.requirements);
+            let why = host.why_not(&place, &binding.requirements);
             FixInfo {
                 by: binding.by,
                 safety: binding.cap,
@@ -82,7 +82,7 @@ impl Fixing {
         Some(Descriptor {
             check: CheckInfo {
                 by,
-                runs: environment
+                runs: host
                     .satisfies(&place, &rule.check_requirements(None, None))
                     .is_ok(),
             },

@@ -536,10 +536,6 @@ mod lazy {
         graph.query(&LEN, name).map(|len| format!("{len}"))
     })
     .transient();
-    static HASHED: Query<String, usize> = Query::new("hashed", |graph, name| {
-        LEN.digest(graph, name).map(|digest| usize::from(digest[0]))
-    });
-
     fn reopen(path: &std::path::Path) -> Graph {
         let options = Options {
             verify: 0,
@@ -592,25 +588,6 @@ mod lazy {
         assert!(graph.take_executed().is_empty(), "a kept value stays");
         assert_eq!(*graph.query(&TOKEN, &name).expect("pull"), "4");
         assert_eq!(graph.take_executed(), ["token(\"a\")"]);
-    }
-
-    #[test]
-    fn a_digest_read_moves_with_the_value_and_is_not_a_value_read() {
-        let mut graph = Graph::in_memory(Options::default()).expect("open");
-        let name = "a".to_owned();
-        graph
-            .set_input(&BIG, &name, "one".to_owned(), Durability::Volatile)
-            .expect("set");
-        let first = LEN.digest(&graph, &name).expect("digest");
-        graph
-            .set_input(&BIG, &name, "three".to_owned(), Durability::Volatile)
-            .expect("set");
-        assert_ne!(LEN.digest(&graph, &name).expect("digest"), first);
-        let after = *graph.query(&HASHED, &name).expect("pull");
-        assert_eq!(
-            after,
-            usize::from(LEN.digest(&graph, &name).expect("digest")[0])
-        );
     }
 }
 

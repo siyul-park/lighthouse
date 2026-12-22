@@ -16,15 +16,13 @@ mod verify;
 use std::{
     collections::BTreeMap,
     sync::{Mutex, PoisonError},
+    time::Duration,
 };
 
 use lighthouse_spec::{Example, Fix, FixScope};
 
 use super::brief;
-use crate::{
-    Engine,
-    engine::{Route, Usage},
-};
+use crate::{Engine, engine::Pool};
 pub use account::ModelCounts;
 pub(super) use account::{Account, Class, Event};
 pub(super) use extent::choose as choose_extent;
@@ -38,7 +36,9 @@ pub(super) const MAX_FINDINGS: usize = 20;
 /// The fixer of the findings given to a model: asks the agent each rule
 /// is bound to (`[models] agent`, or its own `agent`) and counts what happens.
 pub(super) struct ModelFixer<'e> {
-    route: Route<'e>,
+    agents: Pool<'e>,
+    /// The time the agents took to answer.
+    took: Mutex<Duration>,
     fixes: &'e BTreeMap<String, AgentBrief>,
     pub(super) account: Account,
     /// What the agents said, for the notes of the run.
@@ -57,7 +57,8 @@ impl<'e> ModelFixer<'e> {
             return None;
         }
         Some(Self {
-            route: engine.agent_route()?,
+            agents: engine.agents()?,
+            took: Mutex::default(),
             fixes,
             account: Account::default(),
             said: Mutex::default(),
@@ -69,7 +70,7 @@ impl<'e> ModelFixer<'e> {
     /// The agents that fix `rule`, in the order they are asked: the ones
     /// it binds, else the project's. Empty when none is bound to it.
     pub(super) fn agent_for(&self, rule: &str) -> &[String] {
-        self.route.agent_for(rule)
+        self.agents.binding.agent_for(rule)
     }
 
     /// How far the fix of `rule` may go.
@@ -80,8 +81,9 @@ impl<'e> ModelFixer<'e> {
     }
 
     /// What the requests that went to a model this run took.
-    pub(super) fn usage(&self) -> Usage {
-        self.route.usage()
+    pub(super) fn usage(&self) -> (lighthouse_model::Usage, Duration) {
+        let took = *self.took.lock().unwrap_or_else(PoisonError::into_inner);
+        (self.agents.usage(), took)
     }
 
     /// What the agents did in the runs that were made now, in the order they
@@ -93,11 +95,10 @@ impl<'e> ModelFixer<'e> {
             .clone()
     }
 
-    /// What the user should know about the route and the agents, once the run
-    /// is over.
+    /// What the user should know about the agents, once the run is over.
     pub(super) fn finish(&self) -> Vec<String> {
         let said = self.said.lock().unwrap_or_else(PoisonError::into_inner);
-        self.route
+        self.agents
             .finish()
             .into_iter()
             .chain(said.iter().cloned())

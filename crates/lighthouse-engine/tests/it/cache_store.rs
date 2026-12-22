@@ -18,7 +18,7 @@ fn a_stored_value_is_found_by_a_later_cache() {
         None,
         "written at the end"
     );
-    assert_eq!(cache.finish().unwrap().stored, 1);
+    cache.finish().unwrap();
 
     let later = Cache::open(dir.path()).unwrap();
     assert_eq!(

@@ -4,7 +4,7 @@ use lighthouse_spec::Catalog;
 use lighthouse_test_support::{bundled, cel};
 
 use super::{
-    Conflicts, Contradicted, Found, Gaps, contradicted, declared::candidates, id_of,
+    Contradicted, ContradictionSearch, Found, Gaps, contradicted, declared::candidates, id_of,
     proven::incomplete_entries, resolver,
 };
 use crate::{Basis, Contradiction, Shape, Single, Verdict, Witness};
@@ -108,7 +108,7 @@ fn declaring(name: &str, conflicts: &str, extra: &str) -> String {
     )
 }
 
-fn project(files: [(&str, String); 2]) -> (Conflicts, Vec<lighthouse_model::Document>) {
+fn project(files: [(&str, String); 2]) -> (ContradictionSearch, Vec<lighthouse_model::Document>) {
     let documents = files
         .iter()
         .flat_map(|(name, text)| {
@@ -123,7 +123,7 @@ fn project(files: [(&str, String); 2]) -> (Conflicts, Vec<lighthouse_model::Docu
     )
     .unwrap();
     (
-        Conflicts::new(std::sync::Arc::new(local), std::sync::Arc::new(|_| true)),
+        ContradictionSearch::new(std::sync::Arc::new(local), std::sync::Arc::new(|_| true)),
         documents,
     )
 }
@@ -179,8 +179,8 @@ fn a_candidate_that_one_rule_settles_by_superseding_the_other_is_resolved() {
     assert_eq!(found[key][0]["resolved"], true);
 }
 
-fn everything() -> Conflicts {
-    Conflicts::new(
+fn everything() -> ContradictionSearch {
+    ContradictionSearch::new(
         std::sync::Arc::new(bundled().clone()),
         std::sync::Arc::new(|_| true),
     )
@@ -189,7 +189,7 @@ fn everything() -> Conflicts {
 #[test]
 fn conflicts_orders() {
     let only_first = |rule: &lighthouse_spec::Rule| rule.id() == FIRST;
-    let found = Conflicts::new(
+    let found = ContradictionSearch::new(
         std::sync::Arc::new(bundled().clone()),
         std::sync::Arc::new(only_first),
     );

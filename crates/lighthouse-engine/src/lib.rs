@@ -16,10 +16,10 @@ mod tools;
 
 pub mod cache;
 
+pub use directives::first_code_line;
 pub use engine::{
-    CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
-    FailOn, Found, Gaps, ModelOptions, Orders, Outcome, Overlays, Place, Run, active,
-    is_unjudged_notice,
+    CommandModels, Contradicted, ContradictionSearch, Contradictions, Engine, FailOn, Found, Gaps,
+    Host, ModelOptions, Orders, Outcome, Overlays, Place, Run, active, is_unjudged_notice,
 };
 pub use error::Error;
 pub use fix::{

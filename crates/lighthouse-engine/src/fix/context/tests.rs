@@ -206,7 +206,7 @@ impl Fixture {
         Project::merge(fragments)
     }
 
-    fn texts(&self) -> Overlays {
+    fn overlays(&self) -> Overlays {
         Overlays::from([
             (PathBuf::from(self.own.0), self.own.1.to_owned()),
             (PathBuf::from(self.other.0), self.other.1.to_owned()),
@@ -244,9 +244,9 @@ impl Fixture {
             project,
             ..Outcome::default()
         };
-        let texts = self.texts();
+        let overlays = self.overlays();
         let root = PathBuf::from("/nowhere");
-        let world = World::new(files_of(&root), &outcome, &texts);
+        let world = World::new(files_of(&root), &outcome, &overlays);
         let finding = self.finding();
         let extent =
             (scope == FixScope::Symbol).then(|| span(self.own_symbols[0].1, self.own_symbols[0].2));
@@ -543,9 +543,9 @@ fn a_symbol_inside_the_extent_of_another_is_not_given_twice() {
             project: fixture.project(false, 0, false),
             ..Outcome::default()
         };
-        let texts = fixture.texts();
+        let overlays = fixture.overlays();
         let root = PathBuf::from("/nowhere");
-        let world = World::new(files_of(&root), &outcome, &texts);
+        let world = World::new(files_of(&root), &outcome, &overlays);
         let finding = fixture.finding();
         let (_, from, to, _) = fixture.own_symbols[0];
 

@@ -7,7 +7,7 @@ use std::{
 };
 
 use clap::{Args, ValueEnum};
-use lighthouse_model::under;
+use lighthouse_model::{exit, under};
 use lighthouse_session::{
     AgentKind, Attribution, Session, Warm,
     environment::User,
@@ -21,14 +21,6 @@ use crate::surface::Result;
 
 /// The variable that says who records are attributed to.
 pub const ATTRIBUTED_TO: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
-
-/// The exit code of a run that found nothing wrong.
-const OK: u8 = 0;
-/// The exit code of a run that found something: findings over the threshold, a
-/// failed test or validation, stale docs.
-pub(crate) const FOUND: u8 = 1;
-/// The exit code of a run whose arguments or environment were wrong.
-pub const USAGE: u8 = 2;
 
 /// `--format` of the commands that print data.
 #[derive(Debug, Default, Clone, Copy, Args)]
@@ -205,7 +197,7 @@ impl Reply {
         Ok(Self {
             body: Body::Json(serde_json::to_value(data)?),
             notes: Vec::new(),
-            code: OK,
+            code: exit::OK,
         })
     }
 
@@ -214,7 +206,7 @@ impl Reply {
         Self {
             body: Body::Text(text),
             notes: Vec::new(),
-            code: OK,
+            code: exit::OK,
         }
     }
 

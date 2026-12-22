@@ -7,18 +7,18 @@ use lighthouse_model::Document;
 use lighthouse_plugin::Documents;
 use serde_json::{Value, json};
 
-use super::{Conflicts, supersedes};
+use super::{ContradictionSearch, supersedes};
 
 /// The conflicts the examples of the project's own rules declare, by
 /// document: those that no search proved (a proven one is the error rule's
 /// to report) and, for one a rule settles by superseding the other, told
 /// `resolved`. Each is `empirical`: an example showed it, nothing proved it.
 pub(super) fn candidates(
-    conflicts: &Conflicts,
+    search: &ContradictionSearch,
     documents: &[Document],
     proven: &BTreeMap<String, Vec<Value>>,
 ) -> BTreeMap<String, Vec<Value>> {
-    let catalog = &conflicts.catalog;
+    let catalog = &search.catalog;
     let mut found = BTreeMap::new();
     for document in documents.iter().filter(|d| d.kind == "Rule") {
         let Some(rule) = catalog.rule(&document.name) else {

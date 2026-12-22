@@ -1,13 +1,7 @@
-use lighthouse_protocol::Comments;
-
 use super::*;
 
 fn lines(text: &str) -> Vec<&str> {
     text.split_inclusive('\n').collect()
-}
-
-fn markdown() -> Comments {
-    Comments::default().with_block("<!--", "-->")
 }
 
 #[test]
@@ -16,32 +10,6 @@ fn in_fence_is_true_after_the_opening_fence_up_to_and_with_the_closing_one() {
     let inside: Vec<usize> = (1..=11).filter(|n| in_fence(&text, *n)).collect();
 
     assert_eq!(inside, [4, 5, 9, 10]);
-}
-
-#[test]
-fn first_code_skips_blank_lines_and_comments_of_every_kind() {
-    let hash = Comments::line("#");
-    let text = lines("\n# a\n\n# b\nkey: 1\n");
-    assert_eq!(first_code(&text, &hash), 4);
-
-    let block = Comments::line("//").with_block("/*", "*/");
-    let text = lines("/* a\n b */\n// c\npackage p\n");
-    assert_eq!(first_code(&text, &block), 3);
-
-    assert_eq!(first_code(&lines("# only\n"), &hash), 1);
-}
-
-#[test]
-fn first_code_of_a_document_is_after_its_front_matter() {
-    let text = lines("---\ntitle: A\n---\n# Title\n");
-    assert_eq!(first_code(&text, &markdown()), 3);
-
-    let yaml = lines("---\na: 1\n");
-    assert_eq!(
-        first_code(&yaml, &Comments::line("#")),
-        0,
-        "a YAML document marker is code, and a comment may precede it"
-    );
 }
 
 #[test]

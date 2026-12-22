@@ -56,7 +56,7 @@ impl Proposer<'_> {
     pub(super) fn propose_edits<'o>(
         &self,
         outcome: &Outcome,
-        texts: &Overlays,
+        overlays: &Overlays,
         sources: &Sources,
         found: Vec<Asked<'o>>,
         decline: &mut dyn FnMut(&Diagnostic, String),
@@ -64,7 +64,7 @@ impl Proposer<'_> {
         let Some(models) = self.models.as_ref() else {
             return Ok(Vec::new());
         };
-        let mut standing = texts.clone();
+        let mut standing = overlays.clone();
         let mut proposals = Vec::new();
         let mut accepted = 0;
         for ((file, ..), mut group) in by_run(found, models) {

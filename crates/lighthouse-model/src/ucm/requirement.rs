@@ -9,7 +9,7 @@ use crate::{Task, Unavailable};
 
 /// A requirement that is not met here, and why.
 ///
-/// A list of them, as `Environment::satisfies` gives it, is in the order of
+/// A list of them, as `Host::satisfies` gives it, is in the order of
 /// [`Requirement`] and never empty: its first is the reason to show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unmet {

@@ -597,7 +597,7 @@ fn example_run_checks_an_example_with_the_given_configuration() {
         catalog: &catalog,
         models: ModelOptions::default(),
         version_files: Default::default(),
-        conflicts: None,
+        search: None,
     };
 
     let outcome = run.run("fake/marker", &rule.examples[0]).unwrap();

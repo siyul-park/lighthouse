@@ -8,7 +8,7 @@ use std::{
 };
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity, slashed, under};
+use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity, exit, slashed, under};
 use lighthouse_report::{Detail, FixInfo, Gap};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
@@ -58,9 +58,9 @@ impl Answer {
     /// The exit code: 0 permitted, 1 forbidden, 3 unknown.
     pub fn code(&self) -> u8 {
         match self.verdict {
-            Verdict::Permitted => 0,
-            Verdict::Forbidden => 1,
-            Verdict::Unknown => 3,
+            Verdict::Permitted => exit::OK,
+            Verdict::Forbidden => exit::FOUND,
+            Verdict::Unknown => exit::INCOMPLETE,
         }
     }
 }
