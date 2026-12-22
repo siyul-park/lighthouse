@@ -3,7 +3,10 @@
 //! environment keys are the later layer's, key by key.
 
 use lighthouse_model::Format;
-use lighthouse_spec::{BUNDLED, Config, EnvironmentSpec, Layer, Layers, Models, Projects, Routing};
+use lighthouse_spec::{
+    BUNDLED, Config, EnvironmentSpec, FixEnvironment, FixSpec, Layer, Layers, Models, Projects,
+    Routing, SandboxSpec,
+};
 use serde_json::json;
 
 const PROJECT: &str = r#"
@@ -428,6 +431,30 @@ fn the_defaults_are_the_bundled_layer() {
             "sandbox.write"
         ]
     );
+}
+
+#[test]
+fn fix_spec_reads_the_fix_table_of_a_project() {
+    let spec: FixSpec = toml::from_str("unsafe = true\nrules = [\"testing/*\"]\n").unwrap();
+
+    assert_eq!(spec.unsafe_fixes, Some(true));
+    assert_eq!(spec.rules, ["testing/*"]);
+}
+
+#[test]
+fn fix_environment_takes_only_the_key_that_is_about_the_machine() {
+    let spec: FixEnvironment = toml::from_str("unsafe = true\n").unwrap();
+
+    assert_eq!(spec.unsafe_fixes, Some(true));
+    assert!(toml::from_str::<FixEnvironment>("rules = []\n").is_err());
+}
+
+#[test]
+fn sandbox_spec_refuses_a_key_it_does_not_have() {
+    let spec: SandboxSpec = toml::from_str("network = [\"example.com\"]\n").unwrap();
+
+    assert_eq!(spec.network, Some(vec!["example.com".to_owned()]));
+    assert!(toml::from_str::<SandboxSpec>("hosts = []\n").is_err());
 }
 
 #[test]

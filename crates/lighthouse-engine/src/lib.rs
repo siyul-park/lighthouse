@@ -17,22 +17,18 @@ mod tools;
 pub mod cache;
 
 pub use engine::{
-    CommandModels, Conflicts, Contradicted, EXIT_INCOMPLETE, Engine, Environment, FailOn, Gaps,
-    ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run, active,
-    is_unjudged_notice,
+    CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
+    FailOn, Found, Gaps, ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run,
+    active, is_unjudged_notice,
 };
-pub use engine::{Contradictions, Found};
 pub use error::Error;
 pub use fix::{
-    AppliedFix, BatchTrace, DeclinedFix, FixBinding, FixPlan, FixReport, FixRun, FixedBy,
-    MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
+    AppliedFix, BatchTrace, DeclinedFix, EditUsage, FileChange, FixBinding, FixPlan, FixReport,
+    FixRun, FixedBy, MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
 };
-pub use fix::{EditUsage, FileChange};
-pub use tester::{Arrangement, Contradiction, Incomplete, Relation, Shape, Single, Witness};
 pub use tester::{
-    Basis, Bounded, Cell, Decl, Edge, ExampleRun, Flagged, Forced, Hit, Interference, Kind,
-    Matched, Oracle, Plant, Planted, RuleTester, Searched, Spent, Tested, Verdict, Visibility,
-    local_rules, matched,
+    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged, Forced, Hit,
+    Incomplete, Interference, Kind, Matched, Oracle, Plant, Planted, Relation, RuleTester,
+    Searched, Shape, Single, Spent, Tested, Verdict, Visibility, Witness, local_rules, matched,
 };
-pub use timings::Detect;
-pub use timings::{FixTimings, Timings};
+pub use timings::{Detect, FixTimings, Timings};

@@ -57,8 +57,7 @@ pub use rules::{
 };
 pub use scope::{changed, since};
 use selector::Selector;
-pub use validate::validate_paths;
-pub use validate::{Problem, Validated};
+pub use validate::{Problem, Validated, validate_paths};
 pub use warm::Warm;
 
 /// Directories no search for files enters.

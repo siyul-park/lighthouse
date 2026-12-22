@@ -15,8 +15,10 @@ mod registry;
 mod report;
 mod text;
 
-pub use cel::CelCatalog;
-pub use registry::Language;
+pub use cel::{
+    CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
+};
+pub use registry::{Language, Registry, plugin_of};
 use std::{
     borrow::Cow,
     collections::BTreeMap,
@@ -37,7 +39,6 @@ use thiserror::Error;
 pub use analysis::{
     ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, Runtime,
 };
-pub use cel::{CatalogFunction, CelLibrary, CelLibraryManifest, Function, Overload, Precedence};
 pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
@@ -60,7 +61,6 @@ pub use models::{
 };
 pub use notices::Notices;
 pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
-pub use registry::{Registry, plugin_of};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use text::Text;
 

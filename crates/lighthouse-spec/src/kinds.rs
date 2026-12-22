@@ -19,7 +19,7 @@ use std::{path::Path, sync::Arc};
 use lighthouse_graph::{Error, Graph, Input, Query};
 pub use lighthouse_model::ucm::key;
 
-pub use content::{Content, Readable};
+pub use content::{Content, Readable, text};
 pub use held::Held;
 
 use crate::{Entries, Kind, Raw, Stat, read_entries};
@@ -46,7 +46,6 @@ static VIRTUAL: Input<String, Vec<String>> = Input::new("virtual");
 pub(crate) static ENTRIES: Query<String, Entries> = Query::new("entries", entries);
 /// What a file holds, hashed once; an overlay stands in for the file.
 pub static CONTENT: Query<String, Content> = Query::new("content", content::content);
-pub use content::text;
 /// The Merkle hash of a directory.
 pub static TREE: Query<String, Hash> = Query::new("tree", tree);
 /// The files of the project, sorted.
