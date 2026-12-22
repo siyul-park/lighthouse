@@ -19,7 +19,9 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Attribute, AttributeRef, AttributeSubject, AttributeValue, Catalog};
+use lighthouse_spec::{
+    Attribute, AttributeParams, AttributeRef, AttributeSubject, AttributeValue, Catalog,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -39,10 +41,13 @@ use crate::{
 /// The kind a [`Queries`] answers an attribute by.
 pub const KIND: &str = "attribute";
 
-/// What the project configures of the params of an attribute at a file, by
-/// `<id>\0<file>`: as the engine resolved them there. Set for every file a
-/// reader judges; a value asked without them is an error.
-pub static ATTRIBUTE_PARAMS: Input<String, Options> = Input::new("attribute-params");
+/// The params of attributes in force at a file of the project, by path: the key
+/// of them. Set for every file, judged or not, for a relation may lead to any;
+/// a value asked without them is an error.
+pub static ATTRIBUTE_SCOPE: Input<String, String> = Input::new("attribute-scope");
+/// The params of attributes by id, as the engine resolved them, once for each
+/// distinct configuration.
+pub static ATTRIBUTE_PARAMS: Input<String, AttributeParams> = Input::new("attribute-configuration");
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
 /// read before the language of a file is looked at, so adding a block for a
@@ -328,11 +333,19 @@ pub fn key(id: &str, file: &Path) -> String {
     subject_key(id, &slashed(file))
 }
 
-/// Sets what the project configures of the params of `id` at `file`.
-pub fn set_params(graph: &mut Graph, id: &str, file: &Path, params: Options) -> Result<(), Error> {
+/// Sets the params of attributes in force at `file`.
+pub fn set_params(graph: &mut Graph, file: &Path, params: AttributeParams) -> Result<(), Error> {
+    let bytes = serde_json::to_vec(&params).map_err(|e| Error::Incomplete(e.to_string()))?;
+    let configuration = hash::sha256(bytes);
+    graph.set_input(
+        &ATTRIBUTE_SCOPE,
+        &slashed(file),
+        configuration.clone(),
+        Durability::Volatile,
+    )?;
     graph.set_input(
         &ATTRIBUTE_PARAMS,
-        &key(id, file),
+        &configuration,
         params,
         Durability::Volatile,
     )
@@ -538,16 +551,10 @@ fn run(
         return Err(Stop::unprovided(format!("the revision of `{id}`")));
     }
     let path = std::path::Path::new(file);
-    // The params of a file are set for the files a rule judges; a relation may
-    // lead to any other, where an attribute without params has none to set.
-    let configured = match graph.input(&ATTRIBUTE_PARAMS, &key(id, path))? {
-        Some(configured) => configured,
-        None if attribute.attribute.params.is_none() => Arc::default(),
-        None => {
-            return Err(Stop::unprovided(format!(
-                "the params of `{id}` in `{file}`"
-            )));
-        }
+    // An attribute without params does not depend on the configuration.
+    let configured = match attribute.attribute.params {
+        Some(_) => configured(graph, id, file)?,
+        None => Options::new(),
     };
     let ws = workspace(graph)?;
     let held = Held::default();
@@ -645,6 +652,18 @@ fn run(
         }
     }
     Ok(Evaluated::Valued(values))
+}
+
+/// The params of `id` in force at `file`.
+fn configured(graph: &Graph, id: &str, file: &str) -> Result<Options, Stop> {
+    let unprovided = || Stop::unprovided(format!("the params of `{id}` in `{file}`"));
+    let configuration = graph
+        .input(&ATTRIBUTE_SCOPE, &file.to_owned())?
+        .ok_or_else(unprovided)?;
+    let params = graph
+        .input(&ATTRIBUTE_PARAMS, &configuration)?
+        .ok_or_else(unprovided)?;
+    Ok(params.get(id).cloned().unwrap_or_default())
 }
 
 /// The file as an expression sees it, with the values of the attributes of

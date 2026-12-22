@@ -223,11 +223,10 @@ impl Pulling for Pulls {
     fn attribute_params(
         &self,
         graph: &mut Graph,
-        id: &str,
         file: &std::path::Path,
-        params: lighthouse_model::Options,
+        params: BTreeMap<String, lighthouse_model::Options>,
     ) -> Result<(), Error> {
-        crate::attribute::set_params(graph, id, file, params)
+        crate::attribute::set_params(graph, file, params)
     }
 
     fn inputs(&self, graph: &mut Graph, rules: &[&dyn Rule], ws: &Workspace) -> Result<(), Error> {

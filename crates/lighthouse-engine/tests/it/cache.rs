@@ -188,9 +188,8 @@ impl Pulling for Recorder {
     fn attribute_params(
         &self,
         _: &mut Graph,
-        _: &str,
         _: &Path,
-        _: Options,
+        _: std::collections::BTreeMap<String, Options>,
     ) -> Result<(), GraphError> {
         Ok(())
     }

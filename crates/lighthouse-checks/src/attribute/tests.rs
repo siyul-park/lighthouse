@@ -69,13 +69,7 @@ fn unreadable() -> Graph {
     graph
         .set_input(&OVERLAY, &"a.rs".to_owned(), text, Durability::Volatile)
         .unwrap();
-    set_params(
-        &mut graph,
-        "local/work",
-        Path::new("a.rs"),
-        Default::default(),
-    )
-    .unwrap();
+    set_params(&mut graph, Path::new("a.rs"), Default::default()).unwrap();
     graph
 }
 

@@ -614,3 +614,60 @@ fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_tha
     assert_eq!(without.diagnostics.len(), 0);
     assert_eq!(with.diagnostics.len(), 1);
 }
+
+/// The line of the one function `run` of a world whose caller, in a test file
+/// no rule of a plain scope judges, is flagged when `local/scaled` (its param
+/// `scale`, 1 by default) reads `scale` there.
+fn scaled_at_the_caller(world: &mut World, scale: u32) -> Vec<String> {
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/scaled\nspec:\n  subject: symbol\n  field: scaled\n  description: The scale in force.\n  params:\n    properties:\n      scale: { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: 'params.scale'\n";
+    let rule = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'object.callers.exists(c, c.scaled == {scale})'\n    message: '{{{{ object.name }}}}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+    );
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("scaled.yaml".to_owned(), attribute.to_owned()),
+            ("probe.yaml".to_owned(), rule),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    messages(&catalog, &checks, world).unwrap()
+}
+
+/// A world whose function `run` is called from a test file only.
+fn called_from_a_test() -> World {
+    let mut w = World::default();
+    w.files.insert("m/a_test.ucm".to_owned(), true);
+    let run = w.func("m", "run", "m/a.ucm");
+    let caller = w.func("m", "check", "m/a_test.ucm");
+    w.edge(ReferenceKind::Call, &caller, &run);
+    w
+}
+
+#[test]
+fn the_params_of_the_project_reach_an_attribute_of_a_file_no_rule_judges() {
+    let mut w = called_from_a_test();
+    w.attributes = Some(json!({ "local/scaled": { "scale": 3 } }));
+
+    assert_eq!(scaled_at_the_caller(&mut w, 3), ["run"]);
+}
+
+#[test]
+fn an_attribute_takes_the_params_of_the_file_it_is_valued_at() {
+    let mut w = called_from_a_test();
+    w.overrides = vec![
+        (
+            "m/a.ucm".to_owned(),
+            json!({ "local/scaled": { "scale": 7 } }),
+        ),
+        (
+            "m/a_test.ucm".to_owned(),
+            json!({ "local/scaled": { "scale": 5 } }),
+        ),
+    ];
+
+    assert_eq!(scaled_at_the_caller(&mut w, 5), ["run"]);
+    assert!(scaled_at_the_caller(&mut w, 7).is_empty());
+}
