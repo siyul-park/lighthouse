@@ -10,8 +10,13 @@ use crate::{
     RuleStatus, Select, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
 };
 
-/// Everything a single layer must satisfy on its own.
-pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
+/// Everything a single layer must satisfy on its own. Each rule and attribute
+/// that `judged` names by id is validated, and what crosses them over them all.
+pub(crate) fn layer(
+    catalog: &Catalog,
+    cel: &Env,
+    judged: impl Fn(&str) -> bool,
+) -> Result<(), Error> {
     for pack in catalog.packs() {
         kebab(&pack.id)?;
         for section in &pack.sections {
@@ -20,10 +25,10 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     }
     unique(catalog)?;
     // Side by side; the first error in catalog order is the one reported.
-    let rules: Vec<_> = catalog.rules().collect();
-    let judged: Vec<_> = rules.par_iter().map(|d| rule(d, cel)).collect();
-    judged.into_iter().collect::<Result<(), _>>()?;
-    attributes(catalog, cel)?;
+    let rules: Vec<_> = catalog.rules().filter(|d| judged(d.id())).collect();
+    let found: Vec<_> = rules.par_iter().map(|d| rule(d, cel)).collect();
+    found.into_iter().collect::<Result<(), _>>()?;
+    attributes(catalog, cel, &judged)?;
     lifecycle(catalog, catalog.rules())?;
     sources(catalog)
 }
@@ -101,12 +106,17 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
 
 /// Each attribute holds to what it says of itself, and the examples of the
 /// rules name attributes that exist.
-fn attributes(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
-    for attribute in catalog.attributes() {
+fn attributes(catalog: &Catalog, cel: &Env, judged: &impl Fn(&str) -> bool) -> Result<(), Error> {
+    for attribute in catalog.attributes().iter().filter(|a| judged(a.id())) {
         attribute_alone(attribute, cel)?;
         attribute_params(attribute)?;
     }
-    example_attributes(catalog, catalog.rules().filter(|d| d.pack() != LOCAL_PACK))
+    example_attributes(
+        catalog,
+        catalog
+            .rules()
+            .filter(|d| d.pack() != LOCAL_PACK && judged(d.id())),
+    )
 }
 
 /// The attributes the examples of `rules` set exist in `catalog`, and the

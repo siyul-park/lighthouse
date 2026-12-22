@@ -73,7 +73,7 @@ fix:
   rule's params in `LIGHTHOUSE_PARAMS`. The result goes through the same containment, verify and
   rollback as any other fix.
   **Programs run with your privileges.** Programs (command fixes and checks, plugins, command providers and `[fix] verify`) run as the project's own, whoever wrote them, like build scripts: only check projects whose config you have read. The repository cannot grant anything itself: no setting in `lighthouse.toml` changes that. A program named by a relative path is the project's own, run from the project root; programs outside the project (`gofmt`, `rustfmt`) run by command line.
-- **Validation** (every catalog load, local layers included): exactly one kind; a rule
+- **Validation** (every load of a plugin's or a project's catalog; the bundled one in the build's tests): exactly one kind; a rule
   with an implementation; `safe` only on rules that author `error`; every CEL expression and
   template compiles; operation parameters are well-typed (one of `before`/`after`, `node`
   or `file` and `span`); a command is a valid program (a program, known placeholders, an output it may have);

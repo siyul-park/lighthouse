@@ -432,12 +432,13 @@ impl Evaluation<'_> {
                 symbol: Some(symbol.id.clone()),
             });
         }
-        let line = |program: &Option<Program>, what: &str| -> Result<Option<u32>, PluginError> {
-            program
-                .as_ref()
-                .map(|p| Ok(u32::try_from(frame.int(p, what)?.max(1)).unwrap_or(u32::MAX)))
-                .transpose()
-        };
+        let line =
+            |program: &Option<Arc<Program>>, what: &str| -> Result<Option<u32>, PluginError> {
+                program
+                    .as_ref()
+                    .map(|p| Ok(u32::try_from(frame.int(p, what)?.max(1)).unwrap_or(u32::MAX)))
+                    .transpose()
+            };
         let start = line(&at.line, "at.line")?;
         let end = line(&at.end_line, "at.endLine")?;
         let position = |line: u32| Position { line, col: 1 };

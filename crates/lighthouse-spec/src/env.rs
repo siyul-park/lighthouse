@@ -26,7 +26,7 @@ struct Inner {
     env: Arc<cel::Env>,
     namespaces: BTreeSet<String>,
     natives: Vec<crate::Native>,
-    compiled: Mutex<Compiled>,
+    compiled: Arc<Mutex<Compiled>>,
 }
 
 /// One CEL environment, with what is derived from it: the namespaces of its
@@ -44,7 +44,7 @@ impl Env {
             env: Arc::new(env),
             namespaces: namespaces.into_iter().collect(),
             natives: Vec::new(),
-            compiled: Mutex::default(),
+            compiled: Arc::default(),
         }))
     }
 
@@ -57,7 +57,8 @@ impl Env {
             env: self.0.env.clone(),
             namespaces: self.0.namespaces.clone(),
             natives,
-            compiled: Mutex::default(),
+            // A program depends on the environment alone, not on the natives.
+            compiled: self.0.compiled.clone(),
         }))
     }
 
