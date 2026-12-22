@@ -57,6 +57,8 @@ pub(super) struct Judgment<'a> {
     pub inputs: &'a [&'a Input],
     pub project: &'a Stated,
     pub models: &'a dyn lighthouse_plugin::Models,
+    /// Whether texts stand in place of files.
+    pub overlaid: bool,
 }
 
 impl Plan<'_> {
@@ -201,6 +203,9 @@ impl Engine {
         let judged =
             Judged::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
+            // Texts that stand in place of files are not in the state of the
+            // project, and a node would read the files of one file alone.
+            && !(run.overlaid && rule.reads_project())
             && !self.documented.contains(&meta.id)
             && !(rule.reviews() && run.models.asks(&meta.id));
         Task {
@@ -488,6 +493,7 @@ impl Engine {
     ) -> Result<Gathered, Error> {
         let run = Judgment {
             rules: scene.rules,
+            overlaid: false,
             inputs,
             project: scene.stated,
             models: scene.models,

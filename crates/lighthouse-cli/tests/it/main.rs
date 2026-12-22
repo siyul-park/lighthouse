@@ -46,6 +46,7 @@ mod models_plugin;
 mod plugin_programs;
 mod preview;
 mod priority;
+mod program_nodes;
 mod rebuild;
 mod reply;
 mod review;

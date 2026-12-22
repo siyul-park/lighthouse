@@ -3,7 +3,10 @@
 
 use super::judging::Judgment;
 use super::*;
+use lighthouse_graph::Durability;
 use lighthouse_model::ucm::{Held, Model, View};
+use lighthouse_plugin::PROJECT_STATE;
+use lighthouse_protocol::hash::Hasher;
 
 /// What a run that is not answered by the report of the graph goes on with:
 /// the files read and what the model states of them.
@@ -78,7 +81,12 @@ impl Engine {
             inputs: &refs,
             project: &stated,
             models: &models,
+            overlaid: !overlays.is_empty(),
         };
+        let mut project = Hasher::new();
+        project.update(&self.setup);
+        project.update(&run.timings.files.tree);
+        graph.set_input(&PROJECT_STATE, &(), project.hex(), Durability::Volatile)?;
         let plan = self.plan(&judgment, false)?;
         let reads = plan.nodes();
         let started = Instant::now();

@@ -22,7 +22,7 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
-use lighthouse_plugin::{Context, Error as PluginError, PATHS, RuleManifest};
+use lighthouse_plugin::{Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest};
 use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -80,6 +80,9 @@ impl CommandRule {
         ctx: &Context,
         options_in: &OptionsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
+        if self.reads_project(meta.scope) {
+            ctx.queries.pull(PROJECT_STATE.name(), "")?;
+        }
         if meta.scope == RunScope::File {
             let Some((file, text)) = ctx.file else {
                 return Ok(Vec::new());

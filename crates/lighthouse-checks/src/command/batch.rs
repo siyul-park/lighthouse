@@ -68,6 +68,17 @@ impl CommandRule {
             && (self.bundled || self.arms.programs().all(|p| p.independent || p.follows))
     }
 
+    /// Whether the findings depend on whatever the programs read of the
+    /// project, which they do not say: the rule is not [cacheable] and keeps
+    /// no secret in its environment.
+    ///
+    /// [cacheable]: Self::cacheable
+    pub(crate) fn reads_project(&self, scope: RunScope) -> bool {
+        !self.cacheable(scope)
+            && self.arms.programs().next().is_some()
+            && self.arms.programs().all(|p| p.env.is_empty())
+    }
+
     /// Whether the findings for a file of `language` also depend on which
     /// files the project has: the program is cacheable but not `independent`,
     /// so it may read what the file names.
