@@ -40,13 +40,6 @@ const VACUUM_PAGES: u32 = 1024;
 /// than this, so that a run that only reads does not write every key.
 const TOUCH_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// What a run did with the cache.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Stats {
-    /// Values written.
-    pub stored: usize,
-}
-
 /// An open cache. Lookups and stores may come from several threads.
 pub struct Cache {
     path: PathBuf,
@@ -109,7 +102,7 @@ impl Cache {
     }
 
     /// Writes what the run stored and used.
-    pub fn finish(&self) -> Result<Stats, Error> {
+    pub fn finish(&self) -> Result<(), Error> {
         let now = millis();
         let fresh = drain(&self.fresh);
         let used = drain(&self.used);
@@ -129,9 +122,7 @@ impl Cache {
         }
         tx.commit()?;
         db::vacuum(&conn, VACUUM_PAGES)?;
-        Ok(Stats {
-            stored: fresh.len(),
-        })
+        Ok(())
     }
 
     /// Deletes the least recently used results until `bytes` are freed, or
