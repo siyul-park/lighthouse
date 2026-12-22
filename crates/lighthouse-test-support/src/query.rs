@@ -1,11 +1,12 @@
-//! The evaluator of a [`Ucq`] over the JSON attribute value of a subject: a
-//! nested-loop join over the containers the atoms name.
+//! The evaluator of the query a rule translates to, over the JSON attribute
+//! value of a subject: a nested-loop join over the containers the atoms name.
+//! No run reads a rule as a query; tests hold the translation to the CEL.
 
 use std::{borrow::Cow, cmp::Ordering};
 
 use serde_json::Value;
 
-use crate::ir::{Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
+use lighthouse_logic::{Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
 
 /// The values a query reads.
 struct Natives<'v> {
@@ -20,36 +21,27 @@ struct Natives<'v> {
 /// key of a map.
 type Members<'a> = Vec<Option<Cow<'a, Value>>>;
 
-impl Ucq {
-    /// Whether the subject violates the rule. The query is false where the
-    /// CEL gives no verdict (a path the attributes lack, a comparison of values
-    /// that do not compare); a run of the check reports those as incomplete.
-    /// The one exception is a bound value that is read but fails in the CEL:
-    /// the query is then true where the CEL errors. That is on the error side
-    /// only, which a run reports as incomplete.
-    pub fn holds(&self, subject: &Value, file: &Value, options: &Value) -> bool {
-        self.holds_in(subject, (file, &Value::Null), options)
-    }
-
-    /// [`holds`](Self::holds) for a subject in `module`, which is null when
-    /// the subject has none: `(file, module)`.
-    pub fn holds_in(
-        &self,
-        subject: &Value,
-        (file, module): (&Value, &Value),
-        options: &Value,
-    ) -> bool {
-        let natives = Natives {
-            subject,
-            file,
-            module,
-            options,
-        };
-        let mut members: Members = vec![None; self.binders];
-        self.cqs
-            .iter()
-            .any(|cq| join(cq, 0, &natives, &mut members))
-    }
+/// Whether the subject, of `file` and `module` (null when it has none),
+/// violates the rule `ucq` reads. The query is false where the CEL gives no
+/// verdict (a path the attributes lack, a comparison of values that do not
+/// compare); a run of the check reports those as incomplete. The one exception
+/// is a bound value that is read but fails in the CEL: the query is then true
+/// where the CEL errors. That is on the error side only, which a run reports as
+/// incomplete.
+pub fn holds(
+    ucq: &Ucq,
+    subject: &Value,
+    (file, module): (&Value, &Value),
+    options: &Value,
+) -> bool {
+    let natives = Natives {
+        subject,
+        file,
+        module,
+        options,
+    };
+    let mut members: Members = vec![None; ucq.binders];
+    ucq.cqs.iter().any(|cq| join(cq, 0, &natives, &mut members))
 }
 
 fn join<'a>(cq: &Cq, at: usize, natives: &Natives<'a>, members: &mut Members<'a>) -> bool {
@@ -109,7 +101,15 @@ fn size(path: &Path, natives: &Natives, members: &Members) -> Option<usize> {
 fn compares(cmp: &Cmp, natives: &Natives, members: &Members) -> Option<bool> {
     let left = operand(&cmp.left, natives, members)?;
     let right = operand(&cmp.right, natives, members)?;
-    let (op, expected) = cmp.op.polarity();
+    // The operator without its negation, and whether it was without one.
+    let (op, expected) = match cmp.op {
+        Op::Ne => (Op::Eq, false),
+        Op::NotIn => (Op::In, false),
+        Op::NotStarts => (Op::Starts, false),
+        Op::NotEnds => (Op::Ends, false),
+        Op::NotContains => (Op::Contains, false),
+        op => (op, true),
+    };
     let found = match op {
         Op::Eq => Some(same(&left, &right)),
         Op::Lt | Op::Le | Op::Gt | Op::Ge => order(&left, &right).map(|o| match op {

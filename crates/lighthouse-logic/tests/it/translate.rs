@@ -1,8 +1,8 @@
 use lighthouse_spec::{CelCheck, Env, Select};
 use serde_json::{Value, json};
 
-use super::{Reject, translate};
-use crate::Ucq;
+use lighthouse_logic::{Reject, Ucq, translate};
+use lighthouse_test_support::holds;
 
 fn check(variables: Value, condition: &str) -> CelCheck {
     serde_json::from_value(json!({
@@ -34,16 +34,36 @@ fn a_field_compared_with_an_option_is_one_conjunction() {
     let ucq = query("file", json!([]), "object.lines > params.max").unwrap();
 
     assert_eq!(ucq.cqs.len(), 1);
-    assert!(ucq.holds(&json!({"lines": 11}), &json!(null), &json!({"max": 10})));
-    assert!(!ucq.holds(&json!({"lines": 10}), &json!(null), &json!({"max": 10})));
+    assert!(holds(
+        &ucq,
+        &json!({"lines": 11}),
+        (&json!(null), &Value::Null),
+        &json!({"max": 10})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"lines": 10}),
+        (&json!(null), &Value::Null),
+        &json!({"max": 10})
+    ));
 }
 
 #[test]
 fn an_offset_moves_into_the_constant() {
     let ucq = query("symbol", json!([]), "object.n + 1 > 5").unwrap();
 
-    assert!(ucq.holds(&json!({"n": 5}), &json!(null), &json!({})));
-    assert!(!ucq.holds(&json!({"n": 4}), &json!(null), &json!({})));
+    assert!(holds(
+        &ucq,
+        &json!({"n": 5}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"n": 4}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
     assert!(ucq.to_string().contains("S.n > 4"), "{ucq}");
 }
 
@@ -60,19 +80,22 @@ fn variables_are_inlined_and_a_ternary_is_two_cases() {
     )
     .unwrap();
 
-    assert!(found.holds(
+    assert!(holds(
+        &found,
         &json!({"visibility": "private", "n": 2}),
-        &json!(null),
+        (&json!(null), &Value::Null),
         &json!({})
     ));
-    assert!(!found.holds(
+    assert!(!holds(
+        &found,
         &json!({"visibility": "public", "n": 2}),
-        &json!(null),
+        (&json!(null), &Value::Null),
         &json!({})
     ));
-    assert!(!found.holds(
+    assert!(!holds(
+        &found,
         &json!({"visibility": "private", "n": 3}),
-        &json!(null),
+        (&json!(null), &Value::Null),
         &json!({})
     ));
 }
@@ -87,9 +110,24 @@ fn a_ternary_condition_is_the_union_of_its_cases() {
     .unwrap();
 
     assert_eq!(ucq.cqs.len(), 2);
-    assert!(ucq.holds(&json!({"a": true, "n": 2}), &json!(null), &json!({})));
-    assert!(ucq.holds(&json!({"a": false, "n": -1}), &json!(null), &json!({})));
-    assert!(!ucq.holds(&json!({"a": false, "n": 2}), &json!(null), &json!({})));
+    assert!(holds(
+        &ucq,
+        &json!({"a": true, "n": 2}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(holds(
+        &ucq,
+        &json!({"a": false, "n": -1}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"a": false, "n": 2}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
 #[test]
@@ -107,11 +145,26 @@ fn exists_filter_and_size_read_as_some_member_or_none() {
     let empty = json!({"callers": []});
 
     for ucq in [&some, &filtered] {
-        assert!(ucq.holds(&with, &json!(null), &json!({})));
-        assert!(!ucq.holds(&without, &json!(null), &json!({})));
+        assert!(holds(&ucq, &with, (&json!(null), &Value::Null), &json!({})));
+        assert!(!holds(
+            &ucq,
+            &without,
+            (&json!(null), &Value::Null),
+            &json!({})
+        ));
     }
-    assert!(none.holds(&empty, &json!(null), &json!({})));
-    assert!(!none.holds(&with, &json!(null), &json!({})));
+    assert!(holds(
+        &none,
+        &empty,
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &none,
+        &with,
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
 #[test]
@@ -123,9 +176,24 @@ fn bind_names_a_value_and_a_list_literal_has_a_known_size() {
     )
     .unwrap();
 
-    assert!(ucq.holds(&json!({"a": true, "n": 3}), &json!(null), &json!({})));
-    assert!(!ucq.holds(&json!({"a": false, "n": 3}), &json!(null), &json!({})));
-    assert!(!ucq.holds(&json!({"a": true, "n": 2}), &json!(null), &json!({})));
+    assert!(holds(
+        &ucq,
+        &json!({"a": true, "n": 3}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"a": false, "n": 3}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"a": true, "n": 2}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
 #[test]
@@ -137,8 +205,18 @@ fn string_tests_and_negation_flip_the_operator() {
     )
     .unwrap();
 
-    assert!(ucq.holds(&json!({"name": "abc", "k": "a"}), &json!(null), &json!({})));
-    assert!(!ucq.holds(&json!({"name": "xbc", "k": "a"}), &json!(null), &json!({})));
+    assert!(holds(
+        &ucq,
+        &json!({"name": "abc", "k": "a"}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
+    assert!(!holds(
+        &ucq,
+        &json!({"name": "xbc", "k": "a"}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
 #[test]
@@ -157,11 +235,16 @@ fn what_leaves_the_fragment_is_named() {
 fn a_missing_field_is_no_violation() {
     let ucq = query("symbol", json!([]), "object.func.metrics.fan_in > 1").unwrap();
 
-    assert!(!ucq.holds(&json!({"func": null}), &json!(null), &json!({})));
+    assert!(!holds(
+        &ucq,
+        &json!({"func": null}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
-fn holds(ucq: &Ucq, subject: Value, options: Value) -> bool {
-    ucq.holds(&subject, &json!(null), &options)
+fn violates(ucq: &Ucq, subject: Value, options: Value) -> bool {
+    holds(ucq, &subject, (&json!(null), &Value::Null), &options)
 }
 
 #[test]
@@ -169,8 +252,8 @@ fn not_exists_of_true_is_an_empty_container() {
     let ucq = query("symbol", json!([]), "!object.callers.exists(c, true)").unwrap();
 
     assert_eq!(ucq.cqs[0].empties.len(), 1);
-    assert!(holds(&ucq, json!({"callers": []}), json!({})));
-    assert!(!holds(&ucq, json!({"callers": [1]}), json!({})));
+    assert!(violates(&ucq, json!({"callers": []}), json!({})));
+    assert!(!violates(&ucq, json!({"callers": [1]}), json!({})));
 }
 
 #[test]
@@ -178,18 +261,22 @@ fn membership_in_an_option_list_or_an_option_map() {
     let list = query("symbol", json!([]), "object.k in params.kinds").unwrap();
     let map = query("symbol", json!([]), "object.k in params.keys").unwrap();
 
-    assert!(holds(
+    assert!(violates(
         &list,
         json!({"k": "a"}),
         json!({"kinds": ["a", "b"]})
     ));
-    assert!(!holds(
+    assert!(!violates(
         &list,
         json!({"k": "c"}),
         json!({"kinds": ["a", "b"]})
     ));
-    assert!(holds(&map, json!({"k": "a"}), json!({"keys": {"a": 1}})));
-    assert!(!holds(&map, json!({"k": "b"}), json!({"keys": {"a": 1}})));
+    assert!(violates(&map, json!({"k": "a"}), json!({"keys": {"a": 1}})));
+    assert!(!violates(
+        &map,
+        json!({"k": "b"}),
+        json!({"keys": {"a": 1}})
+    ));
 }
 
 #[test]
@@ -206,12 +293,12 @@ fn a_size_is_that_of_a_list_a_map_or_a_text() {
         (json!([1]), false),
     ] {
         assert_eq!(
-            holds(&none, json!({"x": value}), json!({})),
+            violates(&none, json!({"x": value}), json!({})),
             empty,
             "{value}"
         );
         assert_eq!(
-            holds(&some, json!({"x": value}), json!({})),
+            violates(&some, json!({"x": value}), json!({})),
             !empty,
             "{value}"
         );
@@ -222,8 +309,8 @@ fn a_size_is_that_of_a_list_a_map_or_a_text() {
 fn members_of_a_map_are_its_keys() {
     let ucq = query("symbol", json!([]), "object.m.exists(k, k == 'a')").unwrap();
 
-    assert!(holds(&ucq, json!({"m": {"a": 1}}), json!({})));
-    assert!(!holds(&ucq, json!({"m": {"b": 1}}), json!({})));
+    assert!(violates(&ucq, json!({"m": {"a": 1}}), json!({})));
+    assert!(!violates(&ucq, json!({"m": {"b": 1}}), json!({})));
 }
 
 #[test]
@@ -231,10 +318,10 @@ fn numbers_compare_as_the_cel_compares_them() {
     let over = query("symbol", json!([]), "object.n > 2").unwrap();
     let after = query("symbol", json!([]), "object.s > 'a'").unwrap();
 
-    assert!(holds(&over, json!({"n": 2.5}), json!({})));
-    assert!(!holds(&over, json!({"n": 2.0}), json!({})));
-    assert!(holds(&after, json!({"s": "b"}), json!({})));
-    assert!(!holds(&after, json!({"s": 3}), json!({})));
+    assert!(violates(&over, json!({"n": 2.5}), json!({})));
+    assert!(!violates(&over, json!({"n": 2.0}), json!({})));
+    assert!(violates(&after, json!({"s": "b"}), json!({})));
+    assert!(!violates(&after, json!({"s": 3}), json!({})));
 }
 
 #[test]
@@ -306,8 +393,12 @@ fn what_is_refused_is_named_by_its_construct() {
 fn a_key_that_is_not_text_is_not_in_a_map() {
     let negated = query("symbol", json!([]), "!(object.k in params.keys)").unwrap();
 
-    assert!(holds(&negated, json!({"k": 1}), json!({"keys": {"a": 1}})));
-    assert!(!holds(
+    assert!(violates(
+        &negated,
+        json!({"k": 1}),
+        json!({"keys": {"a": 1}})
+    ));
+    assert!(!violates(
         &negated,
         json!({"k": "a"}),
         json!({"keys": {"a": 1}})
@@ -323,7 +414,7 @@ fn the_module_of_the_request_is_a_root_that_may_be_missing() {
     )
     .unwrap();
     let held =
-        |subject: Value, module: Value| ucq.holds_in(&subject, (&json!(null), &module), &json!({}));
+        |subject: Value, module: Value| holds(&ucq, &subject, (&json!(null), &module), &json!({}));
 
     assert_eq!(ucq.cqs.len(), 1);
     assert!(held(json!({"n": 2}), json!({"test_of": ""})));
@@ -340,7 +431,7 @@ fn a_module_that_is_not_there_is_what_not_has_asks_for() {
         "!has(request.module) || request.module.test_of != ''",
     )
     .unwrap();
-    let held = |module: Value| ucq.holds_in(&json!({}), (&json!(null), &module), &json!({}));
+    let held = |module: Value| holds(&ucq, &json!({}), (&json!(null), &module), &json!({}));
 
     assert!(held(json!(null)));
     assert!(held(json!({"test_of": "m"})));
@@ -352,10 +443,10 @@ fn has_of_a_field_asks_whether_the_key_is_there_and_not_its_value() {
     let ucq = query("symbol", json!([]), "has(object.parent)").unwrap();
     let none = query("symbol", json!([]), "!has(object.parent)").unwrap();
 
-    assert!(holds(&ucq, json!({"parent": null}), json!({})));
-    assert!(!holds(&ucq, json!({}), json!({})));
-    assert!(holds(&none, json!({}), json!({})));
-    assert!(!holds(&none, json!({"parent": 1}), json!({})));
+    assert!(violates(&ucq, json!({"parent": null}), json!({})));
+    assert!(!violates(&ucq, json!({}), json!({})));
+    assert!(violates(&none, json!({}), json!({})));
+    assert!(!violates(&none, json!({"parent": 1}), json!({})));
 }
 
 #[test]
@@ -374,13 +465,25 @@ fn a_module_selected_is_the_module_of_the_request() {
         Select::Module,
     )
     .unwrap();
-    assert!(one.holds(&json!({"path": "m"}), &json!(null), &json!({})));
+    assert!(holds(
+        &one,
+        &json!({"path": "m"}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
 }
 
 #[test]
 fn two_fields_are_joined_by_equality_and_not_ordered() {
     let same = query("symbol", json!([]), "object.a == request.file.b").unwrap();
-    let held = |a: Value, b: Value| same.holds(&json!({"a": a}), &json!({"b": b}), &json!({}));
+    let held = |a: Value, b: Value| {
+        holds(
+            &same,
+            &json!({"a": a}),
+            (&json!({"b": b}), &Value::Null),
+            &json!({}),
+        )
+    };
 
     assert!(held(json!(1), json!(1)));
     assert!(!held(json!(1), json!(2)));
@@ -398,7 +501,12 @@ fn an_equality_and_an_inequality_of_one_pair_hold_of_no_subject() {
     .unwrap();
 
     for (a, b) in [(1, 1), (1, 2), (2, 1)] {
-        let held = both.holds(&json!({"a": a}), &json!({"b": b}), &json!({}));
+        let held = holds(
+            &both,
+            &json!({"a": a}),
+            (&json!({"b": b}), &Value::Null),
+            &json!({}),
+        );
         assert!(!held, "{a} {b}: {both}");
     }
 }
@@ -414,7 +522,12 @@ fn an_equality_and_an_inequality_hold_together_across_different_bindings() {
 
     let held = |keys: &[i64]| {
         let items: Vec<Value> = keys.iter().map(|k| json!({"k": k})).collect();
-        ucq.holds(&json!({"key": 1, "items": items}), &json!(null), &json!({}))
+        holds(
+            &ucq,
+            &json!({"key": 1, "items": items}),
+            (&json!(null), &Value::Null),
+            &json!({}),
+        )
     };
 
     assert!(held(&[1, 2]), "one item is the key and another is not");

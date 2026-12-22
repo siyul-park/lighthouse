@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
 use lighthouse_model::Options;
 use lighthouse_spec::Select;
+use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
@@ -385,7 +386,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                     checked += 1;
                     seen[usize::from(expected)] = true;
                     assert_eq!(
-                        ucq.holds_in(&s, (&f, &m), options),
+                        holds(&ucq, &s, (&f, &m), options),
                         expected,
                         "{id}: the query and the CEL differ on subject {s} file {f} module {m} options {options}\n{ucq}"
                     );
@@ -395,7 +396,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                                 cqs: vec![cq.clone()],
                                 binders: ucq.binders,
                             };
-                            witnessed[at] |= one.holds_in(&s, (&f, &m), options);
+                            witnessed[at] |= holds(&one, &s, (&f, &m), options);
                         }
                     }
                 }
@@ -439,7 +440,10 @@ fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
         } else {
             unequal += 1;
         }
-        assert_eq!(ucq.holds(&s, &f, &json!({})), s["a"] == f["b"]);
+        assert_eq!(
+            holds(&ucq, &s, (&f, &Value::Null), &json!({})),
+            s["a"] == f["b"]
+        );
     }
 
     assert!(
@@ -472,11 +476,12 @@ fn the_forms_production_parses_are_translated() {
         Select::Symbol,
     );
 
-    assert!(
-        bound
-            .unwrap()
-            .holds(&json!({"n": 3}), &json!(null), &json!({}))
-    );
+    assert!(holds(
+        &bound.unwrap(),
+        &json!({"n": 3}),
+        (&json!(null), &Value::Null),
+        &json!({})
+    ));
     assert_eq!(regex.unwrap_err().construct(), "regex.matches");
 }
 
