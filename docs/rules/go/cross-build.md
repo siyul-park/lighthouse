@@ -8,7 +8,7 @@
 
 Packages and their tests MUST compile for every platform the project lists.
 
-Consequences: Each module is compiled once for each platform on every run. A finding starts with the platform (`GOARCH=arm64 GOOS=linux: `). Without Go on `PATH` the analysis is incomplete, never clean, and so is a run where `go test` fails without naming a line of the project (a module that cannot be loaded). Code that needs cgo for a target needs that target's C toolchain; set `CGO_ENABLED=0` in the platform's entry to leave it out. A finding is kept for as long as go.mod, the subject of the run, is as it was; a change to a `.go` file does not run it again by itself.
+Consequences: Each module is compiled once for each platform. A finding starts with the platform (`GOARCH=arm64 GOOS=linux: `). Without Go on `PATH` the analysis is incomplete, never clean, and so is a run where `go test` fails without naming a line of the project (a module that cannot be loaded). Code that needs cgo for a target needs that target's C toolchain; set `CGO_ENABLED=0` in the platform's entry to leave it out. A run that finds nothing is kept for as long as the project's files are as they were; one that finds something runs again, since a module cache or a toolchain outside the project may have caused it.
 
 Derived from: Go, build constraints: https://pkg.go.dev/cmd/go#hdr-Build_constraints; go test: https://pkg.go.dev/cmd/go#hdr-Test_packages (`-exec`, `-vet=off`, `-run`; examples verified with Go 1.26.4); Go, environment variables `GOOS` and `GOARCH`: https://go.dev/doc/install/source#environment
 

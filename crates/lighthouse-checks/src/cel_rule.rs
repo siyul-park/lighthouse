@@ -27,7 +27,9 @@ use crate::{
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
     modules::{self, Declared},
-    native::{COMMENT, NATIVE, Natives, Subject, attribute_key, class_of, sort_of, subject_key},
+    native::{
+        COMMENT, NATIVE, Natives, Subject, attribute_key, class_for, class_of, sort_of, subject_key,
+    },
     views::Request,
 };
 

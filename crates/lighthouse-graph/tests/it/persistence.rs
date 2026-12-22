@@ -548,6 +548,26 @@ mod lazy {
     }
 
     #[test]
+    fn a_released_transient_value_is_computed_again_and_nothing_else_runs() {
+        let mut graph = Graph::in_memory(Options::default()).expect("open");
+        let name = "a".to_owned();
+        graph
+            .set_input(&BIG, &name, "four".to_owned(), Durability::Volatile)
+            .expect("set");
+        assert_eq!(*graph.query(&TOKEN, &name).expect("pull"), "4");
+        assert_eq!(*graph.query(&SIZE, &name).expect("pull"), 5);
+        graph.take_executed();
+
+        graph.release(&TOKEN, &name).expect("release");
+        graph.release(&SIZE, &name).expect("release");
+
+        assert_eq!(*graph.query(&SIZE, &name).expect("pull"), 5);
+        assert!(graph.take_executed().is_empty(), "a kept value stays");
+        assert_eq!(*graph.query(&TOKEN, &name).expect("pull"), "4");
+        assert_eq!(graph.take_executed(), ["token(\"a\")"]);
+    }
+
+    #[test]
     fn a_hash_read_moves_with_the_value_and_is_not_a_value_read() {
         let mut graph = Graph::in_memory(Options::default()).expect("open");
         let name = "a".to_owned();
@@ -564,6 +584,47 @@ mod lazy {
             after,
             usize::from(LEN.hash(&graph, &name).expect("hash")[0])
         );
+    }
+}
+
+mod concurrent {
+    use lighthouse_graph::{Durability, Graph, Input, Options, Query};
+
+    static SEED: Input<(), u8> = Input::new("seed");
+    static TWICE: Query<(), u8> = Query::new("twice", |graph, _| {
+        Ok(graph.input(&SEED, &())?.map_or(0, |s| *s * 2))
+    });
+
+    fn open(path: &std::path::Path) -> Graph {
+        let options = Options {
+            verify: 0,
+            ..Options::default()
+        };
+        Graph::open(path, options).expect("open")
+    }
+
+    fn run(graph: &mut Graph, seed: u8) -> u8 {
+        graph
+            .set_input(&SEED, &(), seed, Durability::Volatile)
+            .expect("set");
+        let found = *graph.query(&TWICE, &()).expect("pull");
+        graph.commit().expect("commit");
+        found
+    }
+
+    #[test]
+    fn a_commit_over_what_another_process_wrote_writes_nothing() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("graph.db");
+        let mut first = open(&path);
+        let mut second = open(&path);
+
+        assert_eq!(run(&mut first, 1), 2);
+        assert_eq!(run(&mut second, 2), 4, "good for its own process");
+
+        let mut third = open(&path);
+        assert_eq!(run(&mut third, 1), 2);
+        assert!(third.take_executed().is_empty(), "what the first wrote");
     }
 }
 

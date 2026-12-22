@@ -128,18 +128,16 @@ impl Check {
         library::with_macros(comp, &macro_source, &mut libraries);
         let revision = revision(rule, &libraries)
             .map_err(|e| Error::invalid(id, format!("the rule cannot be hashed: {e}")))?;
-        // The findings of a program that reads the code model are a node of
-        // the graph; those of a command, which reads whatever the program
-        // reads, and of a rule that reads the directives, which depend on what
-        // every other rule found, are made again every run, unless the command
-        // is cacheable: it keeps no secret in its environment and says what its
-        // programs read.
+        // The findings of a rule are a node of the graph. Those of a rule that
+        // reads the directives, which depend on what every other rule found,
+        // are made again every run, and so are those of a command that keeps a
+        // secret in its environment.
         meta.tools = kinds.command.as_ref().map_or_else(Vec::new, |c| c.tools());
         let uncached = kinds.cels().any(|rule| rule.after_suppression())
             || kinds
                 .command
                 .as_ref()
-                .is_some_and(|command| !command.cacheable(meta.scope));
+                .is_some_and(|command| command.has_env());
         meta.revision = (!uncached).then_some(revision);
         Ok(Some(Self {
             meta,
@@ -251,6 +249,13 @@ impl Rule for Check {
             .command
             .as_ref()
             .is_some_and(|rule| rule.batched(self.meta.scope))
+    }
+
+    fn reads_project(&self) -> bool {
+        self.kinds
+            .command
+            .as_ref()
+            .is_some_and(|rule| !rule.cacheable(self.meta.scope))
     }
 
     fn reads(&self) -> Option<(&'static str, Reads)> {

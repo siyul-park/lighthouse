@@ -44,7 +44,9 @@ use crate::{
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
-    native::{Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_of, subject_of},
+    native::{
+        Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of,
+    },
 };
 use lighthouse_spec::Catalog;
 
@@ -248,6 +250,21 @@ impl Pulling for Pulls {
             constructors: ws.constructors.clone(),
         };
         graph.set_input(&CONVENTIONS, &(), conventions, Durability::Stable)
+    }
+
+    fn release(
+        &self,
+        graph: &Graph,
+        (sort, reads): (&str, &Reads),
+        file: &str,
+    ) -> Result<(), Error> {
+        let class = class_of(reads);
+        let key = (
+            sort.to_owned(),
+            class_for(sort, &class).to_owned(),
+            file.to_owned(),
+        );
+        graph.release(&SUBJECT, &key)
     }
 
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {

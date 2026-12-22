@@ -103,11 +103,7 @@ impl Evaluation<'_> {
     /// The attributes of the subjects of the sort `kind` in `file` as the graph
     /// holds them.
     fn natives(&self, kind: &str, file: &Path) -> Result<Arc<Natives>, PluginError> {
-        let class = if kind == COMMENT {
-            ""
-        } else {
-            &self.rule.class
-        };
+        let class = class_for(kind, &self.rule.class);
         self.queries
             .pull(NATIVE, &attribute_key(kind, class, &file.to_string_lossy()))?
             .downcast::<Natives>()

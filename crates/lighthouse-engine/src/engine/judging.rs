@@ -7,13 +7,19 @@
 //! about the project's own documents, a command that reads more than the files)
 //! is judged here every run, through the same function.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
 
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
 use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
-    BATCH, COMMAND, FINDINGS, Findings, Judged, Judging, Key, Runtime, TOOL, judge, run_batches,
-    set_judged,
+    BATCH, COMMAND, FINDINGS, Findings, Judged, Judging, Key, Reads, Runtime, TOOL, judge,
+    run_batches, set_judged,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::AttributeParams;
@@ -57,6 +63,8 @@ pub(super) struct Judgment<'a> {
     pub inputs: &'a [&'a Input],
     pub project: &'a Stated,
     pub models: &'a dyn lighthouse_plugin::Models,
+    /// Whether texts stand in place of files.
+    pub overlaid: bool,
 }
 
 impl Plan<'_> {
@@ -201,6 +209,9 @@ impl Engine {
         let judged =
             Judged::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
+            // Texts that stand in place of files are not in the state of the
+            // project, and a node would read the files of one file alone.
+            && !(run.overlaid && rule.reads_project())
             && !self.documented.contains(&meta.id)
             && !(rule.reviews() && run.models.asks(&meta.id));
         Task {
@@ -387,8 +398,23 @@ impl Engine {
         }
         keys.extend(plan.project.iter().filter(|t| t.node).map(|t| key(t, "")));
         let pulled = keys.len();
-        let mut nodes =
-            in_pool(|| graph.par_map(keys, |graph, key| graph.query(&FINDINGS, key))).into_iter();
+        let releases = Arc::new(releases(&plan));
+        let registry = self.registry.clone();
+        let mut nodes = in_pool(|| {
+            graph.par_map(keys, move |graph, key| {
+                let found = graph.query(&FINDINGS, key);
+                if let (Some((left, reads)), Some(pulling)) =
+                    (releases.get(&key.1), registry.pulling())
+                    && left.fetch_sub(1, Ordering::AcqRel) == 1
+                {
+                    for (sort, reads) in reads {
+                        pulling.release(graph, (sort, reads), &key.1)?;
+                    }
+                }
+                found
+            })
+        })
+        .into_iter();
         let direct: Vec<Result<Direct, Error>> = in_pool(|| {
             plan.files
                 .par_iter()
@@ -488,6 +514,7 @@ impl Engine {
     ) -> Result<Gathered, Error> {
         let run = Judgment {
             rules: scene.rules,
+            overlaid: !scene.workspace.overlays.is_empty(),
             inputs,
             project: scene.stated,
             models: scene.models,
@@ -502,6 +529,27 @@ impl Engine {
 struct Direct {
     results: BTreeMap<usize, Result<Arc<Findings>, GraphError>>,
     answered: Vec<Diagnostic>,
+}
+
+/// What the nodes of one file read of its subjects, and how many of them are
+/// still to run: the last drops the subjects, which nothing else holds.
+type Releases = HashMap<String, (AtomicUsize, Vec<(&'static str, Reads)>)>;
+
+/// The files whose subjects can be dropped once their nodes ran: those whose
+/// tasks that read subjects are all nodes.
+fn releases(plan: &Plan) -> Releases {
+    let mut releases = Releases::new();
+    for file in &plan.files {
+        let reading = |t: &&Task| t.rule.reads().is_some();
+        if file.tasks.iter().filter(reading).any(|t| !t.node) {
+            continue;
+        }
+        let reads = file.tasks.iter().filter_map(|t| t.rule.reads()).collect();
+        let nodes = file.tasks.iter().filter(|t| t.node).count();
+        let name = file.input.file.path.to_string_lossy().into_owned();
+        releases.insert(name, (AtomicUsize::new(nodes), reads));
+    }
+    releases
 }
 
 /// The batches the nodes of the plan read: of each rule that runs a program

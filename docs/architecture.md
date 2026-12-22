@@ -364,59 +364,44 @@ files they ran on), fingerprints, store, report and the total.
 
 The model is that of Go's build cache, rustc's incremental compilation (Salsa's
 early cutoff), ESLint `--cache` and Bazel's action cache: a result is kept under
-a key of everything it was computed from, and any doubt is a miss. The cache is
+what it was computed from, and any doubt is a miss. The cache is
 `.lighthouse/cache/` (derived, never committed); `lighthouse-engine` (its `cache`
 module, over rusqlite) owns `results.db`, a WAL SQLite table of model answers and
-proposed fixes by key, and `graph.db`, the graph's store. Both are
-`auto_vacuum = INCREMENTAL`: a commit returns a bounded number of free pages, so a
-file shrinks as rows go. The whole directory, plugins' kept answers included, stays
-under 256 MB (`LIGHTHOUSE_CACHE_LIMIT_MB`), kept by one function (`cache::fit`) that
-a run calls at its end: under the limit it only sums file sizes; over it, it returns
-free pages, deletes what plugins left that no run reads, then trims the graph
-(retained states, then values of lower durability and the most bytes for the time first) and
-last the model answers. `check --no-cache` (MCP `noCache`) bypasses it; `lighthouse cache
-clean` deletes the whole directory, providers' subdirectories included.
+proposed fixes by key, and `graph.db`, the store of the incremental graph
+(`lighthouse-graph`). Both are `auto_vacuum = INCREMENTAL`: a commit returns a
+bounded number of free pages, so a file shrinks as rows go. The whole directory,
+plugins' kept answers included, stays under 256 MB (`LIGHTHOUSE_CACHE_LIMIT_MB`),
+kept by one function (`cache::fit`) that a run calls at its end: under the limit it
+only sums file sizes; over it, it returns free pages, deletes what plugins left
+that no run reads, then trims the graph (retained states, then values of lower
+durability and the most bytes for the time first) and last the model answers.
+`check --no-cache` (MCP `noCache`) bypasses it; `lighthouse cache clean` deletes
+the whole directory, providers' subdirectories included.
 
-A rule declares its **reach** (`checks::reach`, next to the attributes and functions it
-describes; a test fails for an attribute or function without one): `local` (the
-subject's own symbol, file and summary), `neighbors` (one reference, owner or member
-away) or `global` (indexes and walks over the project). A rule's reach is the
-greatest of what its expressions mention; project-scope rules and rules
-that report at another symbol are global; directive and plugin rules are not
-cached, nor is a command, except a bundled one that judges a file by its text
-(local), or that formats files (`{{ request.files }}`, no environment): it reads the project
-and is keyed on all of it, on the programs it runs (their file, their version,
-the files that choose or configure them), and runs once for the files of a run. A key holds the build, plugins and language conventions, the rule
-id, its check revision (a hash of the rule), the resolved params and
-applicability, then by reach the file path and its slice digest (local), plus its
-neighbor digest (neighbors), or the digest of the whole merged project (global).
-The digests are computed once per run, in parallel per file, after the merge. A
-hit returns the stored findings and notices; failed or incomplete rule runs are
-never stored. Fingerprints, suppression and reporting run afterwards on the full set,
-so a warm run prints what a cold one does, byte for byte.
+The findings of a rule over a file, or over the project, are a node of the graph.
+It records what the rule read while it ran (the model, texts, attributes and
+indexes) and the rule's configuration, the build, the plugins and conventions, and
+the programs it runs (their file, their version, the files that choose or
+configure them), so an edit that moves none of them runs it for no file. What a
+program reads is not observed, so the findings of a `command` check depend on:
 
-What forces a rule to global reach, by the attribute its expressions read (a
-command check is global too, and a rule that reports at another symbol):
+- the text of the file, for a bundled or `independent` or `follows` command over a
+  file, plus the list of the project's files where the file's siblings may be read;
+- otherwise the hash of the project's files, the configuration and what the
+  providers answered (the files outside the project they read included): any edit
+  runs it again. Such an answer is kept only when it is complete and has no
+  findings, because a finding may come from outside the project (a module cache, a
+  toolchain): while it finds something it runs again, and so does the whole run.
+  A node whose `matrix` item takes a `${NAME}` is never kept, though the report
+  of a whole run that found nothing is, whatever the variable then holds. While
+  texts stand in place of files (a fix run) no such answer is kept.
 
-| Attribute | Rules |
-| --- | --- |
-| `unit` | `design/complexity` |
-| `homonyms` | `design/consistent-terms` |
-| `parent` | `design/no-conjoined-modules` |
-| `implementers` | `design/no-redundant-symbol` |
-| `param_structs` | `design/signature-size` |
-| `types` | `design/single-responsibility` |
-| `placement` | `design/module-placement`, `design/file-placement`, `design/top-down-order`, `design/declaration-groups` |
-| `owned` | `testing/file-layout`, `testing/owner-file` |
-| `pair` | `testing/owner-file` |
-| `tests` | `testing/no-duplicate-owner`, `testing/no-missing-owner` |
-| `request.module.tests` | `testing/no-missing-owner` |
-| `request.module.imports` | `testing/standard-assertions` |
-
-Each of these reads an index or a walk over the project, so a file's edit can
-change the findings in any other file; none is narrowed, because a narrower key
-would have to be a digest of exactly what the index reads, and none of them
-has one yet.
+A rule that reads the directives, one that asks a model, and a command with an
+`env` of its own are not nodes and run every time. A rule that could not finish is
+never kept: the next run starts it again, and only it. Fingerprints, suppression
+and reporting run afterwards on the full set, and the report of a whole run is
+kept too when nothing was left undecided, so a warm run prints what a cold one
+does, byte for byte.
 
 ## Memory: findings, judgments and the feedback loop
 

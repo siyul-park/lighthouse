@@ -19,7 +19,7 @@ pub(crate) struct TraceRow {
     pub hash: Hash,
     pub deps: Vec<u8>,
     pub durability: Durability,
-    pub value: Option<Vec<u8>>,
+    pub value: Option<std::sync::Arc<[u8]>>,
 }
 
 /// Applies the changes of a node. The hashes of the states it loses are added

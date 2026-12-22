@@ -249,6 +249,29 @@ impl Graph {
         self.read(query, key)
     }
 
+    /// Drops the value a [transient](Query::transient) query holds for
+    /// `key`, for a caller that knows its readers are done: what read it stays
+    /// green, and a later pull computes the value again. Any other query keeps
+    /// its value, which the store may have to be given.
+    pub fn release<K: Key, V: Value>(
+        &self,
+        query: &'static Query<K, V>,
+        key: &K,
+    ) -> Result<(), Error> {
+        let registered = self.shared.register(query)?;
+        if !registered.kind.transient() {
+            return Ok(());
+        }
+        let id = NodeId {
+            kind: registered.name,
+            key: encode(key)?.into(),
+        };
+        if let Some(slot) = self.shared.slot_if_known(&id) {
+            slot.node.locked().value = None;
+        }
+        Ok(())
+    }
+
     /// The data the graph was opened with, if it is a `T`: what a query
     /// calls through that is fixed for the life of the graph, see
     /// [`Options::data`].
@@ -302,7 +325,9 @@ impl Graph {
 
     /// Writes what changed since the last commit in one transaction and
     /// deletes the rows nothing verified for [`Options::retain`] commits. Call
-    /// it with no pull running.
+    /// it with no pull running. A commit of a graph whose file another process
+    /// has written since it was read writes nothing: what this one holds stays
+    /// good for its own process.
     pub fn commit(&mut self) -> Result<(), Error> {
         let slots = self.shared.dirty.take();
         let revision = self.shared.revision.load(Ordering::Acquire);
@@ -313,9 +338,16 @@ impl Graph {
         let meta = self.shared.meta(&marks)?;
         let forget = self.shared.oldest(&marks);
         let kept = (forget, self.shared.owned.as_slice());
-        if let Err(err) = self.shared.store.commit(&writes, &meta, kept) {
-            self.shared.dirty.restore(slots);
-            return Err(err);
+        match self.shared.store.commit(&writes, &meta, kept) {
+            Ok(true) => {}
+            Ok(false) => {
+                self.shared.dirty.restore(slots);
+                return Ok(());
+            }
+            Err(err) => {
+                self.shared.dirty.restore(slots);
+                return Err(err);
+            }
         }
         *self.shared.marks.locked() = marks;
         for slot in &slots {

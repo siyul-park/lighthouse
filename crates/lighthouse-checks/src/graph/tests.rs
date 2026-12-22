@@ -478,6 +478,40 @@ fn the_attributes_of_a_comment_follow_the_text_of_its_file() {
 }
 
 #[test]
+fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
+    let local =
+        lighthouse_spec::Catalog::from_local(Default::default(), &lighthouse_test_support::cel())
+            .unwrap();
+    let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
+    let checks = crate::Checks::new(&comp, "local", &local).unwrap();
+    let pulling = lighthouse_plugin::Plugin::pulling(&checks).unwrap();
+    let specs = [spec("m0", &["x"])];
+    let options = Options::default().data(analyzers());
+    let graph = primed(Graph::in_memory(options).unwrap(), &specs);
+    let file = specs_path(0);
+    let pulls = [(SYMBOL, class_of(&everything())), (COMMENT, String::new())];
+    let pull_all = |graph: &Graph| {
+        for (sort, class) in &pulls {
+            let key = attribute_key(sort, class, &file);
+            Pull::new(graph).pull(NATIVE, &key).unwrap();
+        }
+    };
+    pull_all(&graph);
+    graph.take_executed();
+
+    for (sort, _) in &pulls {
+        pulling
+            .release(&graph, (sort, &everything()), &file)
+            .unwrap();
+    }
+    pull_all(&graph);
+
+    let again = graph.take_executed();
+    let natives = again.iter().filter(|label| label.starts_with("native"));
+    assert_eq!(natives.count(), 2, "{again:?}");
+}
+
+#[test]
 fn a_body_edit_runs_the_attributes_of_the_files_it_reaches_and_of_no_other() {
     let mut specs: Vec<Spec> = (0..5)
         .map(|n| {

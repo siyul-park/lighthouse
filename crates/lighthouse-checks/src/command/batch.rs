@@ -11,12 +11,16 @@
 //!   run one by one, as a program that follows what a file names (`rustfmt`
 //!   and the modules it declares) is judged by its own run.
 //!
-//! A batch that fails answers nothing either. The batches of a group run
-//! side by side, and their answers are joined in the order of the files.
+//! A batch that fails answers nothing either. A large batch is split into
+//! parts, and the programs of all batches run side by side, at most half as
+//! many as there are threads; their answers are joined in the order of the
+//! files.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
+    rc::Rc,
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use lighthouse_model::{Diagnostic, RunScope};
@@ -24,7 +28,11 @@ use lighthouse_plugin::{BATCHED, Batched, Context, Error as PluginError, RuleMan
 use lighthouse_spec::{Batching, Stdin};
 use serde_json::{Map, Value};
 
-use super::{CommandRule, Invocation, chunks};
+use super::{CommandRule, Invocation, Launch, Printed, chunks};
+
+/// The fewest files of a part of a batch run side by side with the others:
+/// enough that a part costs more than the start of its program.
+const PART: usize = 64;
 
 /// The findings of the files the batches of a rule held.
 type Findings = BTreeMap<PathBuf, Vec<Diagnostic>>;
@@ -66,6 +74,12 @@ impl CommandRule {
             && self.arms.programs().next().is_some()
             && self.arms.programs().all(|p| p.env.is_empty())
             && (self.bundled || self.arms.programs().all(|p| p.independent || p.follows))
+    }
+
+    /// Whether a program keeps a variable in its environment, which may be a
+    /// secret.
+    pub(crate) fn has_env(&self) -> bool {
+        self.arms.programs().any(|p| !p.env.is_empty())
     }
 
     /// Whether the findings for a file of `language` also depend on which
@@ -131,7 +145,7 @@ impl CommandRule {
     /// told, for the files of the language it is the program of. Files the
     /// rule is not applied to are left out by the host.
     pub(super) fn answers(&self, check: Check, files: &[PathBuf]) -> Result<Findings, PluginError> {
-        let (meta, ctx, _) = check;
+        let (_, ctx, _) = check;
         let mut by: BTreeMap<Option<&str>, Vec<PathBuf>> = BTreeMap::new();
         for path in files {
             let Some(file) = ctx.model.file(path) else {
@@ -147,7 +161,8 @@ impl CommandRule {
         let root = held
             .as_ref()
             .map_or_else(|| ctx.workspace.root.clone(), |dir| dir.path().to_owned());
-        let mut answers = Findings::new();
+        // One job for each run of a program: its invocation and its files.
+        let mut jobs: Vec<Job> = Vec::new();
         for (key, files) in by {
             let program = match key {
                 Some(language) => self.arms.program_of(language),
@@ -165,49 +180,109 @@ impl CommandRule {
             let Ok(groups) = run.grouped(files) else {
                 continue;
             };
+            let run = Rc::new(run);
             for group in groups {
-                for chunk in chunks(program.together(), &group) {
-                    run.settle(chunk, program.independent, &mut answers);
-                }
+                jobs.extend(
+                    chunks(program.together(), &group)
+                        .into_iter()
+                        .flat_map(parts)
+                        .map(|part| (run.clone(), part.to_vec())),
+                );
             }
         }
-        let _ = meta;
-        Ok(answers)
+        Ok(settle(jobs))
     }
 }
 
-impl Invocation<'_> {
-    /// The findings of `files` from runs over them, in `answers`. A run that
-    /// found something a program that is not `independent` does not attribute
-    /// is repeated over each half of the files, so that the clean half is
-    /// answered at once and only the files with findings run alone; a file
-    /// left unanswered is checked by itself.
-    fn settle(&self, files: &[PathBuf], independent: bool, answers: &mut Findings) {
-        match self.answer(files, independent) {
-            Answer::Told(found) => answers.extend(found),
-            Answer::Mixed if files.len() > 1 => {
-                let (first, second) = files.split_at(files.len() / 2);
-                self.settle(first, independent, answers);
-                self.settle(second, independent, answers);
-            }
-            Answer::Mixed | Answer::Failed => {}
-        }
-    }
+/// A run of a program over some files.
+type Job<'a> = (Rc<Invocation<'a>>, Vec<PathBuf>);
 
-    /// The findings in each of `files` from one run over them, when it ran
-    /// and they can be told apart: those of a program that is `independent`
-    /// are on the file they name, and none of another's.
-    fn answer(&self, files: &[PathBuf], independent: bool) -> Answer {
-        let Ok(command) = self.arguments_of(self.program.together(), files) else {
+/// `files` in parts that are run side by side, [`bound`] at most, none of
+/// fewer than [`PART`] files unless that is all there are.
+fn parts(files: &[PathBuf]) -> std::slice::Chunks<'_, PathBuf> {
+    let parts = (files.len() / PART).clamp(1, bound());
+    files.chunks(files.len().div_ceil(parts).max(1))
+}
+
+/// The findings of the files of `jobs`: the programs of a round run side by
+/// side, and what a run cannot attribute is run again over its halves in the
+/// next, so that the clean half is answered at once and only the files with
+/// findings run alone. A file left unanswered is checked by itself.
+fn settle(mut jobs: Vec<Job>) -> Findings {
+    let mut answers = Findings::new();
+    while !jobs.is_empty() {
+        let commands: Vec<Option<Vec<String>>> = jobs
+            .iter()
+            .map(|(run, files)| run.arguments_of(run.program.together(), files).ok())
+            .collect();
+        let launches: Vec<_> = jobs.iter().map(|(run, _)| run.launch()).collect();
+        let printed = side_by_side(&launches, &commands);
+        drop(launches);
+        let mut again = Vec::new();
+        for ((run, files), printed) in jobs.into_iter().zip(printed) {
+            match printed.map_or(Answer::Failed, |printed| run.answer(&files, &printed)) {
+                Answer::Told(found) => answers.extend(found),
+                Answer::Mixed if files.len() > 1 => {
+                    let (first, second) = files.split_at(files.len() / 2);
+                    again.push((run.clone(), first.to_vec()));
+                    again.push((run, second.to_vec()));
+                }
+                Answer::Mixed | Answer::Failed => {}
+            }
+        }
+        jobs = again;
+    }
+    answers
+}
+
+/// What each command printed, [`bound`] of them running at a time. The threads
+/// are its own and not the pool's: a batch may be run inside a query, which
+/// must not wait on the pool.
+fn side_by_side(launches: &[Launch], commands: &[Option<Vec<String>>]) -> Vec<Option<Printed>> {
+    let next = AtomicUsize::new(0);
+    let mut printed: Vec<Option<Printed>> = launches.iter().map(|_| None).collect();
+    let work = || {
+        let mut done = Vec::new();
+        loop {
+            let at = next.fetch_add(1, Ordering::Relaxed);
+            let (Some(launch), Some(command)) = (launches.get(at), commands.get(at)) else {
+                return done;
+            };
+            let ran = command.as_ref().and_then(|c| launch.run(c, &[], None).ok());
+            done.push((at, ran));
+        }
+    };
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..bound().min(launches.len()))
+            .map(|_| scope.spawn(work))
+            .collect();
+        for worker in workers {
+            let done = worker
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            for (at, ran) in done {
+                printed[at] = ran;
+            }
+        }
+    });
+    printed
+}
+
+/// The most programs of a round run side by side: half the threads, since a
+/// formatter such as Prettier or goimports keeps more than one core busy.
+fn bound() -> usize {
+    (rayon::current_num_threads() / 2).max(1)
+}
+
+impl Invocation<'_> {
+    /// The findings in each of `files` from one run over them that printed
+    /// `printed`, when they can be told apart: those of a program that is
+    /// `independent` are on the file they name, and none of another's.
+    fn answer(&self, files: &[PathBuf], printed: &Printed) -> Answer {
+        let Ok(found) = self.collect(printed, None) else {
             return Answer::Failed;
         };
-        let Ok(printed) = self.invoke(&command, &[], None) else {
-            return Answer::Failed;
-        };
-        let Ok(found) = self.collect(&printed, None) else {
-            return Answer::Failed;
-        };
-        if !independent && !found.is_empty() {
+        if !self.program.independent && !found.is_empty() {
             return Answer::Mixed;
         }
         let mut by_file: Findings = files.iter().map(|f| (f.clone(), Vec::new())).collect();

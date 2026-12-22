@@ -6,9 +6,21 @@
 //! `auto_vacuum = INCREMENTAL`: pages that rows left are returned to the
 //! system a few at a commit, and all of them when the cache is trimmed.
 
-use std::{collections::HashMap, fs, path::Path, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    fs,
+    path::Path,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
 
-use rusqlite::{Connection, ErrorCode, OptionalExtension, params, params_from_iter, types::Value};
+use rusqlite::{
+    Connection, ErrorCode, OptionalExtension, TransactionBehavior, params, params_from_iter,
+    types::Value,
+};
 
 use crate::{
     Durability, Error, blob,
@@ -79,7 +91,7 @@ pub(crate) struct Write {
     pub key: Vec<u8>,
     pub row: Row,
     pub with_value: bool,
-    pub value: Option<Vec<u8>>,
+    pub value: Option<std::sync::Arc<[u8]>>,
     /// What changed in the node's retained states.
     pub traces: Option<Changes>,
 }
@@ -123,6 +135,9 @@ pub(crate) struct Store {
     /// it: a row is then taken from memory, not asked of the connection one
     /// node at a time, and a kind no node of which is touched is not read.
     rows: Mutex<HashMap<String, Rows>>,
+    /// The revision the file was at when this process last read or wrote it:
+    /// one that another moved is not to be written over.
+    seen: AtomicU64,
 }
 
 /// The rows of the nodes of a kind not yet touched, by key.
@@ -181,6 +196,7 @@ impl Store {
         Ok(Self {
             conn: Mutex::new(conn),
             rows: Mutex::default(),
+            seen: AtomicU64::new(0),
         })
     }
 
@@ -208,7 +224,9 @@ impl Store {
                 },
             )
             .optional()?;
-        Ok(meta.unwrap_or_default())
+        let meta = meta.unwrap_or_default();
+        self.seen.store(meta.revision, Ordering::Release);
+        Ok(meta)
     }
 
     /// The row of a node, without its value; it is taken, so a node is loaded
@@ -231,7 +249,11 @@ impl Store {
         let mut found = Rows::new();
         let mut cursor = statement.query([kind])?;
         while let Some(row) = cursor.next()? {
-            if let Some(read) = read_row(row, 1)? {
+            // A row from a later revision is another process's, written while
+            // this one runs: what it was verified against is not what this one
+            // has set, so it is computed here instead.
+            let seen = self.seen.load(Ordering::Acquire);
+            if let Some(read) = read_row(row, 1)?.filter(|row| row.verified_at <= seen) {
                 found.insert(row.get(0)?, read);
             }
         }
@@ -293,7 +315,9 @@ impl Store {
             .transpose()
     }
 
-    /// Writes the nodes and the meta in one transaction and deletes the rows
+    /// Writes, unless another process has written since this one read the file
+    /// (`false`: nothing is written, so that its nodes and this one's do not mix
+    /// under one revision), the nodes and the meta in one transaction and deletes the rows
     /// last verified before revision `forget_before`, those of the `owned`
     /// kinds only with the row of their owner, then returns a bounded number
     /// of the free pages to the system.
@@ -302,9 +326,19 @@ impl Store {
         writes: &[Write],
         meta: &Meta,
         (forget_before, owned): (u64, &[(&str, &str)]),
-    ) -> Result<(), Error> {
+    ) -> Result<bool, Error> {
         let mut conn = self.conn.locked();
-        let tx = conn.transaction()?;
+        // Immediate, so that no other writer comes between the check and the
+        // writes.
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let stored: Option<i64> = tx
+            .query_row("SELECT revision FROM meta WHERE id = 0", [], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        if stored.unwrap_or(0) as u64 != self.seen.load(Ordering::Acquire) {
+            return Ok(false);
+        }
         let mut old = Vec::new();
         writes
             .iter()
@@ -316,8 +350,9 @@ impl Store {
             blob::collect_all(&tx)?;
         }
         tx.commit()?;
+        self.seen.store(meta.revision, Ordering::Release);
         vacuum(&conn, VACUUM_PAGES)?;
-        Ok(())
+        Ok(true)
     }
 
     /// Moves the log into the file and empties it: the file the log of a big

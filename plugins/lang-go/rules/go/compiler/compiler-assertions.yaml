@@ -38,8 +38,9 @@ spec:
     line of the project (a module that does not compile, or whose only package
     is `main`: `go build` then writes the binary into the project, which the
     sandbox forbids). The whole module is
-    compiled on every run, not one file; a finding is kept for as long as the
-    project's files are as they were. A node that spans several lines keeps
+    compiled, not one file; a run that finds nothing is kept for as long as
+    the project's files are as they were, and one that finds something runs
+    again, since what it found may come from outside the project. A node that spans several lines keeps
     only its first line in the message. `//gcassert:noescape` is accepted but
     never reported on Go 1.25 and later: gcassert 0.0.0-20260313214104 matches
     the compiler's `escapes to heap:` and Go 1.25 prints `escapes to heap in
