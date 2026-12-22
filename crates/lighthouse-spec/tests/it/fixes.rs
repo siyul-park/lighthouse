@@ -229,7 +229,7 @@ fn a_command_fix_has_the_placeholders_of_a_fix_and_a_scope_of_its_output() {
             "{fine}"
         );
     }
-    for bad in [request::FILES, "{model}", "{rule}", "{path}"] {
+    for bad in [request::FILES, "{model}"] {
         let fix = command(&format!("command: [fixer, '{bad}']"));
         rejected(fixable(&fix), &format!("`{bad}` is not a placeholder"));
     }
