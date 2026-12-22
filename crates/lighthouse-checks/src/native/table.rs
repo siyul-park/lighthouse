@@ -114,7 +114,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Symbol,
         "file_stem",
         r#"{"type":"string"}"#,
-        "the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays)",
+        "the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)",
         "`go help buildconstraint` (build constraints in file names)",
         NativeKind::Observation,
     ),
@@ -311,7 +311,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Symbol,
         "uses",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
-        "the distinct symbols this one calls or uses as a value; guessed uses and the symbol itself are left out, so this is not the inverse of `references`",
+        "the distinct symbols this one calls, reads, writes or names as a type; guessed uses and the symbol itself are left out, so this is not the inverse of `references`",
         "LSP 3.17, textDocument/references",
         NativeKind::Observation,
     )
@@ -955,7 +955,7 @@ pub(super) const HOST: &[HostNative] = &[
         "directive",
         r#"{"type":"boolean"}"#,
         "whether it is an instruction to a tool: its first line, after slashes and spaces, begins `go:`, `+build`, `nolint`, `lint:`, `lighthouse:`, `#!` or `Code generated`",
-        "`go doc cmd/compile` (compiler directives)",
+        "`go doc cmd/compile` (compiler directives); `go help buildconstraint` (`+build`); golangci-lint, the `nolint` directive; Staticcheck, `//lint:ignore`",
         NativeKind::Observation,
     ),
     row(

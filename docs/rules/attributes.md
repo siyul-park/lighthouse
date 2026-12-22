@@ -143,7 +143,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `end_line`: the last line of the declaration
 - `envy`: the other type the method uses more than its own
 - `file`: the path of the declaring file
-- `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays)
+- `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
 - `file_test`: whether the declaring file is a test file
 - `file_uses`: the ids of the declarations of its own file it uses, test code aside, ascending
 - `func`: the function view of the declaration: its function attributes with the symbol's
@@ -186,7 +186,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
 - `type`: the declared type of a field, parameter or variable
 - `unit`: the measures of the declaration with the helpers only it calls
-- `uses`: the distinct symbols this one calls or uses as a value; guessed uses and the symbol itself are left out, so this is not the inverse of `references`
+- `uses`: the distinct symbols this one calls, reads, writes or names as a type; guessed uses and the symbol itself are left out, so this is not the inverse of `references`
 - `visibility`: `public`, `private`, or `internal` for a declaration visible only inside the project
 - `words`: the name split at `_` and `-`, between a lower-case letter and an upper-case one, and before the last of a run of capitals that a lower-case letter follows, each word in lower case; a departure from the publication: digits and words written in one case are not split
 
@@ -225,7 +225,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `directive` | native | observation | `{"type":"boolean"}` | all |  | `go doc cmd/compile` (compiler directives) | 1 | host |
+| `directive` | native | observation | `{"type":"boolean"}` | all |  | `go doc cmd/compile` (compiler directives); `go help buildconstraint` (`+build`); golangci-lint, the `nolint` directive; Staticcheck, `//lint:ignore` | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `gap` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
