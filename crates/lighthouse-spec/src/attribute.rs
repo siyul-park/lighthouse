@@ -19,7 +19,7 @@ use crate::{
 /// The names an attribute's field may not take: the roots of an expression.
 /// What a node has already is a native, which no attribute may share a field
 /// with.
-pub const RESERVED_FIELDS: [&str; 5] = [OBJECT, "syntax", PARAMS, VARIABLES, REQUEST];
+pub const RESERVED_FIELDS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
 
 pub use lighthouse_model::AttributeParams;
 

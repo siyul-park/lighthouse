@@ -93,7 +93,8 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
     assert!(error.contains("already a field"), "{error}");
     let apart = [symbol("a", "file", "ok"), symbol("b", "symbol", "ok")];
     assert!(catalog(&apart, "").is_ok());
-    for field in ["object", "params", "request", "variables", "syntax"] {
+    assert!(catalog(&[symbol("a", "file", "syntax")], "").is_ok());
+    for field in ["object", "params", "request", "variables"] {
         let reserved = [symbol("a", "file", field)];
         assert!(catalog(&reserved, "").is_err(), "{field}");
     }
