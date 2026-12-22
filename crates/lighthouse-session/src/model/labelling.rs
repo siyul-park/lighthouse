@@ -31,22 +31,22 @@ impl Labelling {
         let repos = if self.repos.is_empty() {
             vec![Repo {
                 name: None,
-                dir: start,
+                root: start,
             }]
         } else {
             let at = |repo: &Repo| Repo {
                 name: repo.name.clone(),
-                dir: start.join(&repo.dir),
+                root: start.join(&repo.root),
             };
             self.repos.iter().map(at).collect()
         };
         let mut sessions: Vec<(Repo, Session)> = Vec::new();
         for repo in repos {
-            let dir = repo
-                .dir
+            let root = repo
+                .root
                 .canonicalize()
-                .map_err(|e| format!("{}: {e}", repo.dir.display()))?;
-            let session = Session::load_in(&dir, self.config.as_deref(), &self.user)?;
+                .map_err(|e| format!("{}: {e}", repo.root.display()))?;
+            let session = Session::load_in(&root, self.config.as_deref(), &self.user)?;
             let session = match sessions.first() {
                 Some((_, first)) => session.stored_in(&first.store),
                 None => session,
@@ -71,7 +71,7 @@ pub struct Repo {
     /// The name the rows of the table of reviewed findings use (the `repo`
     /// column).
     pub name: Option<String>,
-    pub dir: PathBuf,
+    pub root: PathBuf,
 }
 
 impl Repo {
@@ -82,7 +82,7 @@ impl Repo {
             .ok_or_else(|| format!("`{spec}` is not name=dir"))?;
         Ok(Self {
             name: Some(name.to_owned()),
-            dir: PathBuf::from(dir),
+            root: PathBuf::from(dir),
         })
     }
 }
