@@ -25,11 +25,11 @@ pub trait Pulling: Any + Send + Sync {
         ws: &Workspace,
     ) -> Result<(), lighthouse_graph::Error>;
 
-    /// Sets the params of attributes in force at `file`, by id.
+    /// Sets the params of attributes in force at each of `files`, by id.
     fn attribute_params(
         &self,
         graph: &mut Graph,
-        file: &std::path::Path,
+        files: &[&std::path::Path],
         params: std::collections::BTreeMap<String, lighthouse_model::Options>,
     ) -> Result<(), lighthouse_graph::Error>;
 

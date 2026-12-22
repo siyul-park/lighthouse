@@ -41,13 +41,18 @@ use crate::{
 /// The kind a [`Queries`] answers an attribute by.
 pub const KIND: &str = "attribute";
 
-/// The params of attributes in force at a file of the project, by path: the key
-/// of them. Set for every file, judged or not, for a relation may lead to any;
-/// a value asked without them is an error.
-pub static ATTRIBUTE_SCOPE: Input<String, String> = Input::new("attribute-scope");
+/// The configuration in force at a file of the project, by path: the key of its
+/// params. Set for every file, judged or not, for a relation may lead to any.
+pub static ATTRIBUTE_CONFIGURATION: Input<String, String> = Input::new("attribute-configuration");
 /// The params of attributes by id, as the engine resolved them, once for each
 /// distinct configuration.
-pub static ATTRIBUTE_PARAMS: Input<String, AttributeParams> = Input::new("attribute-configuration");
+pub static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
+    Input::new("attribute-configurations");
+/// The params of an attribute at a file: what of the configuration there is
+/// its own, so that setting another's leaves its values as they are. A file
+/// without a configuration is an error.
+pub static ATTRIBUTE_PARAMS: Query<(String, String), Options> =
+    Query::new("attribute-params", configured);
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
 /// read before the language of a file is looked at, so adding a block for a
@@ -84,6 +89,7 @@ impl Attributes {
     /// Tells `graph` what each block of the attributes reads.
     pub(crate) fn declare(&self, graph: &mut Graph) -> Result<(), Error> {
         ATTRIBUTE.register(graph)?;
+        ATTRIBUTE_PARAMS.register(graph)?;
         for (id, attribute) in &self.compiled {
             for (_, block) in attribute.blocks() {
                 graph.set_input(
@@ -333,22 +339,29 @@ pub fn key(id: &str, file: &Path) -> String {
     subject_key(id, &slashed(file))
 }
 
-/// Sets the params of attributes in force at `file`.
-pub fn set_params(graph: &mut Graph, file: &Path, params: AttributeParams) -> Result<(), Error> {
+/// Sets the params of attributes in force at each of `files`.
+pub fn set_params(
+    graph: &mut Graph,
+    files: &[&Path],
+    params: AttributeParams,
+) -> Result<(), Error> {
     let bytes = serde_json::to_vec(&params).map_err(|e| Error::Incomplete(e.to_string()))?;
     let configuration = hash::sha256(bytes);
     graph.set_input(
-        &ATTRIBUTE_SCOPE,
-        &slashed(file),
-        configuration.clone(),
-        Durability::Volatile,
-    )?;
-    graph.set_input(
-        &ATTRIBUTE_PARAMS,
+        &ATTRIBUTE_CONFIGURATIONS,
         &configuration,
         params,
         Durability::Volatile,
-    )
+    )?;
+    for file in files {
+        graph.set_input(
+            &ATTRIBUTE_CONFIGURATION,
+            &slashed(file),
+            configuration.clone(),
+            Durability::Volatile,
+        )?;
+    }
+    Ok(())
 }
 
 /// The values of attribute `id` in `file`, as the graph holds them.
@@ -553,8 +566,8 @@ fn run(
     let path = std::path::Path::new(file);
     // An attribute without params does not depend on the configuration.
     let configured = match attribute.attribute.params {
-        Some(_) => configured(graph, id, file)?,
-        None => Options::new(),
+        Some(_) => graph.query(&ATTRIBUTE_PARAMS, &(id.to_owned(), file.to_owned()))?,
+        None => Arc::default(),
     };
     let ws = workspace(graph)?;
     let held = Held::default();
@@ -654,14 +667,13 @@ fn run(
     Ok(Evaluated::Valued(values))
 }
 
-/// The params of `id` in force at `file`.
-fn configured(graph: &Graph, id: &str, file: &str) -> Result<Options, Stop> {
-    let unprovided = || Stop::unprovided(format!("the params of `{id}` in `{file}`"));
+fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Options, Error> {
+    let unprovided = || Error::Unprovided(format!("the params of `{id}` in `{file}`"));
     let configuration = graph
-        .input(&ATTRIBUTE_SCOPE, &file.to_owned())?
+        .input(&ATTRIBUTE_CONFIGURATION, file)?
         .ok_or_else(unprovided)?;
     let params = graph
-        .input(&ATTRIBUTE_PARAMS, &configuration)?
+        .input(&ATTRIBUTE_CONFIGURATIONS, &configuration)?
         .ok_or_else(unprovided)?;
     Ok(params.get(id).cloned().unwrap_or_default())
 }

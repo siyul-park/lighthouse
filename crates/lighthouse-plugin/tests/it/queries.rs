@@ -30,7 +30,7 @@ impl Pulling for Nothing {
     fn attribute_params(
         &self,
         _: &mut lighthouse_graph::Graph,
-        _: &std::path::Path,
+        _: &[&std::path::Path],
         _: std::collections::BTreeMap<String, lighthouse_model::Options>,
     ) -> Result<(), lighthouse_graph::Error> {
         Ok(())

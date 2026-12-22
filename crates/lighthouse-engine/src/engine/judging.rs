@@ -336,13 +336,24 @@ impl Engine {
             .filter(|(_, attribute)| attribute.params.is_some())
             .map(|(id, _)| id)
             .collect();
+        // Files of one language under one configuration share their params.
+        let mut groups: BTreeMap<(String, &str), (AttributeParams, Vec<&Path>)> = BTreeMap::new();
         for file in run.project.files() {
             let configured =
                 self.config
                     .attribute_params(&file.path, &file.lang, &self.projects)?;
-            let params =
-                self.resolved_params(&configurable, &configured, file.analysis_language())?;
-            pulling.attribute_params(graph, &file.path, params)?;
+            let text = serde_json::to_string(&configured).map_err(|e| {
+                lighthouse_spec::Error::Config(format!("the attribute params: {e}"))
+            })?;
+            groups
+                .entry((text, file.analysis_language()))
+                .or_insert_with(|| (configured, Vec::new()))
+                .1
+                .push(&file.path);
+        }
+        for ((_, language), (configured, files)) in groups {
+            let params = self.resolved_params(&configurable, &configured, language)?;
+            pulling.attribute_params(graph, &files, params)?;
         }
         Ok(())
     }
