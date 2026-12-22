@@ -35,6 +35,16 @@ pub trait Pulling: Any + Send + Sync {
         params: lighthouse_model::Options,
     ) -> Result<(), lighthouse_graph::Error>;
 
+    /// Drops what `graph` holds in memory of the subjects of `file` that a
+    /// rule reading the attributes `reads` of the subjects of sort `sort`
+    /// pulled, once it is judged.
+    fn release(
+        &self,
+        graph: &Graph,
+        subjects: (&str, &Reads),
+        file: &str,
+    ) -> Result<(), lighthouse_graph::Error>;
+
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
 }

@@ -95,6 +95,14 @@ impl Pulling for Nothing {
     ) -> Result<(), lighthouse_graph::Error> {
         Ok(())
     }
+    fn release(
+        &self,
+        _: &Graph,
+        _: (&str, &Reads),
+        _: &str,
+    ) -> Result<(), lighthouse_graph::Error> {
+        Ok(())
+    }
     fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(NoQueries)
     }

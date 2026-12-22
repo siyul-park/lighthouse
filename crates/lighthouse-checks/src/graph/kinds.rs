@@ -250,6 +250,16 @@ impl Pulling for Pulls {
         graph.set_input(&CONVENTIONS, &(), conventions, Durability::Stable)
     }
 
+    fn release(
+        &self,
+        graph: &Graph,
+        (sort, reads): (&str, &Reads),
+        file: &str,
+    ) -> Result<(), Error> {
+        let key = (sort.to_owned(), class_of(reads), file.to_owned());
+        graph.release(&SUBJECT, &key)
+    }
+
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
     }
