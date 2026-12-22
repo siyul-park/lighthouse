@@ -533,7 +533,7 @@ record: it refuses one at read.
 | `pass` | | a false positive; hidden while valid |
 | `notApplicable` | | the rule does not apply; hidden while valid, flagged to narrow the rule |
 
-The reviewer is `--attributed-to person|agent[:<id>]`, else `LIGHTHOUSE_ATTRIBUTED_TO`,
+The attribution of a judgment is `--attributed-to person|agent[:<id>]`, else `LIGHTHOUSE_ATTRIBUTED_TO`,
 else a person and the name configured for the repository or `$USER`. `person` and `agent`
 are the PROV classes `Person` and `SoftwareAgent`; another word is refused. Tools that
 run reviews for an agent (hooks, an MCP server) set the variable, so `SoftwareAgent` is

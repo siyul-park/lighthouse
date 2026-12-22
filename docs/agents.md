@@ -231,7 +231,7 @@ reply's `note`.
 - `lighthouse://config`: root, plugins, `extends`, the active rule ids and the
   `lighthouse.toml` text.
 
-### Reviewer identity
+### Attribution
 
 Every judgment recorded through the server is attributed to a `SoftwareAgent`. The id is
 `attributedTo` (`agent:<id>`), else `$LIGHTHOUSE_ATTRIBUTED_TO`, else the name the
@@ -258,7 +258,7 @@ target holds one, else an `accepted` external suppression). The proposer cannot 
 its own proposal, and an agent that names no id cannot accept: in Claude Code the
 proposer and the client are both `claude-code`, so the reviewer passes a distinct id
 (`attributedTo: "agent:opus-review"`). A person may always accept. There is no reject
-verb: a later `fail` without `suppress` by an equal or stronger reviewer outranks the
+verb: a later `fail` without `suppress` by an equal or stronger attribution outranks the
 proposal.
 
 ### Authoring rules
