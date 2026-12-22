@@ -62,8 +62,8 @@ impl Arms {
 }
 
 impl Fixer {
-    /// `None` when the rule has no fix, or one of a kind another fixer
-    /// serves or that is not yet supported; an error when it cannot compile.
+    /// `None` when the rule has no fix, or one that the fix run itself
+    /// serves; an error when it cannot compile.
     pub(crate) fn new(comp: &Composition, rule: &Rule) -> Result<Option<Self>, Error> {
         let arm = |fix: Option<&Fix>, language: Option<&str>| -> Result<Option<Arm>, Error> {
             let Some(fix) = fix else {
