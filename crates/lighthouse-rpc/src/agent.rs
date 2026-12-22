@@ -6,6 +6,7 @@
 
 use std::{
     collections::BTreeMap,
+    env,
     io::Cursor,
     path::{Path, PathBuf},
     time::Duration,
@@ -95,6 +96,7 @@ impl Agent {
             &BTreeMap::new(),
             Vec::new(),
             home.as_ref().map_or(Home::User, |h| Home::Own(h.path())),
+            |name| env::var(name).ok(),
         )
         .map_err(failed)?;
         let mut profile = self.policy.profile(&self.root, request.dir);

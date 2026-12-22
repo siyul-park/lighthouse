@@ -7,7 +7,7 @@ use std::path::Path;
 
 use lighthouse_session::model::{EvalRequest, Labelling};
 
-use crate::fixture::{in_dir, isolate, write};
+use crate::fixture::{in_dir, write};
 
 const RULE: &str = "local/naming-ban";
 
@@ -52,7 +52,6 @@ fn invalid(name: &str, file: &str, lines: &[u32]) -> String {
 
 /// A project with no model bound and the rule showing `examples`.
 fn project(examples: &str) -> tempfile::TempDir {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -144,7 +143,6 @@ fn selecting(where_: &str, examples: &str) -> String {
 }
 
 fn project_of(toml: &str, rule: &str) -> tempfile::TempDir {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),

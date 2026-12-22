@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use lighthouse_model::{GeneratedSpec, Incomplete};
+use lighthouse_model::{GeneratedSpec, Incomplete, slashed};
 
 use globset::{Glob, GlobSetBuilder};
 use lighthouse_plugin::{
@@ -307,7 +307,7 @@ impl Provider {
             .overlays
             .iter()
             .map(|(path, text)| wire::Overlay {
-                path: path.to_string_lossy().replace('\\', "/"),
+                path: slashed(path),
                 text: text.clone(),
             })
             .collect();
@@ -351,7 +351,7 @@ fn unit_ref(unit: &Unit, source_globs: Option<&globset::GlobSet>) -> wire::UnitR
         files: files
             .into_iter()
             .map(|source| wire::FileRef {
-                path: source.file.path.to_string_lossy().replace('\\', "/"),
+                path: slashed(&source.file.path),
                 hash: hash::sha256(source.text),
                 source_ast: source_globs.is_some_and(|globs| globs.is_match(&source.file.path)),
             })
@@ -384,7 +384,7 @@ fn declared(kind: &str, promised: &[String], reported: &[&str]) -> Result<(), St
 /// The generic embedded source request for an out-of-process analysis-language provider.
 fn embedded_wire(source: &Source<'_>) -> wire::EmbeddedFile {
     wire::EmbeddedFile {
-        path: source.file.path.to_string_lossy().replace('\\', "/"),
+        path: slashed(&source.file.path),
         hash: hash::sha256(source.text),
         text: source.text.to_owned(),
         test: source.file.test,

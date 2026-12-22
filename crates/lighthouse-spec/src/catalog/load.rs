@@ -5,7 +5,7 @@ use std::{
 };
 
 use include_dir::{Dir, DirEntry, include_dir};
-use lighthouse_model::{Format, Resource, STATE_DIR, Spec, documents, kind_of, resource};
+use lighthouse_model::{Format, Resource, STATE_DIR, Spec, documents, kind_of, resource, slashed};
 
 use crate::{
     Attribute, AttributeSpec, Catalog, Env, Error, PackSpec, ProjectSpec, Rule, RuleSpec,
@@ -142,10 +142,7 @@ fn collect_embedded(dir: &Dir, files: &mut Files) {
             DirEntry::Dir(sub) => collect_embedded(sub, files),
             DirEntry::File(file) => {
                 let text = file.contents_utf8().expect("bundled catalog is UTF-8");
-                files.insert(
-                    file.path().to_string_lossy().replace('\\', "/"),
-                    text.to_owned(),
-                );
+                files.insert(slashed(file.path()), text.to_owned());
             }
         }
     }
@@ -161,7 +158,7 @@ fn collect_dir(root: &Path, dir: &Path, files: &mut Files) -> Result<(), Error> 
         let text = fs::read_to_string(&path).map_err(Error::io(&path))?;
 
         let key = path.strip_prefix(root).unwrap_or(&path);
-        files.insert(key.to_string_lossy().replace('\\', "/"), text);
+        files.insert(slashed(key), text);
     }
     Ok(())
 }

@@ -2,6 +2,7 @@
 
 use lighthouse_engine::Overlays;
 use lighthouse_report::{Detail, Format};
+use lighthouse_session::environment::User;
 use lighthouse_session::{CheckReport, CheckRequest, Checked, RunStatus, Session};
 use serde_json::{Value, json};
 
@@ -263,6 +264,7 @@ fn remembered() {
     // A pass judgment keeps the warning out of the next report.
     lighthouse_session::review::resolve(
         dir.path(),
+        &User::default(),
         &lighthouse_session::review::NewJudgment {
             fingerprint,
             judgment: lighthouse_session::Judgment::Pass,

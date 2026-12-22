@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use lighthouse_engine::{Bounded, Contradicted, NogoodKind, Overlays};
+use lighthouse_engine::{Bounded, Contradicted, Overlays};
 use lighthouse_logic::Tier;
 use lighthouse_model::Severity;
 use lighthouse_report::Detail;
@@ -217,8 +217,6 @@ impl Contradiction {
 pub enum Kind {
     /// No order of some declarations satisfies the rules.
     Order,
-    /// Together the rules flag every subject.
-    Covering,
 }
 
 /// Rules that provably cover this one.
@@ -595,10 +593,7 @@ fn contradiction(c: &Contradicted, id: &str, detail: Detail) -> Contradiction {
     Contradiction {
         language: c.language.clone(),
         with,
-        kind: match c.kind {
-            NogoodKind::Order => Kind::Order,
-            NogoodKind::Covering => Kind::Covering,
-        },
+        kind: Kind::Order,
         basis: Basis::Proven,
         witness,
         resolved_by: c.resolved_by.clone(),

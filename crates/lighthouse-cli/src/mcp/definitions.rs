@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use crate::surface::tools;
 use lighthouse_session::Session;
+use lighthouse_session::environment::User;
 use rmcp::model::{JsonObject, Tool, ToolAnnotations};
 use serde_json::Value;
 
@@ -14,7 +15,7 @@ use serde_json::Value;
 /// machine says so only when this project binds a remote model; when the
 /// project cannot be loaded it says so as the table does.
 pub(crate) fn all() -> Vec<Tool> {
-    let session = Session::load_or_default(None).ok();
+    let session = Session::load_or_default(None, &User::current()).ok();
     tools::tools()
         .iter()
         .map(|tool| {

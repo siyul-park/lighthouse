@@ -30,8 +30,9 @@ use launch::{Running, start};
 use sandbox::{Started, ended, runnable, wrap};
 use std::{
     collections::BTreeMap,
+    ffi::OsStr,
     io::{Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::Child,
     sync::{
         Arc, Mutex,
@@ -183,6 +184,24 @@ pub fn run_lines(invocation: &Invocation, lines: Lines) -> Result<Ran, String> {
     run_with(invocation, Some(lines))
 }
 
+/// The files `program` names, in the order they would be tried: the file at
+/// its path from `dir` when it holds a `/`, else the file of that name in each
+/// directory of `path`, a `PATH`.
+pub fn which<'a>(
+    program: &'a str,
+    dir: &Path,
+    path: Option<&'a OsStr>,
+) -> impl Iterator<Item = PathBuf> + use<'a> {
+    let written = program.contains('/').then(|| dir.join(program));
+    let searched = (path.filter(|_| written.is_none()).into_iter())
+        .flat_map(std::env::split_paths)
+        .map(move |place| place.join(program));
+    written
+        .into_iter()
+        .chain(searched)
+        .filter(|file| file.is_file())
+}
+
 /// Kills a program that is still running together with its process group,
 /// then collects it. A program that already exited is only collected: its
 /// group id may have been reused.
@@ -245,6 +264,8 @@ fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String
     };
     let stderr = capture(Some(pipes.stderr), invocation.max_output);
     let started = Instant::now();
+    // Looked at often at first: most programs are short.
+    let mut pause = Duration::from_millis(1);
     let status = loop {
         match exited(&mut *child) {
             Ok(Some(())) => {
@@ -262,7 +283,10 @@ fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String
                 stop(&mut *child, invocation.grace);
                 return Err(format!("timed out after {}s", invocation.limit.as_secs()));
             }
-            Ok(None) => thread::sleep(POLL),
+            Ok(None) => {
+                thread::sleep(pause);
+                pause = POLL.min(pause * 2);
+            }
             Err(e) => {
                 reap_running(&mut *child);
                 return Err(e.to_string());

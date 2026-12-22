@@ -2,12 +2,13 @@
 //! plugin is listed once and only when it is external, and a plugin the
 //! project brings is loaded together with its catalog.
 
+use lighthouse_session::environment::User;
 use std::path::Path;
 
 use lighthouse_session::Session;
 use tempfile::TempDir;
 
-use crate::fixture::{in_dir, isolate, session, write};
+use crate::fixture::{in_dir, session, write};
 
 const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
 
@@ -17,7 +18,6 @@ const RULE: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  na
 
 /// A project that lists `lang-x`, a plugin of its own with the pack `x`.
 fn with_pack(spec: &str) -> TempDir {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -38,7 +38,7 @@ const LISTED: &str =
     "plugins = [{ id = \"lang-x\", path = \"plugins/lang-x\" }]\nextends = [\"x/recommended\"]\n";
 
 fn load(dir: &Path) -> lighthouse_session::Result<Session> {
-    Session::load_in(dir, None)
+    Session::load_in(dir, None, &User::default())
 }
 
 #[test]
@@ -173,7 +173,6 @@ fn reading(rule: &str, name: &str, field: &str) -> String {
 
 #[test]
 fn a_native_of_a_listed_plugin_is_read_by_its_own_pack_and_by_the_local_rules() {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -205,7 +204,6 @@ fn a_native_of_a_listed_plugin_is_read_by_its_own_pack_and_by_the_local_rules() 
 
 #[test]
 fn a_native_of_a_plugin_that_is_not_listed_is_refused() {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -225,7 +223,6 @@ fn a_native_of_a_plugin_that_is_not_listed_is_refused() {
 
 #[test]
 fn a_native_two_plugins_declare_with_different_schemas_names_both() {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     let other = NATIVE_MANIFEST
         .replace("lang-x", "lang-y")
@@ -261,7 +258,6 @@ fn a_native_two_plugins_declare_with_different_schemas_names_both() {
 
 #[test]
 fn a_local_rule_reads_a_native_of_a_plugin_that_a_local_project_lists() {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),

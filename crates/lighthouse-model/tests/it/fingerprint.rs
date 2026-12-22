@@ -33,13 +33,12 @@ fn fingerprint_is_hex_sha256() {
 }
 
 #[test]
-fn prefix_widths_grow_only_for_fingerprints_that_share_a_prefix() {
-    let widths = Fingerprint::prefix_widths(&["abcdefghij", "abcdefgxyz", "0123456789"]);
-    assert_eq!(widths, [8, 8, Fingerprint::MIN_PREFIX]);
-    assert_eq!(
-        Fingerprint::prefix_widths(&["abc"]),
-        [Fingerprint::MIN_PREFIX]
-    );
+fn prefixes_grow_only_for_fingerprints_that_share_a_prefix() {
+    let all = ["abcdefghij", "abcdefgxyz", "0123456789", "abc", "abc"];
+
+    let cut = Fingerprint::prefixes(&all);
+
+    assert_eq!(cut, ["abcdefgh", "abcdefgx", "0123456", "abc", "abc"]);
 }
 
 #[test]

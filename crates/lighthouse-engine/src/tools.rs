@@ -8,12 +8,12 @@ use std::{
     collections::{BTreeSet, HashMap},
     env, fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, UNIX_EPOCH},
 };
 
 use lighthouse_graph::{Durability, Error, Graph, Input};
 use lighthouse_model::ucm::File;
+use lighthouse_process::{Invocation, Sandbox};
 use lighthouse_protocol::hash::Hasher;
 use rayon::prelude::*;
 
@@ -65,6 +65,8 @@ const GLOBAL_SELECTORS: [&str; 2] = [".goenv/version", ".rustup/settings.toml"];
 const SELECTING_VARIABLES: [&str; 3] = ["RUSTUP_TOOLCHAIN", "GOENV_VERSION", "GOROOT"];
 /// How long a program may take to say its version.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+/// The most of each of the two outputs of a version answer that is kept.
+const PROBE_OUTPUT: usize = 1 << 20;
 /// What a program said to `--version`, by the file the search path finds and
 /// what chooses the version it runs ([`locate`]). Persisted: a run that finds
 /// the key as it was starts no program.
@@ -108,7 +110,10 @@ pub(crate) fn identities(
     }
     hasher.update(&selectors);
     let shared = hasher.hex();
-    let located: Vec<Located> = tools.iter().map(|tool| locate(tool, &selectors)).collect();
+    let located: Vec<Located> = tools
+        .iter()
+        .map(|tool| locate(tool, root, &selectors))
+        .collect();
     let mut asked = Vec::new();
     for (tool, at) in tools.iter().zip(&located) {
         if let Located::Found { key, path, .. } = at
@@ -119,7 +124,7 @@ pub(crate) fn identities(
     }
     let answers: Vec<Result<String, String>> = asked
         .par_iter()
-        .map(|(tool, _, path)| Ok(probe(path, &["--version"])? + &companion(tool)?))
+        .map(|(tool, _, path)| Ok(probe(path, &["--version"])? + &companion(tool, root)?))
         .collect();
     let mut said = HashMap::new();
     for ((_, key, _), answer) in asked.into_iter().zip(answers) {
@@ -156,7 +161,7 @@ pub(crate) fn identities(
 /// them anything: the file the search path finds, the variables that choose
 /// a version and the files of the user's toolchain managers. The files of the
 /// project that configure them are the project's own.
-pub(crate) fn state(tools: &[String]) -> String {
+pub(crate) fn state(root: &Path, tools: &[String]) -> String {
     let mut hasher = Hasher::new();
     for name in SELECTING_VARIABLES {
         hasher.update(name);
@@ -170,7 +175,7 @@ pub(crate) fn state(tools: &[String]) -> String {
     }
     for tool in tools {
         hasher.update(tool);
-        hasher.update(file_of(tool).unwrap_or_default());
+        hasher.update(file_of(tool, root).unwrap_or_default());
     }
     hasher.hex()
 }
@@ -206,8 +211,8 @@ pub(crate) fn selectors(root: &Path, files: &[File]) -> String {
 
 /// What tells this version of `tool` from another: the file the search path
 /// finds, the files and variables that choose the version it runs.
-fn locate(tool: &str, selectors: &str) -> Located {
-    let Some(path) = which(tool) else {
+fn locate(tool: &str, root: &Path, selectors: &str) -> Located {
+    let Some(path) = which(tool, root) else {
         return Located::Missing;
     };
     let Some(file) = identity_of(&path) else {
@@ -228,8 +233,8 @@ fn locate(tool: &str, selectors: &str) -> Located {
 }
 
 /// The file the search path finds for `tool`, by path, size and time.
-fn file_of(tool: &str) -> Option<String> {
-    identity_of(&which(tool)?)
+fn file_of(tool: &str, root: &Path) -> Option<String> {
+    identity_of(&which(tool, root)?)
 }
 
 fn identity_of(path: &Path) -> Option<String> {
@@ -244,11 +249,11 @@ fn identity_of(path: &Path) -> Option<String> {
 }
 
 /// The version of the toolchain a program without a version flag belongs to.
-fn companion(tool: &str) -> Result<String, String> {
+fn companion(tool: &str, root: &Path) -> Result<String, String> {
     match tool {
         // gcassert reports what the compiler of `go` decides.
         "go" | "gofmt" | "gcassert" => {
-            which("go").map_or(Ok(String::new()), |go| probe(&go, &["version"]))
+            which("go", root).map_or(Ok(String::new()), |go| probe(&go, &["version"]))
         }
         _ => Ok(String::new()),
     }
@@ -258,52 +263,32 @@ fn companion(tool: &str) -> Result<String, String> {
 /// it did not start or did not answer is the error: a run's trouble, not the
 /// program's version.
 fn probe(program: &Path, args: &[&str]) -> Result<String, String> {
-    let Ok(mut child) = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-    else {
-        return Err("does not start".to_owned());
-    };
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if started.elapsed() < PROBE_TIMEOUT => {
-                std::thread::sleep(Duration::from_millis(2));
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("no answer".to_owned());
-            }
-        }
-    }
-    child
-        .wait_with_output()
-        .map_err(|_| "no answer".to_owned())
-        .map(|out| {
-            format!(
-                "{}{}{:?}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr),
-                out.status.code()
-            )
-        })
+    let argv: Vec<String> = std::iter::once(program.to_string_lossy().into_owned())
+        .chain(args.iter().map(|arg| (*arg).to_owned()))
+        .collect();
+    let ran = lighthouse_process::run(&Invocation {
+        argv: &argv,
+        dir: Path::new("."),
+        stdin: &[],
+        env: None,
+        limit: PROBE_TIMEOUT,
+        grace: Duration::ZERO,
+        max_output: PROBE_OUTPUT,
+        sandbox: Sandbox::Off,
+    })?;
+    Ok(format!(
+        "{}{}{:?}",
+        String::from_utf8_lossy(&ran.stdout),
+        String::from_utf8_lossy(&ran.stderr),
+        ran.code
+    ))
 }
 
-/// The file the search path finds for `tool`.
-fn which(tool: &str) -> Option<PathBuf> {
-    let direct = Path::new(tool);
-    if direct.components().count() > 1 {
-        return direct.canonicalize().ok();
-    }
-    env::split_paths(&env::var_os("PATH")?)
-        .map(|dir| dir.join(tool))
-        .find(|candidate| candidate.is_file())
-        .and_then(|candidate| candidate.canonicalize().ok())
+/// The file `tool` stands for in a run of the project at `root`.
+fn which(tool: &str, root: &Path) -> Option<PathBuf> {
+    let path = env::var_os("PATH");
+    let found = lighthouse_process::which(tool, root, path.as_deref()).next()?;
+    found.canonicalize().ok()
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@
 //!        --config <lighthouse.toml> <repo>
 
 use lighthouse_model::ucm::Model;
+use lighthouse_session::environment::User;
 use std::{
     env,
     path::{Path, PathBuf},
@@ -31,7 +32,7 @@ fn main() -> Result<()> {
         return Err(format!("unexpected argument {flag}").into());
     }
     let config = PathBuf::from(config).canonicalize()?;
-    let session = Session::load_in(Path::new(repo), Some(&config))?;
+    let session = Session::load_in(Path::new(repo), Some(&config), &User::current())?;
     let (engine, _) = session.engine()?;
     let project = &engine.check_project(&[PathBuf::from(".")], &[])?.project;
 

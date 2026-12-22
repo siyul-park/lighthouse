@@ -17,6 +17,7 @@ use lighthouse_logic::{Const, Op, Operand, Root, Tier, Ucq};
 use lighthouse_model::Diagnostic;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
+use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
 /// The rules whose queries real subjects must exercise.
@@ -376,9 +377,7 @@ fn compare(p: &Probed, run: &Run, tally: &mut Tally, what: &str) {
                 let file = both.get("f").unwrap_or(&Value::Null);
                 let module = both.get("m").unwrap_or(&Value::Null);
                 let options = both.get("o").cloned().unwrap_or_else(|| json!({}));
-                p.ucq
-                    .holds_in(&both["s"], (file, module), &options)
-                    .then(|| place(p.at, d))
+                holds(&p.ucq, &both["s"], (file, module), &options).then(|| place(p.at, d))
             }),
     );
     tally.subjects += subjects;

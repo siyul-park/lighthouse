@@ -14,7 +14,7 @@ use crate::{
     explain, fan,
     frame::Frame,
     node::{Locked, NodeId},
-    query::{Kind, decode, encode, hash},
+    query::{Kind, decode, digest_bytes, encode},
     shared::{Shared, Versions, settle_clean, write_of},
     store::{Store, Write},
 };
@@ -81,7 +81,7 @@ impl Options {
     /// Salsa. What a query reads there is not recorded, so it must be fixed
     /// for the life of the graph: the code a query calls through (analyzers,
     /// providers), never what changes from run to run, which is an input. A
-    /// value that moves would reach a query without moving its hash, and
+    /// value that moves would reach a query without moving its digest, and
     /// what read it would stay green on a stale value.
     pub fn data(self, data: Arc<dyn Any + Send + Sync>) -> Self {
         Self {
@@ -168,7 +168,7 @@ impl Graph {
         Ok(graph)
     }
 
-    /// Sets an input. A new revision starts only when the value's hash or the
+    /// Sets an input. A new revision starts only when the value's digest or the
     /// durability differs from the one stored: an equal value is a no-op.
     /// Needs no query to be running.
     pub fn set_input<K: Key, V: Value>(
@@ -185,11 +185,11 @@ impl Graph {
             key: encode(key)?.into(),
         };
         let blob = encode(&value)?;
-        let new_hash = hash(&blob);
+        let new_digest = digest_bytes(&blob);
         let slot = self.shared.slot(&id);
         let mut node = slot.node.locked();
         self.shared.load(&mut node, &id)?;
-        let moved = !node.present || node.hash != new_hash || node.durability != durability;
+        let moved = !node.present || node.digest != new_digest || node.durability != durability;
         if moved && persisted && node.present {
             self.shared.retain(&mut node, &id)?;
         }
@@ -203,7 +203,7 @@ impl Graph {
                 durability
             };
             let revision = self.shared.start_revision(reach);
-            node.become_input(new_hash, durability, revision, persisted);
+            node.become_input(new_digest, durability, revision, persisted);
             self.shared.dirty.mark(&slot, &mut node);
         } else {
             if node.verified_at < self.shared.horizon(self.shared.retain / 2) {
@@ -234,7 +234,7 @@ impl Graph {
             } else {
                 pulled.durability
             };
-            frame.record(&id, pulled.hash, durability);
+            frame.record(&id, pulled.digest, durability);
         }
         Ok(pulled.value.and_then(|value| value.downcast::<V>().ok()))
     }
@@ -279,7 +279,7 @@ impl Graph {
         self.shared.data.as_deref()?.downcast_ref()
     }
 
-    /// Why the query last ran for this key: the first dependency whose hash
+    /// Why the query last ran for this key: the first dependency whose digest
     /// moved, walked down to an input. `None` when the node was not touched
     /// in this process. It backs `lighthouse cache explain`.
     pub fn explain<K: Key, V: Value>(
@@ -390,9 +390,9 @@ impl Graph {
         };
         let pulled = self.pull(&id, query, false)?;
         if let Some(frame) = &self.frame {
-            frame.record(&id, pulled.hash, pulled.durability);
+            frame.record(&id, pulled.digest, pulled.durability);
         }
-        Ok(pulled.hash)
+        Ok(pulled.digest)
     }
 
     fn read<K: Key, V: Value, Q: Kind + 'static>(
@@ -407,7 +407,7 @@ impl Graph {
         };
         let pulled = self.pull(&id, kind, true)?;
         if let Some(frame) = &self.frame {
-            frame.record(&id, pulled.hash, pulled.durability);
+            frame.record(&id, pulled.digest, pulled.durability);
         }
         let value = pulled
             .value

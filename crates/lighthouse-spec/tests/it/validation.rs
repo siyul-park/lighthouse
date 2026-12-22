@@ -234,10 +234,15 @@ fn example_sources_resolve_next_to_the_rule_file() {
         catalog.rule("p/a").unwrap().examples[0].files[0].text(),
         "package a\n"
     );
-    rejected(
-        rule_with(&example.replace("examples/a.go", "../a.go")),
-        "escapes",
-    );
+    for source in ["../a.go", "./examples/a.go"] {
+        rejected(
+            rule_with(&example.replace("examples/a.go", source)),
+            "escapes",
+        );
+    }
+    let mut files = rule_with(&example.replace("path: a.go", "path: .//a.go"));
+    files.insert("p/s/examples/a.go".into(), "package a\n".into());
+    rejected(files, "plain relative path");
 }
 
 fn options(kind: &str, default: &str, per_language: &str) -> String {

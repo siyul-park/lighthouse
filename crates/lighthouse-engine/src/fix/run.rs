@@ -11,6 +11,7 @@ mod write;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    env,
     path::PathBuf,
     time::Instant,
 };
@@ -295,7 +296,14 @@ impl Orchestrator<'_> {
         if programs.is_empty() {
             return None;
         }
-        run_verify(&engine.files, &self.texts, programs, &engine.ws.sandbox).err()
+        run_verify(
+            &engine.files,
+            &self.texts,
+            programs,
+            &engine.ws.sandbox,
+            |name| env::var(name).ok(),
+        )
+        .err()
     }
 
     /// A hash of every text the run holds, which two rounds share only when

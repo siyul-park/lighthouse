@@ -6,7 +6,6 @@
 //! program.
 
 use std::{
-    env,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -43,23 +42,9 @@ pub struct CommandModel {
 impl CommandModel {
     /// The model `model` of a `command` provider, named `name` (the whole
     /// reference), run from `dir` in the sandbox the project's `sandbox`
-    /// says; `None` for a provider of another kind.
+    /// says, with the user's variables as `lookup` gives them; `None` for a
+    /// provider of another kind.
     pub fn new(
-        cel: &Env,
-        dir: &Path,
-        name: &str,
-        model: &str,
-        provider: &ModelProvider,
-        sandbox: &Policy,
-    ) -> Option<Self> {
-        Self::new_in(cel, dir, name, model, provider, sandbox, |name| {
-            env::var(name).ok()
-        })
-    }
-
-    /// [`CommandModel::new`] reading the user's variables through `lookup`
-    /// instead of the environment of the process.
-    pub fn new_in(
         cel: &Env,
         dir: &Path,
         name: &str,
@@ -146,7 +131,7 @@ impl CommandModel {
             .then(tempfile::tempdir)
             .transpose()
             .map_err(|e| failed(e.to_string()))?;
-        let environment = Environment::new_in(
+        let environment = Environment::new(
             &self.policy.plugin_env,
             &self.program.env,
             Vec::new(),

@@ -18,8 +18,8 @@ pub mod cache;
 
 pub use engine::{
     CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
-    FailOn, Found, Gaps, ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run,
-    active, is_unjudged_notice,
+    FailOn, Found, Gaps, ModelOptions, Orders, Outcome, Overlays, Place, Run, active,
+    is_unjudged_notice,
 };
 pub use error::Error;
 pub use fix::{

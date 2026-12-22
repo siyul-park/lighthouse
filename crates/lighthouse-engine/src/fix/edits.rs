@@ -2,6 +2,7 @@
 //! one file's original text; overlapping proposals are dropped before any is
 //! applied, and the rest are applied in one pass.
 
+use lighthouse_model::slashed;
 use std::{
     collections::BTreeMap,
     ops::Range,
@@ -57,7 +58,7 @@ pub fn unified_diff(path: &Path, before: &str, after: &str) -> String {
     if before == after {
         return String::new();
     }
-    let name = path.to_string_lossy().replace('\\', "/");
+    let name = slashed(path);
     TextDiff::from_lines(before, after)
         .unified_diff()
         .context_radius(3)

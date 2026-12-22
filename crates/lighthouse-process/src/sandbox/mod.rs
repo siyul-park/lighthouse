@@ -24,6 +24,8 @@ use std::{
 
 use tempfile::TempDir;
 
+use crate::which;
+
 pub(crate) use backend::{ended, wrap};
 use bridge::Uplink;
 pub use bridge::{bridge, bridge_on};
@@ -281,14 +283,10 @@ pub fn is_project_secret(path: &Path) -> bool {
             .is_some_and(|name| name == ".env" || name.starts_with(".env."))
 }
 
-/// Whether `program` names something to run from `dir`: a file at a path, or a
-/// file of that name in a directory of `env`'s `PATH` (ours without `env`). The
-/// sandbox starts the program for the caller, so it cannot say that it was
-/// missing; this does.
+/// Whether `program` names something to run from `dir`, on `env`'s `PATH`
+/// (ours without `env`). The sandbox starts the program for the caller, so it
+/// cannot say that it was missing; this does.
 pub(crate) fn runnable(program: &str, dir: &Path, env: Option<&[(String, String)]>) -> bool {
-    if program.contains('/') {
-        return dir.join(program).is_file();
-    }
     let path = match env {
         Some(env) => env
             .iter()
@@ -297,7 +295,7 @@ pub(crate) fn runnable(program: &str, dir: &Path, env: Option<&[(String, String)
         None => std::env::var_os("PATH"),
     };
     let path = path.unwrap_or_else(|| OsString::from("/usr/bin:/bin"));
-    std::env::split_paths(&path).any(|place| place.join(program).is_file())
+    which(program, dir, Some(&path)).next().is_some()
 }
 
 /// The directory a program keeps its caches in: the one the OS gives a user

@@ -121,19 +121,6 @@ impl Op {
         }
     }
 
-    /// The operator without its negation, and whether the original is the
-    /// operator itself (`true`) or its negation (`false`).
-    pub(crate) fn polarity(self) -> (Self, bool) {
-        match self {
-            Self::Ne => (Self::Eq, false),
-            Self::NotIn => (Self::In, false),
-            Self::NotStarts => (Self::Starts, false),
-            Self::NotEnds => (Self::Ends, false),
-            Self::NotContains => (Self::Contains, false),
-            _ => (self, true),
-        }
-    }
-
     /// The operator that holds with the sides swapped, when there is one.
     pub(crate) fn flipped(self) -> Option<Self> {
         match self {

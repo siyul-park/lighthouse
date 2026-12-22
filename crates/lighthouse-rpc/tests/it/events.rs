@@ -83,7 +83,7 @@ fn run_as(
     )
     .unwrap();
     let provider = provider_of(text, name, &path);
-    let agent = CommandModel::new_in(
+    let agent = CommandModel::new(
         &lighthouse_test_support::cel(),
         kept.path(),
         name,

@@ -24,11 +24,11 @@ pub enum Reason {
     Computed,
     /// Its value was dropped, and the pull needed it.
     Evicted,
-    /// A dependency's hash moved.
+    /// A dependency's digest moved.
     DepMoved(String),
     /// A dependency is of a kind that is not registered, or has no node.
     UnknownDep(String),
-    /// An input set to a value of another hash.
+    /// An input set to a value of another digest.
     InputChanged(Revision),
     /// An earlier value of it was taken back, as what it read is again what
     /// that value read.

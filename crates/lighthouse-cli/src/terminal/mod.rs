@@ -45,6 +45,7 @@ mod streams;
 use lighthouse_model::Result;
 
 use lighthouse_session::Warm;
+use lighthouse_session::environment::User;
 
 /// Parses the command line and runs it; the exit code of the process.
 pub(crate) fn main() -> ExitCode {
@@ -134,7 +135,7 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
             no_serve,
         } => {
             let payload = io.stdin.take().unwrap_or_default();
-            let own = Arc::new(Mutex::new(Warm::new()));
+            let own = Arc::new(Mutex::new(Warm::new(User::current())));
             let mut hook = hook::Hook {
                 warm: warm.unwrap_or(&own),
                 out: &mut *io.out,

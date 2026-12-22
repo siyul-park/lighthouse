@@ -1,6 +1,8 @@
 //! What a run decides before it judges a file, and that the descriptor, the
 //! fix run and the gate read one value of what a block needs.
 
+use std::path::Path;
+
 use lighthouse_engine::{Environment, Place};
 use lighthouse_model::{
     Unavailable,
@@ -111,13 +113,17 @@ fn installed_asks_that_a_program_is_on_the_path() {
         Ok(()),
         "the gate does not look"
     );
-    let environment = environment.installed();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("bin")).unwrap();
+    std::fs::write(dir.path().join("bin/tool"), "").unwrap();
+    let below = Requirements::default().with(Requirement::Program("bin/tool".to_owned()));
+    let environment = environment.installed(dir.path());
+    assert_eq!(environment.satisfies(&place, &below), Ok(()));
     assert!(environment.satisfies(&place, &missing).is_err());
     assert_eq!(environment.satisfies(&place, &present), Ok(()));
-    assert_eq!(
-        environment.satisfies(&place, &path),
-        Ok(()),
-        "a path is the project's to name, not the PATH's to find"
+    assert!(
+        environment.satisfies(&place, &path).is_err(),
+        "a path to no file is not installed"
     );
 }
 
@@ -163,7 +169,7 @@ fn why_not() {
         rule: "a/b",
         language: None,
     };
-    let environment = Environment::new(false, &models, |_| None).installed();
+    let environment = Environment::new(false, &models, |_| None).installed(Path::new("."));
     let met = Requirements::default().with(Requirement::Program("sh".to_owned()));
     let unserved = Requirements::default().with(Requirement::Unserved);
 

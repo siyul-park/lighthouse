@@ -13,6 +13,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::{EvalReport, EvalRequest, eval};
+use crate::environment::User;
 use crate::{Result, Session};
 
 /// What came of asking to attach a model: the `ModelAttach` kind.
@@ -47,7 +48,7 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
         .model
         .clone()
         .ok_or("--model names the model to attach")?;
-    let session = Session::load(request.labelling.config.as_deref())?;
+    let session = Session::load(request.labelling.config.as_deref(), &request.labelling.user)?;
     let rule = session
         .catalog
         .rule(&request.rule)
@@ -82,8 +83,13 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
 }
 
 /// Appends the revision that unbinds the model of `rule`.
-pub fn detach(config: Option<&Path>, rule: &str, approval: Attribution) -> Result<Detachment> {
-    let session = Session::load(config)?;
+pub fn detach(
+    config: Option<&Path>,
+    user: &User,
+    rule: &str,
+    approval: Attribution,
+) -> Result<Detachment> {
+    let session = Session::load(config, user)?;
     let found = session
         .catalog
         .rule(rule)

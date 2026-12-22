@@ -18,7 +18,7 @@ use std::{
 };
 
 use lighthouse_engine::cache;
-use lighthouse_model::{Diagnostic, evidence_digest, slashed, write_atomic};
+use lighthouse_model::{Diagnostic, evidence_digest, on_disk, slashed, write_atomic};
 use lighthouse_protocol::hash;
 use serde::{Deserialize, Serialize};
 
@@ -156,7 +156,7 @@ pub fn gone(baselines: &[Baseline], findings: &[Diagnostic]) -> Vec<String> {
 /// cheap `None`, before any plugin starts.
 pub fn editable(path: &Path, session: &Session) -> Result<Option<PathBuf>> {
     let root = &session.root.canonicalize()?;
-    let Some(absolute) = resolved(path) else {
+    let Ok(absolute) = on_disk(path) else {
         return Ok(None);
     };
     let Ok(relative) = absolute.strip_prefix(root) else {
@@ -176,27 +176,6 @@ fn dir(root: &Path, session: &str) -> PathBuf {
 
 fn file(root: &Path, session: &str, path: &str) -> PathBuf {
     dir(root, session).join(format!("{}.json", hash::short(path, 8)))
-}
-
-/// `path` made canonical as far as it exists, so that a file about to be
-/// created resolves like one that is there; `..` in the part that does not
-/// exist is refused.
-fn resolved(path: &Path) -> Option<PathBuf> {
-    let mut missing = PathBuf::new();
-    let mut here = path;
-    loop {
-        if let Ok(found) = here.canonicalize() {
-            // Joining nothing would end the path of a file that is there in a
-            // separator, and no such path exists.
-            return Some(if missing.as_os_str().is_empty() {
-                found
-            } else {
-                found.join(missing)
-            });
-        }
-        missing = Path::new(here.file_name()?).join(missing);
-        here = here.parent()?;
-    }
 }
 
 fn is_text(path: &Path) -> bool {

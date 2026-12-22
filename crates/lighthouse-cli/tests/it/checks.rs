@@ -4,7 +4,6 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::OnceLock,
 };
 
 use assert_cmd::Command;
@@ -16,23 +15,6 @@ use tempfile::TempDir;
 /// home (the user's `config.toml`, plugins and caches).
 pub(crate) fn home(dir: &Path) -> [(&'static str, PathBuf); 3] {
     ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"].map(|name| (name, dir.join(".home")))
-}
-
-/// The user-level directories (the user's file, plugins) the sessions
-/// this process opens itself read: one directory for the whole process, made
-/// and put in place on first use, so that no such test reads or writes the
-/// real ones. Programs the tests start get their own through [`home`].
-pub(crate) fn user_home() -> &'static Path {
-    static HOME: OnceLock<PathBuf> = OnceLock::new();
-    HOME.get_or_init(|| {
-        let home = tempfile::tempdir().unwrap();
-        let path = home.path().join(".home");
-        std::mem::forget(home);
-        let moved = ["XDG_CONFIG_HOME", "XDG_DATA_HOME"]
-            .map(|name| (name.to_owned(), Some(path.clone().into_os_string())));
-        assert!(lighthouse_model::replace_vars(moved));
-        path
-    })
 }
 
 /// The binary in `dir`, with the user-level directories inside it:

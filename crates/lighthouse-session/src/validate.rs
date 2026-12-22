@@ -279,11 +279,7 @@ impl Sets {
                 || config.lists(pack)
                 || provided.packs().iter().any(|p| p.id == pack);
             (!known).then(|| {
-                let plugin = lighthouse_rpc::plugin_of_pack(
-                    pack,
-                    &[],
-                    &lighthouse_rpc::search_dirs(&session.root),
-                );
+                let plugin = lighthouse_rpc::plugin_of_pack(pack, &[], &session.plugin_dirs());
                 format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
             })
         };
@@ -360,7 +356,7 @@ fn provided_by(
     path: &str,
 ) -> std::result::Result<Catalog, String> {
     let dir = Path::new(path).parent().unwrap_or(Path::new(""));
-    let search = lighthouse_rpc::search_dirs(&session.root);
+    let search = session.plugin_dirs();
     let listed =
         lighthouse_rpc::plugin_catalogs(config, dir, &search).map_err(|e| e.to_string())?;
     crate::project::shipped(&session.comp, &listed).map_err(|e| e.to_string())

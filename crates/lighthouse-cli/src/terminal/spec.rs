@@ -12,15 +12,17 @@ use lighthouse_session::{Session, config_file, local_dir, schema_file, schemas, 
 use serde_json::Value;
 
 use crate::terminal::Result;
+use lighthouse_session::environment::User;
 
 /// Validates the documents under `paths`; the project's configuration and
 /// local rules when there are none. Returns 1 when anything is wrong.
 pub(crate) fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Result<u8> {
     let root = lighthouse_session::project_root(config)?;
     // The documents under check may be the very ones that do not load.
-    let session = match Session::load_or_default(config) {
+    let user = User::current();
+    let session = match Session::load_or_default(config, &user) {
         Ok(session) => session,
-        Err(_) => Session::bare(root.clone())?,
+        Err(_) => Session::bare(root.clone(), &user)?,
     };
     let paths = if paths.is_empty() {
         let mut paths: Vec<PathBuf> = config_file(&root).into_iter().collect();

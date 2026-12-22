@@ -195,7 +195,7 @@ fn a_listed_plugin_the_project_brings_is_local_with_the_program_it_runs() {
         plugin_document("outside", "x", "args = [\"--flag\"]\n"),
     )
     .unwrap();
-    let search = search_dirs(root.path())
+    let search = search_dirs(root.path(), None)
         .into_iter()
         .take(1)
         .chain([elsewhere.path().to_owned()])
@@ -314,13 +314,11 @@ fn only_listed_plugins_start_and_unknown_ids_are_left_to_the_engine() {
 }
 
 #[test]
-fn search_directories_cover_the_project_the_xdg_data_home_and_the_executable() {
-    let dirs = search_dirs(Path::new("/work/project"));
+fn search_directories_cover_the_project_the_user_and_the_executable() {
+    let user = Path::new("/home/ada/.local/share/lighthouse/plugins");
+    let dirs = search_dirs(Path::new("/work/project"), Some(user));
     assert_eq!(dirs[0], Path::new("/work/project/.lighthouse/plugins"));
-    assert!(
-        dirs.iter()
-            .any(|d| d.ends_with("lighthouse/plugins") && d != &dirs[0])
-    );
+    assert_eq!(dirs[1], user);
     assert!(dirs.last().unwrap().ends_with("plugins"));
 }
 

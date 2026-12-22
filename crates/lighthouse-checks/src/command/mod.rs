@@ -279,6 +279,7 @@ impl CommandRule {
                 &Value::Object(options.clone()).to_string(),
             ),
             Home::User,
+            |name| std::env::var(name).ok(),
         )
         .map_err(incomplete)?;
         Ok(Invocation {

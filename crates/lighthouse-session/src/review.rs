@@ -2,6 +2,7 @@
 //! judgment on a finding. The store stays behind these functions.
 
 pub use crate::suppress::Placed;
+use std::env;
 use std::path::Path;
 
 use lighthouse_engine::{
@@ -17,6 +18,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::environment::User;
 use crate::{
     Fixing, Result, Selector, Session, git::user_name, project::catalog_at, selector::long_enough,
     why,
@@ -28,9 +30,6 @@ pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,
 };
-
-/// Says who is attributed with what is recorded when no flag does.
-const ATTRIBUTED_VAR: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
 
 /// A judgment that was recorded, with what the reviewer should know about it:
 /// the `ReviewResolve` kind.
@@ -112,17 +111,15 @@ pub struct Suppressions {
 }
 
 /// Who a record is attributed to (PROV `wasAttributedTo`): `spec` is
-/// `person`, `person:<id>`, `agent` or `agent:<id>`; without it
-/// `$LIGHTHOUSE_ATTRIBUTED_TO` says; without that `default` does. A missing id
-/// is the default's when it is of the same kind.
+/// `person`, `person:<id>`, `agent` or `agent:<id>`; without it `default`
+/// does. A missing id is the default's when it is of the same kind.
 pub fn attribute_to(spec: Option<&str>, default: &Attribution) -> Result<Attribution> {
-    let from_env = lighthouse_model::var(ATTRIBUTED_VAR).filter(|text| !text.is_empty());
-    let Some(text) = spec.map(str::to_owned).or(from_env) else {
+    let Some(text) = spec else {
         return Ok(default.clone());
     };
     let (kind, id) = match text.split_once(':') {
         Some((kind, id)) => (kind, Some(id)),
-        None => (text.as_str(), None),
+        None => (text, None),
     };
     let kind = match kind {
         "person" => AgentKind::Person,
@@ -144,7 +141,7 @@ pub fn attribute_to(spec: Option<&str>, default: &Attribution) -> Result<Attribu
 /// The person at the keyboard: the name configured for the repository, else
 /// `$USER`.
 pub fn person(root: &Path) -> Attribution {
-    let id = user_name(root).or_else(|| lighthouse_model::var("USER"));
+    let id = user_name(root).or_else(|| env::var("USER").ok());
     Attribution::new(AgentKind::Person, id.filter(|id| !id.is_empty()))
 }
 
@@ -234,9 +231,9 @@ pub fn prune(root: &Path, older_than: Option<u32>) -> Result<usize> {
 /// Records the judgment, stamping it with the versions of the finding's
 /// rule when the catalog can be read; a broken catalog is reported, not
 /// fatal.
-pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
+pub fn resolve(root: &Path, user: &User, review: &NewJudgment) -> Result<Recorded> {
     long_enough(&review.fingerprint)?;
-    resolve_all(root, std::slice::from_ref(review))?.remove(0)
+    resolve_all(root, user, std::slice::from_ref(review))?.remove(0)
 }
 
 /// Records the judgment like [`resolve`], and puts the suppression that goes
@@ -248,17 +245,19 @@ pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
 /// there is a directive to write.
 pub fn resolve_placed(
     root: &Path,
+    user: &User,
     session: Option<&Session>,
     review: &NewJudgment,
 ) -> Result<Recorded> {
     if review.suppress.is_none() {
-        return resolve(root, review);
+        return resolve(root, user, review);
     }
     let proposes =
         review.judgment == Judgment::Fail && review.attribution.kind == AgentKind::SoftwareAgent;
     if proposes {
         let mut recorded = resolve(
             root,
+            user,
             &NewJudgment {
                 proposed: true,
                 ..review.clone()
@@ -267,7 +266,7 @@ pub fn resolve_placed(
         recorded.suppression = Some(Placed::proposal());
         return Ok(recorded);
     }
-    settle(root, session, review)
+    settle(root, user, session, review)
 }
 
 /// Refuses an agent that names no id: whoever stands behind a suppression
@@ -305,6 +304,7 @@ pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Re
     }
     settle(
         root,
+        &session.user,
         Some(session),
         &NewJudgment {
             judgment: Judgment::Fail,
@@ -330,9 +330,13 @@ pub fn who(by: &Attribution) -> String {
 
 /// Records the judgments one after the other, opening the store and reading
 /// the catalog once. Each judgment succeeds or fails by itself.
-pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Recorded>>> {
+pub fn resolve_all(
+    root: &Path,
+    user: &User,
+    reviews: &[NewJudgment],
+) -> Result<Vec<Result<Recorded>>> {
     let mut store = existing_store(root)?;
-    let (catalog, catalog_error) = match catalog_at(root) {
+    let (catalog, catalog_error) = match catalog_at(root, user) {
         Ok(catalog) => (Some(catalog), None),
         Err(e) => (None, Some(e.to_string())),
     };
@@ -357,7 +361,12 @@ pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Re
 /// Places the accepted suppression of a `fail` and records the judgment: the
 /// directive when it can be written (the judgment is then alone), else the
 /// external suppression with it.
-fn settle(root: &Path, session: Option<&Session>, review: &NewJudgment) -> Result<Recorded> {
+fn settle(
+    root: &Path,
+    user: &User,
+    session: Option<&Session>,
+    review: &NewJudgment,
+) -> Result<Recorded> {
     let why = review.suppress.as_deref().unwrap_or_default();
     long_enough(&review.fingerprint)?;
     let placed = if review.judgment == Judgment::Fail {
@@ -371,7 +380,7 @@ fn settle(root: &Path, session: Option<&Session>, review: &NewJudgment) -> Resul
         suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
         ..review.clone()
     };
-    let mut recorded = resolve(root, &recorded)?;
+    let mut recorded = resolve(root, user, &recorded)?;
     recorded.suppression = Some(placed);
     Ok(recorded)
 }

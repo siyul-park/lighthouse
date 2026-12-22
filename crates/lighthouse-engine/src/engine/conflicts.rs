@@ -1,7 +1,7 @@
 //! The contradictions between the rules of a project, worked out for a run
 //! in which a rule reads `rule.conflicts` or `rule.candidates`: the
 //! oracle searches the order rules of each cell (an effective
-//! configuration of a language) and the nogoods it finds are handed to the
+//! configuration of a language) and the contradictions it finds are handed to the
 //! rule documents that are members of them, as the document's `conflicts`
 //! field. A run in which no rule reads either never starts the search. The
 //! same search, [`Conflicts::search`], answers `spec validate` (the cells of a
@@ -46,22 +46,14 @@ pub struct Conflicts {
 pub type Orders = Arc<dyn Fn(&spec::Rule) -> bool + Send + Sync>;
 
 /// What the search of a cell found, and why it could not be done in full.
-pub struct Found<'a> {
-    pub nogoods: Vec<Nogood<'a>>,
-    /// The rules of nogoods that the catalog does not hold.
+pub struct Found {
+    pub contradicted: Vec<Contradicted>,
+    /// The rules of contradictions that the catalog does not hold.
     pub lost: Vec<String>,
     /// Why the search could not be done in full; empty when it was.
     pub incomplete: Vec<String>,
     /// What a search done in full covered: the shapes it held the rules to.
     pub bounded: Option<Bounded>,
-}
-
-/// A set of rules that cannot hold together, as one of its members sees
-/// it.
-pub struct Nogood<'a> {
-    pub members: Vec<&'a spec::Rule>,
-    pub kind: NogoodKind,
-    pub witness: Value,
 }
 
 /// What the search finds over the files of a project.
@@ -79,7 +71,6 @@ pub struct Contradicted {
     /// The rules that cannot hold together, sorted; one for a rule
     /// that flags every order of some declarations alone.
     pub names: Vec<String>,
-    pub kind: NogoodKind,
     pub witness: Value,
     /// The member that supersedes another, when one does: the order of the
     /// rules settles the contradiction.
@@ -87,25 +78,6 @@ pub struct Contradicted {
     /// Whether the same rules run with their default options contradict
     /// too: then the options and overrides of the project do not make it.
     pub at_defaults: bool,
-}
-
-/// What makes a set of rules unable to hold together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NogoodKind {
-    /// No order of some declarations satisfies them.
-    Order,
-    /// Together they flag every subject.
-    Covering,
-}
-
-impl NogoodKind {
-    /// The word the entries of a document and the output of a check use.
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Order => "order",
-            Self::Covering => "covering",
-        }
-    }
 }
 
 impl Conflicts {
@@ -164,7 +136,7 @@ impl Conflicts {
                         && self
                             .catalog
                             .rule(id)
-                            .is_some_and(|rule| rule.applies_to(&file.lang) && (self.orders)(rule))
+                            .is_some_and(|rule| rule.applies_to(&file.lang) && self.orders(rule))
                 })
                 .map(|(id, c)| (id.clone(), c.clone()))
                 .collect();
@@ -183,22 +155,22 @@ impl Conflicts {
     /// What the search finds in `cell`, the order rules of one language
     /// with the options they run with, over the rules of `registry` and in
     /// `graph`.
-    fn search(&self, registry: &Arc<Registry>, graph: &mut Graph, cell: &Cell<'_>) -> Found<'_> {
+    fn search(&self, registry: &Arc<Registry>, graph: &mut Graph, cell: &Cell<'_>) -> Found {
         let oracle = Oracle::sharing(Arc::clone(registry), &self.catalog);
         let verdict = oracle.search(graph, cell, BOUND).verdict;
         let (incomplete, bounded) = match &verdict.basis {
             Basis::Incomplete(reasons) => (
                 reasons
                     .iter()
-                    .map(|reason| reason.told(&|key| self.id_of(key)))
+                    .map(|reason| reason.told(&|key| id_of(&self.catalog, key)))
                     .collect(),
                 None,
             ),
             Basis::Bounded(bounded) => (Vec::new(), Some(bounded.clone())),
         };
-        let (nogoods, lost) = nogoods(&self.catalog, &verdict);
+        let (contradicted, lost) = contradicted(&self.catalog, cell.language, &verdict);
         Found {
-            nogoods,
+            contradicted,
             lost,
             incomplete,
             bounded,
@@ -207,11 +179,11 @@ impl Conflicts {
 
     /// Like `search`, in a graph that lives as long as the
     /// call: what a command that has no engine and no cache asks for.
-    pub fn search_once(&self, registry: &Arc<Registry>, cell: &Cell<'_>) -> Found<'_> {
+    pub fn search_once(&self, registry: &Arc<Registry>, cell: &Cell<'_>) -> Found {
         match Graph::in_memory(GraphOptions::default()) {
             Ok(mut graph) => self.search(registry, &mut graph, cell),
             Err(why) => Found {
-                nogoods: Vec::new(),
+                contradicted: Vec::new(),
                 lost: Vec::new(),
                 incomplete: vec![format!(
                     "the search has no graph to keep its flags in: {why}"
@@ -221,19 +193,13 @@ impl Conflicts {
         }
     }
 
-    /// The id of the rule the search holds by `key`, as its findings
-    /// show it; the key itself when the catalog has no such rule.
-    fn id_of(&self, key: &str) -> String {
-        find(&self.catalog, key).map_or_else(|| key.to_owned(), |d| d.id().to_owned())
-    }
-
-    /// What the search finds among the rules of a cell.
-    fn nogoods(
+    /// What the search finds among the order rules of a cell of the project.
+    fn search_cell(
         &self,
         engine: &Engine,
         graph: &mut Graph,
         (language, rules, attributes): &(String, Rules, AttributeParams),
-    ) -> Found<'_> {
+    ) -> Found {
         let rules = rules
             .iter()
             .filter_map(|(id, c)| Some((self.catalog.rule(id)?, c.params.clone())))
@@ -247,7 +213,7 @@ impl Conflicts {
     }
 }
 
-impl Found<'_> {
+impl Found {
     /// What a run says of a search that names rules the catalog does not
     /// hold, for the language.
     pub fn lost_notice(&self, language: &str) -> Option<String> {
@@ -268,7 +234,7 @@ pub struct Gaps(BTreeMap<String, BTreeSet<String>>);
 
 impl Gaps {
     /// Keeps why the search of `language` was not done in full, if it was not.
-    pub fn add(&mut self, language: &str, found: &Found<'_>) {
+    pub fn add(&mut self, language: &str, found: &Found) {
         if !found.incomplete.is_empty() {
             self.0
                 .entry(language.to_owned())
@@ -296,43 +262,38 @@ impl Gaps {
     }
 }
 
-impl Nogood<'_> {
-    /// The rule that supersedes another of the nogood, if one does.
-    pub fn resolver(&self, catalog: &Catalog) -> Option<String> {
-        resolver(catalog, &self.members).map(|d| d.id().to_owned())
-    }
-
-    /// The ids of its rules, sorted.
-    pub fn names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.members.iter().map(|d| d.id().to_owned()).collect();
-        names.sort_unstable();
-        names
-    }
-
-    /// The entry of the nogood for each member that is a document of the
-    /// project, by the key of its document. A nogood of pack rules alone
+impl Contradicted {
+    /// The entry of the contradiction for each member that is a document of
+    /// the project, by the key of its document. One among pack rules alone
     /// is gated where the packs are authored, not in a project that uses them.
     fn entries(&self, catalog: &Catalog, own: &BTreeSet<&str>) -> Vec<(String, Value)> {
-        let mut uids: Vec<&str> = self.members.iter().map(|d| d.key()).collect();
+        let members: Vec<&spec::Rule> = self
+            .names
+            .iter()
+            .filter_map(|id| catalog.rule(id))
+            .collect();
+        let mut uids: Vec<&str> = members.iter().map(|d| d.key()).collect();
         uids.sort_unstable();
-        let mut names: Vec<&str> = self.members.iter().map(|d| d.id()).collect();
-        names.sort_unstable();
-        let resolved = resolved(catalog, &self.members);
-        self.members
+        members
             .iter()
             .filter(|d| own.contains(d.key()))
             .map(|d| {
-                let with: Vec<&str> = match self.members.len() {
+                let with: Vec<&str> = match self.names.len() {
                     1 => vec![d.id()],
-                    _ => names.iter().copied().filter(|n| *n != d.id()).collect(),
+                    _ => self
+                        .names
+                        .iter()
+                        .map(String::as_str)
+                        .filter(|n| *n != d.id())
+                        .collect(),
                 };
                 let entry = json!({
                     "with": with,
-                    "kind": self.kind.as_str(),
+                    "kind": "order",
                     "basis": "proven",
                     "witness": self.witness,
-                    "resolved": resolved,
-                    "names": names,
+                    "resolved": self.resolved_by.is_some(),
+                    "names": self.names,
                     "uids": uids,
                 });
                 (d.key().to_owned(), entry)
@@ -416,7 +377,7 @@ impl Engine {
         let mut gaps = Gaps::default();
         for cell in conflicts.cells(self, &inputs, &mut found.notices) {
             let (language, rules, _) = &cell;
-            let effective = conflicts.nogoods(self, graph, &cell);
+            let effective = conflicts.search_cell(self, graph, &cell);
             let defaults = rules
                 .keys()
                 .filter_map(|id| Some((conflicts.catalog.rule(id)?, Options::new())))
@@ -428,24 +389,25 @@ impl Engine {
             };
             let baseline = conflicts.search(&self.registry, graph, &defaults);
             let at_defaults: BTreeSet<Vec<String>> =
-                baseline.nogoods.iter().map(|n| n.names()).collect();
+                baseline.contradicted.into_iter().map(|c| c.names).collect();
             found.notices.extend(effective.lost_notice(language));
             gaps.add(language, &effective);
-            for nogood in &effective.nogoods {
-                let names = nogood.names();
-                found.found.push(Contradicted {
-                    language: language.clone(),
-                    kind: nogood.kind,
-                    witness: nogood.witness.clone(),
-                    resolved_by: nogood.resolver(&conflicts.catalog),
-                    at_defaults: at_defaults.contains(&names),
-                    names,
-                });
-            }
+            found
+                .found
+                .extend(effective.contradicted.into_iter().map(|c| Contradicted {
+                    at_defaults: at_defaults.contains(&c.names),
+                    ..c
+                }));
         }
         found.notices.extend(gaps.notice());
         Ok(found)
     }
+}
+
+/// The id of the rule the search holds by `key`, as its findings show it; the
+/// key itself when the catalog has no such rule.
+fn id_of(catalog: &Catalog, key: &str) -> String {
+    find(catalog, key).map_or_else(|| key.to_owned(), |d| d.id().to_owned())
 }
 
 /// The rule of the catalog the search holds by `key`.
@@ -453,10 +415,26 @@ fn find<'c>(catalog: &'c Catalog, key: &str) -> Option<&'c spec::Rule> {
     catalog.rules().find(|d| d.key() == key)
 }
 
-/// The nogoods a verdict holds, with the rules they name.
-/// The keys of rules the catalog does not hold are told apart: a nogood
-/// that names one cannot be told to a document.
-fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec<String>) {
+/// The contradictions a verdict of `language` holds, `at_defaults` until a
+/// run of the project's options tells otherwise. The keys of rules the
+/// catalog does not hold are told apart: a contradiction that names one
+/// cannot be told to a document.
+fn contradicted(
+    catalog: &Catalog,
+    language: &str,
+    verdict: &Verdict,
+) -> (Vec<Contradicted>, Vec<String>) {
+    let told = |members: &[&spec::Rule], witness: Value| {
+        let mut names: Vec<String> = members.iter().map(|d| d.id().to_owned()).collect();
+        names.sort_unstable();
+        Contradicted {
+            language: language.to_owned(),
+            names,
+            witness,
+            resolved_by: resolver(catalog, members).map(|d| d.id().to_owned()),
+            at_defaults: true,
+        }
+    };
     let mut found = Vec::new();
     let mut lost = Vec::new();
     for contradiction in &verdict.contradictions {
@@ -466,22 +444,17 @@ fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec
             .filter_map(|key| find(catalog, key))
             .collect();
         if members.len() == contradiction.rules.len() {
-            found.push(Nogood {
-                members,
-                kind: NogoodKind::Order,
-                witness: witness(catalog, &contradiction.witness),
-            });
+            found.push(told(&members, witness(catalog, &contradiction.witness)));
         } else {
             lost.push(contradiction.rules.join(", "));
         }
     }
     for single in &verdict.single {
         match find(catalog, &single.rule) {
-            Some(rule) => found.push(Nogood {
-                members: vec![rule],
-                kind: NogoodKind::Order,
-                witness: json!({ "shape": single.shape.describe(), "arrangements": [], "forced": [] }),
-            }),
+            Some(rule) => found.push(told(
+                &[rule],
+                json!({ "shape": single.shape.describe(), "arrangements": [], "forced": [] }),
+            )),
             None => lost.push(single.rule.clone()),
         }
     }
@@ -491,12 +464,7 @@ fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec
 /// The witness as a rule reads it: the shape in words, who flags each
 /// arrangement, and the order each rule forces.
 fn witness(catalog: &Catalog, witness: &Witness) -> Value {
-    let name = |key: &String| {
-        catalog
-            .rules()
-            .find(|d| d.key() == key)
-            .map_or_else(|| key.clone(), |d| d.id().to_owned())
-    };
+    let name = |key: &String| id_of(catalog, key);
     let letter = |at: usize| char::from(b'A' + u8::try_from(at % 26).unwrap_or(0));
     json!({
         "shape": witness.shape.describe(),
@@ -510,11 +478,6 @@ fn witness(catalog: &Catalog, witness: &Witness) -> Value {
             "by": forced.by.iter().map(name).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
     })
-}
-
-/// Whether a member supersedes another, through any chain.
-fn resolved(catalog: &Catalog, members: &[&spec::Rule]) -> bool {
-    resolver(catalog, members).is_some()
 }
 
 /// The member that supersedes another, through any chain: the contradiction

@@ -6,14 +6,14 @@
 //! why, in the order of [`Requirement`].
 #![deny(clippy::wildcard_enum_match_arm)]
 
-use std::fs;
+use std::path::Path;
 
 use lighthouse_model::{
     ModelRef, Task, Unavailable,
     ucm::{Capability, Requirement, Requirements, Unmet},
 };
 use lighthouse_plugin::Rule;
-use lighthouse_process::sandbox_available;
+use lighthouse_process::{sandbox_available, which};
 use lighthouse_spec::{ModelProvider, Models};
 
 use super::Engine;
@@ -30,7 +30,7 @@ pub struct Environment<'a> {
     sandboxed: bool,
     models: &'a Models,
     providers: Providers<'a>,
-    installed: bool,
+    installed: Option<&'a Path>,
 }
 
 /// The capabilities the provider of a language offers, if one is registered.
@@ -72,15 +72,16 @@ impl<'a> Environment<'a> {
             sandboxed,
             models,
             providers: Box::new(providers),
-            installed: false,
+            installed: None,
         }
     }
 
-    /// Also requires that a program is on the `PATH`: what an example of a
-    /// command needs to run on this machine.
+    /// Also requires that a program is there to run, on the `PATH` or at its
+    /// path from `dir`: what an example of a command needs to run on this
+    /// machine.
     #[must_use]
-    pub fn installed(mut self) -> Self {
-        self.installed = true;
+    pub fn installed(mut self, dir: &'a Path) -> Self {
+        self.installed = Some(dir);
         self
     }
 
@@ -146,8 +147,11 @@ impl<'a> Environment<'a> {
     /// and is installed when the place is a machine to run examples on.
     fn program(&self, program: &str) -> Result<(), Unavailable> {
         self.sandbox()?;
-        if self.installed && !installed(program) {
-            return Err(Unavailable::NoProvider);
+        if let Some(dir) = self.installed {
+            let path = std::env::var_os("PATH");
+            if which(program, dir, path.as_deref()).next().is_none() {
+                return Err(Unavailable::NoProvider);
+            }
         }
         Ok(())
     }
@@ -213,13 +217,4 @@ fn gated(requirement: &Requirement) -> bool {
         Requirement::Capability(_) => true,
         Requirement::Program(_) | Requirement::Model(_) | Requirement::Unserved => false,
     }
-}
-
-/// Whether `program` is a path, or a name on the `PATH`.
-fn installed(program: &str) -> bool {
-    program.contains('/')
-        || std::env::var_os("PATH").is_some_and(|path| {
-            std::env::split_paths(&path)
-                .any(|dir| fs::metadata(dir.join(program)).is_ok_and(|meta| meta.is_file()))
-        })
 }

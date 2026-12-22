@@ -31,8 +31,7 @@ impl KeyBuilder {
     }
 }
 
-/// A SHA-256.
-pub type Digest = [u8; 32];
+pub use lighthouse_graph::Digest;
 
 /// The hash of the JSON of `value`.
 pub(crate) fn digest_of<T: Serialize + ?Sized>(value: &T) -> Result<Digest, Error> {

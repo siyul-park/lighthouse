@@ -9,8 +9,10 @@ doctest = false
 
 [dependencies]
 cel.workspace = true
-lighthouse-protocol.workspace = true
 lighthouse-spec.workspace = true
 schemars.workspace = true
 serde.workspace = true
+
+[dev-dependencies]
 serde_json.workspace = true
+lighthouse-test-support = { path = "../lighthouse-test-support" }

@@ -1,15 +1,15 @@
 //! What the tests of the session share: a text project with one local
-//! rule, a session over it, a git repository around it, and the user-level
-//! directories moved out of the real ones.
+//! rule, a session over it that reads nothing of the user's own, and a git
+//! repository around it.
 
 use std::{
     env, fs,
     path::{Path, PathBuf},
     process::Command,
-    sync::{Mutex, Once},
+    sync::Mutex,
 };
 
-use lighthouse_session::Session;
+use lighthouse_session::{Session, environment::User};
 use tempfile::TempDir;
 
 /// The process's working directory is shared, so whoever changes or reads it
@@ -68,24 +68,6 @@ pub const LONG: &str = "a\nb\nc\n";
 /// that runs a program needs it on a machine whose sandbox is unavailable.
 pub const UNSANDBOXED: &str = "[sandbox]\nenabled = false\n";
 
-/// Moves the user-level directories (the user's file, plugins) of this
-/// process into a directory of its own, once, so that no test reads or
-/// writes the real ones.
-pub fn isolate() {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        let home = tempfile::tempdir().unwrap();
-        let path = home.path().join("home");
-        std::mem::forget(home);
-        let moved = ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]
-            .map(|name| (name.to_owned(), Some(path.clone().into_os_string())));
-        let unset = ["LIGHTHOUSE_ATTRIBUTED_TO"].map(|name| (name.to_owned(), None));
-        assert!(lighthouse_model::replace_vars(
-            moved.into_iter().chain(unset)
-        ));
-    });
-}
-
 /// Runs `f` with `dir` as the working directory of the process.
 pub fn in_dir<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
     let _held = CWD.lock().unwrap_or_else(|e| e.into_inner());
@@ -114,7 +96,6 @@ pub fn project(severity: &str) -> TempDir {
 
 /// `project`, with `extra` lines of TOML at the end of the project's spec.
 pub fn project_with(severity: &str, extra: &str) -> TempDir {
-    isolate();
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -140,7 +121,7 @@ pub fn project_with(severity: &str, extra: &str) -> TempDir {
 }
 
 pub fn session(dir: &Path) -> Session {
-    Session::load_in(dir, None).unwrap()
+    Session::load_in(dir, None, &User::default()).unwrap()
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> String {

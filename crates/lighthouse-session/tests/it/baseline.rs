@@ -199,6 +199,12 @@ fn editable() {
     );
     assert_eq!(relative("blob.bin"), None, "binary");
     assert_eq!(relative("../escape.txt"), None, "outside the project");
+    #[cfg(unix)]
+    {
+        let away = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(away.path().join("new.rs"), root.join("src/away.rs")).unwrap();
+        assert_eq!(relative("src/away.rs"), None, "a link that leads nowhere");
+    }
     assert_eq!(
         baseline::editable(Path::new("/etc/hosts"), &session).unwrap(),
         None

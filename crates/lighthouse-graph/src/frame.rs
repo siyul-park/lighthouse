@@ -5,7 +5,7 @@ use std::{
 
 use crate::{
     Durability,
-    node::{Dep, Hash, Locked, NodeId},
+    node::{Dep, Digest, Locked, NodeId},
 };
 
 /// The most frames a cycle search visits: a bound against a claim graph that
@@ -52,13 +52,13 @@ impl Frame {
     }
 
     /// Records a read, once per node.
-    pub(crate) fn record(&self, id: &NodeId, hash: Hash, durability: Durability) {
+    pub(crate) fn record(&self, id: &NodeId, digest: Digest, durability: Durability) {
         let mut reads = self.reads.locked();
         reads.durability = reads.durability.min(durability);
         if reads.seen.insert(id.clone()) {
             reads.list.push(Dep {
                 id: id.clone(),
-                hash,
+                digest,
             });
         }
     }

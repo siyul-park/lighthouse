@@ -1,5 +1,5 @@
 //! `graph.db`: a table of nodes, a table of the earlier states they retain, the
-//! values of both by hash and one row of meta, in WAL mode. A node row is read
+//! values of both by digest and one row of meta, in WAL mode. A node row is read
 //! when the node is pulled or validated, its value apart from the rest; writes
 //! of a run go out in one transaction. A value is stored once, whoever has it
 //! as current or retained, so retaining a state copies no bytes. The file is
@@ -8,23 +8,21 @@
 
 use std::{
     collections::HashMap,
-    fs,
+    fs, io,
     path::Path,
     sync::{
         Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
 };
 
 use rusqlite::{
-    Connection, ErrorCode, OptionalExtension, TransactionBehavior, params, params_from_iter,
-    types::Value,
+    Connection, OptionalExtension, TransactionBehavior, params, params_from_iter, types::Value,
 };
 
 use crate::{
-    Durability, Error, blob,
-    node::{Hash, Locked},
+    Durability, Error, blob, db,
+    node::{Digest, Locked},
     pack::{pack, unpack},
     retained::{self, Changes},
 };
@@ -33,15 +31,9 @@ use crate::{
 /// another version is replaced.
 const SCHEMA: i64 = 9;
 
-/// `PRAGMA auto_vacuum` value of `INCREMENTAL`.
-const INCREMENTAL: i64 = 2;
-
 /// Free pages a commit returns to the system: the cost of a commit stays
 /// bounded, the rest goes with the next ones.
 const VACUUM_PAGES: u32 = 1024;
-
-/// How long a write waits for another process that has the file.
-const BUSY: Duration = Duration::from_secs(5);
 
 const TABLES: &str = "
 CREATE TABLE node(
@@ -99,14 +91,14 @@ pub(crate) struct Write {
 /// A retained state as stored, without its value.
 pub(crate) struct StoredTrace {
     pub row: i64,
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Vec<u8>,
     pub durability: Durability,
 }
 
 /// What is stored of a node apart from its value.
 pub(crate) struct Row {
-    pub hash: Hash,
+    pub digest: Digest,
     pub deps: Vec<u8>,
     pub changed_at: u64,
     pub verified_at: u64,
@@ -148,17 +140,11 @@ impl Store {
     /// version is replaced: it only holds what can be derived again.
     pub(crate) fn open(path: &Path) -> Result<Self, Error> {
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir)
-                .map_err(|err| Error::Store(rusqlite::Error::ToSqlConversionFailure(err.into())))?;
+            fs::create_dir_all(dir).map_err(unusable)?;
         }
         match Self::try_open(path) {
-            Err(Error::Store(rusqlite::Error::SqliteFailure(failure, _)))
-                if matches!(
-                    failure.code,
-                    ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt
-                ) =>
-            {
-                Self::remove(path);
+            Err(Error::Store(why)) if db::is_damage(&why) => {
+                db::remove(path).map_err(unusable)?;
                 Self::try_open(path)
             }
             other => other,
@@ -171,18 +157,12 @@ impl Store {
     }
 
     fn try_open(path: &Path) -> Result<Self, Error> {
-        let conn = Connection::open(path)?;
-        conn.busy_timeout(BUSY)?;
-        // Before the first table: a file made without it cannot take it.
-        conn.pragma_update(None, "auto_vacuum", INCREMENTAL)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
-        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        let conn = db::open(path)?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        let mode: i64 = conn.pragma_query_value(None, "auto_vacuum", |row| row.get(0))?;
-        if version != 0 && (version != SCHEMA || mode != INCREMENTAL) {
+        if version != 0 && (version != SCHEMA || !db::is_incremental(&conn)?) {
             drop(conn);
-            Self::remove(path);
-            return Self::try_open(path);
+            db::remove(path).map_err(unusable)?;
+            return Self::prepare(db::open(path)?);
         }
         Self::prepare(conn)
     }
@@ -198,14 +178,6 @@ impl Store {
             rows: Mutex::default(),
             seen: AtomicU64::new(0),
         })
-    }
-
-    fn remove(path: &Path) {
-        for suffix in ["", "-wal", "-shm"] {
-            let mut name = path.as_os_str().to_owned();
-            name.push(suffix);
-            let _ = fs::remove_file(name);
-        }
     }
 
     pub(crate) fn meta(&self) -> Result<Meta, Error> {
@@ -291,11 +263,11 @@ impl Store {
         let mut cursor = statement.query(params![kind, key])?;
         let mut found = Vec::new();
         while let Some(row) = cursor.next()? {
-            let hash: Vec<u8> = row.get(1)?;
-            if let Ok(hash) = Hash::try_from(hash.as_slice()) {
+            let digest: Vec<u8> = row.get(1)?;
+            if let Ok(digest) = Digest::try_from(digest.as_slice()) {
                 found.push(StoredTrace {
                     row: row.get(0)?,
-                    hash,
+                    digest,
                     deps: unpack(&row.get::<_, Vec<u8>>(2)?)?,
                     durability: Durability::from_index(row.get(3)?),
                 });
@@ -304,12 +276,12 @@ impl Store {
         Ok(found)
     }
 
-    /// The value with this hash.
-    pub(crate) fn blob(&self, hash: &Hash) -> Result<Option<Vec<u8>>, Error> {
+    /// The value with this digest.
+    pub(crate) fn blob(&self, digest: &Digest) -> Result<Option<Vec<u8>>, Error> {
         let conn = self.conn.locked();
         let mut statement = conn.prepare_cached("SELECT value FROM blob WHERE hash = ?1")?;
         statement
-            .query_row([hash.as_slice()], |row| row.get::<_, Vec<u8>>(0))
+            .query_row([digest.as_slice()], |row| row.get::<_, Vec<u8>>(0))
             .optional()?
             .map(|stored| unpack(&stored))
             .transpose()
@@ -351,7 +323,7 @@ impl Store {
         }
         tx.commit()?;
         self.seen.store(meta.revision, Ordering::Release);
-        vacuum(&conn, VACUUM_PAGES)?;
+        db::vacuum(&conn, VACUUM_PAGES)?;
         Ok(true)
     }
 
@@ -359,9 +331,7 @@ impl Store {
     /// commit grew is as small as what it holds, and no page is rewritten
     /// that the log did not hold.
     pub(crate) fn checkpoint(&self) -> Result<(), Error> {
-        let conn = self.conn.locked();
-        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
-        Ok(())
+        Ok(db::checkpoint(&self.conn.locked())?)
     }
 
     /// Frees at least `bytes` of stored values, fewer when there are not so
@@ -374,19 +344,10 @@ impl Store {
         let tx = conn.transaction()?;
         let dropped = blob::free(&tx, bytes)?;
         tx.commit()?;
-        vacuum(&conn, 0)?;
-        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        db::vacuum(&conn, 0)?;
+        db::checkpoint(&conn)?;
         Ok(dropped)
     }
-}
-
-/// Returns up to `pages` free pages to the system, all of them for `0`. The
-/// pragma frees a page at each step.
-fn vacuum(conn: &Connection, pages: u32) -> Result<(), Error> {
-    let mut statement = conn.prepare(&format!("PRAGMA incremental_vacuum({pages})"))?;
-    let mut steps = statement.query([])?;
-    while steps.next()?.is_some() {}
-    Ok(())
 }
 
 /// Deletes the rows last verified before `before`, apart from those of the
@@ -421,13 +382,18 @@ fn forget(
     Ok(gone)
 }
 
+/// A failure of the file system under the database, as the store's.
+fn unusable(error: io::Error) -> Error {
+    Error::Store(rusqlite::Error::ToSqlConversionFailure(error.into()))
+}
+
 fn read_row(row: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Option<Row>> {
-    let hash: Vec<u8> = row.get(at)?;
-    let Ok(hash) = Hash::try_from(hash.as_slice()) else {
+    let digest: Vec<u8> = row.get(at)?;
+    let Ok(digest) = Digest::try_from(digest.as_slice()) else {
         return Ok(None);
     };
     Ok(Some(Row {
-        hash,
+        digest,
         deps: unpack(&row.get::<_, Vec<u8>>(at + 1)?)
             .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?,
         changed_at: row.get::<_, i64>(at + 2)? as u64,
@@ -447,8 +413,8 @@ fn put(tx: &rusqlite::Transaction<'_>, write: &Write, old: &mut Vec<Vec<u8>>) ->
         retained::put(tx, &write.kind, &write.key, changes, old)?;
     }
     if write.with_value {
-        // The value a node keeps under the same hash has an owner still.
-        old.extend(blob::put(tx, write)?.filter(|before| before.as_slice() != write.row.hash));
+        // The value a node keeps under the same digest has an owner still.
+        old.extend(blob::put(tx, write)?.filter(|before| before.as_slice() != write.row.digest));
     }
     let row = &write.row;
     tx.prepare_cached(
@@ -460,7 +426,7 @@ fn put(tx: &rusqlite::Transaction<'_>, write: &Write, old: &mut Vec<Vec<u8>>) ->
     .execute(params![
         write.kind,
         write.key,
-        row.hash.as_slice(),
+        row.digest.as_slice(),
         pack(&row.deps),
         row.changed_at as i64,
         row.verified_at as i64,

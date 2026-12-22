@@ -3,6 +3,7 @@
 
 use std::{
     collections::BTreeMap,
+    fs,
     path::Path,
     sync::{Arc, Mutex},
     time::Duration,
@@ -13,11 +14,16 @@ use lighthouse_process::{
     referenced, variables,
 };
 
+/// The variables of this process.
+fn host(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
 fn line(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|p| (*p).to_owned()).collect()
 }
 
-/// The variables of a user, looked up by name: what `Environment::new_in`
+/// The variables of a user, looked up by name: what `Environment::new`
 /// reads instead of the variables of the test process. `PATH` is the
 /// process's, which the shell of the program needs.
 fn users<const N: usize>(vars: [(&str, &str); N]) -> impl Fn(&str) -> Option<String> {
@@ -65,7 +71,8 @@ fn the_exit_code_is_read_against_the_codes_that_mean_the_program_ran() {
         ("exit 2", &[0, 2], Ok(2)),
         ("kill -9 $$", &[0, 1], Err("signal")),
     ];
-    let environment = Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User).unwrap();
+    let environment =
+        Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User, host).unwrap();
 
     for (script, success, want) in table {
         let got = ran(script, &environment, Duration::from_secs(5)).exit(success);
@@ -82,7 +89,8 @@ fn the_exit_code_is_read_against_the_codes_that_mean_the_program_ran() {
 
 #[test]
 fn a_program_that_outlives_its_timeout_is_an_error() {
-    let environment = Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User).unwrap();
+    let environment =
+        Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User, host).unwrap();
     let command = line(&["sleep", "5"]);
     let policy = unsandboxed();
     let profile = Profile::new(Path::new("."));
@@ -106,7 +114,7 @@ fn a_program_that_outlives_its_timeout_is_an_error() {
 fn the_environment_is_the_allowlist_the_declared_variables_and_lighthouses_own() {
     let users = users([("LIGHTHOUSE_PROGRAM_TEST_LEAK", "leaked")]);
     let declared = BTreeMap::from([("KEPT".to_owned(), "yes".to_owned())]);
-    let environment = Environment::new_in(
+    let environment = Environment::new(
         &[],
         &declared,
         context("local/probe", "{}"),
@@ -161,7 +169,7 @@ fn a_variable_in_a_value_is_the_users_and_an_unset_one_names_itself() {
         "Bearer ${LIGHTHOUSE_PROGRAM_TEST_KEY}".to_owned(),
     )]);
 
-    let environment = Environment::new_in(&[], &declared, Vec::new(), Home::User, &users).unwrap();
+    let environment = Environment::new(&[], &declared, Vec::new(), Home::User, &users).unwrap();
 
     // The program holds the value; what it prints of it is scrubbed.
     let printed = ran(
@@ -183,7 +191,7 @@ fn a_variable_in_a_value_is_the_users_and_an_unset_one_names_itself() {
         "TOKEN".to_owned(),
         "${LIGHTHOUSE_PROGRAM_TEST_UNSET}".to_owned(),
     )]);
-    let error = Environment::new_in(&[], &unset, Vec::new(), Home::User, &users).unwrap_err();
+    let error = Environment::new(&[], &unset, Vec::new(), Home::User, &users).unwrap_err();
     assert!(error.contains("LIGHTHOUSE_PROGRAM_TEST_UNSET"), "{error}");
     assert!(!error.contains("sk-test-value"), "{error}");
 }
@@ -195,7 +203,7 @@ fn a_value_a_program_echoes_on_stderr_is_scrubbed_from_what_the_error_shows() {
         "TOKEN".to_owned(),
         "${LIGHTHOUSE_PROGRAM_TEST_SECRET}".to_owned(),
     )]);
-    let environment = Environment::new_in(&[], &declared, Vec::new(), Home::User, &users).unwrap();
+    let environment = Environment::new(&[], &declared, Vec::new(), Home::User, &users).unwrap();
 
     let failed = ran(
         "echo \"bad key $TOKEN\" >&2; exit 4",
@@ -219,7 +227,7 @@ fn a_value_a_program_echoes_on_stdout_is_scrubbed_too_unless_stdout_is_data() {
         "TOKEN".to_owned(),
         "${LIGHTHOUSE_PROGRAM_TEST_STDOUT}".to_owned(),
     )]);
-    let environment = Environment::new_in(&[], &declared, Vec::new(), Home::User, &users).unwrap();
+    let environment = Environment::new(&[], &declared, Vec::new(), Home::User, &users).unwrap();
     let command = line(&["sh", "-c", "echo \"a/b.go:1: key $TOKEN\""]);
     let policy = unsandboxed();
     let profile = Profile::new(Path::new("."));
@@ -319,7 +327,8 @@ fn a_programs_own_hosts_and_places_are_added_to_the_projects() {
 
 #[test]
 fn run_lines_hands_the_lines_over_and_scrubs_only_stderr() {
-    let environment = Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User).unwrap();
+    let environment =
+        Environment::new(&[], &BTreeMap::new(), Vec::new(), Home::User, host).unwrap();
     let command = line(&["sh", "-c", "echo one; echo two; echo err >&2"]);
     let policy = unsandboxed();
     let profile = Profile::new(Path::new("."));
@@ -354,7 +363,7 @@ fn a_plugin_variable_reaches_a_program_and_its_own_env_overrides_it() {
         ("PLUGIN_A".to_owned(), "a".to_owned()),
         ("PLUGIN_B".to_owned(), "b".to_owned()),
     ];
-    let environment = Environment::new(&plugin, &own, Vec::new(), Home::User).unwrap();
+    let environment = Environment::new(&plugin, &own, Vec::new(), Home::User, host).unwrap();
 
     let last = |name: &str| {
         environment
@@ -373,4 +382,25 @@ fn a_plugin_may_not_declare_what_lighthouse_sets_or_forwards() {
         assert!(plugin_env_problem(bad).is_some(), "{bad}");
     }
     assert_eq!(plugin_env_problem("GOENV_DISABLE_GOCACHE"), None);
+}
+
+#[test]
+fn which_names_every_file_a_program_stands_for() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["a/tool", "b/tool"] {
+        fs::create_dir_all(dir.path().join(name).parent().unwrap()).unwrap();
+        fs::write(dir.path().join(name), "").unwrap();
+    }
+    let places = [dir.path().join("a"), dir.path().join("b")];
+    let path = std::env::join_paths(&places).unwrap();
+    let which = |program| lighthouse_process::which(program, dir.path(), Some(&path));
+
+    assert!(which("tool").eq(places.map(|place| place.join("tool"))));
+    assert!(which("a/tool").eq([dir.path().join("a/tool")]));
+    assert_eq!(which("a/none").next(), None, "a path to no file");
+    assert_eq!(which("a").next(), None, "a directory is not a program");
+    assert_eq!(
+        lighthouse_process::which("tool", dir.path(), None).next(),
+        None
+    );
 }
