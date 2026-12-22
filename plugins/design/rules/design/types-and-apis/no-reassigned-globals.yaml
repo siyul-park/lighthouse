@@ -6,10 +6,17 @@ metadata:
   uid: 4c37d062-173e-4ffa-a9c2-29f861cf20fb
 spec:
   title: Package variables are not reassigned
-  context: A package variable that a function assigns is shared mutable state with no
-    owner. Every caller depends on the order of the assignments, and tests cannot run
-    in parallel. A value that owns the state makes the writer and its lifetime explicit.
-    Assignment in init, in a function named init..., in the initializer of the variable and in a sync.Once is the package's setup.
+  context: >-
+    A package variable that a function assigns is shared mutable state with no
+    owner. Every caller depends on the order of the assignments, and tests cannot
+    run in parallel. A value that owns the state makes the writer and its lifetime
+    explicit. Assignment in `init`, in a function named `init...`, in the
+    initializer of the variable and in a `sync.Once` is the package's setup: Go
+    runs `init` functions once before `main`
+    (https://go.dev/ref/spec#Package_initialization) and a `sync.Once` runs its
+    function once (https://pkg.go.dev/sync#Once), so neither is a later
+    reassignment; `init...` is the name the helper that `init` or `Once.Do` calls
+    conventionally takes.
   scope:
     subject: symbol
     tests: exclude
@@ -22,7 +29,7 @@ spec:
     type: cel
     select: reference
     where: >-
-      object.kind == 'write' && object.to.id.endsWith('#var') && !object.to.external
+      object.kind == 'write' && object.from.uses.exists(u, u.id == object.to.id && u.kind == 'var') && !object.to.external
       && object.from.kind in ['function', 'method'] && !object.from.name.startsWith('init')
       && !object.enclosing.exists(c, c.to.qualified_name.startsWith('sync::Once'))
     message: "{{ object.from.name + ' assigns the package variable ' + object.to.name + '; keep the state in a value that owns it' }}"
@@ -110,3 +117,32 @@ spec:
             })
             return level
         }
+  - name: go-assigned-from-another-package
+    language: go
+    kind: invalid
+    files:
+    - path: go.mod
+      body: |
+        module example.com/app
+
+        go 1.26
+    - path: store/store.go
+      body: |-
+        // Package store is part of the example.
+        package store
+
+        // Level is part of the example.
+        var Level int
+    - path: example.go
+      body: |-
+        package sample
+
+        import "example.com/app/store"
+
+        // SetLevel is part of the example.
+        func SetLevel(n int) {
+            store.Level = n
+        }
+    expect:
+    - line: 7
+      path: example.go
