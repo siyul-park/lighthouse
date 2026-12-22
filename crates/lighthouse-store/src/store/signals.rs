@@ -2,7 +2,7 @@
 //! Evidence of the cache, never committed and never part of the judgment log.
 
 use lighthouse_model::{Attribution, Fingerprint, SignalClass, SignalStatus};
-use rusqlite::{OptionalExtension, Row, ToSql, TransactionBehavior, params, params_from_iter};
+use rusqlite::{Row, ToSql, TransactionBehavior, params, params_from_iter};
 
 use super::{
     Store,
@@ -167,19 +167,6 @@ impl Store {
             })
         })
         .collect()
-    }
-
-    /// Whether the store holds a signal with this id.
-    pub fn has_signal(&self, id: &str) -> Result<bool, Error> {
-        Ok(self
-            .conn
-            .query_row(
-                "SELECT 1 FROM signals WHERE signal_id = ?1",
-                params![id],
-                |_| Ok(()),
-            )
-            .optional()?
-            .is_some())
     }
 }
 

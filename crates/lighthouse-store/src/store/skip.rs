@@ -18,7 +18,7 @@ pub(super) struct LastRun {
 }
 
 impl LastRun {
-    pub fn read(tx: &Transaction) -> Result<Self, Error> {
+    pub(crate) fn read(tx: &Transaction) -> Result<Self, Error> {
         let get = |key: &str| -> Result<Option<String>, Error> {
             Ok(tx
                 .query_row("SELECT value FROM meta WHERE key = ?1", params![key], |r| {
@@ -32,7 +32,7 @@ impl LastRun {
         })
     }
 
-    pub fn write(tx: &Transaction, digest: &str, now: &str) -> Result<(), Error> {
+    pub(crate) fn write(tx: &Transaction, digest: &str, now: &str) -> Result<(), Error> {
         for (key, value) in [(DIGEST_KEY, digest), (NOW_KEY, now)] {
             tx.execute(
                 "INSERT INTO meta (key, value) VALUES (?1, ?2) \
@@ -45,7 +45,7 @@ impl LastRun {
 
     /// Refreshes the sighting of the open, active findings the last run saw
     /// (the rows it stamped), and remembers this run as the last.
-    pub fn see_again(&self, tx: &Transaction, run: &Run, now: &str) -> Result<(), Error> {
+    pub(crate) fn see_again(&self, tx: &Transaction, run: &Run, now: &str) -> Result<(), Error> {
         tx.execute(
             "UPDATE sightings SET last_seen = ?1, last_commit = ?2, last_dirty = ?3 \
              WHERE last_seen = ?4 AND fingerprint IN \

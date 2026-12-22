@@ -23,7 +23,6 @@ mod rows;
 mod signals;
 mod skip;
 
-pub use lexical::Ranked;
 use rows::*;
 use skip::{LastRun, run_digest};
 
