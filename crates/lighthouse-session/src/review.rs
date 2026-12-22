@@ -40,7 +40,7 @@ pub struct Recorded {
     pub record: JudgmentRecord,
     #[serde(skip)]
     pub finding: FindingRecord,
-    pub warnings: Vec<String>,
+    pub notices: Vec<String>,
     /// What the judgment does to the finding now.
     pub standing: Option<Standing>,
     /// The catalog could not be read, so rule versions were not recorded.
@@ -344,7 +344,7 @@ pub fn resolve_all(
         let resolved = store.resolve(review, |finding| stamp(catalog.as_ref(), finding))?;
         let standing = store.finding(&resolved.record.spec.fingerprint)?.standing;
         Ok(Recorded {
-            warnings: warnings(&resolved.finding),
+            notices: notices(&resolved.finding),
             record: resolved.record,
             finding: resolved.finding,
             standing,
@@ -478,21 +478,21 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
 }
 
 /// What the reviewer should know about the finding they just judged.
-fn warnings(finding: &FindingRecord) -> Vec<String> {
-    let mut warnings = Vec::new();
+fn notices(finding: &FindingRecord) -> Vec<String> {
+    let mut notices = Vec::new();
     match finding.state {
-        Status::Resolved => warnings.push(
+        Status::Resolved => notices.push(
             "the finding was already resolved: no complete run reports it any more, so the judgment only matters if it comes back".to_owned(),
         ),
-        Status::Inactive => warnings.push(
+        Status::Inactive => notices.push(
             "the finding's rule is no longer enabled by the configuration".to_owned(),
         ),
         Status::Open | Status::Suppressed => {}
     }
     if finding.attributes.get("ordinal") == Some(&Value::Bool(true)) {
-        warnings.push(
+        notices.push(
             "this finding's identity rests on its position among identical findings, so the judgment may stop matching when one of them is added or removed".to_owned(),
         );
     }
-    warnings
+    notices
 }

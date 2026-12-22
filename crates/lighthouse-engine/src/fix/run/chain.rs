@@ -151,7 +151,7 @@ impl Orchestrator<'_> {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
-        self.notes
+        self.notices
             .push(format!("rolled back {}: {why}", files.join(", ")));
         true
     }

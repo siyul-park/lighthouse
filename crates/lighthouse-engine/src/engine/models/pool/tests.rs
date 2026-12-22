@@ -65,9 +65,9 @@ fn a_reference_that_does_not_resolve_is_noted() {
 
     assert!(pool.model("nowhere/m").is_none());
 
-    let notes = pool.finish();
+    let notices = pool.finish();
     assert_eq!(
-        notes,
+        notices,
         ["model `nowhere/m` does not resolve to a declared provider; that binding is skipped"]
     );
 }

@@ -79,7 +79,7 @@ fn reply_data() {
     assert_eq!(json.body, Body::Json(data.clone()));
     let text = Reply::data(Format::Text, &data, || "one\n".to_owned()).unwrap();
     assert_eq!(text.body, Body::Text("one\n".to_owned()));
-    assert_eq!((text.code, text.notes.len()), (0, 0));
+    assert_eq!((text.code, text.notices.len()), (0, 0));
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn reply_with_code() {
 }
 
 #[test]
-fn reply_with_messages_prefixes_them() {
-    let reply = Reply::text(String::new()).with_messages(&["gone".to_owned()]);
-    assert_eq!(reply.notes, ["lighthouse: gone"]);
+fn reply_with_notices_prefixes_them() {
+    let reply = Reply::text(String::new()).with_notices(&["gone".to_owned()]);
+    assert_eq!(reply.notices, ["lighthouse: gone"]);
 }

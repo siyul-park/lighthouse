@@ -169,12 +169,12 @@ pub enum Caller {
 }
 
 /// The result of an operation. A frontend prints the `body` to stdout and
-/// the `notes` to stderr, and exits with `code`.
+/// the `notices` to stderr, and exits with `code`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reply {
     pub body: Body,
     /// What the user should know, one line each, for stderr.
-    pub notes: Vec<String>,
+    pub notices: Vec<String>,
     pub code: u8,
 }
 
@@ -196,7 +196,7 @@ impl Reply {
     pub fn json<T: Serialize>(data: &T) -> Result<Self> {
         Ok(Self {
             body: Body::Json(serde_json::to_value(data)?),
-            notes: Vec::new(),
+            notices: Vec::new(),
             code: exit::OK,
         })
     }
@@ -205,7 +205,7 @@ impl Reply {
     pub fn text(text: String) -> Self {
         Self {
             body: Body::Text(text),
-            notes: Vec::new(),
+            notices: Vec::new(),
             code: exit::OK,
         }
     }
@@ -215,13 +215,10 @@ impl Reply {
         Self { code, ..self }
     }
 
-    /// The same reply with notes for stderr that say `messages`, a line each.
-    pub fn with_messages(self, messages: &[String]) -> Self {
-        let notes = messages
-            .iter()
-            .map(|m| format!("lighthouse: {m}"))
-            .collect();
-        Self { notes, ..self }
+    /// The same reply with notices for stderr that say `notices`, a line each.
+    pub fn with_notices(self, notices: &[String]) -> Self {
+        let notices = notices.iter().map(|m| format!("lighthouse: {m}")).collect();
+        Self { notices, ..self }
     }
 }
 

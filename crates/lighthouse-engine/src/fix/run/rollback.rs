@@ -171,7 +171,7 @@ impl Orchestrator<'_> {
     ) {
         let by = joined.rules_for(file, proposals);
         let file = file.display();
-        self.notes.push(format!(
+        self.notices.push(format!(
             "rolled back {file}: {reason} (after the fixes of {by})"
         ));
     }

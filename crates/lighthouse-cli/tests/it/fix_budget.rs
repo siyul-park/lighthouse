@@ -74,7 +74,7 @@ fn a_fix_has_one_budget_and_declines_what_it_cannot_ask_about_again() {
     assert_eq!(fixed["usage"]["calls"], 2, "{fixed}");
     assert_eq!(fixed["usage"]["agent"]["runs"], 1, "{fixed}");
     assert!(
-        fixed["messages"]
+        fixed["notices"]
             .to_string()
             .contains("the model budget (1) was spent: 1 subject(s)"),
         "{fixed}"
@@ -92,7 +92,7 @@ fn a_fix_declines_what_the_model_fails_to_answer_about_again() {
     let reason = fixed["declined"][0]["reason"].as_str().unwrap();
     assert!(reason.contains("a model failed"), "{fixed}");
     assert!(
-        fixed["messages"]
+        fixed["notices"]
             .to_string()
             .contains("model fake/any failed"),
         "{fixed}"
@@ -147,7 +147,7 @@ fn a_new_subject_that_cannot_be_asked_about_is_told() {
 
     assert_eq!(fixed["applied"].as_array().unwrap().len(), 1, "{fixed}");
     assert!(
-        fixed["messages"]
+        fixed["notices"]
             .to_string()
             .contains("in the files the fix changed could not be asked about"),
         "{fixed}"

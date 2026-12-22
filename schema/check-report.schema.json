@@ -91,7 +91,7 @@
             "null"
           ]
         },
-        "messages": {
+        "notices": {
           "items": {
             "type": "string"
           },
@@ -205,7 +205,7 @@
             "null"
           ]
         },
-        "messages": {
+        "notices": {
           "items": {
             "type": "string"
           },
@@ -296,7 +296,7 @@
         "omitted",
         "status",
         "summary",
-        "messages"
+        "notices"
       ],
       "type": "object"
     }

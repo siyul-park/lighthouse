@@ -54,7 +54,7 @@ pub(crate) struct Tally {
     /// How often each model failed, and the last reason, by id.
     failures: Mutex<BTreeMap<String, (usize, String)>>,
     spent: Mutex<Spent>,
-    notes: Mutex<BTreeSet<String>>,
+    notices: Mutex<BTreeSet<String>>,
 }
 
 #[derive(Debug, Default)]
@@ -75,15 +75,15 @@ impl Tally {
 
     /// What the user should know about the models, under `budget`: a failure
     /// never makes the run incomplete, but it is not silent.
-    pub(crate) fn notes(&self, budget: usize) -> Vec<String> {
-        let mut notes: Vec<String> = lock(&self.notes).iter().cloned().collect();
+    pub(crate) fn notices(&self, budget: usize) -> Vec<String> {
+        let mut notices: Vec<String> = lock(&self.notices).iter().cloned().collect();
         let over = lock(&self.spent).over_budget.len();
         if over > 0 {
-            notes.push(format!(
+            notices.push(format!(
                 "the model budget ({budget}) was spent: {over} subject(s) are left to review"
             ));
         }
-        notes
+        notices
     }
 }
 
@@ -303,18 +303,18 @@ impl<'a> Pool<'a> {
     }
 
     pub(super) fn note(&self, note: String) {
-        lock(&self.tally.notes).insert(note);
+        lock(&self.tally.notices).insert(note);
     }
 
     /// Writes the answers the cache is to keep and returns what the user
-    /// should know about the models, see [`Tally::notes`].
+    /// should know about the models, see [`Tally::notices`].
     pub(crate) fn finish(&self) -> Vec<String> {
         if let Some(cache) = &self.cache
             && let Err(e) = cache.finish()
         {
             self.note(format!("the answers of models were not saved: {e}"));
         }
-        self.tally.notes(self.binding.budget)
+        self.tally.notices(self.binding.budget)
     }
 
     /// A pool of agents over `clients`, by the reference each answers to.

@@ -371,7 +371,7 @@ impl Session {
         if !sandbox.enabled {
             notices.push(SANDBOX_OFF.to_owned());
         }
-        notices.extend(listed.warnings);
+        notices.extend(listed.notices);
         Ok((engine, notices, started))
     }
 

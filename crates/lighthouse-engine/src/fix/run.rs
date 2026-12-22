@@ -48,7 +48,7 @@ pub(super) struct Orchestrator<'e> {
     trail: Trail,
     applied: Vec<AppliedFix>,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
-    notes: Vec<String>,
+    notices: Vec<String>,
     /// What the checks that fixes were drawn from could not analyze.
     incomplete: BTreeSet<Incomplete>,
     rounds: usize,
@@ -153,7 +153,7 @@ impl Orchestrator<'_> {
             let outcome = self.watch(outcome, round)?;
             let start = self.state_hash();
             if !seen.insert(start.clone()) {
-                self.notes.push(format!(
+                self.notices.push(format!(
                     "stopped after {} rounds: the texts are as they were at the start of an earlier round",
                     round - 1
                 ));
@@ -177,7 +177,7 @@ impl Orchestrator<'_> {
                 return Ok((self.recheck()?, None));
             }
             if round == MAX_ROUNDS {
-                self.notes.push(format!(
+                self.notices.push(format!(
                     "stopped at the cap of {MAX_ROUNDS} rounds; run it again to continue"
                 ));
             }
@@ -375,7 +375,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         trail: Trail::default(),
         applied: Vec::new(),
         declined: BTreeMap::new(),
-        notes: Vec::new(),
+        notices: Vec::new(),
         incomplete: BTreeSet::new(),
         rounds: 0,
         previewable: BTreeMap::new(),
@@ -389,7 +389,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
     let report = orchestrator.write(outcome);
     let trimmed = crate::cache::fit(engine.cache.as_ref(), engine.lock_graph().as_mut());
     report.map(|mut report| {
-        report.notes.extend(trimmed);
+        report.notices.extend(trimmed);
         report
     })
 }

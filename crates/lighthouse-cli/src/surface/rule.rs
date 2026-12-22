@@ -381,7 +381,7 @@ pub(crate) fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result
     })?;
     let mut reply = reply.with_code(code);
     if let (Some(timings), Format::Text) = (&report.timings, format) {
-        reply.notes.extend(timings.lines());
+        reply.notices.extend(timings.lines());
     }
     Ok(reply)
 }

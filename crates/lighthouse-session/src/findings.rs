@@ -31,20 +31,20 @@ pub struct Remembered {
     /// Why a finding is reported although a judgment was recorded on it.
     pub notes: BTreeMap<Fingerprint, String>,
     /// What the user should know about how the store was used.
-    pub messages: Vec<String>,
+    pub notices: Vec<String>,
 }
 
 impl Remembered {
     /// Says what the judgments did to the report.
     fn announce(&mut self) {
         if self.suppressed > 0 {
-            self.messages.push(format!(
+            self.notices.push(format!(
                 "{} finding(s) kept out of the report by judgments (`lighthouse review list --status suppressed`)",
                 self.suppressed
             ));
         }
         let count = |text: &str| self.notes.values().filter(|n| n.contains(text)).count();
-        let mut messages = Vec::new();
+        let mut expired = Vec::new();
         for (text, what) in [
             ("rule changed", "judgment expired: rule changed"),
             ("evidence changed", "judgment expired: evidence changed"),
@@ -55,10 +55,10 @@ impl Remembered {
         ] {
             let found = count(text);
             if found > 0 {
-                messages.push(format!("{found} finding(s) reported again, {what}"));
+                expired.push(format!("{found} finding(s) reported again, {what}"));
             }
         }
-        self.messages.extend(messages);
+        self.notices.extend(expired);
     }
 }
 
@@ -109,20 +109,20 @@ pub(crate) fn remember(
     let mut remembered = Remembered::default();
     let rulings = match record(root, catalog, run, kept) {
         Ok((rulings, notices)) => {
-            remembered.messages.extend(notices);
+            remembered.notices.extend(notices);
             rulings
         }
         Err(e) => {
             remembered
-                .messages
+                .notices
                 .push(format!("findings not recorded: {e}"));
             match read_only(root, catalog, run) {
                 Ok((rulings, notices)) => {
-                    remembered.messages.extend(notices);
+                    remembered.notices.extend(notices);
                     rulings
                 }
                 Err(e) => {
-                    remembered.messages.push(format!(
+                    remembered.notices.push(format!(
                         "judgments not applied, so findings they hide are reported: {e}"
                     ));
                     BTreeMap::new()

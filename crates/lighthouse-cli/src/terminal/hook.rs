@@ -408,9 +408,9 @@ fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> O
             note.map_or_else(String::new, |n| format!("\n{n}")),
         )));
     }
-    let mut notes = Vec::new();
+    let mut notices = Vec::new();
     if summary.reviews > 0 {
-        notes.push(format!(
+        notices.push(format!(
             "Lighthouse: {} finding(s) in the edited file ask for review, not necessarily a fix. \
              List them with the MCP tool `review_list`, then fix the code or record a judgment with \
              `review_resolve` (a reason is required to reject).",
@@ -418,14 +418,14 @@ fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> O
         ));
     }
     if incomplete {
-        notes.push(format!(
+        notices.push(format!(
             "Lighthouse: the analysis was INCOMPLETE, so this file is not known to be clean:\n{}",
             checked.render(Format::Agent, Some(0))
         ));
     }
-    (!notes.is_empty()).then(|| {
-        notes.extend(note.map(str::to_owned));
-        context(Event::PostToolUse, notes.join("\n"))
+    (!notices.is_empty()).then(|| {
+        notices.extend(note.map(str::to_owned));
+        context(Event::PostToolUse, notices.join("\n"))
     })
 }
 

@@ -271,9 +271,9 @@ fn a_finding_that_turns_up_in_an_unchanged_file_charges_the_changed_file_its_rul
 
     assert!(!is_kept(&dir));
     assert!(
-        report.notes[0].contains("fake/ghost in ghost.toy"),
+        report.notices[0].contains("fake/ghost in ghost.toy"),
         "{:?}",
-        report.notes
+        report.notices
     );
 }
 
@@ -286,8 +286,8 @@ fn a_finding_is_charged_to_the_changed_files_its_rule_read_and_to_no_other() {
         (Reads::File, &["b.toy"]),
     );
 
-    assert!(!is_kept(&dir), "{:?}", report.notes);
-    assert_eq!(read(&dir, "b.toy"), "fn b\nfn y\n", "{:?}", report.notes);
+    assert!(!is_kept(&dir), "{:?}", report.notices);
+    assert_eq!(read(&dir, "b.toy"), "fn b\nfn y\n", "{:?}", report.notices);
 }
 
 #[test]
@@ -299,8 +299,8 @@ fn a_finding_of_a_rule_that_reads_the_project_is_charged_to_all_the_changed_file
         (Reads::Project, &["b.toy"]),
     );
 
-    assert!(!is_kept(&dir), "{:?}", report.notes);
-    assert_eq!(read(&dir, "b.toy"), "fn b\nTODO\n", "{:?}", report.notes);
+    assert!(!is_kept(&dir), "{:?}", report.notices);
+    assert_eq!(read(&dir, "b.toy"), "fn b\nTODO\n", "{:?}", report.notices);
 }
 
 #[test]
@@ -308,18 +308,18 @@ fn a_gap_that_turns_up_in_an_unchanged_file_charges_only_the_files_that_reach_it
     let far = ghosted("fake/declare", "fn g\nBOO\n", (false, true));
     let near = ghosted("fake/declare", "fn g\ncall z\nBOO\n", (false, true));
 
-    assert!(is_kept(&far.0), "{:?}", far.1.notes);
+    assert!(is_kept(&far.0), "{:?}", far.1.notices);
     assert!(!is_kept(&near.0));
-    assert!(near.1.notes[0].contains("murky"), "{:?}", near.1.notes);
+    assert!(near.1.notices[0].contains("murky"), "{:?}", near.1.notices);
 }
 
 #[test]
 fn a_dependent_that_a_fix_breaks_is_repaired_by_the_safe_fix_of_its_own_finding() {
     let (dir, report) = haunted_by("fake/declare", "fn g\nBOO\n", true);
 
-    assert!(is_kept(&dir), "{:?}", report.notes);
+    assert!(is_kept(&dir), "{:?}", report.notices);
     assert_eq!(read(&dir, "ghost.toy"), "fn g\n\n");
-    assert!(report.notes.is_empty(), "{:?}", report.notes);
+    assert!(report.notices.is_empty(), "{:?}", report.notices);
     let repair = report.applied.iter().find(|a| a.rule_id == "fake/ghost");
     assert!(repair.is_some_and(|a| a.follow_up), "{:?}", report.applied);
     // The first check, the change, and the safe fix that followed it.
@@ -330,7 +330,7 @@ fn a_dependent_that_a_fix_breaks_is_repaired_by_the_safe_fix_of_its_own_finding(
 fn the_repair_of_a_dependent_is_undone_with_the_change_that_called_for_it() {
     let (dir, report) = haunted_by("fake/declare-bad", "fn g\nBOO\n", true);
 
-    assert_eq!(text(&dir), "fn a\nTODO\n", "{:?}", report.notes);
+    assert_eq!(text(&dir), "fn a\nTODO\n", "{:?}", report.notices);
     assert_eq!(read(&dir, "ghost.toy"), "fn g\nBOO\n");
     assert!(report.applied.is_empty(), "{:?}", report.applied);
     // The change and its follow-up are rolled back to the state the round began
@@ -410,15 +410,15 @@ fn of_unrelated_sources_only_the_one_whose_fix_broke_its_own_file_is_rolled_back
         .fix(&plan("fake/selective", Safety::Safe), &FixRun::default())
         .unwrap();
 
-    assert_eq!(read(&dir, "a.toy"), "fn a\nDONE\n", "{:?}", report.notes);
+    assert_eq!(read(&dir, "a.toy"), "fn a\nDONE\n", "{:?}", report.notices);
     assert_eq!(read(&dir, "b.toy"), "fn x\nTODO\n");
     assert_eq!(read(&dir, "c.toy"), "fn x\nDONE\n");
     assert!(
         report
-            .notes
+            .notices
             .iter()
             .all(|note| note.starts_with("rolled back b.toy")),
         "{:?}",
-        report.notes
+        report.notices
     );
 }

@@ -424,9 +424,9 @@ fn a_glob_that_matches_no_rule_is_a_warning_naming_it() {
 
     let fixed = fix(&dir, json!({}));
 
-    let messages = fixed["messages"].to_string();
-    assert!(messages.contains("lists `nonesuch/*`"), "{messages}");
-    assert!(!messages.contains("lists `local/naming-ban`"), "{messages}");
+    let notices = fixed["notices"].to_string();
+    assert!(notices.contains("lists `nonesuch/*`"), "{notices}");
+    assert!(!notices.contains("lists `local/naming-ban`"), "{notices}");
 
     // It is said where the project is loaded, so `check` says it too.
     let out = lighthouse(dir.path(), &["check", "--no-cache"]);

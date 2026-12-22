@@ -41,7 +41,7 @@ pub(super) struct ModelFixer<'e> {
     took: Mutex<Duration>,
     fixes: &'e BTreeMap<String, AgentBrief>,
     pub(super) account: Account,
-    /// What the agents said, for the notes of the run.
+    /// What the agents said, for the notices of the run.
     said: Mutex<Vec<String>>,
     /// What the agents did, by run, for the report.
     traces: Mutex<Vec<BatchTrace>>,

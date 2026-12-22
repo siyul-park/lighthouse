@@ -349,7 +349,7 @@ pub struct FixReport {
     /// Rounds that applied something.
     pub rounds: usize,
     /// What the user should know: files rolled back, rounds exhausted.
-    pub notes: Vec<String>,
+    pub notices: Vec<String>,
     /// What the checks the fixes were drawn from, and the last one, could not
     /// analyze: nothing was fixed there.
     pub incomplete: Vec<lighthouse_model::Incomplete>,

@@ -59,11 +59,11 @@ fn check_reports_only_the_changed_files_of_a_working_tree() {
     assert_eq!(files, ["b.txt"]);
     assert!(
         checked
-            .messages
+            .notices
             .iter()
             .any(|m| m.contains("reporting 1 changed file(s)")),
         "{:?}",
-        checked.messages
+        checked.notices
     );
 
     git(dir.path(), &["add", "-A"]);
@@ -293,11 +293,11 @@ fn remembered() {
     assert!(
         second
             .remembered
-            .messages
+            .notices
             .iter()
             .any(|m| m.contains("kept out of the report by judgments")),
         "{:?}",
-        second.remembered.messages
+        second.remembered.notices
     );
 }
 

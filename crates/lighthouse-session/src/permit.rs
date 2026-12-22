@@ -13,11 +13,11 @@ pub(crate) struct Permitted {
     /// that the project lists.
     pub(crate) ids: BTreeSet<String>,
     /// What is wrong with the list, one line each.
-    pub(crate) warnings: Vec<String>,
+    pub(crate) notices: Vec<String>,
 }
 
 /// The rules of `catalog` that `config` lists for a model fix. A pattern
-/// that matches no rule `active` accepts is a warning naming it.
+/// that matches no rule `active` accepts is named in a notice.
 pub(crate) fn permitted(
     config: &Config,
     catalog: &Catalog,
@@ -33,7 +33,7 @@ pub(crate) fn permitted(
     };
     Ok(Permitted {
         ids: listed.into_iter().filter(fixable).collect(),
-        warnings: unmatched
+        notices: unmatched
             .into_iter()
             .map(|pattern| format!("`[fix] rules` lists `{pattern}`, which matches no active rule"))
             .collect(),

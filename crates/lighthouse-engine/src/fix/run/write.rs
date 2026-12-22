@@ -98,7 +98,7 @@ impl Orchestrator<'_> {
             })
             .collect();
         for (path, why) in &skipped {
-            self.notes
+            self.notices
                 .push(format!("{} was not written: {why}", path.display()));
         }
         let (kept, undone): (Vec<AppliedFix>, Vec<AppliedFix>) = std::mem::take(&mut self.applied)
@@ -140,13 +140,13 @@ impl Orchestrator<'_> {
         let (models, edited, model_edits) = self.model_counts(&kept);
         // The classification of every check of the run, and the agent.
         let budget = self.proposer.engine.binding.budget;
-        self.notes.extend(self.tally.notes(budget));
+        self.notices.extend(self.tally.notices(budget));
         let asked = self.tally.usage();
         let usage = lighthouse_model::Usage {
             calls: asked.calls + edited.calls,
             cost: asked.cost + edited.cost,
         };
-        self.notes.extend(self.proposer.finish_kept());
+        self.notices.extend(self.proposer.finish_kept());
         self.incomplete.extend(outcome.incomplete.iter().cloned());
         self.timings.write = started.elapsed();
         self.timings.command = self.proposer.command_time.get();
@@ -155,7 +155,7 @@ impl Orchestrator<'_> {
             declined: self.declined.into_values().collect(),
             changes,
             rounds: self.rounds,
-            notes: self.notes,
+            notices: self.notices,
             incomplete: self.incomplete.into_iter().collect(),
             previews: self.previews,
             models,
@@ -174,7 +174,7 @@ impl Orchestrator<'_> {
             .filter(|d| changed.contains(&d.file) && !before.contains(&d.fingerprint))
             .count();
         if new > 0 {
-            self.notes.push(format!(
+            self.notices.push(format!(
                 "{new} subject(s) in the files the fix changed could not be asked about and are left to review"
             ));
         }
@@ -191,7 +191,7 @@ impl Orchestrator<'_> {
         match &self.proposer.models {
             Some(models) => {
                 let (usage, took) = models.usage();
-                self.notes.extend(models.finish());
+                self.notices.extend(models.finish());
                 let edits = Some(EditUsage {
                     runs: usage.calls,
                     seconds: took.as_secs_f64(),

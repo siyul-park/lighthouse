@@ -765,7 +765,7 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
         .stdout
         .clone();
     let report: serde_json::Value = serde_json::from_slice(&out).unwrap();
-    let said = report["messages"].to_string();
+    let said = report["notices"].to_string();
     assert!(said.contains("incomplete: "), "{said}");
 
     let fixed = Client::start_with(dir.path(), &[NO_TIME])

@@ -3,7 +3,7 @@
 //! tool arguments (`args`), the operations behind them and the tool table that
 //! derives the schemas of what they print (`tools`) live here; the terminal
 //! (`crate::terminal`) parses and prints, the MCP server (`crate::mcp`) wraps
-//! the same operations as tools. Operations return a `Reply` (body, notes for
+//! the same operations as tools. Operations return a `Reply` (body, notices for
 //! stderr, exit code) and never print.
 
 pub mod args;

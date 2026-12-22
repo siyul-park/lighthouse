@@ -223,7 +223,12 @@ fn a_fix_that_introduces_an_error_is_rolled_back() {
         reason.contains("rolled back") && reason.contains("fake/bad"),
         "{reason}"
     );
-    assert!(report.notes.iter().any(|n| n.contains("rolled back a.toy")));
+    assert!(
+        report
+            .notices
+            .iter()
+            .any(|n| n.contains("rolled back a.toy"))
+    );
 }
 
 #[test]
@@ -469,11 +474,11 @@ fn rounds_that_leave_as_many_findings_go_on_while_they_apply_fixes() {
     assert_eq!(report.rounds, lighthouse_engine::MAX_ROUNDS);
     assert!(
         report
-            .notes
+            .notices
             .iter()
             .any(|n| n.contains("stopped at the cap of")),
         "{:?}",
-        report.notes
+        report.notices
     );
 }
 
@@ -487,11 +492,11 @@ fn a_run_that_keeps_gaining_ground_stops_at_the_cap_and_says_so() {
     assert_eq!(report.rounds, lighthouse_engine::MAX_ROUNDS);
     assert!(
         report
-            .notes
+            .notices
             .iter()
             .any(|n| n.contains("stopped at the cap of")),
         "{:?}",
-        report.notes
+        report.notices
     );
 }
 

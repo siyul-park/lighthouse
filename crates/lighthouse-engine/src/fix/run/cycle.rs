@@ -129,7 +129,7 @@ impl Orchestrator<'_> {
         }
         self.applied.retain(|a| !a.files.is_empty());
         self.trail.frozen.insert(file.clone());
-        self.notes.push(format!(
+        self.notices.push(format!(
             "stopped: the fixes of {} undo each other in {}; kept its text of round {kept}, with the fewest errors",
             rules.join(", "),
             file.display()
