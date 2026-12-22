@@ -57,9 +57,7 @@ mod text;
 pub use client::CommandModels;
 pub use config::active;
 use config::{constructors, io_error, load_languages, test_naming, validate_config};
-pub use conflicts::{
-    Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
-};
+pub use conflicts::{Conflicts, Contradicted, Gaps, Nogood, NogoodKind, Orders};
 pub use environment::{Environment, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;

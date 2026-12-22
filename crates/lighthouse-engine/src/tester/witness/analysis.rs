@@ -16,10 +16,10 @@ use super::{
 };
 
 /// What a rule flags in a scratch project, set once it ran.
-pub static FLAGS: Input<FlagsKey, Flags> = Input::new("witness-flags").persisted();
+pub(crate) static FLAGS: Input<FlagsKey, Flags> = Input::new("witness-flags").persisted();
 
 /// The verdict on a cell, composed of the flags of its rules.
-pub static VERDICT: Query<CellKey, Verdict> = Query::new("witness-verdict", verdict);
+pub(crate) static VERDICT: Query<CellKey, Verdict> = Query::new("witness-verdict", verdict);
 
 /// What a search of a cell found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +105,7 @@ pub struct Single {
 /// The rules of a cell, sorted, under one [`Setting`]: the key of a
 /// verdict.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CellKey {
+pub(crate) struct CellKey {
     pub setting: Setting,
     pub rules: Vec<Assumption>,
 }
@@ -113,7 +113,7 @@ pub struct CellKey {
 /// The key of the flags of one rule: its assumption (uid and the digest
 /// of what it asks) under the setting.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct FlagsKey {
+pub(crate) struct FlagsKey {
     pub assumption: Assumption,
     pub setting: Setting,
 }
@@ -121,7 +121,7 @@ pub struct FlagsKey {
 /// What the search of a cell fixes besides its rules: the key of flags and
 /// of the verdict.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct Setting {
+pub(crate) struct Setting {
     pub language: String,
     pub bound: usize,
     pub tests: bool,
@@ -142,7 +142,7 @@ pub struct Setting {
 
 /// What a search depends on besides its cell and bound.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Provenance {
+pub(crate) struct Provenance {
     pub renderer: String,
     pub provider: String,
     pub tool: String,
@@ -151,11 +151,11 @@ pub struct Provenance {
 
 /// The packages of the scratch project a rule flags, by index, sorted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Flags(pub Vec<usize>);
+pub(crate) struct Flags(pub Vec<usize>);
 
 impl Setting {
     /// The setting of a search with this alphabet.
-    pub fn new(
+    pub(crate) fn new(
         language: Language,
         alphabet: Alphabet,
         bound: usize,
@@ -176,7 +176,7 @@ impl Setting {
 
 impl Verdict {
     /// A verdict that says nothing: the search could not be done.
-    pub fn incomplete(reasons: Vec<Incomplete>) -> Self {
+    pub(crate) fn incomplete(reasons: Vec<Incomplete>) -> Self {
         Self {
             contradictions: Vec::new(),
             single: Vec::new(),

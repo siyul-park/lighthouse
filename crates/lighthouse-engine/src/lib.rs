@@ -17,19 +17,19 @@ mod tools;
 pub mod cache;
 
 pub use engine::{
-    CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
-    FailOn, Found, Gaps, ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run,
-    active, is_unjudged_notice,
+    CommandModels, Conflicts, Contradicted, EXIT_INCOMPLETE, Engine, Environment, FailOn, Gaps,
+    ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run, active,
+    is_unjudged_notice,
 };
 pub use error::Error;
 pub use fix::{
-    AppliedFix, BatchTrace, DeclinedFix, EditUsage, FileChange, FixBinding, FixPlan, FixReport,
-    FixRun, FixedBy, MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
+    AppliedFix, BatchTrace, DeclinedFix, FixBinding, FixPlan, FixReport, FixRun, FixedBy,
+    MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
 };
+use tester::Witness;
 pub use tester::{
-    Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged,
-    Forced, Hit, Incomplete, Interference, Kind, Language, MAX_BOUND, Matched, Oracle, Plant,
-    Planted, Relation, RuleTester, Scratch, Searched, Shape, Single, Spent, Tested, Unit, Verdict,
-    Visibility, Witness, enumerate, local_rules, matched,
+    Basis, Bounded, Cell, Decl, Edge, ExampleRun, Flagged, Forced, Hit, Interference, Kind,
+    Matched, Oracle, Plant, Planted, RuleTester, Searched, Spent, Tested, Verdict, Visibility,
+    local_rules, matched,
 };
-pub use timings::{Detect, FixTimings, Timings};
+pub use timings::{FixTimings, Timings};

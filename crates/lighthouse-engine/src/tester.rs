@@ -32,10 +32,9 @@ mod witness;
 pub use cross::Interference;
 use cross::{cross, hits_in, introduced, judge, model_only};
 pub use matched::{Hit, Matched, matched};
+pub(crate) use witness::Witness;
 pub use witness::{
-    Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced,
-    Incomplete, Kind, Language, MAX_BOUND, Oracle, Relation, Scratch, Searched, Shape, Single,
-    Unit, Verdict, Visibility, Witness, enumerate,
+    Basis, Bounded, Cell, Decl, Edge, Flagged, Forced, Kind, Oracle, Searched, Verdict, Visibility,
 };
 
 /// The prefix of the ids of the rules an example plants: local rules.
@@ -146,7 +145,7 @@ impl<'a> RuleTester<'a> {
         self.tested(rule).failures
     }
 
-    /// Like [`check`](Self::check), with the conflicts the examples declare and
+    /// Like `check`, with the conflicts the examples declare and
     /// still have, which are not failures.
     pub fn tested(&self, rule: &Rule) -> Tested {
         let mut tested = Tested::default();

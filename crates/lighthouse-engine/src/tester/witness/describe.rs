@@ -6,7 +6,7 @@ use super::{Decl, Kind, Relation, Shape, Visibility};
 impl Shape {
     /// The declarations by letter, with what each is and how it relates to
     /// the others: `a public type A, a public method B owned by A`.
-    pub fn describe(&self) -> String {
+    pub(crate) fn describe(&self) -> String {
         let letter = |at: usize| char::from(b'A' + u8::try_from(at % 26).unwrap_or(0));
         let parts: Vec<String> = self
             .decls

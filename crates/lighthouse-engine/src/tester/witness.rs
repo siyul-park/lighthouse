@@ -19,16 +19,15 @@ mod scratch;
 mod search;
 mod text;
 
-pub use analysis::{
-    Basis, Bounded, CellKey, Contradiction, FLAGS, Flagged, Flags, FlagsKey, Forced, Provenance,
-    Setting, Single, VERDICT, Verdict, Witness,
-};
+pub(crate) use analysis::Witness;
+pub use analysis::{Basis, Bounded, Flagged, Forced, Verdict};
+use analysis::{CellKey, Contradiction, FLAGS, Flags, FlagsKey, Provenance, Setting, VERDICT};
 pub use oracle::{Cell, Oracle, Searched};
-pub use scratch::{Scratch, Unit};
+pub(crate) use scratch::Scratch;
 
 /// The largest bound the enumeration offers. It grows with the factorial of
 /// the size, and the oracle's claim is only ever "no witness up to the bound".
-pub const MAX_BOUND: usize = 3;
+const MAX_BOUND: usize = 3;
 
 /// The prefix of the rules that read test files: the alphabet then holds
 /// tests that name a declaration.
@@ -61,7 +60,7 @@ pub struct Decl {
 pub enum Kind {
     Type,
     Func,
-    /// A method of a type; the shape holds an [`Relation::Owner`] edge to it.
+    /// A method of a type; the shape holds an `Relation::Owner` edge to it.
     Method,
     /// The constructor of a type (Go `func NewT() *T`, Rust `fn new() -> Self`),
     /// owned by it.
@@ -118,14 +117,14 @@ pub struct Arrangement {
 
 /// A language the search renders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
+pub(crate) enum Language {
     Go,
     Rust,
 }
 
 /// Which kinds of declaration a search draws on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Alphabet {
+pub(crate) struct Alphabet {
     /// Test functions that name a target, for rules that read test files.
     pub tests: bool,
     /// The name a hook of a type carries, when hooks are in the alphabet. One
@@ -173,7 +172,7 @@ impl std::fmt::Display for Incomplete {
 impl Incomplete {
     /// The reason in words, with each rule named by `name`: the key the
     /// search holds it by, told as the id its findings show.
-    pub fn told(&self, name: &dyn Fn(&str) -> String) -> String {
+    pub(crate) fn told(&self, name: &dyn Fn(&str) -> String) -> String {
         match self {
             Self::NoRenderer(language) => format!("no renderer for `{language}`"),
             Self::Alphabet {
@@ -201,7 +200,7 @@ impl Incomplete {
 
 impl Language {
     /// The renderer of the language with this id.
-    pub fn of(id: &str) -> Result<Self, Incomplete> {
+    fn of(id: &str) -> Result<Self, Incomplete> {
         match id {
             "go" => Ok(Self::Go),
             "rust" => Ok(Self::Rust),
@@ -210,7 +209,7 @@ impl Language {
     }
 
     /// The id of the language.
-    pub fn id(self) -> &'static str {
+    fn id(self) -> &'static str {
         match self {
             Self::Go => "go",
             Self::Rust => "rust",
@@ -218,7 +217,7 @@ impl Language {
     }
 
     /// The groups of `design/declaration-groups` the alphabet can produce.
-    pub fn groups(self) -> &'static [&'static str] {
+    fn groups(self) -> &'static [&'static str] {
         match self {
             Self::Go => &[
                 "public-type",
@@ -257,7 +256,7 @@ impl Alphabet {
     /// them, and a hook when the effective `hooks` of a rule name one the
     /// language can render. A rule that orders a group, or a hook, the
     /// alphabet cannot produce makes the whole cell incomplete.
-    pub fn of(
+    fn of(
         language: Language,
         cell: &[(&Rule, &Map<String, Value>)],
         attributes: &AttributeParams,
@@ -362,7 +361,7 @@ impl Alphabet {
 
 impl Kind {
     /// A declaration that belongs to a type and is linked to it.
-    pub fn owned(self) -> bool {
+    fn owned(self) -> bool {
         matches!(
             self,
             Self::Method | Self::Constructor | Self::Option | Self::Hook
@@ -370,7 +369,7 @@ impl Kind {
     }
 
     /// A declaration with a body that calls other declarations.
-    pub fn acts(self) -> bool {
+    fn acts(self) -> bool {
         matches!(
             self,
             Self::Func | Self::Method | Self::Constructor | Self::Init
@@ -388,13 +387,13 @@ impl Decl {
 impl Shape {
     /// The number of declarations: the tests that name them do not count,
     /// they only add an order of their own.
-    pub fn size(&self) -> usize {
+    fn size(&self) -> usize {
         self.decls.len()
     }
 
     /// Every distinct order of the declarations and of the tests: orders that
     /// render the same text under the renaming of equal declarations are one.
-    pub fn arrangements(&self) -> Vec<Arrangement> {
+    fn arrangements(&self) -> Vec<Arrangement> {
         let tested: Vec<usize> = (0..self.decls.len())
             .filter(|&i| self.decls[i].tested)
             .collect();
@@ -441,7 +440,7 @@ impl Shape {
 /// Every shape of up to `bound` declarations (tests included) once up to
 /// renaming, smallest first: fewest declarations, then fewest edges, then in
 /// the order of the values.
-pub fn enumerate(
+fn enumerate(
     language: Language,
     alphabet: Alphabet,
     bound: usize,

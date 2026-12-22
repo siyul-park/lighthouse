@@ -23,7 +23,7 @@ pub use key::{Digest, KeyBuilder};
 pub use store::{Cache, DEFAULT_LIMIT, Stats};
 
 /// Name of the cache directory under `.lighthouse`.
-pub const DIR: &str = "cache";
+const DIR: &str = "cache";
 
 /// The directory of the cache that holds the baselines of editing sessions:
 /// not derived, and aged out by the session. Any other directory of the cache

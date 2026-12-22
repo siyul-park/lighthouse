@@ -57,7 +57,7 @@ struct Seen {
 impl Matched {
     /// The failure line of `rule test`, when a line of `expect` is not met, a
     /// finding is not expected or a message is not the expected one.
-    pub fn failure(&self) -> Option<String> {
+    pub(crate) fn failure(&self) -> Option<String> {
         let mut told = Vec::new();
         for line in &self.refused {
             told.push(format!(
@@ -78,7 +78,7 @@ impl Matched {
     }
 
     /// The findings and candidates of the checker, as `rule test` tells them.
-    pub fn describe(&self) -> String {
+    pub(crate) fn describe(&self) -> String {
         self.told.clone()
     }
 }
