@@ -1,6 +1,7 @@
-//! The `design/implied-owner` attribute, read as a rule reads it.
+//! The `design/implied-owner` and `design/movable` attributes, read as a rule
+//! reads them.
 
-use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind, TypeRef};
 use serde_json::json;
 
 use crate::{func_attributes::flagged, support::World};
@@ -110,4 +111,43 @@ fn an_owner_the_project_does_not_declare_is_implied_by_taking_it_only() {
 
     w.takes(&helper, &foreign);
     assert_eq!(found(&w, IMPLIED), ["helper"], "taken");
+}
+
+#[test]
+fn a_public_function_is_no_method_of_its_callers() {
+    let mut w = World::default();
+    let owner = w.symbol("m", "Server", SymbolKind::Type, "m/a.ucm");
+    let method = w.member(&owner, "run", SymbolKind::Method, "m/a.ucm");
+    let helper = w.func("m", "Helper", "m/a.ucm");
+    w.summarize(&helper, 3, &[]);
+    w.takes(&helper, &owner);
+    w.edge(ReferenceKind::Call, &method, &helper);
+
+    assert!(found(&w, IMPLIED).is_empty());
+}
+
+#[test]
+fn a_function_is_movable_unless_it_starts_the_program_or_returns_text() {
+    let mut w = World::default();
+    let start = w.func("m", "init", "m/a.ucm");
+    for name in ["plain", "wired", "label"] {
+        let f = w.func("m", name, "m/a.ucm");
+        w.private(&f);
+        w.summarize(&f, 3, &[]);
+        let caller = w.func("m", &format!("use_{name}"), "m/a.ucm");
+        w.edge(ReferenceKind::Call, &caller, &f);
+        if name == "wired" {
+            w.edge(ReferenceKind::Call, &start, &f);
+        }
+        if name == "label" {
+            let summary = w.summaries.iter_mut().find(|s| s.symbol == f.id).unwrap();
+            summary.signature.results.push(TypeRef {
+                text: "String".to_owned(),
+                symbol: None,
+                exported: None,
+            });
+        }
+    }
+
+    assert_eq!(found(&w, "object.movable"), ["plain"]);
 }
