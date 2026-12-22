@@ -213,7 +213,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "data"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -242,7 +244,8 @@
                       "col": 14,
                       "line": 14
                     }
-                  }
+                  },
+                  "parameter": "callbackfn"
                 }
               ],
               "kind": "call",

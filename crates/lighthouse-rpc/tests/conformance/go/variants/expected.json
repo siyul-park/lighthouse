@@ -206,7 +206,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "args"
                 }
               ],
               "external": true,

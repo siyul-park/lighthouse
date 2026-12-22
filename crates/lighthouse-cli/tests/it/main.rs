@@ -1,6 +1,7 @@
 //! The command line against real projects and language plugins, one binary.
 
 mod agent;
+mod arguments;
 mod ask;
 mod attach;
 mod attribution;

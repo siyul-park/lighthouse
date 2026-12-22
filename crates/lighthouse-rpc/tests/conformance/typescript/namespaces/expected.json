@@ -162,7 +162,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "radius"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

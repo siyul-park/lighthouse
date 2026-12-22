@@ -6,6 +6,7 @@ import type { Lines } from "./extent/lines.ts";
 import type { Model } from "./model.ts";
 import { modulePath, relative, slashed } from "./project/paths.ts";
 import { testCallOf } from "./tests.ts";
+import { parametersOf } from "./binding.ts";
 import type { Argument, Node, ReferenceKind, Resolution, Span, When } from "./sdk/wire.ts";
 
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
@@ -272,11 +273,13 @@ export class Uses {
       this.visitAll(node.arguments, from);
       return;
     }
-    const stated = [...this.argumentsOf(node.arguments), ...this.joined];
+    // A callee that is itself a call is a value: its parameters are not those of what the reference names.
+    const curried = ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee);
+    const stated = [...this.argumentsOf(node, !curried), ...this.joined];
     this.joined = [];
     // A tagged template that builds the callee (``it.each`a|b`("x", fn)``) is its first argument.
     if (ts.isTaggedTemplateExpression(callee)) stated.unshift({});
-    if (ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee)) this.joined = stated;
+    if (curried) this.joined = stated;
     else this.args = stated;
     this.callee(callee, from);
     this.args = [];
@@ -285,11 +288,14 @@ export class Uses {
     this.visitAll(node.arguments, from);
   }
 
-  /** The arguments of a call: whether each is a literal, and the span of a function. */
-  private argumentsOf(args: readonly ts.Expression[] | undefined): Argument[] {
-    return (args ?? []).map((argument) => {
+  /** The arguments of a call: whether each is a literal, the span of a function and the parameter it is bound to. */
+  private argumentsOf(call: ts.CallExpression | ts.NewExpression, bound: boolean): Argument[] {
+    const parameters = bound ? parametersOf(this.model.checker, call) : [];
+    return (call.arguments ?? []).map((argument, at) => {
       const value = strip(argument);
       const stated: Argument = {};
+      const parameter = parameters[at];
+      if (parameter !== undefined) stated.parameter = parameter;
       if (isLiteral(value)) stated.constant = true;
       if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) stated.function = this.spanOf(value);
       return stated;
@@ -309,7 +315,7 @@ export class Uses {
     if (name === undefined) this.visit(callee, from);
     else {
       if (ts.isPropertyAccessExpression(callee)) this.visit(callee.expression, from);
-      this.args = this.argumentsOf(node.arguments);
+      this.args = this.argumentsOf(node, true);
       this.newTarget(name, from);
       this.args = [];
     }

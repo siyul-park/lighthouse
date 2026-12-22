@@ -363,7 +363,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "config"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -418,7 +420,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "config"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -444,7 +448,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "message"
                 }
               ],
               "external": true,

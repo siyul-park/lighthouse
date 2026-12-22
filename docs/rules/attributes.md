@@ -58,7 +58,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `call_cycle` | native | closure | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
 | `callees` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
 | `callers` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
-| `calls` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr | 1 | host |
+| `calls` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr | 2 | host |
 | `case_depth` | cel |  |  | python, rust, typescript |  |  |  | testing/case-depth |
 | `cases` | cel |  |  | python, typescript |  |  |  | testing/cases |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -330,7 +330,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument | 1 | host |
+| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | The Go Programming Language Specification, Function literals and Calls | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -341,7 +341,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `resolution` | native | observation | `{"type":"string"}` | all |  | go/types, Info.Uses; CodeQL Go library, CallExpr.getTarget | 1 | host |
 | `to` | native | observation | `{"type":["object","null"]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 
-- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
+- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
 - `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written
 - `file`: the path of the file the reference stands in

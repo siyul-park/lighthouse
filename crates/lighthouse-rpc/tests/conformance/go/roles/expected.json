@@ -476,8 +476,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "t"
+                },
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -532,7 +536,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -557,8 +563,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "tb"
+                },
+                {
+                  "parameter": "got"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -576,7 +586,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -632,7 +644,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "args"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -658,7 +672,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

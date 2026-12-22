@@ -391,7 +391,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "self"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",

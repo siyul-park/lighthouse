@@ -454,6 +454,7 @@ fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
             .map(|a| core::Argument {
                 constant: a.constant,
                 function: a.function.map(span),
+                parameter: a.parameter,
             })
             .collect(),
     }

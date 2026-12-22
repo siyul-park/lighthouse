@@ -295,7 +295,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",

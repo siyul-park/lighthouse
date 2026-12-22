@@ -510,7 +510,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "data"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -530,7 +532,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

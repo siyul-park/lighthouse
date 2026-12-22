@@ -617,7 +617,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "n"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -724,8 +726,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "rest"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -750,8 +756,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "rest"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

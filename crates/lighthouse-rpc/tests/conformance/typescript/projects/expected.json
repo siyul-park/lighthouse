@@ -218,7 +218,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "text"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

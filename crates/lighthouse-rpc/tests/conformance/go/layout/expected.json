@@ -166,7 +166,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -186,7 +188,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "s"
                 }
               ],
               "kind": "call",
@@ -212,7 +215,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "a"
+                }
               ],
               "external": true,
               "kind": "call",

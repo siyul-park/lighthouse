@@ -822,6 +822,14 @@ pub struct Argument {
     /// from these spans.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub function: Option<Span>,
+    /// The name of the callee's parameter the argument is bound to, as its
+    /// declaration spells it (the relation of Roslyn
+    /// `IArgumentOperation.Parameter`). A variadic parameter's name repeats
+    /// for each argument it takes. Absent where the provider does not resolve
+    /// the declaration of the callee, the parameter has no name, or the
+    /// argument binds several parameters or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameter: Option<String>,
 }
 
 /// When the use a reference states is evaluated.

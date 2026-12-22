@@ -79,6 +79,7 @@
   "testing/lowest-layer": "ada32f44d6cbbad5",
   "testing/max-case-depth": "00d46f9118ce5769",
   "testing/no-assertion-in-poll": "120805bf77d3d44b",
+  "testing/no-assertion-message": "9ed3aae954ae5790",
   "testing/no-duplicate-owner": "09d073d2d3d7354f",
   "testing/no-hidden-target": "231b1bcc7adce561",
   "testing/no-missing-owner": "751be100d26a66d0",

@@ -793,7 +793,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "limit"
                 }
               ],
               "kind": "call",
@@ -813,7 +814,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "item"
                 }
               ],
               "kind": "call",
