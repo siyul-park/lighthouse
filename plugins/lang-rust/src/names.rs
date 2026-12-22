@@ -173,6 +173,11 @@ pub enum ViaTrait {
 pub struct Sig {
     pub ret: Option<syn::Type>,
     pub cx: TyCx,
+    /// The name of each parameter in order, `self` for the receiver; `None`
+    /// for one written as a pattern that names no single binding.
+    pub params: Vec<Option<String>>,
+    /// The first parameter is the receiver, which a method call does not pass.
+    pub receiver: bool,
 }
 
 #[derive(Default)]
@@ -317,7 +322,23 @@ fn signature(sig: &syn::Signature, cx: TyCx) -> Sig {
         syn::ReturnType::Type(_, ty) => Some((**ty).clone()),
         syn::ReturnType::Default => None,
     };
-    Sig { ret, cx }
+    let params = sig
+        .inputs
+        .iter()
+        .map(|input| match input {
+            syn::FnArg::Receiver(_) => Some("self".to_owned()),
+            syn::FnArg::Typed(typed) => match &*typed.pat {
+                syn::Pat::Ident(p) => Some(p.ident.to_string().trim_start_matches("r#").to_owned()),
+                _ => None,
+            },
+        })
+        .collect();
+    Sig {
+        ret,
+        cx,
+        params,
+        receiver: sig.receiver().is_some(),
+    }
 }
 
 fn externs(

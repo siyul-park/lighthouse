@@ -552,7 +552,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",
@@ -607,7 +609,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "k"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",
@@ -632,7 +636,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "k"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",
@@ -657,7 +663,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",
@@ -1092,7 +1100,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "x"
                 }
               ],
               "kind": "call",
@@ -1170,7 +1179,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "x"
+                }
               ],
               "kind": "call",
               "resolution": "syntactic",

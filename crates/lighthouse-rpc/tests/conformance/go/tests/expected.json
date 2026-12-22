@@ -403,7 +403,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "name"
                 },
                 {
                   "function": {
@@ -415,7 +416,8 @@
                       "col": 17,
                       "line": 8
                     }
-                  }
+                  },
+                  "parameter": "f"
                 }
               ],
               "external": true,
@@ -435,8 +437,12 @@
             },
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -455,7 +461,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "args"
                 }
               ],
               "external": true,
@@ -483,7 +490,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "name"
                 },
                 {
                   "function": {
@@ -495,7 +503,8 @@
                       "col": 17,
                       "line": 17
                     }
-                  }
+                  },
+                  "parameter": "f"
                 }
               ],
               "external": true,
@@ -516,7 +525,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "name"
                 },
                 {
                   "function": {
@@ -528,7 +538,8 @@
                       "col": 18,
                       "line": 18
                     }
-                  }
+                  },
+                  "parameter": "f"
                 }
               ],
               "external": true,
@@ -549,7 +560,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 }
               ],
               "kind": "call",
@@ -575,7 +587,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "t"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -601,10 +615,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -630,8 +646,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -657,7 +677,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 }
               ],
               "kind": "call",

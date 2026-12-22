@@ -218,9 +218,12 @@
           "references": [
             {
               "arguments": [
-                {},
                 {
-                  "constant": true
+                  "parameter": "point"
+                },
+                {
+                  "constant": true,
+                  "parameter": "dx"
                 }
               ],
               "kind": "call",
@@ -508,7 +511,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "size"
                 }
               ],
               "kind": "call",
@@ -527,8 +531,12 @@
             },
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "point"
+                },
+                {
+                  "parameter": "dx"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

@@ -15,8 +15,10 @@ type uses struct {
 	// written are the identifiers an assignment, an increment or a range sets.
 	written map[ast.Node]bool
 	all     []occurrence
-	// current is the call whose callee is being recorded.
+	// current is the call whose callee is being recorded, params the
+	// parameters its own arguments are bound to.
 	current *ast.CallExpr
+	params  []string
 	// joined are the arguments of the calls that call a call: f(a)(b) names f, and b is among its arguments.
 	joined map[*ast.CallExpr][]ast.Expr
 }
@@ -28,8 +30,10 @@ type occurrence struct {
 	usage
 	at       ast.Node
 	external bool
-	// args are the arguments of a call reference.
-	args []ast.Expr
+	// args are the arguments of a call reference, params the parameters the
+	// first of them are bound to.
+	args   []ast.Expr
+	params []string
 }
 
 type usage struct {
@@ -75,8 +79,8 @@ func (w *uses) Visit(n ast.Node) ast.Visitor {
 // call records the callee of a call, or of a conversion, and marks it so the
 // walk does not count it a second time as a plain reference.
 func (w *uses) call(n *ast.CallExpr) {
-	w.current = n
-	defer func() { w.current = nil }()
+	w.current, w.params = n, w.bound(n)
+	defer func() { w.current, w.params = nil, nil }()
 	if inner, ok := ast.Unparen(callee(n.Fun)).(*ast.CallExpr); ok {
 		if w.joined == nil {
 			w.joined = map[*ast.CallExpr][]ast.Expr{}
@@ -186,7 +190,7 @@ func (w *uses) outside(kind string, fn *types.Func, on types.Type, at ast.Node) 
 // project.
 func (w *uses) outsideName(kind, to string, at ast.Node) {
 	if kind == referenceCall {
-		w.all = append(w.all, occurrence{usage: usage{kind, to}, at: at, external: true, args: w.arguments()})
+		w.all = append(w.all, occurrence{usage: usage{kind, to}, at: at, external: true, args: w.arguments(), params: w.params})
 	}
 }
 
@@ -225,9 +229,55 @@ func (w *uses) add(kind, to string, at ast.Node) {
 	u := usage{kind, to}
 	use := occurrence{usage: u, at: at}
 	if kind == referenceCall {
-		use.args = w.arguments()
+		use.args, use.params = w.arguments(), w.params
 	}
 	w.all = append(w.all, use)
+}
+
+// bound names the parameter of n's callee that each argument of n is bound
+// to, as go/types records the signature of the call: "" for the receiver of a
+// method expression, for a parameter with no name, and for a call whose one
+// argument is a tuple that binds several.
+func (w *uses) bound(n *ast.CallExpr) []string {
+	callee := w.info.TypeOf(n.Fun)
+	if callee == nil {
+		return nil
+	}
+	sig, ok := callee.Underlying().(*types.Signature)
+	if !ok || sig.Params().Len() == 0 {
+		return nil
+	}
+	if len(n.Args) == 1 {
+		if _, tuple := w.info.TypeOf(n.Args[0]).(*types.Tuple); tuple {
+			return nil
+		}
+	}
+	receiver := w.methodExpression(n.Fun)
+	names := make([]string, len(n.Args))
+	for i := range names {
+		at := i
+		if sig.Variadic() {
+			at = min(at, sig.Params().Len()-1)
+		}
+		if at >= sig.Params().Len() || (receiver && i == 0) {
+			continue
+		}
+		if name := sig.Params().At(at).Name(); name != "_" {
+			names[i] = name
+		}
+	}
+	return names
+}
+
+// methodExpression reports whether fun is `T.M`, whose first argument is the
+// receiver.
+func (w *uses) methodExpression(fun ast.Expr) bool {
+	selector, ok := callee(fun).(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	selection := w.info.Selections[selector]
+	return selection != nil && selection.Kind() == types.MethodExpr
 }
 
 // arguments are those of the call being recorded, with the ones of the calls that call it.

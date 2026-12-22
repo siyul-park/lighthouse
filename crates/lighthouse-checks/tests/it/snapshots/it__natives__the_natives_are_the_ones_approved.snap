@@ -67,7 +67,7 @@ function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
 function.flow v1 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}
 function.manual_assertions v1 {"type":"integer"}
-symbol.calls v1 {"items":{"type":"object"},"type":"array"}
+symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 file.path v1 {"type":"string"}
 file.language v1 {"type":"string"}
 file.test v1 {"type":"boolean"}
@@ -98,7 +98,7 @@ reference.resolution v1 {"type":"string"}
 reference.from v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}
 reference.to v2 {"type":["object","null"]}
 reference.id v1 {"type":"string"}
-reference.arguments v1 {"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}
+reference.arguments v2 {"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}
 reference.enclosing v1 {"items":{"type":"object"},"type":"array"}
 reference.file v1 {"type":"string"}
 reference.line v1 {"type":"integer"}

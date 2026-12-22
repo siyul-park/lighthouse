@@ -160,7 +160,14 @@ pub(crate) fn arguments(arguments: &[Argument]) -> Value {
     Value::Array(
         arguments
             .iter()
-            .map(|a| json!({ "constant": a.constant, "function": a.function.is_some() }))
+            .map(|a| {
+                let mut stated =
+                    json!({ "constant": a.constant, "function": a.function.is_some() });
+                if let Some(parameter) = &a.parameter {
+                    stated["parameter"] = json!(parameter);
+                }
+                stated
+            })
             .collect(),
     )
 }

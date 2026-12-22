@@ -2,7 +2,7 @@
 source: crates/lighthouse-checks/tests/it/tiers.rs
 expression: report
 ---
-100 rules: F 13, O 4, T 83
+101 rules: F 13, O 4, T 84
 
 core/allow-reason	T	outside-fragment:index
 core/formatted	T	command
@@ -89,6 +89,7 @@ testing/independent-tests	T	model
 testing/lowest-layer	T	model
 testing/max-case-depth	F	translated
 testing/no-assertion-in-poll	T	outside-fragment:computed-comprehension
+testing/no-assertion-message	T	outside-fragment:regex.matches
 testing/no-duplicate-owner	T	outside-fragment:ternary
 testing/no-hidden-target	T	abstain
 testing/no-missing-owner	T	outside-fragment:ternary

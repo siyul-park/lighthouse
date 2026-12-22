@@ -415,7 +415,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "name"
                 }
               ],
               "kind": "call",
@@ -458,7 +459,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

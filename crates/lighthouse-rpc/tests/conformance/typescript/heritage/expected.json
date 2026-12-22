@@ -305,7 +305,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "text"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -419,8 +421,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

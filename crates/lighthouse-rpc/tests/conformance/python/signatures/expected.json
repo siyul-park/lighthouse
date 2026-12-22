@@ -473,9 +473,15 @@
             },
             {
               "arguments": [
-                {},
-                {},
-                {},
+                {
+                  "parameter": "key"
+                },
+                {
+                  "parameter": "rest"
+                },
+                {
+                  "parameter": "limit"
+                },
                 {}
               ],
               "kind": "call",
@@ -570,7 +576,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "config"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -649,7 +657,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "key"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -711,7 +721,9 @@
           "references": [
             {
               "arguments": [
-                {},
+                {
+                  "parameter": "name"
+                },
                 {}
               ],
               "kind": "call",
@@ -737,7 +749,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "name"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

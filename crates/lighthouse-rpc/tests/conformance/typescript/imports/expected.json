@@ -194,7 +194,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "text"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -212,7 +214,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "text"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",

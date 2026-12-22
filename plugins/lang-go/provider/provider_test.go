@@ -37,7 +37,7 @@ type held struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.15.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.16.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 

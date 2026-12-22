@@ -374,7 +374,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         json!(true)
     );
     let testing = preset("testing/recommended");
-    assert_eq!(testing.len(), 10);
+    assert_eq!(testing.len(), 11);
     assert_eq!(
         testing["testing/no-missing-owner"].level,
         Some(Severity::Warn)

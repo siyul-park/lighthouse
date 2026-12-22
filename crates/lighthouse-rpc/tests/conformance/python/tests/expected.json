@@ -614,8 +614,12 @@
           "references": [
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -663,10 +667,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -715,9 +721,15 @@
             },
             {
               "arguments": [
-                {},
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                },
+                {
+                  "parameter": "expected"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -757,8 +769,12 @@
             },
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -784,10 +800,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -850,7 +868,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "amount"
                 }
               ],
               "kind": "call",
@@ -877,10 +896,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -907,10 +928,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -952,7 +975,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "amount"
                 }
               ],
               "kind": "call",
@@ -1526,10 +1550,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "a"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "b"
                 }
               ],
               "kind": "call",
@@ -1609,8 +1635,12 @@
             },
             {
               "arguments": [
-                {},
-                {}
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "b"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -1815,10 +1845,12 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "width"
                 },
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "height"
                 }
               ],
               "kind": "call",

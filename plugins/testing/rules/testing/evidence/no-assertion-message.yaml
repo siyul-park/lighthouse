@@ -1,0 +1,390 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: testing/no-assertion-message
+  uid: d30985ab-f354-4c20-8ed6-899e2983b915
+spec:
+  title: Assertions pass no failure message
+  context: >-
+    A message that names the input stands in for a missing structure: one table
+    case for each input, or one expectation for the whole result, so that the
+    assertion's own diff shows what differs. A message also drifts from the code
+    it describes. A call passes one when an argument is bound to a parameter named
+    in `message_parameters`, so only calls whose callee the language provider
+    resolves are judged. The `fail` of Node's and Chai's `assert`, whose message is
+    the whole statement, is left out. Python's `assert x, "message"` is a statement, not a
+    call, and is not covered. Neither is `unittest` (`self.assertEqual(a, b,
+    "m")`), whose declarations the Python provider does not read, so Python has no
+    default library: name the project's own helpers in `assertions`. Rust's
+    assertion macros are not calls of a declaration either. A project decides
+    whether it wants this rule: set `enabled`.
+  scope:
+    subject: test
+    tests: only
+    examples: exclude
+  languages:
+    go:
+      params:
+        assertions:
+        - '^github\.com/stretchr/testify/(assert|require)::'
+        message_parameters:
+        - msgAndArgs
+        - msg
+    python:
+      params:
+        message_parameters:
+        - msg
+    rust: {}
+    typescript:
+      params:
+        assertions:
+        - '^chai::(assert|expect)(::|$)'
+        - '^(node:)?assert(/strict)?(::|$)'
+        - '^vitest::(assert|expect)(::|$)'
+        message_parameters:
+        - message
+  requirement: A test SHOULD NOT pass a failure message to an assertion call.
+  severity: warn
+  params:
+    properties:
+      enabled:
+        type: boolean
+        default: false
+        strictDefault: true
+        description: Report assertion calls that pass a failure message.
+      assertions:
+        type: array
+        items:
+          type: string
+        default: []
+        description: Regular expressions on the qualified names of the functions of the assertion libraries.
+      message_parameters:
+        type: array
+        items:
+          type: string
+        default: []
+        description: Names of the parameters that take a failure message, as the libraries declare them.
+    additionalProperties: false
+  check:
+    type: cel
+    select: reference
+    variables:
+    # The `fail` of Node's and Chai's `assert` takes its message as the whole
+    # statement, as testify's `Fail` takes `failureMessage`: there is no assertion
+    # it could be made without.
+    - name: fails
+      expression: >-
+        '^((node:)?assert(/strict)?|chai::assert|vitest::assert)::fail$'
+    - name: messages
+      expression: >-
+        params.enabled && object.kind == 'call'
+        && !regex.matches(object.to.qualified_name, variables.fails)
+        && params.assertions.exists(p, regex.matches(object.to.qualified_name, p))
+          ? object.arguments.filter(a, has(a.parameter) && a.parameter in params.message_parameters)
+          : []
+    where: size(variables.messages) > 0
+    message: "{{ object.to.name + ' passes a failure message; assert without it, so that the test itself says which case failed' }}"
+    evidence:
+      assertion: object.to.qualified_name
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - 'https://github.com/siyul-park/lighthouse/issues/22'
+    - 'Lighthouse, docs/principles/testing.md#evidence'
+    - testify, the msgAndArgs parameter of package assert
+  examples:
+  - name: go-assertions-pass-a-message
+    language: go
+    kind: invalid
+    params:
+      enabled: true
+      assertions:
+      - '^assert::'
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.23
+    - path: assert/assert.go
+      body: |-
+        // Package assert compares.
+        package assert
+
+        import "testing"
+
+        // Equal reports a difference.
+        func Equal(t *testing.T, want, got int, msgAndArgs ...any) {}
+
+        // Equalf reports a difference.
+        func Equalf(t *testing.T, want, got int, msg string, args ...any) {}
+    - path: store.go
+      body: |-
+        package store
+
+        // Get returns the stored value.
+        func Get() int { return 1 }
+    - path: store_test.go
+      body: |-
+        package store_test
+
+        import (
+        	"testing"
+
+        	"example.com/store"
+        	"example.com/store/assert"
+        )
+
+        func TestGet(t *testing.T) {
+        	assert.Equal(t, 1, store.Get(), "get returns one")
+        	assert.Equalf(t, 1, store.Get(), "input %d", 3)
+        }
+    expect:
+    - line: 11
+      path: store_test.go
+    - line: 12
+      path: store_test.go
+  - name: go-assertion-without-a-message
+    language: go
+    kind: valid
+    canonical: true
+    params:
+      enabled: true
+      assertions:
+      - '^assert::'
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.23
+    - path: assert/assert.go
+      body: |-
+        // Package assert compares.
+        package assert
+
+        import "testing"
+
+        // Equal reports a difference.
+        func Equal(t *testing.T, want, got int, msgAndArgs ...any) {}
+
+        // Equalf reports a difference.
+        func Equalf(t *testing.T, want, got int, msg string, args ...any) {}
+    - path: store.go
+      body: |-
+        package store
+
+        // Get returns the stored value.
+        func Get() int { return 1 }
+    - path: store_test.go
+      body: |-
+        package store_test
+
+        import (
+        	"testing"
+
+        	"example.com/store"
+        	"example.com/store/assert"
+        )
+
+        func TestGet(t *testing.T) {
+        	assert.Equal(t, 1, store.Get())
+        }
+  - name: go-message-parameter-outside-the-assertion-libraries
+    language: go
+    kind: valid
+    params:
+      enabled: true
+      assertions:
+      - '^assert::'
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.23
+    - path: store.go
+      body: |-
+        package store
+
+        // Get returns the stored value.
+        func Get() int { return 1 }
+    - path: note.go
+      body: |-
+        package store
+
+        import "testing"
+
+        // Note logs msg.
+        func Note(t *testing.T, msg string) { t.Log(msg) }
+    - path: store_test.go
+      body: |-
+        package store_test
+
+        import (
+        	"testing"
+
+        	"example.com/store"
+        )
+
+        func TestGet(t *testing.T) {
+        	store.Note(t, "reads the stored value")
+        }
+  - name: typescript-assertion-passes-a-message
+    language: typescript
+    kind: invalid
+    params:
+      enabled: true
+      assertions:
+      - '^assert::'
+    files:
+    - path: assert.ts
+      body: |-
+        /** Compares. */
+        export function equal(actual: number, expected: number, message?: string): void {}
+    - path: store.test.ts
+      body: |-
+        import { it } from "vitest";
+        import { equal } from "./assert";
+
+        it("returns one", () => {
+          equal(1, 1, "returns one");
+        });
+    expect:
+    - line: 5
+      path: store.test.ts
+  - name: typescript-assertion-without-a-message
+    language: typescript
+    kind: valid
+    canonical: true
+    params:
+      enabled: true
+      assertions:
+      - '^assert::'
+    files:
+    - path: assert.ts
+      body: |-
+        /** Compares. */
+        export function equal(actual: number, expected: number, message?: string): void {}
+    - path: store.test.ts
+      body: |-
+        import { it } from "vitest";
+        import { equal } from "./assert";
+
+        it("returns one", () => {
+          equal(1, 1);
+        });
+  - name: typescript-fail-states-only-its-message
+    language: typescript
+    kind: valid
+    params:
+      enabled: true
+    files:
+    - path: assert.ts
+      body: |-
+        /** Fails. */
+        export function fail(message?: string): void {}
+    - path: store.test.ts
+      body: |-
+        import { it } from "vitest";
+        import { fail } from "./assert";
+
+        it("returns one", () => {
+          fail("unreachable");
+        });
+  - name: python-helper-passes-a-message
+    language: python
+    kind: invalid
+    params:
+      enabled: true
+      assertions:
+      - '^checks::'
+    files:
+    - path: checks.py
+      body: |-
+        def equal(actual, expected, msg=None):
+            """Compare."""
+            assert actual == expected, msg
+    - path: test_store.py
+      body: |-
+        from checks import equal
+
+
+        def test_get_returns_one() -> None:
+            equal(1, 1, msg="returns one")
+    expect:
+    - line: 5
+      path: test_store.py
+  - name: python-helper-without-a-message
+    language: python
+    kind: valid
+    canonical: true
+    params:
+      enabled: true
+      assertions:
+      - '^checks::'
+    files:
+    - path: checks.py
+      body: |-
+        def equal(actual, expected, msg=None):
+            """Compare."""
+            assert actual == expected, msg
+    - path: test_store.py
+      body: |-
+        from checks import equal
+
+
+        def test_get_returns_one() -> None:
+            equal(1, 1)
+  - name: rust-helper-passes-a-message
+    language: rust
+    kind: invalid
+    params:
+      enabled: true
+      assertions:
+      - '^store/checks::'
+      message_parameters:
+      - message
+    files:
+    - path: Cargo.toml
+      body: |-
+        [package]
+        name = "store"
+        version = "0.1.0"
+        edition = "2021"
+    - path: src/lib.rs
+      body: |-
+        //! A store.
+        pub mod checks;
+    - path: src/checks.rs
+      body: |-
+        /// Compares.
+        pub fn equal(actual: i32, expected: i32, message: &str) {
+            assert_eq!(actual, expected, "{message}");
+        }
+    - path: tests/store.rs
+      body: |-
+        use store::checks;
+
+        #[test]
+        fn returns_one() {
+            checks::equal(1, 1, "returns one");
+        }
+    expect:
+    - line: 5
+      path: tests/store.rs
+  - name: rust-assertion-macro
+    language: rust
+    kind: valid
+    canonical: true
+    params:
+      enabled: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        #[test]
+        fn returns_one() {
+            assert_eq!(1, 1, "returns one");
+        }

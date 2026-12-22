@@ -1,10 +1,10 @@
-# Plugin protocol 0.15
+# Plugin protocol 0.16
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.15.json`](../protocol/schema/lighthouse-protocol-0.15.json),
+[`protocol/schema/lighthouse-protocol-0.16.json`](../protocol/schema/lighthouse-protocol-0.16.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.15"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.16"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -73,7 +73,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.15",
+{ "protocolVersion": "0.16",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,7 +83,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.15",
+{ "protocolVersion": "0.16",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -440,13 +440,23 @@ so a host can rename it, and is required.
 | `type` | the name is in a type position, a conversion, a composite literal or a base |
 | `import` | an import as written; its target is a module |
 
-A `call` states its `arguments`, in order, as `{ constant?, function? }`: `constant` says the
+A `call` states its `arguments`, in order, as `{ constant?, function?, parameter? }`: `constant` says the
 value is a compile-time constant or a literal (Go states named constants too, from `go/types`;
 the other languages state literals only), `function` is the span of the argument when it is a
 function literal (a closure, an arrow function, a lambda; a function passed by name is none).
 The host derives from these spans which calls enclose a place. The arguments of a call that is
 itself called (`f(a)(b)`, `it.each(rows)("name", fn)`) join those of the call that names the
 function: `[a, b]`. Calls of a macro state none.
+
+`parameter` is the name of the callee's parameter the argument is bound to, as its declaration
+spells it: the relation Roslyn states as `IArgumentOperation.Parameter` and CodeQL for C# as
+`Call.getArgumentForParameter`, and that LSP's `SignatureHelp.activeParameter` points at while a
+call is written. A provider states it for every call whose callee it resolves; a variadic or rest
+parameter's name repeats for each argument it takes, and an argument given by name binds by that
+name. It is absent where the callee is not resolved (a guess, a method of a value of unknown
+type, a function value), where the parameter has no name (unnamed or `_`, a destructuring
+pattern), where one argument binds several parameters or none, and for the arguments joined from
+a call that calls a call. Which declarations a provider resolves is in its section below.
 
 A provider with the capability `calls` states every call written with a name, whoever
 declares what it calls. A place states either the call of what is known, or its guesses by name
@@ -701,6 +711,10 @@ params. Every plugin of the kind a transcript applies to replays it
 
 ## `lang-go`
 
+`parameter` of an argument is read from the signature `go/types` records for the call, the
+standard library and dependencies included. A method expression's receiver (`T.M(value, x)`), a
+builtin and `f(g())` with a `g` of several results state none.
+
 Reports `extent` (doc comments and the comment groups of the comment map that lead
 the declaration without a blank line, and a comment that trails it). A reference stands
 at the identifier of every use `go/types` resolves, selector identifiers included, and an
@@ -794,6 +808,11 @@ example never keeps a symbol alive, owns a test or breaks a layer. A rule's
 `languages` and `scope.examples` decide which regions it sees.
 
 ## `lang-rust`
+
+`parameter` of an argument is stated for calls of the project's functions and methods: a method
+call passes no receiver, `Type::method(value, x)` binds `self`. It is absent for a parameter
+written as a pattern that names no single binding, for functions declared inside a body, for
+everything outside the project and for macros.
 
 Reports `extent` (from the first outer attribute or doc comment, or the plain
 comment lines above them, to the last token). Its references are syntactic or heuristic,
@@ -912,6 +931,10 @@ Rust with a notice.
 
 ## `lang-typescript`
 
+`parameter` of an argument is read from the signature the checker resolves for the call
+(`getResolvedSignature`), external declarations included. A spread argument and the ones after it
+state none unless a rest parameter takes them all.
+
 Reports `semantic-references`, `extent` (from the first decorator, JSDoc or comment line
 above a declaration to its last token) and `overlays`. Language
 `typescript`, aliases `typescript`, `ts`, `tsx`, `typescriptreact`, `javascript`, `js`
@@ -982,6 +1005,15 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   counted in one notice and keep the references that resolve. Neither is a gap.
 
 ## `lang-python`
+
+`parameter` of an argument is stated for calls of the project's own functions, methods and
+constructors: the receiver a call gives (`box.put(x)`) takes no argument, one passed as an
+argument (`Box.put(box, x)`) binds `self`. It is absent for everything declared outside the
+project (the standard library, `unittest`'s `self.assertEqual` included), for a name with several
+definitions (overloads, conditional definitions), under a decorator that may change the
+signature (any but `staticmethod`, `classmethod`, `abstractmethod`, `override`, `final`, `cache`
+and `lru_cache`), for a `*` splat that no `*args` takes and the positionals after it, and for
+`**` splats.
 
 Reports `semantic-references`, `extent` (from the first decorator or the comment lines that lead a declaration, to its last
 token) and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`

@@ -108,7 +108,9 @@
           "references": [
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "value"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -127,7 +129,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "value"
+                }
               ],
               "external": true,
               "kind": "call",
@@ -177,7 +181,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "input"
                 }
               ],
               "kind": "call",
@@ -197,7 +202,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "fd"
                 }
               ],
               "kind": "call",
@@ -217,7 +223,8 @@
             {
               "arguments": [
                 {
-                  "constant": true
+                  "constant": true,
+                  "parameter": "text"
                 }
               ],
               "kind": "call",

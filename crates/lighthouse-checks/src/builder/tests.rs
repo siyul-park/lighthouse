@@ -152,6 +152,7 @@ fn held_by(kind: SymbolKind, calls: &[Written<'_>]) -> Project {
             arguments: arguments
                 .iter()
                 .map(|(constant, function)| Argument {
+                    parameter: None,
                     constant: *constant,
                     function: *function,
                 })

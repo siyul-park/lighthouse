@@ -226,7 +226,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "value"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -837,7 +839,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "items"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -855,7 +859,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "value"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -873,7 +879,9 @@
             },
             {
               "arguments": [
-                {}
+                {
+                  "parameter": "value"
+                }
               ],
               "kind": "call",
               "resolution": "semantic",
@@ -901,7 +909,8 @@
                       "col": 41,
                       "line": 6
                     }
-                  }
+                  },
+                  "parameter": "change"
                 }
               ],
               "kind": "call",
