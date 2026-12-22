@@ -45,10 +45,7 @@ spec:
                      object.module == '.'
                        ? !request.module.imports.exists(i, path == i || path.endsWith('/' + i))
                        : (path == object.module || path.endsWith('/' + object.module)) && !(path in request.module.imports))
-        # The file is searched only for a function that is an option.
         expression: >-
           !variables.declared ? '' : cel.bind(built,
-            request.file.symbols.filter(c, c.kind == 'function' && c.constructs
-                && c.params.exists(p, p.text == variables.option || p.text == '[]' + variables.option))
-              .map(c, c.constructor.type).distinct(),
+            request.file.option_builds.filter(b, b[0] == variables.option).map(b, b[1]).distinct(),
             size(built) == 1 ? built[0] : variables.target)
