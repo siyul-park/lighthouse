@@ -59,6 +59,9 @@ struct Spec {
     imports: Vec<String>,
     shift: u32,
     bulk: u32,
+    /// The name of the module's type; `T` when empty, so that the modules
+    /// have homonyms.
+    ty: String,
 }
 
 impl Spec {
@@ -68,7 +71,8 @@ impl Spec {
 
     fn fragment(&self, path: &str) -> Fragment {
         let id = |name: &str, kind| SymbolId::new(&self.module, &[], name, kind);
-        let ty = id("T", SymbolKind::Type);
+        let type_name = if self.ty.is_empty() { "T" } else { &self.ty };
+        let ty = id(type_name, SymbolKind::Type);
         let mut symbols = Vec::new();
         let mut places = Vec::new();
         let mut functions = Vec::new();
@@ -95,11 +99,11 @@ impl Spec {
                 SymbolKind::Type,
                 Visibility::Public,
                 path.into(),
-                "T",
+                type_name,
             ));
         }
         for name in &self.methods {
-            let id = SymbolId::new(&self.module, &["T"], name, SymbolKind::Method);
+            let id = SymbolId::new(&self.module, &[type_name], name, SymbolKind::Method);
             functions.push(summary(id.clone()));
             push(Symbol {
                 owner: Some(ty.clone()),
@@ -517,6 +521,9 @@ fn a_body_edit_runs_the_attributes_of_the_files_it_reaches_and_of_no_other() {
         .map(|n| {
             let mut s = spec(&format!("m{n}"), &["x", "y"]);
             s.methods = vec!["x".to_owned(), "y".to_owned()];
+            // Types of one name are each other's homonyms, which a read of
+            // every field reaches.
+            s.ty = format!("T{n}");
             s
         })
         .collect();
