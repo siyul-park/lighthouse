@@ -568,7 +568,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Function,
         "manual_assertions",
         r#"{"type":"integer"}"#,
-        "the assertions written by hand in a test body",
+        "the checks a test file's function writes out by hand: an `if` with no `else` that compares or negates and only fails the test",
         PENDING,
         NativeKind::Observation,
     ),

@@ -588,8 +588,11 @@ summaries of their own.
 
 `manual_assertions` (optional, test files only) counts the checks a function
 writes out by hand: an `if` with no `else` whose condition compares or negates
-and whose only effect is to fail the test (in Go, through the `testing`
-handle). It lets rules ask whether tests use the project's assertion library.
+and whose only effect is to fail the test. What fails a test is, in Go, `Fatal`,
+`Fatalf`, `Error`, `Errorf`, `Fail` or `FailNow` on a `testing` handle; in
+TypeScript, a `throw`; in Python, raising `AssertionError`, `Failed`,
+`failureException` or a `...Failure` class, or a call of `fail`. Rust reports
+none. It lets rules ask whether tests use the project's assertion library.
 
 `flow` lists control-flow constructs in source order, each with the number of
 enclosing nesting constructs (nested functions included) around it. Providers

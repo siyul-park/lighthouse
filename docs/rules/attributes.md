@@ -220,7 +220,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `flat_dispatch`: Whether the only branching at the top level of the body is one multi-way branch, nested at most two levels: many paths, one shape. An `if` that only jumps does not count.
 - `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
-- `manual_assertions`: the assertions written by hand in a test body
+- `manual_assertions`: the checks a test file's function writes out by hand: an `if` with no `else` that compares or negates and only fails the test
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
 - `tokens`: the number of leaf tokens of the body
