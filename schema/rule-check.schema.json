@@ -110,16 +110,6 @@
               }
             ]
           },
-          "kind": {
-            "description": "What kind of contradiction it is.",
-            "oneOf": [
-              {
-                "const": "order",
-                "description": "No order of some declarations satisfies the rules.",
-                "type": "string"
-              }
-            ]
-          },
           "language": {
             "description": "The language of the code the contradiction is on.",
             "type": "string"
@@ -145,7 +135,6 @@
         "required": [
           "language",
           "with",
-          "kind",
           "basis",
           "witness"
         ],

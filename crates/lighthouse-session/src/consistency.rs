@@ -177,7 +177,6 @@ pub struct Contradiction {
     /// The other rules; this one alone when it flags every order of
     /// some declarations.
     pub with: Vec<String>,
-    pub kind: Kind,
     pub basis: Basis,
     /// The shape of code, the order each rule forces and, at `--detail
     /// full`, every arrangement and who flags it.
@@ -203,14 +202,6 @@ impl Contradiction {
             self.with.join(", ")
         )
     }
-}
-
-/// What kind of contradiction it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    /// No order of some declarations satisfies the rules.
-    Order,
 }
 
 /// Rules that provably cover this one.
@@ -587,7 +578,6 @@ fn contradiction(c: &Contradicted, id: &str, detail: Detail) -> Contradiction {
     Contradiction {
         language: c.language.clone(),
         with,
-        kind: Kind::Order,
         basis: Basis::Proven,
         witness,
         resolved_by: c.resolved_by.clone(),
