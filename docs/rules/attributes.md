@@ -318,7 +318,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `parent` | native | observation | `{"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test_of` | native | observation | `{"type":"string"}` | all |  | `go help test` (package x_test) | 1 | host |
@@ -333,7 +332,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `language`: the language of the module
 - `lines`: the lines from the first to the last declaration in each of its files, summed: the length of a file is not part of the code model
 - `name`: the name of the module
-- `parent`: how the parent module uses it
 - `path`: the path of the module
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise

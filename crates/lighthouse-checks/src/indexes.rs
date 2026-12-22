@@ -19,7 +19,6 @@ use crate::{
         cohesion::types,
         homonyms::names,
         imports::imports,
-        parent::{Used, Uses, parents},
         split::splits,
         tests,
         users::{Use, users},
@@ -36,7 +35,6 @@ pub const USERS: &str = "users";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
 pub const TYPES: &str = "types";
-pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const TESTS: &str = "tests";
 /// What a module is of itself, by its path.
@@ -55,8 +53,6 @@ pub trait Indexes {
     fn imports(&self, module: &str) -> Vec<String>;
     /// The types of a module.
     fn types(&self, module: &str) -> Vec<Data>;
-    /// What the production symbols use of a module.
-    fn parent(&self, module: &str) -> Used;
     /// The split of a method.
     fn split(&self, id: &SymbolId) -> Option<Data>;
     /// The symbols on a cycle of calls with `id`.
@@ -83,7 +79,6 @@ pub struct Computed<'a> {
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
     types: OnceLock<BTreeMap<String, Vec<Data>>>,
-    parents: OnceLock<Uses>,
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     tests: OnceLock<BTreeMap<String, Vec<String>>>,
     modules: OnceLock<BTreeMap<String, Data>>,
@@ -99,7 +94,6 @@ impl<'a> Computed<'a> {
             names: OnceLock::new(),
             imports: OnceLock::new(),
             types: OnceLock::new(),
-            parents: OnceLock::new(),
             splits: OnceLock::new(),
             tests: OnceLock::new(),
             modules: OnceLock::new(),
@@ -132,10 +126,6 @@ impl Indexes for Computed<'_> {
     fn types(&self, module: &str) -> Vec<Data> {
         let index = self.types.get_or_init(|| types(self.model));
         index.get(module).cloned().unwrap_or_default()
-    }
-
-    fn parent(&self, module: &str) -> Used {
-        self.parents.get_or_init(|| parents(self.model)).of(module)
     }
 
     fn split(&self, id: &SymbolId) -> Option<Data> {
@@ -217,7 +207,6 @@ impl Computed<'_> {
             NAMES => Arc::new(self.names(key)),
             IMPORTS => Arc::new(self.imports(key)),
             TYPES => Arc::new(self.types(key)),
-            PARENTS => Arc::new(self.parent(key)),
             TESTS => Arc::new(self.tests(key)),
             MODULE => Arc::new(self.module(key)),
             USERS => {
@@ -296,10 +285,6 @@ impl Indexes for Queried<'_> {
 
     fn types(&self, module: &str) -> Vec<Data> {
         self.pull(TYPES, module)
-    }
-
-    fn parent(&self, module: &str) -> Used {
-        self.pull(PARENTS, module)
     }
 
     fn split(&self, id: &SymbolId) -> Option<Data> {

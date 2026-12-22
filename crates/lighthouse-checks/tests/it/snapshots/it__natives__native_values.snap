@@ -318,37 +318,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.language": "go",
   "module.lines": 7,
   "module.name": "m",
-  "module.parent": {
-    "called": true,
-    "path": "m",
-    "reaches": [
-      {
-        "col": 1,
-        "declaration": true,
-        "documented": false,
-        "end_line": 5,
-        "file": "m/b.ucm",
-        "file_stem": "b",
-        "file_test": false,
-        "generated": false,
-        "id": "m::helper#function",
-        "implementation": false,
-        "kind": "function",
-        "line": 5,
-        "module": "m",
-        "name": "helper",
-        "name_key": "helper",
-        "owner_key": "",
-        "owner_kind": "",
-        "owner_visibility": "",
-        "pos": 5242881,
-        "qualified_name": "m::helper",
-        "test": false,
-        "visibility": "private"
-      }
-    ],
-    "sole_user": true
-  },
   "module.path": "m",
   "module.symbols": [
     {

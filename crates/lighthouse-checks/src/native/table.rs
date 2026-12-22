@@ -707,15 +707,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::Module,
-        "parent",
-        r##"{"type":["object","null"],"properties":{"path":{"type":"string"},"sole_user":{"type":"boolean"},"reaches":{"type":"array","items":{"$ref":"#/$defs/symbol"}},"called":{"type":"boolean"}},"additionalProperties":false}"##,
-        "how the parent module uses it",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Module,
         "imports",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the distinct import paths the files of the module write, ascending",

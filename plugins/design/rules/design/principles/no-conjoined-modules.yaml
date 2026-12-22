@@ -22,17 +22,29 @@ spec:
     type: cel
     select: module
     variables:
-    - name: tied
-      expression: object.parent != null && object.parent.sole_user && object.parent.called
-        && size(object.parent.reaches) > 0
-    where: variables.tied
-    message: "{{ object.name + ' and ' + object.parent.path + ' share private implementation
-      (' + object.parent.reaches[0].name + '); merge them, or move what both use behind
-      one owner' }}"
+    - name: parent
+      expression: "object.path.contains('/') ? object.path.substring(0, object.path.lastIndexOf('/')) : ''"
+    # The production modules that use this one.
+    - name: users
+      expression: >-
+        object.symbols.map(s, s.users.filter(u, !u.test).map(u, u.id.split('::')[0])).flatten()
+          .filter(m, m != object.path).distinct()
+    # The private members of the parent that this module uses.
+    - name: reaches
+      expression: >-
+        object.symbols.filter(s, !s.test).map(s, s.uses.filter(u, u.module == variables.parent && !u.test
+            && u.visibility == 'private' && u.kind in ['function', 'method', 'field']).map(u, u.id))
+          .flatten().distinct().sort()
+    # A parent that alone uses a module calls it.
+    where: variables.parent != '' && variables.users == [variables.parent] && size(variables.reaches) > 0
+    message: >-
+      {{ object.name + ' and ' + variables.parent + ' share private implementation ('
+         + variables.reaches[0].substring(variables.reaches[0].lastIndexOf('::') + 2).split('#')[0]
+         + '); merge them, or move what both use behind one owner' }}
     evidence:
       kind: "'conjoined'"
-      parent: object.parent.path
-      reaches: object.parent.reaches.map(r, r.id)
+      parent: variables.parent
+      reaches: variables.reaches
     identity:
       subject: object.path
   provenance:

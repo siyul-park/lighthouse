@@ -150,3 +150,71 @@ fn the_declared_name_is_asked_before_the_last_segment_of_the_path() {
         Vec::<String>::new()
     );
 }
+
+const CONJOINED: &str = "design/no-conjoined-modules";
+const CARGO: &str = "[package]\nname = \"sample\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
+
+/// The findings of a crate whose root is `lib` and whose module `part` is `part`,
+/// with the `others` beside them.
+fn conjoined(lib: &str, part: &str, others: &[(&str, &str)]) -> Vec<Found> {
+    let mut files = vec![
+        ("Cargo.toml", CARGO),
+        ("src/lib.rs", lib),
+        ("src/part.rs", part),
+    ];
+    files.extend_from_slice(others);
+    findings(CONJOINED, &files)
+}
+
+const ROOT: &str =
+    "mod part;\n\nfn secret() -> i32 { 1 }\n\npub fn run() -> i32 { part::work() }\n";
+const PART: &str = "pub fn work() -> i32 { super::secret() + 1 }\n";
+
+#[test]
+fn a_parent_and_the_child_that_only_it_uses_share_private_members() {
+    let found = conjoined(ROOT, PART, &[]);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(
+        found[0].2,
+        "part and sample share private implementation (secret); merge them, or move what both use behind one owner"
+    );
+    assert_eq!(
+        found[0].3,
+        json!({ "kind": "conjoined", "parent": "sample", "reaches": ["sample::secret#function"] })
+    );
+}
+
+#[test]
+fn a_reached_method_is_named_by_itself_and_fields_are_reached_too() {
+    let lib = "mod part;\n\npub struct S { f: i32 }\n\nimpl S {\n    fn m(&self) -> i32 { self.f }\n}\n\npub fn run(s: S) -> i32 { part::work(s) }\n";
+    let part = "pub fn work(s: super::S) -> i32 { s.m() + s.f }\n";
+    let found = conjoined(lib, part, &[]);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(
+        found[0].3["reaches"],
+        json!(["sample::S::f#field", "sample::S::m#method"])
+    );
+    assert!(found[0].2.contains("(f);"), "{}", found[0].2);
+    let found = conjoined(lib, "pub fn work(s: super::S) -> i32 { s.m() }\n", &[]);
+    assert!(found[0].2.contains("(m);"), "{found:#?}");
+}
+
+#[test]
+fn a_second_user_of_the_child_unties_it() {
+    let lib = "mod other;\nmod part;\n\nfn secret() -> i32 { 1 }\n\npub fn run() -> i32 { part::work() + other::more() }\n";
+    let other = "pub fn more() -> i32 { crate::part::work() }\n";
+    assert_eq!(conjoined(lib, PART, &[("src/other.rs", other)]), []);
+}
+
+#[test]
+fn a_test_that_uses_the_child_is_no_second_user() {
+    let other = "#[test]\nfn works() {\n    assert_eq!(sample::part::work(), 2);\n}\n";
+    let lib = "pub mod part;\n\nfn secret() -> i32 { 1 }\n\npub fn run() -> i32 { part::work() }\n";
+    assert_eq!(conjoined(lib, PART, &[("tests/works.rs", other)]).len(), 1);
+}
+
+#[test]
+fn a_parent_that_does_not_call_the_child_is_not_tied_to_it() {
+    let lib = "pub mod part;\n\nfn secret() -> i32 { 1 }\n\npub fn run() -> i32 { secret() }\n";
+    assert_eq!(conjoined(lib, PART, &[]), []);
+}
