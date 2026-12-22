@@ -19,8 +19,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `layout` | cel |  |  | rust |  |  |  | design/layout |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `option_builds` | cel |  |  | all |  |  |  | design/option-builds |
-| `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `siblings` | native | observation | `{"items":{"additionalProperties":false,"properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `text` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.text | 1 | host |
@@ -36,8 +36,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
 - `lines`: the number of lines
 - `option_builds`: What the constructors of the file take and build: a pair of the written type of a parameter, without a leading `[]`, and the constructed type, for each parameter of each. `design/configures` reads it, so that the file is searched once and not for each option.
-- `pair`: the source file a test file is named after
 - `path`: the path of the file
+- `siblings`: the other files of the directory in the project, ascending by `path`; `stem` is their `file_stem`
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
 - `text`: the text of the file

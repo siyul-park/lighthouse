@@ -62,6 +62,7 @@ function.flow v2 {"items":{"additionalProperties":false,"properties":{"arms":{"t
 function.body v1 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}
 symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 file.path v1 {"type":"string"}
+file.siblings v1 {"items":{"additionalProperties":false,"properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
 file.language v1 {"type":"string"}
 file.test v1 {"type":"boolean"}
 file.generated v1 {"type":"boolean"}
@@ -71,7 +72,6 @@ file.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
 file.text v1 {"type":"string"}
 file.directives v1 {"items":{"type":"object"},"type":"array"}
-file.pair v2 {"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}
 module.path v1 {"type":"string"}
 module.name v1 {"type":"string"}
 module.language v1 {"type":"string"}

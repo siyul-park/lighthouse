@@ -218,3 +218,57 @@ fn a_parent_that_does_not_call_the_child_is_not_tied_to_it() {
     let lib = "pub mod part;\n\nfn secret() -> i32 { 1 }\n\npub fn run() -> i32 { secret() }\n";
     assert_eq!(conjoined(lib, PART, &[]), []);
 }
+
+const OWNER: &str = "testing/owner-file";
+
+fn test_of(name: &str, package: &str) -> String {
+    format!("package {package}\n\nimport \"testing\"\n\nfunc {name}(t *testing.T) {{}}\n")
+}
+
+#[test]
+fn a_test_file_named_after_no_source_file_of_its_directory_is_unpaired() {
+    let test = test_of("TestA", "p_test");
+    let found = findings(
+        OWNER,
+        &[
+            ("go.mod", "module example.com/app\n"),
+            ("p/p.go", "package p\n"),
+            ("p/helpers_test.go", &test),
+            // Named after the source file of its directory, from the external
+            // test package.
+            ("p/p_test.go", &test_of("TestB", "p_test")),
+            // No source file to be named after.
+            ("examples/anything_test.go", &test_of("TestC", "examples")),
+            // Platform variants share a stem, and so does their test file.
+            ("asm/enter_arm64.go", "package asm\n"),
+            ("asm/enter_other.go", "//go:build !arm64\n\npackage asm\n"),
+            ("asm/enter_test.go", &test_of("TestD", "asm")),
+            ("asm/bench_test.go", &test_of("TestE", "asm")),
+        ],
+    );
+    assert_eq!(
+        messages(&found),
+        ["test file p/helpers_test.go has no source file helpers.go"],
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn a_warm_run_follows_the_source_files_of_the_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        &[
+            ("go.mod", "module example.com/app\n"),
+            ("p/p.go", "package p\n"),
+            ("p/helpers_test.go", &test_of("TestA", "p")),
+        ],
+    );
+    let run = || report(dir.path(), OWNER, Some(cache.path())).len();
+    assert_eq!(run(), 1);
+    write(dir.path(), &[("p/helpers.go", "package p\n")]);
+    assert_eq!(run(), 0);
+    fs::remove_file(dir.path().join("p/helpers.go")).unwrap();
+    assert_eq!(run(), 1);
+}

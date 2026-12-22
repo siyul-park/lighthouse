@@ -265,13 +265,19 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "file.generated": false,
   "file.language": "go",
   "file.lines": 1,
-  "file.pair": {
-    "base": "a",
-    "expected": "m/a.ucm",
-    "found": "m/a.ucm",
-    "sourced": true
-  },
   "file.path": "m/a.ucm",
+  "file.siblings": [
+    {
+      "path": "m/a_test.ucm",
+      "stem": "a_test",
+      "test": true
+    },
+    {
+      "path": "m/b.ucm",
+      "stem": "b",
+      "test": false
+    }
+  ],
   "file.symbols": [
     {
       "id": "m::Store#type"

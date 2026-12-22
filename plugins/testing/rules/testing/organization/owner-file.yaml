@@ -80,11 +80,21 @@ spec:
     variables:
       - name: parts
         expression: "object.file.split('/')"
+      - name: base
+        expression: "object.file.endsWith('_test.go') ? variables.parts[size(variables.parts) - 1].replace('_test.go', '') : ''"
+      # The source files of the directory.
+      - name: sources
+        expression: "request.file.siblings.filter(s, !s.test && s.path.endsWith('.go'))"
+      # The source file of the test file's name, else one whose stem is the
+      # test file's: the platform variants of a file share a stem.
+      - name: paired
+        expression: >-
+          variables.sources.exists(s, s.path == object.file.replace('_test.go', '.go') || s.stem + '_test' == object.file_stem)
       - name: unpaired
         expression: >-
           object.file.endsWith('_test.go') && size(request.file.symbols) > 0 && request.file.symbols[0].id == object.id
-          && request.file.pair != null && request.file.pair.sourced && request.file.pair.found == ''
-          && !params.allow.exists(g, glob.matches(request.file.pair.base, g))
+          && size(variables.sources) > 0 && !variables.paired
+          && !params.allow.exists(g, glob.matches(variables.base, g))
       - name: owned
         expression: "object.kind == 'test' && object.owned != null ? object.owned : {}"
       - name: misplaced
@@ -96,7 +106,7 @@ spec:
     where: variables.unpaired || variables.misplaced
     message: >-
       {{ variables.unpaired
-         ? 'test file ' + object.file + ' has no source file ' + request.file.pair.base + '.go'
+         ? 'test file ' + object.file + ' has no source file ' + variables.base + '.go'
          : object.name + ' tests ' + variables.owned.name + ' of ' + variables.owned.file.split('/')[size(variables.owned.file.split('/')) - 1]
            + '; it belongs in ' + variables.owned.file_stem + '_test.go' }}
     evidence:

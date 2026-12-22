@@ -534,6 +534,14 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::File,
+        "siblings",
+        r#"{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the other files of the directory in the project, ascending by `path`; `stem` is their `file_stem`",
+        DEFINED,
+        NativeKind::Observation,
+    ),
+    row(
+        AttributeSubject::File,
         "language",
         r#"{"type":"string"}"#,
         "the language the file is analyzed as",
@@ -606,15 +614,6 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
         NativeKind::Observation,
     ),
-    row(
-        AttributeSubject::File,
-        "pair",
-        r#"{"type":["object","null"],"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"additionalProperties":false}"#,
-        "the source file a test file is named after",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
     row(
         AttributeSubject::Module,
         "path",
