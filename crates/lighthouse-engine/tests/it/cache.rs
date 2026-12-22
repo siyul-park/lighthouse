@@ -6,19 +6,21 @@ use std::{
     fs,
     path::Path,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
 
 use lighthouse_engine::{Engine, Run};
+use lighthouse_graph::{Error as GraphError, Graph};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Options, Position, RunScope, Severity, Span,
     ucm::{Applicability, Fragment},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin,
-    PluginManifest, Registry, Rule, RuleManifest, Unit, Workspace,
+    Context, Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider,
+    NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule, RuleManifest, Unit,
+    Workspace,
 };
 use lighthouse_spec::Config;
 use tempfile::TempDir;
@@ -94,11 +96,16 @@ struct Counting {
     /// Whether the rule reads the text of its file, and not only what the
     /// model says of it.
     reads_text: bool,
+    /// Whether the rule says it reads an attribute of the symbols.
+    reads_symbols: bool,
 }
 
 impl Rule for Counting {
     fn manifest(&self) -> &RuleManifest {
         &self.meta
+    }
+    fn reads(&self) -> Option<(&'static str, Reads)> {
+        self.reads_symbols.then(|| ("symbol", symbol_names()))
     }
     fn validate(&self, _: &Options) -> Result<(), PluginError> {
         Ok(())
@@ -157,6 +164,51 @@ pub(crate) struct Counted {
     bulk: Arc<AtomicUsize>,
     /// Whether the rules take a while to run.
     slow: Arc<AtomicBool>,
+    /// What the engine released, as `(sort, file)` of the reads of a rule.
+    released: Released,
+}
+
+/// What was released of the subjects of the files.
+type Released = Arc<Mutex<Vec<(String, String, Reads)>>>;
+
+fn symbol_names() -> Reads {
+    Reads {
+        fields: ["name".to_owned()].into(),
+        ..Reads::default()
+    }
+}
+
+/// The attributes of the plugin: it has none, and keeps what it is told to drop.
+struct Recorder(Released);
+
+impl Pulling for Recorder {
+    fn inputs(&self, _: &mut Graph, _: &[&dyn Rule], _: &Workspace) -> Result<(), GraphError> {
+        Ok(())
+    }
+    fn attribute_params(
+        &self,
+        _: &mut Graph,
+        _: &str,
+        _: &Path,
+        _: Options,
+    ) -> Result<(), GraphError> {
+        Ok(())
+    }
+    fn release(
+        &self,
+        _: &Graph,
+        (sort, reads): (&str, &Reads),
+        file: &str,
+    ) -> Result<(), GraphError> {
+        self.0
+            .lock()
+            .unwrap()
+            .push((sort.to_owned(), file.to_owned(), reads.clone()));
+        Ok(())
+    }
+    fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {
+        Box::new(NoQueries)
+    }
 }
 
 struct CountingPlugin {
@@ -178,6 +230,9 @@ impl Plugin for CountingPlugin {
             Arc::clone(&self.counted.bulk),
         ))]
     }
+    fn pulling(&self) -> Option<Arc<dyn Pulling>> {
+        Some(Arc::new(Recorder(Arc::clone(&self.counted.released))))
+    }
     fn rules(&self) -> Vec<Box<dyn Rule>> {
         let meta = |id: &str, scope| RuleManifest {
             id: id.to_owned(),
@@ -198,24 +253,28 @@ impl Plugin for CountingPlugin {
                 runs: Arc::clone(&self.counted.local),
                 slow: Arc::clone(&self.counted.slow),
                 reads_text: true,
+                reads_symbols: false,
             }),
             Box::new(Counting {
                 meta: meta("counting/shape", RunScope::File),
                 runs: Arc::clone(&self.counted.shape),
                 slow: Arc::clone(&self.counted.slow),
                 reads_text: false,
+                reads_symbols: true,
             }),
             Box::new(Counting {
                 meta: meta("counting/global", RunScope::Project),
                 runs: Arc::clone(&self.counted.global),
                 slow: Arc::clone(&self.counted.slow),
                 reads_text: true,
+                reads_symbols: false,
             }),
             Box::new(Counting {
                 meta: meta("counting/rows", RunScope::File),
                 runs: Arc::clone(&self.counted.rows),
                 slow: Arc::clone(&self.counted.slow),
                 reads_text: true,
+                reads_symbols: false,
             }),
         ]
     }
@@ -237,6 +296,7 @@ pub(crate) fn engine_with(root: &Path, config: &str) -> (Engine, Counted) {
         gapped: Arc::default(),
         bulk: Arc::default(),
         slow: Arc::default(),
+        released: Arc::default(),
     };
     let mut registry = Registry::default();
     registry
@@ -256,6 +316,7 @@ pub(crate) fn engine_with(root: &Path, config: &str) -> (Engine, Counted) {
                 gapped: Arc::clone(&counted.gapped),
                 bulk: Arc::clone(&counted.bulk),
                 slow: Arc::clone(&counted.slow),
+                released: Arc::clone(&counted.released),
             },
         })
         .unwrap();
@@ -723,4 +784,20 @@ fn edits_and_reverts_under_a_limit_the_graph_keeps_to_run_only_the_rules_of_what
             "file {file} v{version}: warm"
         );
     }
+}
+
+#[test]
+fn the_subjects_of_each_file_are_released_once_its_rules_are_judged() {
+    let dir = project();
+    let (engine, counted) = engine_with(
+        dir.path(),
+        "plugins = [\"counting\"]\n[rules]\n\"counting/local\" = \"warn\"\n\"counting/shape\" = \"warn\"\n",
+    );
+
+    engine.check(&[], &[]).unwrap();
+
+    let mut released = counted.released.lock().unwrap().clone();
+    released.sort_by(|a, b| a.1.cmp(&b.1));
+    let of = |file: &str| ("symbol".to_owned(), file.to_owned(), symbol_names());
+    assert_eq!(released, [of("a.txt"), of("b.txt")]);
 }

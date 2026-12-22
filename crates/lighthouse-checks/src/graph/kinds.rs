@@ -44,7 +44,9 @@ use crate::{
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
-    native::{Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_of, subject_of},
+    native::{
+        Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of,
+    },
 };
 use lighthouse_spec::Catalog;
 
@@ -256,7 +258,12 @@ impl Pulling for Pulls {
         (sort, reads): (&str, &Reads),
         file: &str,
     ) -> Result<(), Error> {
-        let key = (sort.to_owned(), class_of(reads), file.to_owned());
+        let class = class_of(reads);
+        let key = (
+            sort.to_owned(),
+            class_for(sort, &class).to_owned(),
+            file.to_owned(),
+        );
         graph.release(&SUBJECT, &key)
     }
 

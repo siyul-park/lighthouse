@@ -276,6 +276,12 @@ pub fn class_of(reads: &Reads) -> String {
     blake3::hash(&bytes).to_hex()[..16].to_owned()
 }
 
+/// The class the subjects of the sort `sort` are pulled under by a rule of the
+/// class `class`: the comments of a file are the same for every rule.
+pub(crate) fn class_for<'a>(sort: &str, class: &'a str) -> &'a str {
+    if sort == COMMENT { "" } else { class }
+}
+
 /// The natives of the host and of the language plugins that ship with it: the
 /// manifests of those plugins declare theirs, which are known here without
 /// starting a provider.
