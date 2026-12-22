@@ -640,7 +640,7 @@ fn outcome_exit_code() {
     assert_eq!(out.diagnostics[0].severity, Severity::Error);
     assert_eq!(
         out.exit_code(false, false),
-        lighthouse_engine::EXIT_INCOMPLETE
+        lighthouse_model::exit::INCOMPLETE
     );
     assert_eq!(out.exit_code(true, false), 3);
     assert_eq!(out.exit_code(false, true), 1);

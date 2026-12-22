@@ -10,7 +10,7 @@ Runs the rules over an indexed project: reads and indexes the files, runs the ru
 
 - `Engine::new`, `check`, `check_overlaid`: a run over the files, or over files with in-memory texts (`Overlays`); the `Run` carries findings, gaps and attributes.
 - `Engine::fix`, `preview_fixes`: the fix loop and its dry description; `FixPlan`, `FixRun`, `FixReport`.
-- `Run::exit_code`: 0, 1 (findings), 3 (`EXIT_INCOMPLETE`).
+- `Run::exit_code`: the `lighthouse_model::exit` code of the run: `OK`, `FOUND` or `INCOMPLETE`.
 - `RuleTester`: runs the examples of rules through the whole engine.
 - `cache::Cache`: the answers of models and the fixes they proposed, by key (`.lighthouse/cache/results.db`).
 - `CommandModels`, `ModelOptions`: model asking; `Timings`.

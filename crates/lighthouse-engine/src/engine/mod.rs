@@ -19,7 +19,7 @@ use ignore::gitignore::Gitignore;
 use lighthouse_graph::{Error as GraphError, Graph, Revision};
 use lighthouse_model::RunScope;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed,
+    Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed, exit,
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
@@ -62,9 +62,6 @@ pub(crate) use phases::in_pool;
 pub(crate) use scopes::Scopes;
 use stated::Stated;
 pub(crate) use text::Text;
-
-/// Process exit code of a run whose analysis was incomplete.
-pub const EXIT_INCOMPLETE: u8 = 3;
 
 /// A run and the project it read: what a fix works from. The project is
 /// merged from the graph once the run is done, which a check that only
@@ -178,7 +175,7 @@ impl Run {
     /// stands for `FailOn { strict, .. }`.
     pub fn exit_code(&self, fail_on: impl Into<FailOn>, allow_incomplete: bool) -> u8 {
         if !self.incomplete.is_empty() && !allow_incomplete {
-            return EXIT_INCOMPLETE;
+            return exit::INCOMPLETE;
         }
         let fail_on = fail_on.into();
         let count = |severity: Severity| {
@@ -191,7 +188,7 @@ impl Run {
         let fails = count(Severity::Error) > 0
             || (fail_on.strict && warnings > 0)
             || fail_on.max_warnings.is_some_and(|max| warnings > max);
-        u8::from(fails)
+        if fails { exit::FOUND } else { exit::OK }
     }
 }
 

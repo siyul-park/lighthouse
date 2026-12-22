@@ -13,8 +13,9 @@ use crate::surface::{
     Result,
     args::{ModelAttachArgs, ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs},
     list::{omitted_line, page},
-    reply::{Context, FOUND, Format, Reply},
+    reply::{Context, Format, Reply},
 };
+use lighthouse_model::exit;
 
 /// The `ModelList` kind.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -77,7 +78,7 @@ pub(crate) fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> R
     Ok(if attachment.revision.is_some() {
         reply
     } else {
-        reply.with_code(FOUND)
+        reply.with_code(exit::FOUND)
     })
 }
 
@@ -100,7 +101,11 @@ pub(crate) fn rebuild(ctx: &Context, args: &ModelRebuildArgs, format: Format) ->
     })?;
     let holds = rows.iter().all(|row| row.status.holds());
     let reply = Reply::data(format, &rows, || rebuilt_text(&rows))?;
-    Ok(if holds { reply } else { reply.with_code(FOUND) })
+    Ok(if holds {
+        reply
+    } else {
+        reply.with_code(exit::FOUND)
+    })
 }
 
 fn train_text(trained: &Trained) -> String {

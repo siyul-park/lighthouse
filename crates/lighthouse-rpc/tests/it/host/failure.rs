@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_engine::EXIT_INCOMPLETE;
+use lighthouse_model::exit;
 use lighthouse_plugin::{Plugin, Registry, Workspace};
 use lighthouse_rpc::register;
 
@@ -126,7 +126,7 @@ fn the_engine_turns_a_plugin_crash_into_exit_code_3() {
         "plugin `fake` closed its output (exit status: 7); 1 file(s) not analyzed"
     );
     assert!(outcome.notices.iter().any(|n| n.contains("stderr: boom")));
-    assert_eq!(outcome.exit_code(false, false), EXIT_INCOMPLETE);
+    assert_eq!(outcome.exit_code(false, false), exit::INCOMPLETE);
     assert_eq!(outcome.exit_code(false, true), 0);
 }
 

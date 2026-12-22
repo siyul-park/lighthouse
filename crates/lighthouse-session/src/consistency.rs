@@ -10,7 +10,7 @@ use std::path::Path;
 
 use lighthouse_engine::{Bounded, Contradicted, Overlays};
 use lighthouse_logic::Tier;
-use lighthouse_model::Severity;
+use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
 use schemars::JsonSchema;
@@ -24,12 +24,6 @@ use crate::{
     cofiring::{Cofire, likely_implied_by, share_a_sort},
     rules::{RuleTest, test_catalog},
 };
-
-/// The exit code of a proven contradiction.
-const CONTRADICTED: u8 = 1;
-
-/// The exit code of an analysis that did not finish.
-const UNFINISHED: u8 = 3;
 
 /// What `rule check` checks.
 #[derive(Debug, Clone)]
@@ -322,9 +316,9 @@ impl RuleCheck {
     /// else 0.
     pub fn code(&self) -> u8 {
         match (self.contradicted(), self.verdict) {
-            (true, _) => CONTRADICTED,
-            (false, Verdict::Incomplete) => UNFINISHED,
-            _ => 0,
+            (true, _) => exit::FOUND,
+            (false, Verdict::Incomplete) => exit::INCOMPLETE,
+            _ => exit::OK,
         }
     }
 

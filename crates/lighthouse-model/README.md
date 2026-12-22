@@ -19,6 +19,7 @@ The vocabulary every other crate shares, and the resource model of every spec do
 - `Format`, `documents`, `resource`, `kind_of`, `to_yaml`: reading YAML, TOML and JSON, writing YAML. `Document::list` finds the Lighthouse documents of a text and where each name is written.
 - `Schema`, `schema`, `schema_file`, `header`: one JSON Schema per kind, `$id` under `SCHEMA_URL_BASE`.
 - `Duration`, `now`: time.
+- `exit::{OK, FOUND, USAGE, INCOMPLETE}`: the number a run ends with.
 - `write_atomic`, `write_atomic_guarded`, `read_optional`, `file_in`, `xdg_dir`: where files are and the one file writer (the guard runs before the rename).
 - `under`, `on_disk`, `slashed`: a path below the root, as far as it exists on disk, and as documents spell it.
 
