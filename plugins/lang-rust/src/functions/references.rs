@@ -79,6 +79,35 @@ impl Walker<'_> {
 
 impl Walker<'_> {
     pub(super) fn call(&mut self, c: &ExprCall) {
+        let mut stated = self.arguments(c.args.iter());
+        stated.append(&mut self.joined);
+        if matches!(peel(&c.func), Expr::Call(_)) {
+            self.joined = stated;
+        } else {
+            self.args = stated;
+        }
+        self.call_target_recorded(c);
+        self.args.clear();
+        self.joined.clear();
+        for arg in &c.args {
+            self.visit_expr(arg);
+        }
+    }
+
+    /// The arguments of a call as the host reads them: whether each is a
+    /// literal, and the span of a closure.
+    fn arguments<'e>(&self, args: impl Iterator<Item = &'e Expr>) -> Vec<Argument> {
+        args.map(|a| Argument {
+            constant: is_literal(a),
+            function: match peel(a) {
+                Expr::Closure(c) => Some(crate::extent::span_of(self.file, c)),
+                _ => None,
+            },
+        })
+        .collect()
+    }
+
+    fn call_target_recorded(&mut self, c: &ExprCall) {
         if let Expr::Path(p) = &*c.func {
             let hit = self.hit(&p.path, Ns::Value);
             if let Some((kind, id)) = self.call_target(&hit) {
@@ -100,9 +129,6 @@ impl Walker<'_> {
             self.visit_path(&p.path);
         } else {
             self.visit_expr(&c.func);
-        }
-        for arg in &c.args {
-            self.visit_expr(arg);
         }
     }
 
@@ -202,6 +228,7 @@ impl Walker<'_> {
 
     pub(super) fn method_call(&mut self, m: &ExprMethodCall) {
         let name = m.method.to_string();
+        self.args = self.arguments(m.args.iter());
         let receiver = self.expr_hint(&m.receiver);
         match receiver
             .as_ref()
@@ -223,6 +250,7 @@ impl Walker<'_> {
                 self.record_outside(name, Resolution::Unresolved, false, &m.method);
             }
         }
+        self.args.clear();
         self.visit_expr(&m.receiver);
         if let Some(turbofish) = &m.turbofish {
             self.visit_angle_bracketed_generic_arguments(turbofish);
@@ -379,6 +407,15 @@ impl Walker<'_> {
             }
             _ => None,
         }
+    }
+}
+
+/// A literal, possibly negated: a value the source states.
+fn is_literal(e: &Expr) -> bool {
+    match peel(e) {
+        Expr::Lit(_) => true,
+        Expr::Unary(u) => matches!(u.op, UnOp::Neg(_)) && matches!(peel(&u.expr), Expr::Lit(_)),
+        _ => false,
     }
 }
 

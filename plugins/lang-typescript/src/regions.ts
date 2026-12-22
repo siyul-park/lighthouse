@@ -4,6 +4,7 @@ import { SNIPPETS_DIR } from "./project/paths.ts";
 import { hold } from "./sdk/server.ts";
 import { byteLineStarts, positionAtByte } from "./extent/lines.ts";
 import type {
+  Argument,
   Comment,
   EmbeddedFile,
   EmbeddedRegion,
@@ -12,7 +13,6 @@ import type {
   FunctionSummary,
   Span,
   Symbol as Sym,
-  TestCase,
 } from "./sdk/wire.ts";
 
 /** The extension a fence's language is analysed under, by the first word of its info string (Linguist's names). */
@@ -83,7 +83,6 @@ export class Remap {
       symbols,
       references: this.references(source.references ?? [], dropped),
       functions: (source.functions ?? []).filter((f: FunctionSummary) => !dropped.has(f.symbol)),
-      tests: (source.tests ?? []).filter((t: TestCase) => !dropped.has(t.symbol)),
       comments: this.comments(source.comments ?? [], dropped),
     };
   }
@@ -97,14 +96,29 @@ export class Remap {
       for (const reference of holder.references) {
         if (dropped.has(reference.to)) continue;
         const span = this.span(reference.span) ?? (reference.kind === "import" ? this.start() : undefined);
-        if (span === undefined) {
+        const args = this.arguments(reference.arguments);
+        if (span === undefined || args === "lost") {
           this.lost++;
           continue;
         }
-        hold(shown, from, { ...reference, span });
+        hold(shown, from, { ...reference, span, ...(args === undefined ? {} : { arguments: args }) });
       }
     }
     return shown;
+  }
+
+  /** The arguments of a call with each function literal at its place in the host; `"lost"` where the host shows nothing of one. */
+  private arguments(all: readonly Argument[] | undefined): Argument[] | undefined | "lost" {
+    const shown: Argument[] = [];
+    for (const argument of all ?? []) {
+      if (argument.function == null) shown.push(argument);
+      else {
+        const span = this.span(argument.function);
+        if (span === undefined) return "lost";
+        shown.push({ ...argument, function: span });
+      }
+    }
+    return all === undefined ? undefined : shown;
   }
 
   /** The empty span at the first byte of the fence that the host shows. */

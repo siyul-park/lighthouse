@@ -32,11 +32,6 @@ func TestIndexExcludedTests(t *testing.T) {
 			ids = append(ids, s.ID)
 		}
 		require.Equal(t, []string{".::TestFoo#test", ".::TestStore_Get#test", ".::TestNothing#test", ".::ExampleFoo#test"}, ids)
-		require.Equal(t, []sdk.TestCase{
-			{Symbol: ".::TestFoo#test", Style: "scenario", Targets: []string{".::Foo"}},
-			{Symbol: ".::TestStore_Get#test", Style: "scenario", Targets: []string{".::Store::Get"}},
-			{Symbol: ".::TestNothing#test", Style: "scenario", Targets: []string{}},
-		}, excluded.Tests)
 		require.Equal(t, []sdk.Module{{Path: ".", Name: "foo"}}, excluded.Modules)
 		require.Empty(t, excluded.References)
 		require.Empty(t, excluded.Functions)

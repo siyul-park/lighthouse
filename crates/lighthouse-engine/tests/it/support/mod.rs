@@ -124,6 +124,7 @@ impl LanguageProvider for Toy {
                                 Default::default()
                             },
                             external: false,
+                            arguments: Vec::new(),
                         });
                     }
                 }

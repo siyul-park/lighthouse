@@ -86,8 +86,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -152,8 +151,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -219,6 +217,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -264,8 +265,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

@@ -580,8 +580,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

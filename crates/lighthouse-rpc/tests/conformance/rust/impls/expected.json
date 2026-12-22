@@ -481,6 +481,9 @@
               "to": "impls::Stack::check#method"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -695,6 +698,9 @@
               "to": "impls::Meters#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -785,6 +791,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -800,6 +811,11 @@
               "to": "impls::Stack::new#method"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -1627,8 +1643,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

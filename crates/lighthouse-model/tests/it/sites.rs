@@ -40,6 +40,7 @@ fn call(from: &Symbol, to: &str, site: Option<Span>) -> Reference {
         span: site.unwrap_or_else(|| Span::at(1, 1)),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

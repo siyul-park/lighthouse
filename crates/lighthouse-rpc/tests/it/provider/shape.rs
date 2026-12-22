@@ -1,12 +1,12 @@
 //! Test cases, summaries, control flow, dispatchers and forwarders as the
 //! provider reports them.
 
-use lighthouse_model::ucm::{FlowKind, Target, TestStyle};
+use lighthouse_model::ucm::{FlowKind, Target};
 
 use super::fixture::*;
 
 #[test]
-fn test_cases_report_run_depth_style_and_targets() {
+fn test_functions_are_symbols_of_kind_test() {
     let source = r#"package p
 
 import "testing"
@@ -44,26 +44,6 @@ func helper(t *testing.T) {}
     };
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p_test.go");
-    let cases: Vec<_> = fragment
-        .tests
-        .iter()
-        .map(|c| (c.symbol.as_str(), c.nesting, c.style))
-        .collect();
-    assert_eq!(
-        cases,
-        [
-            (".::TestTable#test", 1, TestStyle::Table),
-            (".::TestNamedTable#test", 1, TestStyle::Table),
-            (".::TestNested#test", 2, TestStyle::Scenario),
-            (".::TestPlain#test", 0, TestStyle::Scenario),
-        ]
-    );
-    let table: Vec<_> = fragment.tests[0].targets.iter().map(target).collect();
-    assert_eq!(table, [".::Run"]);
-    assert_eq!(
-        fragment.tests[3].targets,
-        [Target::Path(".::helper".to_owned())]
-    );
     let kinds: Vec<_> = fragment.symbols.iter().map(|s| s.kind.as_str()).collect();
     assert_eq!(
         kinds,

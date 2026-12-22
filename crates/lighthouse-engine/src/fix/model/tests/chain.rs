@@ -84,6 +84,7 @@ fn project_calling(result: &str, calls: bool) -> Project {
         span: lighthouse_model::Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     Project::merge([Fragment {
         files: vec![file("a.go"), file("b.go"), file("c.go")],
@@ -158,6 +159,7 @@ fn with_module_level_use(without_f: bool) -> Project {
         span: super::span((1, 1), (1, 9)),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let (symbols, functions) = if without_f {
         (Vec::new(), Vec::new())

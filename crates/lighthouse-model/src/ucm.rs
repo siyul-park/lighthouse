@@ -25,12 +25,12 @@ mod view;
 
 pub use applicability::Applicability;
 pub use edit::{Anchor, EditOp, FixOutcome, Owner};
-pub use function::{Event, EventKind, FunctionSummary, Signature, TestStyle, TypeRef};
+pub use function::{Event, EventKind, FunctionSummary, Signature, TypeRef};
 pub use kinds::{
-    CASES, COLLISIONS, DECLARATIONS, DUPLICATED, FUNCTIONS, HOST, Host, IMPLEMENTS, INCOMING,
-    MARKERS, MEMBERS, METHODS, MODULE_CASES, NOTICES, ORDERED_BY, PATHS, PAYLOAD, PLACES, PROJECT,
-    Payload, REFERENCES_IN, REGIONS_UNIT, RELATIONS, RESOLVED, SETTLED, SITES, SLICE, STATED,
-    SYMBOLS, key, register, stated_files,
+    COLLISIONS, DECLARATIONS, DUPLICATED, FUNCTIONS, HOST, Host, IMPLEMENTS, INCOMING, MARKERS,
+    MEMBERS, METHODS, MODULE_TESTS, NOTICES, ORDERED_BY, PATHS, PAYLOAD, PLACES, PROJECT, Payload,
+    REFERENCES_IN, REGIONS_UNIT, RELATIONS, RESOLVED, SETTLED, SITES, SLICE, STATED, SYMBOLS,
+    TESTS, key, register, stated_files,
 };
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
 pub use markers::Markers;
@@ -205,7 +205,6 @@ pub struct Fragment {
     pub places: Vec<Place>,
     pub references: Vec<Reference>,
     pub functions: Vec<FunctionSummary>,
-    pub tests: Vec<TestCase>,
     #[serde(default)]
     pub comments: Vec<Comment>,
 }
@@ -553,6 +552,18 @@ pub struct Reference {
     /// The target is declared outside the project; it is never looked up in it.
     #[serde(default)]
     pub external: bool,
+    /// The arguments of a call, in order; none for any other kind.
+    #[serde(default)]
+    pub arguments: Vec<Argument>,
+}
+
+/// One argument of a call reference.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Argument {
+    /// The value is a compile-time constant or a literal.
+    pub constant: bool,
+    /// The span of the argument when it is a function literal.
+    pub function: Option<Span>,
 }
 
 /// What a [`Reference`] does with its target.
@@ -632,16 +643,6 @@ pub enum Node {
 pub enum Target {
     Resolved(Node),
     Path(String),
-}
-
-/// A test symbol and the symbols it exercises (`targets`); `nesting` is its
-/// deepest subtest level, 0 for a flat test.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TestCase {
-    pub symbol: SymbolId,
-    pub nesting: u32,
-    pub style: TestStyle,
-    pub targets: Vec<Target>,
 }
 
 /// A comment of a file. Comments are facts about a file's text, so the
@@ -747,7 +748,6 @@ impl Project {
             all.symbols.extend(part.symbols.iter().cloned());
             all.places.extend(part.places.iter().cloned());
             all.functions.extend(part.functions.iter().cloned());
-            all.tests.extend(part.tests.iter().cloned());
             all.comments.extend(part.comments.iter().cloned());
             if !part.references.is_empty() {
                 runs.push((all.references.len(), slice.path.clone()));

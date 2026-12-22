@@ -37,7 +37,7 @@ type held struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.14.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.15.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 
@@ -174,13 +174,9 @@ func helper(t *testing.T)             {}
 
 		require.NoError(t, err)
 		kinds := map[string]string{}
-		cases := []string{}
 		for _, f := range result.Fragments {
 			for _, s := range f.Symbols {
 				kinds[s.Name] = s.Kind
-			}
-			for _, c := range f.Tests {
-				cases = append(cases, c.Symbol)
 			}
 		}
 		want := map[string]string{
@@ -191,7 +187,6 @@ func helper(t *testing.T)             {}
 		for name, kind := range want {
 			require.Equal(t, kind, kinds[name], name)
 		}
-		require.Len(t, cases, 3, "only Test, TestAdd and Test_add are test cases")
 	})
 
 	t.Run("a use is a call, a read, a write or a type, and an import says whether it is external", func(t *testing.T) {
@@ -480,6 +475,42 @@ func hashedGoFiles(t *testing.T, root string) []sdk.FileRef {
 		files[i].Hash = hex.EncodeToString(sum[:])
 	}
 	return files
+}
+
+func TestArgumentsOfCalls(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
+		"package p\n\nconst name = \"n\"\n\nfunc each(rows []int) func(string, func()) { return nil }\n\nfunc run(rows []int, x string) {\n"+
+			"\teach(rows)(name, func() {})\n\tprintln(x, \"a\", name)\n}\n"), 0o644))
+
+	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+		Project:  sdk.ProjectRef{Root: root},
+		Language: "go",
+		Units:    oneUnit(goFiles(t, root)),
+		Files:    filesOf(goFiles(t, root)),
+	})
+
+	require.NoError(t, err)
+	got := map[string][]sdk.Argument{}
+	for _, f := range result.Fragments {
+		for _, r := range placed(f) {
+			if r.Kind == "call" {
+				got[r.To] = r.Arguments
+			}
+		}
+	}
+	flags := func(arguments []sdk.Argument) []bool {
+		out := make([]bool, len(arguments))
+		for i, a := range arguments {
+			out[i] = a.Constant
+		}
+		return out
+	}
+	require.Equal(t, []bool{false, true, false}, flags(got[".::each"]), "a curried call states the arguments of both calls, a named constant is constant")
+	require.Nil(t, got[".::each"][0].Function)
+	require.NotNil(t, got[".::each"][2].Function, "the function literal of the outer call is among the arguments of the named one")
+	require.Equal(t, []bool{false, true, true}, flags(got["println"]))
 }
 
 func goFiles(t *testing.T, root string) []sdk.FileRef {

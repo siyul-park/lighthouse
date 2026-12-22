@@ -8,7 +8,9 @@ use lighthouse_model::ucm::Model;
 use std::path::Path;
 
 use fixture::*;
-use lighthouse_model::ucm::{Capability, Node, Project, ReferenceKind, Resolution, Target};
+use lighthouse_model::ucm::{
+    Capability, Node, Project, ReferenceKind, Resolution, SymbolKind, Target,
+};
 
 #[test]
 fn provider_claims_go_files_and_offers_semantic_edges() {
@@ -268,16 +270,13 @@ fn external_test_package_is_its_own_module_of_the_package_under_test() {
         "pkg"
     );
     let project = Project::merge(indexed.fragments);
-    let case = project
-        .tests
+    let test = project
+        .symbols
         .iter()
-        .find(|t| t.symbol.as_str().starts_with("pkg[test]"))
+        .find(|s| s.kind == SymbolKind::Test && s.id.as_str().starts_with("pkg[test]"))
         .unwrap();
     let run = project.symbols.iter().find(|s| s.name == "Run").unwrap();
-    assert!(
-        case.targets
-            .contains(&Target::Resolved(Node::Symbol(run.id.clone())))
-    );
+    assert!(project.uses(&test.id).contains(&run.id));
 }
 
 #[test]

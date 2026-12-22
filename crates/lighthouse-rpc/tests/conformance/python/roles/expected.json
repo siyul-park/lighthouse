@@ -178,6 +178,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -433,17 +436,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "test_roles::test_it#test",
-          "targets": [
-            "test_roles::assert_positive#function",
-            "test_roles::Sample::value#field"
-          ]
         }
       ]
     }

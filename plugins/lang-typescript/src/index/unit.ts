@@ -9,12 +9,12 @@ import { forwardTarget } from "../references/forward.ts";
 import type { Model } from "../model.ts";
 import { isTestFile, testedModule } from "../project/paths.ts";
 import { Lines } from "../extent/lines.ts";
-import { isTable, nestingOf, testCallOf } from "../tests.ts";
 import { Types } from "../functions/signature.ts";
 import { type ReferenceSink, Uses } from "../references.ts";
 import type { Reach } from "../visibility.ts";
 import { hold } from "../sdk/server.ts";
 import type {
+  Argument,
   Fragment,
   Holder,
   ReferenceKind,
@@ -23,7 +23,6 @@ import type {
   Resolution,
   Span,
   Symbol as Sym,
-  TestCase,
   When,
 } from "../sdk/wire.ts";
 
@@ -50,7 +49,6 @@ export class Unit implements ReferenceSink {
   private readonly test: boolean;
   private readonly references: Holder[] = [];
   private readonly seen = new Set<string>();
-  private readonly targets = new Map<string, Set<string>>();
   private readonly implemented = new Map<string, string[]>();
   private unresolved = 0;
 
@@ -75,6 +73,7 @@ export class Unit implements ReferenceSink {
     resolution: Resolution,
     when?: When,
     external?: boolean,
+    args?: Argument[],
   ): void {
     const owner = "symbol" in from ? from.symbol : from.module;
     const key = `${kind}\0${owner}\0${to}\0${JSON.stringify(span)}\0${when ?? ""}`;
@@ -87,13 +86,9 @@ export class Unit implements ReferenceSink {
       span,
       ...(when === "load" ? { when } : {}),
       ...(external === true ? { external } : {}),
+      ...(args !== undefined && args.length > 0 ? { arguments: args } : {}),
     });
     if (kind === "import" && resolution === "syntactic" && !to.startsWith("node:")) this.unresolved++;
-    if (kind !== "import" && external !== true && resolution !== "unresolved") {
-      const set = this.targets.get(owner) ?? new Set<string>();
-      set.add(to);
-      this.targets.set(owner, set);
-    }
   }
 
   implement(from: Node, to: string): void {
@@ -112,11 +107,9 @@ export class Unit implements ReferenceSink {
       if (implemented !== undefined) symbol.implements = implemented;
     }
     const functions: FunctionSummary[] = [];
-    const tests: TestCase[] = [];
     for (const decl of decls.list) {
       if (decl.body === undefined) continue;
       functions.push(this.summary(decl));
-      if (decl.kind === "test") tests.push(this.testCase(decl));
     }
     const fragment: Fragment = {
       file: { path: this.rel },
@@ -124,7 +117,6 @@ export class Unit implements ReferenceSink {
       symbols,
       references: this.references,
       functions,
-      tests,
       comments: commentsOf(this.file, this.lines, symbols),
     };
     return { fragment, unresolved: this.unresolved };
@@ -225,17 +217,6 @@ export class Unit implements ReferenceSink {
       }
     }
     return false;
-  }
-
-  private testCase(decl: Decl): TestCase {
-    const statement = decl.node as ts.ExpressionStatement;
-    const call = testCallOf(statement.expression as ts.CallExpression)!;
-    return {
-      symbol: decl.id,
-      nesting: nestingOf(call.callback),
-      style: isTable(call, this.file) ? "table" : "scenario",
-      targets: [...(this.targets.get(decl.id) ?? [])],
-    };
   }
 }
 

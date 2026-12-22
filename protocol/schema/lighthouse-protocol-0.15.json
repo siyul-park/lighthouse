@@ -19,6 +19,27 @@
       ],
       "type": "object"
     },
+    "Argument": {
+      "description": "One argument of a call.",
+      "properties": {
+        "constant": {
+          "description": "The value is a compile-time constant or a literal. Go states named\nconstants too (`go/types`); the other languages state literals only.",
+          "type": "boolean"
+        },
+        "function": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The span of the argument when it is a function literal (a closure, an\narrow function, a lambda): the host derives which calls enclose a place\nfrom these spans."
+        }
+      },
+      "type": "object"
+    },
     "Call": {
       "description": "Params and result types of one method.",
       "properties": {
@@ -873,13 +894,6 @@
             "$ref": "#/$defs/Symbol"
           },
           "type": "array"
-        },
-        "tests": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/TestCase"
-          },
-          "type": "array"
         }
       },
       "required": [
@@ -1570,6 +1584,13 @@
     "Reference": {
       "description": "One place where code names a declaration: a call, a read, a write, a type\nuse or an import. A name used at several places is one reference per place.",
       "properties": {
+        "arguments": {
+          "description": "The arguments of a call, in order; none for any other kind and for a\ncall written without arguments. The capability `calls` states them.",
+          "items": {
+            "$ref": "#/$defs/Argument"
+          },
+          "type": "array"
+        },
         "external": {
           "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
           "type": "boolean"
@@ -1974,37 +1995,6 @@
       ],
       "type": "object"
     },
-    "TestCase": {
-      "description": "A test symbol and the symbols it exercises.",
-      "properties": {
-        "nesting": {
-          "description": "Depth of nested sub-tests.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "style": {
-          "$ref": "#/$defs/TestStyle"
-        },
-        "symbol": {
-          "type": "string"
-        },
-        "targets": {
-          "description": "Symbols the test calls or references, as reference targets.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "symbol",
-        "nesting",
-        "style",
-        "targets"
-      ],
-      "type": "object"
-    },
     "TestNaming": {
       "description": "The convention that ties a top-level test function to the public symbol it\nowns: Go writes `TestGet` and `TestGet_Missing`, Rust writes `get` in\nsnake case and tests a whole crate from `tests/`.",
       "properties": {
@@ -2032,14 +2022,6 @@
         "ancestors"
       ],
       "type": "object"
-    },
-    "TestStyle": {
-      "description": "How a test enumerates its cases: one body over a data table, or separate scenarios.",
-      "enum": [
-        "table",
-        "scenario"
-      ],
-      "type": "string"
     },
     "TextMapSegment": {
       "description": "One half-open UTF-8 byte range in the extracted source and its original text.",

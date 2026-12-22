@@ -13,7 +13,8 @@ Derived from: Lighthouse, docs/principles/testing.md#organization
 ```go invalid sample.go
 package sample
 
-func Get(s string) int { return len(s) }
+// Get is part of the example.
+func Get(n int) int { return n }
 ```
 
 ```go invalid sample_test.go
@@ -21,22 +22,19 @@ package sample
 
 import "testing"
 
-func TestGetEmpty(t *testing.T) {
-	if Get("") != 0 {
-		t.Fatal("empty")
-	}
-}
-
-func TestGetCases(t *testing.T) {
-	cases := []struct {
-		name  string
-		input string
-		want  int
-	}{{"one", "a", 1}, {"two", "ab", 2}}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := Get(tc.input); got != tc.want {
-				t.Fatalf("got %d want %d", got, tc.want)
+func TestGet(t *testing.T) {
+	t.Run("returns one", func(t *testing.T) {
+		if Get(1) != 1 {
+			t.Fatal("one")
+		}
+	})
+	for _, c := range []struct {
+		name string
+		in   int
+	}{{"zero", 0}, {"two", 2}} {
+		t.Run(c.name, func(t *testing.T) {
+			if Get(c.in) != c.in {
+				t.Fatal(c.name)
 			}
 		})
 	}

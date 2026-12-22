@@ -1,0 +1,56 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: testing/cases }
+spec:
+  subject: symbol
+  field: cases
+  description: >-
+    The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of
+    each, the id of the case that holds it, how many cases enclose it, and its style:
+    `scenario` when its name is constant, `table` when the name comes from data (Meszaros,
+    Parameterized Test). Only a symbol of kind `test` has cases; any other gives `[]`.
+    A TypeScript case has a function literal among its arguments, so that a method that
+    shares a name, such as `RegExp.test`, is none: `it("x", helper)`, whose body is named,
+    is not a case. In TypeScript an `each` or `for` table is a `table`, and the condition of
+    `skipIf` or `runIf` does not decide the style. A name written as a call that names a
+    function of the project is the name the project gives it. In Python a case is a
+    `pytest.mark.parametrize` decorator, always a table.
+  value:
+    type: cel
+    variables:
+    - name: declares
+      expression: "object.language == 'go' ? '^testing::(T|B)::Run$' : '$^'"
+    expression: >-
+      (object.kind == 'test' ? object.calls : []).filter(c,
+        regex.matches(c.to.qualified_name, variables.declares)).map(c,
+        cel.bind(holders, c.enclosing.filter(p, regex.matches(p.to.qualified_name, variables.declares)), {
+          'id': c.id,
+          'parent': size(holders) > 0 ? holders[0].id : '',
+          'depth': size(holders),
+          'style': size(c.arguments) > 0 && c.arguments[0].constant ? 'scenario' : 'table'}))
+  languages:
+    typescript:
+      value:
+        type: cel
+        variables:
+        - name: declares
+          expression: >-
+            '((^|::)(describe|suite|context|it|test|specify)|^(ava|node:test)(::default)?)'
+            + '(::(only|skip|each|concurrent|sequential|skipIf|runIf|fails|for|fixme|serial|parallel|shuffle))*$'
+        expression: >-
+          (object.kind == 'test' ? object.calls : []).filter(c,
+            regex.matches(c.to.qualified_name, variables.declares) && c.arguments.exists(a, a.function)).map(c,
+            cel.bind(holders, c.enclosing.filter(p, regex.matches(p.to.qualified_name, variables.declares)),
+            cel.bind(name, regex.matches(c.to.qualified_name, '::(skipIf|runIf)(::|$)') ? 1 : 0, {
+              'id': c.id,
+              'parent': size(holders) > 0 ? holders[0].id : '',
+              'depth': size(holders),
+              'style': !regex.matches(c.to.qualified_name, '::(each|for)(::|$)')
+                && size(c.arguments) > name && c.arguments[name].constant ? 'scenario' : 'table'})))
+    python:
+      value:
+        type: cel
+        expression: >-
+          (object.kind == 'test' ? object.calls : []).filter(c,
+            c.to.qualified_name == 'pytest::mark::parametrize').map(c,
+            {'id': c.id, 'parent': '', 'depth': 0, 'style': 'table'})

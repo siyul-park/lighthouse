@@ -88,8 +88,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -130,8 +129,7 @@
           ]
         }
       ],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [
@@ -189,6 +187,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -235,8 +238,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

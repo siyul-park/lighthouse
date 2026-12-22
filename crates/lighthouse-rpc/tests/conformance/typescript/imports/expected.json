@@ -172,6 +172,11 @@
               "to": "src/util::Id#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -188,6 +193,9 @@
               "to": "node:fs::readFileSync"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -203,6 +211,9 @@
               "to": "src/util::slug#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -305,8 +316,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -388,8 +398,7 @@
           ]
         }
       ],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [],
@@ -421,8 +430,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -646,8 +654,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

@@ -128,7 +128,6 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         entry.symbols.extend(fragment.symbols);
         entry.references.extend(fragment.references);
         entry.functions.extend(fragment.functions);
-        entry.tests.extend(fragment.tests);
         entry.comments.extend(fragment.comments);
     }
     for (path, count) in lost.into_iter().filter(|(_, count)| *count > 0) {

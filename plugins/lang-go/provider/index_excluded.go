@@ -4,11 +4,9 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"maps"
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
@@ -57,28 +55,7 @@ func (r *run) syntacticTests(rel string) {
 		if ok && d.Recv == nil && isTestEntry(d.Name.Name, testEntryPrefixes...) {
 			id, name := symbolID(kindTest, module.Path, d.Name.Name), d.Name.Name
 			frag.Symbols = append(frag.Symbols, sdk.Symbol{ID: id, Kind: kindTest, Name: name, Doc: docText(d.Doc), File: rel, Span: span(fset, d.Pos(), d.End()), Visibility: visibilityOf(name, file.Name.Name == "main", hasComponent(dir, "internal"))})
-			if isTestEntry(name, "Test") {
-				frag.Tests = append(frag.Tests, sdk.TestCase{Symbol: id, Style: styleScenario, Targets: r.targetsNamed(dir, strings.TrimPrefix(name, "Test"))})
-			}
 		}
 	}
 	r.fragments[rel] = frag
-}
-
-// targetsNamed are the reference targets of the symbols of the package at dir that
-// tests name `name`: a function, type or interface by its name, a method as
-// `Type_Method`.
-func (r *run) targetsNamed(dir, name string) []string {
-	targets := []string{}
-	for f := range maps.Values(r.fragments) {
-		for _, s := range f.Symbols {
-			target, kind, _ := strings.Cut(s.ID, "#")
-			rest, ok := strings.CutPrefix(target, dir+"::")
-			if ok && strings.ReplaceAll(rest, "::", "_") == name && slices.Contains([]string{kindFunction, kindMethod, kindType, kindInterface}, kind) {
-				targets = append(targets, target)
-			}
-		}
-	}
-	slices.Sort(targets)
-	return targets
 }

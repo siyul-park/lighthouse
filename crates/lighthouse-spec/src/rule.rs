@@ -6,7 +6,7 @@ use std::{
 
 use lighthouse_model::{
     Metadata, Resource, Safety, Severity, Spec, squash,
-    ucm::{Applicability, Requirement, Requirements},
+    ucm::{Applicability, Capability, Requirement, Requirements},
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -180,18 +180,25 @@ impl Rule {
     /// of the natives its blocks read: a provider without them states no
     /// such value. See [`RuleSpec::check_requirements`].
     pub fn check_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
-        self.native_needs(self.0.spec.check_requirements(language, cel), language)
+        let own = self.0.spec.check_requirements(language, cel);
+        self.native_needs(own, language, AttributeUse::capabilities)
     }
 
     /// What the fix of the rule needs in `language`, natives included; see
     /// [`Rule::check_requirements`].
     pub fn fix_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
-        self.native_needs(self.0.spec.fix_requirements(language, cel), language)
+        let own = self.0.spec.fix_requirements(language, cel);
+        self.native_needs(own, language, AttributeUse::fix_capabilities)
     }
 
-    fn native_needs(&self, own: Requirements, language: Option<&str>) -> Requirements {
+    fn native_needs(
+        &self,
+        own: Requirements,
+        language: Option<&str>,
+        capabilities: fn(&AttributeUse) -> &[Capability],
+    ) -> Requirements {
         let uses = language.map_or(&*self.1, |language| self.1.in_block(language));
-        uses.capabilities().iter().fold(own, |needs, capability| {
+        capabilities(uses).iter().fold(own, |needs, capability| {
             needs.with(Requirement::Capability(*capability))
         })
     }

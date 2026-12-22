@@ -16,6 +16,9 @@ use crate::{
 #[derive(Default)]
 struct Reading {
     sources: Vec<String>,
+    /// What the fix reads, apart from the check's.
+    fix_sources: Vec<String>,
+    fix_holes: Vec<String>,
     selects: Vec<Option<Select>>,
     /// The attributes of the file its command lines name, as
     /// `{{ request.file.<name> }}`.
@@ -25,6 +28,8 @@ struct Reading {
 impl Reading {
     fn add(&mut self, other: &Self) {
         self.sources.extend(other.sources.iter().cloned());
+        self.fix_sources.extend(other.fix_sources.iter().cloned());
+        self.fix_holes.extend(other.fix_holes.iter().cloned());
         self.selects.extend(other.selects.iter().copied());
         self.holes.extend(other.holes.iter().cloned());
     }
@@ -99,17 +104,35 @@ pub(super) fn reads_of_rule(
         blocks.insert(key.clone(), block);
     }
     let uses_of = |reading: &Reading| -> Result<AttributeUse, Error> {
-        let found = reads(cel, id, reading.sources.iter().map(String::as_str), fields)?;
-        let holes: BTreeSet<String> = reading.holes.iter().cloned().collect();
-        let mut found: BTreeSet<FieldRead> = found;
-        found.extend(holes.iter().map(|field| FieldRead {
-            anchor: Anchor::RequestFile,
-            via: Vec::new(),
-            field: field.clone(),
-        }));
+        let part = |sources: &[String], holes: &[String]| -> Result<BTreeSet<FieldRead>, Error> {
+            let mut found = reads(cel, id, sources.iter().map(String::as_str), fields)?;
+            found.extend(
+                holes
+                    .iter()
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .map(|field| FieldRead {
+                        anchor: Anchor::RequestFile,
+                        via: Vec::new(),
+                        field: field.clone(),
+                    }),
+            );
+            Ok(found)
+        };
+        let check = part(&reading.sources, &reading.holes)?;
+        let fix = part(&reading.fix_sources, &reading.fix_holes)?;
+        let holes: BTreeSet<String> = reading
+            .holes
+            .iter()
+            .chain(&reading.fix_holes)
+            .cloned()
+            .collect();
+        let found: BTreeSet<FieldRead> = check.iter().chain(&fix).cloned().collect();
         Ok(AttributeUse {
             holes: holes.into_iter().collect(),
             reads: found.into_iter().collect(),
+            check_reads: check.into_iter().collect(),
+            fix_reads: fix.into_iter().collect(),
             select: reading.select(&rule),
             node: reading.node(&rule),
             ..AttributeUse::default()
@@ -196,13 +219,37 @@ pub(super) fn settle(
             let mut one = settle_use(block, direct, context);
             let read = read_natives(block, &one.closure, &by_id, natives);
             one.natives = native_versions(&read);
-            one.capabilities = native_capabilities(&read);
+            one.capabilities = capabilities_of(
+                block,
+                &block.check_reads,
+                context,
+                &by_id,
+                natives,
+                attributes,
+            );
+            one.fix_capabilities = capabilities_of(
+                block,
+                &block.fix_reads,
+                context,
+                &by_id,
+                natives,
+                attributes,
+            );
             settled.blocks.insert(key.clone(), one);
         }
         if uses.blocks.is_empty() {
             let read = read_natives(uses, &settled.closure, &by_id, natives);
             settled.natives = native_versions(&read);
-            settled.capabilities = native_capabilities(&read);
+            settled.capabilities = capabilities_of(
+                uses,
+                &uses.check_reads,
+                context,
+                &by_id,
+                natives,
+                attributes,
+            );
+            settled.fix_capabilities =
+                capabilities_of(uses, &uses.fix_reads, context, &by_id, natives, attributes);
         } else {
             settled.natives = settled
                 .blocks
@@ -215,6 +262,13 @@ pub(super) fn settle(
                 .blocks
                 .values()
                 .flat_map(|b| b.capabilities.iter().copied())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            settled.fix_capabilities = settled
+                .blocks
+                .values()
+                .flat_map(|b| b.fix_capabilities.iter().copied())
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
@@ -248,22 +302,23 @@ fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<R
     }
     if let Some(fix) = fix {
         reading
-            .sources
+            .fix_sources
             .extend(fix.kind.block().sources().into_iter().map(str::to_owned));
     }
-    let programs = check
-        .and_then(|check| check.kind.block().program())
-        .into_iter()
-        .chain(fix.and_then(|fix| fix.kind.block().program()));
-    for program in programs {
-        reading.holes.extend(
-            program
-                .command
-                .iter()
-                .chain(&program.batch)
-                .filter_map(|arg| crate::file_attribute(arg))
-                .map(str::to_owned),
-        );
+    let holes = |program: &crate::Program| -> Vec<String> {
+        program
+            .command
+            .iter()
+            .chain(&program.batch)
+            .filter_map(|arg| crate::file_attribute(arg))
+            .map(str::to_owned)
+            .collect()
+    };
+    if let Some(program) = check.and_then(|check| check.kind.block().program()) {
+        reading.holes.extend(holes(program));
+    }
+    if let Some(program) = fix.and_then(|fix| fix.kind.block().program()) {
+        reading.fix_holes.extend(holes(program));
     }
     Ok(reading)
 }
@@ -626,6 +681,25 @@ fn read_natives<'a>(
         }
     }
     found
+}
+
+/// What a provider must be able to do for the natives that `reads` of a block
+/// name, directly or through the attributes they read, to exist.
+fn capabilities_of(
+    block: &AttributeUse,
+    reads: &[FieldRead],
+    context: (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
+    by_id: &BTreeMap<&str, &Attribute>,
+    natives: &[crate::Native],
+    attributes: &[Attribute],
+) -> Vec<Capability> {
+    let part = AttributeUse {
+        reads: reads.to_vec(),
+        ..block.clone()
+    };
+    let direct = refs(reads, block.select, attributes);
+    let settled = settle_use(&part, direct, context);
+    native_capabilities(&read_natives(&part, &settled.closure, by_id, natives))
 }
 
 /// The natives a block reads, as `<subject>.<field>` with their versions.

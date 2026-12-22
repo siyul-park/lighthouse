@@ -170,8 +170,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -256,6 +255,11 @@
               "to": ".::Foo"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -302,16 +306,6 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestFoo#test",
-          "targets": [
-            ".::Foo"
-          ]
-        }
       ]
     },
     {
@@ -345,16 +339,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestFoo#test",
-          "targets": [
-            ".::Foo"
-          ]
         }
       ]
     }

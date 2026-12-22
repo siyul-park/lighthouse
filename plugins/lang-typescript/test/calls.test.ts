@@ -5,7 +5,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import ts from "typescript";
 import { Provider } from "../src/provider.ts";
-import { placed } from "./placed.ts";
+import { type Placed, placed } from "./placed.ts";
 
 const roots: string[] = [];
 
@@ -13,8 +13,8 @@ after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** The calls `run.ts` of a project of the given files makes, as `to resolution external`. */
-function callsOf(files: Record<string, string>): string[] {
+/** The call references `run.ts` of a project of the given files states. */
+function callReferences(files: Record<string, string>): Placed[] {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-calls-")));
   roots.push(root);
   fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
@@ -29,9 +29,14 @@ function callsOf(files: Record<string, string>): string[] {
     files: ["run.ts"],
     context: { options: {} },
   });
-  return placed(result.units[0]!.fragments[0]!)
-    .filter((reference) => reference.kind === "call")
-    .map((reference) => `${reference.to} ${reference.resolution} ${reference.external === true}`);
+  return placed(result.units[0]!.fragments[0]!).filter((reference) => reference.kind === "call");
+}
+
+/** The calls `run.ts` of a project of the given files makes, as `to resolution external`. */
+function callsOf(files: Record<string, string>): string[] {
+  return callReferences(files).map(
+    (reference) => `${reference.to} ${reference.resolution} ${reference.external === true}`,
+  );
 }
 
 describe("a call of what the project does not declare", () => {
@@ -107,5 +112,51 @@ describe("the name an import gives a default", () => {
       exported.map((symbol) => symbol.name),
       [ts.InternalSymbolName.Default],
     );
+  });
+});
+
+describe("the arguments of a call", () => {
+  it("state whether each is a literal and where a function is", () => {
+    const [call] = callReferences({
+      "run.ts":
+        'export function run(x: number) {\n  go("a", -1, x, () => 1, function () {});\n}\nfunction go(...a: unknown[]) {}\n',
+    });
+    assert.deepEqual(
+      call!.arguments?.map((a) => [a.constant === true, a.function?.start.col]),
+      [
+        [true, undefined],
+        [true, undefined],
+        [false, undefined],
+        [false, 18],
+        [false, 27],
+      ],
+    );
+  });
+
+  it("of a curried call join those of the call that names the function", () => {
+    const [call] = callReferences({
+      "run.ts":
+        'import { it } from "vitest";\nexport function run(rows: number[]) {\n  it.each(rows)("adds", () => {});\n}\n',
+    });
+    assert.equal(call!.to, "vitest::it::each");
+    assert.deepEqual(
+      call!.arguments?.map((a) => [a.constant === true, a.function !== undefined]),
+      [
+        [false, false],
+        [true, false],
+        [false, true],
+      ],
+    );
+  });
+
+  it("stay with a method called on the result of a call", () => {
+    const calls = callReferences({
+      "run.ts":
+        'import { expect } from "vitest";\nexport function run(page: any) {\n  expect(add(2)).toBe(4);\n  page.locator("a")["poll"](() => {});\n}\nfunction add(n: number) { return n; }\n',
+    });
+    const named = (to: string) =>
+      calls.find((c) => c.to === to)!.arguments?.map((a) => [a.constant === true, a.function !== undefined]);
+    assert.deepEqual(named("toBe"), [[true, false]]);
+    assert.deepEqual(named("poll"), [[false, true]]);
   });
 });

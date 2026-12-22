@@ -8,7 +8,7 @@ pub(crate) mod signature;
 
 use std::collections::{HashMap, HashSet};
 
-use lighthouse_protocol::{Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
+use lighthouse_protocol::{Argument, Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
 use syn::{
     BinOp, Block, Expr, ExprCall, ExprClosure, ExprIf, ExprMatch, ExprMethodCall, ExprPath,
     ExprStruct, Item, Local, Member, Pat, Stmt, UnOp,
@@ -35,7 +35,6 @@ const MAX_GUESSED_PUBLIC_CANDIDATES: usize = 8;
 
 /// What the walk of one body found.
 pub struct Measures {
-    pub uses: Vec<Use>,
     /// Every place a use occurs, in walk order.
     pub sites: Vec<Occurrence>,
     /// Macro invocations in the body whose arguments are not expressions.
@@ -57,12 +56,8 @@ pub struct Occurrence {
     pub span: Span,
     /// The target is declared outside the project.
     pub external: bool,
-}
-
-/// A call or reference found in a body.
-pub struct Use {
-    pub to: String,
-    pub resolution: Resolution,
+    /// The arguments of a call.
+    pub arguments: Vec<Argument>,
 }
 
 /// Where a function lives: the module of its id, its owner path parts and the
@@ -96,14 +91,16 @@ struct Walker<'i> {
     deepest: u32,
     count: u32,
     flow: Vec<Flow>,
-    uses: Vec<Use>,
     sites: Vec<Occurrence>,
     unread_macros: u32,
-    seen: HashSet<(bool, String, bool)>,
     /// The next path or field names the target of an assignment.
     assigned: bool,
     nested: Vec<syn::ItemFn>,
     tails: HashSet<*const ExprMatch>,
+    /// The arguments of the call being recorded.
+    args: Vec<Argument>,
+    /// The arguments of the calls that call the one being read: `f(a)(b)` names `f`, and `b` is among its arguments.
+    joined: Vec<Argument>,
 }
 
 impl<'ast> Visit<'ast> for Walker<'_> {
@@ -359,27 +356,29 @@ impl<'i> Walker<'i> {
         self.record(kind, to, Resolution::Syntactic, at);
     }
 
-    /// Records a use: once among the distinct uses, and every time with the
-    /// identifier that names the target.
+    /// Records a use with the identifier that names the target.
     fn record(&mut self, kind: ReferenceKind, to: String, resolution: Resolution, at: &syn::Ident) {
-        let guess = resolution == Resolution::Heuristic;
         self.sites.push(Occurrence {
             kind,
-            to: to.clone(),
+            to,
             resolution,
             span: ident_span(self.file, at),
             external: false,
+            arguments: self.arguments_of(kind),
         });
-        if self
-            .seen
-            .insert((kind == ReferenceKind::Call, to.clone(), guess))
-        {
-            self.uses.push(Use { to, resolution });
+    }
+
+    /// The arguments a use states: those of the call being recorded, for a call.
+    fn arguments_of(&self, kind: ReferenceKind) -> Vec<Argument> {
+        if kind == ReferenceKind::Call {
+            self.args.clone()
+        } else {
+            Vec::new()
         }
     }
 
     /// Records a call whose target no declaration of the project answers: a
-    /// place of the body, and none of its distinct uses.
+    /// place of the body.
     fn record_outside(
         &mut self,
         to: String,
@@ -393,6 +392,7 @@ impl<'i> Walker<'i> {
             resolution,
             span: ident_span(self.file, at),
             external,
+            arguments: self.args.clone(),
         });
     }
 
@@ -479,13 +479,13 @@ impl<'i> Walker<'i> {
             deepest: 0,
             count: 0,
             flow: Vec::new(),
-            uses: Vec::new(),
             sites: Vec::new(),
             unread_macros: 0,
-            seen: HashSet::new(),
             assigned: false,
             nested: Vec::new(),
             tails: HashSet::new(),
+            args: Vec::new(),
+            joined: Vec::new(),
         }
     }
 }
@@ -510,7 +510,6 @@ pub fn analyze(
     walker.visit_block(block);
     let forwards_to = walker.forwards(sig, block);
     Measures {
-        uses: walker.uses,
         sites: walker.sites,
         unread_macros: walker.unread_macros,
         flow: walker.flow,

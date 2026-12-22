@@ -195,8 +195,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -307,8 +306,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -322,8 +320,7 @@
         }
       ],
       "references": [],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [],
@@ -392,8 +389,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -617,6 +613,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -661,6 +661,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -683,6 +691,12 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -700,6 +714,11 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {},
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -737,6 +756,10 @@
               "to": "test_calc::ROWS#const"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -759,6 +782,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -774,6 +805,11 @@
               "to": "calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -812,6 +848,11 @@
               "to": "calc::Account#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -834,6 +875,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -856,6 +905,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -893,6 +950,11 @@
               "to": "calc::Account#type"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1325,59 +1387,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "test_calc::test_add#test",
-          "targets": [
-            "calc::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "test_calc::test_add_table#test",
-          "targets": [
-            "test_calc::check_sum#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "test_calc::test_loop#test",
-          "targets": [
-            "test_calc::ROWS#const",
-            "calc::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "test_calc::test_manual#test",
-          "targets": [
-            "calc::add#function"
-          ]
-        },
-        {
-          "nesting": 1,
-          "style": "scenario",
-          "symbol": "test_calc::TestAccount::test_deposit#test",
-          "targets": [
-            "calc::Account#type",
-            "calc::Account::deposit#method"
-          ]
-        },
-        {
-          "nesting": 2,
-          "style": "scenario",
-          "symbol": "test_calc::TestNested::TestInner::test_deposit#test",
-          "targets": [
-            "calc::Account#type",
-            "calc::Account::deposit#method"
-          ]
-        }
       ]
     },
     {
@@ -1496,6 +1505,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1511,6 +1524,14 @@
               "to": "assertEqual"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1548,6 +1569,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1563,6 +1587,12 @@
               "to": "subTest"
             },
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1578,6 +1608,10 @@
               "to": "assertEqual"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1725,25 +1759,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 1,
-          "style": "scenario",
-          "symbol": "test_unit::SubTests::test_sub#test",
-          "targets": [
-            "calc::sub#function",
-            "test_unit::SubTests::value#field"
-          ]
-        },
-        {
-          "nesting": 1,
-          "style": "table",
-          "symbol": "test_unit::SubTests::test_rows#test",
-          "targets": [
-            "calc::sub#function"
-          ]
-        }
       ]
     },
     {
@@ -1798,6 +1813,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1842,16 +1865,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "tests/test_shape::test_area#test",
-          "targets": [
-            "pkg/shape::area#function"
-          ]
         }
       ]
     }

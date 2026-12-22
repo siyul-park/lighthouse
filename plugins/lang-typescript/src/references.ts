@@ -6,7 +6,7 @@ import type { Lines } from "./extent/lines.ts";
 import type { Model } from "./model.ts";
 import { modulePath, relative, slashed } from "./project/paths.ts";
 import { testCallOf } from "./tests.ts";
-import type { Node, ReferenceKind, Resolution, Span, When } from "./sdk/wire.ts";
+import type { Argument, Node, ReferenceKind, Resolution, Span, When } from "./sdk/wire.ts";
 
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 
@@ -33,6 +33,7 @@ export interface ReferenceSink {
     resolution: Resolution,
     when?: When,
     external?: boolean,
+    args?: Argument[],
   ): void;
   /** States that the declaration `from` implements the declaration `to`. */
   implement(from: Node, to: string): void;
@@ -47,6 +48,10 @@ export class Uses {
   private deferred = 0;
   /** The depth at which a decorator of a parameter is evaluated: where its function is defined, not where it is called. */
   private readonly definedAt = new Map<ts.Node, number>();
+  /** The arguments of the call whose callee is being stated. */
+  private args: Argument[] = [];
+  /** The arguments of the calls that call the one being read: `f(a)(b)` names `f`, and `b` is among its arguments. */
+  private joined: Argument[] = [];
 
   constructor(
     private readonly model: Model,
@@ -78,6 +83,7 @@ export class Uses {
       use.resolution,
       this.deferred === 0 ? "load" : "call",
       use.external,
+      use.kind === "call" ? this.args : undefined,
     );
   }
 
@@ -266,9 +272,28 @@ export class Uses {
       this.visitAll(node.arguments, from);
       return;
     }
+    const stated = [...this.argumentsOf(node.arguments), ...this.joined];
+    this.joined = [];
+    // A tagged template that builds the callee (``it.each`a|b`("x", fn)``) is its first argument.
+    if (ts.isTaggedTemplateExpression(callee)) stated.unshift({});
+    if (ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee)) this.joined = stated;
+    else this.args = stated;
     this.callee(callee, from);
+    this.args = [];
+    this.joined = [];
     this.visitAll(node.typeArguments, from);
     this.visitAll(node.arguments, from);
+  }
+
+  /** The arguments of a call: whether each is a literal, and the span of a function. */
+  private argumentsOf(args: readonly ts.Expression[] | undefined): Argument[] {
+    return (args ?? []).map((argument) => {
+      const value = strip(argument);
+      const stated: Argument = {};
+      if (isLiteral(value)) stated.constant = true;
+      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) stated.function = this.spanOf(value);
+      return stated;
+    });
   }
 
   private callee(callee: ts.Expression, from: Node): void {
@@ -284,7 +309,9 @@ export class Uses {
     if (name === undefined) this.visit(callee, from);
     else {
       if (ts.isPropertyAccessExpression(callee)) this.visit(callee.expression, from);
+      this.args = this.argumentsOf(node.arguments);
       this.newTarget(name, from);
+      this.args = [];
     }
     this.visitAll(node.typeArguments, from);
     this.visitAll(node.arguments, from);
@@ -301,7 +328,10 @@ export class Uses {
   }
 
   private tagged(node: ts.TaggedTemplateExpression, from: Node): void {
+    this.args = this.joined;
+    this.joined = [];
     this.callee(strip(node.tag), from);
+    this.args = [];
     this.visit(node.template, from);
   }
 
@@ -320,12 +350,20 @@ export class Uses {
   }
 
   private access(node: ts.PropertyAccessExpression, from: Node, call: boolean): void {
-    this.visit(node.expression, from);
+    this.receiver(node.expression, from);
     this.use({ name: node.name, from, call: call, receiver: node.expression });
   }
 
+  /** The value a member is read of. A call in it states its own arguments and leaves those of the call of the member. */
+  private receiver(node: ts.Expression, from: Node): void {
+    const args = this.args;
+    this.args = [];
+    this.visit(node, from);
+    this.args = args;
+  }
+
   private elementAccess(node: ts.ElementAccessExpression, from: Node, call: boolean): void {
-    this.visit(node.expression, from);
+    this.receiver(node.expression, from);
     const argument = node.argumentExpression;
     if (ts.isStringLiteralLike(argument)) this.use({ name: argument, from, call: call, receiver: node.expression });
     else this.visit(argument, from);
@@ -597,6 +635,19 @@ function strip(expression: ts.Expression): ts.Expression {
 function nameOf(expression: ts.Expression): ts.Identifier | undefined {
   if (ts.isIdentifier(expression)) return expression;
   return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.name) ? expression.name : undefined;
+}
+
+/** A value the source states: a string, a number, a boolean, `null`, or a signed number. */
+function isLiteral(node: ts.Expression): boolean {
+  if (ts.isPrefixUnaryExpression(node)) return ts.isNumericLiteral(node.operand);
+  return (
+    ts.isStringLiteralLike(node) ||
+    ts.isNumericLiteral(node) ||
+    ts.isBigIntLiteral(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword
+  );
 }
 
 function isRequire(call: ts.CallExpression): boolean {

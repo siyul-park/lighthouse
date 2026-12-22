@@ -206,6 +206,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -222,6 +227,20 @@
               "to": "JSON::parse"
             },
             {
+              "arguments": [
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 46
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 44
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -244,6 +263,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -370,8 +392,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

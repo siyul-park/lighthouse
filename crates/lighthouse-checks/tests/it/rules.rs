@@ -114,10 +114,10 @@ fn modules_and_files_are_selected_too() {
 }
 
 #[test]
-fn tests_are_selected_with_their_targets() {
+fn tests_are_selected_with_what_they_call() {
     let plugin = local(
         "test",
-        "select: test\nwhere: 'object.target_count == 0'\nmessage: '{{ object.name }} tests nothing'",
+        "select: test\nwhere: 'object.callees.size() == 0'\nmessage: '{{ object.name }} tests nothing'",
     )
     .unwrap();
     let mut w = World::default();

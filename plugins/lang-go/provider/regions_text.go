@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
@@ -36,12 +37,6 @@ const unmapped = -1
 // call, a use or a declaration keeps its place only where the host shows it.
 func (m remap) fragment(f *sdk.Fragment, path string) (*sdk.Fragment, int) {
 	symbols, dropped := m.symbols(f.Symbols, path)
-	tests := make([]sdk.TestCase, 0, len(f.Tests))
-	for _, test := range f.Tests {
-		if !dropped[test.Symbol] {
-			tests = append(tests, test)
-		}
-	}
 	references, lost := m.references(f.References, dropped)
 	return &sdk.Fragment{
 		File:       sdk.FileInfo{Path: path},
@@ -49,7 +44,6 @@ func (m remap) fragment(f *sdk.Fragment, path string) (*sdk.Fragment, int) {
 		Symbols:    symbols,
 		References: references,
 		Functions:  m.functions(f.Functions, dropped),
-		Tests:      tests,
 		Comments:   m.comments(f.Comments, dropped),
 	}, lost
 }
@@ -147,7 +141,12 @@ func (m remap) references(all []sdk.Holder, dropped map[string]bool) ([]sdk.Hold
 				lost++
 				continue
 			}
-			reference.Span = span
+			arguments, ok := m.arguments(reference.Arguments)
+			if !ok {
+				lost++
+				continue
+			}
+			reference.Span, reference.Arguments = span, arguments
 			kept = append(kept, reference)
 		}
 		if len(kept) > 0 {
@@ -155,6 +154,23 @@ func (m remap) references(all []sdk.Holder, dropped map[string]bool) ([]sdk.Hold
 		}
 	}
 	return shown, lost
+}
+
+// arguments are those of a call with each function literal at its place in the
+// host file; it is false where the host shows nothing of one.
+func (m remap) arguments(all []sdk.Argument) ([]sdk.Argument, bool) {
+	shown := slices.Clone(all)
+	for i, argument := range shown {
+		if argument.Function == nil {
+			continue
+		}
+		span, ok := m.span(*argument.Function)
+		if !ok {
+			return nil, false
+		}
+		shown[i].Function = &span
+	}
+	return shown, true
 }
 
 // start is the empty span at the first byte of the fence in the host file.

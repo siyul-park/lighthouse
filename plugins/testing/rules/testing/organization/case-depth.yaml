@@ -1,0 +1,23 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: testing/case-depth }
+spec:
+  subject: symbol
+  field: case_depth
+  description: The levels of cases below a test, or the test classes around it (pytest).
+  value:
+    type: cel
+    expression: "math.greatest(object.cases.map(c, c.depth + 1) + [0])"
+  languages:
+    typescript:
+      value:
+        type: cel
+        expression: "math.greatest(object.cases.map(c, c.depth) + [0])"
+    python:
+      value:
+        type: cel
+        expression: "object.kind == 'test' ? size(object.qualified_name.split('::')) - 2 : 0"
+    rust:
+      value:
+        type: cel
+        expression: "0"

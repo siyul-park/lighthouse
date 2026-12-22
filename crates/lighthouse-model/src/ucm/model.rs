@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::{
     Comment, File, FunctionSummary, LoadNeed, LoadPoint, Located, Module, Place, Project,
-    Reference, Symbol, SymbolId, TestCase, load_order,
+    Reference, Symbol, SymbolId, SymbolKind, load_order,
 };
 use crate::{Diagnostic, Position};
 
@@ -50,11 +50,9 @@ pub trait Model {
     /// Symbols whose `owner` is `id`: fields, methods, associated items.
     fn members(&self, id: &SymbolId) -> &[SymbolId];
 
-    /// The test case of a test symbol.
-    fn test(&self, id: &SymbolId) -> Option<&TestCase>;
-
-    /// Test cases declared in `module`, ordered by id.
-    fn tests_in(&self, module: &str) -> Boxed<'_, TestCase>;
+    /// The test symbols declared in `module`, ordered by id; none for a module
+    /// that example code declares.
+    fn tests_in(&self, module: &str) -> Boxed<'_, SymbolId>;
 
     /// Every place that refers to `id`: calls, reads, writes, type uses and
     /// imports alike, in file order.
@@ -270,22 +268,20 @@ impl Model for Project {
         entries(&self.inner.index.reverse.members, id)
     }
 
-    fn test(&self, id: &SymbolId) -> Option<&TestCase> {
-        let at = self
-            .inner
-            .all
-            .tests
-            .binary_search_by(|t| t.symbol.cmp(id))
-            .ok()?;
-        self.inner.all.tests.get(at)
-    }
-
-    fn tests_in(&self, module: &str) -> Boxed<'_, TestCase> {
+    fn tests_in(&self, module: &str) -> Boxed<'_, SymbolId> {
+        if self.module(module).is_some_and(|m| m.example) {
+            return Box::new(std::iter::empty());
+        }
         let prefix = format!("{module}::");
-        let tests = &self.inner.all.tests;
-        let start = tests.partition_point(|t| t.symbol.as_str() < prefix.as_str());
-        let len = tests[start..].partition_point(|t| t.symbol.as_str().starts_with(&prefix));
-        Box::new(tests[start..start + len].iter())
+        let symbols = &self.inner.all.symbols;
+        let start = symbols.partition_point(|s| s.id.as_str() < prefix.as_str());
+        let len = symbols[start..].partition_point(|s| s.id.as_str().starts_with(&prefix));
+        Box::new(
+            symbols[start..start + len]
+                .iter()
+                .filter(|s| s.kind == SymbolKind::Test)
+                .map(|s| &s.id),
+        )
     }
 
     fn sites(&self, id: &SymbolId) -> &[Located] {

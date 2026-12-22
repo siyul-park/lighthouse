@@ -521,7 +521,6 @@ func emptyFragment(file sdk.FileInfo) *sdk.Fragment {
 		Symbols:    []sdk.Symbol{},
 		References: []sdk.Holder{},
 		Functions:  []sdk.FunctionSummary{},
-		Tests:      []sdk.TestCase{},
 		Comments:   []sdk.Comment{},
 	}
 }

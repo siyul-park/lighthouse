@@ -1,4 +1,4 @@
-"""The fragment of one source file: its symbols, references, function summaries, tests and comments."""
+"""The fragment of one source file: its symbols, references, function summaries and comments."""
 
 import json
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ from lang_python.tests import is_test_file
 from lang_python.extent import span_of
 from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
-from lang_python.tests import role_of, test_case
+from lang_python.tests import role_of
 from lang_python.functions import Functions, Types
 from lang_python.references import Target, Uses
 from lang_python.sdk.server import hold
@@ -28,7 +28,6 @@ from lang_python.sdk.wire import (
     Resolution,
     Span,
     Symbol,
-    TestCase,
 )
 
 
@@ -36,12 +35,9 @@ def _reference_of(kind: ReferenceKind, to: Target, span: Span, resolution: Resol
     reference: Reference = {"kind": kind, "to": to.id, "resolution": resolution, "span": span}
     if to.external:
         reference["external"] = True
+    if to.arguments:
+        reference["arguments"] = list(to.arguments)
     return reference
-
-
-def _is_outside(reference: Reference) -> bool:
-    """Whether a reference names what the project does not declare: it is no target of a test."""
-    return reference.get("external", False) or reference["resolution"] == "unresolved"
 
 
 @dataclass
@@ -69,7 +65,6 @@ class Unit:
         self.module_scope = parsed.scopes().module(parsed.tree)
         self.references: list[Holder] = []
         self.seen: set[str] = set()
-        self.targets: dict[str, dict[str, None]] = {}
         self.implemented: dict[str, list[str]] = {}
         self.uses: Uses | None = None
         self.functions = Functions(model, parsed, types)
@@ -101,8 +96,6 @@ class Unit:
             return
         self.seen.add(key)
         hold(self.references, source, reference)
-        if reference["kind"] != "import" and "symbol" in source and not _is_outside(reference):
-            self.targets.setdefault(source["symbol"], {})[reference["to"]] = None
 
     def index(self) -> Indexed:
         """The fragment of the file, with the count of imports that resolved nowhere and whether names were guessed."""
@@ -115,13 +108,10 @@ class Unit:
             if implemented:
                 symbol["implements"] = implemented
         functions: list[FunctionSummary] = []
-        tests: list[TestCase] = []
         for decl in decls.list:
             if decl.body is None:
                 continue
             functions.append(self.functions.summary(decl, self._function_scope(decl)))
-            if decl.kind == "test":
-                tests.append(test_case(decl, self.parsed.tree, self.targets.get(decl.id, {})))
         starts = {}
         for symbol in symbols:
             starts.setdefault(symbol["span"]["start"]["line"], symbol["id"])
@@ -131,7 +121,6 @@ class Unit:
             "symbols": symbols,
             "references": self.references,
             "functions": functions,
-            "tests": tests,
             "comments": self.parsed.tokens.grouped(starts),
         }
         return Indexed(fragment, self.uses.unresolved_imports, self.uses.guessed)

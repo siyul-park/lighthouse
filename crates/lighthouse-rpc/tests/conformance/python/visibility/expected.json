@@ -127,8 +127,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -225,8 +224,7 @@
           ]
         }
       ],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [],
@@ -287,8 +285,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -605,8 +602,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

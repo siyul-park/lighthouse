@@ -58,6 +58,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `call_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
 | `callees` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
+| `case_depth` | cel |  | python, rust, typescript |  |  |  | testing/case-depth |
+| `cases` | cel |  | python, typescript |  |  |  | testing/cases |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -110,7 +113,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `split` | native | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -124,6 +126,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
 - `callees`: the symbols this one calls
 - `callers`: the symbols that call this one
+- `calls`: the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `arguments` and `enclosing` of a reference and the `id`, `name` and `qualified_name` of its `to` (the place, the resolution and the rest of `to` are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind
+- `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
+- `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). Only a symbol of kind `test` has cases; any other gives `[]`. A TypeScript case has a function literal among its arguments, so that a method that shares a name, such as `RegExp.test`, is none: `it("x", helper)`, whose body is named, is not a case. In TypeScript an `each` or `for` table is a `table`, and the condition of `skipIf` or `runIf` does not decide the style. A name written as a call that names a function of the project is the name the project gives it. In Python a case is a `pytest.mark.parametrize` decorator, always a table.
 - `col`: the first column of the declaration
 - `configures`: what the declaration configures, when it is a setter or option
 - `constructor_named`: whether the name reads as a constructor
@@ -176,7 +181,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `role`: the role the declaration plays among its siblings
 - `span`: the file and the start and end of the declaration
 - `split`: how the methods of the type split across files
-- `style_mix`: whether the declaration mixes test styles
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
 - `tests`: the tests that exercise the declaration
@@ -211,20 +215,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `statements`: the number of statements
 - `tokens`: the number of tokens of the body
 - `top_level`: the statements at the top level of the body
-
-## test
-
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `style` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `target_count` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `targets` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-
-- `nesting`: the nesting depth of the test case
-- `style`: `table` or `scenario`
-- `target_count`: the number of targets the test names
-- `targets`: the targets the test names
 
 ## comment
 
@@ -340,7 +330,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `arguments` | native | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `enclosing` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -349,7 +341,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 
+- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
+- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written
 - `file`: the path of the file the reference stands in
 - `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file

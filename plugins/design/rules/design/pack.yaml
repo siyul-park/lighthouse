@@ -41,7 +41,7 @@ spec:
         Public APIs are stable contracts: expose the minimum caller-facing
         abstraction and keep implementation state, and the ownership of mutable
         state and resources, behind its owner.
-      rules: [constructor-validation, optional-options, no-mutable-globals, state-owner, encapsulated-state, no-hybrid-type, resource-owner, scoped-borrows, stateless-layout, no-generated-edits, encapsulated-platform]
+      rules: [constructor-validation, optional-options, no-mutable-globals, no-reassigned-globals, state-owner, encapsulated-state, no-hybrid-type, resource-owner, scoped-borrows, stateless-layout, no-generated-edits, encapsulated-platform]
     - name: concurrency
       title: Concurrency
       intro: >-

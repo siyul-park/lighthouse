@@ -98,3 +98,8 @@ pub fn outside(items: Vec<u32>, text: &str) -> u32 {
     }
     todo!()
 }
+
+pub fn arguments(items: Vec<u32>) -> u32 {
+    helper(1);
+    items.into_iter().map(|x| helper(x)).sum()
+}

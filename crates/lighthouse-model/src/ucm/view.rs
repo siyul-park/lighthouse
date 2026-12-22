@@ -17,9 +17,9 @@ use typed_arena::Arena;
 
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
-    Incoming, Listed, LoadNeed, Located, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
+    Incoming, Listed, LoadNeed, Located, MODULE_TESTS, Model, Module, Node, PATHS, PLACES, Place,
     REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId, Table,
-    TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
+    Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
 /// The model of the project as the graph holds it.
@@ -36,7 +36,7 @@ pub struct View<'v> {
     files: RefCell<HashMap<String, Option<&'v File>>>,
     declared: RefCell<HashMap<String, Rc<Vec<usize>>>>,
     commented: RefCell<HashMap<String, Rc<Vec<usize>>>>,
-    cases: RefCell<HashMap<String, &'v [TestCase]>>,
+    cases: RefCell<HashMap<String, &'v [SymbolId]>>,
     sited: OnceCell<&'v Sites>,
     summarized_all: OnceCell<()>,
     references_all: OnceCell<()>,
@@ -52,7 +52,6 @@ struct Home<'v> {
     symbol: OnceCell<Option<&'v Symbol>>,
     place: OnceCell<Option<&'v Place>>,
     function: OnceCell<Option<&'v FunctionSummary>>,
-    test: OnceCell<Option<&'v TestCase>>,
     tie: OnceCell<Option<&'v Tie>>,
 }
 
@@ -76,7 +75,7 @@ pub struct Held {
     listed: Arena<Arc<Listed>>,
     places: Arena<Arc<Vec<Place>>>,
     summaries: Arena<Arc<Vec<FunctionSummary>>>,
-    cases: Arena<Arc<Vec<TestCase>>>,
+    cases: Arena<Arc<Vec<SymbolId>>>,
     files: Arena<File>,
 }
 
@@ -308,7 +307,6 @@ impl<'v> View<'v> {
             symbol: OnceCell::new(),
             place: OnceCell::new(),
             function: OnceCell::new(),
-            test: OnceCell::new(),
             tie: OnceCell::new(),
         });
         self.homes.borrow_mut().insert(id.clone(), Rc::clone(&home));
@@ -431,25 +429,13 @@ impl<'v> Model for View<'v> {
         self.tie(id).map_or(&[], |tie| &tie.members)
     }
 
-    fn test(&self, id: &SymbolId) -> Option<&TestCase> {
-        let home = self.home(id);
-        *home.test.get_or_init(|| {
-            self.resolved(home.file.as_deref()?)?
-                .slice
-                .fragment
-                .tests
-                .iter()
-                .find(|test| test.symbol == *id)
-        })
-    }
-
-    fn tests_in(&self, module: &str) -> Boxed<'_, TestCase> {
+    fn tests_in(&self, module: &str) -> Boxed<'_, SymbolId> {
         let found = self.cases.borrow().get(module).copied();
         let cases = match found {
             Some(cases) => cases,
             None => {
-                let cases: &'v [TestCase] = self
-                    .keep(self.graph.query(&MODULE_CASES, &module.to_owned()))
+                let cases: &'v [SymbolId] = self
+                    .keep(self.graph.query(&MODULE_TESTS, &module.to_owned()))
                     .map_or(&[], |cases| &**self.held.cases.alloc(cases));
                 self.cases.borrow_mut().insert(module.to_owned(), cases);
                 cases

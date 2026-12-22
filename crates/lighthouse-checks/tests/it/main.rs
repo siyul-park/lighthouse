@@ -48,6 +48,7 @@ mod rust;
 mod split_attributes;
 mod stability;
 mod support;
+mod testing_cases;
 mod testing_rules;
 mod tiers;
 mod unit_attributes;

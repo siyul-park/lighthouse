@@ -59,7 +59,6 @@ symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
 symbol.placement v2 {"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}
 symbol.receiver_affinity v2 {"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}
 symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}
-symbol.style_mix v2 {"type":"boolean"}
 symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
 function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}
@@ -68,10 +67,7 @@ function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
 function.branches v1 {"type":"integer"}
 function.manual_assertions v1 {"type":"integer"}
-test.nesting v1 {"type":"integer"}
-test.style v1 {"type":"string"}
-test.target_count v1 {"type":"integer"}
-test.targets v1 {"items":{"type":"string"},"type":"array"}
+symbol.calls v1 {"items":{"type":"object"},"type":"array"}
 symbol.owned v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 file.path v1 {"type":"string"}
 file.language v1 {"type":"string"}
@@ -103,6 +99,8 @@ reference.resolution v1 {"type":"string"}
 reference.from v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}
 reference.to v2 {"type":["object","null"]}
 reference.id v1 {"type":"string"}
+reference.arguments v1 {"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}
+reference.enclosing v1 {"items":{"type":"object"},"type":"array"}
 reference.file v1 {"type":"string"}
 reference.line v1 {"type":"integer"}
 reference.col v1 {"type":"integer"}

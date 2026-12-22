@@ -6,7 +6,19 @@ from typing import Any
 
 from lang_python.project import SNIPPETS_DIR
 from lang_python.sdk.server import hold
-from lang_python.sdk.wire import Comment, EmbeddedFile, EmbeddedRegion, Fragment, Holder, Node, Position, Span, Symbol
+from lang_python.sdk.wire import (
+    Argument,
+    Comment,
+    EmbeddedFile,
+    EmbeddedRegion,
+    Fragment,
+    Holder,
+    Node,
+    Position,
+    Reference,
+    Span,
+    Symbol,
+)
 
 UNMAPPED = (-1, -1)
 
@@ -119,7 +131,6 @@ class Remap:
             "symbols": symbols,
             "references": self._references(source.get("references", []), dropped),
             "functions": [f for f in source.get("functions", []) if f["symbol"] not in dropped],
-            "tests": [t for t in source.get("tests", []) if t["symbol"] not in dropped],
             "comments": self._comments(source.get("comments", []), dropped),
         }
 
@@ -135,10 +146,26 @@ class Remap:
                 span = self._span(reference["span"])
                 if span is None and reference["kind"] == "import":
                     span = self._start()
-                if span is None:
+                arguments = self._arguments(reference.get("arguments", []))
+                if span is None or arguments is None:
                     self.lost += 1
                     continue
-                hold(shown, source, {**reference, "span": span})
+                mapped: Reference = {**reference, "span": span}
+                if "arguments" in reference:
+                    mapped["arguments"] = arguments
+                hold(shown, source, mapped)
+        return shown
+
+    def _arguments(self, arguments: list[Argument]) -> list[Argument] | None:
+        """The arguments of a call, each lambda at its place in the host; None where the host shows nothing of one."""
+        shown: list[Argument] = []
+        for argument in arguments:
+            if "function" in argument:
+                span = self._span(argument["function"])
+                if span is None:
+                    return None
+                argument = {**argument, "function": span}
+            shown.append(argument)
         return shown
 
     def _start(self) -> Span | None:

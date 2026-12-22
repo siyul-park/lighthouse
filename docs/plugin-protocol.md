@@ -1,10 +1,10 @@
-# Plugin protocol 0.14
+# Plugin protocol 0.15
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.14.json`](../protocol/schema/lighthouse-protocol-0.14.json),
+[`protocol/schema/lighthouse-protocol-0.15.json`](../protocol/schema/lighthouse-protocol-0.15.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.14"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.15"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -73,7 +73,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.14",
+{ "protocolVersion": "0.15",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,7 +83,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.14",
+{ "protocolVersion": "0.15",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -232,7 +232,7 @@ A provider keeps nothing between requests and writes nothing to the project or t
 Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, body, api, imports, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
-  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, tests, comments }`;
+  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, comments }`;
   `attributes` is what the provider says of the file by name, as JSON values. Each is a native the plugin's
   manifest declares in `[[spec.attributes]]` (subject, field, description, JSON Schema, version, citation), and
   the host refuses a result that names an attribute the manifest does not declare or whose value does not have the
@@ -425,7 +425,7 @@ The host treats failures as follows, always turning them into
 holds, in source order, so a holder is stated once for a run of them. `from` is
 `{ "module": path }` or `{ "symbol": id }`: the declaration that holds the place, or the module
 of the file when the place is at its top level. A declaration may head several groups; the host
-reads them in order. Each reference is `{ kind, to, resolution, span, when?, external? }`: one
+reads them in order. Each reference is `{ kind, to, resolution, span, when?, external?, arguments? }`: one
 place where code names a declaration. A name used at several places is one reference per
 place; the host keeps them all, in the order of the files. `to` is a string: a module path, a full symbol id, or a kind-less id
 (`module::owner::name`) which the host resolves when it names exactly one symbol (for
@@ -439,6 +439,14 @@ so a host can rename it, and is required.
 | `write` | the name is assigned, incremented or deleted |
 | `type` | the name is in a type position, a conversion, a composite literal or a base |
 | `import` | an import as written; its target is a module |
+
+A `call` states its `arguments`, in order, as `{ constant?, function? }`: `constant` says the
+value is a compile-time constant or a literal (Go states named constants too, from `go/types`;
+the other languages state literals only), `function` is the span of the argument when it is a
+function literal (a closure, an arrow function, a lambda; a function passed by name is none).
+The host derives from these spans which calls enclose a place. The arguments of a call that is
+itself called (`f(a)(b)`, `it.each(rows)("name", fn)`) join those of the call that names the
+function: `[a, b]`. Calls of a macro state none.
 
 A provider with the capability `calls` states every call written with a name, whoever
 declares what it calls. A place states either the call of what is known, or its guesses by name
@@ -602,9 +610,10 @@ none.
 
 ### Tests
 
-`tests` holds one entry per test case: `symbol` (a `test` symbol), `nesting` (depth of nested
-sub-tests), `style` (`table` when the test loops over cases written in the test, else `scenario`)
-and `targets` (the targets of the references the test makes, in order of first use).
+A test is a symbol of kind `test`; nothing else states it. The cases of a test, their depth and
+their style are derived by the host from the calls the test holds (`function.calls`, the
+attributes `testing/cases` and `testing/case-depth`). A provider holds the calls of a test
+body, closures included, by the test symbol.
 
 ## Discovery
 
@@ -891,10 +900,7 @@ Rust with a notice.
   labeled `break`/`continue` as `jump`, runs of `&&`/`||` as `logic`, a call of the
   enclosing function as `recursion`; `?` emits nothing; closures and `async`
   blocks raise nesting. Every `match` arm counts as a statement, like a Go case.
-- Tests: a `table` test loops over a literal array or `vec!` of tuples or
-  structs (directly or through a `let`), or carries several `rstest` `#[case]` or
-  `test_case` attributes; others are `scenario`; `nesting` is always 0. `targets`
-  are the calls and references of the body in order of first use.
+- Tests: functions with a test attribute are `test` symbols.
 - Macros are never expanded. The arguments of macro invocations are read as
   expressions when they parse as such (`assert_eq!`, `println!`, `vec!`,
   `matches!` and user macros taking expressions), so the calls inside are seen;
@@ -963,9 +969,8 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   enclosing function as `recursion`; closures raise nesting. No `events`.
 - Tests: top-level `describe`/`it`/`test`/`suite`/`context`/`specify` calls
   (with `.each`, `.skip`, `.only`) in test files or in files that import a known
-  runner; the symbol name is the title; `nesting` is the depth of nested calls;
-  a test is a `table` for `.each` or a loop over a literal array of rows, else
-  `scenario`. `conventions.test_naming` is declared with no prefix.
+  runner; the symbol name is the title; the calls inside a test, nested `describe` and `it`
+  among them, are held by it. `conventions.test_naming` is declared with no prefix.
 - Syntax errors are an `incomplete` entry per file (`line:col: message (and N more)`)
   and the file still has a fragment; type errors are not gaps.
 - Fences: a TypeScript or JavaScript region is a module of its own under
@@ -1030,8 +1035,7 @@ settle are `semantic`.
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`
   and no `events`. `tokens` counts a string with replacement fields as one token, whatever the interpreter version.
 - Tests: pytest `test_*` functions of test files and `test_*` methods of `Test*` classes without `__init__`;
-  `unittest.TestCase` methods starting with `test`. The symbol is kind `test`; a test is a `table` for
-  `parametrize` or a loop over a literal list of rows; `nesting` is the number of test classes around the test.
+  `unittest.TestCase` methods starting with `test`. The symbol is kind `test`.
   `conventions.test_naming` is `test_` in snake case.
 - Types: `signature` and `type_ref` come from annotations (`Any` where there is none); `returns` counts a returned or
   yielded value of an unannotated function. `implementation` marks a method that overrides one of a project base class,

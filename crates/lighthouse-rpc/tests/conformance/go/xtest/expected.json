@@ -82,6 +82,11 @@
               "to": "pkg::helper"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -127,16 +132,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "pkg::TestHelper#test",
-          "targets": [
-            "pkg::helper"
-          ]
         }
       ]
     },
@@ -319,8 +314,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -420,6 +414,11 @@
               "to": "pkg::Run"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -465,16 +464,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "pkg[test]::TestRun#test",
-          "targets": [
-            "pkg::Run"
-          ]
         }
       ]
     }

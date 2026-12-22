@@ -49,7 +49,6 @@ class UnitTests(unittest.TestCase):
                 ({"module": "m"}, [("import", "os", "semantic")]),
             ],
         )
-        self.assertEqual(found.targets, {"m::a#function": {"m::b#function": None}})
 
     def test_unit_index(self):
         indexed = unit().index()
@@ -60,7 +59,6 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(names["Shape"]["doc"], "A shape.")
         self.assertEqual(names["area"]["owner"], names["Shape"]["id"])
         self.assertEqual(names["test_probe"]["kind"], "function")  # not a test file
-        self.assertEqual(fragment["tests"], [])
         self.assertEqual(len(fragment["functions"]), 3)
         self.assertEqual((indexed.unresolved, indexed.guessed), (1, True))
 

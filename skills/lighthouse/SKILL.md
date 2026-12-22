@@ -88,7 +88,7 @@ Do not memorize rule text; ask for it when a finding names a rule.
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.
 
-## Active rules (55)
+## Active rules (57)
 
 A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.
 
@@ -125,6 +125,7 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `design/abbreviations` (warn) Standard abbreviations keep their spelling
 - `design/consistent-terms` (warn) One concept has one term
 - `design/no-mutable-globals` (warn) Mutable state has an explicit owner
+- `design/no-reassigned-globals` (info) Package variables are not reassigned
 - `design/context-first` (warn) Context is the first parameter
 - `design/no-stored-context` (warn) Types do not store request contexts
 - `design/error-identity` (warn) Error identity survives wrapping
@@ -161,3 +162,4 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `testing/file-layout` (error, fixable: safe) A test file reads fixtures, tests, helpers
 - `testing/owner-file` (error) The tests of a source file live in its test file
 - `testing/public-boundary` (error) Contract tests live outside the target
+- `testing/no-assertion-in-poll` (warn) A polling condition does not assert

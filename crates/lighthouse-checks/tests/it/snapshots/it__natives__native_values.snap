@@ -278,7 +278,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3517
+      "width": 3566
     }
   ],
   "file.lines": 1,
@@ -404,7 +404,9 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "public_methods": 1
     }
   ],
+  "reference.arguments": [],
   "reference.col": 1,
+  "reference.enclosing": [],
   "reference.file": "m/a.ucm",
   "reference.from": {
     "id": "m::Run#function"
@@ -434,6 +436,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.call_cycle": [],
   "symbol.callees": [],
   "symbol.callers": [],
+  "symbol.calls": [],
   "symbol.col": 1,
   "symbol.configures": "",
   "symbol.constructor_named": false,
@@ -456,6 +459,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "id": "m::Run#function"
       }
     ],
+    "calls": [],
     "col": 1,
     "configures": "",
     "constructor_named": false,
@@ -546,7 +550,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     },
     "split": {},
     "statements": 1,
-    "style_mix": false,
     "test": false,
     "test_role": "",
     "tests": [],
@@ -677,7 +680,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     }
   },
   "symbol.split": {},
-  "symbol.style_mix": false,
   "symbol.test": false,
   "symbol.test_role": "",
   "symbol.tests": [],
@@ -700,11 +702,5 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.visibility": "public",
   "symbol.words": [
     "store"
-  ],
-  "test.nesting": 0,
-  "test.style": "scenario",
-  "test.target_count": 1,
-  "test.targets": [
-    "m::Run#function"
   ]
 }

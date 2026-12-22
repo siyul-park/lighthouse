@@ -310,6 +310,7 @@ fn call(from: &Symbol, to: &Symbol) -> Reference {
         span: span((1, 20), (1, 30)),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

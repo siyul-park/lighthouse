@@ -28,7 +28,7 @@ use crate::{
     builder::{Builder, Over},
     eval::{Var, cel_var, compile, to_json},
     glob::slashed,
-    graph::{Pull, Pulls, READS, SUBJECT, workspace},
+    graph::{Pull, Pulls, READS, native, workspace},
     indexes::Queried,
     library::Needs,
     library::{self, FileScope, NodeScope, Role, Variables},
@@ -622,8 +622,13 @@ fn run(
             judge(value.as_ref(), String::new())?;
         }
         Some(sort) => {
-            let natives: Arc<Natives> =
-                graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
+            // Built here, not read as the node the rules read: a node would
+            // keep the subjects for the whole run, and only this evaluation
+            // reads them.
+            let natives = Arc::new(native(
+                graph,
+                &(sort.to_owned(), block.class(), file.to_owned()),
+            )?);
             for (place, id) in natives.ids().enumerate() {
                 if let Some(node) = subject(&natives, place, &deps, id) {
                     judge(node.val(), id.to_owned())?;
