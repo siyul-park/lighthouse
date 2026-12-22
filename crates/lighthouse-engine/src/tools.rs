@@ -8,12 +8,12 @@ use std::{
     collections::{BTreeSet, HashMap},
     env, fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, UNIX_EPOCH},
 };
 
 use lighthouse_graph::{Durability, Error, Graph, Input};
 use lighthouse_model::ucm::File;
+use lighthouse_process::{Invocation, Sandbox};
 use lighthouse_protocol::hash::Hasher;
 use rayon::prelude::*;
 
@@ -65,6 +65,8 @@ const GLOBAL_SELECTORS: [&str; 2] = [".goenv/version", ".rustup/settings.toml"];
 const SELECTING_VARIABLES: [&str; 3] = ["RUSTUP_TOOLCHAIN", "GOENV_VERSION", "GOROOT"];
 /// How long a program may take to say its version.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+/// The most of each of the two outputs of a version answer that is kept.
+const PROBE_OUTPUT: usize = 1 << 20;
 /// What a program said to `--version`, by the file the search path finds and
 /// what chooses the version it runs ([`locate`]). Persisted: a run that finds
 /// the key as it was starts no program.
@@ -261,40 +263,25 @@ fn companion(tool: &str, root: &Path) -> Result<String, String> {
 /// it did not start or did not answer is the error: a run's trouble, not the
 /// program's version.
 fn probe(program: &Path, args: &[&str]) -> Result<String, String> {
-    let Ok(mut child) = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-    else {
-        return Err("does not start".to_owned());
-    };
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if started.elapsed() < PROBE_TIMEOUT => {
-                std::thread::sleep(Duration::from_millis(2));
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("no answer".to_owned());
-            }
-        }
-    }
-    child
-        .wait_with_output()
-        .map_err(|_| "no answer".to_owned())
-        .map(|out| {
-            format!(
-                "{}{}{:?}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr),
-                out.status.code()
-            )
-        })
+    let argv: Vec<String> = std::iter::once(program.to_string_lossy().into_owned())
+        .chain(args.iter().map(|arg| (*arg).to_owned()))
+        .collect();
+    let ran = lighthouse_process::run(&Invocation {
+        argv: &argv,
+        dir: Path::new("."),
+        stdin: &[],
+        env: None,
+        limit: PROBE_TIMEOUT,
+        grace: Duration::ZERO,
+        max_output: PROBE_OUTPUT,
+        sandbox: Sandbox::Off,
+    })?;
+    Ok(format!(
+        "{}{}{:?}",
+        String::from_utf8_lossy(&ran.stdout),
+        String::from_utf8_lossy(&ran.stderr),
+        ran.code
+    ))
 }
 
 /// The file `tool` stands for in a run of the project at `root`.
