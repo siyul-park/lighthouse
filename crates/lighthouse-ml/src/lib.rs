@@ -32,9 +32,9 @@ pub(crate) fn told<'r>(references: &'r References, subject: &Subject) -> &'r Rul
 
 /// The id of the rule the references are of.
 pub(crate) fn rule_id(references: &References) -> &str {
-    &told_any(references).id
-}
-
-fn told_any(references: &References) -> &RuleRef {
-    references.values().next().expect("a rule has a reference")
+    &references
+        .values()
+        .next()
+        .expect("a rule has a reference")
+        .id
 }
