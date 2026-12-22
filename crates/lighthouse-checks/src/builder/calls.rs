@@ -9,7 +9,7 @@ use std::{cell::OnceCell, collections::HashMap, path::Path, rc::Rc};
 
 use lighthouse_model::{
     Span,
-    ucm::{Argument, Node, Reference, ReferenceKind, Symbol},
+    ucm::{Argument, Node, Reference, ReferenceKind, Symbol, SymbolKind},
 };
 use serde_json::{Value, json};
 
@@ -38,6 +38,13 @@ struct Call<'a> {
 impl<'a> Builder<'a> {
     /// The calls `symbol` holds, one for each place, in source order.
     pub(super) fn calls(&self, symbol: &Symbol) -> Value {
+        // A variable's initializer holds calls too: only a function states them.
+        if !matches!(
+            symbol.kind,
+            SymbolKind::Function | SymbolKind::Method | SymbolKind::Test
+        ) {
+            return Value::Array(Vec::new());
+        }
         let file = self.file_calls(&symbol.file);
         let held = file.held.get(symbol.id.as_str());
         Value::Array(

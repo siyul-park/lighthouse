@@ -16,7 +16,7 @@ spec:
     python:
       value:
         type: cel
-        expression: "size(object.qualified_name.split('::')) - 2"
+        expression: "object.kind == 'test' ? size(object.qualified_name.split('::')) - 2 : 0"
     rust:
       value:
         type: cel

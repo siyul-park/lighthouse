@@ -14,26 +14,32 @@ spec:
     examples: exclude
   languages:
     go: {}
-    python:
+    python: {}
+    typescript:
       check:
         type: cel
         select: test
         variables:
+        - name: mixed
+          expression: >-
+            object.cases.exists(a, a.style == 'table'
+              && object.cases.exists(b, b.style == 'scenario' && b.parent == a.parent))
         - name: table
-          expression: object.cases.exists(c, c.style == 'table')
+          expression: object.cases.exists(c, c.depth <= 1 && c.style == 'table')
         - name: owner
           expression: "object.owner != null ? object.owner.id : ''"
         where: 'false'
         abstain: >-
-          request.file.symbols.exists(t, t.test && t.id != object.id
+          variables.mixed || request.file.symbols.exists(t, t.kind == 'test' && t.id != object.id
             && (t.owner != null ? t.owner.id : '') == variables.owner
-            && t.cases.exists(c, c.style == 'table') != variables.table)
-        message: "{{ object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
+            && t.cases.exists(c, c.depth <= 1 && c.style == 'table') != variables.table)
+        message: "{{ object.name + (variables.mixed
+          ? ' mixes table and scenario cases at one level; review whether they cover the same behavior'
+          : ' uses a different case style than a test beside it; review whether they cover the same behavior') }}"
         evidence:
           table: variables.table
         identity:
           subject: object.id
-    typescript: {}
   requirement: A test level SHOULD use either data-driven table cases or individually
     named scenario cases, not a mixture for the same behavior.
   severity: warn
@@ -51,7 +57,7 @@ spec:
       expression: "object.owner != null ? object.owner.id : ''"
     where: size(variables.mixed) > 0
     abstain: >-
-      request.file.symbols.exists(t, t.test && t.id != object.id
+      request.file.symbols.exists(t, t.kind == 'test' && t.id != object.id
         && (t.owner != null ? t.owner.id : '') == variables.owner
         && t.cases.exists(c, c.style == 'table') != variables.table)
     message: >-
@@ -195,33 +201,6 @@ spec:
             expect(get(input)).toBe(want);
           });
         });
-  - name: python-mixed-invalid
-    language: python
-    kind: invalid
-    files:
-    - path: sample.py
-      body: |-
-        def get(text: str) -> int:
-            return len(text)
-    - path: test_sample.py
-      body: |-
-        import pytest
-
-        from sample import get
-
-
-        def test_get_handles_empty() -> None:
-            assert get("") == 0
-
-
-        @pytest.mark.parametrize(("text", "want"), [("a", 1), ("ab", 2)])
-        def test_get_measures(text: str, want: int) -> None:
-            assert get(text) == want
-    expect:
-    - line: 6
-      path: test_sample.py
-    - line: 10
-      path: test_sample.py
   - name: python-table-valid
     language: python
     kind: valid
@@ -242,3 +221,25 @@ spec:
         @pytest.mark.parametrize(("text", "want"), [("", 0), ("a", 1)])
         def test_get_measures(text: str, want: int) -> None:
             assert get(text) == want
+  - name: typescript-a-method-named-test-is-no-case
+    language: typescript
+    kind: valid
+    files:
+    - path: sample.ts
+      body: |-
+        /** Part of the example. */
+        export function get(): string {
+          return "a";
+        }
+    - path: sample.test.ts
+      body: |-
+        import { describe, expect, it } from "vitest";
+        import { get } from "./sample";
+
+        describe("get", () => {
+          it("returns a letter", () => {
+            const value = get();
+            expect(/a/.test(value)).toBe(true);
+            expect(/a/.test("a")).toBe(true);
+          });
+        });

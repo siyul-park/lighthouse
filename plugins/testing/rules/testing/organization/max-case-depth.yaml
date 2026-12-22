@@ -158,3 +158,25 @@ spec:
         class TestGet:
             def test_returns_one(self) -> None:
                 assert get() == 1
+  - name: typescript-a-method-named-test-is-no-case
+    language: typescript
+    kind: valid
+    files:
+    - path: sample.ts
+      body: |-
+        /** Part of the example. */
+        export function get(): string {
+          return "a";
+        }
+    - path: sample.test.ts
+      body: |-
+        import { describe, expect, it } from "vitest";
+        import { get } from "./sample";
+
+        describe("get", () => {
+          it("returns a letter", () => {
+            const value = get();
+            expect(/a/.test(value)).toBe(true);
+            expect(/a/.test("a")).toBe(true);
+          });
+        });

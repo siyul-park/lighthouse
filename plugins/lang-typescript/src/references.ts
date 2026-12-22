@@ -274,7 +274,9 @@ export class Uses {
     }
     const stated = [...this.argumentsOf(node.arguments), ...this.joined];
     this.joined = [];
-    if (ts.isCallExpression(callee)) this.joined = stated;
+    // A tagged template that builds the callee (``it.each`a|b`("x", fn)``) is its first argument.
+    if (ts.isTaggedTemplateExpression(callee)) stated.unshift({});
+    if (ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee)) this.joined = stated;
     else this.args = stated;
     this.callee(callee, from);
     this.args = [];
@@ -326,7 +328,10 @@ export class Uses {
   }
 
   private tagged(node: ts.TaggedTemplateExpression, from: Node): void {
+    this.args = this.joined;
+    this.joined = [];
     this.callee(strip(node.tag), from);
+    this.args = [];
     this.visit(node.template, from);
   }
 

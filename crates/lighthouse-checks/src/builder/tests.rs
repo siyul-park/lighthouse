@@ -118,11 +118,16 @@ type Written<'a> = (&'a str, Span, &'a [(bool, Option<Span>)]);
 
 /// `f` of `a.go` holding the calls it is given, each as a call of `Target`.
 fn holding(calls: &[Written<'_>]) -> Project {
+    held_by(SymbolKind::Function, calls)
+}
+
+/// As [`holding`], with `f` a declaration of `kind`.
+fn held_by(kind: SymbolKind, calls: &[Written<'_>]) -> Project {
     use lighthouse_model::ucm::Argument;
-    let id = SymbolId::new("m", &[], "f", SymbolKind::Function);
+    let id = SymbolId::new("m", &[], "f", kind);
     let symbol = Symbol {
         id: id.clone(),
-        kind: SymbolKind::Function,
+        kind,
         visibility: Visibility::Public,
         owner: None,
         file: "a.go".into(),
@@ -212,6 +217,30 @@ fn function_of(project: &Project, source: &str) -> serde_json::Value {
     };
     let builder = Builder::over(over, &needs, "go");
     builder.function(project.symbols().next().unwrap()).unwrap()
+}
+
+#[test]
+fn the_initializer_of_a_variable_is_no_call_of_a_function() {
+    let project = held_by(SymbolKind::Var, &[("t::run", lines(1, 1), &[])]);
+    let ws = Workspace::new(".");
+    let indexes = Computed::new(&project, &ws);
+    let env = lighthouse_spec::Env::standard()
+        .unwrap()
+        .with_natives(crate::native::host());
+    let needs = Needs::of(&env, ["object.calls.size() > 0"], []);
+    let builder = Builder::over(
+        Over {
+            model: &project,
+            indexes: &indexes,
+            ws: &ws,
+        },
+        &needs,
+        "go",
+    );
+
+    let f = builder.symbol(project.symbols().next().unwrap());
+
+    assert_eq!(f["calls"], serde_json::json!([]));
 }
 
 #[test]
