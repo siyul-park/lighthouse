@@ -17,14 +17,12 @@ use serde_json::Value;
 use crate::surface::Result;
 
 /// The exit code of a run that found nothing wrong.
-pub const OK: u8 = 0;
+const OK: u8 = 0;
 /// The exit code of a run that found something: findings over the threshold, a
 /// failed test or validation, stale docs.
-pub const FOUND: u8 = 1;
+pub(crate) const FOUND: u8 = 1;
 /// The exit code of a run whose arguments or environment were wrong.
 pub const USAGE: u8 = 2;
-/// The exit code of a run whose analysis was incomplete.
-pub const INCOMPLETE: u8 = 3;
 
 /// `--format` of the commands that print data.
 #[derive(Debug, Default, Clone, Copy, Args)]
@@ -96,14 +94,14 @@ impl Context {
     }
 
     /// The project kept loaded, locked for one operation.
-    pub fn kept(&self) -> Option<MutexGuard<'_, Warm>> {
+    pub(crate) fn kept(&self) -> Option<MutexGuard<'_, Warm>> {
         self.warm
             .as_ref()
             .map(|warm| warm.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// The project, or the default one where there is none.
-    pub fn session(&self) -> Result<Session> {
+    pub(crate) fn session(&self) -> Result<Session> {
         match self.kept() {
             Some(mut warm) => warm.session((&env::current_dir()?, self.config.as_deref()), false),
             None => Session::load_or_default(self.config.as_deref()),
@@ -111,7 +109,7 @@ impl Context {
     }
 
     /// The project root, without loading the project.
-    pub fn root(&self) -> Result<PathBuf> {
+    pub(crate) fn root(&self) -> Result<PathBuf> {
         project_root(self.config.as_deref())
     }
 
@@ -224,11 +222,6 @@ impl Reply {
     /// The same reply with an exit code.
     pub fn with_code(self, code: u8) -> Self {
         Self { code, ..self }
-    }
-
-    /// The same reply with notes for stderr.
-    pub fn with_notes(self, notes: Vec<String>) -> Self {
-        Self { notes, ..self }
     }
 
     /// The same reply with notes for stderr that say `messages`, a line each.

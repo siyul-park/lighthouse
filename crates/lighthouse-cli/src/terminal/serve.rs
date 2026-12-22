@@ -43,7 +43,7 @@ struct Commands {
 }
 
 /// How a command is run, given the project the server keeps loaded.
-pub type Execute = fn(&Cli, &mut Io<'_>, Option<&Arc<Mutex<Warm>>>) -> u8;
+type Execute = fn(&Cli, &mut Io<'_>, Option<&Arc<Mutex<Warm>>>) -> u8;
 
 impl Runner for Commands {
     fn run(&self, run: &Run) -> std::result::Result<Output, Refusal> {
@@ -70,7 +70,7 @@ impl Runner for Commands {
 }
 
 /// Runs `lighthouse serve`, whose server runs its commands with `execute`.
-pub fn command(
+pub(crate) fn command(
     config: Option<&Path>,
     (idle, command): (Duration, Option<&ServeCommand>),
     execute: Execute,
@@ -116,7 +116,7 @@ pub fn command(
 /// code. `None` when it is to run here, which is when `--no-serve` says so,
 /// the command is not one the client forwards, or no server of this build
 /// takes it.
-pub fn forward(cli: &Cli, args: &[OsString], stdin: Option<&str>) -> Option<u8> {
+pub(crate) fn forward(cli: &Cli, args: &[OsString], stdin: Option<&str>) -> Option<u8> {
     if !servable(&cli.command) {
         return None;
     }
@@ -149,7 +149,7 @@ fn servable(command: &Command) -> bool {
 
 /// After a SessionStart hook has run here, starts the server of the project
 /// when none answers, so that the commands after it find one.
-pub fn keep_warm(event: Event, payload: &str) {
+pub(crate) fn keep_warm(event: Event, payload: &str) {
     if event != Event::SessionStart {
         return;
     }

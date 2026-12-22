@@ -16,7 +16,7 @@ const RETRIES: usize = 3;
 const MAX_PAUSE: Duration = Duration::from_secs(60);
 
 /// Something that posts a JSON body and gives the JSON that answers.
-pub trait Client: Sync {
+pub(crate) trait Client: Sync {
     /// Posts `body` to `url` with `headers`, giving up after `timeout`. An
     /// error status fails with the error body the service answered, which
     /// travels as the `data` of the JSON-RPC error.
@@ -30,12 +30,12 @@ pub trait Client: Sync {
 }
 
 /// The client over the network: one agent, so connections are reused.
-pub struct Http {
+pub(crate) struct Http {
     agent: ureq::Agent,
 }
 
 impl Http {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .build()

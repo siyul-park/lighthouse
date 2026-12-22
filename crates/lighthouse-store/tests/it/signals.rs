@@ -175,19 +175,6 @@ fn fts5_matches_hangul_through_trigrams_and_nothing_for_a_query_without_shared_t
 }
 
 #[test]
-fn store_has_signal() {
-    let mut store = Store::open_in_memory().unwrap();
-    assert!(!store.has_signal("aaaaaaaaaaaa").unwrap());
-    store
-        .add_signal(&new("aaaaaaaaaaaa", SignalClass::Directive), WEEK)
-        .unwrap();
-    assert!(store.has_signal("aaaaaaaaaaaa").unwrap());
-    // The id is exact: a prefix is not a signal that is held.
-    assert!(!store.has_signal("aaaaaaa").unwrap());
-    assert!(!store.has_signal("bbbbbbbbbbbb").unwrap());
-}
-
-#[test]
 fn a_signal_shows_the_fields_of_the_new_signal_beside_its_own() {
     let mut store = Store::open_in_memory().unwrap();
     store

@@ -88,7 +88,7 @@ pub struct FixSpec {
 
 impl FixSpec {
     /// Whether the project says nothing about fixing.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.unsafe_fixes.is_none()
             && self.rules.is_empty()
             && self.scope.is_none()
@@ -119,7 +119,7 @@ pub struct FixEnvironment {
 
 impl FixEnvironment {
     /// Whether the layer says nothing about fixing.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.unsafe_fixes.is_none()
     }
 }

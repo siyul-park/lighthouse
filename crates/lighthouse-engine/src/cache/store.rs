@@ -107,19 +107,14 @@ impl Cache {
         Some(value)
     }
 
-    /// Stores serialized `value` under `key` when the run ends.
-    pub fn put_bytes(&self, key: Digest, value: Vec<u8>) {
-        self.fresh
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(Write { key, value });
-    }
-
     /// Stores `value` under `key` when the run ends. A value that cannot be
     /// serialized is not stored.
     pub fn put<T: Serialize>(&self, key: Digest, value: &T) {
         if let Ok(value) = serde_json::to_vec(value) {
-            self.put_bytes(key, value);
+            self.fresh
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(Write { key, value });
         }
     }
 

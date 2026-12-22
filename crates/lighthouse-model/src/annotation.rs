@@ -1,10 +1,5 @@
 use lighthouse_protocol::Comments;
 
-/// Rule id of the finding for a directive that gives no reason.
-pub const ANNOTATION_REASON: &str = "core/allow-reason";
-/// Rule id of the finding for a directive that suppresses nothing.
-pub const UNUSED_ALLOW: &str = "core/no-unused-allow";
-
 const REASON_SEPARATOR: &str = "--";
 
 /// Every marker a directive can start with, longest first so that
@@ -23,13 +18,6 @@ vocabulary!(Form, "directive form" {
     NextLine => "disable-next-line",
     Line => "disable-line",
 });
-
-impl Form {
-    /// Whether the form needs a reason: every form that disables.
-    pub fn needs_reason(self) -> bool {
-        self != Self::Enable
-    }
-}
 
 /// A suppression directive: a comment line that starts with one of the
 /// markers, after its comment markers. There is no form without ids: a

@@ -8,7 +8,7 @@ use lighthouse_protocol::{ErrorObject, SYSTEM_ONE, SystemOneRequest, SystemOneRe
 use crate::{endpoint::Endpoint, http::Client};
 
 /// [`SYSTEM_ONE`]: the questions put to the model, answered as probabilities.
-pub fn systemone(
+pub(crate) fn systemone(
     client: &dyn Client,
     endpoint: &Endpoint,
     request: &SystemOneRequest,

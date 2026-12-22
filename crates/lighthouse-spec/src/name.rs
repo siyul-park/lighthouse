@@ -3,12 +3,12 @@
 
 /// The rule, as the generated schema states it in `pattern`: snake_case
 /// words, none of them all digits (`step_1` names a stage by its number).
-pub const SNAKE_CASE: &str = r"^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$";
+pub(crate) const SNAKE_CASE: &str = r"^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$";
 
 /// What is wrong with `name`, or `None` when it is a snake_case name: lower-case
 /// words of letters and digits joined by single underscores, starting with a
 /// letter, and no word made only of digits.
-pub fn problem(name: &str) -> Option<String> {
+pub(crate) fn problem(name: &str) -> Option<String> {
     let mut words = name.split('_');
     let first = words.next().unwrap_or_default();
     let word = |w: &str| {

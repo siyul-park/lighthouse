@@ -34,7 +34,7 @@ pub struct SandboxSpec {
 
 impl SandboxSpec {
     /// Whether the project says nothing about the sandbox.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.enabled.is_none() && self.network.is_none() && self.write.is_none()
     }
 

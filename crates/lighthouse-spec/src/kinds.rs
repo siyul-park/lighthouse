@@ -19,7 +19,7 @@ use std::{path::Path, sync::Arc};
 use lighthouse_graph::{Error, Graph, Input, Query};
 pub use lighthouse_model::ucm::key;
 
-pub use content::{Content, Readable};
+pub use content::{Content, Readable, text};
 pub use held::Held;
 
 use crate::{Entries, Kind, Raw, Stat, read_entries};
@@ -31,7 +31,7 @@ const FAN_OUT: usize = 4;
 pub static ROOT: Input<(), String> = Input::new("root");
 /// What decides the file list besides the file system: a hash of the
 /// configuration's ignore patterns. `Stable`.
-pub static CONFIG: Input<(), String> = Input::new("config");
+pub(crate) static CONFIG: Input<(), String> = Input::new("config");
 /// The `lstat` of a directory or a file in the project.
 pub static STAT: Input<String, Stamped> = Input::new("stat");
 /// What replaces a file for a check of an edit before it is written: an input
@@ -40,13 +40,12 @@ pub static OVERLAY: Input<String, Option<Content>> = Input::new("overlay");
 
 /// The names of the files an overlay adds to a directory the file system
 /// has: files that exist only in the text of an edit not yet written.
-pub static VIRTUAL: Input<String, Vec<String>> = Input::new("virtual");
+static VIRTUAL: Input<String, Vec<String>> = Input::new("virtual");
 
 /// What a directory holds, ignored or not.
-pub static ENTRIES: Query<String, Entries> = Query::new("entries", entries);
+pub(crate) static ENTRIES: Query<String, Entries> = Query::new("entries", entries);
 /// What a file holds, hashed once; an overlay stands in for the file.
 pub static CONTENT: Query<String, Content> = Query::new("content", content::content);
-pub use content::text;
 /// The Merkle hash of a directory.
 pub static TREE: Query<String, Hash> = Query::new("tree", tree);
 /// The files of the project, sorted.
@@ -61,7 +60,7 @@ pub type Hash = [u8; 32];
 /// after it. The start is another value on every walk, so that what it
 /// stands for is read again, and it is none once the file is old enough. None
 /// for what the project no longer holds.
-pub type Stamped = Option<(Stat, Option<i64>)>;
+pub(crate) type Stamped = Option<(Stat, Option<i64>)>;
 
 /// A child of a directory that is in the project.
 struct Child {

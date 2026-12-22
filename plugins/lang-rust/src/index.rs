@@ -581,7 +581,7 @@ type SeenReference = (
 
 /// What macros kept from the analysis in one file.
 #[derive(Default)]
-pub struct MacroStats {
+pub(crate) struct MacroStats {
     /// The file defines `macro_rules!` macros.
     pub defines: bool,
     /// Invocations that were not read: item position, or arguments that are
@@ -624,7 +624,7 @@ struct ImplCtx {
 /// The more restricted of two visibilities.
 /// The fragment of one file, with what its macros kept from the analysis:
 /// every module that lives in `file` of the project.
-pub fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
+pub(crate) fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
     let src = &idx.tree.files[file];
     let mut out = Extractor {
         idx,

@@ -1,3 +1,4 @@
+pub use lexical::Ranked;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -23,7 +24,6 @@ mod rows;
 mod signals;
 mod skip;
 
-pub use lexical::Ranked;
 use rows::*;
 use skip::{LastRun, run_digest};
 
@@ -127,11 +127,6 @@ impl Store {
     /// write cut short, a suppression that goes with no judgment.
     pub fn notices(&self) -> &[String] {
         &self.notices
-    }
-
-    /// The schema version of the database.
-    pub fn schema_version(&self) -> Result<i64, Error> {
-        schema::version(&self.conn)
     }
 
     /// Records what a run saw. Seen findings are inserted or refreshed (a

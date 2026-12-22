@@ -10,6 +10,7 @@ mod libraries;
 mod library;
 mod plugin;
 
-pub use plugin::{Cel, ID};
+pub use plugin::Cel;
+use plugin::ID;
 
-pub(crate) use library::{Library, function, take_args};
+use library::{Library, function, take_args};

@@ -16,7 +16,7 @@ use super::{
 pub const DERIVED_PREFIX: &str = "signal:";
 
 /// The rule id of a message that no rule decides.
-pub const ABSTAIN_RULE: &str = "";
+const ABSTAIN_RULE: &str = "";
 
 /// A signal as the classifier hands it on, before it is recorded.
 #[derive(Debug, Clone, PartialEq, Serialize)]

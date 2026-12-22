@@ -13,7 +13,7 @@ use serde_json::Value;
 /// Every tool, in the order of the table. A tool that may reach outside the
 /// machine says so only when this project binds a remote model; when the
 /// project cannot be loaded it says so as the table does.
-pub fn all() -> Vec<Tool> {
+pub(crate) fn all() -> Vec<Tool> {
     let session = Session::load_or_default(None).ok();
     tools::tools()
         .iter()

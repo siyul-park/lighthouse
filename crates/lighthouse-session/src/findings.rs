@@ -96,7 +96,7 @@ impl Seen {
 /// check: it is reported, and judgments already recorded are still applied
 /// read-only. The store is opened into `kept` when it is not there, and a
 /// store already in it is used again, brought up to date with the log.
-pub fn remember(
+pub(crate) fn remember(
     root: &Path,
     catalog: &Catalog,
     run: &mut engine::Run,
@@ -173,7 +173,7 @@ pub fn remember(
 /// honor what the team decided. The judgments are matched to the findings of
 /// this run, so a clone that holds only the log applies them too. A log that
 /// cannot be read is an error, never "nothing to apply".
-pub fn apply_judgments(
+pub(crate) fn apply_judgments(
     root: &Path,
     catalog: &Catalog,
     run: &mut engine::Run,

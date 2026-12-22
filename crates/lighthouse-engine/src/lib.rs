@@ -27,9 +27,8 @@ pub use fix::{
     FixRun, FixedBy, MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
 };
 pub use tester::{
-    Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged,
-    Forced, Hit, Incomplete, Interference, Kind, Language, MAX_BOUND, Matched, Oracle, Plant,
-    Planted, Relation, RuleTester, Scratch, Searched, Shape, Single, Spent, Tested, Unit, Verdict,
-    Visibility, Witness, enumerate, local_rules, matched,
+    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged, Forced, Hit,
+    Incomplete, Interference, Kind, Matched, Oracle, Plant, Planted, Relation, RuleTester,
+    Searched, Shape, Single, Spent, Tested, Verdict, Visibility, Witness, local_rules, matched,
 };
 pub use timings::{Detect, FixTimings, Timings};

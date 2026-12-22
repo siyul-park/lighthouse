@@ -46,9 +46,8 @@ pub use extends::{AUTHORING, Extended, ensure_extends};
 pub use findings::Remembered;
 pub use generated::{pack_docs, schema_of, schemas, skill_for};
 pub use git::head;
-pub use lighthouse_engine::{FailOn, ModelOptions, Overlays, Timings, cache};
-pub use lighthouse_model::schema_file;
-pub use lighthouse_model::{AgentKind, Attribution, Judgment, Severity};
+pub use lighthouse_engine::{FailOn, ModelOptions, cache};
+pub use lighthouse_model::{AgentKind, Attribution, Judgment, schema_file};
 pub use lighthouse_report::docs::{AGENT_LOOP, DOCS_DIR, NOTICE, SKILL_MARKER};
 pub use lighthouse_spec::{FILE_NAME, local_dir};
 pub use project::{DEFAULT_CONFIG, Session, catalog_at, config_file, project_root};
@@ -57,7 +56,7 @@ pub use rules::{
     rule_rows, rule_text, test_rules,
 };
 pub use scope::{changed, since};
-pub(crate) use selector::Selector;
+use selector::Selector;
 pub use validate::{Problem, Validated, validate_paths};
 pub use warm::Warm;
 

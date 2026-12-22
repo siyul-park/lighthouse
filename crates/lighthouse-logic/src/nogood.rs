@@ -17,9 +17,9 @@ use serde_json::{Map, Value, json};
 
 /// The most rules whose hitting sets are enumerated: every subset is
 /// tried, so the work doubles with each.
-pub const MAX_RULES: usize = 10;
+const MAX_RULES: usize = 10;
 
-/// A rule as an assumption: its key and the [`digest`] of what it asks, so
+/// A rule as an assumption: its key and the `digest` of what it asks, so
 /// a rule that changed (or runs with other options) is another assumption.
 /// A rule that later gains a uid is another assumption too.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ pub struct Assumption {
 impl Assumption {
     /// The assumption `rule` is when it runs with the `configured`
     /// options for `language` and reads attributes with `attributes`; see
-    /// [`digest`].
+    /// `digest`.
     pub fn of(
         rule: &Rule,
         configured: &Map<String, Value>,
@@ -76,17 +76,17 @@ impl Env {
     }
 
     /// Whether every assumption of this environment is in `other`.
-    pub fn is_subset(&self, other: &Self) -> bool {
+    fn is_subset(&self, other: &Self) -> bool {
         self.0.is_subset(&other.0)
     }
 
     /// The assumptions of both.
-    pub fn union(&self, other: &Self) -> Self {
+    fn union(&self, other: &Self) -> Self {
         Self(self.0.union(&other.0).cloned().collect())
     }
 
     /// This environment without `assumption`.
-    pub fn without(&self, assumption: &Assumption) -> Self {
+    fn without(&self, assumption: &Assumption) -> Self {
         let mut rest = self.0.clone();
         rest.remove(assumption);
         Self(rest)
@@ -98,8 +98,23 @@ impl Env {
 pub struct Label(BTreeSet<Env>);
 
 impl Label {
+    /// What it holds, in order.
+    pub fn iter(&self) -> impl Iterator<Item = &Env> {
+        self.0.iter()
+    }
+
+    /// The label of both data holding: the unions of an environment of each,
+    /// kept minimal.
+    fn product(&self, other: &Self) -> Self {
+        Self::new(
+            self.0
+                .iter()
+                .flat_map(|a| other.0.iter().map(move |b| a.union(b))),
+        )
+    }
+
     /// The label of these environments, kept minimal.
-    pub fn new(envs: impl IntoIterator<Item = Env>) -> Self {
+    fn new(envs: impl IntoIterator<Item = Env>) -> Self {
         let mut label = Self::default();
         for env in envs {
             label.insert(env);
@@ -109,7 +124,7 @@ impl Label {
 
     /// Keeps `env` and drops the stored supersets of it, unless a stored
     /// environment is a subset of it; whether it was kept.
-    pub fn insert(&mut self, env: Env) -> bool {
+    fn insert(&mut self, env: Env) -> bool {
         if self.0.iter().any(|stored| stored.is_subset(&env)) {
             return false;
         }
@@ -119,39 +134,8 @@ impl Label {
     }
 
     /// Whether `env` is stored.
-    pub fn contains(&self, env: &Env) -> bool {
+    fn contains(&self, env: &Env) -> bool {
         self.0.contains(env)
-    }
-
-    /// Whether a stored environment is a subset of `env`: `env` holds the
-    /// datum, or, for nogoods, is ruled out.
-    pub fn covers(&self, env: &Env) -> bool {
-        self.0.iter().any(|stored| stored.is_subset(env))
-    }
-
-    /// What it holds, in order.
-    pub fn iter(&self) -> impl Iterator<Item = &Env> {
-        self.0.iter()
-    }
-
-    /// How many it holds.
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    /// Whether it holds none.
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    /// The label of both data holding: the unions of an environment of each,
-    /// kept minimal.
-    pub fn product(&self, other: &Self) -> Self {
-        Self::new(
-            self.0
-                .iter()
-                .flat_map(|a| other.0.iter().map(move |b| a.union(b))),
-        )
     }
 }
 
@@ -175,24 +159,9 @@ impl Nogoods {
         self.0.contains(env)
     }
 
-    /// Whether `env` holds a nogood, so cannot be consistent.
-    pub fn rules_out(&self, env: &Env) -> bool {
-        self.0.covers(env)
-    }
-
     /// What it holds, in order.
     pub fn iter(&self) -> impl Iterator<Item = &Env> {
         self.0.iter()
-    }
-
-    /// How many it holds.
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    /// Whether it holds none.
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
     }
 }
 
@@ -221,46 +190,6 @@ impl std::fmt::Display for Unsolved {
 
 impl std::error::Error for Unsolved {}
 
-/// Everything about a rule that changes which arrangements it flags, as
-/// one digest: how its check is written, what it means (requirement,
-/// severity, scope, option schema) and the effective options it runs with:
-/// the `configured` ones resolved for `language` (defaults applied), so a
-/// configuration that spells a default out is the same identity as one that
-/// leaves it out. Fails as [`Rule::resolve_options`] does, on an option
-/// the rule does not declare or a value of the wrong type. `attributes`
-/// are the resolved params of the attributes it reads, by id.
-/// The one definition of that identity: the cache of a witness search keys on
-/// it too, so a stored answer and an assumption never disagree about what
-/// changed.
-pub fn digest(
-    rule: &Rule,
-    configured: &Map<String, Value>,
-    language: Option<&str>,
-    attributes: &lighthouse_spec::AttributeParams,
-) -> Result<String, Error> {
-    let options = rule.resolve_options(configured, language)?;
-    let mut identity = json!({
-        "check": rule.check_revision(language),
-        "meaning": rule.meaning_version(),
-        "options": options,
-    });
-    // The params of the attributes it reads are what it runs with too; a
-    // rule that reads none keeps the identity it always had.
-    if !attributes.is_empty() {
-        identity["attributes"] = json!(attributes);
-    }
-    Ok(hash::short_digest(&identity, 8))
-}
-
-/// Whether `env` flags every arrangement: it holds a rule of each
-/// `flagged` (the rules that flag one arrangement). The shape is then
-/// unsatisfiable under `env`.
-pub fn is_hitting(env: &Env, flagged: &[Env]) -> bool {
-    flagged
-        .iter()
-        .all(|f| f.iter().any(|assumption| env.has(assumption)))
-}
-
 /// Whether `env` is a minimal witness: it flags every arrangement, and
 /// removing any one rule leaves an arrangement unflagged.
 pub fn is_minimal_hitting(env: &Env, flagged: &[Env]) -> bool {
@@ -286,12 +215,42 @@ pub fn hitting_sets(flagged: &[Env]) -> Result<Label, Unsolved> {
     Ok(labels.fold(first, |all, one| all.product(&one)))
 }
 
-/// Whether a member of `env` is superseded by another member: the conflict
-/// is then settled by the order of the rules, not a finding.
-/// `supersedes(newer, older)` must hold through chains (the transitive
-/// closure of the `supersedes` of the rules): with A over B over C,
-/// `{A, C}` is resolved.
-pub fn is_resolved(env: &Env, supersedes: impl Fn(&Assumption, &Assumption) -> bool) -> bool {
-    env.iter()
-        .any(|a| env.iter().any(|b| a != b && supersedes(b, a)))
+/// Everything about a rule that changes which arrangements it flags, as
+/// one digest: how its check is written, what it means (requirement,
+/// severity, scope, option schema) and the effective options it runs with:
+/// the `configured` ones resolved for `language` (defaults applied), so a
+/// configuration that spells a default out is the same identity as one that
+/// leaves it out. Fails as [`Rule::resolve_options`] does, on an option
+/// the rule does not declare or a value of the wrong type. `attributes`
+/// are the resolved params of the attributes it reads, by id.
+/// The one definition of that identity: the cache of a witness search keys on
+/// it too, so a stored answer and an assumption never disagree about what
+/// changed.
+fn digest(
+    rule: &Rule,
+    configured: &Map<String, Value>,
+    language: Option<&str>,
+    attributes: &lighthouse_spec::AttributeParams,
+) -> Result<String, Error> {
+    let options = rule.resolve_options(configured, language)?;
+    let mut identity = json!({
+        "check": rule.check_revision(language),
+        "meaning": rule.meaning_version(),
+        "options": options,
+    });
+    // The params of the attributes it reads are what it runs with too; a
+    // rule that reads none keeps the identity it always had.
+    if !attributes.is_empty() {
+        identity["attributes"] = json!(attributes);
+    }
+    Ok(hash::short_digest(&identity, 8))
+}
+
+/// Whether `env` flags every arrangement: it holds a rule of each
+/// `flagged` (the rules that flag one arrangement). The shape is then
+/// unsatisfiable under `env`.
+fn is_hitting(env: &Env, flagged: &[Env]) -> bool {
+    flagged
+        .iter()
+        .all(|f| f.iter().any(|assumption| env.has(assumption)))
 }

@@ -26,7 +26,7 @@ const ANONYMOUS: &str = "mcp-agent";
 
 /// The server of one client: the project it keeps loaded serves every call.
 #[derive(Default)]
-pub struct Lighthouse {
+pub(crate) struct Lighthouse {
     warm: Arc<Mutex<Warm>>,
 }
 

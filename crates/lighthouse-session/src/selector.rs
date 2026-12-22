@@ -10,7 +10,7 @@ use crate::Result;
 const GLOB_CHARS: [char; 4] = ['*', '?', '[', '{'];
 
 /// What `--rule` selects: ids, and globs such as `design/*` over them.
-pub struct Selector {
+pub(crate) struct Selector {
     patterns: Vec<Pattern>,
 }
 
@@ -21,7 +21,7 @@ struct Pattern {
 
 impl Selector {
     /// The selector of these patterns; none selects everything.
-    pub fn new(patterns: &[String]) -> Result<Self> {
+    pub(crate) fn new(patterns: &[String]) -> Result<Self> {
         let patterns = patterns
             .iter()
             .map(|text| {
@@ -44,19 +44,22 @@ impl Selector {
     }
 
     /// Whether nothing narrows the selection.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.patterns.is_empty()
     }
 
     /// Whether `id` is selected.
-    pub fn matches(&self, id: &str) -> bool {
+    pub(crate) fn matches(&self, id: &str) -> bool {
         self.patterns.is_empty() || self.patterns.iter().any(|p| p.matches(id))
     }
 
     /// The ids the patterns name: an id as it is, a glob as the `known` ids it
     /// matches. A glob that matches none is an error, because it names a
     /// rule that does not exist.
-    pub fn expand<'a>(&self, known: impl IntoIterator<Item = &'a str>) -> Result<Vec<String>> {
+    pub(crate) fn expand<'a>(
+        &self,
+        known: impl IntoIterator<Item = &'a str>,
+    ) -> Result<Vec<String>> {
         let known: Vec<&str> = known.into_iter().collect();
         let mut ids = Vec::new();
         for pattern in &self.patterns {
@@ -84,7 +87,7 @@ impl Selector {
 impl Selector {
     /// The `known` ids the patterns select, sorted, and the patterns that
     /// select none of them.
-    pub fn resolve<'a>(
+    pub(crate) fn resolve<'a>(
         &self,
         known: impl IntoIterator<Item = &'a str>,
     ) -> (Vec<String>, Vec<String>) {

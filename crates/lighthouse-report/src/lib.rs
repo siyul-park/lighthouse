@@ -11,12 +11,12 @@ mod text;
 
 pub mod docs;
 
+pub use descriptor::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo, ToolCall};
+pub use group::{Entry, GroupOptions, Grouped, Groups, Omitted};
 use std::fmt::Write;
 
 use lighthouse_model::{Diagnostic, Incomplete, Severity};
 
-pub use descriptor::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo, ToolCall};
-pub use group::{Entry, GroupOptions, Grouped, Groups, Judgments, Omitted};
 pub use report::{Briefing, Compact, Counts, Detail, Full, Gap, Report, Status, report};
 
 /// Output format of [`render`]. The JSON report of a check is [`report`]; it

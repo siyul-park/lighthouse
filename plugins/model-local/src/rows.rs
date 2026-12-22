@@ -9,7 +9,7 @@ use serde_json::Value;
 
 /// What a training file holds.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Dataset {
+pub(crate) struct Dataset {
     pub rule: String,
     pub lines: Vec<Line>,
     /// The code of the examples of what fails, and of what passes.
@@ -20,7 +20,7 @@ pub struct Dataset {
 /// One subject: the labelled line of a training file, then embedded for the
 /// learners, or the subject a model is asked about.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Line {
+pub(crate) struct Line {
     pub text: String,
     /// What the embedder gave for the text; empty until embedded, and for the
     /// rate, which reads nothing.
@@ -37,7 +37,7 @@ pub struct Line {
 }
 
 /// Reads a JSON Lines training file.
-pub fn parse(text: &str) -> Result<Dataset, String> {
+pub(crate) fn parse(text: &str) -> Result<Dataset, String> {
     let mut lines = Vec::new();
     let mut question: Option<Question> = None;
     let mut rule = String::new();
@@ -75,7 +75,7 @@ pub fn parse(text: &str) -> Result<Dataset, String> {
 }
 
 /// How many lines each source gave.
-pub fn sources(lines: &[Line]) -> BTreeMap<String, usize> {
+pub(crate) fn sources(lines: &[Line]) -> BTreeMap<String, usize> {
     let mut counts = BTreeMap::new();
     for line in lines {
         *counts.entry(line.source.clone()).or_insert(0) += 1;

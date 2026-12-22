@@ -10,7 +10,7 @@ use crate::Rule;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct PackSpec {
+pub(crate) struct PackSpec {
     pub title: String,
     pub intro: String,
     pub sections: Vec<SectionSpec>,
@@ -23,7 +23,7 @@ impl Spec for PackSpec {
 /// A section of a pack, listing its rules by name inside the pack.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SectionSpec {
+pub(crate) struct SectionSpec {
     /// Kebab-case name of the section inside the pack.
     pub name: String,
 

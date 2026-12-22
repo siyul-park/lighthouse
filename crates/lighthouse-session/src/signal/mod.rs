@@ -11,7 +11,9 @@ mod scrub;
 mod speak;
 mod strip;
 
+pub use propose::{Duplicate, Support, candidates, support};
 use std::{collections::BTreeMap, path::Path};
+pub use strip::{Stripped, stripped};
 
 use lighthouse_ml::metrics::Rate;
 use lighthouse_model::{AgentKind, Attribution, Diagnostic, Role, SignalClass, SignalStatus};
@@ -22,18 +24,16 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 pub use classify::{EXCERPT_CHARS, Hit, Reading, classify, read as read_prompt, rules, truncated};
-pub use propose::{DUPLICATE_THRESHOLD, Duplicate, Support, candidates, support};
-pub(crate) use propose::{record_proposal, settle_derived};
+pub(crate) use propose::{DUPLICATE_THRESHOLD, record_proposal, settle_derived};
 pub use read::{DERIVED_PREFIX, Said, features, said, signal_id};
 pub use scrub::{REDACTED, scrub};
 pub use speak::{digest, prompt_context, stop_context};
-pub use strip::{Stripped, stripped};
 
 use crate::{Result, Session};
 
 /// What an edit did to one finding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Change {
+enum Change {
     Introduced,
     Resolved,
 }

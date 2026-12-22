@@ -27,13 +27,13 @@ const MANIFEST: &str = "Cargo.toml";
 /// The import that stands for every unit of the language.
 const EVERY: &str = "*";
 
-pub struct Provider {
+pub(crate) struct Provider {
     id: String,
     version: String,
 }
 
 impl Provider {
-    pub fn new(id: &str, version: &str) -> Self {
+    pub(crate) fn new(id: &str, version: &str) -> Self {
         Self {
             id: id.to_owned(),
             version: version.to_owned(),
@@ -365,7 +365,7 @@ impl Reached {
 }
 
 /// Collapses `.` and `..` so one file has one path however it was reached.
-pub fn normalize(path: &Path) -> PathBuf {
+pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for component in path.components() {
         match component {

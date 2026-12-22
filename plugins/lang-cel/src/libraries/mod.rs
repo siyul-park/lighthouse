@@ -1,6 +1,6 @@
 //! CEL functions contributed by the bundled plugin, one library per module.
 
-pub mod glob;
+mod glob;
 
 mod bind;
 mod graph;

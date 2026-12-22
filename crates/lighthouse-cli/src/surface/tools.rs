@@ -46,7 +46,7 @@ const FIX_DESCRIPTION: &str = "Fix findings with the fixers the rules name (`fix
 const REBUILD_KIND: &str = "ModelRebuild";
 
 /// The tools, in the order they are listed.
-pub const TOOLS: [Tool; 22] = [
+const TOOLS: [Tool; 22] = [
     Tool::new::<CheckArgs, CheckReport>(
         "check",
         &["check"],
@@ -258,7 +258,7 @@ impl Tool {
     }
 
     /// The JSON Schema of the result, as `lighthouse schema` prints it.
-    pub fn output_schema(&self) -> Value {
+    pub(crate) fn output_schema(&self) -> Value {
         document(self.kind, (self.output)())
     }
 

@@ -17,12 +17,12 @@ use crate::{Result, Session};
 /// The similarity from which an existing rule is named a possible
 /// duplicate of a new one. Set conservatively, before any data was collected:
 /// it is tuned later on the prompts and proposals that shadow mode gathers.
-pub const DUPLICATE_THRESHOLD: f64 = 0.7;
+pub(crate) const DUPLICATE_THRESHOLD: f64 = 0.7;
 /// The lowest similarity at which a rule is offered to link to when a
 /// message reads like a rule. Set from the scores of the bundled catalog
 /// under FTS5 BM25: a rule that only shares common words ("library",
 /// "code") scores up to about 0.47, one that says the same thing 0.5 and up.
-pub const CANDIDATE_FLOOR: f64 = 0.5;
+pub(crate) const CANDIDATE_FLOOR: f64 = 0.5;
 /// Most characters of a requirement shown for a candidate.
 const SHOWN: usize = 140;
 
@@ -40,7 +40,7 @@ pub struct Duplicate {
 
 /// What settling the signals of a document did.
 #[derive(Debug, Default)]
-pub struct Settled {
+pub(crate) struct Settled {
     /// The ids of the signals now recorded or linked.
     pub signals: Vec<String>,
     /// Named ids that match no signal, such as ones the retention purged.

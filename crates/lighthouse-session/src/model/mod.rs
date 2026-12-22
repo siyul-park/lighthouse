@@ -15,10 +15,8 @@ pub(crate) use bound::attached;
 pub use bound::{Binding, BoundModel, bound_models, remote_bound};
 pub use eval::{EvalRequest, eval};
 pub use labelling::{Labelling, Repo};
-pub use lighthouse_ml::{
-    eval::{EvalReport, Side},
-    metrics::Rate,
-    train::Trained,
-};
+pub use lighthouse_ml::eval::{EvalReport, Side};
+pub use lighthouse_ml::metrics::Rate;
+pub use lighthouse_ml::train::Trained;
 pub use rebuild::{RebuildRequest, Rebuilt, rebuild};
 pub use train::{TrainRequest, train};

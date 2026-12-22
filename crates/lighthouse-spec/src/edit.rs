@@ -17,7 +17,7 @@ use cel::{
 };
 
 /// The kind of edit or anchor a constructor builds, under this key.
-pub const KIND: &str = "edit";
+const KIND: &str = "edit";
 
 /// Registers the constructors on `env`.
 pub(crate) fn install(env: &mut Env) -> Result<(), DeclarationError> {

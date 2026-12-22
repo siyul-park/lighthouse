@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use lighthouse_session::{Session, baseline};
+use lighthouse_session::Session;
 use tempfile::TempDir;
 
 use crate::fixture::{in_dir, isolate, session, write};
@@ -160,16 +160,6 @@ fn a_plugin_is_added_to_the_listed_ones_of_a_project_file() {
         appended.contains("\"a\"") && appended.contains("\"b\""),
         "{appended}"
     );
-}
-
-#[test]
-fn the_project_is_told_a_notice_once_per_session() {
-    let dir = tempfile::tempdir().unwrap();
-
-    assert!(baseline::first_telling(dir.path(), "s1", "notice").unwrap());
-    assert!(!baseline::first_telling(dir.path(), "s1", "notice").unwrap());
-    assert!(baseline::first_telling(dir.path(), "s1", "other").unwrap());
-    assert!(baseline::first_telling(dir.path(), "s2", "notice").unwrap());
 }
 
 const NATIVE_MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.provides]\nlanguages = [\"x\"]\n[spec.runtime]\ncommand = \"./run\"\n[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers the file holds\"\nschema = { type = \"integer\" }\nkind = \"observation\"\ncitation = \"the fixture plugin\"\n";

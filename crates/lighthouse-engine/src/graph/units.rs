@@ -122,7 +122,7 @@ pub(crate) struct Read {
 
 impl Read {
     /// What the host sees of the file at `path` now.
-    pub fn of(path: &str) -> Self {
+    pub(crate) fn of(path: &str) -> Self {
         let stat = stat_of(path);
         let hash = stat.map_or_else(String::new, |_| hash_of(path));
         Self {
@@ -135,7 +135,7 @@ impl Read {
     /// Whether the file is not what it was: its stat moved and its content
     /// differs. A stat that did not move is trusted unless the file was
     /// modified within [`RACY_NS`] of `at`, when it is read again.
-    pub fn moved(&self, at: i64) -> bool {
+    pub(crate) fn moved(&self, at: i64) -> bool {
         let now = stat_of(&self.path);
         if now.is_some() && now == self.stat && now.is_some_and(|(_, m)| m + RACY_NS < at) {
             return false;

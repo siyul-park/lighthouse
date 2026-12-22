@@ -49,7 +49,7 @@ impl Engine {
 impl Engine {
     /// Whether `rule` can judge the files of `language` here, else every
     /// capability of the provider that it lacks. What a run decides before it
-    /// judges a file; see [`gated`].
+    /// judges a file; see `gated`.
     pub fn gate(&self, rule: &dyn Rule, language: &str) -> Result<(), Vec<Unmet>> {
         let place = Place {
             rule: &rule.manifest().id,
@@ -113,7 +113,7 @@ impl<'a> Environment<'a> {
     }
 
     /// Whether the requirements of `requirements` a run decides before it
-    /// judges a file are met at `place`: see [`gated`].
+    /// judges a file are met at `place`: see `gated`.
     pub fn gated(&self, place: &Place<'_>, requirements: &Requirements) -> Result<(), Vec<Unmet>> {
         let gated: Requirements = requirements.iter().filter(|r| gated(r)).cloned().collect();
         self.satisfies(place, &gated)

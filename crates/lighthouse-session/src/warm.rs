@@ -24,7 +24,7 @@ use crate::{
 /// A loaded project and what a request leaves in it.
 ///
 /// Before each request the files a session is made of are compared with those
-/// it was loaded from (see [`watch`]); when they differ the project is loaded
+/// it was loaded from (see `watch`); when they differ the project is loaded
 /// again, and the engine, its plugins and the store are built anew. Otherwise
 /// the engine serves the request with the graph it has: what changed on disk
 /// is read through the inputs of the graph, as a command line run reads it.
@@ -71,7 +71,7 @@ impl Warm {
     }
 
     /// The project that `dir` belongs to, as [`Session::load_in`] (when
-    /// `required`) or [`Session::open`] reads it, loaded again only when what
+    /// `required`) or `Session::open` reads it, loaded again only when what
     /// it is made of changed.
     pub fn session(
         &mut self,

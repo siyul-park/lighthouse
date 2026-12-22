@@ -53,7 +53,8 @@ pub static MARKERS: Input<(), Vec<String>> = Input::new("markers");
 
 /// What the provider of a unit `(language, id)` said of the method sets of its
 /// types and interfaces.
-pub static METHODS: Query<(String, String), Methods> = Query::new("methods", methods::methods);
+pub(crate) static METHODS: Query<(String, String), Methods> =
+    Query::new("methods", methods::methods);
 /// Which type of a language satisfies which interface of it, and which methods
 /// implement one, by unit.
 pub static IMPLEMENTS: Query<String, Implemented> = Query::new("implements", methods::implements);
@@ -73,32 +74,32 @@ pub static DECLARATIONS: Query<String, Declarations> = Query::new("declarations"
 /// ids for which what a file owns is not what it declares.
 pub static DUPLICATED: Query<(), BTreeSet<SymbolId>> = Query::new("duplicated", duplicated);
 /// The table of all declarations.
-pub static SYMBOLS: Query<(), Table> = Query::new("symbols", symbols);
+pub(crate) static SYMBOLS: Query<(), Table> = Query::new("symbols", symbols);
 /// A slice with its targets resolved against the table.
 pub static RESOLVED: Query<String, Resolved> = Query::new("resolved", resolved);
 /// Where the symbols of a file are, with what the file says of each: what a
 /// read of the position of a declaration takes of the file, so that an edit of
 /// a comment or a body that moves nothing leaves it equal.
-pub static PLACES: Query<String, Vec<Place>> = Query::new("places", places);
+pub(crate) static PLACES: Query<String, Vec<Place>> = Query::new("places", places);
 /// The summaries of the functions of a file: what a read of a function takes of
 /// the file, so that an edit of a comment, or of a function that changes no
 /// summary, leaves it equal.
-pub static FUNCTIONS: Query<String, Vec<FunctionSummary>> = Query::new("functions", functions);
+pub(crate) static FUNCTIONS: Query<String, Vec<FunctionSummary>> =
+    Query::new("functions", functions);
 /// The references of a file in the order they stand, and what its symbols
 /// implement: what a read of the relations of the project takes of the file.
-pub static REFERENCES_IN: Query<String, Listed> = Query::new("references_in", references_in);
+pub(crate) static REFERENCES_IN: Query<String, Listed> = Query::new("references_in", references_in);
 /// The reverse maps of all references.
-pub static RELATIONS: Query<(), Relations> = Query::new("relations", relations);
+pub(crate) static RELATIONS: Query<(), Relations> = Query::new("relations", relations);
 /// Where the references refer from.
-pub static SITES: Query<(), Sites> = Query::new("sites", sites);
+pub(crate) static SITES: Query<(), Sites> = Query::new("sites", sites);
 /// What the rest of the project says of the symbols of one file.
 pub static INCOMING: Query<String, Incoming> = Query::new("incoming", incoming);
 /// The test symbols of every module, by module path; held in memory only.
-pub static TESTS: Query<(), BTreeMap<String, Vec<SymbolId>>> =
-    Query::new("tests", tests).transient();
+static TESTS: Query<(), BTreeMap<String, Vec<SymbolId>>> = Query::new("tests", tests).transient();
 /// The tests of one module: a projection of `tests`, so that an edit that
 /// leaves them as they were leaves what read them green; held in memory only.
-pub static MODULE_TESTS: Query<String, Vec<SymbolId>> =
+pub(crate) static MODULE_TESTS: Query<String, Vec<SymbolId>> =
     Query::new("module_tests", module_tests).transient();
 /// What putting the files together drops or leaves undecided, for the user
 /// to see: the ids declared in several files and the targets that stayed
@@ -106,11 +107,11 @@ pub static MODULE_TESTS: Query<String, Vec<SymbolId>> =
 pub static NOTICES: Query<(), Vec<String>> = Query::new("notices", notices);
 /// How many targets of a file stayed ambiguous: what `notices` takes of its
 /// resolved slice, so that an edit leaves the notices of the other files alone.
-pub static AMBIGUOUS: Query<String, usize> = Query::new("ambiguous", ambiguous);
+pub(crate) static AMBIGUOUS: Query<String, usize> = Query::new("ambiguous", ambiguous);
 /// A file as the model states it, and whether it declares test code or is test
 /// code; none for a path no provider declared. What a run takes of each file
 /// besides the queries of the graph, so that an edit re-states its own files.
-pub static STATED: Query<String, Option<(File, bool)>> = Query::new("stated", stated);
+pub(crate) static STATED: Query<String, Option<(File, bool)>> = Query::new("stated", stated);
 /// The files put together; held in memory only.
 pub static PROJECT: Query<(), Project> = Query::new("project", project).transient();
 

@@ -25,7 +25,7 @@ pub(super) struct ModelList {
 }
 
 /// `model list`.
-pub fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply> {
+pub(crate) fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let shown = page(model::bound_models(&session, &args.rule)?, args.limit);
     let list = ModelList {
@@ -50,7 +50,7 @@ pub fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply
 }
 
 /// `model train`: trains and reports what the trainer measured.
-pub fn train(ctx: &Context, args: &ModelTrainArgs, format: Format) -> Result<Reply> {
+pub(crate) fn train(ctx: &Context, args: &ModelTrainArgs, format: Format) -> Result<Reply> {
     let trained = model::train(&TrainRequest {
         rule: args.id.clone(),
         model: args.model.clone(),
@@ -62,7 +62,7 @@ pub fn train(ctx: &Context, args: &ModelTrainArgs, format: Format) -> Result<Rep
 
 /// `model attach`: exits 1 and writes nothing when the evaluation does not
 /// allow the model.
-pub fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> Result<Reply> {
+pub(crate) fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> Result<Reply> {
     let attachment = model::attach(
         &EvalRequest {
             rule: args.id.clone(),
@@ -82,14 +82,14 @@ pub fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> Result<R
 }
 
 /// `model detach`.
-pub fn detach(ctx: &Context, args: &ModelDetachArgs, format: Format) -> Result<Reply> {
+pub(crate) fn detach(ctx: &Context, args: &ModelDetachArgs, format: Format) -> Result<Reply> {
     let approval = ctx.attribution(args.attributed.attributed_to.as_deref())?;
     let detached = model::detach(ctx.config.as_deref(), &args.id, approval)?;
     Reply::data(format, &detached, || detached_text(&detached))
 }
 
 /// `model rebuild`: exits 1 unless every model is present or made again.
-pub fn rebuild(ctx: &Context, args: &ModelRebuildArgs, format: Format) -> Result<Reply> {
+pub(crate) fn rebuild(ctx: &Context, args: &ModelRebuildArgs, format: Format) -> Result<Reply> {
     let one = match args.rule.as_slice() {
         [one] => Some(one.as_str()),
         _ => None,

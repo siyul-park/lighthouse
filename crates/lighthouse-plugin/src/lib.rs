@@ -15,6 +15,10 @@ mod registry;
 mod report;
 mod text;
 
+pub use cel::{
+    CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
+};
+pub use registry::{Language, Registry, plugin_of};
 use std::{
     borrow::Cow,
     collections::BTreeMap,
@@ -33,11 +37,7 @@ use serde_json::Value;
 use thiserror::Error;
 
 pub use analysis::{
-    ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, OverlaidOf, Runtime,
-    TextOf,
-};
-pub use cel::{
-    CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
+    ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, Runtime,
 };
 pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};
@@ -47,22 +47,21 @@ pub use findings::{
     PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_judged,
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
+use lighthouse_protocol::Units;
 pub use lighthouse_protocol::{
-    Comments, Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, Units, UnitsBy,
+    Comments, Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,
-    Decided, EditRequest, Edited, Example, Explored, FAIL_AT, FineTuneJobError, FineTuneMethod,
-    FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod, FineTuningJob,
-    FineTuningJobStatus, LineKeys, ListModelResponse, MODELS_DIR, Model, ModelClient, Models,
-    Neighbor, NoModels, Question, RuleRef, Settle, State, Subject, Supports, SystemOneRequest,
+    Decided, EditRequest, Edited, Explored, FAIL_AT, FineTuneMethod, FineTuneSupervisedMethod,
+    FineTuningJob, FineTuningJobStatus, LineKeys, MODELS_DIR, Model, ModelClient, Models, Neighbor,
+    NoModels, Question, RuleRef, Settle, State, Subject, Supports, SystemOneRequest,
     SystemOneResponse, Tool, ToolEvent, TrainingLine, artifact_path, dataset_path, fails,
     request_of,
 };
 pub use notices::Notices;
 pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
-pub use registry::{Language, Registry, plugin_of};
-pub use report::{REPORT, RUN, Read, Reported, quiet_report, set_run, state_report};
+pub use report::{Read, quiet_report, set_run, state_report};
 pub use text::Text;
 
 /// Identity of a plugin: `id` prefixes every analyzer, rule and fixer
@@ -574,15 +573,6 @@ pub trait Plugin {
     fn generated(&self) -> GeneratedSpec {
         GeneratedSpec::default()
     }
-}
-
-/// What the rules read of the attributes of each sort of subject, merged.
-pub fn reads_of<'a>(rules: impl IntoIterator<Item = &'a dyn Rule>) -> BTreeMap<String, Reads> {
-    let mut found: BTreeMap<String, Reads> = BTreeMap::new();
-    for (subject, reads) in rules.into_iter().filter_map(Rule::reads) {
-        found.entry(subject.to_owned()).or_default().merge(&reads);
-    }
-    found
 }
 
 /// Deserializes rule options; unknown keys are rejected when `T` denies them.

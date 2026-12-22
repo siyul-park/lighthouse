@@ -153,16 +153,6 @@ fn cleaning_deletes_the_directory_and_what_a_plugin_kept_in_it() {
 }
 
 #[test]
-fn cache_put_bytes_stores_what_get_reads() {
-    let dir = tempfile::tempdir().unwrap();
-    let cache = Cache::open(dir.path()).unwrap();
-    cache.put_bytes(key("a"), b"[1,2]".to_vec());
-    cache.finish().unwrap();
-    let later = Cache::open(dir.path()).unwrap();
-    assert_eq!(later.get::<Vec<u8>>(&key("a")), Some(vec![1, 2]));
-}
-
-#[test]
 fn build_identity_names_the_version_and_the_program() {
     let identity = lighthouse_engine::cache::build_identity();
     assert!(

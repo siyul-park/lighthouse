@@ -39,7 +39,7 @@ impl Connection {
     }
 
     /// Tells the server to end.
-    pub fn shutdown(mut self) {
+    fn shutdown(mut self) {
         let _: Result<(), _> = self.ask(SHUTDOWN, ());
     }
 

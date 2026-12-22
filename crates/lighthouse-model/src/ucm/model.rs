@@ -11,7 +11,7 @@ use super::{
 use crate::{Diagnostic, Position};
 
 /// A walk over some of the model.
-pub type Boxed<'a, T> = Box<dyn Iterator<Item = &'a T> + 'a>;
+pub(crate) type Boxed<'a, T> = Box<dyn Iterator<Item = &'a T> + 'a>;
 
 /// The code model: what is declared, and how the declarations are tied.
 pub trait Model {

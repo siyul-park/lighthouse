@@ -102,13 +102,6 @@ fn reply_with_code() {
 }
 
 #[test]
-fn reply_with_notes() {
-    let reply = Reply::text("x\n".to_owned()).with_notes(vec!["note".to_owned()]);
-    assert_eq!(reply.notes, ["note"]);
-    assert_eq!(reply.body, Body::Text("x\n".to_owned()));
-}
-
-#[test]
 fn reply_with_messages_prefixes_them() {
     let reply = Reply::text(String::new()).with_messages(&["gone".to_owned()]);
     assert_eq!(reply.notes, ["lighthouse: gone"]);

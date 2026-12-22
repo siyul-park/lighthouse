@@ -193,11 +193,11 @@ impl Runtime {
 
 /// The text a run stands in place of a file, read through the graph; `None`
 /// for a file the run does not replace.
-pub type OverlaidOf = fn(&Graph, &str) -> Result<Option<String>, Error>;
+type OverlaidOf = fn(&Graph, &str) -> Result<Option<String>, Error>;
 
 /// How the text of a file is read through the graph, recording the file's
 /// content as a dependency; `None` for a file that is no text.
-pub type TextOf = fn(&Graph, &str) -> Result<Arc<Option<String>>, Error>;
+type TextOf = fn(&Graph, &str) -> Result<Arc<Option<String>>, Error>;
 
 /// The analyses of the analyzers `requires`, read as queries.
 pub(crate) fn required(

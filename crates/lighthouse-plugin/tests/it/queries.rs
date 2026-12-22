@@ -4,63 +4,13 @@
 use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::Graph;
-use lighthouse_model::{Diagnostic, Options, RunScope, Severity, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry,
-    Rule, RuleManifest, Workspace,
+    Error, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule,
+    Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
-}
-
-struct Reading {
-    manifest: RuleManifest,
-    reads: Option<(&'static str, Reads)>,
-}
-
-impl Reading {
-    fn of(subject: Option<&'static str>, fields: &[&str]) -> Self {
-        Self {
-            manifest: RuleManifest {
-                id: "t/r".to_owned(),
-                uid: None,
-                severity: Severity::Warn,
-                scope: RunScope::File,
-                description: String::new(),
-                docs: String::new(),
-                analyzers: Vec::new(),
-                capabilities: Vec::new(),
-                applicability: Applicability::default(),
-                revision: None,
-                tools: Vec::new(),
-            },
-            reads: subject.map(|subject| {
-                (
-                    subject,
-                    Reads {
-                        fields: set(fields),
-                        ..Reads::default()
-                    },
-                )
-            }),
-        }
-    }
-}
-
-impl Rule for Reading {
-    fn manifest(&self) -> &RuleManifest {
-        &self.manifest
-    }
-    fn validate(&self, _: &Options) -> Result<(), Error> {
-        Ok(())
-    }
-    fn check(&self, _: &Context, _: &Options) -> Result<Vec<Diagnostic>, Error> {
-        Ok(Vec::new())
-    }
-    fn reads(&self) -> Option<(&'static str, Reads)> {
-        self.reads.clone()
-    }
 }
 
 struct Pulled(PluginManifest, Arc<dyn Pulling>);
@@ -129,22 +79,6 @@ fn reads_merge() {
     assert_eq!(reads.related[0].fields, set(&["callers"]));
     assert!(reads.dynamic);
     assert!(!reads.related[0].dynamic);
-}
-
-#[test]
-fn reads_of() {
-    let rules = [
-        Reading::of(Some("symbol"), &["name"]),
-        Reading::of(Some("symbol"), &["doc"]),
-        Reading::of(Some("test"), &["name"]),
-        Reading::of(None, &[]),
-    ];
-
-    let found = lighthouse_plugin::reads_of(rules.iter().map(|rule| rule as &dyn Rule));
-
-    assert_eq!(found.len(), 2);
-    assert_eq!(found["symbol"].fields, set(&["doc", "name"]));
-    assert_eq!(found["test"].fields, set(&["name"]));
 }
 
 fn named(id: &str, pulling: &Arc<dyn Pulling>) -> Pulled {

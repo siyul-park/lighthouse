@@ -30,7 +30,7 @@ const REFUSED: [(&str, &str); 7] = [
 /// The texts the files of `diff` would have, by project-relative path. Fails,
 /// naming the file, for a diff that is not a plain edit of text files, or a
 /// hunk that does not apply to the file as it is under `root`.
-pub fn overlays(root: &Path, diff: &str) -> Result<Overlays> {
+pub(crate) fn overlays(root: &Path, diff: &str) -> Result<Overlays> {
     let files = sections(diff)
         .iter()
         .map(|section| apply(root, section))

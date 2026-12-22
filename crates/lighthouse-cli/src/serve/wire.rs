@@ -6,16 +6,16 @@ use lighthouse_process::{INHERITED, PERSONAL};
 use serde::{Deserialize, Serialize};
 
 /// The version of the exchange, which both sides must speak.
-pub const PROTOCOL: &str = "1";
+const PROTOCOL: &str = "1";
 
 /// Request: the versions of the server; the first message of a connection.
-pub const INITIALIZE: &str = "initialize";
+pub(crate) const INITIALIZE: &str = "initialize";
 
 /// Request: run a command.
-pub const RUN: &str = "lighthouse/run";
+pub(crate) const RUN: &str = "lighthouse/run";
 
 /// Request: end the server.
-pub const SHUTDOWN: &str = "shutdown";
+pub(crate) const SHUTDOWN: &str = "shutdown";
 
 /// What a side is: the build of the program and the protocol it speaks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

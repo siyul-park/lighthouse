@@ -19,7 +19,7 @@ use crate::{
 const PRECISION: f64 = 0.9;
 
 /// A model that is stored.
-pub struct Trained {
+pub(crate) struct Trained {
     /// The digest of its artifact (hex).
     pub hex: String,
     pub fitted: Fitted,
@@ -35,7 +35,7 @@ struct Featured {
     embedder: String,
 }
 
-pub fn run(
+pub(crate) fn run(
     request: &CreateFineTuningJobRequest,
     embedders: &mut Embedders,
 ) -> Result<Trained, String> {

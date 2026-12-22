@@ -8,7 +8,7 @@ use crate::project::SourceFile;
 
 /// Span of an item from its first token after the attributes to its last
 /// token. proc-macro2 counts columns in characters; the protocol wants bytes.
-pub fn span_of(file: &SourceFile, item: &impl ToTokens) -> Span {
+pub(crate) fn span_of(file: &SourceFile, item: &impl ToTokens) -> Span {
     let trees: Vec<TokenTree> = item.to_token_stream().into_iter().collect();
     let mut at = 0;
     while at + 1 < trees.len() && is_attribute(&trees[at], &trees[at + 1]) {
@@ -35,7 +35,7 @@ pub fn span_of(file: &SourceFile, item: &impl ToTokens) -> Span {
 /// Span of the whole item: from its first token, outer attributes and doc
 /// comments included, to its last, with the plain `//` comment lines that lead
 /// it with no blank line between, so a comment moves with its item.
-pub fn extent_of(file: &SourceFile, item: &impl ToTokens) -> Span {
+pub(crate) fn extent_of(file: &SourceFile, item: &impl ToTokens) -> Span {
     let trees: Vec<TokenTree> = item.to_token_stream().into_iter().collect();
     let (Some(first), Some(last)) = (trees.first(), trees.last()) else {
         return Span {
@@ -51,7 +51,7 @@ pub fn extent_of(file: &SourceFile, item: &impl ToTokens) -> Span {
 }
 
 /// Span of an identifier, which is where a reference to it sits.
-pub fn ident_span(file: &SourceFile, ident: &proc_macro2::Ident) -> Span {
+pub(crate) fn ident_span(file: &SourceFile, ident: &proc_macro2::Ident) -> Span {
     let span = ident.span();
     range(file, span.start(), span.end())
 }

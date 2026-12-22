@@ -8,13 +8,13 @@ use serde_json::Value;
 use crate::http::Client;
 
 /// Records what it is asked and answers with the next reply.
-pub struct Recording {
+pub(crate) struct Recording {
     replies: std::sync::Mutex<Vec<Value>>,
     asked: std::sync::Mutex<Vec<(String, Value)>>,
 }
 
 impl Recording {
-    pub fn replying(replies: Vec<Value>) -> Self {
+    pub(crate) fn replying(replies: Vec<Value>) -> Self {
         Self {
             replies: std::sync::Mutex::new(replies.into_iter().rev().collect()),
             asked: std::sync::Mutex::default(),
@@ -22,7 +22,7 @@ impl Recording {
     }
 
     /// The urls and bodies posted so far.
-    pub fn asked(&self) -> Vec<(String, Value)> {
+    pub(crate) fn asked(&self) -> Vec<(String, Value)> {
         self.asked.lock().unwrap().clone()
     }
 }
