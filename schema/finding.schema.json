@@ -744,6 +744,34 @@
               "string",
               "null"
             ]
+          },
+          "suppressionStatus": {
+            "anyOf": [
+              {
+                "description": "Whether a suppression is in force, in the words of SARIF.",
+                "oneOf": [
+                  {
+                    "const": "accepted",
+                    "description": "In force.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "underReview",
+                    "description": "Proposed, not yet in force.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "rejected",
+                    "description": "Refused.",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Told when that suppression is not `accepted`: a proposed one hides\nnothing."
           }
         },
         "required": [

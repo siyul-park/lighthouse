@@ -439,10 +439,15 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
         let who = hiding.by.id.as_deref().unwrap_or("-");
         let said = hiding.reason.as_deref().unwrap_or("-");
         let kept = hiding.suppression.as_deref().unwrap_or("-");
+        let suppression = match hiding.suppression_status {
+            Some(SuppressionStatus::UnderReview) => "suppression proposed",
+            Some(SuppressionStatus::Rejected) => "suppression rejected",
+            Some(SuppressionStatus::Accepted) | None => "suppression",
+        };
         field(
             "judged:",
             format!(
-                "{} by {who} at {}: {said} (suppression: {kept})",
+                "{} by {who} at {}: {said} ({suppression}: {kept})",
                 hiding.judgment, hiding.at
             ),
         );
