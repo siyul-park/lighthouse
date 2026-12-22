@@ -2,7 +2,7 @@
 source: crates/lighthouse-checks/tests/it/decidability.rs
 expression: report
 ---
-101 rules: formal 12, order 4, undecided 85
+101 rules: formal 10, order 4, undecided 87
 
 core/allow-reason	undecided	outside-fragment:index
 core/formatted	undecided	command
@@ -38,8 +38,8 @@ design/module-layout	undecided	outside-fragment:ternary
 design/module-placement	undecided	model
 design/narrow-inputs	undecided	model
 design/no-caller-dependency	undecided	model
-design/no-conjoined-modules	formal	translated
-design/no-detached-comment	formal	translated
+design/no-conjoined-modules	undecided	outside-fragment:ternary
+design/no-detached-comment	undecided	outside-fragment:comprehension
 design/no-duplication	undecided	model
 design/no-generated-edits	undecided	model
 design/no-hybrid-type	undecided	model

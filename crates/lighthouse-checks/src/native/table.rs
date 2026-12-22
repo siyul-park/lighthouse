@@ -136,14 +136,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "module_forms",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the spellings of the module name, each with its key",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "test",
         r#"{"type":"boolean"}"#,
         "whether the declaration is part of a test",
@@ -542,6 +534,14 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::File,
+        "siblings",
+        r#"{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the other files of the directory in the project, ascending by `path`; `stem` is their `file_stem`",
+        DEFINED,
+        NativeKind::Observation,
+    ),
+    row(
+        AttributeSubject::File,
         "language",
         r#"{"type":"string"}"#,
         "the language the file is analyzed as",
@@ -614,15 +614,6 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
         NativeKind::Observation,
     ),
-    row(
-        AttributeSubject::File,
-        "pair",
-        r#"{"type":["object","null"],"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"additionalProperties":false}"#,
-        "the source file a test file is named after",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
     row(
         AttributeSubject::Module,
         "path",
@@ -701,24 +692,6 @@ pub(super) const HOST: &[HostNative] = &[
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols of the module",
         DOCUMENT_SYMBOL,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Module,
-        "types",
-        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"methods":{"type":"integer"},"public_methods":{"type":"integer"},"lcom4":{"type":"integer"},"groups":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"additionalProperties":false}}"#,
-        "the types of the module",
-        PENDING,
-        NativeKind::Measure,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Module,
-        "parent",
-        r##"{"type":["object","null"],"properties":{"path":{"type":"string"},"sole_user":{"type":"boolean"},"reaches":{"type":"array","items":{"$ref":"#/$defs/symbol"}},"called":{"type":"boolean"}},"additionalProperties":false}"##,
-        "how the parent module uses it",
-        PENDING,
         NativeKind::Observation,
     )
     .revised(2),
@@ -901,14 +874,6 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether it is an instruction to a tool: its first line, after slashes and spaces, begins `go:`, `+build`, `nolint`, `lint:`, `lighthouse:`, `#!` or `Code generated`",
         "`go doc cmd/compile` (compiler directives); `go help buildconstraint` (`+build`); golangci-lint, the `nolint` directive; Staticcheck, `//lint:ignore`",
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Comment,
-        "banner",
-        r#"{"type":"boolean"}"#,
-        "whether it is a banner",
-        PENDING,
         NativeKind::Observation,
     ),
     row(

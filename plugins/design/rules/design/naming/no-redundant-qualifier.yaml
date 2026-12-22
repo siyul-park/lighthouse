@@ -78,9 +78,18 @@ spec:
     type: cel
     select: symbol
     variables:
+    # The names of the module, the declared one and the last segment of its
+    # path, each with the words of the name joined by `_` as `name_key` has them.
+    - name: forms
+      expression: >-
+        !has(request.module) ? []
+        : [request.module.name == object.module ? '' : request.module.name, object.module.substring(object.module.lastIndexOf('/') + 1)]
+            .filter(n, n != '').map(n, {'name': n,
+            'key': regex.replace(regex.replace(regex.replace(regex.replace(n,
+                '(\\p{Lu})(\\p{Lu}\\p{Ll})', '\\1_\\2'), '(\\p{Ll})(\\p{Lu})', '\\1_\\2'), '[_-]+', '_'),
+              '^_|_$', '').lowerAscii()})
     - name: repeated
-      expression: object.module_forms.filter(f, f.key != '' && (object.name_key.startsWith(f.key
-        + '_') || object.name_key.endsWith('_' + f.key)))
+      expression: variables.forms.filter(f, f.key != '' && (object.name_key.startsWith(f.key + '_') || object.name_key.endsWith('_' + f.key)))
     - name: owner_key
       expression: 'object.owner != null ? object.owner.name_key : '''''
     - name: member_repeated

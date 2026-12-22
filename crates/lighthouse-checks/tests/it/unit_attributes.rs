@@ -1,6 +1,6 @@
 //! The `func.unit` of a function (its own measures and those of its
-//! single-use helpers) and the `parent` of a module (what it shares with the
-//! module that holds it), read by cel checks over synthetic projects.
+//! single-use helpers), read by cel checks, and what
+//! `design/no-conjoined-modules` reports, over synthetic projects.
 
 use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol};
 use serde_json::json;
@@ -183,15 +183,15 @@ fn family() -> (World, Symbol) {
     for path in ["crate", "crate/tied", "crate/open", "crate/shared", "other"] {
         w.module(path, None, None);
     }
-    let secret = w.func("crate", "secret", "crate/lib.ucm");
+    let secret = w.func("crate", "secret", "crate/lib.pyu");
     w.private(&secret);
-    let api = w.func("crate", "api", "crate/lib.ucm");
-    let tied = caller(&mut w, "crate/tied", "crate/tied/a.ucm", "tie", &secret);
-    let open = caller(&mut w, "crate/open", "crate/open/a.ucm", "open", &api);
+    let api = w.func("crate", "api", "crate/lib.pyu");
+    let tied = caller(&mut w, "crate/tied", "crate/tied/a.pyu", "tie", &secret);
+    let open = caller(&mut w, "crate/open", "crate/open/a.pyu", "open", &api);
     let shared = caller(
         &mut w,
         "crate/shared",
-        "crate/shared/a.ucm",
+        "crate/shared/a.pyu",
         "share",
         &secret,
     );
@@ -199,62 +199,28 @@ fn family() -> (World, Symbol) {
         caller(
             &mut w,
             "crate",
-            "crate/lib.ucm",
+            "crate/lib.pyu",
             &format!("use_{}", child.name),
             child,
         );
     }
-    caller(&mut w, "other", "other/a.ucm", "elsewhere", &shared);
+    caller(&mut w, "other", "other/a.pyu", "elsewhere", &shared);
     (w, secret)
 }
 
-/// The first files of the modules of `world` for which `condition` holds.
-fn modules(world: &World, condition: &str) -> Vec<String> {
-    flagged(world, "module", condition, &json!({}))
-        .into_iter()
-        .map(|(file, _)| file)
-        .collect()
-}
-
 #[test]
-fn a_child_that_reaches_private_parts_of_its_parent_and_is_called_back_is_tied() {
+fn only_a_child_the_parent_alone_uses_and_that_reaches_its_private_parts_is_tied() {
     let (w, secret) = family();
-    let tied = format!(
-        "object.parent != null && object.parent.path == 'crate' && object.parent.sole_user && object.parent.called && object.parent.reaches.map(r, r.id) == ['{}']",
-        secret.id.as_str()
-    );
-    assert_eq!(modules(&w, &tied), ["crate/tied/a.ucm"]);
-}
 
-#[test]
-fn a_child_that_uses_only_the_public_parts_of_its_parent_reaches_nothing() {
-    let (w, _) = family();
-    assert_eq!(
-        modules(
-            &w,
-            "object.parent != null && object.parent.sole_user && object.parent.called && object.parent.reaches == []"
-        ),
-        ["crate/open/a.ucm"]
-    );
-}
+    let found = w.messages("design/no-conjoined-modules", json!({}));
 
-#[test]
-fn a_child_with_a_second_user_is_not_the_sole_one() {
-    let (w, _) = family();
+    // `open` uses the public `api`, `shared` has a second user, and neither
+    // `crate` nor `other` has a parent.
     assert_eq!(
-        modules(
-            &w,
-            "object.parent != null && !object.parent.sole_user && object.parent.reaches.size() == 1"
-        ),
-        ["crate/shared/a.ucm"]
-    );
-}
-
-#[test]
-fn a_module_whose_parent_is_no_module_of_the_project_has_no_parent() {
-    let (w, _) = family();
-    assert_eq!(
-        modules(&w, "object.parent == null"),
-        ["crate/lib.ucm", "other/a.ucm"]
+        found,
+        [format!(
+            "crate/tied and crate share private implementation ({}); merge them, or move what both use behind one owner",
+            secret.name
+        )]
     );
 }

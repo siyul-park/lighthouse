@@ -19,8 +19,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `layout` | cel |  |  | rust |  |  |  | design/layout |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `option_builds` | cel |  |  | all |  |  |  | design/option-builds |
-| `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `siblings` | native | observation | `{"items":{"additionalProperties":false,"properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `text` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.text | 1 | host |
@@ -36,8 +36,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
 - `lines`: the number of lines
 - `option_builds`: What the constructors of the file take and build: a pair of the written type of a parameter, without a leading `[]`, and the constructed type, for each parameter of each. `design/configures` reads it, so that the file is searched once and not for each option.
-- `pair`: the source file a test file is named after
 - `path`: the path of the file
+- `siblings`: the other files of the directory in the project, ascending by `path`; `stem` is their `file_stem`
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
 - `text`: the text of the file
@@ -93,7 +93,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
-| `module_forms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `movable` | cel |  |  | all |  |  |  | design/movable |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
@@ -165,7 +164,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `members`: the members of a type
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
 - `module`: the module the declaration belongs to
-- `module_forms`: the spellings of the module name, each with its key
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
 - `name`: the declared name
 - `name_key`: the `words` of the name joined by `_`
@@ -239,7 +237,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `attached` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
-| `banner` | native | observation | `{"type":"boolean"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -257,7 +254,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
 - `attached`: whether its provider states that it is the documentation of a declaration
-- `banner`: whether it is a banner
 - `before`: the text before it on its line
 - `blank`: the span of the blank lines `gap` counts, after the comment
 - `col`: the first column
@@ -322,12 +318,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `parent` | native | observation | `{"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test_of` | native | observation | `{"type":"string"}` | all |  | `go help test` (package x_test) | 1 | host |
 | `tests` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
-| `types` | native | measure | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
@@ -337,12 +331,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `language`: the language of the module
 - `lines`: the lines from the first to the last declaration in each of its files, summed: the length of a file is not part of the code model
 - `name`: the name of the module
-- `parent`: how the parent module uses it
 - `path`: the path of the module
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise
 - `tests`: the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending
-- `types`: the types of the module
 
 ## reference
 

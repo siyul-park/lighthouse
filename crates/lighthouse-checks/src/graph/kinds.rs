@@ -27,18 +27,16 @@ use crate::{
     builder::{
         Over,
         call_cycle::call_cycles,
-        cohesion::types,
         comment_subject,
         homonyms::names,
         imports::imports,
-        parent::{Used, Uses, parents},
         split::splits,
         subjects, tests,
         users::{Use, users},
     },
     indexes::{
-        CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, PARENTS, Queried, SPLIT, TESTS, TYPES,
-        USERS, credit_of, of_file, tests_of,
+        CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, Queried, SPLIT, TESTS, USERS, credit_of,
+        of_file, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -74,8 +72,6 @@ pub enum Aggregate {
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
     CallCycles(BTreeMap<String, Vec<String>>),
-    Types(BTreeMap<String, Vec<Data>>),
-    Parents(Uses),
     Splits(BTreeMap<SymbolId, Data>),
     Tests(BTreeMap<String, Vec<String>>),
     Modules(BTreeMap<String, Data>),
@@ -86,9 +82,7 @@ pub enum Aggregate {
 pub enum Entry {
     Ids(Vec<SymbolId>),
     Strings(Vec<String>),
-    Natives(Vec<Data>),
     Data(Option<Data>),
-    Used(Used),
     Users(BTreeMap<SymbolId, Vec<Use>>),
     Bool(bool),
     Credited(Arc<Credited>),
@@ -101,8 +95,6 @@ pub enum Sort {
     Names,
     Imports,
     CallCycles,
-    Types,
-    Parents,
     Splits,
     Tests,
     Modules,
@@ -116,8 +108,6 @@ impl Sort {
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
             CALL_CYCLES => Self::CallCycles,
-            TYPES => Self::Types,
-            PARENTS => Self::Parents,
             SPLIT => Self::Splits,
             TESTS => Self::Tests,
             MODULE => Self::Modules,
@@ -185,9 +175,7 @@ impl Queries for Pull<'_> {
         Ok(match entry.as_ref() {
             Entry::Ids(v) => Arc::new(v.clone()),
             Entry::Strings(v) => Arc::new(v.clone()),
-            Entry::Natives(v) => Arc::new(v.clone()),
             Entry::Data(v) => Arc::new(v.clone()),
-            Entry::Used(v) => Arc::new(v.clone()),
             Entry::Users(v) => Arc::new(v.clone()),
             Entry::Bool(v) => Arc::new(*v),
             Entry::Credited(v) => v.clone(),
@@ -333,8 +321,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
         Sort::CallCycles => Aggregate::CallCycles(call_cycles(model)),
-        Sort::Types => Aggregate::Types(types(model)),
-        Sort::Parents => Aggregate::Parents(parents(model)),
         Sort::Splits => Aggregate::Splits(splits(model)),
         Sort::Tests => Aggregate::Tests(tests(model)),
         Sort::Modules => Aggregate::Modules(crate::modules::values(model)),
@@ -372,10 +358,6 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (IMPORTS, Aggregate::Imports(map)) | (CALL_CYCLES, Aggregate::CallCycles(map)) => {
             strings(map)
         }
-        (TYPES, Aggregate::Types(map)) => {
-            Entry::Natives(map.get(key.as_str()).cloned().unwrap_or_default())
-        }
-        (PARENTS, Aggregate::Parents(uses)) => Entry::Used(uses.of(key)),
         (SPLIT, Aggregate::Splits(map)) => Entry::Data(id().and_then(|id| map.get(&id).cloned())),
         (MODULE, Aggregate::Modules(map)) => Entry::Data(map.get(key.as_str()).cloned()),
         (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),

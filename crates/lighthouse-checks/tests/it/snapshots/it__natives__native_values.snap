@@ -4,7 +4,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
 ---
 {
   "comment.attached": false,
-  "comment.banner": false,
   "comment.before": "",
   "comment.blank": {
     "end": {
@@ -113,16 +112,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "language": "go",
     "line": 4,
     "module": "m",
-    "module_forms": [
-      {
-        "key": "m",
-        "name": "m"
-      },
-      {
-        "key": "m",
-        "name": "m"
-      }
-    ],
     "name": "Run",
     "name_key": "run",
     "owner_key": "",
@@ -141,7 +130,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "file.comments": [
     {
       "attached": false,
-      "banner": false,
       "before": "",
       "blank": {
         "end": {
@@ -180,7 +168,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     },
     {
       "attached": false,
-      "banner": false,
       "before": "",
       "blank": {
         "end": {
@@ -278,13 +265,19 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "file.generated": false,
   "file.language": "go",
   "file.lines": 1,
-  "file.pair": {
-    "base": "a",
-    "expected": "m/a.ucm",
-    "found": "m/a.ucm",
-    "sourced": true
-  },
   "file.path": "m/a.ucm",
+  "file.siblings": [
+    {
+      "path": "m/a_test.ucm",
+      "stem": "a_test",
+      "test": true
+    },
+    {
+      "path": "m/b.ucm",
+      "stem": "b",
+      "test": false
+    }
+  ],
   "file.symbols": [
     {
       "id": "m::Store#type"
@@ -331,37 +324,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.language": "go",
   "module.lines": 7,
   "module.name": "m",
-  "module.parent": {
-    "called": true,
-    "path": "m",
-    "reaches": [
-      {
-        "col": 1,
-        "declaration": true,
-        "documented": false,
-        "end_line": 5,
-        "file": "m/b.ucm",
-        "file_stem": "b",
-        "file_test": false,
-        "generated": false,
-        "id": "m::helper#function",
-        "implementation": false,
-        "kind": "function",
-        "line": 5,
-        "module": "m",
-        "name": "helper",
-        "name_key": "helper",
-        "owner_key": "",
-        "owner_kind": "",
-        "owner_visibility": "",
-        "pos": 5242881,
-        "qualified_name": "m::helper",
-        "test": false,
-        "visibility": "private"
-      }
-    ],
-    "sole_user": true
-  },
   "module.path": "m",
   "module.symbols": [
     {
@@ -386,28 +348,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.test_of": "",
   "module.tests": [
     "m[test]"
-  ],
-  "module.types": [
-    {
-      "file": "m/a.ucm",
-      "groups": [],
-      "id": "m::Sink#interface",
-      "lcom4": 0,
-      "line": 2,
-      "methods": 0,
-      "name": "Sink",
-      "public_methods": 0
-    },
-    {
-      "file": "m/a.ucm",
-      "groups": [],
-      "id": "m::Store#type",
-      "lcom4": 0,
-      "line": 1,
-      "methods": 1,
-      "name": "Store",
-      "public_methods": 1
-    }
   ],
   "reference.arguments": [],
   "reference.col": 1,
@@ -493,16 +433,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "statements": 1
     },
     "module": "m",
-    "module_forms": [
-      {
-        "key": "m",
-        "name": "m"
-      },
-      {
-        "key": "m",
-        "name": "m"
-      }
-    ],
     "name": "Put",
     "name_key": "put",
     "next": {
@@ -598,16 +528,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "statements": 0
   },
   "symbol.module": "m",
-  "symbol.module_forms": [
-    {
-      "key": "m",
-      "name": "m"
-    },
-    {
-      "key": "m",
-      "name": "m"
-    }
-  ],
   "symbol.name": "Store",
   "symbol.name_key": "store",
   "symbol.next": {

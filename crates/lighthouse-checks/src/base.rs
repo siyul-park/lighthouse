@@ -107,31 +107,6 @@ pub(crate) fn symbol_with(
             .map_or_else(String::new, str::to_owned);
         map.insert("language".to_owned(), json!(lang));
     }
-    if want("module_forms") {
-        let module = project.module(s.id.module());
-        let last = module.map_or_else(
-            || {
-                s.id.module()
-                    .rsplit('/')
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned()
-            },
-            |m| m.path.rsplit('/').next().unwrap_or(&m.path).to_owned(),
-        );
-        let spelled = module
-            .and_then(|m| m.name.clone())
-            .unwrap_or_else(|| last.clone());
-        let forms = if module.is_some() {
-            json!([
-                { "name": spelled, "key": text::key(&spelled) },
-                { "name": last, "key": text::key(&last) },
-            ])
-        } else {
-            json!([])
-        };
-        map.insert("module_forms".to_owned(), forms);
-    }
     if placed && want("doc") {
         let doc = project
             .place(&s.id)
