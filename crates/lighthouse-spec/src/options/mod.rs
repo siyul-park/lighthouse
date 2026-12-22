@@ -14,7 +14,8 @@ mod shape;
 /// are one of the declared kinds, of which the default switches some on.
 pub(crate) const KINDS: &str = "kinds";
 
-pub use shape::{LIMIT_ROLES, Shape, limit, merge};
+pub(crate) use shape::merge;
+pub use shape::{LIMIT_ROLES, Shape, limit};
 
 /// The JSON type the values of an option must have; `number` accepts any
 /// number.

@@ -21,7 +21,7 @@ pub const LIMIT_ROLES: [&str; 6] = [
 ];
 
 /// What a limit of `-1` says: there is none.
-pub const NO_LIMIT: i64 = -1;
+const NO_LIMIT: i64 = -1;
 
 /// The `$ref` of the `limit` shape.
 const LIMIT_REF: &str = "#/$defs/limit";
@@ -160,7 +160,7 @@ impl Shape {
 /// `over` laid on `base`: two objects merge per key, anything else is `over`.
 /// An object-valued option (a limit per role) is thus refined, not replaced,
 /// by each layer that sets it.
-pub fn merge(base: &Value, over: &Value) -> Value {
+pub(crate) fn merge(base: &Value, over: &Value) -> Value {
     let (Value::Object(base), Value::Object(over)) = (base, over) else {
         return over.clone();
     };

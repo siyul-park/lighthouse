@@ -168,7 +168,11 @@ impl RuleSpec {
     /// What the check of the rule needs in `language`. Without a language,
     /// what every block of the rule needs besides capabilities: there is no
     /// provider to ask.
-    pub fn check_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
+    pub(crate) fn check_requirements(
+        &self,
+        language: Option<&str>,
+        cel: Option<&Env>,
+    ) -> Requirements {
         match language {
             Some(language) => self
                 .check_in(language)
@@ -180,7 +184,11 @@ impl RuleSpec {
 
     /// What the fix of the rule needs in `language`; see
     /// [`RuleSpec::check_requirements`].
-    pub fn fix_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
+    pub(crate) fn fix_requirements(
+        &self,
+        language: Option<&str>,
+        cel: Option<&Env>,
+    ) -> Requirements {
         match language {
             Some(language) => self
                 .fix_in(language)

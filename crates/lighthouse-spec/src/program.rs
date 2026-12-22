@@ -560,7 +560,7 @@ pub enum Output {
 
 impl Output {
     /// The word a file writes it as.
-    pub fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Lines => "lines",
             Self::Sarif => "sarif",

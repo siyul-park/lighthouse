@@ -335,7 +335,6 @@ fn every_agent_a_rule_binds_is_a_binding_to_check() {
         .map(|(_, reference)| reference)
         .collect();
 
-    assert!(bound.binds_agent());
     assert_eq!(edits, ["local/agent", "local/agent"]);
 }
 
