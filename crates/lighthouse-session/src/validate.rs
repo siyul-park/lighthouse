@@ -21,7 +21,7 @@ use lighthouse_spec::{Catalog, Rule};
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
 
-use crate::{Result, Session, contradictions, rules::test_catalog};
+use crate::{Result, Session, contradictions, project::listed_bundled, rules::test_catalog};
 
 /// The rule that asks rules to be named well.
 const RULE_NAMING: &str = "core/rule-naming";
@@ -101,7 +101,7 @@ impl Sets {
     fn check(
         &self,
         session: &Session,
-        registry: &Registry,
+        registry: &Arc<Registry>,
         examples: bool,
         (problems, notices, review): (&mut Vec<Problem>, &mut Vec<String>, &mut Vec<String>),
     ) -> Result<()> {
@@ -144,7 +144,7 @@ impl Sets {
                     let served = served.get_or_insert_with(|| served_languages(session));
                     languages(&catalog, shipped, (served, &place), problems);
                     if named.insert(at.clone()) {
-                        naming(session, &at, problems)?;
+                        naming((session, registry), &at, problems)?;
                     }
                     let ids = |keep: fn(&Rule) -> bool| {
                         catalog
@@ -256,15 +256,7 @@ impl Sets {
                 return;
             }
         };
-        for listed in config.plugins().iter().filter(|p| bundled.contains(&p.id)) {
-            problems.push(problem(
-                path,
-                format!(
-                    "plugin `{}` is bundled: remove it from `plugins`",
-                    listed.id
-                ),
-            ));
-        }
+        problems.extend(listed_bundled(&config, &bundled).map(|why| problem(path, why)));
         let provided = match provided_by(session, &config, path) {
             Ok(provided) => provided,
             Err(why) => {
@@ -278,17 +270,14 @@ impl Sets {
                 || pack == lighthouse_spec::LOCAL_PACK
                 || config.lists(pack)
                 || provided.packs().iter().any(|p| p.id == pack);
-            (!known).then(|| {
-                let plugin = lighthouse_rpc::plugin_of_pack(pack, &session.plugin_dirs());
-                format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
-            })
+            (!known).then(|| session.missing_pack(name, pack))
         };
-        let rules = project
-            .spec
-            .rules
-            .keys()
-            .chain(project.spec.overrides.iter().flat_map(|o| o.rules.keys()));
-        for name in project.spec.extends.iter().chain(rules) {
+        let rules = || {
+            let overrides = project.spec.overrides.iter();
+            let overridden = overrides.flat_map(|o| o.rules.keys());
+            project.spec.rules.keys().chain(overridden)
+        };
+        for name in project.spec.extends.iter().chain(rules()) {
             if let Some(why) = missing(name) {
                 problems.push(problem(path, why));
             }
@@ -300,12 +289,7 @@ impl Sets {
                 problems.push(problem(path, format!("extends unknown project `{name}`")));
             }
         }
-        let rules = project
-            .spec
-            .rules
-            .keys()
-            .chain(project.spec.overrides.iter().flat_map(|o| o.rules.keys()));
-        known_rules(path, rules, registry, &provided, problems);
+        known_rules(path, rules(), registry, &provided, problems);
     }
 }
 
@@ -320,7 +304,12 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
     }
     files.sort();
     files.dedup();
-    let registry = registry_of(session)?;
+    // A local rule that does not build is reported with the documents that
+    // hold it, not as a failure of validating them, so it is left out.
+    let registry = session
+        .in_process_registry()
+        .or_else(|_| session.bare_registry())?;
+    let registry = Arc::new(registry);
     let mut sets = Sets::default();
     for file in &files {
         let Some(format) = Format::of_path(file) else {
@@ -359,16 +348,6 @@ fn provided_by(
     let search = session.plugin_dirs();
     let listed = lighthouse_rpc::listed(config, dir, &search).map_err(|e| e.to_string())?;
     crate::project::shipped(&session.comp, &listed.found).map_err(|e| e.to_string())
-}
-
-/// The rules that run in this process. A local rule that does not build
-/// is reported with the documents that hold it, not as a failure of
-/// validating them, so it is left out.
-fn registry_of(session: &Session) -> Result<Registry> {
-    session.in_process_registry().or_else(|_| {
-        lighthouse_checks::registry(&session.comp, crate::libraries()?)
-            .map_err(|e| e.to_string().into())
-    })
 }
 
 /// What building the checks and fixes of the rules `own` says is wrong
@@ -418,12 +397,16 @@ fn problem(path: &str, message: impl ToString) -> Problem {
 /// The rules written under `root` are named the way `core/rule-naming`
 /// asks: the rule runs over them like it does over any project, and each
 /// finding is a problem of the file it is in.
-fn naming(session: &Session, root: &Path, problems: &mut Vec<Problem>) -> Result<()> {
+fn naming(
+    (session, registry): (&Session, &Arc<Registry>),
+    root: &Path,
+    problems: &mut Vec<Problem>,
+) -> Result<()> {
     let config = Config::parse_inline(&format!(
         "plugins = [\"core\"]\n[rules]\n\"{RULE_NAMING}\" = \"warn\"\n"
     ))?;
     let engine =
-        session.engine_with(registry_of(session)?, config, session.comp.bundled()?, root)?;
+        session.engine_with(Arc::clone(registry), config, session.comp.bundled()?, root)?;
     let outcome = engine.check(&[], &[RULE_NAMING.to_owned()])?;
     problems.extend(outcome.diagnostics.iter().map(|d| {
         let at = root.join(&d.file);

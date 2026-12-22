@@ -107,9 +107,7 @@ impl CommandModel {
             lookup: Arc::new(lookup),
         })
     }
-}
 
-impl CommandModel {
     /// Runs the program in `dir` for at most `limit` over `input` and returns
     /// what it printed. Sandboxed, it keeps its own state in a home directory
     /// of the run, and changes the files of `dir` only when it `edits`.
@@ -292,20 +290,16 @@ impl ModelClient for CommandModel {
 /// Where the variables of the user are read: by name.
 type Lookup = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// The content hash of the program a command runs, so that a changed program
-/// is a changed model; empty when it cannot be read (a program found on the
-/// `PATH`).
+/// The content hash of the program a command runs from `root`, so that a
+/// changed program is a changed model; empty when it is no file there (a
+/// program found on the `PATH`).
 fn program_hash(root: &Path, argv: &[String]) -> String {
     let Some(program) = argv.first() else {
         return String::new();
     };
-    let path = root.join(program);
-    let found = if path.is_file() {
-        path
-    } else {
-        PathBuf::from(program)
-    };
-    std::fs::read(found).map(hash::sha256).unwrap_or_default()
+    std::fs::read(root.join(program))
+        .map(hash::sha256)
+        .unwrap_or_default()
 }
 
 /// The variables a program's `env` expands, with a hash of the value of each:

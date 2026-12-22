@@ -15,7 +15,7 @@ use lighthouse_engine::{CommandModels, Conflicts, Engine, Orders};
 use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
 use lighthouse_rpc::{CommandModel, Found, Registered, StartOptions, Started};
-use lighthouse_spec::{Catalog, Files, Native, ProjectFiles, load_local, local_files};
+use lighthouse_spec::{Catalog, Files, Native, ProjectFiles, Projects, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
 use crate::environment::User;
@@ -141,16 +141,12 @@ impl Session {
         lap("config");
         let bundled = lighthouse_checks::ids(&comp, &crate::libraries()?)?;
         lap("bundled catalog");
-        if let Some(listed) = own.plugins().iter().find(|p| bundled.contains(&p.id)) {
-            return Err(format!(
-                "plugin `{}` is bundled: remove it from `plugins`",
-                listed.id
-            )
-            .into());
+        if let Some(why) = listed_bundled(&own, &bundled).next() {
+            return Err(why.into());
         }
-        if let Some(listed) = own.lists(LOCAL_PACK).then_some(LOCAL_PACK) {
+        if own.lists(LOCAL_PACK) {
             return Err(format!(
-                "plugin `{listed}` is the project's own rules: remove it from `plugins`"
+                "plugin `{LOCAL_PACK}` is the project's own rules: remove it from `plugins`"
             )
             .into());
         }
@@ -160,17 +156,20 @@ impl Session {
         // layer is read here for the projects it holds, which `extends` may
         // name, without the check of what its rules read, and compiled for
         // good below.
-        let local = files
-            .clone()
-            .map(|files| Catalog::from_local(files, comp.cel()))
-            .transpose()?;
+        let local_over = |comp: &Composition| {
+            files
+                .clone()
+                .map(|files| Catalog::from_local(files, comp.cel()))
+                .transpose()
+        };
+        let local = local_over(&comp)?;
         lap("local rules");
         let search = lighthouse_rpc::search_dirs(&root, user.plugins.as_deref());
         let projects = match &local {
             Some(local) => comp.bundled()?.projects().with(local.projects())?,
             None => comp.bundled()?.projects().clone(),
         };
-        let mut config = own.inheriting(&projects).unwrap_or_else(|_| own.clone());
+        let mut config = inheriting(&own, &projects);
         // The plugins an extended project lists are plugins of this one, and
         // the catalogs they ship may hold projects that list more: go on
         // until the listing no longer grows.
@@ -179,13 +178,10 @@ impl Session {
         let (comp, local, base, catalog, listed) = loop {
             let listed = lighthouse_rpc::listed(&config, &root, &search)?.found;
             let comp = comp.with_natives(natives(&listed)?)?;
-            let local = files
-                .clone()
-                .map(|files| Catalog::from_local(files, comp.cel()))
-                .transpose()?;
+            let local = local_over(&comp)?;
             let base = shipped(&comp, &listed)?;
             let catalog = layered(&base, local.as_ref())?;
-            let next = inheriting(&own, &catalog);
+            let next = inheriting(&own, catalog.projects());
             if next.plugins() == config.plugins() {
                 break (comp, local, base, catalog, listed);
             }
@@ -377,7 +373,7 @@ impl Session {
         let engine = self
             .engine_with(registry, config, &self.catalog, &self.root)?
             .with_incomplete(started.registered.incomplete.clone())
-            .with_conflicts(self.conflicts());
+            .with_conflicts(Conflicts::new(Arc::clone(&self.catalog), self.orders()));
         let listed = permitted(&self.config, &self.catalog, &|id| engine.active(id))?;
         let mut notices = started.registered.notices.clone();
         if !sandbox.enabled {
@@ -385,13 +381,6 @@ impl Session {
         }
         notices.extend(listed.warnings);
         Ok((engine, notices, started))
-    }
-
-    /// What a run needs to search for contradictions between the rules of
-    /// the catalog: the ones whose fix orders declarations are held to each
-    /// other.
-    pub(crate) fn conflicts(&self) -> Conflicts {
-        Conflicts::new(Arc::clone(&self.catalog), self.orders())
     }
 
     /// The configuration with every plugin of `registry` enabled: those the
@@ -428,7 +417,7 @@ impl Session {
 
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
     /// provides the pack is not listed.
-    fn missing_pack(&self, name: &str, pack: &str) -> String {
+    pub(crate) fn missing_pack(&self, name: &str, pack: &str) -> String {
         let plugin = lighthouse_rpc::plugin_of_pack(pack, &self.plugin_dirs());
         format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
     }
@@ -449,11 +438,6 @@ impl Session {
             local,
             ..self.clone()
         })
-    }
-
-    /// The same project with `local` as its rules.
-    pub(crate) fn overlaid(&self, local: Catalog) -> Result<Self> {
-        self.with_local(Some(local))
     }
 
     /// Plugins that run in this process only: the bundled ones and the local
@@ -559,6 +543,20 @@ pub(crate) fn repository_catalog(
     Ok((shipped(&comp, &found)?, comp))
 }
 
+/// What is wrong with each plugin `config` lists that is one of `bundled`.
+pub(crate) fn listed_bundled(config: &Config, bundled: &[String]) -> impl Iterator<Item = String> {
+    config
+        .plugins()
+        .iter()
+        .filter(|plugin| bundled.contains(&plugin.id))
+        .map(|plugin| {
+            format!(
+                "plugin `{}` is bundled: remove it from `plugins`",
+                plugin.id
+            )
+        })
+}
+
 /// The natives the manifests of `plugins` declare, in their order.
 fn natives(plugins: &[Found]) -> Result<Vec<Native>> {
     let mut natives = Vec::new();
@@ -639,11 +637,11 @@ fn in_project(root: &Path, arg: &str) -> Option<PathBuf> {
         .filter(|p| p.starts_with(root) && p.is_file())
 }
 
-/// `config` with what the projects it extends bring, as `catalog` has them;
-/// as it is when they cannot be resolved, which the run then reports.
-fn inheriting(config: &Config, catalog: &Catalog) -> Config {
+/// `config` with what the `projects` it extends bring; as it is when they
+/// cannot be resolved, which the run then reports.
+fn inheriting(config: &Config, projects: &Projects) -> Config {
     config
-        .inheriting(catalog.projects())
+        .inheriting(projects)
         .unwrap_or_else(|_| config.clone())
 }
 
