@@ -28,15 +28,15 @@ pub(super) fn of(
     let graph = engine.graph_in(&mut guard, notices);
     let mut gaps = Gaps::default();
     for cell in conflicts.cells(engine, inputs, notices) {
-        let found = conflicts.nogoods(engine, graph, &cell);
+        let found = conflicts.search_cell(engine, graph, &cell);
         let mut tell = |key: String, value: Value| {
             let known = entries.entry(key).or_default();
             if !known.contains(&value) {
                 known.push(value);
             }
         };
-        for nogood in &found.nogoods {
-            for (key, value) in nogood.entries(catalog, &own) {
+        for contradicted in &found.contradicted {
+            for (key, value) in contradicted.entries(catalog, &own) {
                 tell(key, value);
             }
         }

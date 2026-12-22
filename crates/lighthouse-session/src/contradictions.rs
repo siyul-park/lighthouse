@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_engine::{Bounded, Cell, Conflicts, Contradicted, Gaps, Nogood};
+use lighthouse_engine::{Bounded, Cell, Conflicts, Contradicted, Gaps};
 use lighthouse_model::Options;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
@@ -44,17 +44,7 @@ impl Searched {
         found.analysis.bounded = self.bounded;
     }
 
-    fn add(&mut self, language: &str, nogood: &Nogood<'_>, catalog: &Catalog) {
-        self.add_contradicted(&Contradicted {
-            language: language.to_owned(),
-            names: nogood.names(),
-            witness: nogood.witness.clone(),
-            resolved_by: nogood.resolver(catalog),
-            at_defaults: true,
-        });
-    }
-
-    fn add_contradicted(&mut self, c: &Contradicted) {
+    fn add(&mut self, c: &Contradicted) {
         self.contradicted.push(c.clone());
         let shape = c.witness["shape"].as_str().unwrap_or("some declarations");
         let names = c.names.join(", ");
@@ -108,13 +98,12 @@ pub(crate) fn in_catalog(
         if let Some(bounded) = &found.bounded {
             searched.bounded.push((language.clone(), bounded.clone()));
         }
-        for nogood in &found.nogoods {
-            let involved = nogood
-                .members
+        for contradicted in &found.contradicted {
+            let involved = under_test
                 .iter()
-                .any(|m| under_test.iter().any(|t| t.key() == m.key()));
+                .any(|t| contradicted.names.iter().any(|n| n == t.id()));
             if involved {
-                searched.add(language, nogood, catalog);
+                searched.add(contradicted);
             }
         }
     }
@@ -149,7 +138,7 @@ pub(crate) fn in_project(
         Ok(found) => {
             searched.unsearched.extend(found.notices);
             for contradicted in found.found.iter().filter(|c| !c.at_defaults) {
-                searched.add_contradicted(contradicted);
+                searched.add(contradicted);
             }
         }
         Err(why) => searched.unsearched.push(format!(

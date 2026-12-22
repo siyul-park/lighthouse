@@ -4,16 +4,21 @@ use lighthouse_spec::Catalog;
 use lighthouse_test_support::{bundled, cel};
 
 use super::{
-    Conflicts, Found, Gaps, Nogood, declared::candidates, proven::incomplete_entries, resolved,
+    Conflicts, Contradicted, Found, Gaps, contradicted, declared::candidates,
+    proven::incomplete_entries, resolver,
 };
+use crate::{Basis, Contradiction, Shape, Single, Verdict, Witness};
 
 const FIRST: &str = "design/declaration-groups";
 const SECOND: &str = "design/top-down-order";
 
-fn nogood<'c>(catalog: &'c Catalog, ids: &[&str]) -> Nogood<'c> {
-    Nogood {
-        members: ids.iter().map(|id| catalog.rule(id).unwrap()).collect(),
+fn told(names: &[&str]) -> Contradicted {
+    Contradicted {
+        language: "go".to_owned(),
+        names: names.iter().map(|&n| n.to_owned()).collect(),
         witness: serde_json::json!({ "shape": "a public type A" }),
+        resolved_by: None,
+        at_defaults: true,
     }
 }
 
@@ -26,7 +31,7 @@ fn own<'c>(catalog: &'c Catalog, ids: &[&str]) -> BTreeSet<&'c str> {
 #[test]
 fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
     let catalog = bundled();
-    let pair = nogood(catalog, &[FIRST, SECOND]);
+    let pair = told(&[FIRST, SECOND]);
 
     let entries = pair.entries(catalog, &own(catalog, &[FIRST]));
 
@@ -41,17 +46,17 @@ fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
 }
 
 #[test]
-fn a_nogood_of_pack_rules_alone_is_told_to_no_document() {
+fn a_contradiction_of_pack_rules_alone_is_told_to_no_document() {
     let catalog = bundled();
-    let pair = nogood(catalog, &[FIRST, SECOND]);
+    let pair = told(&[FIRST, SECOND]);
 
     assert!(pair.entries(catalog, &BTreeSet::new()).is_empty());
 }
 
 #[test]
-fn a_rule_that_flags_every_order_alone_is_a_nogood_with_itself() {
+fn a_rule_that_flags_every_order_alone_contradicts_itself() {
     let catalog = bundled();
-    let single = nogood(catalog, &[FIRST]);
+    let single = told(&[FIRST]);
 
     let entries = single.entries(catalog, &own(catalog, &[FIRST]));
 
@@ -77,8 +82,9 @@ fn a_member_that_supersedes_another_settles_the_contradiction() {
     let local = Catalog::from_local(files, &cel()).unwrap();
     let get = |id| local.rule(id).unwrap();
 
-    assert!(resolved(&local, &[get("local/new"), get("local/old")]));
-    assert!(!resolved(&local, &[get("local/other"), get("local/old")]));
+    let settles = |ids: [&'static str; 2]| resolver(&local, &ids.map(get)).map(|d| d.id());
+    assert_eq!(settles(["local/old", "local/new"]), Some("local/new"));
+    assert_eq!(settles(["local/other", "local/old"]), None);
 }
 
 #[test]
@@ -205,13 +211,13 @@ fn everything() -> Conflicts {
 #[test]
 fn found() {
     let found = Found {
-        nogoods: vec![nogood(bundled(), &[FIRST, SECOND])],
+        contradicted: vec![told(&[FIRST, SECOND])],
         lost: Vec::new(),
         incomplete: Vec::new(),
         bounded: None,
     };
 
-    assert_eq!(found.nogoods.len(), 1);
+    assert_eq!(found.contradicted.len(), 1);
     assert!(found.lost_notice("go").is_none());
 }
 
@@ -245,7 +251,7 @@ fn conflicts_search_once() {
     };
     let found = conflicts.search_once(&registry, &cell);
 
-    assert!(found.nogoods.is_empty());
+    assert!(found.contradicted.is_empty());
     assert!(
         found.incomplete[0].contains("no renderer"),
         "{:?}",
@@ -256,7 +262,7 @@ fn conflicts_search_once() {
 #[test]
 fn found_lost_notice() {
     let found = Found {
-        nogoods: Vec::new(),
+        contradicted: Vec::new(),
         lost: vec!["key".to_owned()],
         incomplete: vec!["no renderer".to_owned()],
         bounded: None,
@@ -284,7 +290,7 @@ fn gaps() {
 fn gaps_add() {
     let mut gaps = Gaps::default();
     let found = |why: &str| Found {
-        nogoods: Vec::new(),
+        contradicted: Vec::new(),
         lost: Vec::new(),
         incomplete: vec![why.to_owned()],
         bounded: None,
@@ -308,17 +314,39 @@ fn gaps_add() {
 }
 
 #[test]
-fn nogood_resolver() {
-    let pair = nogood(bundled(), &[FIRST, SECOND]);
+fn a_verdict_is_told_by_the_sorted_ids_of_its_rules() {
+    let catalog = bundled();
+    let key = |id: &str| catalog.rule(id).unwrap().key().to_owned();
+    let shape = Shape {
+        decls: Vec::new(),
+        edges: Vec::new(),
+    };
+    let of = |rules: Vec<String>| Contradiction {
+        rules,
+        witness: Witness {
+            shape: shape.clone(),
+            arrangements: Vec::new(),
+            forced: Vec::new(),
+        },
+    };
+    let verdict = Verdict {
+        contradictions: vec![
+            of(vec![key(SECOND), key(FIRST)]),
+            of(vec![key(FIRST), "gone".to_owned()]),
+        ],
+        single: vec![Single {
+            rule: key(FIRST),
+            shape: shape.clone(),
+        }],
+        basis: Basis::Incomplete(Vec::new()),
+    };
 
-    assert_eq!(pair.resolver(bundled()), None);
-}
+    let (found, lost) = contradicted(catalog, "go", &verdict);
 
-#[test]
-fn nogood_names() {
-    let pair = nogood(bundled(), &[SECOND, FIRST]);
-
-    assert_eq!(pair.names(), [FIRST, SECOND]);
+    let names: Vec<_> = found.iter().map(|c| c.names.clone()).collect();
+    assert_eq!(names, [vec![FIRST, SECOND], vec![FIRST]]);
+    assert_eq!(found[0].language, "go");
+    assert_eq!(lost, [format!("{}, gone", key(FIRST))]);
 }
 
 #[test]
