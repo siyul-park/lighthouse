@@ -80,8 +80,11 @@ spec:
     variables:
       - name: parts
         expression: "object.file.split('/')"
+      # The path of a test file without its suffix, and the last part of it.
+      - name: tested
+        expression: "object.file.endsWith('_test.go') ? object.file.substring(0, size(object.file) - size('_test.go')) : ''"
       - name: base
-        expression: "object.file.endsWith('_test.go') ? variables.parts[size(variables.parts) - 1].replace('_test.go', '') : ''"
+        expression: "variables.tested.split('/')[size(variables.tested.split('/')) - 1]"
       # The source files of the directory.
       - name: sources
         expression: "request.file.siblings.filter(s, !s.test && s.path.endsWith('.go'))"
@@ -89,7 +92,7 @@ spec:
       # test file's: the platform variants of a file share a stem.
       - name: paired
         expression: >-
-          variables.sources.exists(s, s.path == object.file.replace('_test.go', '.go') || s.stem + '_test' == object.file_stem)
+          variables.sources.exists(s, s.path == variables.tested + '.go' || s.stem + '_test' == object.file_stem)
       - name: unpaired
         expression: >-
           object.file.endsWith('_test.go') && size(request.file.symbols) > 0 && request.file.symbols[0].id == object.id
