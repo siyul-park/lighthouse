@@ -170,14 +170,14 @@ impl Session {
         let search = lighthouse_rpc::search_dirs(&root, user.plugins.as_deref());
         // The natives the listed plugins declare join the registry, for the
         // packs they ship and for the project's own rules alike.
-        let projects = projects_over(&comp, local.as_ref())?;
-        let (config, listed, (catalog, (comp, local, base))) =
+        let projects = projects_over(comp.bundled()?, local.as_ref())?;
+        let (config, listed, (comp, local, base, catalog)) =
             settled(&own, &projects, (&root, &search), |listed| {
                 let comp = comp.with_natives(natives(listed)?)?;
                 let local = local_over(&comp)?;
                 let base = shipped(&comp, listed)?;
                 let catalog = layered(&base, local.as_ref())?;
-                Ok((catalog, (comp, local, base)))
+                Ok((catalog.projects().clone(), (comp, local, base, catalog)))
             })?;
         lap("plugin catalogs");
         let program_files = program_files(&config, local.as_ref(), &root, &listed);
@@ -546,52 +546,52 @@ pub(crate) fn listed_bundled(config: &Config, bundled: &[String]) -> impl Iterat
         })
 }
 
-/// The projects a configuration may extend before any plugin is listed: the
-/// bundled ones and the `local` ones.
-pub(crate) fn projects_over(comp: &Composition, local: Option<&Catalog>) -> Result<Projects> {
-    let bundled = comp.bundled()?.projects();
+/// The projects of `catalog` with those of the `local` layer.
+pub(crate) fn projects_over(catalog: &Catalog, local: Option<&Catalog>) -> Result<Projects> {
+    let under = catalog.projects();
     Ok(match local {
-        Some(local) => bundled.with(local.projects())?,
-        None => bundled.clone(),
+        Some(local) => under.with(local.projects())?,
+        None => under.clone(),
     })
 }
 
 /// What `own` lists, itself or by a project it extends: the plugins, found
-/// from `root` and in `search`, and what `load` makes of them. The plugins an
+/// from `root` and in `search`, and what `load` makes of them, which also says
+/// what projects there are with them. The plugins an
 /// extended project lists are plugins of this one, and the catalogs they ship
 /// may hold projects that list more: go on until the listing no longer grows.
 pub(crate) fn settled<T>(
     own: &Config,
     projects: &Projects,
     (root, search): (&Path, &[PathBuf]),
-    load: impl Fn(&[Found]) -> Result<(Catalog, T)>,
-) -> Result<(Config, Vec<Found>, (Catalog, T))> {
+    load: impl Fn(&[Found]) -> Result<(Projects, T)>,
+) -> Result<(Config, Vec<Found>, T)> {
     let mut config = inheriting(own, projects);
     loop {
         let listed = lighthouse_rpc::listed(&config, root, search)?.found;
-        let loaded = load(&listed)?;
-        let next = inheriting(own, loaded.0.projects());
+        let (projects, made) = load(&listed)?;
+        let next = inheriting(own, &projects);
         if next.plugins() == config.plugins() {
-            return Ok((config, listed, loaded));
+            return Ok((config, listed, made));
         }
         config = next;
     }
 }
 
-pub(crate) fn layered(base: &Catalog, local: Option<&Catalog>) -> Result<Catalog> {
-    match local {
-        Some(local) => Ok(Catalog::overlay(base, local)?),
-        None => Ok(base.clone()),
-    }
-}
-
 /// The natives the manifests of `plugins` declare, in their order.
-fn natives(plugins: &[Found]) -> Result<Vec<Native>> {
+pub(crate) fn natives(plugins: &[Found]) -> Result<Vec<Native>> {
     let mut natives = Vec::new();
     for plugin in plugins {
         natives.extend(plugin.resource.spec.natives(plugin.id())?);
     }
     Ok(natives)
+}
+
+fn layered(base: &Catalog, local: Option<&Catalog>) -> Result<Catalog> {
+    match local {
+        Some(local) => Ok(Catalog::overlay(base, local)?),
+        None => Ok(base.clone()),
+    }
 }
 
 /// The files inside the project that the programs it would run name: the

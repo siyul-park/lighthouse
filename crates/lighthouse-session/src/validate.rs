@@ -16,14 +16,14 @@ use std::{
 use lighthouse_checks::Composition;
 use lighthouse_model::{Format, Resource, documents, kind_of, resource};
 use lighthouse_plugin::{Registry, plugin_of};
-use lighthouse_rpc::PluginSpec;
+use lighthouse_rpc::{Found, PluginSpec};
 use lighthouse_spec::{Catalog, Rule};
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
 
 use crate::{
     Result, Session, contradictions,
-    project::{layered, listed_bundled, projects_over, settled, shipped},
+    project::{listed_bundled, natives, projects_over, settled, shipped},
     rules::test_catalog,
 };
 
@@ -353,15 +353,17 @@ fn provided_by(
     let dir = Path::new(path).parent().unwrap_or(Path::new(""));
     let search = session.plugin_dirs();
     let local = session.local.as_ref();
-    let found = projects_over(&session.comp, local).and_then(|projects| {
-        settled(config, &projects, (dir, &search), |listed| {
-            let base = shipped(&session.comp, listed)?;
-            Ok((layered(&base, local)?, base))
-        })
-    });
-    found
-        .map(|(_, _, (_, base))| base)
-        .map_err(|e| e.to_string())
+    // The local layer is not stacked over these catalogs: it may name rules
+    // of plugins that `config` does not list.
+    let load = |listed: &[Found]| {
+        let comp = crate::compose()?.with_natives(natives(listed)?)?;
+        let base = shipped(&comp, listed)?;
+        Ok((projects_over(&base, local)?, base))
+    };
+    let found = crate::compose()
+        .and_then(|comp| projects_over(comp.bundled()?, local))
+        .and_then(|projects| settled(config, &projects, (dir, &search), load));
+    found.map(|(_, _, base)| base).map_err(|e| e.to_string())
 }
 
 /// What building the checks and fixes of the rules `own` says is wrong
