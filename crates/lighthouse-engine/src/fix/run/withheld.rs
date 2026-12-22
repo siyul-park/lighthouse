@@ -156,8 +156,8 @@ impl Orchestrator<'_> {
 
     /// Puts the run back as it was at `trial`, as if the group was not tried.
     fn rewind(&mut self, trial: Trial, wanted: &BTreeSet<Fingerprint>) {
-        (self.texts, self.original, self.rounds) =
-            (trial.mark.texts, trial.mark.original, trial.mark.rounds);
+        (self.overlays, self.original, self.rounds) =
+            (trial.mark.overlays, trial.mark.original, trial.mark.rounds);
         self.applied.truncate(trial.applied);
         self.notes.truncate(trial.notes);
         self.declined = trial.declined;

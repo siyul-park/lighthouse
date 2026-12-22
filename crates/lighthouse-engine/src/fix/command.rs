@@ -55,7 +55,7 @@ impl Proposer<'_> {
         outcome: &Outcome,
         finding: &Diagnostic,
         (binding, fix): (&FixBinding, &CommandRun),
-        (sources, texts): (&Sources, &Overlays),
+        (sources, overlays): (&Sources, &Overlays),
     ) -> Result<Proposal, Failure> {
         let fail = |reason: String| (Class::Unanswered, reason);
         let engine = self.engine;
@@ -73,7 +73,7 @@ impl Proposer<'_> {
             .get(&finding.fingerprint)
             .cloned()
             .unwrap_or_default();
-        let world = World::new(&engine.files, outcome, texts);
+        let world = World::new(&engine.files, outcome, overlays);
         let launch = Launch {
             program,
             finding,
@@ -127,7 +127,7 @@ impl Proposer<'_> {
         if is_filter(program) {
             return filter(launch, workspace);
         }
-        let scratch = Scratch::new(&self.engine.files, world.texts).map_err(|e| {
+        let scratch = Scratch::new(&self.engine.files, world.overlays).map_err(|e| {
             (
                 Class::Unanswered,
                 format!("the scratch copy of the project failed: {e}"),

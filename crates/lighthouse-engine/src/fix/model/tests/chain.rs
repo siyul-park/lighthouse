@@ -326,7 +326,7 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join(FILE), "disk\n").unwrap();
     let outcome = indexed();
-    let texts = Overlays::new();
+    let overlays = Overlays::new();
     let fixes = BTreeMap::new();
     let mut bound = Models::default();
     bound.agent.push("agent/m".to_owned());
@@ -346,7 +346,7 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
         requirement: String::new(),
         context: String::new(),
     };
-    let world = || World::new(files_of(root.path()), &outcome, &texts);
+    let world = || World::new(files_of(root.path()), &outcome, &overlays);
     let batch = fixer.batch(
         &world(),
         std::path::Path::new(FILE),

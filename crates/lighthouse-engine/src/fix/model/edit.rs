@@ -275,7 +275,7 @@ pub(in crate::fix) fn conflict(
 /// What `model` leaves of the scratch copy of the project once it has been
 /// asked `prompt` in it. The copy is deleted on the way out, whatever happens.
 fn run(model: &dyn ModelClient, prompt: &str, world: &World<'_>) -> Result<Attempt, String> {
-    let scratch = Scratch::new(world.files, world.texts)
+    let scratch = Scratch::new(world.files, world.overlays)
         .map_err(|e| format!("the scratch copy of the project failed: {e}"))?;
     let Edited {
         said,

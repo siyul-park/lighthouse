@@ -70,7 +70,7 @@ impl Orchestrator<'_> {
     /// came back to one, with the visit they came back to.
     fn record(&mut self, errors: &BTreeMap<PathBuf, usize>, round: usize) -> Returns {
         let mut returned = Returns::new();
-        for (file, text) in &self.texts {
+        for (file, text) in &self.overlays {
             if self.trail.frozen.contains(file) {
                 continue;
             }
@@ -123,7 +123,7 @@ impl Orchestrator<'_> {
             .collect();
         rules.sort_unstable();
         rules.dedup();
-        self.texts.insert(file.clone(), text);
+        self.overlays.insert(file.clone(), text);
         for fix in self.applied.iter_mut().filter(|a| a.round > kept) {
             fix.files.retain(|f| f != file);
         }

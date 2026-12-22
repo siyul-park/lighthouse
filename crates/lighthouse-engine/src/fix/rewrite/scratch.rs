@@ -56,9 +56,9 @@ impl Scratch {
     /// would keep, with `texts` written over the files they name, as a
     /// repository of one commit. The files are cloned where the file system
     /// can, so the copy costs the directory entries and not the bytes.
-    pub(in crate::fix) fn new(project: &ProjectFiles, texts: &Overlays) -> io::Result<Self> {
+    pub(in crate::fix) fn new(project: &ProjectFiles, overlays: &Overlays) -> io::Result<Self> {
         let dir = tempfile::tempdir()?;
-        let copied = copy_project(project.root(), &project.list().files, dir.path(), texts)?;
+        let copied = copy_project(project.root(), &project.list().files, dir.path(), overlays)?;
         commit(dir.path())?;
         Ok(Self { dir, copied })
     }
@@ -73,7 +73,7 @@ impl Scratch {
     pub(in crate::fix) fn changes(
         &self,
         project: &ProjectFiles,
-        texts: &Overlays,
+        overlays: &Overlays,
     ) -> io::Result<Changes> {
         let root = project.root();
         let mut found = Changes::new();
@@ -86,7 +86,7 @@ impl Scratch {
             present.insert(relative.clone());
             let change = if self.copied.contains(relative) {
                 let now = fs::read(self.path().join(relative))?;
-                if now == baseline(root, texts, relative)? {
+                if now == baseline(root, overlays, relative)? {
                     continue;
                 }
                 String::from_utf8(now).map_or(Change::Binary, Change::Text)
@@ -111,13 +111,13 @@ impl Scratch {
 /// those `lookup` gives.
 pub(in crate::fix) fn run_verify(
     project: &ProjectFiles,
-    texts: &Overlays,
+    overlays: &Overlays,
     programs: &[Program],
     policy: &Policy,
     lookup: impl Fn(&str) -> Option<String>,
 ) -> Result<(), String> {
     let root = project.root();
-    let scratch = Scratch::new(project, texts)
+    let scratch = Scratch::new(project, overlays)
         .map_err(|e| format!("the scratch copy of the project failed: {e}"))?;
     for program in programs {
         let shown = program.shown();
@@ -186,8 +186,8 @@ fn opaque(changes: &Changes) -> usize {
 
 /// What the file `relative` held when the copy was made: the text standing in
 /// for it, else the file itself.
-fn baseline(root: &Path, texts: &Overlays, relative: &Path) -> io::Result<Vec<u8>> {
-    match texts.get(relative) {
+fn baseline(root: &Path, overlays: &Overlays, relative: &Path) -> io::Result<Vec<u8>> {
+    match overlays.get(relative) {
         Some(text) => Ok(text.as_bytes().to_vec()),
         None => fs::read(root.join(relative)),
     }

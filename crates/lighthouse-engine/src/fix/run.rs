@@ -34,7 +34,7 @@ pub(super) struct Orchestrator<'e> {
     proposer: Proposer<'e>,
     /// The text of every file that stands in for the disk: nothing is written
     /// until the last round has been verified.
-    texts: Overlays,
+    overlays: Overlays,
     /// The first text of every file the run changed, with its hash: what the
     /// disk must still hold when the run writes.
     original: BTreeMap<PathBuf, (String, String)>,
@@ -66,7 +66,10 @@ impl Orchestrator<'_> {
     /// A check of the project over the texts of the run, timed.
     pub(super) fn recheck(&mut self) -> Result<Outcome, Error> {
         let started = Instant::now();
-        let run = self.proposer.engine.check_overlaid(&[], &[], &self.texts);
+        let run = self
+            .proposer
+            .engine
+            .check_overlaid(&[], &[], &self.overlays);
         self.timings.checks.push((self.round, started.elapsed()));
         run
     }
@@ -79,7 +82,9 @@ impl Orchestrator<'_> {
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
         let started = Instant::now();
-        let proposed = self.proposer.propose(outcome, &self.texts, phase, taking);
+        let proposed = self
+            .proposer
+            .propose(outcome, &self.overlays, phase, taking);
         self.timings.propose += started.elapsed();
         let (proposals, mut declined) = proposed?;
         let (proposals, refused): (Vec<_>, Vec<_>) = proposals
@@ -264,7 +269,7 @@ impl Orchestrator<'_> {
             let mark = self.mark();
             let before = current.as_ref().unwrap_or(outcome);
             let checked = self.apply_round(before, link, round)?;
-            let changed = self.texts != mark.texts;
+            let changed = self.overlays != mark.overlays;
             marks.insert(number, mark);
             if changed {
                 current = Some(match checked {
@@ -298,7 +303,7 @@ impl Orchestrator<'_> {
         }
         run_verify(
             &engine.files,
-            &self.texts,
+            &self.overlays,
             programs,
             &engine.ws.sandbox,
             |name| env::var(name).ok(),
@@ -310,7 +315,7 @@ impl Orchestrator<'_> {
     /// the second undid the first.
     fn state_hash(&self) -> String {
         let mut hash = Hasher::new();
-        for (path, text) in &self.texts {
+        for (path, text) in &self.overlays {
             if self
                 .original
                 .get(path)
@@ -344,7 +349,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
     let proposer = Proposer::new(engine, plan, run).keeping(engine.cache.is_some());
     let mut orchestrator = Orchestrator {
         proposer: proposer.asking_models(),
-        texts: Overlays::new(),
+        overlays: Overlays::new(),
         original: BTreeMap::new(),
         trail: Trail::default(),
         applied: Vec::new(),
