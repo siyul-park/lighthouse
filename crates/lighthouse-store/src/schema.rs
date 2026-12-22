@@ -189,11 +189,6 @@ pub(crate) fn restore_guards(conn: &Connection) -> Result<(), Error> {
     Ok(conn.execute_batch(TRIGGERS)?)
 }
 
-/// The version recorded in the database.
-pub(crate) fn version(conn: &Connection) -> Result<i64, Error> {
-    Ok(conn.pragma_query_value(None, "user_version", |row| row.get(0))?)
-}
-
 /// Drops every table, view and trigger.
 fn drop_all(conn: &Connection) -> Result<(), Error> {
     let mut stmt = conn.prepare(

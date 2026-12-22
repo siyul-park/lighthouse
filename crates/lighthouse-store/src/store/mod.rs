@@ -129,11 +129,6 @@ impl Store {
         &self.notices
     }
 
-    /// The schema version of the database.
-    pub fn schema_version(&self) -> Result<i64, Error> {
-        schema::version(&self.conn)
-    }
-
     /// Records what a run saw. Seen findings are inserted or refreshed (a
     /// resolved one is reopened); findings that were open inside the run's
     /// reported paths and rules and are not seen now are resolved, except

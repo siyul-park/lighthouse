@@ -43,7 +43,7 @@ impl Uplink {
 
     /// There are no Unix sockets here: no namespace to reach in from.
     #[cfg(not(unix))]
-    fn start(_socket: &Path, _port: u16) -> io::Result<Self> {
+    pub(super) fn start(_socket: &Path, _port: u16) -> io::Result<Self> {
         Err(io::ErrorKind::Unsupported.into())
     }
 }
