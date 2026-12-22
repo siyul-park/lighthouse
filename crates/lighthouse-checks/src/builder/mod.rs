@@ -237,13 +237,6 @@ impl<'a> Builder<'a> {
             .iter()
             .any(|prefix| body.starts_with(prefix))
         });
-        let banner = !bodies.is_empty()
-            && bodies.iter().all(|body| {
-                body.chars().all(|ch| "-=*~_+".contains(ch))
-                    || ["MARK:", "#region", "#endregion"]
-                        .iter()
-                        .any(|prefix| body.starts_with(prefix))
-            });
         let gap = next.map_or(0, |symbol| {
             blank_lines(
                 text,
@@ -272,7 +265,6 @@ impl<'a> Builder<'a> {
             "generated": self.project.file(&comment.file).is_none_or(|f| f.generated),
             "attached": comment.attached_to.is_some(),
             "directive": directive,
-            "banner": banner,
             "top": comment.span.start.line == 1,
             "gap": gap,
             "blank": span(&comment.file, blank),

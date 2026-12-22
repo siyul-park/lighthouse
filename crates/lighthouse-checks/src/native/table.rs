@@ -905,14 +905,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Comment,
-        "banner",
-        r#"{"type":"boolean"}"#,
-        "whether it is a banner",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Comment,
         "top",
         r#"{"type":"boolean"}"#,
         "whether it starts on the first line",

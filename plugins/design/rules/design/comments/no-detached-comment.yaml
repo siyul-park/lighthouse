@@ -40,8 +40,14 @@ spec:
   check:
     type: cel
     select: comment
+    variables:
+    - name: bodies
+      expression: "object.text.split('\\n').map(l, regex.replace(l.trim(), '^/+', '').trim()).filter(b, b != '')"
+    # A banner: nothing but rule lines and region marks.
+    - name: banner
+      expression: "size(variables.bodies) > 0 && variables.bodies.all(b, regex.matches(b, '^([-=*~_+]*$|MARK:|#region|#endregion)'))"
     where: object.standalone && object.gap > 0 && !object.top && !object.generated
-      && !object.banner && !object.directive && object.text.startsWith(params.doc_prefix)
+      && !variables.banner && !object.directive && object.text.startsWith(params.doc_prefix)
       && !object.text.startsWith('//!')
       && !object.text.startsWith('/*!')
     message: comment above {{ object.next_name }} is separated from it by {{ string(object.gap)

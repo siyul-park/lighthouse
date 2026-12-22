@@ -47,6 +47,7 @@ mod related;
 mod request_module;
 mod rule_candidates;
 mod rule_needs;
+mod rule_values;
 mod rules;
 mod rust;
 mod split_attributes;

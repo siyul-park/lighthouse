@@ -4,7 +4,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
 ---
 {
   "comment.attached": false,
-  "comment.banner": false,
   "comment.before": "",
   "comment.blank": {
     "end": {
@@ -141,7 +140,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "file.comments": [
     {
       "attached": false,
-      "banner": false,
       "before": "",
       "blank": {
         "end": {
@@ -180,7 +178,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     },
     {
       "attached": false,
-      "banner": false,
       "before": "",
       "blank": {
         "end": {

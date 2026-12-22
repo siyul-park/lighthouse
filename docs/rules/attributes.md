@@ -239,7 +239,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `attached` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
-| `banner` | native | observation | `{"type":"boolean"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -257,7 +256,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
 - `attached`: whether its provider states that it is the documentation of a declaration
-- `banner`: whether it is a banner
 - `before`: the text before it on its line
 - `blank`: the span of the blank lines `gap` counts, after the comment
 - `col`: the first column
