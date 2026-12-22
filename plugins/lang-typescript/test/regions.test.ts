@@ -134,6 +134,7 @@ describe("fences of a host file", () => {
     const shown = fragment.symbols!.find((symbol) => symbol.name === "shown");
     assert.equal(shown?.file, "README.md");
     assert.deepEqual(shown?.span.start, { line: 8, col: 1 });
+    assert.deepEqual([shown?.body, shown?.body_end], [{ line: 8, col: 33 }, undefined]);
     for (const symbol of fragment.symbols!) assert.ok(symbol.span.end.line <= host.text.split("\n").length);
   });
 
