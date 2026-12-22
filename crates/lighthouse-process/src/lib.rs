@@ -17,12 +17,13 @@ pub use program::{
     Environment, Home, INHERITED, Job, PERSONAL, context, expand, expand_value, plugin_env_problem,
     referenced, variables,
 };
-/// Whether sandboxed programs can run on this machine, and if not, why.
-pub use sandbox::available as sandbox_available;
 pub use sandbox::{
     Alias, Bridge, DENIED, Denied, Plan, Policy, Profile, Proxy, Sandbox, Simulation, allows,
-    bridge, bridge_on, bwrap_argv, check_host, check_write, is_project_secret, seatbelt_profile,
-    secrets, simulate_unavailable,
+};
+/// Whether sandboxed programs can run on this machine, and if not, why.
+pub use sandbox::{
+    available as sandbox_available, bridge, bridge_on, bwrap_argv, check_host, check_write,
+    is_project_secret, seatbelt_profile, secrets, simulate_unavailable,
 };
 
 use launch::{Running, start};
@@ -46,10 +47,10 @@ const POLL: Duration = Duration::from_millis(10);
 const DRAIN: Duration = GRACE;
 
 /// What a program may print on each of stdout and stderr.
-pub const MAX_OUTPUT: usize = 1 << 20;
+const MAX_OUTPUT: usize = 1 << 20;
 /// The longest line of stdout a [`Lines`] receives; a longer one is dropped,
 /// and the run is [`Ran::truncated`].
-pub const MAX_LINE: usize = 8 << 20;
+const MAX_LINE: usize = 8 << 20;
 /// How long a program that was asked to stop may take to do so before it is
 /// killed, unless the caller says otherwise.
 pub const GRACE: Duration = Duration::from_secs(2);
@@ -67,7 +68,7 @@ pub struct Ran {
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
     /// More was printed than `max_output` keeps (or, when the lines went to a
-    /// [`Lines`], a line was longer than [`MAX_LINE`]): the rest was dropped,
+    /// [`Lines`], a line was longer than `MAX_LINE`): the rest was dropped,
     /// so what was kept is not everything the program said.
     pub truncated: bool,
 }
