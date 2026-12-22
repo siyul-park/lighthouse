@@ -128,3 +128,28 @@ fn session_version_files() {
         ]
     );
 }
+
+#[test]
+fn a_listed_plugins_ignores_and_version_files_apply_without_starting_it() {
+    let dir = project("error");
+    let root = canonical(dir.path());
+    write(
+        &root,
+        ".lighthouse/plugins/p/lighthouse-plugin.toml",
+        "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\nignores = [\"gen/\"]\nversionFiles = [\".p-version\"]\n[spec.runtime]\ncommand = \"./does-not-exist\"\n",
+    );
+    write(&root, ".p-version", "1\n");
+    write(&root, "gen/a.txt", "a\n");
+    write(
+        &root,
+        "lighthouse.toml",
+        &lighthouse_test_support::project("plugins = [\"p\"]\n"),
+    );
+    let session = session(&root);
+
+    let listing = session.project_files(&root).unwrap().list();
+    let versions = session.version_files().unwrap();
+
+    assert!(!listing.files.iter().any(|file| file.starts_with("gen")));
+    assert_eq!(versions.get(".p-version").map(String::as_str), Some("1\n"));
+}

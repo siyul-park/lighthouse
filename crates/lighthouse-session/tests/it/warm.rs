@@ -1,6 +1,8 @@
 //! A project kept loaded between requests: it answers as a cold load does,
 //! and sees what changed on disk between them.
 
+use std::sync::Arc;
+
 use lighthouse_engine::ModelOptions;
 use lighthouse_report::Format;
 use lighthouse_session::environment::User;
@@ -110,6 +112,32 @@ fn warm_check() {
         })
         .unwrap();
     assert_eq!(uncached.render(Format::Text, None), warned);
+}
+
+#[test]
+fn a_change_to_the_program_of_a_listed_plugin_loads_the_project_again() {
+    let dir = project("error");
+    write(
+        dir.path(),
+        "tool/lighthouse-plugin.toml",
+        "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\n[spec.runtime]\ncommand = \"./run\"\n",
+    );
+    write(dir.path(), "tool/run", "a");
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project("plugins = [{ id = \"p\", path = \"tool\" }]\n"),
+    );
+    let mut warm = Warm::new(User::default());
+    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+
+    let first = catalog();
+    let same = catalog();
+    write(dir.path(), "tool/run", "b");
+    let changed = catalog();
+
+    assert!(Arc::ptr_eq(&first, &same));
+    assert!(!Arc::ptr_eq(&first, &changed));
 }
 
 #[test]

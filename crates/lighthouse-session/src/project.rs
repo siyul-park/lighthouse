@@ -14,8 +14,8 @@ use lighthouse_checks::Composition;
 use lighthouse_engine::{CommandModels, Conflicts, Engine, Orders};
 use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
-use lighthouse_rpc::{CommandModel, PluginCatalog, Registered, StartOptions, Started};
-use lighthouse_spec::{Catalog, Files, ProjectFiles, load_local, local_files};
+use lighthouse_rpc::{CommandModel, Found, Registered, StartOptions, Started};
+use lighthouse_spec::{Catalog, Files, Native, ProjectFiles, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
 use crate::environment::User;
@@ -176,10 +176,9 @@ impl Session {
         // until the listing no longer grows.
         // The natives the listed plugins declare join the registry, for the
         // packs they ship and for the project's own rules alike.
-        let (comp, local, base, catalog) = loop {
-            let listed = lighthouse_rpc::plugin_catalogs(&config, &root, &search)?;
-            let natives = lighthouse_rpc::plugin_natives(&config, &root, &search)?;
-            let comp = comp.with_natives(natives)?;
+        let (comp, local, base, catalog, listed) = loop {
+            let listed = lighthouse_rpc::listed(&config, &root, &search)?.found;
+            let comp = comp.with_natives(natives(&listed)?)?;
             let local = files
                 .clone()
                 .map(|files| Catalog::from_local(files, comp.cel()))
@@ -188,13 +187,13 @@ impl Session {
             let catalog = layered(&base, local.as_ref())?;
             let next = inheriting(&own, &catalog);
             if next.plugins() == config.plugins() {
-                break (comp, local, base, catalog);
+                break (comp, local, base, catalog, listed);
             }
             config = next;
         };
         lap("plugin catalogs");
-        let program_files = program_files(&config, local.as_ref(), &root, &search);
-        let plugin_env = lighthouse_rpc::plugin_env(&config, &root, &search)?;
+        let program_files = program_files(&config, local.as_ref(), &root, &listed);
+        let plugin_env = lighthouse_rpc::plugin_env(&listed)?;
         let config = config.with_plugin_env(plugin_env);
         environment::check_local(&root, &personal, &catalog)?;
         lap("environment");
@@ -242,8 +241,11 @@ impl Session {
     /// plugins' `ignores` and the project's own, as every run sees them. They
     /// are read from the plugins' manifests, so that no process starts.
     pub fn project_files(&self, root: &Path) -> Result<ProjectFiles> {
-        let search = self.plugin_dirs();
-        let mut ignores = lighthouse_rpc::plugin_ignores(&self.config, &self.root, &search)?;
+        let mut ignores: Vec<String> = self
+            .listed()?
+            .into_iter()
+            .flat_map(|plugin| plugin.resource.spec.ignores)
+            .collect();
         ignores.extend(self.config.ignores().iter().cloned());
         Ok(ProjectFiles::new(root, &ignores)?)
     }
@@ -253,13 +255,12 @@ impl Session {
     /// as `core`, the listed plugins and the project name them. Only the root
     /// is read: a shim that finds none there would look above the project.
     pub fn version_files(&self) -> Result<BTreeMap<String, String>> {
-        let search = self.plugin_dirs();
         let mut names = lighthouse_checks::core_version_files();
-        names.extend(lighthouse_rpc::plugin_version_files(
-            &self.config,
-            &self.root,
-            &search,
-        )?);
+        names.extend(
+            self.listed()?
+                .into_iter()
+                .flat_map(|plugin| plugin.resource.spec.version_files),
+        );
         names.extend(self.config.version_files().iter().cloned());
         let mut found = BTreeMap::new();
         for name in names {
@@ -271,6 +272,11 @@ impl Session {
             }
         }
         Ok(found)
+    }
+
+    /// The manifests of the listed plugins, as they are on disk now.
+    fn listed(&self) -> Result<Vec<Found>> {
+        Ok(lighthouse_rpc::listed(&self.config, &self.root, &self.plugin_dirs())?.found)
     }
 
     /// The bundled and local plugins, the packs of the listed plugins, and the
@@ -423,7 +429,7 @@ impl Session {
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
     /// provides the pack is not listed.
     fn missing_pack(&self, name: &str, pack: &str) -> String {
-        let plugin = lighthouse_rpc::plugin_of_pack(pack, &[], &self.plugin_dirs());
+        let plugin = lighthouse_rpc::plugin_of_pack(pack, &self.plugin_dirs());
         format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
     }
 
@@ -515,23 +521,25 @@ pub fn catalog_at(root: &Path, user: &User) -> Result<Catalog> {
     layered(comp.bundled()?, local.as_ref())
 }
 
-/// The bundled catalog with the catalogs of `plugins` added, as the plugins
-/// ship them.
-pub(crate) fn shipped(comp: &Composition, plugins: &[PluginCatalog]) -> Result<Catalog> {
-    if plugins.is_empty() {
-        return Ok(comp.bundled()?.clone());
-    }
+/// The bundled catalog with the catalogs `plugins` ship added.
+pub(crate) fn shipped(comp: &Composition, plugins: &[Found]) -> Result<Catalog> {
     let mut files = Files::new();
     for plugin in plugins {
-        for (path, text) in Catalog::read_files(&plugin.dir)? {
+        let Some(dir) = plugin.catalog_dir() else {
+            continue;
+        };
+        for (path, text) in Catalog::read_files(&dir)? {
             if files.insert(path.clone(), text).is_some() {
                 return Err(format!(
                     "plugin `{}`: catalog file `{path}` is also in the catalog of another plugin",
-                    plugin.plugin
+                    plugin.id()
                 )
                 .into());
             }
         }
+    }
+    if files.is_empty() {
+        return Ok(comp.bundled()?.clone());
     }
     Ok(Catalog::embedded_with(comp.cel(), files)?)
 }
@@ -545,40 +553,32 @@ pub(crate) fn repository_catalog(
     root: &Path,
 ) -> Result<(Catalog, Composition)> {
     let bundled = lighthouse_checks::ids(comp, &crate::libraries()?)?;
-    let found = lighthouse_rpc::discover(&[root.join("plugins")])?.found;
+    let mut found = lighthouse_rpc::discover(&[root.join("plugins")])?.found;
+    let comp = comp.with_natives(natives(&found)?)?;
+    found.retain(|plugin| !bundled.iter().any(|id| id == plugin.id()));
+    Ok((shipped(&comp, &found)?, comp))
+}
+
+/// The natives the manifests of `plugins` declare, in their order.
+fn natives(plugins: &[Found]) -> Result<Vec<Native>> {
     let mut natives = Vec::new();
-    for one in &found {
-        natives.extend(one.resource.spec.natives(one.id())?);
+    for plugin in plugins {
+        natives.extend(plugin.resource.spec.natives(plugin.id())?);
     }
-    let comp = &comp.with_natives(natives)?;
-    let mut plugins = Vec::new();
-    for one in found
-        .iter()
-        .filter(|one| !bundled.iter().any(|id| id == one.id()))
-    {
-        let Some(dir) = one.catalog_dir() else {
-            continue;
-        };
-        plugins.push(PluginCatalog {
-            plugin: one.id().to_owned(),
-            dir,
-            local: true,
-        });
-    }
-    Ok((shipped(comp, &plugins)?, comp.clone()))
+    Ok(natives)
 }
 
 /// The files inside the project that the programs it would run name: the
 /// programs of the fix verification of its configuration, its command model
-/// providers, the plugins that come with the project, and the command fixes
-/// and command checks of its own rules. A program outside the project
-/// names no file; the programs of a plugin's catalog are not among them.
+/// providers, the listed plugins, and the command fixes and command checks of
+/// its own rules. A program outside the project names no file; the programs of
+/// a plugin's catalog are not among them.
 /// The warm cache reads these back, so a change to one reloads the project.
-pub(crate) fn program_files(
+fn program_files(
     config: &Config,
     local: Option<&Catalog>,
     root: &Path,
-    search: &[PathBuf],
+    listed: &[Found],
 ) -> Vec<PathBuf> {
     let mut argv: Vec<Vec<String>> = config
         .fix()
@@ -586,9 +586,7 @@ pub(crate) fn program_files(
         .iter()
         .map(|program| program.command.clone())
         .collect();
-    for plugin in lighthouse_rpc::local_plugins(config, root, search) {
-        argv.push(plugin.argv);
-    }
+    argv.extend(listed.iter().map(Found::argv));
     for provider in config.providers().values() {
         if let lighthouse_spec::ModelProvider::Command { program, .. } = provider {
             argv.push(program.command.clone());
