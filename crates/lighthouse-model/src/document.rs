@@ -52,7 +52,7 @@ impl Document {
                 Ok(docs) => {
                     let listed = docs.iter().enumerate();
                     for (index, mut document) in
-                        listed.filter_map(|(index, doc)| Some((index, listing(doc)?)))
+                        listed.filter_map(|(index, doc)| Some((index, Self::listing(doc)?)))
                     {
                         document.file = file.to_owned();
                         match locate(format, part, index) {
@@ -74,6 +74,36 @@ impl Document {
             }
         }
         (found, errors)
+    }
+
+    /// The identity `doc` declares, if it is a Lighthouse document; the file and
+    /// place are the caller's to fill in.
+    fn listing(doc: &Value) -> Option<Self> {
+        if doc.get("apiVersion")?.as_str()? != API_VERSION {
+            return None;
+        }
+        let metadata = doc.get("metadata")?;
+        let labels = metadata
+            .get("labels")
+            .and_then(Value::as_object)
+            .map(|labels| {
+                labels
+                    .iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Some(Self {
+            file: PathBuf::new(),
+            at: Position { line: 1, col: 1 },
+            kind: doc.get("kind")?.as_str()?.to_owned(),
+            name: metadata.get("name")?.as_str()?.to_owned(),
+            uid: metadata
+                .get("uid")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            labels,
+        })
     }
 }
 
@@ -97,36 +127,6 @@ fn parts(format: Format, text: &str) -> Vec<(u32, &str)> {
         .windows(2)
         .map(|w| (w[0].1, &text[w[0].0..w[1].0]))
         .collect()
-}
-
-/// The identity `doc` declares, if it is a Lighthouse document; the file and
-/// place are the caller's to fill in.
-fn listing(doc: &Value) -> Option<Document> {
-    if doc.get("apiVersion")?.as_str()? != API_VERSION {
-        return None;
-    }
-    let metadata = doc.get("metadata")?;
-    let labels = metadata
-        .get("labels")
-        .and_then(Value::as_object)
-        .map(|labels| {
-            labels
-                .iter()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                .collect()
-        })
-        .unwrap_or_default();
-    Some(Document {
-        file: PathBuf::new(),
-        at: Position { line: 1, col: 1 },
-        kind: doc.get("kind")?.as_str()?.to_owned(),
-        name: metadata.get("name")?.as_str()?.to_owned(),
-        uid: metadata
-            .get("uid")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        labels,
-    })
 }
 
 /// Where the value of `metadata.name` starts, its quote included, in the
