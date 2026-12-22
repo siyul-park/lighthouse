@@ -1,5 +1,5 @@
-//! The `pair` of a test file, the source file it is named after, and the
-//! lists a provider states of a file.
+//! The `siblings` of a file, the other files of its directory, and the lists a
+//! provider states of a file.
 
 use std::path::Path;
 
@@ -9,12 +9,9 @@ use serde_json::{Value, json};
 use super::Builder;
 use crate::base;
 
-/// The stem suffix of a test file, after which comes the source file's stem.
-const TEST_SUFFIX: &str = "_test";
-
 impl Builder<'_> {
-    /// The attributes of a file that a provider states or that name another file:
-    /// `blocks`, `edition` and `pair`, each when a check reads it.
+    /// The attributes of a file that a provider states or that name other files:
+    /// `blocks`, `edition` and `siblings`, each when a check reads it.
     pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
         if self.needs.field("blocks")
             && let Some(list) = self.provider_list(file, "blocks")
@@ -26,8 +23,8 @@ impl Builder<'_> {
         {
             value["edition"] = edition.clone();
         }
-        if self.needs.field("pair") {
-            value["pair"] = self.pair(file);
+        if self.needs.field("siblings") {
+            value["siblings"] = self.siblings_of(file);
         }
     }
 
@@ -42,55 +39,25 @@ impl Builder<'_> {
         })
     }
 
-    /// `{ base, expected, found, sourced }` for a test file named `<base>_test.<ext>`:
-    /// the base name, the path of the source file the name asks for and the
-    /// path of the source file it is paired with when the project has one
-    /// (else empty), and whether the directory has any source file; null for
-    /// any other file. A test file is paired with the source file of its
-    /// name, else with a source file of its directory whose stem is the
-    /// test file's: a provider states the stem of a file (Go's
-    /// `x_arm64.go` and `x_other.go` are both `x`, and so is the test file `x_test.go`).
-    pub(super) fn pair(&self, file: &File) -> Value {
-        let Some(base) = file
-            .path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .filter(|_| file.test)
-            .and_then(|s| s.strip_suffix(TEST_SUFFIX))
-        else {
-            return Value::Null;
-        };
-        let extension = file
-            .path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or_default();
-        let expected = file.path.with_file_name(format!("{base}.{extension}"));
+    /// `[{path, stem, test}]`: the other files of the directory, ascending by
+    /// path.
+    fn siblings_of(&self, file: &File) -> Value {
         let dir = file.path.parent().unwrap_or(Path::new(""));
-        let stem = base::file_stem(self.project, &file.path);
-        let stem = stem.strip_suffix(TEST_SUFFIX);
-        let found = self
+        let mut found: Vec<&File> = self
             .project
-            .file(&expected)
-            .filter(|f| !f.test)
-            .or_else(|| {
-                self.project.files_in(dir).find(|f| {
-                    !f.test
-                        && f.path.parent() == file.path.parent()
-                        && f.path.extension() == file.path.extension()
-                        && Some(base::file_stem(self.project, &f.path).as_str()) == stem
+            .files_in(dir)
+            .filter(|f| f.path != file.path)
+            .collect();
+        found.sort_by(|a, b| a.path.cmp(&b.path));
+        found
+            .into_iter()
+            .map(|f| {
+                json!({
+                    "path": f.path.to_string_lossy(),
+                    "stem": base::file_stem(self.project, &f.path),
+                    "test": f.test,
                 })
             })
-            .map_or_else(String::new, |f| path(&f.path));
-        let sourced = self.project.files_in(dir).any(|f| {
-            !f.test
-                && f.path.parent() == file.path.parent()
-                && f.path.extension() == file.path.extension()
-        });
-        json!({ "base": base, "expected": path(&expected), "found": found, "sourced": sourced })
+            .collect()
     }
-}
-
-fn path(p: &Path) -> String {
-    p.to_string_lossy().into_owned()
 }

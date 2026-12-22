@@ -33,12 +33,10 @@ use crate::{
 mod api;
 pub(crate) mod call_cycle;
 mod calls;
-pub(crate) mod cohesion;
 mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
-pub(crate) mod parent;
 pub(crate) mod split;
 #[cfg(test)]
 mod tests;
@@ -185,11 +183,6 @@ impl<'a> Builder<'a> {
         self.failed.take().or_else(|| self.indexes.failure())
     }
 
-    /// A node as a list holds it: the fields that identify a declaration.
-    pub(crate) fn node(&self, symbol: &Symbol) -> Value {
-        base::node(self.project, symbol)
-    }
-
     /// A comment of the focused file; `text` is the file's text.
     pub(crate) fn comment(&self, comment: &Comment, text: &str) -> Value {
         let line = text
@@ -237,13 +230,6 @@ impl<'a> Builder<'a> {
             .iter()
             .any(|prefix| body.starts_with(prefix))
         });
-        let banner = !bodies.is_empty()
-            && bodies.iter().all(|body| {
-                body.chars().all(|ch| "-=*~_+".contains(ch))
-                    || ["MARK:", "#region", "#endregion"]
-                        .iter()
-                        .any(|prefix| body.starts_with(prefix))
-            });
         let gap = next.map_or(0, |symbol| {
             blank_lines(
                 text,
@@ -272,7 +258,6 @@ impl<'a> Builder<'a> {
             "generated": self.project.file(&comment.file).is_none_or(|f| f.generated),
             "attached": comment.attached_to.is_some(),
             "directive": directive,
-            "banner": banner,
             "top": comment.span.start.line == 1,
             "gap": gap,
             "blank": span(&comment.file, blank),
@@ -385,12 +370,6 @@ impl<'a> Builder<'a> {
             symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] =
                 Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
-        }
-        if wanted("types") {
-            value["types"] = self.module_types(path);
-        }
-        if wanted("parent") {
-            value["parent"] = self.module_parent(path);
         }
         if wanted("imports") {
             value["imports"] = json!(self.indexes.imports(path));

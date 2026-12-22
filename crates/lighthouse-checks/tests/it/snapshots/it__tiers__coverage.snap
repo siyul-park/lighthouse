@@ -2,7 +2,7 @@
 source: crates/lighthouse-checks/tests/it/tiers.rs
 expression: report
 ---
-101 rules: F 12, O 4, T 85
+101 rules: F 10, O 4, T 87
 
 core/allow-reason	T	outside-fragment:index
 core/formatted	T	command
@@ -38,8 +38,8 @@ design/module-layout	T	outside-fragment:ternary
 design/module-placement	T	model
 design/narrow-inputs	T	model
 design/no-caller-dependency	T	model
-design/no-conjoined-modules	F	translated
-design/no-detached-comment	F	translated
+design/no-conjoined-modules	T	outside-fragment:ternary
+design/no-detached-comment	T	outside-fragment:comprehension
 design/no-duplication	T	model
 design/no-generated-edits	T	model
 design/no-hybrid-type	T	model

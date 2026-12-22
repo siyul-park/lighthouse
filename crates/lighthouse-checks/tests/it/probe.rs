@@ -40,16 +40,16 @@ fn file_native() {
         queries: &NoQueries,
     };
 
-    let pair = probe::file_native(
+    let siblings = probe::file_native(
         &lighthouse_test_support::cel(),
         (&ctx, &project),
         &file,
         "",
-        "pair",
+        "siblings",
     )
     .unwrap();
 
-    assert_eq!(pair, json!(null));
+    assert_eq!(siblings, json!([]));
 }
 
 #[test]

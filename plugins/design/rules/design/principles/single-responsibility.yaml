@@ -39,26 +39,53 @@ spec:
     type: cel
     select: module
     variables:
+    # Each type, by id: [id, name, public methods, groups], a group the joined
+    # names of its methods, the largest first: the connected components of the
+    # graph whose edges join a member and a method that uses it (LCOM4). A
+    # guessed use joins too, so the guesses (`references`) are among the users
+    # of a method. A member is a row [id, method name or '', is a public method,
+    # users]: the nodes are read once.
+    - name: measured
+      expression: >-
+        object.symbols.filter(s, s.kind in ['type', 'interface'] && !s.test && !s.generated).map(s,
+          cel.bind(rows, s.members.filter(m, m.kind == 'field' || (m.kind == 'method' && !m.implementation))
+            .map(m, [m.id, m.kind == 'method' ? m.name : '', m.kind == 'method' && m.visibility == 'public',
+              m.users.map(u, u.id) + (m.kind == 'method' ? m.references.map(r, r.id) : [])]),
+          cel.bind(methods, rows.filter(r, r[1] != '').map(r, r[0]),
+            [s.id, s.name, size(rows.filter(r, r[2])),
+              s.kind == 'interface' || size(methods) < params.min_methods ? [] :
+              cel.bind(ids, rows.map(r, r[0]),
+              cel.bind(names, rows.map(r, r[1]),
+              cel.bind(edges, rows.map(r, cel.bind(used, ids.indexOf(r[0]),
+                  r[3].filter(u, u in methods).map(u, ids.indexOf(u)).filter(i, i != used).map(i, [used, i]))).flatten(),
+                graph.scc(lists.range(size(ids)).map(i,
+                    edges.filter(e, e[0] == i).map(e, e[1]) + edges.filter(e, e[1] == i).map(e, e[0])))
+                  .filter(g, size(g) > 1)
+                  .map(g, g.map(i, names.slice(i, i + 1)[0]).filter(n, n != '').sort())
+                  .map(g, string(1000000 - size(g)) + ' ' + g.join(', ')).sort().map(g, g.substring(7)))))])))
+          .sortBy(t, t[0])
     - name: crowded
-      expression: object.types.filter(t, t.public_methods > params.max_members)
+      expression: variables.measured.filter(t, t[2] > params.max_members)
     - name: split
-      expression: object.types.filter(t, t.methods >= params.min_methods && t.lcom4 > 1)
+      expression: variables.measured.filter(t, size(t[3]) > 1)
     - name: more
-      expression: size(variables.crowded) + size(variables.split.filter(t, !variables.crowded.exists(c, c.id == t.id)))
-        - 1
+      expression: >-
+        size(variables.crowded) + size(variables.split.filter(t, !variables.crowded.exists(c, c[0] == t[0]))) - 1
     where: size(variables.crowded) + size(variables.split) > 0
-    message: "{{ (size(variables.crowded) > 0 ? variables.crowded[0].name + ' has ' + string(variables.crowded[0].public_methods)
-      + ' public methods (max ' + string(params.max_members) + '): review whether it
-      has several responsibilities; split by responsibility' : variables.split[0].name + \"'s
-      methods form \" + string(variables.split[0].lcom4)
-      + ' unrelated groups (' + variables.split[0].groups.map(g,
-      g.join(', ')).join(' | ') + '); split ' + variables.split[0].name + ' along them') + (variables.more
-      > 0 ? ' (+' + string(variables.more) + ' more types)' : '') }}"
+    message: >-
+      {{ (size(variables.crowded) > 0
+           ? variables.crowded[0][1] + ' has ' + string(variables.crowded[0][2]) + ' public methods (max '
+             + string(params.max_members) + '): review whether it has several responsibilities; split by responsibility'
+           : variables.split[0][1] + "'s methods form " + string(size(variables.split[0][3])) + ' unrelated groups ('
+             + variables.split[0][3].join(' | ') + '); split ' + variables.split[0][1] + ' along them')
+         + (variables.more > 0 ? ' (+' + string(variables.more) + ' more types)' : '') }}
     evidence:
       kind: "size(variables.crowded) > 0 ? 'members' : 'cohesion'"
-      types: "(variables.crowded + variables.split.filter(t, !variables.crowded.exists(c, c.id == t.id))).map(t, t.id)"
+      types: >-
+        variables.crowded.map(c, c[0])
+          + variables.split.map(t, t[0]).filter(i, !variables.crowded.exists(c, c[0] == i))
     at:
-      symbol: "size(variables.crowded) > 0 ? variables.crowded[0].id : variables.split[0].id"
+      symbol: "size(variables.crowded) > 0 ? variables.crowded[0][0] : variables.split[0][0]"
     identity:
       subject: object.path
   provenance:

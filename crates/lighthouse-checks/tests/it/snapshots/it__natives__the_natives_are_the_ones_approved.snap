@@ -15,7 +15,6 @@ symbol.file v1 {"type":"string"}
 symbol.file_stem v1 {"type":"string"}
 symbol.module v1 {"type":"string"}
 symbol.language v1 {"type":"string"}
-symbol.module_forms v1 {"items":{"type":"object"},"type":"array"}
 symbol.test v1 {"type":"boolean"}
 symbol.file_test v1 {"type":"boolean"}
 symbol.generated v1 {"type":"boolean"}
@@ -63,6 +62,7 @@ function.flow v2 {"items":{"additionalProperties":false,"properties":{"arms":{"t
 function.body v1 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}
 symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 file.path v1 {"type":"string"}
+file.siblings v1 {"items":{"additionalProperties":false,"properties":{"path":{"type":"string"},"stem":{"type":"string"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
 file.language v1 {"type":"string"}
 file.test v1 {"type":"boolean"}
 file.generated v1 {"type":"boolean"}
@@ -72,7 +72,6 @@ file.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
 file.text v1 {"type":"string"}
 file.directives v1 {"items":{"type":"object"},"type":"array"}
-file.pair v2 {"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}
 module.path v1 {"type":"string"}
 module.name v1 {"type":"string"}
 module.language v1 {"type":"string"}
@@ -83,8 +82,6 @@ module.dependents v1 {"type":"integer"}
 module.declares v1 {"type":"integer"}
 module.children v1 {"type":"integer"}
 module.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
-module.types v2 {"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}
-module.parent v2 {"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}
 module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
 reference.kind v1 {"type":"string"}
@@ -107,7 +104,6 @@ comment.before v1 {"type":"string"}
 comment.generated v1 {"type":"boolean"}
 comment.attached v1 {"type":"boolean"}
 comment.directive v1 {"type":"boolean"}
-comment.banner v1 {"type":"boolean"}
 comment.top v1 {"type":"boolean"}
 comment.gap v1 {"type":"integer"}
 comment.blank v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
