@@ -34,8 +34,8 @@ pub struct ProjectSpec {
     /// document of the catalog.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extends: Vec<String>,
-    /// Options per language id; `constructorPrefixes` is the host's, the rest
-    /// goes to the language's provider.
+    /// Options per language id: `testNaming` is the host's, the rest goes to
+    /// the language's provider.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub languages: BTreeMap<String, ProjectLanguage>,
     /// Regions of host files that are written in another language: a CEL
@@ -169,15 +169,6 @@ pub struct PluginRefSpec {
 /// The options of one language.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectLanguage {
-    /// The name prefixes that make a function a constructor in this
-    /// language, replacing what its provider declares. Every rule that
-    /// tells a constructor apart shares them.
-    #[serde(
-        rename = "constructorPrefixes",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub constructor_prefixes: Option<Vec<String>>,
     /// The parts of the test naming convention this project replaces in this
     /// language; the others stay what its provider declares.
     #[serde(

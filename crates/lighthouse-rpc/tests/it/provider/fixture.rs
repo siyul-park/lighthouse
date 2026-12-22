@@ -26,7 +26,8 @@ impl Fixture {
             write(&root, path, text);
         }
         let found = lighthouse_rpc::load(&plugin).unwrap();
-        let rpc = RpcPlugin::connect(&found, &root, Duration::from_secs(120)).unwrap();
+        let rpc = RpcPlugin::connect(&found, &root, Duration::from_secs(120), &Default::default())
+            .unwrap();
         let provider = rpc.languages().remove(0);
         Some(Self { dir, provider })
     }

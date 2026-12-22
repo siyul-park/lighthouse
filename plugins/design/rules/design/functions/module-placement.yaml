@@ -9,15 +9,16 @@ spec:
   context: >-
     A private free function that uses nothing of its own module but the symbols
     of one other module may be that module's behavior under a foreign roof. The
-    candidate is chosen by the placement attribute: the target is the module that holds
-    most of the symbols the function uses (the containment form of the entity
-    distance of Tsantalis and Chatzigeorgiou, IEEE TSE 35(3), 2009), it is
-    admissible (the move adds no import cycle, by Martin's acyclic dependencies
-    principle; every caller can still import it; it is no program, test or example
-    module), and the function's signature names types of the target and of no other
-    module. A function that uses symbols of its own module, is an entry point, a
-    constructor or used as a value is not a candidate, and a method of a type in
-    all but name is `design/prefer-method`'s. A model judges the candidates.
+    candidate is a function whose every use outside test code lies in one other
+    module, which the function's own module is not below, whose signature names
+    types of that module and of no other, and whose production callers are all
+    in its own module or the target: the move adds no import that is not there,
+    so it adds no cycle (Martin's acyclic dependencies principle). The distance
+    to the target is the containment form of the entity distance of Tsantalis and
+    Chatzigeorgiou (IEEE TSE 35(3), 2009) at its limit. A function that uses
+    symbols of its own module, is an entry point, a constructor or used as a
+    value is not a candidate, and a method of a type in all but name is
+    `design/prefer-method`'s. A model judges the candidates.
 
     The deterministic check measured below the precision a rule needs. A sample of
     40 findings drawn from the 58 of minivm, cel, qlbridge and this repository was
@@ -34,6 +35,7 @@ spec:
     case in four projects, wrong.
   scope:
     subject: symbol
+    examples: exclude
   languages:
     go: {}
     rust: {}
@@ -43,8 +45,21 @@ spec:
   severity: info
   check:
     type: model
+    select: symbol
+    variables:
+    - name: used
+      expression: object.uses.filter(u, !u.test)
+    - name: modules
+      expression: variables.used.map(u, u.module).distinct()
     where: >-
-      object.func != null && object.func.placement.move && object.func.placement.level != 'owner'
+      object.func != null && object.movable && object.func.statements >= 3
+        && size(variables.modules) == 1 && variables.modules[0] != object.module
+        && !object.module.startsWith(variables.modules[0] + '/') && !variables.modules[0].contains('[bin:')
+        && variables.used.all(u, !u.generated && u.language == object.language)
+        && object.callers.all(c, c.test || c.module in [object.module, variables.modules[0]])
+        && size(variables.used.filter(u, u.kind in ['function', 'method', 'field'])) >= 2
+        && (object.params + object.results).filter(t, t.symbol != '')
+             .map(t, t.symbol.split('::')[0]).distinct() == variables.modules
   provenance:
     wasDerivedFrom:
     - Tsantalis and Chatzigeorgiou, Identification of Move Method Refactoring Opportunities,

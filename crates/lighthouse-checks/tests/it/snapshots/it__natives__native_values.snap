@@ -426,24 +426,21 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "rule.name": "local/shout",
   "rule.pack": "local",
   "rule.uid": "",
-  "symbol.built": "Store",
   "symbol.call_cycle": [],
   "symbol.callees": [],
   "symbol.callers": [],
   "symbol.calls": [],
   "symbol.col": 1,
   "symbol.configures": "",
-  "symbol.constructor_named": false,
+  "symbol.constructs": false,
   "symbol.declaration": true,
   "symbol.doc": "",
   "symbol.documented": false,
   "symbol.end_line": 1,
-  "symbol.envy": {},
   "symbol.file": "m/a.ucm",
   "symbol.file_stem": "a",
   "symbol.file_test": false,
   "symbol.func": {
-    "built": "Store",
     "call_cycle": [],
     "callees": [],
     "callers": [
@@ -454,12 +451,11 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "calls": [],
     "col": 1,
     "configures": "",
-    "constructor_named": false,
+    "constructs": false,
     "declaration": true,
     "doc": "",
     "documented": false,
     "end_line": 3,
-    "envy": {},
     "file": "m/a.ucm",
     "file_stem": "a",
     "file_test": false,
@@ -512,20 +508,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "owner_kind": "type",
     "owner_visibility": "public",
     "params": [],
-    "placement": {
-      "file": {},
-      "level": "",
-      "move": false
-    },
     "pos": 3145729,
     "prev": {
       "id": "m::Sink#interface"
     },
     "qualified_name": "m::Store::Put",
-    "receiver_affinity": {},
     "references": [],
     "results": [],
-    "role": "method",
     "span": {
       "end": {
         "col": 1,
@@ -551,6 +540,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "symbol": "",
       "text": ""
     },
+    "type_references": [],
     "unit": {
       "caller": null,
       "cognitive": 0,
@@ -624,20 +614,13 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.owner_kind": "",
   "symbol.owner_visibility": "",
   "symbol.params": [],
-  "symbol.placement": {
-    "file": {},
-    "level": "",
-    "move": false
-  },
   "symbol.pos": 1048577,
   "symbol.prev": {
     "id": "m::Store#type"
   },
   "symbol.qualified_name": "m::Store",
-  "symbol.receiver_affinity": {},
   "symbol.references": [],
   "symbol.results": [],
-  "symbol.role": "",
   "symbol.span": {
     "end": {
       "col": 1,
@@ -660,6 +643,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "symbol": "",
     "text": ""
   },
+  "symbol.type_references": [],
   "symbol.unit": {
     "caller": null,
     "cognitive": 0,

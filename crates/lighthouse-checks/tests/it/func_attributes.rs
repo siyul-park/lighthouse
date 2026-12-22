@@ -143,7 +143,7 @@ fn a_must_constructor_builds_what_its_new_form_builds() {
             .collect()
     };
     assert_eq!(
-        lines("object.constructor_named && object.built == 'Server'"),
+        lines("object.constructor.named && object.constructor.type == 'Server'"),
         BTreeSet::from([w.line_of(&must), w.line_of(&lower)])
     );
     assert_eq!(

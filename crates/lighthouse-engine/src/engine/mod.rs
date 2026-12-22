@@ -57,7 +57,7 @@ mod text;
 
 pub use client::CommandModels;
 pub use config::active;
-use config::{constructors, io_error, load_languages, test_naming, validate_config};
+use config::{io_error, load_languages, test_naming, validate_config};
 pub use environment::{Environment, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;
@@ -465,7 +465,6 @@ impl Engine {
                 .languages()
                 .map(|(id, options)| (id.to_owned(), options.clone()))
                 .collect(),
-            constructors: constructors(&registry, &config),
             test_naming: test_naming(&registry, &config),
             overlays: BTreeMap::new(),
             cel_libraries: registry

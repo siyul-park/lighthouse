@@ -35,19 +35,25 @@ fn reviewed(mut spec: Value) -> String {
     format!("{}{}", LOCAL_HEAD, serde_json::to_string(&spec).unwrap())
 }
 
-/// The model rule `id` whose `where` is the `where` of a cel check.
+/// The model rule `id` whose select is that of a cel check.
 fn selecting(spec: &Value, id: &str, subject: &str) -> String {
-    let select = spec["check"]["where"]
-        .as_str()
-        .unwrap_or_else(|| panic!("{id} has a select"));
+    let check = &spec["check"];
+    assert!(check["where"].is_string(), "{id} has a select");
     let name = if subject == "module" {
         "object.path"
     } else {
         "object.name"
     };
+    let mut select =
+        json!({ "type": "cel", "where": check["where"], "message": format!("{{{{ {name} }}}}") });
+    for key in ["select", "variables"] {
+        if !check[key].is_null() {
+            select[key] = check[key].clone();
+        }
+    }
     format!(
-        "{LOCAL_HEAD}{{\"title\":\"Select\",\"context\":\"A select.\",\"scope\":{{\"subject\":\"{subject}\"}},\"requirement\":\"A select MUST hold.\",\"severity\":\"warn\",\"check\":{{\"type\":\"cel\",\"where\":{},\"message\":\"{{{{ {name} }}}}\"}},\"examples\":{EXAMPLES_JSON}}}",
-        serde_json::to_string(select).unwrap()
+        "{LOCAL_HEAD}{{\"title\":\"Select\",\"context\":\"A select.\",\"scope\":{},\"requirement\":\"A select MUST hold.\",\"severity\":\"warn\",\"check\":{select},\"examples\":{EXAMPLES_JSON}}}",
+        spec["scope"]
     )
 }
 
@@ -68,6 +74,8 @@ pub(crate) fn selected(world: &World, id: &str, subject: &str) -> Vec<String> {
         &lighthouse_test_support::cel(),
     )
     .unwrap();
+    // The bundled attributes are read by name, as a project's own rules do.
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
     let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
     let mut found: Vec<String> = world
         .diagnose_with(

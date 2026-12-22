@@ -2,7 +2,7 @@
 //! what the attributes depend on. Not part of the API.
 
 use lighthouse_model::ucm::{File, Model, Symbol};
-use lighthouse_plugin::{Context, Error, Queries, Text, Workspace};
+use lighthouse_plugin::{Context, Error, Queries, Text};
 use serde_json::Value;
 
 use lighthouse_spec::Env;
@@ -17,7 +17,7 @@ pub fn symbol_native(
     native: &'static str,
 ) -> Result<Value, Error> {
     let needs = Needs::of(cel, [format!("x.{native}").as_str()], []);
-    let indexes = Computed::new(model, ctx.workspace);
+    let indexes = Computed::new(model);
     let builder = Builder::new(ctx, &indexes, &needs)?;
     Ok(builder.symbol(symbol)[native].clone())
 }
@@ -31,14 +31,14 @@ pub fn file_native(
     native: &'static str,
 ) -> Result<Value, Error> {
     let needs = Needs::of(cel, [format!("x.{native}").as_str()], []);
-    let indexes = Computed::new(model, ctx.workspace);
+    let indexes = Computed::new(model);
     let builder = Builder::new(ctx, &indexes, &needs)?;
     Ok(builder.file(file, &Text::given(text))[native].clone())
 }
 
 /// The indexes of `model` as a fixer pulls them, made from the model alone.
-pub fn queries<'a>(model: &'a (dyn Model + Sync), ws: &'a Workspace) -> impl Queries + 'a {
-    Computed::new(model, ws)
+pub fn queries<'a>(model: &'a (dyn Model + Sync)) -> impl Queries + 'a {
+    Computed::new(model)
 }
 
 /// The fields every node of a list carries about a symbol.

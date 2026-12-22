@@ -1,7 +1,7 @@
 //! The vocabulary the ordering checks share.
 
 use lighthouse_checks::layout::{
-    MODULE_BODY, declarations, declarations_in, exposed, has_word_prefix, is_declaration, owner_key,
+    MODULE_BODY, declarations, declarations_in, exposed, is_declaration, owner_key,
 };
 use lighthouse_model::{
     Position, Span,
@@ -138,15 +138,6 @@ fn owner_key_names_the_owner_or_the_written_path_of_a_method() {
     elsewhere.id = SymbolId::parse("m::Other::Get#method").unwrap();
     assert_eq!(owner_key(&elsewhere).as_deref(), Some("m::Other"));
     assert_eq!(owner_key(&ty), None);
-}
-
-#[test]
-fn has_word_prefix_wants_a_whole_word() {
-    assert!(has_word_prefix("New", "New"));
-    assert!(has_word_prefix("NewStore", "New"));
-    assert!(has_word_prefix("new_in", "new"));
-    assert!(!has_word_prefix("Newton", "New"));
-    assert!(!has_word_prefix("newline", "new"));
 }
 
 #[test]

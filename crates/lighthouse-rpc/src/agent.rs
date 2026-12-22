@@ -13,14 +13,15 @@ use std::{
 };
 
 use lighthouse_plugin::{EditRequest, Edited, Error};
-use lighthouse_process::{Environment, Home, Job, Policy};
+use lighthouse_process::{Environment, Job, Policy};
 use lighthouse_protocol::{self as wire, Message, ToolEvent, read_message, write_message};
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
-    events::{MAX_EVENTS, NOTES_BYTES, Roots, tail},
-    plugin::folder,
+    command::confine,
+    events::{MAX_EVENTS, NOTES_BYTES, Roots, scrubbed, tail},
+    plugin::initialize_params,
 };
 
 /// The id the host gives each request of the conversation.
@@ -85,24 +86,13 @@ impl Agent {
     /// else, with an environment that holds no secret of the user.
     pub(crate) fn edit(&self, request: &EditRequest<'_>) -> Result<Edited, Error> {
         let failed = |reason: String| Error::model(&self.plugin, reason);
-        let home = self
-            .policy
-            .enabled
-            .then(tempfile::tempdir)
-            .transpose()
-            .map_err(|e| failed(e.to_string()))?;
-        let environment = Environment::new(
-            &self.policy.plugin_env,
+        let (_home, environment, mut profile) = confine(
+            &self.policy,
             &BTreeMap::new(),
-            Vec::new(),
-            home.as_ref().map_or(Home::User, |h| Home::Own(h.path())),
             |name| env::var(name).ok(),
+            (&self.root, request.dir),
         )
         .map_err(failed)?;
-        let mut profile = self.policy.profile(&self.root, request.dir);
-        profile
-            .writes
-            .extend(home.iter().map(|h| h.path().to_owned()));
         profile.writes.push(request.dir.to_owned());
         let conversation = self.conversation(request).map_err(failed)?;
         let ran = Job {
@@ -126,14 +116,7 @@ impl Agent {
     fn conversation(&self, request: &EditRequest<'_>) -> Result<Vec<u8>, String> {
         let dir = std::path::absolute(request.dir)
             .map_err(|e| format!("cannot absolutize the directory: {e}"))?;
-        let initialize = wire::InitializeParams {
-            protocol_version: wire::VERSION.to_owned(),
-            client_info: wire::Implementation {
-                name: "lighthouse".to_owned(),
-                version: env!("CARGO_PKG_VERSION").to_owned(),
-            },
-            workspace_folders: vec![folder(&dir)?],
-        };
+        let initialize = initialize_params(&dir)?;
         let edit = wire::EditParams {
             model: request.model.to_owned(),
             prompt: request.prompt.to_owned(),
@@ -216,7 +199,8 @@ fn read_sent(sent: Sent, cut: bool, dir: &Path, environment: &Environment) -> Ed
             for item in items {
                 match serde_json::from_value::<ToolEvent>(item) {
                     Ok(event) if events.len() < MAX_EVENTS => {
-                        let placed = roots.place(scrubbed(event, environment));
+                        let event = scrubbed(event, |text| environment.scrub(text));
+                        let placed = roots.place(event);
                         events.extend(roots.ground(vec![placed]));
                     }
                     _ => skipped += 1,
@@ -242,17 +226,6 @@ fn read_sent(sent: Sent, cut: bool, dir: &Path, environment: &Environment) -> Ed
         said: tail(&said, NOTES_BYTES).to_owned(),
         events,
         incomplete: (!notes.is_empty()).then(|| notes.join("; ")),
-    }
-}
-
-/// `event` with the secrets of the environment hidden in what it carries.
-fn scrubbed(event: ToolEvent, environment: &Environment) -> ToolEvent {
-    let hide = |text: Option<String>| text.map(|t| environment.scrub(&t));
-    ToolEvent {
-        path: hide(event.path),
-        pattern: hide(event.pattern),
-        command: hide(event.command),
-        ..event
     }
 }
 

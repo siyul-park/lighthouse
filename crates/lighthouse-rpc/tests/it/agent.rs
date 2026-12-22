@@ -13,7 +13,7 @@ const T: Duration = Duration::from_secs(60);
 fn agent(root: &Path) -> Box<dyn ModelClient> {
     let dir = lighthouse_test_support::fake_model();
     let found = lighthouse_rpc::load(&dir).unwrap();
-    let plugin = RpcPlugin::connect(&found, &dir, T)
+    let plugin = RpcPlugin::connect(&found, &dir, T, &Default::default())
         .unwrap()
         .confined(&Policy::default(), root);
     plugin.models().remove(0)

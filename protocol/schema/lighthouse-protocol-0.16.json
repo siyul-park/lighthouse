@@ -225,7 +225,7 @@
       "properties": {
         "constructor_prefixes": {
           "default": [],
-          "description": "Name prefixes that make a function a constructor, such as `New` in Go\nor `new` in Rust; a name is a constructor when it is a prefix or a\nprefix followed by a new word. The project may replace them in\n`[languages.<id>] constructorPrefixes`.",
+          "description": "Name prefixes that make a function a constructor, such as `New` in Go\nor `new` in Rust; a name is a constructor when it is a prefix or a\nprefix followed by a new word. The host does not read them:\n`design/constructor` has its own.",
           "items": {
             "type": "string"
           },

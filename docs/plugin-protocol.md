@@ -105,9 +105,8 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
 - `conventions.test_globs` mark test files for the whole host: rules skip or
   target them by this flag.
 - `conventions.constructor_prefixes` are the name prefixes that make a function a
-  constructor (a name is one when it is a prefix, or a prefix followed by a new
-  word). Every rule that tells constructors apart shares them; a project replaces
-  them once in `[languages.<id>] constructorPrefixes`.
+  constructor in the language. The host does not read them: the attribute
+  `design/constructor` has its own, which a project replaces in its params.
 - `conventions.test_naming` is how a top-level test is named after the public symbol it
   owns, for `testing/no-missing-owner` and `testing/no-duplicate-owner`: `prefix` (`Test` in Go, none in Rust; a test without it is
   no owner), `snake_case` (names compared in snake case, as Rust tests are written),

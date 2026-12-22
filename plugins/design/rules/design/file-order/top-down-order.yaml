@@ -99,7 +99,7 @@ spec:
       expression: 'variables.used_first ? [''callers-first''] : []'
     # A function that is a method of a type in all but name is reported by
     # `design/prefer-method`; its order says nothing until its place agrees.
-    where: size(variables.matched)>0 && !(object.func != null && object.func.placement.level == 'owner')
+    where: size(variables.matched)>0 && object.implied_owner == null
     message: "{{ object.kind == 'type' ? 'type ' + object.name + ' is declared above ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '), which holds it; holders come first'
       : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.shared_after_last_caller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
     evidence:

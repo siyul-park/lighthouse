@@ -87,26 +87,6 @@ pub(super) fn validate_config(
     Ok(())
 }
 
-/// The constructor prefixes of each language: the project's, else the ones its
-/// provider declares.
-pub(super) fn constructors(registry: &Registry, config: &Config) -> BTreeMap<String, Vec<String>> {
-    let mut found: BTreeMap<String, Vec<String>> = registry
-        .languages()
-        .iter()
-        .map(|language| {
-            let manifest = language.provider.manifest();
-            (
-                manifest.id.clone(),
-                manifest.conventions.constructor_prefixes.clone(),
-            )
-        })
-        .collect();
-    for (id, prefixes) in config.constructor_prefixes() {
-        found.insert(id.to_owned(), prefixes.to_vec());
-    }
-    found
-}
-
 /// The test naming of each language: what its provider declares, with the
 /// parts the project replaces.
 pub(super) fn test_naming(registry: &Registry, config: &Config) -> BTreeMap<String, TestNaming> {

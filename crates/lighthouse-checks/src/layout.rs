@@ -77,17 +77,6 @@ pub fn owner_key(symbol: &Symbol) -> Option<String> {
         .flatten()
 }
 
-/// Whether `name` is `prefix` or `prefix` followed by a word of its own: an
-/// upper-case letter or an underscore (`New`, `NewStore`, `new`, `new_in`; not
-/// `Newton` or `newline`).
-pub fn has_word_prefix(name: &str, prefix: &str) -> bool {
-    name.strip_prefix(prefix).is_some_and(|rest| {
-        rest.chars()
-            .next()
-            .is_none_or(|c| c.is_uppercase() || c == '_' || c.is_ascii_digit())
-    })
-}
-
 /// A type, interface, constant, variable, function or method that is not a
 /// member of an interface, not nested in a function body and not the body of a
 /// module.

@@ -80,7 +80,6 @@ impl Workspace {
             root: root.into(),
             languages: BTreeMap::new(),
             source_globs: Vec::new(),
-            constructors: BTreeMap::new(),
             test_naming: BTreeMap::new(),
             overlays: BTreeMap::new(),
             cel_libraries: Vec::new(),
@@ -103,11 +102,6 @@ impl Workspace {
     /// that declares none.
     pub fn test_naming(&self, language: &str) -> TestNaming {
         self.test_naming.get(language).cloned().unwrap_or_default()
-    }
-
-    /// The constructor prefixes of `language`; none for an unknown language.
-    pub fn constructor_prefixes(&self, language: &str) -> &[String] {
-        self.constructors.get(language).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -206,9 +200,6 @@ pub struct Workspace {
     pub languages: BTreeMap<String, Options>,
     /// File globs that require serialized ASTs from their owning provider.
     pub source_globs: Vec<String>,
-    /// The name prefixes that make a function a constructor, by language id:
-    /// what the provider declares, or the project's `constructorPrefixes`.
-    pub constructors: BTreeMap<String, Vec<String>>,
     /// How tests are named after the symbols they own, by language id: what
     /// the provider declares, with the project's `testNaming` over it.
     pub test_naming: BTreeMap<String, TestNaming>,

@@ -36,25 +36,17 @@ spec:
   check:
     type: cel
     select: function
-    variables:
-    - name: affinity
-      expression: object.receiver_affinity
-    - name: free
-      expression: object.kind == 'function' && object.name != 'main' && object.name != 'init'
-    - name: method
-      expression: variables.free && object.visibility == 'private' && !object.constructor_named
-        && size(object.references) == 0 && size(variables.affinity) > 0 && (variables.affinity.takes_owner_param
-        || variables.affinity.uses_owner) && !(params.require_owner_param && !variables.affinity.takes_owner_param)
-    where: variables.method
+    where: >-
+      object.implied_owner != null && !(params.require_owner_param && !object.implied_owner.taken)
     message: "{{ 'private function ' + object.name + ' is called only by methods of
-      ' + variables.affinity.owner_name + '; consider making it a method of ' + variables.affinity.owner_name
+      ' + object.implied_owner.name + '; consider making it a method of ' + object.implied_owner.name
       }}"
     evidence:
       kind: "'method'"
-      owner: variables.affinity.owner
-      callers: variables.affinity.callers
-      takes_owner_param: variables.affinity.takes_owner_param
-      uses_owner: variables.affinity.uses_owner
+      owner: object.implied_owner.id
+      callers: object.callers.filter(c, !c.test).map(c, c.id)
+      takes_owner_param: object.implied_owner.taken
+      uses_owner: object.implied_owner.used
     identity:
       subject: object.id
   fix:

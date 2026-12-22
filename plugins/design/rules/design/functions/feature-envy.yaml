@@ -53,29 +53,46 @@ spec:
     type: cel
     select: function
     variables:
-    - name: envy
-      expression: "'type' in params.kinds ? object.envy : {}"
-    - name: free
-      expression: object.kind == 'function' && object.name != 'main' && object.name != 'init'
+    - name: signed
+      expression: (object.params + object.results).map(t, t.symbol)
+    # The types the function builds or holds an instance of: it names them
+    # outside its signature.
+    - name: named
+      expression: >-
+        object.uses.filter(u, u.kind == 'type' && !(u.id.split('#')[0] in variables.signed
+          && object.type_references.filter(r, r.id == u.id).all(r, r.line == object.line))).map(u, u.id)
+    - name: members
+      expression: >-
+        object.uses.filter(u, u.kind in ['field', 'method'] && u.owner_kind == 'type'
+          && !(u.owner_key in variables.named))
+    - name: types
+      expression: variables.members.map(m, m.owner_key).distinct()
+    - name: member_names
+      expression: variables.members.map(m, m.name).distinct().sort()
     - name: envied
-      expression: "'type' in params.kinds && variables.free && (object.visibility == 'private'
-        || params.envy.include_exported) && object.role != 'constructor' && size(object.references)
-        == 0 && object.statements >= params.envy.min_statements && size(variables.envy) > 0 &&
-        !variables.envy.entry && variables.envy.count >= params.envy.min_members && size(variables.envy.others)
-        == 0 && variables.envy.same_module"
+      expression: >-
+        'type' in params.kinds && object.kind == 'function' && !(object.name in ['main', 'init'])
+          && (object.visibility == 'private' || params.envy.include_exported) && object.role != 'constructor'
+          && size(object.references) == 0 && object.statements >= params.envy.min_statements
+          && size(variables.types) == 1 && size(variables.member_names) >= params.envy.min_members
+          && !object.startup && variables.members[0].module == object.module
+    - name: target
+      expression: >-
+        variables.envied
+          ? variables.types[0].substring(variables.types[0].lastIndexOf('::') + 2).split('#')[0] : ''
     - name: matched
       expression: "variables.envied ? ['type'] : []"
     where: 'false'
     abstain: variables.envied
     message: |-
       {{ variables.envied
-         ? object.name + ' depends on ' + variables.envy.target_name + "'s members (" + variables.envy.member_names.join(', ')
-           + ') only; consider a method of ' + variables.envy.target_name
+         ? object.name + ' depends on ' + variables.target + "'s members (" + variables.member_names.join(', ')
+           + ') only; consider a method of ' + variables.target
          : '' }}
     evidence:
       kind: 'size(variables.matched)>0 ? variables.matched[0] : '''''
-      target: 'variables.envied ? variables.envy.target : '''''
-      members: 'variables.envied ? variables.envy.member_names : []'
+      target: 'variables.envied ? variables.types[0] : '''''
+      members: 'variables.envied ? variables.member_names : []'
     identity:
       subject: object.id
   provenance:

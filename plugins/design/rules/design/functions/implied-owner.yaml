@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/implied-owner }
+spec:
+  subject: symbol
+  field: implied_owner
+  description: >-
+    The type a private free function is a method of in all but name: every
+    caller outside test code is a method of it, and the function takes it or
+    uses it or a member of it (`taken`, `used`). Null for any other symbol.
+  value:
+    type: cel
+    variables:
+      - name: callers
+        expression: object.callers.filter(c, !c.test)
+      - name: owner
+        expression: >-
+          cel.bind(owners, variables.callers.map(c, c.kind == 'method' ? c.owner_key : '').distinct(),
+            size(owners) == 1 ? owners[0] : '')
+      - name: owner_type
+        expression: variables.owner.split('#')[0]
+      - name: takes
+        expression: object.params.exists(p, p.symbol == variables.owner_type)
+      # A method whose owner the project does not declare has no `owner_kind`.
+      - name: uses
+        expression: >-
+          object.callers.exists(c, !c.test && c.owner_kind != '')
+            && object.uses.exists(u, u.id == variables.owner || u.owner_key == variables.owner)
+    expression: >-
+      object.kind != 'function' || object.visibility != 'private' || object.name in ['main', 'init']
+        || object.constructor.named || size(object.references) > 0 || variables.owner == ''
+        || !(variables.takes || variables.uses) ? null
+      : {'id': variables.owner,
+         'name': variables.owner_type.substring(variables.owner_type.lastIndexOf('::') + 2),
+         'taken': variables.takes, 'used': variables.uses}
