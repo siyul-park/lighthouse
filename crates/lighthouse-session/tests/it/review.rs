@@ -584,3 +584,29 @@ fn precedents_count_the_judgments_on_other_findings_of_the_rule() {
     let own = in_full(dir.path(), &found[0]).precedents.unwrap();
     assert_eq!((own.pass, own.fail), (0, 1));
 }
+
+#[test]
+fn a_weaker_later_judgment_is_not_what_explains_the_one_that_stands() {
+    let dir = project("warn");
+    write(dir.path(), "b.txt", LONG);
+    let found = remember(&session(dir.path()));
+    let mut said = judgment(&found[0], Judgment::Pass);
+    said.reason = Some("generated file".to_owned());
+    let mut later = judgment(&found[0], Judgment::Fail);
+    later.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("bot".to_owned()));
+    later.suppress = Some("the agent's".to_owned());
+    for review in [said, later] {
+        review::resolve(dir.path(), &User::default(), &review).unwrap();
+    }
+
+    let stands = &in_full(dir.path(), &found[0]).suppressions.unwrap()[0];
+    let precedent = &in_full(dir.path(), &found[1]).precedents.unwrap().recent[0];
+
+    assert_eq!((stands.judgment, &stands.by), (Judgment::Pass, &kim()));
+    assert_eq!(stands.reason.as_deref(), Some("generated file"));
+    assert_eq!(stands.suppression, None);
+    assert_eq!(
+        (precedent.judgment, precedent.reason.as_str()),
+        (Judgment::Pass, "generated file")
+    );
+}

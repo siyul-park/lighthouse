@@ -16,7 +16,7 @@ use rusqlite::{
 
 use crate::{
     Error, Filter, FindingRecord, JudgmentEvent, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, Subject, SuppressionEvent, Unchecked, Versions, log, schema,
+    RunSummary, Subject, SuppressionEvent, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -196,6 +196,12 @@ impl Store {
             .iter()
             .filter_map(|s| Some((s.fingerprint.clone(), standings.ruling(s)?)))
             .collect())
+    }
+
+    /// The judgment that stands on `finding`, if it was judged.
+    pub fn ruling(&self, finding: &FindingRecord) -> Result<Option<Ruling>, Error> {
+        let of_finding = judgments_of(&self.conn, Some(&finding.fingerprint))?;
+        Ok(Standings::of(of_finding).ruling(&finding.subject()))
     }
 
     /// The findings matching `filter`, by path and first sighting.

@@ -84,7 +84,7 @@ impl Standings {
         Some(Ruling {
             standing,
             proposal,
-            judgment: top.spec.judgment,
+            event: top.clone(),
             justification: accepted
                 .map(|s| s.spec.justification.clone())
                 .filter(|j| !j.trim().is_empty()),

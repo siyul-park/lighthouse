@@ -293,14 +293,14 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         dirty: row.get("last_dirty")?,
         lighthouse_version: row.get("lighthouse_version")?,
         catalog_version: row.get("catalog_version")?,
-        judgment: ruling.as_ref().map(|r| r.judgment),
+        judgment: ruling.as_ref().map(|r| r.event.spec.judgment),
         standing,
         justification: ruling.as_ref().and_then(|r| r.justification.clone()),
         proposal: ruling.as_ref().and_then(|r| r.proposal.clone()),
         allowance,
         narrowing: ruling
             .as_ref()
-            .is_some_and(|r| r.judgment == Judgment::NotApplicable),
+            .is_some_and(|r| r.event.spec.judgment == Judgment::NotApplicable),
     })
 }
 

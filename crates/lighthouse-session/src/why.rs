@@ -6,7 +6,7 @@ use std::path::Path;
 
 use lighthouse_model::{Attribution, Fingerprint, Judgment, RunScope};
 use lighthouse_spec::{Stage, Step};
-use lighthouse_store::{Filter, FindingRecord, Ruling, Standing, StatusFilter, Store};
+use lighthouse_store::{Filter, FindingRecord, Standing, StatusFilter, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
@@ -93,26 +93,27 @@ pub(crate) fn precedence(session: Option<&Session>, finding: &FindingRecord) -> 
     Ok(std::iter::once(authored).chain(steps).collect())
 }
 
-/// What the latest judgment on `finding` does to it; nothing when it was never
-/// judged.
+/// What the judgment that stands on `finding` does to it; nothing when it was
+/// never judged.
 pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
-    let (Some(standing), Some(judgment)) = (finding.standing, finding.judgment) else {
+    let Some(standing) = finding.standing else {
         return Ok(Vec::new());
     };
-    let Some(event) = store.history(&finding.fingerprint)?.pop() else {
+    let Some(ruling) = store.ruling(finding)? else {
         return Ok(Vec::new());
     };
-    let suppression = event
-        .suppressions
-        .first()
-        .map(|s| s.spec.justification.clone());
+    let spec = ruling.event.spec;
     Ok(vec![Hiding {
-        judgment,
-        by: event.spec.was_attributed_to,
-        at: event.spec.generated_at_time,
-        reason: event.spec.reason,
-        note: note(standing, judgment, finding.justification.clone()),
-        suppression,
+        judgment: spec.judgment,
+        note: note(standing, spec.judgment),
+        by: spec.was_attributed_to,
+        at: spec.generated_at_time,
+        reason: spec.reason,
+        suppression: ruling
+            .event
+            .suppressions
+            .first()
+            .map(|s| s.spec.justification.clone()),
         standing,
     }])
 }
@@ -132,23 +133,24 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         if other.allowance.is_some() {
             out.allowed += 1;
         }
-        let Some(judgment) = other.judgment else {
+        if other.judgment.is_none() {
+            continue;
+        }
+        let Some(spec) = store.ruling(&other)?.map(|ruling| ruling.event.spec) else {
             continue;
         };
-        match judgment {
+        match spec.judgment {
             Judgment::Pass => out.pass += 1,
             Judgment::Fail => out.fail += 1,
             Judgment::NotApplicable => out.not_applicable += 1,
         }
-        if let Some(event) = store.history(&other.fingerprint)?.pop()
-            && let Some(reason) = event.spec.reason
-        {
+        if let Some(reason) = spec.reason {
             recent.push(Precedent {
                 fingerprint: other.fingerprint[..Fingerprint::MIN_PREFIX].to_owned(),
                 path: other.path.clone(),
-                judgment,
+                judgment: spec.judgment,
                 reason,
-                at: event.spec.generated_at_time,
+                at: spec.generated_at_time,
             });
         }
     }
@@ -159,7 +161,7 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
 }
 
 /// Why a judgment with this `standing` hides the finding or does not.
-fn note(standing: Standing, judgment: Judgment, justification: Option<String>) -> String {
+fn note(standing: Standing, judgment: Judgment) -> String {
     match standing {
         Standing::Suppressed => {
             "hidden: the judgment stands while its rule and evidence stay as they are".to_owned()
@@ -168,12 +170,6 @@ fn note(standing: Standing, judgment: Judgment, justification: Option<String>) -
             "hidden: a directive in the code allows it, whatever the judgment says".to_owned()
         }
         Standing::Judged => "reported: a `fail` hides nothing without a suppression".to_owned(),
-        other => findings::note(&Ruling {
-            standing: other,
-            judgment,
-            justification,
-            proposal: None,
-        })
-        .unwrap_or_default(),
+        other => findings::note(other, judgment).unwrap_or_default(),
     }
 }

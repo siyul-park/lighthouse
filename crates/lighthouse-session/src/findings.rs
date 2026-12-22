@@ -7,7 +7,9 @@ use std::{
 };
 
 use lighthouse_engine as engine;
-use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Suppressed, Suppression, slashed};
+use lighthouse_model::{
+    Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
+};
 use lighthouse_spec::{Catalog, Rule, authored_severity};
 use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Subject, Unchecked};
 use serde_json::{Value, json};
@@ -156,7 +158,7 @@ pub(crate) fn remember(
                 kept.push(d);
             }
             _ => {
-                if let Some(note) = note(ruling) {
+                if let Some(note) = note(ruling.standing, ruling.event.spec.judgment) {
                     remembered.notes.insert(d.fingerprint.clone(), note);
                 }
                 kept.push(d);
@@ -188,15 +190,15 @@ pub(crate) fn apply_judgments(
     Ok(before - run.diagnostics.len())
 }
 
-/// Why a judged finding is reported anyway; `None` when nothing needs saying.
-pub(crate) fn note(ruling: &Ruling) -> Option<String> {
-    match ruling.standing {
+/// Why a finding judged `judgment` with this `standing` is reported anyway;
+/// `None` when nothing needs saying.
+pub(crate) fn note(standing: Standing, judgment: Judgment) -> Option<String> {
+    match standing {
         Standing::Suppressed | Standing::Allowed | Standing::Judged => None,
         Standing::RuleChanged => Some("judgment expired: rule changed".to_owned()),
         Standing::EvidenceChanged => Some("judgment expired: evidence changed".to_owned()),
         Standing::Unsuppressible => Some(format!(
-            "judged {} \u{2014} errors are definitive and no judgment hides them; fix the code or suppress it in the code",
-            ruling.judgment
+            "judged {judgment} \u{2014} errors are definitive and no judgment hides them; fix the code or suppress it in the code"
         )),
     }
 }

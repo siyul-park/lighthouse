@@ -222,11 +222,12 @@ impl StatusFilter {
     }
 }
 
-/// The standing of a judged finding with the judgment behind it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The judgment that stands on a finding, and what it does to it now.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Ruling {
     pub standing: Standing,
-    pub judgment: Judgment,
+    /// The judgment that stands: the strongest, not always the latest.
+    pub event: JudgmentEvent,
     /// The justification of the suppression that goes with it, if any.
     pub justification: Option<String>,
     /// The suppression proposed with it, if it awaits review.

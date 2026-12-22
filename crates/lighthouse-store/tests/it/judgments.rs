@@ -61,7 +61,7 @@ fn standings_follow_the_latest_judgment() {
         Some("project-allowed")
     );
     assert_eq!(standings["fail"].standing, Standing::Judged);
-    assert_eq!(standings["fail"].judgment, Judgment::Fail);
+    assert_eq!(standings["fail"].event.spec.judgment, Judgment::Fail);
     assert!(standings["fail"].justification.is_none());
 
     judge(&mut store, "reconsidered", Judgment::Fail);
