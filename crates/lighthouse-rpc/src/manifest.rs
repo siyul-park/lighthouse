@@ -46,6 +46,11 @@ impl Found {
         &self.resource.metadata.name
     }
 
+    /// The manifest file in [`dir`](Self::dir); `None` once it is gone.
+    pub fn manifest_path(&self) -> Option<PathBuf> {
+        file_in(&self.dir)
+    }
+
     /// The directory of the plugin's rule catalog, when it ships one.
     pub fn catalog_dir(&self) -> Option<PathBuf> {
         self.resource

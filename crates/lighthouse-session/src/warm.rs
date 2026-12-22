@@ -186,13 +186,8 @@ impl Stamp {
             named.update(file.as_os_str().as_encoded_bytes());
             named.update(fs::read(file).unwrap_or_default());
         }
-        match session.listed() {
-            Ok(plugins) => {
-                for plugin in &plugins {
-                    stamp_plugin(&mut named, plugin);
-                }
-            }
-            Err(e) => field(&mut named, "plugins", e.to_string().as_bytes()),
+        for plugin in &session.plugins {
+            stamp_plugin(&mut named, plugin);
         }
         Self {
             watched,
@@ -285,10 +280,11 @@ fn field(hash: &mut Hasher, name: &str, value: &[u8]) {
 /// the builds of its program and catalog.
 fn stamp_plugin(hash: &mut Hasher, plugin: &Found) {
     field(hash, "plugin", plugin.dir.as_os_str().as_encoded_bytes());
+    let manifest = plugin.manifest_path();
     field(
         hash,
         "manifest",
-        format!("{:?}", plugin.resource).as_bytes(),
+        &manifest.map_or_else(Vec::new, |p| read(&p)),
     );
     let program = plugin.program_stamp().unwrap_or_default();
     field(hash, "program", program.as_bytes());

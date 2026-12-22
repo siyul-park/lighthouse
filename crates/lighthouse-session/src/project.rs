@@ -44,6 +44,9 @@ pub struct Session {
     pub(crate) base: Arc<Catalog>,
     /// The shipped catalog with the project's layer on top.
     pub catalog: Arc<Catalog>,
+    /// The manifests of the listed plugins, as the project was loaded with
+    /// them.
+    pub(crate) plugins: Vec<Found>,
     /// The files inside the project that the programs it would run name:
     /// a change to one is a change to what a run does.
     pub(crate) program_files: Vec<PathBuf>,
@@ -200,6 +203,7 @@ impl Session {
             local,
             base: Arc::new(base),
             catalog: Arc::new(catalog),
+            plugins: listed,
             program_files,
             layers,
             comp,
@@ -220,6 +224,7 @@ impl Session {
             local: None,
             base: Arc::new(comp.bundled()?.clone()),
             catalog: Arc::new(comp.bundled()?.clone()),
+            plugins: Vec::new(),
             program_files: Vec::new(),
             layers: Layers::default(),
             comp,
@@ -238,9 +243,9 @@ impl Session {
     /// are read from the plugins' manifests, so that no process starts.
     pub fn project_files(&self, root: &Path) -> Result<ProjectFiles> {
         let mut ignores: Vec<String> = self
-            .listed()?
-            .into_iter()
-            .flat_map(|plugin| plugin.resource.spec.ignores)
+            .plugins
+            .iter()
+            .flat_map(|plugin| plugin.resource.spec.ignores.clone())
             .collect();
         ignores.extend(self.config.ignores().iter().cloned());
         Ok(ProjectFiles::new(root, &ignores)?)
@@ -253,9 +258,9 @@ impl Session {
     pub fn version_files(&self) -> Result<BTreeMap<String, String>> {
         let mut names = lighthouse_checks::core_version_files();
         names.extend(
-            self.listed()?
-                .into_iter()
-                .flat_map(|plugin| plugin.resource.spec.version_files),
+            self.plugins
+                .iter()
+                .flat_map(|plugin| plugin.resource.spec.version_files.clone()),
         );
         names.extend(self.config.version_files().iter().cloned());
         let mut found = BTreeMap::new();
@@ -268,11 +273,6 @@ impl Session {
             }
         }
         Ok(found)
-    }
-
-    /// The manifests of the listed plugins, as they are on disk now.
-    pub(crate) fn listed(&self) -> Result<Vec<Found>> {
-        Ok(lighthouse_rpc::listed(&self.config, &self.root, &self.plugin_dirs())?.found)
     }
 
     /// The bundled and local plugins, the packs of the listed plugins, and the
