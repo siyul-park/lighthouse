@@ -5,7 +5,7 @@ use std::{
 
 use lighthouse_model::{
     Diagnostic, Incomplete, Position, Preview, PreviewEdit, Severity, Suppressed, Suppression,
-    utf16_position,
+    slashed, utf16_position,
 };
 use lighthouse_spec::{Catalog, Rule};
 
@@ -387,7 +387,7 @@ fn result<'a>(
 /// The region of a finding. SARIF columns count UTF-16 code units, so with
 /// the text of the file the byte columns of the span are converted.
 fn region(d: &Diagnostic, sources: Option<&BTreeMap<String, String>>) -> Region {
-    let key = d.file.to_string_lossy().replace('\\', "/");
+    let key = slashed(&d.file);
     let text = sources.and_then(|s| s.get(&key));
     let at = |p: Position| text.map_or(p, |t| utf16_position(t, p));
     let (start, end) = (at(d.span.start), at(d.span.end));
@@ -431,7 +431,7 @@ fn replacement(edit: &PreviewEdit) -> Replacement {
 
 fn artifact(path: &Path) -> Artifact {
     Artifact {
-        uri: encode(&path.to_string_lossy().replace('\\', "/")),
+        uri: encode(&slashed(path)),
         uri_base_id: SRCROOT,
     }
 }

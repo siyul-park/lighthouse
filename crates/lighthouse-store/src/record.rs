@@ -1,7 +1,7 @@
 use std::{fmt, path::Path};
 
 use lighthouse_model::{
-    Attribution, Diagnostic, Judgment, Severity, SuppressionKind, evidence_digest,
+    Attribution, Diagnostic, Judgment, Severity, SuppressionKind, evidence_digest, slashed,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -137,7 +137,7 @@ impl Observed {
             rule_uid: None,
             severity: diagnostic.severity,
             authored_severity: diagnostic.severity,
-            path: diagnostic.file.to_string_lossy().replace('\\', "/"),
+            path: slashed(&diagnostic.file),
             locator: json!({ "span": diagnostic.span }),
             symbol: diagnostic.symbol.clone(),
             message: diagnostic.message.clone(),

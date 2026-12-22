@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{read_optional, write_atomic};
+use lighthouse_model::{read_optional, slashed, write_atomic};
 use lighthouse_session::{
     DOCS_DIR, NOTICE, SKILL_MARKER, Session, configured_docs, contained, pack_docs, skill_for,
 };
@@ -190,12 +190,4 @@ fn orphans(outputs: &Outputs) -> Result<Vec<PathBuf>> {
     }
     found.sort();
     Ok(found)
-}
-
-/// `path` with `/` between its parts, as a project writes it.
-fn slashed(path: &Path) -> String {
-    path.iter()
-        .map(|part| part.to_string_lossy())
-        .collect::<Vec<_>>()
-        .join("/")
 }

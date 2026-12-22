@@ -4,7 +4,9 @@
 
 use std::path::Path;
 
-use lighthouse_model::{LineIndex, Position, Preview, PreviewEdit, PreviewFile, utf16_position};
+use lighthouse_model::{
+    LineIndex, Position, Preview, PreviewEdit, PreviewFile, slashed, utf16_position,
+};
 use similar::TextDiff;
 
 use super::{edits::apply, propose::Proposal};
@@ -47,12 +49,7 @@ fn preview_files(
                 e.text.clone(),
             )
         });
-        changed.push(preview_file(
-            file.to_string_lossy().replace('\\', "/"),
-            &base,
-            &after,
-            edits,
-        ));
+        changed.push(preview_file(slashed(file), &base, &after, edits));
     }
     (!changed.is_empty()).then_some(changed)
 }
