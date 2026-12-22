@@ -47,7 +47,7 @@ design/no-mutable-globals	T	abstain
 design/no-noise-comment	T	abstain
 design/no-panic	T	outside-fragment:ternary
 design/no-private-types	T	outside-fragment:arithmetic
-design/no-reassigned-globals	T	outside-fragment:negated-exists
+design/no-reassigned-globals	T	outside-fragment:regex.matches
 design/no-redundant-qualifier	T	outside-fragment:concatenation
 design/no-redundant-symbol	T	abstain
 design/no-single-line-bodies	F	translated
