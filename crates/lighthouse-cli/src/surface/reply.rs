@@ -7,6 +7,7 @@ use std::{
 };
 
 use clap::{Args, ValueEnum};
+use lighthouse_model::under;
 use lighthouse_session::{
     AgentKind, Attribution, Session, Warm, project_root,
     review::{attribute_to, person},
@@ -147,23 +148,11 @@ impl Context {
         if !self.confined() {
             return Ok(paths.to_vec());
         }
-        let root = root.canonicalize()?;
         paths
             .iter()
             .map(|path| {
-                let absolute = path
-                    .canonicalize()
-                    .map_err(|e| format!("`{}`: {e}", path.display()))?;
-                if absolute.starts_with(&root) {
-                    Ok(absolute)
-                } else {
-                    Err(format!(
-                        "`{}` is outside the project root {}",
-                        path.display(),
-                        root.display()
-                    )
-                    .into())
-                }
+                under(root, path)?;
+                Ok(path.canonicalize()?)
             })
             .collect()
     }

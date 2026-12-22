@@ -40,7 +40,7 @@ pub use error::Error;
 pub use fix::{Preview, PreviewEdit, PreviewFile, Safety, Unavailable};
 pub use format::{Format, documents, to_yaml};
 pub use fs::{
-    Base, STATE_DIR, file_in, read_optional, write_atomic, write_atomic_guarded, xdg_dir,
+    Base, STATE_DIR, file_in, read_optional, under, write_atomic, write_atomic_guarded, xdg_dir,
     xdg_dir_in, xdg_plugins,
 };
 pub use generated::GeneratedSpec;

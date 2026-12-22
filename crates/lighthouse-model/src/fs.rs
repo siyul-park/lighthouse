@@ -46,6 +46,25 @@ impl Base {
     }
 }
 
+/// Where `path` lies below `root`, both as they are on disk: the path
+/// relative to the root. A path that does not exist or leads outside is
+/// refused.
+pub fn under(root: &Path, path: &Path) -> Result<PathBuf, String> {
+    let canonical =
+        |path: &Path| (path.canonicalize()).map_err(|e| format!("`{}`: {e}", path.display()));
+    let root = canonical(root)?;
+    canonical(path)?
+        .strip_prefix(&root)
+        .map(Path::to_owned)
+        .map_err(|_| {
+            format!(
+                "`{}` is outside the project root {}",
+                path.display(),
+                root.display()
+            )
+        })
+}
+
 /// The first of `names` that is a file in `dir`: how a project's config and a
 /// plugin's manifest are found, in the order the names are tried.
 pub fn file_in(dir: &Path, names: &[&str]) -> Option<PathBuf> {

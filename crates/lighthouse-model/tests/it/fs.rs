@@ -1,9 +1,27 @@
 use std::{collections::HashMap, ffi::OsString, path::PathBuf};
 
 use lighthouse_model::{
-    Base, file_in, read_optional, slashed, write_atomic, write_atomic_guarded, xdg_dir, xdg_dir_in,
-    xdg_plugins,
+    Base, file_in, read_optional, slashed, under, write_atomic, write_atomic_guarded, xdg_dir,
+    xdg_dir_in, xdg_plugins,
 };
+
+#[test]
+fn under_is_the_path_below_the_root_as_on_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("root");
+    std::fs::create_dir_all(root.join("a")).unwrap();
+    std::fs::write(root.join("a/f"), "").unwrap();
+
+    assert_eq!(
+        under(&root, &root.join("a/../a/f")).unwrap(),
+        PathBuf::from("a/f")
+    );
+    assert_eq!(under(&root, &root).unwrap(), PathBuf::new());
+    let outside = under(&root, dir.path()).unwrap_err();
+    assert!(outside.contains("is outside the project root"), "{outside}");
+    let missing = under(&root, &root.join("b")).unwrap_err();
+    assert!(missing.starts_with('`'), "{missing}");
+}
 
 #[test]
 fn file_in_is_the_first_name_that_is_a_file() {
