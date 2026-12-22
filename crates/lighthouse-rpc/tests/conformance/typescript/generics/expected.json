@@ -23,10 +23,7 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -41,8 +38,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -65,8 +60,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -89,8 +82,8 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "condition": "value",
+              "kind": "if"
             }
           ],
           "max_nesting": 1,
@@ -116,8 +109,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -464,6 +455,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -492,6 +487,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 57,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -610,6 +609,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 53,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -637,6 +640,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 64,
+            "line": 24
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -664,6 +671,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 46,
+            "line": 28
+          },
           "extent": {
             "end": {
               "col": 52,
@@ -702,7 +713,6 @@
           "flow": [
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 1
             }
           ],
@@ -932,6 +942,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 62,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,

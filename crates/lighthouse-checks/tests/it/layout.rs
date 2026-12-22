@@ -5,7 +5,7 @@ use lighthouse_checks::layout::{
 };
 use lighthouse_model::{
     Position, Span,
-    ucm::{File, Fragment, Place, Project, Symbol, SymbolId, SymbolKind, SymbolRole, Visibility},
+    ucm::{File, Fragment, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
 };
 use lighthouse_plugin::{Context, Text, Workspace};
 
@@ -31,7 +31,6 @@ fn symbol(name: &str, kind: SymbolKind, owner: Option<&Symbol>, _line: u32) -> S
         owner: owner.map(|o| o.id.clone()),
         file: "m/a.go".into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,
@@ -92,11 +91,9 @@ fn declarations_lists_each_module_of_a_file_in_source_order() {
 }
 
 #[test]
-fn declarations_in_a_test_file_are_its_fixtures_in_source_order() {
-    let mut late = symbol("late", SymbolKind::Function, None, 9);
-    late.role = Some(SymbolRole::Fixture);
-    let mut early = symbol("early", SymbolKind::Function, None, 2);
-    early.role = Some(SymbolRole::Fixture);
+fn declarations_in_a_test_file_are_all_in_source_order() {
+    let late = symbol("late", SymbolKind::Function, None, 9);
+    let early = symbol("early", SymbolKind::Function, None, 2);
     let case = symbol("TestLate", SymbolKind::Function, None, 5);
     let test_file = File {
         test: true,
@@ -116,7 +113,7 @@ fn declarations_in_a_test_file_are_its_fixtures_in_source_order() {
         .iter()
         .map(|l| l.iter().map(|s| s.name.as_str()).collect())
         .collect();
-    assert_eq!(names, [["early", "late"]]);
+    assert_eq!(names, [["early", "TestLate", "late"]]);
 }
 
 #[test]

@@ -7,9 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -33,6 +30,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 35,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -68,9 +69,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -94,6 +92,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 39,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -130,10 +132,7 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 3,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -154,9 +153,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -172,9 +168,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -190,10 +183,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "forwards_to": "src/owner::Owner::inherit#method",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -659,6 +649,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 81,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -749,6 +743,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 26,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -777,6 +775,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 17
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -805,6 +807,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 21
+          },
           "extent": {
             "end": {
               "col": 4,

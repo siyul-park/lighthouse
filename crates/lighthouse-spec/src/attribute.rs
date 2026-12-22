@@ -318,7 +318,7 @@ impl Attribute {
 
     /// The language whose block computes the attribute in `language`: its own
     /// when it has one, else `""`.
-    fn block_in(&self, language: &str) -> &str {
+    pub(crate) fn block_in(&self, language: &str) -> &str {
         match self.languages.get_key_value(language) {
             Some((own, l)) if l.value.is_some() => own,
             _ => "",

@@ -10,9 +10,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -28,9 +25,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -46,9 +40,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -64,9 +55,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -82,9 +70,6 @@
           "top_level": 4
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -100,31 +85,19 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "macros::unreadable_macro#function",
           "tokens": 11,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "macros::attributed#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
           "forwards_to": "macros::helper#function",
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "macros::entry#function",
           "tokens": 6,
@@ -334,6 +307,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 20,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -361,6 +338,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -388,6 +369,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 15
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -415,6 +400,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -442,6 +431,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 26
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -469,6 +462,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 30
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -523,6 +520,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 39
+          },
           "extent": {
             "end": {
               "col": 23,
@@ -550,6 +551,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 18,
+            "line": 42
+          },
           "extent": {
             "end": {
               "col": 2,

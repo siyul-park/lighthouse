@@ -23,8 +23,7 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             }
           ],
           "max_nesting": 1,
@@ -49,10 +48,7 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -67,10 +63,7 @@
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -85,10 +78,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 2,
           "symbol": "src/over::use#function",
           "tokens": 18,
@@ -246,6 +235,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 64,
+            "line": 4
+          },
           "doc": "Parses.",
           "extent": {
             "end": {
@@ -301,6 +294,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 49,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 51,
@@ -360,6 +357,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 42,
+            "line": 15
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -388,6 +389,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 2,

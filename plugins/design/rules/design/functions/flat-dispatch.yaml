@@ -13,7 +13,7 @@ spec:
     variables:
       - name: branches
         expression: >-
-          object.flow.filter(f, f.nesting == 0 && !f.guard
+          object.flow.filter(f, f.nesting == 0 && f.then in ['', 'call']
             && f.kind in ['if', 'else-if', 'loop', 'catch', 'switch'])
     expression: >-
       object.max_nesting <= 2 && size(variables.branches) == 1

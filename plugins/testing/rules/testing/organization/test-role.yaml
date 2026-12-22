@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: testing/test-role }
+spec:
+  subject: symbol
+  field: test_role
+  description: >-
+    What a declaration of a test file is for: `test-helper`, a function that
+    checks on behalf of tests; `fixture`, any other function, type, constant or
+    variable outside a type; empty for tests, test classes and everything else.
+  value:
+    type: cel
+    expression: "''"
+  languages:
+    go:
+      value:
+        type: cel
+        expression: >-
+          !object.file_test || object.owner_key != '' ? ''
+          : object.kind == 'function' ?
+              (object.params.exists(p, regex.matches(p.text, '^\\*?testing\\.(T|B|F|TB)$')) ? 'test-helper' : 'fixture')
+          : object.kind in ['type', 'interface', 'const', 'var'] ? 'fixture' : ''
+    typescript:
+      value:
+        type: cel
+        expression: >-
+          !object.file_test || object.owner_key != '' || object.name == '<module>' ? ''
+          : object.kind == 'function' ?
+              (object.calls.exists(c, regex.matches(c.to.name, '^(expect$|assert)')
+                 || regex.matches(c.to.qualified_name, '(^|::)(expect|assert\\w*)(/strict)?::|^node:assert(/strict)?::')) ? 'test-helper' : 'fixture')
+          : object.kind in ['type', 'interface', 'const', 'var'] ? 'fixture' : ''
+    python:
+      value:
+        type: cel
+        expression: >-
+          !object.file_test || object.owner_key != '' || object.name == '<module>' ? ''
+          : object.kind == 'function' ?
+              (object.calls.exists(c, regex.matches(c.to.name, '^(assert|raises|warns|fail|approx_raises)'))
+                 || (object.func != null && object.func.flow.exists(f, f.kind == 'assert')) ? 'test-helper' : 'fixture')
+          : object.kind in ['type', 'interface'] ? (object.members.exists(m, m.kind == 'test') ? '' : 'fixture')
+          : object.kind in ['const', 'var'] ? 'fixture' : ''

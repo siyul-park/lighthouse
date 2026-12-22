@@ -105,7 +105,6 @@ fn symbol(file: &str, (name, _, _, _): (&str, u32, u32, Option<&str>)) -> Symbol
         owner: None,
         file: file.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,

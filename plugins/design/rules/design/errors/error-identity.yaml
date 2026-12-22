@@ -44,10 +44,22 @@ spec:
       expression: |-
         (object.func.language == 'go' && object.kind == 'error-compare' ? ['compare'] : [])
         + (object.func.language == 'go' && object.kind == 'error-assert' ? ['assert'] : [])
-        + (object.func.language == 'go' && object.kind == 'errorf-unwrapped' ? ['wrap'] : [])
+        + (object.func.language == 'go' && object.kind == 'error-format' ? ['wrap'] : [])
     - name: found
       expression: variables.matched.filter(k, k in params.kinds)
-    where: size(variables.found) > 0
+    # What go-errorlint lets be: comparing inside an `Is` method, asserting a
+    # type that is no error, a format that wraps, and the sentinels the
+    # standard library returns unwrapped.
+    - name: exempt
+      expression: |-
+        (object.kind != 'error-format' && object.func.kind == 'method' && object.func.name == 'Is'
+          && object.func.params.map(p, p.text) == ['error'] && object.func.results.map(r, r.text) == ['bool'])
+        || object.asserts_error == false
+        || (object.kind == 'error-format' && object.detail.contains('%w'))
+        || (object.kind == 'error-compare' && size(object.operands) > 0
+            && (object.operands[0] in ['io::EOF', 'database/sql::ErrNoRows']
+              || object.operands.slice(1, size(object.operands)).all(o, o in ['io::EOF', 'database/sql::ErrNoRows'])))
+    where: size(variables.found) > 0 && !variables.exempt
     message: |-
       {{ size(variables.found) == 0 ? ''
          : variables.found[0] == 'compare' ? 'comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error'
@@ -293,6 +305,112 @@ spec:
       kinds:
       - compare
     canonical: false
+  - name: sentinel-first
+    language: go
+    kind: valid
+    canonical: false
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        import (
+            errs "io"
+        )
+
+        // Done is part of the example.
+        func Done(err error) bool { return errs.EOF == err }
+    params:
+      kinds:
+      - compare
+  - name: a-sentinel-and-another-case
+    language: go
+    kind: invalid
+    canonical: false
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        import (
+            "errors"
+            "io"
+        )
+
+        var ErrNotFound = errors.New("not found")
+
+        func Code(err error) int {
+            switch err {
+            case io.EOF:
+                return 0
+            case ErrNotFound:
+                return 404
+            }
+            return 500
+        }
+    expect:
+    - line: 11
+    params:
+      kinds:
+      - compare
+  - name: a-type-switch-with-a-case-that-is-no-error
+    language: go
+    kind: invalid
+    canonical: false
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type timeout interface{ Timeout() bool }
+
+        func Kind(err error) int {
+            switch err.(type) {
+            case timeout:
+                return 1
+            }
+            return 0
+        }
+    expect:
+    - line: 6
+    params:
+      kinds:
+      - assert
+  - name: an-assertion-of-no-error-type
+    language: go
+    kind: valid
+    canonical: false
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Timeout is part of the example.
+        func Timeout(err error) bool {
+            _, ok := err.(interface{ Timeout() bool })
+            return ok
+        }
+    params:
+      kinds:
+      - assert
+  - name: one-of-two-errors-wrapped
+    language: go
+    kind: valid
+    canonical: false
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        import "fmt"
+
+        // Join is part of the example.
+        func Join(a, b error) error {
+            return fmt.Errorf("%w: %v", a, b)
+        }
+    params:
+      kinds:
+      - wrap
   - name: comparison-switched-off
     language: go
     kind: valid

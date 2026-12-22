@@ -17,9 +17,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -88,6 +85,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 33,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,

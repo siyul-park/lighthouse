@@ -50,258 +50,13 @@
                 }
               ]
             }
-          ],
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 49,
-                "line": 16
-              },
-              "line": 16,
-              "open": {
-                "col": 32,
-                "line": 16
-              },
-              "plain": true,
-              "statements": [
-                "return \"custom\""
-              ]
-            },
-            {
-              "close": {
-                "col": 69,
-                "line": 19
-              },
-              "line": 19,
-              "open": {
-                "col": 39,
-                "line": 19
-              },
-              "plain": true,
-              "statements": [
-                "return target == ErrNotFound"
-              ]
-            },
-            {
-              "close": {
-                "col": 71,
-                "line": 27
-              },
-              "line": 27,
-              "open": {
-                "col": 53,
-                "line": 27
-              },
-              "plain": true,
-              "statements": [
-                "return ctx.Err()"
-              ]
-            },
-            {
-              "close": {
-                "col": 80,
-                "line": 29
-              },
-              "line": 29,
-              "open": {
-                "col": 63,
-                "line": 29
-              },
-              "plain": true,
-              "statements": [
-                "return nil, nil"
-              ]
-            },
-            {
-              "close": {
-                "col": 58,
-                "line": 38
-              },
-              "line": 38,
-              "open": {
-                "col": 31,
-                "line": 38
-              },
-              "plain": true,
-              "statements": [
-                "return err == ErrNotFound"
-              ]
-            },
-            {
-              "close": {
-                "col": 49,
-                "line": 40
-              },
-              "line": 40,
-              "open": {
-                "col": 30,
-                "line": 40
-              },
-              "plain": true,
-              "statements": [
-                "return err != nil"
-              ]
-            },
-            {
-              "close": {
-                "col": 51,
-                "line": 42
-              },
-              "line": 42,
-              "open": {
-                "col": 29,
-                "line": 42
-              },
-              "plain": true,
-              "statements": [
-                "return err == io.EOF"
-              ]
-            },
-            {
-              "close": {
-                "col": 69,
-                "line": 44
-              },
-              "line": 44,
-              "open": {
-                "col": 32,
-                "line": 44
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"fetch: %v\", err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 70,
-                "line": 46
-              },
-              "line": 46,
-              "open": {
-                "col": 33,
-                "line": 46
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"fetch: %w\", err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 69,
-                "line": 48
-              },
-              "line": 48,
-              "open": {
-                "col": 32,
-                "line": 48
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"fetch %s\", name)"
-              ]
-            },
-            {
-              "close": {
-                "col": 68,
-                "line": 79
-              },
-              "line": 79,
-              "open": {
-                "col": 36,
-                "line": 79
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(format, err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 71,
-                "line": 81
-              },
-              "line": 81,
-              "open": {
-                "col": 31,
-                "line": 81
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"fetch\"+\": %v\", err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 69,
-                "line": 83
-              },
-              "line": 83,
-              "open": {
-                "col": 42,
-                "line": 83
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(f, err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 65,
-                "line": 85
-              },
-              "line": 85,
-              "open": {
-                "col": 32,
-                "line": 85
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"%[1]v\", err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 76,
-                "line": 87
-              },
-              "line": 87,
-              "open": {
-                "col": 36,
-                "line": 87
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"%*d %v\", w, 1, err)"
-              ]
-            },
-            {
-              "close": {
-                "col": 50,
-                "line": 89
-              },
-              "line": 89,
-              "open": {
-                "col": 22,
-                "line": 89
-              },
-              "plain": true,
-              "statements": [
-                "return fmt.Errorf(\"plain\")"
-              ]
-            }
           ]
         },
         "path": "events.go"
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -317,8 +72,26 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
+          "events": [
+            {
+              "detail": "target",
+              "kind": "error-compare",
+              "operands": [
+                "",
+                ".::ErrNotFound"
+              ],
+              "span": {
+                "end": {
+                  "col": 68,
+                  "line": 19
+                },
+                "start": {
+                  "col": 47,
+                  "line": 19
+                }
+              }
+            }
+          ],
           "params": 1,
           "pending": {
             "carriers": [
@@ -345,8 +118,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -371,8 +142,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 2,
           "signature": {
@@ -403,9 +172,8 @@
         {
           "flow": [
             {
-              "guard": true,
               "kind": "if",
-              "nesting": 0
+              "then": "throw"
             }
           ],
           "max_nesting": 1,
@@ -433,6 +201,10 @@
             {
               "detail": "err",
               "kind": "error-compare",
+              "operands": [
+                "",
+                ".::ErrNotFound"
+              ],
               "span": {
                 "end": {
                   "col": 57,
@@ -445,8 +217,6 @@
               }
             }
           ],
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -467,8 +237,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -489,8 +257,26 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
+          "events": [
+            {
+              "detail": "err",
+              "kind": "error-compare",
+              "operands": [
+                "",
+                "io::EOF"
+              ],
+              "span": {
+                "end": {
+                  "col": 50,
+                  "line": 42
+                },
+                "start": {
+                  "col": 37,
+                  "line": 42
+                }
+              }
+            }
+          ],
           "params": 1,
           "returns": 1,
           "signature": {
@@ -514,7 +300,7 @@
           "events": [
             {
               "detail": "%v",
-              "kind": "errorf-unwrapped",
+              "kind": "error-format",
               "span": {
                 "end": {
                   "col": 68,
@@ -527,8 +313,6 @@
               }
             }
           ],
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -549,8 +333,22 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
+          "events": [
+            {
+              "detail": "%w",
+              "kind": "error-format",
+              "span": {
+                "end": {
+                  "col": 69,
+                  "line": 46
+                },
+                "start": {
+                  "col": 41,
+                  "line": 46
+                }
+              }
+            }
+          ],
           "params": 1,
           "returns": 1,
           "signature": {
@@ -571,8 +369,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -595,6 +391,7 @@
         {
           "events": [
             {
+              "asserts_error": true,
               "detail": "*Custom",
               "kind": "error-assert",
               "span": {
@@ -611,9 +408,9 @@
           ],
           "flow": [
             {
-              "guard": true,
+              "condition": "value",
               "kind": "if",
-              "nesting": 0
+              "then": "return"
             }
           ],
           "max_nesting": 1,
@@ -657,7 +454,6 @@
             {
               "arms": 1,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -686,6 +482,10 @@
             {
               "detail": "err",
               "kind": "error-compare",
+              "operands": [
+                "",
+                ".::ErrNotFound"
+              ],
               "span": {
                 "end": {
                   "col": 12,
@@ -702,7 +502,6 @@
             {
               "arms": 1,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -731,6 +530,10 @@
             {
               "detail": "err",
               "kind": "error-compare",
+              "operands": [
+                "",
+                ".::ErrNotFound"
+              ],
               "span": {
                 "end": {
                   "col": 48,
@@ -743,7 +546,6 @@
               }
             }
           ],
-          "flow": [],
           "max_nesting": 1,
           "params": 1,
           "returns": 1,
@@ -768,7 +570,7 @@
           "events": [
             {
               "detail": "%v",
-              "kind": "errorf-unwrapped",
+              "kind": "error-format",
               "span": {
                 "end": {
                   "col": 67,
@@ -781,8 +583,6 @@
               }
             }
           ],
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -806,7 +606,7 @@
           "events": [
             {
               "detail": "%v",
-              "kind": "errorf-unwrapped",
+              "kind": "error-format",
               "span": {
                 "end": {
                   "col": 70,
@@ -819,8 +619,6 @@
               }
             }
           ],
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -841,8 +639,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -866,8 +662,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -891,7 +685,7 @@
           "events": [
             {
               "detail": "%v",
-              "kind": "errorf-unwrapped",
+              "kind": "error-format",
               "span": {
                 "end": {
                   "col": 75,
@@ -904,8 +698,6 @@
               }
             }
           ],
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -929,9 +721,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -945,6 +734,210 @@
           "symbol": ".::NoArgs#function",
           "tokens": 9,
           "top_level": 1
+        },
+        {
+          "events": [
+            {
+              "detail": "io.EOF",
+              "kind": "error-compare",
+              "operands": [
+                "io::EOF",
+                ""
+              ],
+              "span": {
+                "end": {
+                  "col": 53,
+                  "line": 91
+                },
+                "start": {
+                  "col": 40,
+                  "line": 91
+                }
+              }
+            }
+          ],
+          "params": 1,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "error"
+              }
+            ],
+            "results": [
+              {
+                "text": "bool"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": ".::Reversed#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "events": [
+            {
+              "detail": "err",
+              "kind": "error-compare",
+              "operands": [
+                "",
+                "io::EOF",
+                ".::ErrNotFound"
+              ],
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 94
+                },
+                "start": {
+                  "col": 9,
+                  "line": 94
+                }
+              }
+            }
+          ],
+          "flow": [
+            {
+              "arms": 2,
+              "kind": "switch",
+              "returning": true
+            }
+          ],
+          "max_nesting": 1,
+          "params": 1,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "error"
+              }
+            ],
+            "results": [
+              {
+                "text": "int"
+              }
+            ]
+          },
+          "statements": 6,
+          "symbol": ".::Mixed#function",
+          "tokens": 20,
+          "top_level": 2
+        },
+        {
+          "events": [
+            {
+              "detail": "err",
+              "kind": "error-compare",
+              "span": {
+                "end": {
+                  "col": 56,
+                  "line": 103
+                },
+                "start": {
+                  "col": 44,
+                  "line": 103
+                }
+              }
+            }
+          ],
+          "params": 2,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "error"
+              },
+              {
+                "text": "error"
+              }
+            ],
+            "results": [
+              {
+                "text": "bool"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": ".::Local#function",
+          "tokens": 6,
+          "top_level": 1
+        },
+        {
+          "events": [
+            {
+              "detail": "%w %v",
+              "kind": "error-format",
+              "span": {
+                "end": {
+                  "col": 64,
+                  "line": 105
+                },
+                "start": {
+                  "col": 38,
+                  "line": 105
+                }
+              }
+            }
+          ],
+          "params": 2,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "error"
+              },
+              {
+                "text": "error"
+              }
+            ],
+            "results": [
+              {
+                "text": "error"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": ".::Both#function",
+          "tokens": 13,
+          "top_level": 1
+        },
+        {
+          "events": [
+            {
+              "asserts_error": false,
+              "detail": "interface{ Timeout() bool }",
+              "kind": "error-assert",
+              "span": {
+                "end": {
+                  "col": 44,
+                  "line": 108
+                },
+                "start": {
+                  "col": 11,
+                  "line": 108
+                }
+              }
+            }
+          ],
+          "params": 1,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "error"
+              }
+            ],
+            "results": [
+              {
+                "text": "bool"
+              }
+            ]
+          },
+          "statements": 2,
+          "symbol": ".::Timeout#function",
+          "tokens": 19,
+          "top_level": 2
         }
       ],
       "modules": [
@@ -1557,6 +1550,63 @@
               "to": "fmt::Errorf"
             }
           ]
+        },
+        {
+          "from": {
+            "symbol": ".::Mixed#function"
+          },
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 97
+                },
+                "start": {
+                  "col": 7,
+                  "line": 97
+                }
+              },
+              "to": ".::ErrNotFound"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": ".::Both#function"
+          },
+          "references": [
+            {
+              "arguments": [
+                {
+                  "constant": true,
+                  "parameter": "format"
+                },
+                {
+                  "parameter": "a"
+                },
+                {
+                  "parameter": "a"
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 48,
+                  "line": 105
+                },
+                "start": {
+                  "col": 42,
+                  "line": 105
+                }
+              },
+              "to": "fmt::Errorf"
+            }
+          ]
         }
       ],
       "symbols": [
@@ -1646,6 +1696,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 16
+          },
           "extent": {
             "end": {
               "col": 50,
@@ -1674,6 +1728,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 19
+          },
           "doc": "Is compares errors on purpose: it is the method errors.Is calls.",
           "extent": {
             "end": {
@@ -1827,6 +1885,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 52,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 72,
@@ -1854,6 +1916,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 62,
+            "line": 29
+          },
           "extent": {
             "end": {
               "col": 81,
@@ -1881,6 +1947,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 31
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1908,6 +1978,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 38
+          },
           "extent": {
             "end": {
               "col": 59,
@@ -1935,6 +2009,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 40
+          },
           "extent": {
             "end": {
               "col": 50,
@@ -1962,6 +2040,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 42
+          },
           "extent": {
             "end": {
               "col": 52,
@@ -1989,6 +2071,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 44
+          },
           "extent": {
             "end": {
               "col": 70,
@@ -2016,6 +2102,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 32,
+            "line": 46
+          },
           "extent": {
             "end": {
               "col": 71,
@@ -2043,6 +2133,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 48
+          },
           "extent": {
             "end": {
               "col": 70,
@@ -2070,6 +2164,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 50
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -2097,6 +2195,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 26,
+            "line": 57
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -2124,6 +2226,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 65
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -2151,6 +2257,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 73
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -2205,6 +2315,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 35,
+            "line": 79
+          },
           "extent": {
             "end": {
               "col": 69,
@@ -2232,6 +2346,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 81
+          },
           "extent": {
             "end": {
               "col": 72,
@@ -2259,6 +2377,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 41,
+            "line": 83
+          },
           "extent": {
             "end": {
               "col": 70,
@@ -2286,6 +2408,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 85
+          },
           "extent": {
             "end": {
               "col": 66,
@@ -2313,6 +2439,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 35,
+            "line": 87
+          },
           "extent": {
             "end": {
               "col": 77,
@@ -2340,6 +2470,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 89
+          },
           "extent": {
             "end": {
               "col": 51,
@@ -2362,6 +2496,161 @@
             "start": {
               "col": 1,
               "line": 89
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 31,
+            "line": 91
+          },
+          "extent": {
+            "end": {
+              "col": 55,
+              "line": 91
+            },
+            "start": {
+              "col": 1,
+              "line": 91
+            }
+          },
+          "file": "events.go",
+          "id": ".::Reversed#function",
+          "kind": "function",
+          "name": "Reversed",
+          "span": {
+            "end": {
+              "col": 55,
+              "line": 91
+            },
+            "start": {
+              "col": 1,
+              "line": 91
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 27,
+            "line": 93
+          },
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 101
+            },
+            "start": {
+              "col": 1,
+              "line": 93
+            }
+          },
+          "file": "events.go",
+          "id": ".::Mixed#function",
+          "kind": "function",
+          "name": "Mixed",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 101
+            },
+            "start": {
+              "col": 1,
+              "line": 93
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 35,
+            "line": 103
+          },
+          "extent": {
+            "end": {
+              "col": 58,
+              "line": 103
+            },
+            "start": {
+              "col": 1,
+              "line": 103
+            }
+          },
+          "file": "events.go",
+          "id": ".::Local#function",
+          "kind": "function",
+          "name": "Local",
+          "span": {
+            "end": {
+              "col": 58,
+              "line": 103
+            },
+            "start": {
+              "col": 1,
+              "line": 103
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 29,
+            "line": 105
+          },
+          "extent": {
+            "end": {
+              "col": 66,
+              "line": 105
+            },
+            "start": {
+              "col": 1,
+              "line": 105
+            }
+          },
+          "file": "events.go",
+          "id": ".::Both#function",
+          "kind": "function",
+          "name": "Both",
+          "span": {
+            "end": {
+              "col": 66,
+              "line": 105
+            },
+            "start": {
+              "col": 1,
+              "line": 105
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 30,
+            "line": 107
+          },
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 110
+            },
+            "start": {
+              "col": 1,
+              "line": 107
+            }
+          },
+          "file": "events.go",
+          "id": ".::Timeout#function",
+          "kind": "function",
+          "name": "Timeout",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 110
+            },
+            "start": {
+              "col": 1,
+              "line": 107
             }
           },
           "visibility": "public"
@@ -2414,198 +2703,11 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 40,
-                "line": 11
-              },
-              "line": 11,
-              "open": {
-                "col": 28,
-                "line": 11
-              },
-              "plain": true,
-              "statements": [
-                "return nil"
-              ]
-            },
-            {
-              "close": {
-                "col": 57,
-                "line": 16
-              },
-              "line": 16,
-              "open": {
-                "col": 34,
-                "line": 16
-              },
-              "plain": true,
-              "statements": [
-                "return w.Base.Close()"
-              ]
-            },
-            {
-              "close": {
-                "col": 39,
-                "line": 20
-              },
-              "line": 20,
-              "open": {
-                "col": 28,
-                "line": 20
-              },
-              "plain": true,
-              "statements": [
-                "return \"\""
-              ]
-            },
-            {
-              "close": {
-                "col": 44,
-                "line": 27
-              },
-              "line": 27,
-              "open": {
-                "col": 27,
-                "line": 27
-              },
-              "plain": true,
-              "statements": [
-                "return n.Name()"
-              ]
-            },
-            {
-              "close": {
-                "col": 43,
-                "line": 29
-              },
-              "line": 29,
-              "open": {
-                "col": 21,
-                "line": 29
-              },
-              "plain": true,
-              "statements": [
-                "return Use(Holder{})"
-              ]
-            },
-            {
-              "close": {
-                "col": 38,
-                "line": 33
-              },
-              "line": 33,
-              "open": {
-                "col": 28,
-                "line": 33
-              },
-              "plain": true,
-              "statements": [
-                "return 0"
-              ]
-            },
-            {
-              "close": {
-                "col": 46,
-                "line": 38
-              },
-              "line": 38,
-              "open": {
-                "col": 35,
-                "line": 38
-              },
-              "plain": true,
-              "statements": [
-                "return \"\""
-              ]
-            },
-            {
-              "close": {
-                "col": 45,
-                "line": 39
-              },
-              "line": 39,
-              "open": {
-                "col": 35,
-                "line": 39
-              },
-              "plain": true,
-              "statements": [
-                "return 0"
-              ]
-            },
-            {
-              "close": {
-                "col": 45,
-                "line": 40
-              },
-              "line": 40,
-              "open": {
-                "col": 35,
-                "line": 40
-              },
-              "plain": true,
-              "statements": [
-                "return 0"
-              ]
-            },
-            {
-              "close": {
-                "col": 55,
-                "line": 41
-              },
-              "line": 41,
-              "open": {
-                "col": 35,
-                "line": 41
-              },
-              "plain": true,
-              "statements": [
-                "return time.Time{}"
-              ]
-            },
-            {
-              "close": {
-                "col": 49,
-                "line": 42
-              },
-              "line": 42,
-              "open": {
-                "col": 35,
-                "line": 42
-              },
-              "plain": true,
-              "statements": [
-                "return false"
-              ]
-            },
-            {
-              "close": {
-                "col": 47,
-                "line": 43
-              },
-              "line": 43,
-              "open": {
-                "col": 35,
-                "line": 43
-              },
-              "plain": true,
-              "statements": [
-                "return nil"
-              ]
-            }
-          ]
-        },
         "path": "promoted.go"
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2621,10 +2723,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2640,10 +2739,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2659,8 +2755,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -2683,9 +2777,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2701,9 +2792,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::Simple#type"
@@ -2725,10 +2813,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2744,10 +2829,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2763,10 +2845,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2782,10 +2861,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2801,10 +2877,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2820,10 +2893,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2841,13 +2911,11 @@
         {
           "flow": [
             {
-              "guard": true,
               "kind": "if",
-              "nesting": 0
+              "then": "return"
             }
           ],
           "max_nesting": 1,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -3103,6 +3171,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 41,
@@ -3196,6 +3268,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 16
+          },
           "extent": {
             "end": {
               "col": 58,
@@ -3254,6 +3330,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 40,
@@ -3405,6 +3485,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 26,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 45,
@@ -3432,6 +3516,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 20,
+            "line": 29
+          },
           "extent": {
             "end": {
               "col": 44,
@@ -3489,6 +3577,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 33
+          },
           "extent": {
             "end": {
               "col": 39,
@@ -3553,6 +3645,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 38
+          },
           "extent": {
             "end": {
               "col": 47,
@@ -3581,6 +3677,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 39
+          },
           "extent": {
             "end": {
               "col": 46,
@@ -3609,6 +3709,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 40
+          },
           "extent": {
             "end": {
               "col": 46,
@@ -3637,6 +3741,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 41
+          },
           "extent": {
             "end": {
               "col": 56,
@@ -3665,6 +3773,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 42
+          },
           "extent": {
             "end": {
               "col": 50,
@@ -3693,6 +3805,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 48,
@@ -3721,6 +3837,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 45
+          },
           "extent": {
             "end": {
               "col": 2,

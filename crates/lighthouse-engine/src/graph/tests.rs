@@ -136,9 +136,7 @@ fn summary(symbol: SymbolId, statements: u32) -> FunctionSummary {
         forwards_to: None,
         signature: Default::default(),
         events: Vec::new(),
-        manual_assertions: 0,
         constructs: false,
-        configures: None,
     }
 }
 

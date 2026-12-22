@@ -1,61 +1,7 @@
 import ast
 import unittest
 
-from lang_python.tests import body_statements, is_test_file, manual_assertions, role_of
-from tests.support import model_of
-
-SOURCE = """\
-import unittest
-import pytest
-
-ROWS = [(1, 2), (3, 4)]
-
-
-def check(value):
-    assert value
-
-
-def build():
-    return 1
-
-
-class Plain:
-    pass
-
-
-class TestOuter:
-    def test_one(self):
-        assert 1
-
-    class TestInner:
-        def test_two(self):
-            assert 1
-
-
-class Case(unittest.TestCase):
-    def test_three(self):
-        self.assertTrue(1)
-
-
-@pytest.mark.parametrize("a", [1, 2])
-def test_param(a):
-    assert a
-
-
-def test_rows():
-    for a, b in ROWS:
-        assert a < b
-
-
-def test_plain():
-    assert 1
-"""
-
-
-def decls(source: str = SOURCE, rel: str = "test_x.py"):
-    model = model_of({rel: source})
-    found = model.decls(rel)
-    return {d.name: d for d in found.list}, model.file(rel).tree
+from lang_python.tests import body_statements, is_test_file
 
 
 class TestFileTests(unittest.TestCase):
@@ -79,30 +25,6 @@ class TestCaseTests(unittest.TestCase):
         self.assertEqual([type(s).__name__ for s in body_statements(node)], ["Assign", "Return"])
         bare = ast.parse("def f():\n    pass\n").body[0]
         self.assertEqual(len(body_statements(bare)), 1)
-
-    def test_manual_assertions(self):
-        source = (
-            "def test_a(x):\n"
-            "    if x != 1:\n        raise AssertionError('x')\n"
-            "    if not x:\n        fail('no')\n"
-            "    if x > 1:\n        print(x)\n"
-            "    if x == 2:\n        raise ValueError\n    else:\n        pass\n"
-            "    if x > 5:\n        raise TestFailure('big')\n"
-            "    if x < 0:\n        raise OSError('simulated')\n"
-            "    if x < 0:\n        raise\n"
-        )
-        self.assertEqual(manual_assertions(ast.parse(source).body[0]), 3)
-
-    def test_role_of(self):
-        found, _ = decls()
-        self.assertEqual(role_of(found["check"], True), "test-helper")
-        self.assertEqual(role_of(found["build"], True), "fixture")
-        self.assertEqual(role_of(found["ROWS"], True), "fixture")
-        self.assertEqual(role_of(found["Plain"], True), "fixture")
-        self.assertIsNone(role_of(found["Case"], True))
-        self.assertIsNone(role_of(found["TestOuter"], True))
-        self.assertIsNone(role_of(found["test_one"], True))
-        self.assertIsNone(role_of(found["check"], False))
 
 
 if __name__ == "__main__":

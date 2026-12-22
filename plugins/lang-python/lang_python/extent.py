@@ -4,7 +4,7 @@ import ast
 import inspect
 from typing import TYPE_CHECKING, Any
 
-from lang_python.symbols import FUNCTION_NODES, Decl
+from lang_python.symbols import FUNCTION_NODES, Body, Decl
 from lang_python.sdk.wire import Position, Span
 
 if TYPE_CHECKING:
@@ -99,6 +99,15 @@ def extent_of(decl: Decl, tokens: "Tokens", lines: Lines) -> Span | None:
     if trailing is not None:
         end_col = trailing.end_col
     return span(line, col, end_line, end_col)
+
+
+def body_of(body: Body, lines: Lines) -> Span:
+    """The body of a def, its statements from the first to the end of the last, or the expression of a lambda."""
+    if isinstance(body, ast.Lambda):
+        return span_of(body.body)
+    line, col = start_of(body.body[0], lines)
+    last = body.body[-1]
+    return span(line, col, last.end_lineno, last.end_col_offset)  # type: ignore[arg-type]
 
 
 def doc_of(decl: Decl) -> str | None:

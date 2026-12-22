@@ -32,47 +32,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 27,
-                "line": 4
-              },
-              "line": 4,
-              "open": {
-                "col": 17,
-                "line": 4
-              },
-              "plain": true,
-              "statements": [
-                "return 1"
-              ]
-            },
-            {
-              "close": {
-                "col": 27,
-                "line": 7
-              },
-              "line": 7,
-              "open": {
-                "col": 17,
-                "line": 7
-              },
-              "plain": true,
-              "statements": [
-                "return 2"
-              ]
-            }
-          ]
-        },
         "path": "foo.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -88,9 +51,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -115,6 +75,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 16,
+            "line": 4
+          },
           "doc": "Foo is part of the example.",
           "extent": {
             "end": {
@@ -143,6 +107,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 16,
+            "line": 7
+          },
           "doc": "Bar is part of the example.",
           "extent": {
             "end": {
@@ -183,13 +151,12 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "call",
+              "to": "testing::T::Fatal"
             }
           ],
-          "manual_assertions": 1,
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -281,6 +248,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 28,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 2,

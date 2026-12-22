@@ -87,3 +87,24 @@ func Indexed(err error) error { return fmt.Errorf("%[1]v", err) }
 func Star(w int, err error) error { return fmt.Errorf("%*d %v", w, 1, err) }
 
 func NoArgs() error { return fmt.Errorf("plain") }
+
+func Reversed(err error) bool { return io.EOF == err }
+
+func Mixed(err error) int {
+	switch err {
+	case io.EOF:
+		return 1
+	case ErrNotFound:
+		return 2
+	}
+	return 0
+}
+
+func Local(err, other error) bool { return err == other }
+
+func Both(a, b error) error { return fmt.Errorf("%w: %v", a, b) }
+
+func Timeout(err error) bool {
+	_, ok := err.(interface{ Timeout() bool })
+	return ok
+}

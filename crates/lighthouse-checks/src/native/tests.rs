@@ -33,8 +33,6 @@ fn project() -> Project {
     file.attributes
         .insert("blocks".to_owned(), serde_json::json!([]));
     file.attributes
-        .insert("inline_bodies".to_owned(), serde_json::json!([]));
-    file.attributes
         .insert("edition".to_owned(), serde_json::json!("2021"));
     Project::merge([Fragment {
         files: vec![file],

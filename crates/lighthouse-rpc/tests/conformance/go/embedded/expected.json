@@ -102,79 +102,12 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 53,
-                "line": 25
-              },
-              "line": 25,
-              "open": {
-                "col": 33,
-                "line": 25
-              },
-              "plain": true,
-              "statements": [
-                "_ = b.prefix + msg"
-              ]
-            },
-            {
-              "close": {
-                "col": 43,
-                "line": 28
-              },
-              "line": 28,
-              "open": {
-                "col": 31,
-                "line": 28
-              },
-              "plain": true,
-              "statements": [
-                "return nil"
-              ]
-            },
-            {
-              "close": {
-                "col": 57,
-                "line": 42
-              },
-              "line": 42,
-              "open": {
-                "col": 31,
-                "line": 42
-              },
-              "plain": true,
-              "statements": [
-                "return s.name + s.prefix"
-              ]
-            },
-            {
-              "close": {
-                "col": 81,
-                "line": 44
-              },
-              "line": 44,
-              "open": {
-                "col": 24,
-                "line": 44
-              },
-              "plain": true,
-              "statements": [
-                "return &Service{Base: &Base{prefix: \"> \"}, name: \"svc\"}"
-              ]
-            }
-          ]
-        },
         "path": "embedded.go"
       },
       "functions": [
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -189,10 +122,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -208,8 +138,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -232,8 +160,6 @@
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -257,9 +183,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -279,13 +202,11 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -753,6 +674,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 32,
+            "line": 25
+          },
           "doc": "Log writes a line.",
           "extent": {
             "end": {
@@ -782,6 +707,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 28
+          },
           "doc": "Close does nothing.",
           "extent": {
             "end": {
@@ -943,6 +872,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 37
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -970,6 +903,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 42
+          },
           "extent": {
             "end": {
               "col": 58,
@@ -997,6 +934,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 44
+          },
           "extent": {
             "end": {
               "col": 82,
@@ -1024,6 +965,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 46
+          },
           "extent": {
             "end": {
               "col": 2,

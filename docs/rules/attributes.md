@@ -15,10 +15,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `functions` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `holding` | cel |  |  | all |  |  |  | design/holding |
-| `inline_bodies` | native | observation | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | lang-go |
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `layout` | cel |  |  | rust |  |  |  | design/layout |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
+| `option_builds` | cel |  |  | all |  |  |  | design/option-builds |
 | `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
@@ -32,10 +32,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `functions`: the number of functions and methods
 - `generated`: whether the file is generated
 - `holding`: The holding graph of the types of a file: a type holds another when one of its fields names it as its type, pointer, slice, map or generic argument included. `ids` are the types on an edge, ascending; `holders` the ids holding each (itself left out); `cycles` the cycles of the graph (a type holding itself is a cycle of one).
-- `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
 - `lines`: the number of lines
+- `option_builds`: What the constructors of the file take and build: a pair of the written type of a parameter, without a leading `[]`, and the constructed type, for each parameter of each. `design/configures` reads it, so that the file is searched once and not for each option.
 - `pair`: the source file a test file is named after
 - `path`: the path of the file
 - `symbols`: the symbols declared in the file, in order
@@ -61,7 +61,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `case_depth` | cel |  |  | python, rust, typescript |  |  |  | testing/case-depth |
 | `cases` | cel |  |  | python, typescript |  |  |  | testing/cases |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `configures` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `configures` | cel |  |  | go |  |  |  | design/configures |
 | `constructor` | cel |  |  | go, python, rust, typescript |  |  |  | design/constructor |
 | `constructs` | native | observation | `{"type":"boolean"}` | all |  | go/doc, Type.Funcs ("functions returning this type"); ECMA-262, class constructors; The Python Language Reference, object.__init__ | 1 | host |
 | `conventional_method` | cel |  |  | python, typescript |  |  |  | design/conventional-method |
@@ -116,9 +116,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `split` | native | observation | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `startup` | cel |  |  | all |  |  |  | design/startup |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
-| `test_role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `test_role` | cel |  |  | go, python, typescript |  |  |  | testing/test-role |
 | `tests` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
-| `type` | native | observation | `{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 3 | host |
+| `type` | native | observation | `{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 4 | host |
 | `type_references` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"line":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | CodeQL, TypeAccess | 1 | host |
 | `unit` | native | observation | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `users` | native | observation | `{"items":{"additionalProperties":false,"properties":{"caller":{"type":"boolean"},"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/references and textDocument/typeDefinition | 1 | host |
@@ -133,7 +133,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
 - `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). Only a symbol of kind `test` has cases; any other gives `[]`. A TypeScript case has a function literal among its arguments, so that a method that shares a name, such as `RegExp.test`, is none: `it("x", helper)`, whose body is named, is not a case. In TypeScript an `each` or `for` table is a `table`, and the condition of `skipIf` or `runIf` does not decide the style. A name written as a call that names a function of the project is the name the project gives it. In Python a case is a `pytest.mark.parametrize` decorator, always a table.
 - `col`: the first column of the declaration
-- `configures`: what the declaration configures, when it is a setter or option
+- `configures`: The name of the type that a functional option (Pike 2014) configures: the function takes no receiver and returns only a function of one parameter, a type of its package. When the constructors of the file that take this option build one type, it is that type. Empty for anything else.
 - `constructor`: Whether the name reads as a constructor's (`named`: a prefix, or one followed by a new word) and the name of the type it builds (`type`): the one it returns, else the one its name says, spelled as the file declares it or a method of the file names it, else its owner, else its own name. `type` is empty for what neither returns a type of its module nor is named so.
 - `constructs`: whether the function takes no receiver and its result is a type its own module declares, bare or in what the language wraps a result in (Go `*T` and `(T, error)`; Rust `Option<T>`, `Result<T, E>` and `Self`; TypeScript a nullable type and the awaited type of an async function; Python `Optional`, a union with `None`, and `Self` on a class or static method), or it is what the language itself calls to initialise an instance (TypeScript `constructor`, Python `__init__`); false for any other kind. A Rust associated function counts only when it returns its own type, while a TypeScript static method and a Python class or static method count for any type of their module
 - `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it.
@@ -188,9 +188,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `split`: how the methods of the type split across files
 - `startup`: Whether a function belongs to the start of a program: its module is the main one or the root of a binary, or an initializer calls it.
 - `test`: whether the declaration is part of a test
-- `test_role`: `test-helper`, `fixture`, or empty
+- `test_role`: What a declaration of a test file is for: `test-helper`, a function that checks on behalf of tests; `fixture`, any other function, type, constant or variable outside a type; empty for tests, test classes and everything else.
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
-- `type`: the declared type of a field, parameter or variable; `definition` is the declaration of the project it names, null when there is none
+- `type`: the declared type of a field, parameter or variable, and of a type declaration the type it is declared as; `definition` is the declaration of the project it names, null when there is none
 - `type_references`: every reference of the declaration to a type of the project, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python). A type that only the signature names is in `params` and `results`; not every provider repeats it here
 - `unit`: the measures of the declaration with the helpers only it calls
 - `users`: the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `caller`: whether it is one of the `callers`; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it
@@ -214,21 +214,21 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `body` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}` | all |  | LSP 3.17, Range; go/ast, FuncDecl.Body; ESTree, Function.body | 1 | host |
 | `dispatcher` | cel |  |  | all |  |  |  | design/dispatcher |
 | `flat_dispatch` | cel |  |  | all |  |  |  | design/flat-dispatch |
-| `flow` | native | observation | `{"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure | 1 | host |
+| `flow` | native | observation | `{"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"condition":{"enum":["","comparison","value"],"type":"string"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"enum":["","return","break","continue","goto","throw","call"],"type":"string"},"to":{"additionalProperties":false,"properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}},"type":"object"},"type":"array"}` | all |  | Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure; ESTree, IfStatement; The Go Programming Language Specification, If statements, Comparison operators; The Python Language Reference, The assert statement, Truth Value Testing | 2 | host |
 | `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
-| `manual_assertions` | native | observation | `{"type":"integer"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
 | `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
 | `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
 | `top_level` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
+- `body`: the range of the body of a function, method or test, delimiters included, as the parser states it, the end exclusive; a body without delimiters is the range of its statements or expression. Null without a body
 - `dispatcher`: Whether the body is one multi-way branch whose every arm is a single return: a table in code form, long but not complex.
 - `flat_dispatch`: Whether the only branching at the top level of the body is one multi-way branch, nested at most two levels: many paths, one shape. An `if` that only jumps does not count.
-- `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`); `returning` and `guard` are Lighthouse's additions to the cited sources
+- `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, and whether every arm of a switch is a single return (`returning`). For an `if` or `else-if` without `else` whose body is one statement, `then` is that statement when it is a `return`, `break`, `continue`, `goto`, `throw` (what raises: `throw`, `raise`, the `panic` of Go and Rust) or `call`, else empty, and `to` (`name`, `qualified_name`) what a `call` calls or a `throw` throws or constructs, both empty when it is no name. `condition` of an `if` or `else-if` is `comparison` when every operand of its `and` and `or` compares or negates and `value` when one is a value tested as it stands, empty for other constructs. `returning` and `condition` are Lighthouse's additions to the cited sources
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
-- `manual_assertions`: the checks a test file's function writes out by hand: an `if` with no `else` that compares or negates and only fails the test
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
 - `tokens`: the number of leaf tokens of the body
@@ -374,21 +374,25 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `asserts_error` | native | observation | `{"type":["boolean","null"]}` | all |  | The Go Programming Language Specification, Implementing an interface and Type switches | 1 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `detail` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `detail` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Operands, Type assertions; package fmt, Printing | 2 | host |
 | `end_col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `func` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
-| `kind` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `kind` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Comparison operators, Type assertions, Type switches; package fmt, Errorf | 2 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `operands` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | go/types, Info.Uses | 1 | host |
 
+- `asserts_error`: whether the one type an `error-assert` asserts implements `error`; null where no one type is asserted: a type switch and the other kinds
 - `col`: the first column
-- `detail`: what the event says
+- `detail`: the text of the compared error, of the asserted type or of the switched operand; for `error-format`, the verbs its error arguments are formatted with, in order, joined by a space
 - `end_col`: the last column
 - `end_line`: the last line
 - `func`: the function it happens in
-- `kind`: the kind of event
+- `kind`: `error-compare`: `==` or `!=` between an operand of type `error` and one that is not `nil`, or a `switch` on an error with such a case. `error-assert`: a type assertion or a type switch on an error. `error-format`: a call of `fmt.Errorf` with a constant format, without argument indexes, that formats at least one argument implementing `error`
 - `line`: the first line
+- `operands`: the qualified names of the operands of an `error-compare` in source order, for a switch its tag and then its cases other than `nil`; `''` for one that names no package-level variable. Empty when none names one, and for other kinds
 
 ## rule
 

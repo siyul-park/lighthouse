@@ -327,12 +327,6 @@ pub struct Conventions {
     /// Globs of test files.
     #[serde(default)]
     pub test_globs: Vec<String>,
-    /// Name prefixes that make a function a constructor, such as `New` in Go
-    /// or `new` in Rust; a name is a constructor when it is a prefix or a
-    /// prefix followed by a new word. The host does not read them:
-    /// `design/constructor` has its own.
-    #[serde(default)]
-    pub constructor_prefixes: Vec<String>,
     /// How tests are named after the symbols they own. The project may
     /// replace each part in `[languages.<id>] testNaming`.
     #[serde(default)]
@@ -660,19 +654,26 @@ pub struct Symbol {
     /// has the spec's own lines. Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extent: Option<Span>,
+    /// Where the body of a function, method or test starts, delimiters
+    /// included, as the parser states it: the `{` of a block, else the first
+    /// statement or the expression. Absent without a body. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<Position>,
+    /// Where the body ends, exclusive: only for a body that does not end where
+    /// `span` does. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body_end: Option<Position>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub doc: Option<String>,
     pub name: String,
-    /// Set on the declarations of test files whose purpose the language can
-    /// tell; test entry points are `test` symbols and carry none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub role: Option<SymbolRole>,
     /// A field a caller may leave out: a pointer, slice, map, function,
     /// channel or interface in Go; an `Option`, a collection or a
     /// `#[serde(default)]` field in Rust. Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "is_false")]
     pub optional: bool,
-    /// The type of a field. Added in 0.1 before 1.0.
+    /// The type of a field, and since 0.17 the type a type declaration is
+    /// written with when it is no struct, class, interface or enum body (a
+    /// defined type or an alias).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub type_ref: Option<TypeRef>,
     /// A field that embeds its type (a Go field written without a name), whose
@@ -704,19 +705,6 @@ pub struct Symbol {
     /// `provides` and `requires`. Added in 0.13.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub implements: Vec<String>,
-}
-
-/// What a declaration of a test file is for. Added in 0.1 before 1.0; a
-/// plugin that cannot tell omits it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum SymbolRole {
-    /// Test code that checks on behalf of tests, such as a function that takes
-    /// the test framework's handle.
-    TestHelper,
-    /// Test data and code that builds it: types, constants, variables and
-    /// functions that need no handle.
-    Fixture,
 }
 
 /// `end` is exclusive.
@@ -899,15 +887,19 @@ pub enum Node {
 pub struct FunctionSummary {
     pub symbol: String,
     /// Deepest level of nested constructs; a flat body is 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub max_nesting: u32,
     pub statements: u32,
     /// Statements directly in the body, not in nested blocks.
     pub top_level: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub params: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub returns: u32,
     /// Leaf tokens of the body.
     pub tokens: u32,
     /// Control-flow constructs in source order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flow: Vec<Flow>,
     /// The types of the parameters and results, receiver excluded, one entry
     /// per occurrence in order. Added in 0.1 before 1.0; empty when the plugin
@@ -919,11 +911,6 @@ pub struct FunctionSummary {
     /// plugin reports none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Event>,
-    /// Checks of a test file's function written out by hand: an `if` that
-    /// compares and whose only effect is to fail the test. Added in 0.1
-    /// before 1.0; zero when the plugin does not count them.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub manual_assertions: u32,
     /// The function implements a method that a trait or interface declares
     /// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -933,12 +920,6 @@ pub struct FunctionSummary {
     /// owner. Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "is_false")]
     pub constructs: bool,
-    /// The type a functional-option builder configures, as a symbol id: a
-    /// function without a receiver whose only result is a function that takes
-    /// that type or a pointer to it as its only parameter, or a named type of
-    /// the package whose underlying type is one (Go `func WithX() func(*T)`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub configures: Option<String>,
     /// Target of the call the body consists of when it passes the receiver and
     /// every parameter on, in order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -964,9 +945,10 @@ pub struct Pending {
 
 /// A control-flow construct and the number of enclosing nesting constructs,
 /// nested functions included, around it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Flow {
     pub kind: FlowKind,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub nesting: u32,
     /// `switch`: arms other than the default arm.
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -977,13 +959,46 @@ pub struct Flow {
     /// `switch`: every arm, default included, is a single return.
     #[serde(default, skip_serializing_if = "is_false")]
     pub returning: bool,
-    /// `if`: no `else`, and a body that only jumps (`return`, `break`,
-    /// `continue`, `panic`).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub guard: bool,
+    /// `if`, `else-if`: without an `else` and with a body of one statement,
+    /// what that statement is, when it is one of these. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub then: Option<Then>,
+    /// With `then`: what a `call` calls, or what a `throw` throws or
+    /// constructs, spelled as the `to` of a reference; absent when it is no
+    /// name. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// `if`, `else-if`: `value` when some operand of the condition's `and` and
+    /// `or` is a value tested as it stands. Absent when every operand compares
+    /// or negates, and for other constructs. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<Condition>,
 }
 
-/// Normalized control-flow construct, the same for every language.
+/// The one statement of a branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Then {
+    Return,
+    Break,
+    Continue,
+    Goto,
+    /// What raises in the language: `throw`, `raise`, the `panic` of Go and
+    /// Rust.
+    Throw,
+    Call,
+}
+
+/// How an `if` tests its condition when not every operand compares or negates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Condition {
+    /// A value tested as it stands.
+    Value,
+}
+
+/// Normalized control-flow construct, the same for every language; `assert` is
+/// a statement and no branch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum FlowKind {
@@ -996,6 +1011,7 @@ pub enum FlowKind {
     Jump,
     Logic,
     Recursion,
+    Assert,
 }
 
 /// A type as a signature or a field writes it.
@@ -1033,6 +1049,16 @@ pub struct Event {
     pub span: Span,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    /// `error-compare`: the qualified names of the operands in source order,
+    /// for a switch its tag and then its cases other than `nil`; `''` for one
+    /// that names no package-level variable. Left out when every one is `''`.
+    /// Added in 0.17.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub operands: Vec<String>,
+    /// `error-assert`: whether the one asserted type implements `error`;
+    /// absent where no one type is asserted. Added in 0.17.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asserts_error: Option<bool>,
 }
 
 /// What a function body does that a rule may flag; the same kinds for every
@@ -1040,14 +1066,17 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum EventKind {
-    /// Go: `==` or `!=` where one operand has type `error` and the other is
-    /// not nil (the detail is the operand text).
+    /// Go: `==` or `!=` between an operand of type `error` and one that is not
+    /// `nil`, or a `switch` on an error with such a case (the detail is the
+    /// text of the compared or switched operand).
     ErrorCompare,
-    /// Go: a type assertion or type switch on an `error` value.
+    /// Go: a type assertion or type switch on an `error` value (the detail is
+    /// the text of the asserted type, or of the switched operand).
     ErrorAssert,
-    /// Go: `fmt.Errorf` given an `error` argument whose format has no `%w`
-    /// (the detail is the verb used).
-    ErrorfUnwrapped,
+    /// Go: a call of `fmt.Errorf` with a constant format, without argument
+    /// indexes, that formats at least one argument implementing `error` (the
+    /// detail is the verbs of those arguments, in order, joined by a space).
+    ErrorFormat,
 }
 
 /// A comment of the file. Adjacent line comments are one comment.

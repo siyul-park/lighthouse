@@ -2,7 +2,7 @@ import ast
 import unittest
 
 from lang_python.comments import Tokens
-from lang_python.extent import Lines, before, doc_of, extent_of, position, span, span_for, span_of, start_of
+from lang_python.extent import Lines, before, body_of, doc_of, extent_of, position, span, span_for, span_of, start_of
 from tests.support import model_of
 
 SOURCE = (
@@ -84,6 +84,13 @@ class DeclarationTests(unittest.TestCase):
         decls = model_of({"m.py": source}).decls("m.py")
         field = next(d for d in decls.list if d.name == "x")
         self.assertIsNone(extent_of(field, Tokens(source, Lines(source)), Lines(source)))
+
+    def test_body_of(self):
+        lines = Lines(SOURCE)
+        found = body_of(declared("f")[0].body, lines)
+        self.assertEqual((found["start"]["line"], found["end"]["line"]), (4, 5))
+        value = ast.parse("lambda a: a + 1", mode="eval").body
+        self.assertEqual(body_of(value, Lines("lambda a: a + 1"))["start"]["col"], 11)
 
     def test_doc_of(self):
         self.assertEqual(doc_of(declared("f")[0]), "Docs of f.")

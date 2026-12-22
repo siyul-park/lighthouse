@@ -8,10 +8,7 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -28,8 +25,6 @@
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -52,18 +47,12 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "src/sig::Service::touch#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -92,8 +81,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -119,8 +106,6 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -145,10 +130,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "src/sig::fail#function",
           "tokens": 9,
@@ -712,6 +693,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 41,
@@ -773,6 +758,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 43,
+            "line": 13
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -801,6 +790,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 32,
+            "line": 17
+          },
           "extent": {
             "end": {
               "col": 34,
@@ -829,6 +822,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 61,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -857,6 +854,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 42,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 4,
@@ -885,6 +886,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 48,
+            "line": 30
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -912,6 +917,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 34
+          },
           "extent": {
             "end": {
               "col": 2,

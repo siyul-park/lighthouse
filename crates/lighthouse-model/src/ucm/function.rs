@@ -30,16 +30,9 @@ pub struct FunctionSummary {
     /// What the body does that a rule may flag, in source order.
     #[serde(default)]
     pub events: Vec<Event>,
-    /// Checks written out by hand in a test file's function: an `if` that
-    /// compares and whose only effect is to fail the test.
-    #[serde(default)]
-    pub manual_assertions: u32,
     /// An associated function without a receiver that returns its owner.
     #[serde(default)]
     pub constructs: bool,
-    /// The type a functional-option builder configures (`module::name`).
-    #[serde(default)]
-    pub configures: Option<String>,
 }
 
 /// The parameter and result types of a function, receiver excluded, one entry
@@ -67,7 +60,7 @@ pub struct TypeRef {
 vocabulary!(EventKind, "event kind" {
     ErrorCompare => "error-compare",
     ErrorAssert => "error-assert",
-    ErrorfUnwrapped => "errorf-unwrapped",
+    ErrorFormat => "error-format",
 });
 
 /// One body event: its kind, place and a kind-specific detail.
@@ -76,6 +69,13 @@ pub struct Event {
     pub kind: EventKind,
     pub span: Span,
     pub detail: Option<String>,
+    /// The qualified names an `ErrorCompare` compares; empty when none names a
+    /// package-level variable.
+    #[serde(default)]
+    pub operands: Vec<String>,
+    /// Whether the one type an `ErrorAssert` asserts is an error.
+    #[serde(default)]
+    pub asserts_error: Option<bool>,
 }
 
 /// What a function body does that a rule may flag.
@@ -84,5 +84,5 @@ pub struct Event {
 pub enum EventKind {
     ErrorCompare,
     ErrorAssert,
-    ErrorfUnwrapped,
+    ErrorFormat,
 }

@@ -1,7 +1,7 @@
 //! Test cases, summaries, control flow, dispatchers and forwarders as the
 //! provider reports them.
 
-use lighthouse_model::ucm::{FlowKind, Target};
+use lighthouse_model::ucm::{Flow, FlowKind, Target, Then};
 
 use super::fixture::*;
 
@@ -129,7 +129,10 @@ done:
             flow(FlowKind::Else, 2),
             switch(1, false),
             flow(FlowKind::If, 1),
-            guard(),
+            Flow {
+                then: Some(Then::Goto),
+                ..flow(FlowKind::If, 0)
+            },
             flow(FlowKind::Jump, 1),
             flow(FlowKind::Recursion, 0),
         ]

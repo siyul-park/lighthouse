@@ -21,7 +21,7 @@ pub(crate) struct EventSubject {
 }
 
 impl Builder<'_> {
-    /// `params`, `results`, `type`, `constructs`, `configures` and `optional`, for the expressions that mention them,
+    /// `params`, `results`, `type`, `constructs` and `optional`, for the expressions that mention them,
     /// of a node `hop` hops from the node of the check.
     pub(super) fn api_fields(
         &self,
@@ -53,14 +53,6 @@ impl Builder<'_> {
         if needs.field("constructs") {
             let constructs = summary.get().is_some_and(|s| s.constructs);
             map.insert("constructs".to_owned(), json!(constructs));
-        }
-        if needs.field("configures") {
-            let named = summary
-                .get()
-                .and_then(|s| s.configures.as_deref())
-                .and_then(|id| id.rsplit_once("::"))
-                .map_or("", |(_, name)| name);
-            map.insert("configures".to_owned(), json!(named));
         }
         if needs.field("optional") {
             map.insert("optional".to_owned(), json!(symbol.optional));
@@ -139,6 +131,8 @@ fn event_value(event: &Event, func: &Value) -> Value {
     json!({
         "kind": event.kind.as_str(),
         "detail": event.detail.clone().unwrap_or_default(),
+        "operands": event.operands,
+        "asserts_error": event.asserts_error,
         "line": event.span.start.line,
         "end_line": event.span.end.line,
         "col": event.span.start.col,

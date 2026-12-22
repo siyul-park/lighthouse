@@ -77,8 +77,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -103,10 +101,7 @@
         },
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -121,9 +116,6 @@
           "top_level": 2
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -246,6 +238,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 33,
+            "line": 13
+          },
           "doc": "Moves a point.\n@param {Point} point the point\n@param {number} dx\n@returns {Point}",
           "extent": {
             "end": {
@@ -301,6 +297,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 19
+          },
           "doc": "@param {number} size",
           "extent": {
             "end": {
@@ -393,6 +393,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 11,
+            "line": 26
+          },
           "doc": "@returns {number}",
           "extent": {
             "end": {
@@ -457,9 +461,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -587,6 +588,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,

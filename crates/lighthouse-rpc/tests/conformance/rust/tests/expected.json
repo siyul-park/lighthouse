@@ -39,8 +39,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -64,8 +62,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -98,6 +94,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 35,
+            "line": 5
+          },
           "doc": "Adds two numbers.",
           "extent": {
             "end": {
@@ -126,6 +126,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 35,
+            "line": 10
+          },
           "doc": "Subtracts one number from another.",
           "extent": {
             "end": {
@@ -165,10 +169,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "tests/tests::adds_two_numbers#test",
           "tokens": 15,
@@ -255,6 +255,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 4
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -293,10 +297,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "tests[test:it]::subtracts_two_numbers#test",
           "tokens": 17,
@@ -361,6 +361,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 28,
+            "line": 2
+          },
           "extent": {
             "end": {
               "col": 2,

@@ -47,9 +47,8 @@ func (p *Provider) Manifest() []sdk.LanguageManifest {
 		// (`go help packages`); `.lighthouse` holds the rules of the project.
 		Ignores: []string{"_*/", ".*/", "!/.lighthouse/"},
 		Conventions: sdk.Conventions{
-			TestGlobs:           []string{"**/*_test.go"},
-			ConstructorPrefixes: []string{"New", "new", "MustNew", "mustNew"},
-			TestNaming:          sdk.TestNaming{Prefix: "Test", Variants: true},
+			TestGlobs:  []string{"**/*_test.go"},
+			TestNaming: sdk.TestNaming{Prefix: "Test", Variants: true},
 		},
 		// godoc and go/ast leave out only the tight `//lighthouse:` of a doc comment.
 		Comments:     &sdk.Comments{LineComment: "//", BlockComment: []string{"/*", "*/"}, Directive: "//"},

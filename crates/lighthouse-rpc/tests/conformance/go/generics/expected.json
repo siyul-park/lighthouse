@@ -88,61 +88,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 67,
-                "line": 14
-              },
-              "line": 14,
-              "open": {
-                "col": 34,
-                "line": 14
-              },
-              "plain": true,
-              "statements": [
-                "s.items = append(s.items, item)"
-              ]
-            },
-            {
-              "close": {
-                "col": 52,
-                "line": 17
-              },
-              "line": 17,
-              "open": {
-                "col": 31,
-                "line": 17
-              },
-              "plain": true,
-              "statements": [
-                "return len(s.items)"
-              ]
-            },
-            {
-              "close": {
-                "col": 45,
-                "line": 41
-              },
-              "line": 41,
-              "open": {
-                "col": 23,
-                "line": 41
-              },
-              "plain": true,
-              "statements": [
-                "return Sum(1.5, 2.5)"
-              ]
-            }
-          ]
-        },
         "path": "generics.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "pending": {
             "carriers": [
@@ -150,7 +99,6 @@
             ],
             "key": "Push:func($T)()"
           },
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -165,9 +113,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::Stack#type"
@@ -191,8 +136,7 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
@@ -221,8 +165,7 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 1,
@@ -246,7 +189,6 @@
           "top_level": 3
         },
         {
-          "flow": [],
           "max_nesting": 1,
           "params": 1,
           "returns": 1,
@@ -268,9 +210,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -286,9 +225,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -722,6 +658,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 14
+          },
           "doc": "Push adds an item.",
           "extent": {
             "end": {
@@ -751,6 +691,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 17
+          },
           "doc": "Len counts the items.",
           "extent": {
             "end": {
@@ -780,6 +724,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 48,
+            "line": 20
+          },
           "doc": "Map applies f to every item.",
           "extent": {
             "end": {
@@ -808,6 +756,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 34,
+            "line": 29
+          },
           "doc": "Sum adds numbers.",
           "extent": {
             "end": {
@@ -836,6 +788,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 36,
+            "line": 37
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -863,6 +819,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 41
+          },
           "extent": {
             "end": {
               "col": 46,
@@ -890,6 +850,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 17,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 2,

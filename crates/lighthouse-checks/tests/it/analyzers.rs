@@ -20,7 +20,6 @@ fn symbol(module: &str, name: &str, kind: SymbolKind, file: &str, _lines: (u32, 
         owner: None,
         file: file.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,
@@ -42,9 +41,7 @@ fn summary(symbol: &Symbol, nesting: u32, statements: u32, flow: &[Flow]) -> Fun
         forwards_to: None,
         signature: Default::default(),
         events: Vec::new(),
-        manual_assertions: 0,
         constructs: false,
-        configures: None,
     }
 }
 

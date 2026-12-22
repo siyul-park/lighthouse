@@ -1,8 +1,6 @@
 import ts from "typescript";
-import { manualAssertions } from "../tests/assertions.ts";
 import { commentsOf } from "../comments.ts";
 import type { Decl } from "../symbols.ts";
-import { MODULE_BODY } from "../functions.ts";
 import { docOf, extentOf } from "../extent.ts";
 import { FlowWalker, countTokens, statementCount } from "../flow.ts";
 import { forwardTarget } from "../references/forward.ts";
@@ -144,8 +142,15 @@ export class Unit implements ReferenceSink {
     if (decl.owner !== undefined) symbol.owner = decl.owner.id;
     if (extent !== undefined) symbol.extent = extent;
     if (doc !== undefined) symbol.doc = doc;
-    const role = this.role(decl);
-    if (role !== undefined) symbol.role = role;
+    const body = decl.body?.body;
+    if (body !== undefined) {
+      const at = this.lines.span(body.getStart(this.file), body.end);
+      symbol.body = at.start;
+      if (body.end !== node.end) symbol.body_end = at.end;
+    }
+    if (decl.kind === "type" && ts.isTypeAliasDeclaration(decl.node) && !ts.isTypeLiteralNode(decl.node.type)) {
+      symbol.type_ref = this.types.alias(decl.node.type);
+    }
     if (decl.kind === "field") {
       const field = this.types.field(decl.node);
       if (field !== undefined) {
@@ -156,43 +161,52 @@ export class Unit implements ReferenceSink {
     return symbol;
   }
 
-  /** The role of a declaration of a test file: fixtures are data, helpers check on behalf of tests. */
-  private role(decl: Decl): "test-helper" | "fixture" | undefined {
-    if (!this.test || decl.owner !== undefined || decl.name === MODULE_BODY) return undefined;
-    if (decl.kind === "function") return callsAssertion(decl.body) ? "test-helper" : "fixture";
-    return decl.kind === "type" || decl.kind === "interface" || decl.kind === "const" || decl.kind === "var"
-      ? "fixture"
-      : undefined;
-  }
-
   private summary(decl: Decl): FunctionSummary {
     const fn = decl.body!;
     const body = fn.body!;
     const selves = new Set<ts.Symbol>();
     const own = this.model.symbolOfDecl(decl);
     if (own !== undefined) selves.add(own);
-    const walker = new FlowWalker((call) => this.callsSelf(call, selves));
+    const walker = new FlowWalker({
+      calls: (call) => this.callsSelf(call, selves),
+      target: (expression) => this.target(expression),
+    });
     walker.run(body);
     const params = fn.parameters.filter((p) => !(ts.isIdentifier(p.name) && p.name.text === "this")).length;
     const signature = this.types.signature(fn);
+    const returns = this.types.returns(fn);
     const summary: FunctionSummary = {
       symbol: decl.id,
-      max_nesting: walker.deepest,
       statements: walker.count,
       top_level: ts.isBlock(body) ? statementCount(body.statements) : 1,
-      params,
-      returns: this.types.returns(fn),
       tokens: countTokens(body, this.file),
-      flow: walker.events,
     };
+    if (walker.deepest > 0) summary.max_nesting = walker.deepest;
+    if (params > 0) summary.params = params;
+    if (returns > 0) summary.returns = returns;
+    if (walker.events.length > 0) summary.flow = walker.events;
     const forwards = forwardTarget(this.model, decl);
     if (forwards !== undefined) summary.forwards_to = forwards;
     if (signature !== undefined) summary.signature = signature;
     if (this.implementation(decl)) summary.implementation = true;
     if (this.types.constructs(decl)) summary.constructs = true;
-    const manual = manualAssertions(body);
-    if (manual > 0) summary.manual_assertions = manual;
     return summary;
+  }
+
+  /** The project declaration a name stands for, else the name as written, its parts joined by `::`. */
+  private target(expression: ts.Expression): string | undefined {
+    const parts: string[] = [];
+    let part: ts.Expression = expression;
+    while (ts.isPropertyAccessExpression(part)) {
+      parts.unshift(part.name.text);
+      part = part.expression;
+    }
+    if (ts.isIdentifier(part)) parts.unshift(part.text);
+    else if (part.kind === ts.SyntaxKind.ThisKeyword) parts.unshift("this");
+    if (parts.length === 0) return undefined;
+    const name = ts.isPropertyAccessExpression(expression) ? expression.name : expression;
+    const decl = this.model.declsOfSymbol(this.model.checker.getSymbolAtLocation(name))[0];
+    return decl?.id ?? parts.join("::");
   }
 
   private callsSelf(call: ts.CallExpression, selves: Set<ts.Symbol>): boolean {
@@ -225,21 +239,4 @@ function directoryOf(module: string): string {
   const parts = module.split("/").slice(0, -1);
   if (parts[parts.length - 1] === "__tests__") parts.pop();
   return parts.length === 0 ? "." : parts.join("/");
-}
-
-/** Whether a function calls `expect` or an `assert` function: it checks on behalf of tests. */
-function callsAssertion(fn: ts.FunctionLikeDeclaration | undefined): boolean {
-  if (fn?.body === undefined) return false;
-  let found = false;
-  const visit = (node: ts.Node): void => {
-    if (found) return;
-    if (ts.isCallExpression(node)) {
-      let callee: ts.Expression = node.expression;
-      while (ts.isPropertyAccessExpression(callee)) callee = callee.expression;
-      if (ts.isIdentifier(callee) && (callee.text === "expect" || callee.text.startsWith("assert"))) found = true;
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(fn.body);
-  return found;
 }

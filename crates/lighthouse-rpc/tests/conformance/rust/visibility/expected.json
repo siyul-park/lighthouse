@@ -10,39 +10,24 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility::open#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility::crate_wide#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility::private#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -58,9 +43,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -76,9 +58,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -94,102 +73,62 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility::Open::Tr::m#method",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/inner::exposed_internal#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/inner::scoped#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/inner::reexported#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/inner::up#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/outer::deep#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/outer::parent#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/outer::own#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "visibility/tests::helper#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
           "forwards_to": "visibility/tests::helper#function",
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "visibility/tests::t#test",
           "tokens": 6,
@@ -725,6 +664,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 15,
+            "line": 24
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -752,6 +695,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 25
+          },
           "extent": {
             "end": {
               "col": 30,
@@ -779,6 +726,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 14,
+            "line": 26
+          },
           "extent": {
             "end": {
               "col": 16,
@@ -806,6 +757,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 29,
+            "line": 44
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -834,6 +789,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 37,
+            "line": 47
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -862,6 +821,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 26,
+            "line": 50
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -890,6 +853,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 17,
+            "line": 56
+          },
           "extent": {
             "end": {
               "col": 19,
@@ -921,6 +888,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 29
+          },
           "extent": {
             "end": {
               "col": 33,
@@ -948,6 +919,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 30
+          },
           "extent": {
             "end": {
               "col": 40,
@@ -975,6 +950,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 31
+          },
           "extent": {
             "end": {
               "col": 27,
@@ -1002,6 +981,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 32
+          },
           "extent": {
             "end": {
               "col": 26,
@@ -1029,6 +1012,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 38
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -1056,6 +1043,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 39
+          },
           "extent": {
             "end": {
               "col": 30,
@@ -1083,6 +1074,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 40
+          },
           "extent": {
             "end": {
               "col": 26,
@@ -1110,6 +1105,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 21,
+            "line": 61
+          },
           "extent": {
             "end": {
               "col": 23,
@@ -1137,6 +1136,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 12,
+            "line": 64
+          },
           "extent": {
             "end": {
               "col": 6,

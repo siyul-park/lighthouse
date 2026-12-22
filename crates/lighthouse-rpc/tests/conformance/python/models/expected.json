@@ -7,9 +7,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -25,9 +22,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -43,19 +37,12 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "models::Base::run#method",
           "tokens": 1,
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -71,21 +58,14 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "models::Square::run#method",
           "tokens": 2,
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -101,10 +81,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -120,10 +97,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -139,10 +113,7 @@
           "top_level": 1
         },
         {
-          "flow": [],
           "implementation": true,
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -158,8 +129,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -699,6 +668,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 23
+          },
           "extent": {
             "end": {
               "col": 25,
@@ -901,6 +874,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 36
+          },
           "extent": {
             "end": {
               "col": 33,
@@ -956,6 +933,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 41
+          },
           "extent": {
             "end": {
               "col": 31,
@@ -984,6 +965,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 44
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -1042,6 +1027,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 49
+          },
           "extent": {
             "end": {
               "col": 20,
@@ -1070,6 +1059,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 52
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -1098,6 +1091,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 55
+          },
           "extent": {
             "end": {
               "col": 19,
@@ -1156,6 +1153,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 60
+          },
           "extent": {
             "end": {
               "col": 19,
@@ -1184,6 +1185,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 9,
+            "line": 64
+          },
           "extent": {
             "end": {
               "col": 17,
@@ -1212,6 +1217,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 5,
+            "line": 72
+          },
           "extent": {
             "end": {
               "col": 17,

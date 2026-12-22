@@ -121,6 +121,8 @@ class Remap:
                     del mapped["extent"]
                 else:
                     mapped["extent"] = extent
+            if "body" in symbol:
+                self._body(symbol, mapped)
             symbols.append(mapped)
         for symbol in symbols:
             if symbol.get("owner") in dropped:
@@ -133,6 +135,16 @@ class Remap:
             "functions": [f for f in source.get("functions", []) if f["symbol"] not in dropped],
             "comments": self._comments(source.get("comments", []), dropped),
         }
+
+    def _body(self, symbol: Symbol, mapped: Symbol) -> None:
+        """The body at its place in the host; left out where the host does not show it whole."""
+        mapped.pop("body", None)
+        mapped.pop("body_end", None)
+        body = self._span({"start": symbol["body"], "end": symbol.get("body_end", symbol["span"]["end"])})
+        if body is not None:
+            mapped["body"] = body["start"]
+            if body["end"] != mapped["span"]["end"]:
+                mapped["body_end"] = body["end"]
 
     def _references(self, holders: list[Holder], dropped: set[str]) -> list[Holder]:
         """The references that stand where the host shows something; an import the fence lacks stands at its start."""

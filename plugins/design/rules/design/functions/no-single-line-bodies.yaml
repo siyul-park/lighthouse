@@ -36,21 +36,40 @@ spec:
     select: function
     variables:
       - name: inline
-        expression: "request.file.inline_bodies.filter(b, b.line == object.line)"
-    where: "(object.kind == 'function' || object.kind == 'method') && size(variables.inline) > 0"
+        expression: >-
+          object.body != null && object.top_level > 0 && object.body.start.line == object.body.end.line
+      # What follows is read by the fix only. Columns count bytes, `substring`
+      # counts characters: `cut` is the inside of the braces in characters.
+      - name: line
+        expression: "request.file.text.split('\\n')[object.body.start.line - 1]"
+      - name: cut
+        expression: >-
+          [object.body.start.col, object.body.end.col - 2].map(b,
+            lists.range(size(variables.line) + 1).filter(k, size(bytes(variables.line.substring(0, k))) == b)[0])
+      - name: written
+        expression: >-
+          regex.replace(variables.line.substring(variables.cut[0], variables.cut[1]), '^[\\s;]+|[\\s;]+$', '')
+      - name: parts
+        expression: "variables.written.split(';').map(s, s.trim()).filter(s, s != '')"
+      - name: commented
+        expression: >-
+          request.file.comments.exists(c, c.line == object.body.start.line
+            && c.col > object.body.start.col && c.col < object.body.end.col)
+    where: "(object.kind == 'function' || object.kind == 'method') && variables.inline"
     message: >-
       {{ object.kind + ' ' + object.name + ' has its body on the line of its braces; put the statements on their own lines' }}
     evidence:
-      statements: string(size(variables.inline[0].statements))
+      statements: string(object.top_level)
     identity:
       subject: object.id
   fix:
     safety: safe
     type: cel
     edits: >-
-      size(variables.inline) > 0 && variables.inline[0].plain
-      ? [replace({'start': variables.inline[0].open, 'end': variables.inline[0].close},
-                 '\n\t' + variables.inline[0].statements.join('\n\t') + '\n')]
+      !variables.commented
+      ? [replace({'start': {'line': object.body.start.line, 'col': object.body.start.col + 1},
+                  'end': {'line': object.body.end.line, 'col': object.body.end.col - 1}},
+                 '\n\t' + (size(variables.parts) == object.top_level ? variables.parts.join('\n\t') : variables.written) + '\n')]
       : []
   provenance:
     wasDerivedFrom:
@@ -105,6 +124,129 @@ spec:
             func pick(a, b int) int { a++; return a + b }
       expect:
         - line: 3
+    - name: interface-in-the-signature
+      language: go
+      kind: invalid
+      fixed:
+        - path: example.go
+          body: |-
+            package sample
+
+            func box(x int) interface{} {
+            	return x
+            }
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func box(x int) interface{} { return x }
+      expect:
+        - line: 3
+    - name: signature-of-several-lines
+      language: go
+      kind: invalid
+      fixed:
+        - path: example.go
+          body: |-
+            package sample
+
+            func add(
+            	a, b int,
+            ) int {
+            	return a + b
+            }
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func add(
+            	a, b int,
+            ) int { return a + b }
+      expect:
+        - line: 3
+    - name: braces-semicolons-and-accents-in-a-string
+      language: go
+      kind: invalid
+      fixed:
+        - path: example.go
+          body: |-
+            package sample
+
+            func label() string {
+            	return "é{;}"
+            }
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func label() string { return "é{;}" }
+      expect:
+        - line: 3
+    - name: semicolon-in-a-literal-among-statements
+      language: go
+      kind: invalid
+      fixed:
+        - path: example.go
+          body: |-
+            package sample
+
+            func join(a string) string {
+            	a += ";"; return a
+            }
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func join(a string) string { a += ";"; return a }
+      expect:
+        - line: 3
+    - name: comment-inside-the-braces
+      language: go
+      kind: invalid
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func one() int { return 1 /* one */ }
+      expect:
+        - line: 3
+    - name: comment-after-the-braces
+      language: go
+      kind: invalid
+      fixed:
+        - path: example.go
+          body: |-
+            package sample
+
+            func one() int {
+            	return 1
+            } // one
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func one() int { return 1 } // one
+      expect:
+        - line: 3
+    - name: closure-of-several-lines
+      language: go
+      kind: valid
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            func make1() func() int {
+            	return func() int {
+            		return 1
+            	}
+            }
     - name: expanded-and-empty
       language: go
       kind: valid

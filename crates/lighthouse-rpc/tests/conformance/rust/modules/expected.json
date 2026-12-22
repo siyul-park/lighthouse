@@ -10,9 +10,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -28,10 +25,7 @@
           "top_level": 2
         },
         {
-          "flow": [],
           "forwards_to": "modules/platform::name#function",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -47,9 +41,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -269,6 +260,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 21,
+            "line": 20
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -296,6 +291,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 40,
+            "line": 28
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -323,6 +322,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 27,
+            "line": 6
+          },
           "extent": {
             "end": {
               "col": 10,
@@ -361,9 +364,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -388,6 +388,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 31,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -426,9 +430,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -453,6 +454,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 25,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -491,10 +496,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "modules/util::helper#function",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -618,6 +620,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 22,
+            "line": 9
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -656,9 +662,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -758,6 +761,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 22,
+            "line": 4
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -796,10 +803,7 @@
       },
       "functions": [
         {
-          "flow": [],
           "forwards_to": "modules/util/hidden::secret#function",
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -847,6 +851,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 24,
+            "line": 3
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -885,9 +893,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -912,6 +917,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 31,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,

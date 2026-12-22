@@ -89,9 +89,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -115,6 +112,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 31,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -193,6 +194,9 @@
               "col": 1,
               "line": 16
             }
+          },
+          "type_ref": {
+            "text": "number"
           },
           "visibility": "public"
         }

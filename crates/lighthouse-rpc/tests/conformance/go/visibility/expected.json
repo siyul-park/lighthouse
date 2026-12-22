@@ -76,38 +76,6 @@
                 }
               ]
             }
-          ],
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 44,
-                "line": 12
-              },
-              "line": 12,
-              "open": {
-                "col": 26,
-                "line": 12
-              },
-              "plain": true,
-              "statements": [
-                "return private{}"
-              ]
-            },
-            {
-              "close": {
-                "col": 49,
-                "line": 17
-              },
-              "line": 17,
-              "open": {
-                "col": 32,
-                "line": 17
-              },
-              "plain": true,
-              "statements": [
-                "return p.secret"
-              ]
-            }
           ]
         },
         "path": "visibility.go"
@@ -115,9 +83,6 @@
       "functions": [
         {
           "constructs": true,
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -135,19 +100,12 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": ".::unexported#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::Public#type"
@@ -169,16 +127,12 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               ".::Public#type"
             ],
             "key": "hide\"example.com/visibility\":func()()"
           },
-          "returns": 0,
           "statements": 0,
           "symbol": ".::Public::hide#method",
           "tokens": 2,
@@ -391,6 +345,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 25,
+            "line": 12
+          },
           "doc": "Exported is a function anyone may call.",
           "extent": {
             "end": {
@@ -419,6 +377,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 19,
+            "line": 14
+          },
           "extent": {
             "end": {
               "col": 21,
@@ -446,6 +408,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 31,
+            "line": 17
+          },
           "doc": "Show is a method anyone may call.",
           "extent": {
             "end": {
@@ -475,6 +441,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 26,

@@ -63,3 +63,24 @@ export function fact(n: number): number {
 }
 
 export const arrow = (a: number) => a + 1;
+
+export function branches(ready: boolean, n: number, stop: () => void): number {
+  for (let i = 0; i < n; i++) {
+    if (!ready) break;
+    if (ready && i === 1) {
+      continue;
+    }
+    if (ready) throw new Error("ready");
+    if (i === 2) {
+      fact(i);
+    } else if (i === 3) {
+      stop();
+    }
+    if (i === 4) console.log(i);
+    if (i === 5) i++;
+    if (i === 6) throw ready;
+  }
+  return 0;
+}
+
+export type Count = number;

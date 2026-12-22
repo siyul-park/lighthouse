@@ -11,6 +11,7 @@ import (
 // flow walks one function body and normalizes its control flow.
 type flow struct {
 	info    *types.Info
+	res     *resolver
 	self    *types.Func
 	nesting int
 	deepest int
@@ -29,8 +30,19 @@ const (
 	flowRecursion = "recursion"
 )
 
-func newFlow(d *ast.FuncDecl, info *types.Info) *flow {
-	f := &flow{info: info, events: []sdk.Flow{}}
+// What the one statement of a branch is, and how a condition tests when not
+// every operand compares, as the protocol names them. A jump is named by its
+// keyword.
+const (
+	thenReturn = "return"
+	thenThrow  = "throw"
+	thenCall   = "call"
+
+	conditionValue = "value"
+)
+
+func newFlow(d *ast.FuncDecl, info *types.Info, res *resolver) *flow {
+	f := &flow{info: info, res: res, events: []sdk.Flow{}}
 	if fn, ok := info.Defs[d.Name].(*types.Func); ok {
 		f.self = fn.Origin()
 	}
@@ -80,11 +92,17 @@ func (f *flow) Visit(n ast.Node) ast.Visitor {
 }
 
 func (f *flow) ifStmt(n *ast.IfStmt, chained bool) {
+	event := sdk.Flow{Kind: flowIf, Nesting: f.nesting}
 	if chained {
-		f.event(flowElseIf)
-	} else {
-		f.events = append(f.events, sdk.Flow{Kind: flowIf, Nesting: f.nesting, Guard: n.Else == nil && f.onlyJumps(n.Body)})
+		event.Kind = flowElseIf
 	}
+	if !comparing(n.Cond) {
+		event.Condition = conditionValue
+	}
+	if n.Else == nil {
+		event.Then, event.To = f.then(n.Body)
+	}
+	f.events = append(f.events, event)
 	f.walk(n.Init, n.Cond)
 	f.nested(func() { f.walk(n.Body) })
 	switch next := n.Else.(type) {
@@ -180,25 +198,60 @@ func (f *flow) event(kind string) {
 	f.events = append(f.events, sdk.Flow{Kind: kind, Nesting: f.nesting})
 }
 
-// onlyJumps reports a block of one return, break, continue, goto or panic.
-func (f *flow) onlyJumps(b *ast.BlockStmt) bool {
+// then is the one statement of a branch, and for a call or a throw what it
+// names; empty for a block of any other shape.
+func (f *flow) then(b *ast.BlockStmt) (then, to string) {
 	if len(b.List) != 1 {
-		return false
+		return "", ""
 	}
 	switch s := b.List[0].(type) {
-	case *ast.ReturnStmt, *ast.BranchStmt:
-		return true
+	case *ast.ReturnStmt:
+		return thenReturn, ""
+	case *ast.BranchStmt:
+		return s.Tok.String(), ""
 	case *ast.ExprStmt:
 		call, ok := s.X.(*ast.CallExpr)
 		if !ok {
-			return false
+			return "", ""
 		}
-		id, ok := call.Fun.(*ast.Ident)
-		if !ok {
-			return false
+		if id, ok := call.Fun.(*ast.Ident); ok {
+			if builtin, ok := f.info.Uses[id].(*types.Builtin); ok {
+				if builtin.Name() == "panic" {
+					return thenThrow, ""
+				}
+				return thenCall, builtin.Name()
+			}
 		}
-		builtin, ok := f.info.Uses[id].(*types.Builtin)
-		return ok && builtin.Name() == "panic"
+		return thenCall, f.called(call)
+	}
+	return "", ""
+}
+
+// called is the target of a call as a reference states it: empty for a
+// function value and for a name that does not resolve.
+func (f *flow) called(n *ast.CallExpr) string {
+	fn, on := calledFunc(f.info, n)
+	if fn == nil {
+		return ""
+	}
+	if to, ok := f.res.function(fn); ok {
+		return to
+	}
+	return f.res.qualified(fn.Origin(), on)
+}
+
+// comparing reports a comparison, a negation, or `&&` and `||` of those only.
+func comparing(e ast.Expr) bool {
+	switch x := unparen(e).(type) {
+	case *ast.BinaryExpr:
+		switch x.Op {
+		case token.EQL, token.NEQ, token.LSS, token.GTR, token.LEQ, token.GEQ:
+			return true
+		case token.LAND, token.LOR:
+			return comparing(x.X) && comparing(x.Y)
+		}
+	case *ast.UnaryExpr:
+		return x.Op == token.NOT
 	}
 	return false
 }

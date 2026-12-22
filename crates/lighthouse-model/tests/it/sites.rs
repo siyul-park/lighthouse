@@ -22,7 +22,6 @@ fn symbol(name: &str, file: &str) -> Symbol {
         owner: None,
         file: file.into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,

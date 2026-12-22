@@ -37,9 +37,6 @@ const (
 	visibilityPublic   = "public"
 	visibilityPrivate  = "private"
 	visibilityInternal = "internal"
-
-	roleTestHelper = "test-helper"
-	roleFixture    = "fixture"
 )
 
 var (

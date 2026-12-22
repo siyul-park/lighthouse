@@ -93,6 +93,12 @@ class ParametersTests(unittest.TestCase):
 
 
 class TypesTests(unittest.TestCase):
+    def test_types_ref(self):
+        world = World()
+        written = ast.parse("Store", mode="eval").body
+        self.assertEqual(world.types.ref(written, world.resolver, world.scope)["symbol"], "m::Store")
+        self.assertEqual(world.types.ref(None, world.resolver, world.scope), {"text": "Any"})
+
     def test_types_field(self):
         world = World()
         field = lambda name: world.types.field(world.decls[f"Row::{name}#field"], world.resolver, world.scope)  # noqa: E731

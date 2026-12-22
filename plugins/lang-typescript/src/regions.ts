@@ -74,7 +74,17 @@ export class Remap {
         continue;
       }
       const extent = symbol.extent == null ? undefined : this.span(symbol.extent);
-      symbols.push({ ...symbol, span, file: this.snippet.host.path, extent: extent ?? undefined });
+      const body =
+        symbol.body == null ? undefined : this.span({ start: symbol.body, end: symbol.body_end ?? symbol.span.end });
+      const ends = body !== undefined && (body.end.line !== span.end.line || body.end.col !== span.end.col);
+      symbols.push({
+        ...symbol,
+        span,
+        file: this.snippet.host.path,
+        extent: extent ?? undefined,
+        body: body?.start,
+        body_end: ends ? body.end : undefined,
+      });
     }
     for (const symbol of symbols) if (symbol.owner != null && dropped.has(symbol.owner)) symbol.owner = undefined;
     return {

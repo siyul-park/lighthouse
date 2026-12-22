@@ -38,7 +38,6 @@ type unit struct {
 	seen     map[referenceKey]bool
 	cmap     ast.CommentMap
 	blocks   []declBlock
-	inlined  []inlineBody
 }
 
 // referenceKey identifies an emitted reference: the same relation at another
@@ -91,14 +90,12 @@ func (u *unit) fragment() *sdk.Fragment {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
 			u.function(d)
-			u.inline(d)
 		case *ast.GenDecl:
 			u.general(d)
 			u.block(d)
 		}
 	}
 	u.publishBlocks()
-	u.publishInline()
 	if u.fence {
 		u.unresolved()
 	}
@@ -175,10 +172,7 @@ func (u *unit) function(d *ast.FuncDecl) {
 			idName = "init:" + path.Base(u.rel) + ":" + strconv.Itoa(position(u.fset, d.Pos()).Line)
 		}
 		id := symbolID(kind, u.module, idName)
-		u.symbol(sdk.Symbol{ID: id, Kind: kind, Name: name, Owner: "", Doc: doc}, d.Pos(), d.End(), u.extent(d))
-		if u.test && kind == kindFunction {
-			u.frag.Symbols[len(u.frag.Symbols)-1].Role = u.functionRole(d)
-		}
+		u.symbol(sdk.Symbol{ID: id, Kind: kind, Name: name, Owner: "", Doc: doc, Body: u.body(d)}, d.Pos(), d.End(), u.extent(d))
 		u.summarize(d, id)
 		return
 	}
@@ -187,8 +181,18 @@ func (u *unit) function(d *ast.FuncDecl) {
 		return
 	}
 	id := symbolID(kindMethod, u.module, owner, name)
-	u.symbol(sdk.Symbol{ID: id, Kind: kindMethod, Name: name, Owner: symbolID(kindType, u.module, owner), Doc: doc}, d.Pos(), d.End(), u.extent(d))
+	u.symbol(sdk.Symbol{ID: id, Kind: kindMethod, Name: name, Owner: symbolID(kindType, u.module, owner), Doc: doc, Body: u.body(d)}, d.Pos(), d.End(), u.extent(d))
 	u.summarize(d, id)
+}
+
+// body is where the body of a function starts, at its `{`; it ends where the
+// declaration does.
+func (u *unit) body(d *ast.FuncDecl) *sdk.Position {
+	if d.Body == nil {
+		return nil
+	}
+	at := position(u.fset, d.Body.Lbrace)
+	return &at
 }
 
 // summarize records the function summary and the references of the body.
@@ -198,31 +202,25 @@ func (u *unit) summarize(d *ast.FuncDecl, id string) {
 	}
 	occurrences := u.usages(d)
 	u.siteReferences(id, occurrences)
-	f := newFlow(d, u.info())
+	f := newFlow(d, u.info(), u.res)
 	ast.Walk(f, d.Body)
 	params, returns := signature(d.Type)
 	implementation, pending := u.implementation(d)
-	manual := 0
-	if u.test {
-		manual = manualAssertions(d.Body, u.info())
-	}
 	u.frag.Functions = append(u.frag.Functions, sdk.FunctionSummary{
-		Symbol:           id,
-		MaxNesting:       f.deepest,
-		Statements:       f.count,
-		TopLevel:         statementCount(d.Body.List),
-		Params:           params,
-		Returns:          returns,
-		Tokens:           u.tokens(d.Body),
-		Flow:             f.events,
-		ForwardsTo:       forwardTarget(d, u.info(), u.res),
-		Signature:        u.signature(d),
-		Events:           u.events(d),
-		Implementation:   implementation,
-		Pending:          pending,
-		Constructs:       u.constructs(d),
-		Configures:       u.configures(d),
-		ManualAssertions: manual,
+		Symbol:         id,
+		MaxNesting:     f.deepest,
+		Statements:     f.count,
+		TopLevel:       statementCount(d.Body.List),
+		Params:         params,
+		Returns:        returns,
+		Tokens:         u.tokens(d.Body),
+		Flow:           f.events,
+		ForwardsTo:     forwardTarget(d, u.info(), u.res),
+		Signature:      u.signature(d),
+		Events:         u.events(d),
+		Implementation: implementation,
+		Pending:        pending,
+		Constructs:     u.constructs(d),
 	})
 }
 
@@ -383,6 +381,12 @@ func (u *unit) typeSpec(s *ast.TypeSpec, d *ast.GenDecl) {
 	id := symbolID(kind, u.module, name)
 	sym := sdk.Symbol{ID: id, Kind: kind, Name: name, Owner: "", Doc: docText(s.Doc, d.Doc)}
 	u.methodSet(&sym, s.Name)
+	switch s.Type.(type) {
+	case *ast.StructType, *ast.InterfaceType:
+	default:
+		// A defined type or an alias: the type it is written with.
+		sym.TypeRef = u.fieldType(s.Type)
+	}
 	u.symbol(sym, s.Pos(), s.End(), u.specExtent(d, s))
 	switch t := s.Type.(type) {
 	case *ast.StructType:
@@ -419,7 +423,7 @@ func (u *unit) methodSet(sym *sdk.Symbol, name *ast.Ident) {
 func (u *unit) fields(t *ast.StructType, owner, ownerID string) {
 	for _, field := range t.Fields.List {
 		doc := docText(field.Doc)
-		optional, ref := u.optional(field), u.fieldType(field)
+		optional, ref := u.optional(field), u.fieldType(field.Type)
 		if len(field.Names) == 0 {
 			name := baseName(field.Type)
 			if name != "" && name != "_" {
@@ -473,17 +477,6 @@ func (u *unit) interfaceMethods(t *ast.InterfaceType, owner, ownerID string) {
 	}
 }
 
-// functionRole is the role of a function of a test file: a helper when it
-// takes the testing handle, a fixture otherwise.
-func (u *unit) functionRole(d *ast.FuncDecl) string {
-	if fn, ok := u.info().Defs[d.Name].(*types.Func); ok {
-		if sig, ok := fn.Type().(*types.Signature); ok && takesTestingHandle(sig) {
-			return roleTestHelper
-		}
-	}
-	return roleFixture
-}
-
 // symbol records a declaration: sym carries what the caller knows (identity,
 // kind, name, owner, doc, optional); the rest is the unit's.
 func (u *unit) symbol(sym sdk.Symbol, from, to token.Pos, extent *sdk.Span) {
@@ -491,21 +484,7 @@ func (u *unit) symbol(sym sdk.Symbol, from, to token.Pos, extent *sdk.Span) {
 	sym.File = u.rel
 	sym.Span = span(u.fset, from, to)
 	sym.Extent = extent
-	sym.Role = u.declarationRole(sym.Kind, sym.Owner)
 	u.frag.Symbols = append(u.frag.Symbols, sym)
-}
-
-// declarationRole is the role of a type, constant or variable of a test
-// file, which is always a fixture.
-func (u *unit) declarationRole(kind, owner string) string {
-	switch {
-	case !u.test || owner != "":
-		return ""
-	case kind == kindType || kind == kindInterface || kind == kindConst || kind == kindVar:
-		return roleFixture
-	default:
-		return ""
-	}
 }
 
 // referenceAt emits a reference once per distinct relation and place.

@@ -20,7 +20,6 @@ fn symbol(module: &str, name: &str) -> Symbol {
         owner: None,
         file: format!("{module}/{name}.go").into(),
         name: name.to_owned(),
-        role: None,
         optional: false,
         type_ref: None,
         embedded: false,
@@ -150,9 +149,7 @@ fn summary(symbol: &Symbol, forwards_to: Option<Target>) -> FunctionSummary {
         forwards_to,
         signature: Default::default(),
         events: Vec::new(),
-        manual_assertions: 0,
         constructs: false,
-        configures: None,
     }
 }
 

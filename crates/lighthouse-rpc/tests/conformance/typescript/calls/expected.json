@@ -7,20 +7,14 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "src/calls.test::local#function",
           "tokens": 2,
           "top_level": 0
         },
         {
-          "flow": [],
           "max_nesting": 1,
           "params": 2,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -267,6 +261,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 24,
+            "line": 5
+          },
           "extent": {
             "end": {
               "col": 26,
@@ -281,7 +279,6 @@
           "id": "src/calls.test::local#function",
           "kind": "function",
           "name": "local",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 26,
@@ -295,6 +292,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 59,
+            "line": 7
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -309,7 +310,6 @@
           "id": "src/calls.test::run#function",
           "kind": "function",
           "name": "run",
-          "role": "fixture",
           "span": {
             "end": {
               "col": 2,

@@ -22,10 +22,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "api::Open#function",
           "tokens": 2,
@@ -41,6 +37,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 13,
+            "line": 4
+          },
           "doc": "Open opens.",
           "extent": {
             "end": {
@@ -120,7 +120,6 @@
             "Close:func()(error)",
             "Flush:func()()"
           ],
-          "role": "fixture",
           "span": {
             "end": {
               "col": 2,
@@ -237,32 +236,10 @@
         }
       ],
       "file": {
-        "attributes": {
-          "inline_bodies": [
-            {
-              "close": {
-                "col": 43,
-                "line": 7
-              },
-              "line": 7,
-              "open": {
-                "col": 31,
-                "line": 7
-              },
-              "plain": true,
-              "statements": [
-                "return nil"
-              ]
-            }
-          ]
-        },
         "path": "impl/impl.go"
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               "impl::File#type"
@@ -284,16 +261,12 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "pending": {
             "carriers": [
               "impl::File#type"
             ],
             "key": "Flush:func()()"
           },
-          "returns": 0,
           "statements": 0,
           "symbol": "impl::File::Flush#method",
           "tokens": 2,
@@ -341,6 +314,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 7
+          },
           "doc": "Close closes.",
           "extent": {
             "end": {
@@ -370,6 +347,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 24,
+            "line": 10
+          },
           "doc": "Flush flushes.",
           "extent": {
             "end": {

@@ -64,7 +64,6 @@ impl language::Provider for Provider {
                     "**/tests.rs".to_owned(),
                     "**/benches/**/*.rs".to_owned(),
                 ],
-                constructor_prefixes: vec!["new".to_owned()],
                 // Tests are small snake_case functions named after what they
                 // test, and the integration tests of a crate test all of it.
                 test_naming: TestNaming {

@@ -12,16 +12,13 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
-              "kind": "else-if",
-              "nesting": 0
+              "kind": "else-if"
             },
             {
-              "kind": "else",
-              "nesting": 0
+              "kind": "else"
             }
           ],
           "max_nesting": 1,
@@ -49,7 +46,6 @@
             {
               "arms": 3,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -78,7 +74,6 @@
             {
               "arms": 2,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -107,7 +102,6 @@
             {
               "arms": 1,
               "kind": "switch",
-              "nesting": 0,
               "returning": true
             }
           ],
@@ -135,13 +129,11 @@
           "flow": [
             {
               "arms": 1,
-              "kind": "switch",
-              "nesting": 0
+              "kind": "switch"
             }
           ],
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -156,10 +148,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 0,
           "symbol": "flow::touch#function",
           "tokens": 2,
@@ -169,8 +157,7 @@
           "flow": [
             {
               "arms": 1,
-              "kind": "switch",
-              "nesting": 0
+              "kind": "switch"
             }
           ],
           "max_nesting": 1,
@@ -196,8 +183,8 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "condition": "value",
+              "kind": "if"
             }
           ],
           "max_nesting": 1,
@@ -223,12 +210,11 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "condition": "value",
+              "kind": "if"
             },
             {
-              "kind": "else",
-              "nesting": 0
+              "kind": "else"
             }
           ],
           "max_nesting": 1,
@@ -254,29 +240,26 @@
         {
           "flow": [
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
               "kind": "loop",
               "nesting": 1
             },
             {
-              "guard": true,
               "kind": "if",
-              "nesting": 2
+              "nesting": 2,
+              "then": "continue"
             },
             {
               "kind": "jump",
               "nesting": 3
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             },
             {
-              "kind": "loop",
-              "nesting": 0
+              "kind": "loop"
             }
           ],
           "max_nesting": 3,
@@ -331,8 +314,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -356,16 +337,13 @@
           "flow": [
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 2
             },
             {
               "kind": "logic",
-              "nesting": 0,
               "operators": 1
             }
           ],
-          "max_nesting": 0,
           "params": 3,
           "returns": 1,
           "signature": {
@@ -394,12 +372,10 @@
         {
           "flow": [
             {
-              "kind": "if",
-              "nesting": 0
+              "kind": "if"
             },
             {
-              "kind": "else",
-              "nesting": 0
+              "kind": "else"
             },
             {
               "kind": "recursion",
@@ -430,7 +406,8 @@
           "flow": [
             {
               "kind": "if",
-              "nesting": 0
+              "then": "call",
+              "to": "flow::Walker::walk#method"
             },
             {
               "kind": "recursion",
@@ -439,7 +416,6 @@
           ],
           "max_nesting": 1,
           "params": 1,
-          "returns": 0,
           "signature": {
             "params": [
               {
@@ -454,9 +430,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -472,9 +445,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -492,6 +462,7 @@
         {
           "flow": [
             {
+              "condition": "value",
               "kind": "if",
               "nesting": 1
             },
@@ -501,7 +472,6 @@
             }
           ],
           "max_nesting": 2,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -514,6 +484,77 @@
           "statements": 5,
           "symbol": "flow::asyncs#function",
           "tokens": 21,
+          "top_level": 2
+        },
+        {
+          "flow": [
+            {
+              "kind": "loop"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "break"
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "continue"
+            },
+            {
+              "kind": "logic",
+              "nesting": 1,
+              "operators": 1
+            },
+            {
+              "condition": "value",
+              "kind": "if",
+              "nesting": 1,
+              "then": "throw"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            },
+            {
+              "kind": "else-if",
+              "nesting": 1,
+              "then": "call",
+              "to": "assert!"
+            },
+            {
+              "kind": "if",
+              "nesting": 1,
+              "then": "call",
+              "to": "to_string"
+            },
+            {
+              "kind": "if",
+              "nesting": 1
+            }
+          ],
+          "max_nesting": 2,
+          "params": 2,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "bool"
+              },
+              {
+                "text": "u32"
+              }
+            ],
+            "results": [
+              {
+                "text": "u32"
+              }
+            ]
+          },
+          "statements": 15,
+          "symbol": "flow::branch#function",
+          "tokens": 84,
           "top_level": 2
         }
       ],
@@ -746,10 +787,81 @@
               "to": "flow::outer::inner#function"
             }
           ]
+        },
+        {
+          "from": {
+            "symbol": "flow::branch#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 141
+                },
+                "start": {
+                  "col": 13,
+                  "line": 141
+                }
+              },
+              "to": "panic!"
+            },
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 144
+                },
+                "start": {
+                  "col": 13,
+                  "line": 144
+                }
+              },
+              "to": "flow::touch#function"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 146
+                },
+                "start": {
+                  "col": 13,
+                  "line": 146
+                }
+              },
+              "to": "assert!"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 149
+                },
+                "start": {
+                  "col": 15,
+                  "line": 149
+                }
+              },
+              "to": "to_string"
+            }
+          ]
         }
       ],
       "symbols": [
         {
+          "body": {
+            "col": 41,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -777,6 +889,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 11
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -804,6 +920,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 19
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -831,6 +951,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 27
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -858,6 +982,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 28,
+            "line": 34
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -885,6 +1013,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 12,
+            "line": 41
+          },
           "extent": {
             "end": {
               "col": 14,
@@ -912,6 +1044,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 41,
+            "line": 43
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -939,6 +1075,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 53
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -966,6 +1106,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 36,
+            "line": 60
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -993,6 +1137,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 39,
+            "line": 64
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1020,6 +1168,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 38,
+            "line": 83
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1047,6 +1199,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 66,
+            "line": 95
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1074,6 +1230,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 49,
+            "line": 100
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1101,6 +1261,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 33,
+            "line": 104
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1155,6 +1319,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 32,
+            "line": 111
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1183,6 +1351,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 118
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1210,6 +1382,10 @@
           "visibility": "public"
         },
         {
+          "body": {
+            "col": 23,
+            "line": 119
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -1238,6 +1414,10 @@
           "visibility": "private"
         },
         {
+          "body": {
+            "col": 30,
+            "line": 125
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -1261,6 +1441,67 @@
               "col": 1,
               "line": 125
             }
+          },
+          "visibility": "public"
+        },
+        {
+          "body": {
+            "col": 43,
+            "line": 132
+          },
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 156
+            },
+            "start": {
+              "col": 1,
+              "line": 132
+            }
+          },
+          "file": "src/lib.rs",
+          "id": "flow::branch#function",
+          "kind": "function",
+          "name": "branch",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 156
+            },
+            "start": {
+              "col": 1,
+              "line": 132
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 22,
+              "line": 158
+            },
+            "start": {
+              "col": 1,
+              "line": 158
+            }
+          },
+          "file": "src/lib.rs",
+          "id": "flow::Count#type",
+          "kind": "type",
+          "name": "Count",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 158
+            },
+            "start": {
+              "col": 1,
+              "line": 158
+            }
+          },
+          "type_ref": {
+            "text": "u32"
           },
           "visibility": "public"
         }

@@ -36,7 +36,6 @@ export class Provider implements sdk.Provider {
         priority: 0,
         conventions: {
           test_globs: [`**/*.test.${TEST_EXTENSIONS}`, `**/*.spec.${TEST_EXTENSIONS}`, "**/__tests__/**"],
-          constructor_prefixes: ["new", "create"],
           test_naming: { prefix: "", snake_case: false, variants: false, ancestors: false },
         },
         comments: { line_comment: "//", block_comment: ["/*", "*/"] },

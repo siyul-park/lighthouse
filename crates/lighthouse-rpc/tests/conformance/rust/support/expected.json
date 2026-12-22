@@ -10,8 +10,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -32,10 +30,6 @@
           "top_level": 1
         },
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
           "statements": 1,
           "symbol": "app/tests::adds#test",
           "tokens": 19,
@@ -137,6 +131,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 25,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -164,6 +162,10 @@
           "visibility": "internal"
         },
         {
+          "body": {
+            "col": 15,
+            "line": 8
+          },
           "extent": {
             "end": {
               "col": 6,
@@ -202,9 +204,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -253,6 +252,10 @@
       ],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,
@@ -291,9 +294,6 @@
       },
       "functions": [
         {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
           "returns": 1,
           "signature": {
             "params": [],
@@ -318,6 +318,10 @@
       "references": [],
       "symbols": [
         {
+          "body": {
+            "col": 23,
+            "line": 1
+          },
           "extent": {
             "end": {
               "col": 2,

@@ -217,39 +217,22 @@ pub(super) fn settle(
         for (key, block) in &uses.blocks {
             let direct = refs(&block.reads, block.select, attributes);
             let mut one = settle_use(block, direct, context);
-            let read = read_natives(block, &one.closure, &by_id, natives);
+            let read = read_natives(block, &one.closure, None, &by_id, natives);
             one.natives = native_versions(&read);
-            one.capabilities = capabilities_of(
-                block,
-                &block.check_reads,
-                context,
-                &by_id,
-                natives,
-                attributes,
-            );
-            one.fix_capabilities = capabilities_of(
-                block,
-                &block.fix_reads,
-                context,
-                &by_id,
-                natives,
-                attributes,
-            );
+            one.capabilities =
+                capabilities_of(block, &block.check_reads, &by_id, natives, attributes, None);
+            one.fix_capabilities =
+                capabilities_of(block, &block.fix_reads, &by_id, natives, attributes, None);
+            require_in(&mut one, block, context, natives);
             settled.blocks.insert(key.clone(), one);
         }
         if uses.blocks.is_empty() {
-            let read = read_natives(uses, &settled.closure, &by_id, natives);
+            let read = read_natives(uses, &settled.closure, None, &by_id, natives);
             settled.natives = native_versions(&read);
-            settled.capabilities = capabilities_of(
-                uses,
-                &uses.check_reads,
-                context,
-                &by_id,
-                natives,
-                attributes,
-            );
+            settled.capabilities =
+                capabilities_of(uses, &uses.check_reads, &by_id, natives, attributes, None);
             settled.fix_capabilities =
-                capabilities_of(uses, &uses.fix_reads, context, &by_id, natives, attributes);
+                capabilities_of(uses, &uses.fix_reads, &by_id, natives, attributes, None);
         } else {
             settled.natives = settled
                 .blocks
@@ -273,6 +256,7 @@ pub(super) fn settle(
                 .into_iter()
                 .collect();
         }
+        require_in(&mut settled, uses, context, natives);
         rule.set_attribute_use(settled);
     }
     Ok(())
@@ -650,6 +634,7 @@ fn walk<'a>(start: AttributeSubject, via: &[String], natives: &'a [crate::Native
 fn read_natives<'a>(
     block: &AttributeUse,
     closure: &[String],
+    language: Option<&str>,
     by_id: &BTreeMap<&str, &Attribute>,
     natives: &'a [crate::Native],
 ) -> Vec<&'a crate::Native> {
@@ -676,30 +661,61 @@ fn read_natives<'a>(
     };
     add(&block.reads, block.node);
     for attribute in closure.iter().filter_map(|id| by_id.get(id.as_str())) {
-        for (_, reads) in attribute.read_fields() {
-            add(reads, Some(attribute.subject));
+        for (own, reads) in attribute.read_fields() {
+            if language.is_none_or(|language| own == attribute.block_in(language)) {
+                add(reads, Some(attribute.subject));
+            }
         }
     }
     found
 }
 
 /// What a provider must be able to do for the natives that `reads` of a block
-/// name, directly or through the attributes they read, to exist.
+/// name, directly or through the attributes they read, to exist: of `language`
+/// only the blocks that compute those attributes there, else any block.
 fn capabilities_of(
     block: &AttributeUse,
     reads: &[FieldRead],
-    context: (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
     by_id: &BTreeMap<&str, &Attribute>,
     natives: &[crate::Native],
     attributes: &[Attribute],
+    language: Option<&str>,
 ) -> Vec<Capability> {
     let part = AttributeUse {
         reads: reads.to_vec(),
         ..block.clone()
     };
     let direct = refs(reads, block.select, attributes);
-    let settled = settle_use(&part, direct, context);
-    native_capabilities(&read_natives(&part, &settled.closure, by_id, natives))
+    let reached = closure(&direct, |id| match language {
+        Some(language) => by_id[id]
+            .refs_in(language)
+            .iter()
+            .map(|r| r.id.clone())
+            .collect(),
+        None => by_id[id].linked().into_iter().map(str::to_owned).collect(),
+    });
+    native_capabilities(&read_natives(&part, &reached, language, by_id, natives))
+}
+
+/// Sets what the provider of each language must be able to do for the natives
+/// of `block`, when an attribute it reads reads others in another language.
+fn require_in(
+    settled: &mut AttributeUse,
+    block: &AttributeUse,
+    context: (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
+    natives: &[crate::Native],
+) {
+    if settled.closure.is_empty() {
+        return;
+    }
+    let (by_id, attributes, languages) = context;
+    for language in languages {
+        let needs = |reads: &[FieldRead]| {
+            capabilities_of(block, reads, by_id, natives, attributes, Some(language))
+        };
+        let needed = (needs(&block.check_reads), needs(&block.fix_reads));
+        settled.needed_in.insert((*language).to_owned(), needed);
+    }
 }
 
 /// The natives a block reads, as `<subject>.<field>` with their versions.

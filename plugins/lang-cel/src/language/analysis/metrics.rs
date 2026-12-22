@@ -4,7 +4,7 @@ use cel::common::ast::{
     CallExpr, ComprehensionExpr, EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue,
 };
 use lighthouse_model::ucm::{
-    Flow, FlowKind, FunctionSummary, Signature, SymbolId, Target, TypeRef,
+    Condition, Flow, FlowKind, FunctionSummary, Signature, SymbolId, Target, TypeRef,
 };
 
 /// The operators whose result CEL fixes to a boolean, whatever their operands.
@@ -50,7 +50,10 @@ impl Metrics {
         let logic = matches!(call.func_name.as_str(), "_&&_" | "_||_");
         let conditional = call.func_name == "_?_:_";
         if conditional {
-            self.flow.push(Flow::new(FlowKind::If, nesting));
+            self.flow.push(Flow {
+                condition: (!call.args.first().is_some_and(comparing)).then_some(Condition::Value),
+                ..Flow::new(FlowKind::If, nesting)
+            });
         } else if logic && parent_logic != Some(call.func_name.as_str()) {
             let mut flow = Flow::new(FlowKind::Logic, nesting);
             flow.operators = logic_run(expr, &call.func_name);
@@ -70,7 +73,11 @@ impl Metrics {
     fn walk_comprehension(&mut self, comp: &ComprehensionExpr, nesting: u32) {
         self.flow.push(Flow::new(FlowKind::Loop, nesting));
         if !is_boolean_literal(&comp.loop_cond) {
-            self.flow.push(Flow::new(FlowKind::If, nesting + 1));
+            // The condition of a comprehension is the value that ends it early.
+            self.flow.push(Flow {
+                condition: Some(Condition::Value),
+                ..Flow::new(FlowKind::If, nesting + 1)
+            });
         }
         self.walk_comp(comp, nesting + 1);
     }
@@ -128,9 +135,7 @@ impl Metrics {
                 }],
             },
             events: Vec::new(),
-            manual_assertions: 0,
             constructs: false,
-            configures: None,
         }
     }
 }
@@ -204,4 +209,17 @@ fn logic_run(expr: &IdedExpr, operator: &str) -> u32 {
 
 fn is_boolean_literal(expr: &IdedExpr) -> bool {
     matches!(&expr.expr, Expr::Literal(LiteralValue::Boolean(_)))
+}
+
+/// A comparison (the relations of CEL, `in` among them), a negation, or `&&`
+/// and `||` of those only.
+fn comparing(expr: &IdedExpr) -> bool {
+    let Expr::Call(call) = &expr.expr else {
+        return false;
+    };
+    match call.func_name.as_str() {
+        "_==_" | "_!=_" | "_<_" | "_<=_" | "_>_" | "_>=_" | "@in" | "!_" => true,
+        "_&&_" | "_||_" => call.args.iter().all(comparing),
+        _ => false,
+    }
 }
