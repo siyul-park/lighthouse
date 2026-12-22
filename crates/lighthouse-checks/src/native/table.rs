@@ -428,7 +428,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Symbol,
         "type_references",
         r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"line":{"type":"integer"}},"additionalProperties":false}}"#,
-        "every place the declaration names a type of the project, signature included, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python)",
+        "every reference of the declaration to a type of the project, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python). A type that only the signature names is in `params` and `results`; not every provider repeats it here",
         "CodeQL, TypeAccess",
         NativeKind::Observation,
     ),

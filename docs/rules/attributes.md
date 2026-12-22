@@ -191,7 +191,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `test_role`: `test-helper`, `fixture`, or empty
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
 - `type`: the declared type of a field, parameter or variable; `definition` is the declaration of the project it names, null when there is none
-- `type_references`: every place the declaration names a type of the project, signature included, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python)
+- `type_references`: every reference of the declaration to a type of the project, each with the `id` of the type and the `line` it is named on, in source order, whatever the kind of the reference (constructing a class is a call in TypeScript and Python). A type that only the signature names is in `params` and `results`; not every provider repeats it here
 - `unit`: the measures of the declaration with the helpers only it calls
 - `users`: the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `caller`: whether it is one of the `callers`; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it
 - `uses`: the distinct symbols this one calls, reads, writes or names as a type; guessed uses and the symbol itself are left out, so this is not the inverse of `references`
