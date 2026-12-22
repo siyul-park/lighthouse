@@ -18,7 +18,7 @@ use super::{
     super::model::{Class, Event},
     super::propose::Proposal,
     super::{DeclinedFix, FixedBy, PreviewedFix},
-    Orchestrator, Standing,
+    Orchestrator, Previewable,
 };
 use crate::{Outcome, Overlays};
 
@@ -178,7 +178,7 @@ impl Orchestrator<'_> {
         for fix in withheld {
             let model = fix.fixer == FixedBy::Model;
             match self.previewable.remove(&fix.fingerprint) {
-                Some(Standing {
+                Some(Previewable {
                     proposal,
                     shown: Ok(preview),
                 }) => {
@@ -194,7 +194,7 @@ impl Orchestrator<'_> {
                         batch: proposal.batch,
                     });
                 }
-                Some(Standing {
+                Some(Previewable {
                     shown: Err(declined),
                     ..
                 }) => {

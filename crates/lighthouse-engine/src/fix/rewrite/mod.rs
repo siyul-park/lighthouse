@@ -35,7 +35,7 @@ use crate::{
 
 /// What the scope of a fix is checked against: the project and the text a path
 /// has before the change.
-pub(in crate::fix) trait Standing {
+pub(in crate::fix) trait Base {
     fn project(&self) -> &dyn Model;
     fn text(&self, path: &Path) -> Option<String>;
 }
@@ -111,7 +111,7 @@ impl<'a> World<'a> {
     }
 }
 
-impl Standing for World<'_> {
+impl Base for World<'_> {
     fn project(&self) -> &dyn Model {
         &self.outcome.project
     }
@@ -161,7 +161,7 @@ pub(in crate::fix) fn collect(
 pub(in crate::fix) fn accept(
     changes: Changes,
     bounds: &Bounds<'_>,
-    world: &dyn Standing,
+    world: &dyn Base,
 ) -> Result<BTreeMap<PathBuf, String>, (Class, String)> {
     // The file of the findings is always reached: the others are looked for
     // only when the change is in some.
@@ -210,7 +210,7 @@ fn offence(
     path: &Path,
     change: &Change,
     (bounds, reach): (&Bounds<'_>, Option<&BTreeSet<PathBuf>>),
-    world: &dyn Standing,
+    world: &dyn Base,
 ) -> Option<String> {
     let shown = path.display();
     let who = bounds.who;

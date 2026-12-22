@@ -46,7 +46,7 @@ pub(super) struct Orchestrator<'e> {
     rounds: usize,
     /// The fixes that stand applied in `texts`, by fingerprint, with what
     /// they change: those the run withholds are reported and kept.
-    previewable: BTreeMap<Fingerprint, Standing>,
+    previewable: BTreeMap<Fingerprint, Previewable>,
     /// `unsafe` fixes that were accepted and are left for a hand.
     previews: Vec<PreviewedFix>,
     /// Where the time went.
@@ -56,7 +56,7 @@ pub(super) struct Orchestrator<'e> {
 }
 
 /// A fix that stands applied in the texts of the run.
-struct Standing {
+struct Previewable {
     proposal: Proposal,
     /// What it changes, or why that cannot be shown.
     shown: Result<Preview, DeclinedFix>,

@@ -18,7 +18,7 @@ use serde_json::json;
 use super::{
     edits::replace_changed,
     model::Class,
-    rewrite::{Change, Changes, Standing},
+    rewrite::{Base, Change, Changes},
 };
 
 /// How many characters of what a program said a reason carries.
@@ -59,7 +59,7 @@ pub(super) fn filter(launch: &Launch<'_>, workspace: &Workspace) -> Result<Chang
 /// program's version, and the digest of each as it stands.
 pub(super) fn edits_of(
     after: &BTreeMap<std::path::PathBuf, String>,
-    world: &dyn Standing,
+    world: &dyn Base,
 ) -> Result<
     (
         Vec<super::edits::TextEdit>,

@@ -48,7 +48,7 @@ impl Lowerer<'_> {
                 continue;
             };
             let kept = binding < user;
-            let still = Standing::of(binding, placed) < Standing::of(user, placed);
+            let still = Rank::of(binding, placed) < Rank::of(user, placed);
             if kept && !still {
                 return Err(self.breaks(&need, text, user));
             }
@@ -116,14 +116,14 @@ impl Lowerer<'_> {
 /// Where code stands once the placements are made: moved blocks take the
 /// place they are put at, before what already stands there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Standing {
+struct Rank {
     at: usize,
     stays: bool,
     seq: usize,
     within: usize,
 }
 
-impl Standing {
+impl Rank {
     fn of(offset: usize, placed: &[Placed]) -> Self {
         match placed.iter().find(|p| p.lines.contains(&offset)) {
             Some(p) => Self {

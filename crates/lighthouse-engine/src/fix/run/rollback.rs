@@ -19,7 +19,7 @@ use super::{
     super::preview::preview_of,
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, FixedBy},
-    Orchestrator, Standing,
+    Orchestrator, Previewable,
     blame::Blame,
     displaced::{displaced, moved_files, unordered},
     settle::{Joined, fold},
@@ -277,7 +277,7 @@ impl Orchestrator<'_> {
             });
             self.previewable.insert(
                 p.fingerprint.clone(),
-                Standing {
+                Previewable {
                     proposal: p.clone(),
                     shown,
                 },
