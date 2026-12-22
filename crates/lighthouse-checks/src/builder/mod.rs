@@ -37,7 +37,6 @@ mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
-pub(crate) mod split;
 #[cfg(test)]
 mod tests;
 mod unit;
@@ -491,9 +490,6 @@ impl<'a> Builder<'a> {
     /// The attributes about where a symbol sits among the types, modules and tests
     /// of the project.
     fn project_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
-        if needs.field("split") {
-            map.insert("split".to_owned(), self.split(symbol));
-        }
         if needs.field("homonyms") {
             map.insert("homonyms".to_owned(), self.homonyms(symbol));
         }

@@ -404,3 +404,79 @@ fn a_type_of_too_many_public_methods_is_named_first_and_the_rest_are_counted() {
         json!({ "kind": "members", "types": ["sample::Big#type", "sample::Store#type"] })
     );
 }
+
+const FILE: &str = "design/owner-file";
+
+/// The `share` of the finding of the method `own` of `Store`, declared away
+/// from it in a file that also declares `extra`, and whose root declares
+/// `outside`; `None` when the file is the type's own.
+fn share(own: &str, extra: &str, outside: &str) -> Option<f64> {
+    let lib = format!("mod store;\nmod total;\n{outside}");
+    let total = format!(
+        "use crate::store::Store;\n\nimpl Store {{\n    pub fn total(&self) -> i32 {{ {own} }}\n}}\n\n{extra}\npub fn one() -> i32 {{ 1 }}\npub fn two() -> i32 {{ 2 }}\npub fn three() -> i32 {{ 3 }}\npub fn four() -> i32 {{ 4 }}\npub fn five() -> i32 {{ 5 }}\npub fn six() -> i32 {{ 6 }}\n"
+    );
+    let found = findings(
+        FILE,
+        &[
+            ("Cargo.toml", CARGO),
+            ("src/lib.rs", &lib),
+            ("src/store.rs", "pub struct Store;\n"),
+            ("src/total.rs", &total),
+        ],
+    );
+    assert!(found.len() <= 1, "{found:#?}");
+    found.first().map(|f| f.3["share"].as_f64().unwrap())
+}
+
+#[test]
+fn the_helpers_only_the_types_methods_reach_count_toward_it() {
+    let one = "fn helper() -> i32 { 1 }\n";
+    assert_eq!(share("helper()", one, ""), Some(2.0 / 8.0));
+    let chain = "fn helper() -> i32 { deeper() }\nfn deeper() -> i32 { 1 }\n";
+    assert_eq!(share("helper()", chain, ""), Some(3.0 / 9.0));
+    let both = "fn helper() -> i32 { shared() }\nfn other() -> i32 { shared() }\nfn shared() -> i32 { 1 }\n";
+    assert_eq!(share("helper() + other()", both, ""), Some(4.0 / 10.0));
+}
+
+#[test]
+fn a_function_something_else_uses_is_no_helper() {
+    let by_function = "fn helper() -> i32 { 1 }\npub fn also() -> i32 { helper() }\n";
+    assert_eq!(share("helper()", by_function, ""), Some(1.0 / 9.0));
+    let outside = "pub(crate) fn peek() -> i32 { crate::total::helper() }\n";
+    let visible = "pub(super) fn helper() -> i32 { 1 }\n";
+    assert_eq!(share("helper()", visible, outside), Some(1.0 / 8.0));
+    let by_dead = "fn helper() -> i32 { 1 }\nfn unused() -> i32 { helper() }\n";
+    assert_eq!(share("helper()", by_dead, ""), Some(1.0 / 9.0));
+}
+
+#[test]
+fn a_ring_of_helpers_nothing_of_the_type_calls_is_not_reached() {
+    let ring = "fn ping(n: i32) -> i32 { pong(n) }\nfn pong(n: i32) -> i32 { ping(n) }\n";
+    assert_eq!(share("1", ring, ""), Some(1.0 / 9.0));
+}
+
+#[test]
+fn a_private_type_is_a_helper_with_its_methods() {
+    let local = "struct Scratch;\nimpl Scratch {\n    fn fill(&self) -> i32 { self.drain() }\n    fn drain(&self) -> i32 { 1 }\n}\n";
+    assert_eq!(share("Scratch.fill()", local, ""), Some(3.0 / 9.0));
+    let used_elsewhere = format!("{local}pub fn also() -> i32 {{ Scratch.fill() }}\n");
+    assert_eq!(
+        share("Scratch.fill()", &used_elsewhere, ""),
+        Some(1.0 / 10.0)
+    );
+}
+
+#[test]
+fn a_file_whose_functions_are_the_types_own_is_its_file() {
+    let many = "fn a() -> i32 { 1 }\nfn b() -> i32 { 1 }\nfn c() -> i32 { 1 }\nfn d() -> i32 { 1 }\nfn e() -> i32 { 1 }\n";
+    assert_eq!(share("a() + b() + c() + d() + e()", many, ""), None);
+}
+
+#[test]
+fn a_guessed_use_outside_the_file_takes_a_helper_away() {
+    let scratch = "struct Scratch;\nimpl Scratch {\n    fn fill(&self) -> i32 { 1 }\n}\n";
+    let outside =
+        "pub(crate) fn peek() -> i32 {\n    let other = unknown();\n    other.fill()\n}\n";
+    assert_eq!(share("Scratch.fill()", scratch, ""), Some(2.0 / 8.0));
+    assert_eq!(share("Scratch.fill()", scratch, outside), Some(1.0 / 8.0));
+}
