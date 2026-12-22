@@ -94,11 +94,10 @@ pub static SITES: Query<(), Sites> = Query::new("sites", sites);
 /// What the rest of the project says of the symbols of one file.
 pub static INCOMING: Query<String, Incoming> = Query::new("incoming", incoming);
 /// The test symbols of every module, by module path; held in memory only.
-pub static TESTS: Query<(), BTreeMap<String, Vec<SymbolId>>> =
-    Query::new("tests", tests).transient();
+static TESTS: Query<(), BTreeMap<String, Vec<SymbolId>>> = Query::new("tests", tests).transient();
 /// The tests of one module: a projection of `tests`, so that an edit that
 /// leaves them as they were leaves what read them green; held in memory only.
-pub static MODULE_TESTS: Query<String, Vec<SymbolId>> =
+pub(crate) static MODULE_TESTS: Query<String, Vec<SymbolId>> =
     Query::new("module_tests", module_tests).transient();
 /// What putting the files together drops or leaves undecided, for the user
 /// to see: the ids declared in several files and the targets that stayed

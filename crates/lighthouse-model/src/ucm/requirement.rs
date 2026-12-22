@@ -108,7 +108,7 @@ impl Requirement {
     }
 
     /// The program this is, if it is one.
-    pub fn program(&self) -> Option<&str> {
+    fn program(&self) -> Option<&str> {
         match self {
             Self::Program(program) => Some(program),
             Self::Unserved | Self::Model(_) | Self::Capability(_) => None,

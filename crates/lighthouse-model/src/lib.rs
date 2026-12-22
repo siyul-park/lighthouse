@@ -54,7 +54,7 @@ pub use task::Task;
 pub use text::{
     ColumnUnit, LineIndex, Position, Span, byte_position, eol_of, slashed, squash, utf16_position,
 };
-pub use time::{Duration, InvalidDuration, now};
+pub use time::{Duration, now};
 pub use usage::Usage;
 pub use vars::{replace_vars, var, var_os};
 pub use vocabulary::UnknownTerm;

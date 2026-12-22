@@ -118,7 +118,7 @@ pub fn collisions(declared: impl IntoIterator<Item = (String, String)>) -> BTree
 
 /// Qualifies, in `part`, the modules of `collisions` that it declares, and
 /// everything that names them.
-pub fn qualify_part(part: &mut Fragment, collisions: &BTreeSet<String>) {
+pub(crate) fn qualify_part(part: &mut Fragment, collisions: &BTreeSet<String>) {
     let renames: Vec<(String, String)> = declared(part)
         .filter(|(path, _)| collisions.contains(path))
         .map(|(path, language)| {

@@ -121,18 +121,13 @@ impl Table {
     }
 
     /// The reconciled module at `path`.
-    pub fn module(&self, path: &str) -> Option<&Module> {
+    pub(crate) fn module(&self, path: &str) -> Option<&Module> {
         self.modules.get(path)
     }
 
     /// Every module, sorted by path.
     pub fn modules(&self) -> impl Iterator<Item = &Module> {
         self.modules.values()
-    }
-
-    /// Whether the file at `path` is a host whose regions are all example code.
-    pub fn is_example(&self, path: &std::path::Path) -> bool {
-        self.examples.contains(path)
     }
 
     /// The entries whose id starts with `head` and `#`: every kind a path
