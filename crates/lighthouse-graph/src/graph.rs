@@ -325,7 +325,9 @@ impl Graph {
 
     /// Writes what changed since the last commit in one transaction and
     /// deletes the rows nothing verified for [`Options::retain`] commits. Call
-    /// it with no pull running.
+    /// it with no pull running. A commit of a graph whose file another process
+    /// has written since it was read writes nothing: what this one holds stays
+    /// good for its own process.
     pub fn commit(&mut self) -> Result<(), Error> {
         let slots = self.shared.dirty.take();
         let revision = self.shared.revision.load(Ordering::Acquire);
@@ -336,9 +338,16 @@ impl Graph {
         let meta = self.shared.meta(&marks)?;
         let forget = self.shared.oldest(&marks);
         let kept = (forget, self.shared.owned.as_slice());
-        if let Err(err) = self.shared.store.commit(&writes, &meta, kept) {
-            self.shared.dirty.restore(slots);
-            return Err(err);
+        match self.shared.store.commit(&writes, &meta, kept) {
+            Ok(true) => {}
+            Ok(false) => {
+                self.shared.dirty.restore(slots);
+                return Ok(());
+            }
+            Err(err) => {
+                self.shared.dirty.restore(slots);
+                return Err(err);
+            }
         }
         *self.shared.marks.locked() = marks;
         for slot in &slots {
