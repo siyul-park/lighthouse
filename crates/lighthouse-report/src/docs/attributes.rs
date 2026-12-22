@@ -21,6 +21,11 @@ const GLOSSARY: &str = "## Columns\n\n\
 - **version**: moves whenever the shape or extraction of a native does.\n\
 - **defined by**: `host`, the plugin that declares it in its manifest, or the id of the attribute.\n";
 
+/// The head of the table of a kind of node.
+const TABLE_HEAD: &str = "\
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |";
+
 /// One row of the page: a native or an attribute.
 struct Row {
     field: String,
@@ -63,14 +68,7 @@ pub fn attributes_markdown(natives: &[Native], attributes: &[Attribute]) -> Stri
     for (subject, mut rows) in subjects {
         rows.sort_by(|a, b| a.field.cmp(&b.field));
         let _ = write!(out, "## {}\n\n", subject.name());
-        let _ = writeln!(
-            out,
-            "| field | type | kind | value schema | languages | capability | citation | version | defined by |"
-        );
-        let _ = writeln!(
-            out,
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-        );
+        let _ = writeln!(out, "{TABLE_HEAD}");
         for row in &rows {
             let _ = writeln!(
                 out,

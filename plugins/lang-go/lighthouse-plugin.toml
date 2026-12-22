@@ -39,7 +39,7 @@ markers = ['(?s)Code generated .*DO NOT EDIT']
 subject = "file"
 field = "blocks"
 kind = "observation"
-description = "The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings)."
+description = "The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and `keys`, the named types it declares, has or asserts)."
 version = 1
 citation = "The Go Programming Language Specification, Constant declarations and Variable declarations"
 schema = { type = "array", items = { type = "object", required = ["keyword", "line", "specs"], properties = { keyword = { type = "string" }, line = { type = "integer" }, specs = { type = "array", items = { type = "object", required = ["names", "line", "public", "keys"], properties = { names = { type = "array", items = { type = "string" } }, line = { type = "integer" }, public = { type = "boolean" }, keys = { type = "array", items = { type = "string" } } } } } } } }

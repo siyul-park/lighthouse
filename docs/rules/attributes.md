@@ -25,7 +25,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 
-- `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings).
+- `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and `keys`, the named types it declares, has or asserts).
 - `comments`: the comments of the file
 - `directives`: the suppression directives of the file, judged after the rules
 - `edition`: The edition of the crate that contains the file, as Cargo resolves it.
@@ -77,7 +77,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
 | `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
-| `file_uses` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `file_uses` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `homonyms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
@@ -122,19 +122,19 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `visibility` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Exported identifiers; The Rust Reference, Visibility and privacy | 1 | host |
 | `words` | native | measure | `{"items":{"type":"string"},"type":"array"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 
-- `built`: what the declaration builds, when it is a constructor
+- `built`: the name of the type a constructor returns, else the type of its module its name says, else its owner, else its own name
 - `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
-- `callees`: the symbols this one calls
-- `callers`: the symbols that call this one
+- `callees`: the distinct symbols this one calls by a resolved call; guessed calls and the symbol itself are left out
+- `callers`: the distinct symbols that call this one by a resolved call; guessed calls and the symbol itself are left out
 - `calls`: the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `arguments` and `enclosing` of a reference and the `id`, `name` and `qualified_name` of its `to` (the place, the resolution and the rest of `to` are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind
 - `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
 - `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). Only a symbol of kind `test` has cases; any other gives `[]`. A TypeScript case has a function literal among its arguments, so that a method that shares a name, such as `RegExp.test`, is none: `it("x", helper)`, whose body is named, is not a case. In TypeScript an `each` or `for` table is a `table`, and the condition of `skipIf` or `runIf` does not decide the style. A name written as a call that names a function of the project is the name the project gives it. In Python a case is a `pytest.mark.parametrize` decorator, always a table.
 - `col`: the first column of the declaration
 - `configures`: what the declaration configures, when it is a setter or option
-- `constructor_named`: whether the name reads as a constructor
+- `constructor_named`: whether the name is a constructor prefix of the language, or one followed by a new word
 - `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it.
 - `data_only`: A type that declares no method (Fowler, "Data Class").
-- `declaration`: whether the declaration states a signature without a body
+- `declaration`: whether it is a declaration of a file or a type: a type, interface, constant, variable, function or method with no owner, or a method, constant or variable of a type; not the body of a module, a member of an interface or a declaration inside a function
 - `declaration_block`: The owner type whose block a declaration belongs to (a method, a constructor or an option builder of it: Uber Go Style Guide, Function Grouping and Ordering); empty when it joins no block.
 - `declaration_group`: The declaration group of the file's group order that places a declaration (`public-type`, `method`, `private`, ...); empty when none does.
 - `declaration_rank`: The place of a declaration in its file's declaration-group order, a number to compare: the index of its group times a million plus its rank in the group; -1 when no group places it.
@@ -143,52 +143,52 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `end_line`: the last line of the declaration
 - `envy`: the other type the method uses more than its own
 - `file`: the path of the declaring file
-- `file_stem`: the stem of the declaring file, as its provider states it
+- `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays)
 - `file_test`: whether the declaring file is a test file
-- `file_uses`: the symbols of its own file it uses
+- `file_uses`: the ids of the declarations of its own file it uses, test code aside, ascending
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
 - `homonyms`: the declarations of the same name in other modules
 - `id`: the id of the declaration, `<module>::<name>#<kind>`
 - `implementation`: whether the method implements one a trait or interface declares
 - `implementers`: the types that implement an interface
-- `kind`: the kind of declaration, such as function, struct or interface
+- `kind`: `function`, `method`, `type`, `field`, `variant`, `const`, `var`, `interface` or `test`
 - `language`: the language the declaration is analyzed as
 - `line`: the first line of the declaration
-- `load_after`: the declarations of its file that must load before it
-- `load_before`: the declarations of its file that must load after it
+- `load_after`: the declarations of its file, or of its class body, that must be bound above it, each with its `id` and `pos`: what the code it runs as the file loads uses, and what every function that code calls uses, to any depth; empty in a language that does not order its declarations
+- `load_before`: the declarations and the top-level code of its file that need it bound as the file loads, by the same relation as `load_after`, each with its `id` (empty for top-level code) and `pos`; empty in a language that does not order its declarations
 - `members`: the members of a type
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them
 - `module`: the module the declaration belongs to
 - `module_forms`: the spellings of the module name, each with its key
 - `name`: the declared name
-- `name_key`: the name folded for comparison across naming styles
+- `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
 - `owned`: the symbol the test belongs to by its name
 - `owner`: the declaration that owns this one, null without one
-- `owner_key`: the key of the owner's name, empty without an owner
+- `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one
 - `owner_visibility`: the visibility of the owning declaration, empty without one
-- `param_structs`: the parameters that are structs with their fields
+- `param_structs`: the structs only this function takes and only it, its callers and tests touch, one for each parameter, with whether each field is optional
 - `params`: the parameters of a function, each as a typed symbol
 - `placement`: where the declaration belongs by its dependencies
 - `pos`: the line and column as one orderable number
 - `prev`: the sibling declared before this one in its file
 - `qualified_name`: the id without its kind, `<module>::<name>`: what code writes to name the declaration
 - `receiver_affinity`: how much the method uses its receiver against its other inputs
-- `references`: the symbols that reference this one
+- `references`: the distinct symbols that read, write or name as a type this one, guessed uses included; calls and the symbol itself are left out, so this is not the inverse of `uses`
 - `results`: the results of a function, each as a typed symbol
-- `role`: the role the declaration plays among its siblings
+- `role`: `test` (a test or a declaration of test code), `implementation` (of a method a trait or interface declares), `constructor` (its provider states that it constructs, or its name is a constructor prefix of the language or one followed by a new word), `entrypoint` (Go `init` and `main` of package `main`, Rust `main` at the root of a binary), `method` or `function`, the first that holds; empty for any other kind
 - `span`: the file and the start and end of the declaration
 - `split`: how the methods of the type split across files
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
-- `tests`: the tests that exercise the declaration
+- `tests`: the tests whose name credits them to the declaration, by the naming convention of the language
 - `type`: the declared type of a field, parameter or variable
 - `unit`: the measures of the declaration with the helpers only it calls
-- `uses`: the symbols this one uses
-- `visibility`: `public` or `private`
-- `words`: the words of the name
+- `uses`: the distinct symbols this one calls or uses as a value; guessed uses and the symbol itself are left out, so this is not the inverse of `references`
+- `visibility`: `public`, `private`, or `internal` for a declaration visible only inside the project
+- `words`: the name split at `_` and `-`, between a lower-case letter and an upper-case one, and before the last of a run of capitals that a lower-case letter follows, each word in lower case; a departure from the publication: digits and words written in one case are not split
 
 ### `design/conventional-method`
 
@@ -211,9 +211,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `branches`: the number of branches of the control flow
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `manual_assertions`: the assertions written by hand in a test body
-- `max_nesting`: the deepest nesting of the body
-- `statements`: the number of statements
-- `tokens`: the number of tokens of the body
+- `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
+- `statements`: the number of statements in the body, case clauses counted as statements
+- `tokens`: the number of leaf tokens of the body
 - `top_level`: the statements at the top level of the body
 
 ## comment
@@ -238,15 +238,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `text` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
-- `attached`: whether it is attached to a declaration
+- `attached`: whether its provider states that it is the documentation of a declaration
 - `banner`: whether it is a banner
 - `before`: the text before it on its line
-- `blank`: the span of the blank lines before it
+- `blank`: the span of the blank lines `gap` counts, after the comment
 - `col`: the first column
-- `directive`: whether it is a suppression directive
+- `directive`: whether it is an instruction to a tool: its first line, after slashes and spaces, begins `go:`, `+build`, `nolint`, `lint:`, `lighthouse:`, `#!` or `Code generated`
 - `end_line`: the last line
 - `file`: the path of the file
-- `gap`: the lines to the previous comment
+- `gap`: the number of lines between it and the next declaration when all of them are blank, else 0
 - `generated`: whether the file is generated
 - `line`: the first line
 - `next`: the id of the declaration after it
@@ -285,7 +285,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `range`: whether it opens a range
 - `reason`: the reason given
 - `rule`: the rule of the catalog the claim names; absent when the catalog has no such rule
-- `rule_extent`: the span a fix removes for one rule
+- `rule_extent`: the span of one rule's id in the directive with its separator; the whole directive when it names one rule
 - `rule_id`: the id of the rule the claim names, as written
 - `rule_ids`: every id the directive names, as written
 - `settled`: whether the engine has judged it
@@ -313,11 +313,11 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
-- `dependents`: the number of modules that depend on it
+- `dependents`: the number of production modules that import it, examples not counted; the metric counts classes, this counts modules
 - `files`: the number of files
 - `imports`: the distinct import paths the files of the module write, ascending
 - `language`: the language of the module
-- `lines`: the number of lines
+- `lines`: the lines from the first to the last declaration in each of its files, summed: the length of a file is not part of the code model
 - `name`: the name of the module
 - `parent`: how the parent module uses it
 - `path`: the path of the module
@@ -360,7 +360,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `detail` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `end_col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `func` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `func` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 
