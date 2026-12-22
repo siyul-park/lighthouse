@@ -194,7 +194,7 @@ pub fn start(
         } else {
             store
         };
-        match RpcPlugin::connect_with(one, at, timeout, options) {
+        match RpcPlugin::connect(one, at, timeout, options) {
             Ok(plugin) => entries.push(Entry::Running(Box::new(
                 plugin.confined(config.sandbox(), root),
             ))),

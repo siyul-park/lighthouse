@@ -49,32 +49,20 @@ pub struct RpcPlugin {
 }
 
 impl RpcPlugin {
-    /// Starts the process and performs the `initialize` handshake.
-    pub fn connect(found: &Found, root: &Path, timeout: Duration) -> Result<Self, crate::Error> {
-        Self::connect_with(found, root, timeout, &StartOptions::default())
-    }
-
-    /// Like [`connect`](Self::connect), as `options` say: what the plugin
-    /// answered to `initialize` is kept in the cache directory, by a key of
-    /// the plugin build, and while the kept answer is there for this build no
-    /// process starts here: it starts when the first request is made, and has
-    /// to answer as it did. The process gets the environment `options` add.
-    pub fn connect_with(
+    /// Starts the process and has it answer `initialize`, as `options` say:
+    /// what it answered is kept in the cache directory, by a key of the plugin
+    /// build, and while the kept answer is there for this build no process
+    /// starts here: it starts when the first request is made, and has to
+    /// answer as it did. The process gets the environment `options` add.
+    pub fn connect(
         found: &Found,
         root: &Path,
         timeout: Duration,
         options: &StartOptions<'_>,
     ) -> Result<Self, crate::Error> {
         let id = found.id();
-        let failed = unavailable(id);
-        let params = wire::InitializeParams {
-            protocol_version: wire::VERSION.to_owned(),
-            client_info: wire::Implementation {
-                name: "lighthouse".to_owned(),
-                version: env!("CARGO_PKG_VERSION").to_owned(),
-            },
-            workspace_folders: vec![folder(root).map_err(failed)?],
-        };
+        let failed = refused(id);
+        let params = initialize_params(root).map_err(failed)?;
         let kept = options.cache.and_then(|base| Kept::of(base, found));
         if let Some(result) = kept.as_ref().and_then(Kept::read) {
             let client = Client::lazy(found, root, timeout, options.env, params, result.clone());
@@ -106,7 +94,7 @@ impl RpcPlugin {
         result: wire::InitializeResult,
     ) -> Result<Self, crate::Error> {
         let id = found.id();
-        let failed = unavailable(id);
+        let failed = refused(id);
         if result.protocol_version != wire::VERSION {
             return Err(failed(format!(
                 "speaks protocol {}, lighthouse speaks {}",
@@ -333,10 +321,18 @@ impl Provider {
     }
 }
 
-/// The workspace folder of a project root, which may be relative.
-pub(crate) fn folder(root: &Path) -> Result<wire::WorkspaceFolder, String> {
+/// What the host tells a plugin process of itself and of the project at
+/// `root`, which may be relative.
+pub(crate) fn initialize_params(root: &Path) -> Result<wire::InitializeParams, String> {
     let root = std::path::absolute(root).map_err(|e| format!("cannot absolutize the root: {e}"))?;
-    wire::WorkspaceFolder::at(&root)
+    Ok(wire::InitializeParams {
+        protocol_version: wire::VERSION.to_owned(),
+        client_info: wire::Implementation {
+            name: "lighthouse".to_owned(),
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+        },
+        workspace_folders: vec![wire::WorkspaceFolder::at(&root)?],
+    })
 }
 
 /// The unit as the wire has it: its files, or the host files whose regions it
@@ -396,7 +392,7 @@ fn embedded_wire(source: &Source<'_>) -> wire::EmbeddedFile {
 }
 
 /// The error of the plugin `id` that does not start or answer as it promised.
-fn unavailable(id: &str) -> impl Fn(String) -> crate::Error + Copy + '_ {
+fn refused(id: &str) -> impl Fn(String) -> crate::Error + Copy + '_ {
     move |reason| crate::Error::Plugin {
         id: id.to_owned(),
         reason,
