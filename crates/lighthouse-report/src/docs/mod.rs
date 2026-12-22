@@ -15,14 +15,11 @@ use lighthouse_spec::{Catalog, LOCAL_PACK, Rule};
 
 pub use attributes::attributes_markdown;
 pub use context::{
-    AttributeDoc, Context, LanguageDefault, PackDoc, ParamDoc, RuleDoc, SectionDoc, Standing, State,
+    AttributeDoc, Context, LanguageDefault, ParamDoc, RuleDoc, SectionDoc, Standing, State,
 };
-pub use examples::ExampleBlock;
 pub use functions::{FunctionDoc, cel_functions_markdown};
-pub use operations::{OPERATIONS, Operation, Param, fix_operations_markdown};
-pub use render::{
-    MAX_TEMPLATE_BYTES, TemplateError, render_params, render_rule, render_skill, render_source,
-};
+pub use operations::{OPERATIONS, Param, fix_operations_markdown};
+pub use render::{MAX_TEMPLATE_BYTES, render_params, render_rule, render_skill, render_source};
 
 /// Where the generated rule pages live, relative to the docs root.
 pub const DOCS_DIR: &str = "rules";

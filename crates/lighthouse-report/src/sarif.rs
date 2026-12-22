@@ -234,7 +234,7 @@ struct Region {
 /// the fingerprint of the finding as a partial fingerprint. A check computes
 /// no fix; the previews of a fix run, by fingerprint in `fixes`, are the SARIF
 /// `fix` of the findings they are for.
-pub fn render(
+pub(crate) fn render(
     diagnostics: &[Diagnostic],
     incomplete: &[Incomplete],
     catalog: Option<&Catalog>,
