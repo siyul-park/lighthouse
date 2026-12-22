@@ -201,7 +201,7 @@ fn inline_name(part: &str, open: usize) -> Option<usize> {
 
 /// The offset past the `name` key of a `metadata` written as a block: a
 /// `metadata:` at the left margin of YAML, where the key is one at the indent
-/// of the first, or a `[metadata]` table of TOML.
+/// of the first, or a `[metadata]` table or a `metadata.name` key of TOML.
 fn block_name(format: Format, part: &str) -> Option<usize> {
     let header = match format {
         Format::Yaml => "metadata:",
@@ -209,9 +209,19 @@ fn block_name(format: Format, part: &str) -> Option<usize> {
         Format::Json => return None,
     };
     let indent = |line: &str| line.len() - line.trim_start().len();
+    let dotted = offsets(part).find_map(|(at, line)| {
+        let value = after_key(line.trim_start(), "metadata.name")?;
+        Some(at + line.len() - value.len())
+    });
+    if format == Format::Toml && dotted.is_some() {
+        return dotted;
+    }
     let mut depth = None;
     offsets(part)
-        .skip_while(|(_, line)| line.trim_end() != header)
+        .skip_while(|(_, line)| match format {
+            Format::Yaml => line.trim_end() != header,
+            _ => line.trim() != header,
+        })
         .skip(1)
         .filter(|(_, line)| !matches!(line.trim_start().chars().next(), None | Some('#')))
         .take_while(|(_, line)| match format {

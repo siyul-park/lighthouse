@@ -22,12 +22,13 @@ bound to its rule through a Revision, `rules."<id>".classification` or `[models]
 the run passes `--all-models` or collects subjects. Otherwise the route is skipped, nothing is
 reported for it, and the rule's findings stay cacheable (a rule that asks is never stored). The
 `where` part is unaffected. A rule hands the subjects it suspects (`abstain`) to `Context::models`. The rule only queues the
-questions; the engine flushes them after the rules of a file (`engine/batch.rs`), one request per
+questions; the engine flushes them after the rules of a file (`engine/models.rs`), one request per
 subject with up to 32 questions (one per rule), so that a subject is sent once however many
 rules ask about it. The engine resolves the rule's bindings (Revision, rule, project
 default), asks each model in turn for the subjects the previous one left open, applies the budget
-and the report scope to models that cost (classification and the agent each have `[models] budget`
-to themselves; a `round-robin` route takes its turns by the models it names), keeps every answer in the result cache (the raw `noul`)
+and the report scope to models that cost (`[models] budget` is what each check may ask the models
+that classify, so a `fix`, which checks several times, may ask more; the agent has the budget to
+itself for the whole `fix`; a `round-robin` route takes its turns by the models it names), keeps every answer in the result cache (the raw `noul`)
 under the model's reference and version, and returns for each subject a verdict or the reason it
 stays open. The host owns the band: `noul` at or above `FAIL_AT` (0.9) fails the subject with
 confidence `max(p, 1 - p)`; anything else is left to review. Open subjects come back as

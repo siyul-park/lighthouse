@@ -49,6 +49,9 @@ impl Engine {
         let Some((inputs, stated)) =
             self.load(&selected, overlays, (reporting.as_ref(), &mut run))?
         else {
+            // The report of an earlier run stands: of the models there is
+            // only whether their answers can be kept.
+            run.notices.extend(models.pool.finish());
             return Ok(run);
         };
         let directives = Directives::default();

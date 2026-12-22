@@ -103,6 +103,12 @@ fn list_places_the_value_of_the_name_key_of_metadata_in_every_format() {
             toml("[metadata]\nnamespace = \"a/one\"\nname = \"a/one\""),
             at(5, 9),
         ),
+        (Format::Toml, toml("metadata.name = \"a/one\""), at(3, 18)),
+        (
+            Format::Toml,
+            toml("  [metadata]\n  name = \"a/one\""),
+            at(4, 11),
+        ),
     ];
     for (format, text, place) in cases {
         let (found, errors) = Document::list(format, Path::new("d"), &text);
