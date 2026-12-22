@@ -115,7 +115,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `split` | native | observation | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `test_role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
-| `tests` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `tests` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `type` | native | observation | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 2 | host |
 | `unit` | native | observation | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `uses` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, textDocument/references | 2 | host |
@@ -183,7 +183,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `split`: how the methods of the type split across files
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
-- `tests`: the tests whose name credits them to the declaration, by the naming convention of the language
+- `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
 - `type`: the declared type of a field, parameter or variable
 - `unit`: the measures of the declaration with the helpers only it calls
 - `uses`: the distinct symbols this one calls or uses as a value; guessed uses and the symbol itself are left out, so this is not the inverse of `references`

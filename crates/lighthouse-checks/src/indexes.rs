@@ -214,7 +214,7 @@ impl Queries for Computed<'_> {
         match kind {
             CREDITED => {
                 let (prefix, modules) = credit_of(key);
-                Ok(Arc::new(self.credited(prefix, &modules).as_ref().clone()))
+                Ok(self.credited(prefix, &modules))
             }
             MEASURES => {
                 let (_, file) = subject_of(key)
@@ -278,39 +278,16 @@ impl<'a> Queried<'a> {
         }
     }
 
-    fn pull<T: Any + Default + Clone + Send + Sync>(&self, kind: &str, key: &str) -> T {
-        let found = self
-            .queries
-            .pull(kind, key)
-            .and_then(|value| {
-                value
-                    .downcast::<T>()
-                    .map_err(|_| Error::Failed(format!("`{kind}` has an unexpected value")))
-            })
-            .map(|value| value.as_ref().clone());
-        found.unwrap_or_else(|error| {
-            self.failed
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .get_or_insert(error);
-            T::default()
-        })
-    }
-}
-
-impl Indexes for Queried<'_> {
-    fn measured(&self, symbol: &Symbol) -> Option<Measures> {
-        let file = symbol.file.to_string_lossy();
-        let found = self
-            .queries
-            .pull(MEASURES, &subject_key(MEASURES, &file))
-            .and_then(|value| {
-                value
-                    .downcast::<BTreeMap<SymbolId, Measures>>()
-                    .map_err(|_| Error::Failed(format!("`{MEASURES}` has an unexpected value")))
-            });
+    /// The value the queries hold for `kind` and `key`; `None`, with the
+    /// failure kept, when they cannot answer it.
+    fn held<T: Any + Send + Sync>(&self, kind: &str, key: &str) -> Option<Arc<T>> {
+        let found = self.queries.pull(kind, key).and_then(|value| {
+            value
+                .downcast::<T>()
+                .map_err(|_| Error::Failed(format!("`{kind}` has an unexpected value")))
+        });
         match found {
-            Ok(measures) => measures.get(&symbol.id).copied(),
+            Ok(value) => Some(value),
             Err(error) => {
                 self.failed
                     .lock()
@@ -319,6 +296,21 @@ impl Indexes for Queried<'_> {
                 None
             }
         }
+    }
+
+    fn pull<T: Any + Default + Clone + Send + Sync>(&self, kind: &str, key: &str) -> T {
+        self.held::<T>(kind, key)
+            .map(|value| value.as_ref().clone())
+            .unwrap_or_default()
+    }
+}
+
+impl Indexes for Queried<'_> {
+    fn measured(&self, symbol: &Symbol) -> Option<Measures> {
+        let file = symbol.file.to_string_lossy();
+        self.held::<BTreeMap<SymbolId, Measures>>(MEASURES, &subject_key(MEASURES, &file))?
+            .get(&symbol.id)
+            .copied()
     }
 
     fn takers(&self, ty: &str) -> Vec<SymbolId> {
@@ -370,8 +362,8 @@ impl Indexes for Queried<'_> {
     }
 
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited> {
-        let key = credit_key(prefix, modules);
-        Arc::new(self.pull::<Credited>(CREDITED, &key))
+        self.held(CREDITED, &credit_key(prefix, modules))
+            .unwrap_or_default()
     }
 
     fn failure(&self) -> Option<Error> {

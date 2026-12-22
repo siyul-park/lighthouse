@@ -455,3 +455,15 @@ fn a_native_says_the_subject_of_the_nodes_its_value_is() {
         None
     );
 }
+
+#[test]
+fn a_credited_test_is_its_id_and_whether_it_is_syntactic() {
+    symbol_rule("object.tests.exists(t, !t.syntactic && t.id != '')").unwrap();
+
+    let error = symbol_rule("object.tests.exists(t, t.match == 'exact')").unwrap_err();
+
+    assert!(
+        error.contains("field `match` of `symbol.tests` is not declared"),
+        "{error}"
+    );
+}

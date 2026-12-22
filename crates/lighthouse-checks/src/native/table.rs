@@ -391,11 +391,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "tests",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the tests whose name credits them to the declaration, by the naming convention of the language",
+        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)",
         PENDING,
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "built",
