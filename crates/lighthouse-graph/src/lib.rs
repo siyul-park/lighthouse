@@ -21,6 +21,7 @@
 //! Systems a la Carte* (ICFP 2018).
 
 mod blob;
+pub mod db;
 mod dirty;
 mod error;
 mod explain;

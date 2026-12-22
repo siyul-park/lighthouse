@@ -11,7 +11,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, params};
+use lighthouse_graph::db;
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::{Serialize, de::DeserializeOwned};
 
 use super::{Digest, Error};
@@ -30,9 +31,6 @@ const SCHEMA: i64 = 3;
 /// The size, in bytes, the cache directory is kept under, the databases and
 /// what plugins keep together: 256 MB. See [`fit`](super::fit).
 pub const DEFAULT_LIMIT: u64 = 256 << 20;
-
-/// `PRAGMA auto_vacuum` value of `INCREMENTAL`.
-const INCREMENTAL: i64 = 2;
 
 /// Free pages a write returns to the system: the cost of a run stays bounded,
 /// the rest goes with the next ones.
@@ -71,15 +69,8 @@ impl Cache {
         }
         let path = dir.join(DB);
         let writer = match connect(&path) {
-            Err(Error::Sqlite(e)) if is_damage(&e) => {
-                for suffix in ["", "-wal", "-shm"] {
-                    let stale = dir.join(format!("{DB}{suffix}"));
-                    match fs::remove_file(&stale) {
-                        Ok(()) => {}
-                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                        Err(e) => return Err(io_error(&stale)(e)),
-                    }
-                }
+            Err(Error::Sqlite(e)) if db::is_damage(&e) => {
+                db::remove(&path).map_err(io_error(&path))?;
                 connect(&path)?
             }
             other => other?,
@@ -123,8 +114,8 @@ impl Cache {
         let now = millis();
         let fresh = drain(&self.fresh);
         let used = drain(&self.used);
-        let mut db = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
-        let tx = db.transaction()?;
+        let mut conn = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        let tx = conn.transaction()?;
         {
             let mut insert = tx.prepare_cached(
                 "INSERT OR REPLACE INTO results (key, value, used_at) VALUES (?1, ?2, ?3)",
@@ -138,7 +129,7 @@ impl Cache {
             }
         }
         tx.commit()?;
-        vacuum(&db, VACUUM_PAGES)?;
+        db::vacuum(&conn, VACUUM_PAGES)?;
         Ok(Stats {
             stored: fresh.len(),
         })
@@ -148,12 +139,12 @@ impl Cache {
     /// none are left, and returns every free page to the system and empties
     /// the log: the file is as small as what it holds.
     pub fn trim(&self, bytes: u64) -> Result<(), Error> {
-        let mut db = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
-        let tx = db.transaction()?;
+        let mut conn = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        let tx = conn.transaction()?;
         prune(&tx, bytes)?;
         tx.commit()?;
-        vacuum(&db, 0)?;
-        db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        db::vacuum(&conn, 0)?;
+        db::checkpoint(&conn)?;
         Ok(())
     }
 
@@ -196,32 +187,17 @@ struct Write {
     value: Vec<u8>,
 }
 
-/// Returns up to `pages` free pages to the system, all of them for `0`. The
-/// pragma frees a page at each step.
-fn vacuum(db: &Connection, pages: u32) -> Result<(), Error> {
-    let mut statement = db.prepare(&format!("PRAGMA incremental_vacuum({pages})"))?;
-    let mut steps = statement.query([])?;
-    while steps.next()?.is_some() {}
-    Ok(())
-}
-
 /// Opens `path` as a results database, in WAL mode, of the current schema.
 fn connect(path: &Path) -> Result<Connection, Error> {
-    let db = Connection::open(path)?;
-    db.busy_timeout(Duration::from_secs(5))?;
-    // Before the first table: a file made without it takes it by a VACUUM.
-    db.pragma_update(None, "auto_vacuum", INCREMENTAL)?;
-    db.pragma_update(None, "journal_mode", "WAL")?;
-    db.pragma_update(None, "synchronous", "NORMAL")?;
-    let version: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let conn = db::open(path)?;
+    let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if version != SCHEMA {
-        db.execute_batch("DROP TABLE IF EXISTS results")?;
+        conn.execute_batch("DROP TABLE IF EXISTS results")?;
     }
-    let mode: i64 = db.pragma_query_value(None, "auto_vacuum", |row| row.get(0))?;
-    if mode != INCREMENTAL {
-        db.execute_batch("VACUUM")?;
+    if !db::is_incremental(&conn)? {
+        conn.execute_batch("VACUUM")?;
     }
-    db.execute_batch(
+    conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS results (
              key BLOB PRIMARY KEY,
              value BLOB NOT NULL,
@@ -229,21 +205,11 @@ fn connect(path: &Path) -> Result<Connection, Error> {
          ) WITHOUT ROWID;
          CREATE INDEX IF NOT EXISTS results_used ON results (used_at);",
     )?;
-    db.pragma_update(None, "user_version", SCHEMA)?;
+    conn.pragma_update(None, "user_version", SCHEMA)?;
     // Reads a page of the table: a damaged file fails here, not in the middle
     // of a run. Damage further in is a read that fails, which is a miss.
-    db.prepare("SELECT 1 FROM results LIMIT 1")?.exists([])?;
-    Ok(db)
-}
-
-/// Whether the file is not a usable database, as opposed to being busy or
-/// unwritable.
-fn is_damage(error: &rusqlite::Error) -> bool {
-    matches!(
-        error,
-        rusqlite::Error::SqliteFailure(e, _)
-            if matches!(e.code, ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
-    )
+    conn.prepare("SELECT 1 FROM results LIMIT 1")?.exists([])?;
+    Ok(conn)
 }
 
 /// Deletes the least recently used results until `bytes` of them are gone,
