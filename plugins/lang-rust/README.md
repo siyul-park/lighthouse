@@ -45,7 +45,7 @@ A Rust fence of a Markdown file is a unit of its own, as rustdoc reads a doctest
 - A fence that parses as items stays as it is; statements are the body of a `fn main`. The added `fn main` and rustdoc's hidden lines (a `#` alone or followed by a space; `##` shows a `#`) are compiled and declare nothing on the page: a symbol starting on one is left out with what names it, and what it or the added `fn main` calls is the module's. A reference on a hidden line stays.
 - `context.crate = "<module file>"` makes the fence code inside that module, where `crate::` and `super::` resolve; its symbols live in a module of their own.
 - A fence that is not valid Rust is a notice; one that uses names the project does not hold is counted in one notice and its references stay syntactic. Neither is a gap.
-- `edition20xx` of the info string (`context.info`) sets the edition of a fence; a fence without it has the edition of the crate around it, else none. The `edition` attribute of the host file is the one its fences agree on, and fences that disagree are a notice. syn reads every edition the same.
+- `edition20xx` of the info string (`context.info`) sets the edition of a fence; a fence without it has the edition of the crate around it, 2015 without one. The `edition` attribute of the host file is the one its fences agree on, and fences that disagree are a notice. syn reads every edition the same.
 
 ## Conformance
 

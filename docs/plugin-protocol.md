@@ -46,7 +46,7 @@ run verifies candidate edits this way, and writes only after they pass. `lang-go
 passes them to `go/packages` as its `Overlay`, `lang-rust` reads them in place of the
 files.
 
-The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or, in the unit with the id `#regions`, the regions the core selected in host files, each a file with a `region` (see "Regions of host files"). A provider MUST reject a region it cannot analyze as incomplete rather than silently dropping it.
+The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or, in the unit with the id `#regions`, the regions the core selected in host files, each a file with a `region` (see "Regions of host files"). A region that is not valid in its language is a notice; a provider MUST reject one it cannot analyze otherwise as incomplete rather than silently dropping it.
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
@@ -214,11 +214,12 @@ file of its own, `{ path, hash, region: { label, text, context } }`:
 
 A provider answers exactly one fragment per region, also for one that is empty or not valid, with
 every span in the coordinates of `text`. It leaves out what it added to read the text (a wrapper)
-and what its language hides: code a page hides declares nothing on the page. The test regions'
-paths are listed in `tests`; `files` lists no region. The host maps each span back to the host
-file, merges the fragments of one host file and keeps the attributes its regions agree on. A span
-that lies outside the region's text is the provider's defect: that region is incomplete, the others
-are kept. The same `index` method serves files and regions.
+and the declarations its language hides: code a page hides declares nothing on the page, and a
+reference on a hidden line stays. The test regions' paths are listed in `tests`; `files` lists no
+region. The host maps each span back to the host file, merges the fragments of one host file and
+keeps the attributes its regions agree on. A span that lies outside the region's text is the
+provider's defect: that region is incomplete, the others are kept. The same `index` method serves
+files and regions.
 
 ### `lighthouse/index` (request)
 
