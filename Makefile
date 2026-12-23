@@ -28,7 +28,7 @@ TOOLS_MODULE := scripts/tools
 # target by tens of gigabytes. Plain `cargo` outside make keeps its default.
 export CARGO_INCREMENTAL := 0
 
-.PHONY: plugins tools cli test lint rules docs ci fast
+.PHONY: plugins tools cli test lint examples rules docs ci fast
 
 # `rule test` of the rules $(1) (all when empty), which fails when it
 # fails and also when it skipped an example: the gate lists every plugin, so a skip is an example
@@ -114,7 +114,11 @@ lint: plugins cli tools
 	cd plugins/lang-python && ruff format --check . && ruff check . && python3 -I scripts/wire.py --check
 	$(LIGHTHOUSE) check $(wildcard plugins/*/rules)
 	$(LIGHTHOUSE) check . --allow-incomplete
-	$(call test-examples,'markdown/*')
+
+# The examples of the rules RULES names (all when empty), over what `plugins
+# cli tools` built: what scripts/fast.sh runs.
+examples:
+	$(call test-examples,$(foreach rule,$(RULES),'$(rule)'))
 
 # Every example of every checked rule, and the queries of the translated
 # rules held to the rules on the subjects of the whole repository.

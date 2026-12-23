@@ -4,42 +4,35 @@
 usage: scripts/changed.py [base-ref]   (default: main)
 
 The files changed since the merge base (committed, staged, unstaged and
-untracked) are mapped to the workspace crates that own them; `crates` is
-those and every crate that depends on them (`cargo metadata`). Prints:
-  crates=<names>       crates to test and lint
-  go=1 typescript=1 python=1   a plugin written in that language changed
+untracked) are mapped to what reads them. Nothing here lists crates or
+plugins: `cargo metadata` states who depends on whom, the paths that sources
+name outside their own directory (`../../docs/x.md`) state who reads what, and
+the plugin manifests state which plugins are processes. Prints:
+  crates=<names>   crates to test and lint: those a file is built into with
+                   every crate that depends on them, the dependents of their
+                   tests (dev-dependencies, one level) and those whose tests
+                   read the file or start the plugin it belongs to
+  go=1 typescript=1 python=1   the checks of that language plugin
   rules=<ids>      rules (or `pack/*`) whose files changed
-  all_rules=1      the engine, the checks or a language plugin changed:
-                       every rule is tested
+  all_rules=1      something that judges every rule changed
 """
 
+import glob
 import json
 import os
 import re
 import subprocess
 import sys
 
-# A change under these decides what every rule example sees.
-JUDGES = tuple(
-    f"crates/lighthouse-{name}/"
-    for name in (
-        "engine",
-        "checks",
-        "spec",
-        "model",
-        "plugin",
-        "rpc",
-        "protocol",
-        "session",
-    )
-) + ("plugins/lang-", "protocol/")
-# The crates whose tests run the plugins that are not Rust.
-SPAWNS = ("lighthouse-checks",)
-PLUGIN_DIRS = {
-    "go": "plugins/lang-go/",
-    "typescript": "plugins/lang-typescript/",
-    "python": "plugins/lang-python/",
-}
+# A change of one of these can change every crate.
+WORKSPACE = {"Cargo.toml", "Cargo.lock", ".cargo/config.toml"}
+# How the plugins are built and which tools the examples run.
+TOOLCHAIN = ("Makefile", "scripts/tools/")
+# The wire, which every plugin and every example goes through.
+WIRE = "protocol/"
+LANGUAGES = ("go", "typescript", "python")
+# A path that leaves the directory of the file that names it.
+OUTSIDE = re.compile(r'"(?:\$CARGO_MANIFEST_DIR/)?(?:\.\./)+([\w./-]*[\w-])')
 
 
 def git(*args):
@@ -52,49 +45,163 @@ def git(*args):
 def changed_files(base):
     """The files changed since the merge base with `base`, untracked ones too."""
     since = git("merge-base", "HEAD", base).strip()
-    return set(git("diff", "--name-only", since).split()) | set(
+    return set(git("diff", "--name-only", "--no-renames", since).split()) | set(
         git("ls-files", "--others", "--exclude-standard").split()
     )
 
 
 def workspace():
-    """The workspace packages, and the directory of each by name."""
+    """The directory of each workspace package by name, and who depends on
+    each: `normal` and `dev` dependencies apart."""
     done = subprocess.run(
-        ["cargo", "metadata", "--format-version", "1", "--offline"],
+        ["cargo", "metadata", "--format-version", "1", "--offline", "--no-deps"],
         capture_output=True,
         text=True,
         check=True,
     )
     meta = json.loads(done.stdout)
     root = meta["workspace_root"] + "/"
-    members = [p for p in meta["packages"] if p["id"] in meta["workspace_members"]]
     dirs = {
         p["name"]: os.path.dirname(p["manifest_path"]).removeprefix(root) + "/"
-        for p in members
+        for p in meta["packages"]
     }
-    return members, dirs
-
-
-def affected_crates(files):
-    """The crates `files` belong to and every crate that depends on them."""
-    members, dirs = workspace()
-    if files & {"Cargo.toml", "Cargo.lock"}:
-        return sorted(dirs)
-    hit = {name for name, d in dirs.items() if any(f.startswith(d) for f in files)}
-    if any(f.startswith(d) for f in files for d in PLUGIN_DIRS.values()):
-        hit |= set(SPAWNS)
-    dependents = {name: set() for name in dirs}
-    for package in members:
+    normal, dev = ({name: set() for name in dirs} for _ in range(2))
+    for package in meta["packages"]:
         for dep in package["dependencies"]:
-            if dep["name"] in dependents:
-                dependents[dep["name"]].add(package["name"])
+            if dep["name"] in dirs:
+                users = dev if dep["kind"] == "dev" else normal
+                users[dep["name"]].add(package["name"])
+    return dirs, normal, dev
+
+
+def is_test(path):
+    """Whether only tests read `path`. Rules and their examples are product."""
+    return "/rules/" not in path and (
+        "/tests/" in path
+        or "/test/" in path
+        or path.endswith(("/tests.rs", "_test.go"))
+    )
+
+
+def sources(directory, suffix):
+    """The source files under `directory`, but no build script: its paths are
+    patterns, not names."""
+    for folder, folders, files in os.walk(directory):
+        folders[:] = [f for f in folders if f not in ("node_modules", "target")]
+        for name in files:
+            if name.endswith(suffix) and name != "build.rs":
+                yield os.path.join(folder, name)
+
+
+def outside(directory, suffix):
+    """The paths outside `directory` that its sources name, each with the
+    source that names it."""
+    for source in sources(directory, suffix):
+        with open(source, encoding="utf-8") as f:
+            for path in OUTSIDE.findall(f.read()):
+                if os.path.exists(path):
+                    yield path, source
+
+
+def reads(path, file):
+    """Whether a source that names `path` reads `file`. One that names the
+    directory of the plugins reads their manifests and rules."""
+    if path == "plugins":
+        return file.startswith("plugins/") and (
+            "/rules/" in file or file.endswith("lighthouse-plugin.toml")
+        )
+    return file == path or file.startswith(path + "/")
+
+
+def runtime_plugins():
+    """The directories of the plugins that run as a process."""
+    found = []
+    for manifest in glob.glob("plugins/*/lighthouse-plugin.toml"):
+        with open(manifest, encoding="utf-8") as f:
+            if "[spec.runtime]" in f.read():
+                found.append(os.path.dirname(manifest) + "/")
+    return found
+
+
+def closure(hit, users):
+    """`hit` and every crate that depends on one of them through `users`."""
     seen, todo = set(hit), list(hit)
     while todo:
-        for user in dependents[todo.pop()]:
-            if user not in seen:
-                seen.add(user)
-                todo.append(user)
-    return sorted(seen)
+        for user in users[todo.pop()] - seen:
+            seen.add(user)
+            todo.append(user)
+    return seen
+
+
+def readers(files, dirs):
+    """The crates that name one of `files` from outside: those it is built
+    into, those whose tests alone read it, and the files so named."""
+    built, tested, read = set(), set(), set()
+    for name, directory in dirs.items():
+        for path, source in outside(directory, ".rs"):
+            hit = {f for f in files if reads(path, f)}
+            read |= hit
+            if hit:
+                (tested if is_test(source) else built).add(name)
+    return built, tested, read
+
+
+def owners(files, dirs):
+    """The crates `files` are built into, the crates whose tests alone read
+    them, and `files` without the documents nothing reads."""
+    built, tested, read = readers(files, dirs)
+    # A document is read only where something names it, or as an example.
+    files = {
+        f
+        for f in files
+        if not f.endswith(".md") or f in read or "/rules/" in f or "/tests/" in f
+    }
+    for name, directory in dirs.items():
+        for f in files:
+            if f.startswith(directory):
+                (tested if is_test(f) else built).add(name)
+    if files & WORKSPACE:
+        built = set(dirs)
+    return built, tested, files
+
+
+def judges(files, dirs, normal):
+    """Whether one of `files` can change what any rule example sees: it is the
+    toolchain, the wire, a plugin, or built into the composition root."""
+    root = {name for name in dirs if "lighthouse-session" in closure({name}, normal)}
+    product = (*runtime_plugins(), *TOOLCHAIN, WIRE, *(dirs[n] for n in root))
+    return any(
+        "/rules/" not in f
+        and not is_test(f)
+        and (f in WORKSPACE or f.startswith(product))
+        for f in files
+    )
+
+
+def select(files):
+    """The crates to test, and whether every rule example is to run."""
+    dirs, normal, dev = workspace()
+    built, tested, files = owners(files, dirs)
+    run = closure(built, normal)
+    tested |= {user for name in run for user in dev[name]}
+    plugins = runtime_plugins()
+    if any(dirs[name] in plugins for name in run) or any(
+        f.startswith(tuple(plugins)) and not is_test(f) for f in files
+    ):
+        # The tests that start a plugin do so through the test support.
+        tested |= dev["lighthouse-test-support"]
+    return sorted(run | tested), judges(files, dirs, normal)
+
+
+def language_checks(language, files):
+    """Whether the checks of the plugin written in `language` read a change:
+    its own files, the wire, and what its Go sources name outside it."""
+    directory = f"plugins/lang-{language}/"
+    named = [path for path, _ in outside(directory, ".go")]
+    return any(
+        f.startswith((directory, WIRE)) or any(reads(path, f) for path in named)
+        for f in files
+    )
 
 
 def rules_in(path):
@@ -113,11 +220,11 @@ def rules_in(path):
 def main():
     """Prints what changed."""
     files = changed_files(sys.argv[1] if len(sys.argv) > 1 else "main")
-    out = {"crates": " ".join(affected_crates(files))}
-    for language, directory in PLUGIN_DIRS.items():
-        out[language] = "1" if any(f.startswith(directory) for f in files) else ""
-    judges = any(f.startswith(JUDGES) and "/rules/" not in f for f in files)
-    out["all_rules"] = "1" if judges else ""
+    crates, all_rules = select(files)
+    out = {"crates": " ".join(crates)}
+    for language in LANGUAGES:
+        out[language] = "1" if language_checks(language, files) else ""
+    out["all_rules"] = "1" if all_rules else ""
     yamls = [
         f
         for f in files
