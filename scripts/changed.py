@@ -13,7 +13,7 @@ the plugin manifests state which plugins are processes. Prints:
                    tests (dev-dependencies, one level) and those whose tests
                    read the file or start the plugin it belongs to
   go=1 typescript=1 python=1   the checks of that language plugin
-  rules=<ids>      rules (or `pack/*`) whose files changed
+  rules=<ids>      the rules whose files changed, or `pack/*`
   all_rules=1      something that judges every rule changed
 """
 
@@ -204,17 +204,37 @@ def language_checks(language, files):
     )
 
 
-def rules_in(path):
-    """The ids a rule file changes: its rules, or `pack/*` for a pack."""
-    ids = []
+def documents(path):
+    """The kind and name of each document of a resource file; a rule without a
+    check, which has no examples to run, is no rule here."""
     with open(path, encoding="utf-8") as f:
         text = f.read()
     for document in re.split(r"^---\s*$", text, flags=re.M):
         kind = re.search(r"^kind:\s*(\w+)", document, re.M)
         name = re.search(r"^metadata:\n(?:[ ]+.*\n)*?[ ]+name:\s*(\S+)", document, re.M)
-        if kind and name:
-            ids.append(name.group(1) + ("/*" if kind.group(1) == "Pack" else ""))
-    return ids
+        if kind:
+            unchecked = kind.group(1) == "Rule" and not re.search(
+                r"^  check:", document, re.M
+            )
+            yield "Unchecked" if unchecked else kind.group(1), name and name.group(1)
+
+
+def rules_in(path):
+    """The ids `rule test` runs for a changed file of a pack: the rules it
+    declares, or `pack/*` for anything else (the pack, an attribute, an
+    example's source, a file that is gone). A pack without rules has none."""
+    root, inside = path.split("/rules/", 1)
+    pack = inside.split("/")[0]
+    if path.endswith((".yaml", ".yml")) and os.path.exists(path):
+        found = list(documents(path))
+        if found and all(kind == "Rule" for kind, _ in found):
+            return [name for _, name in found]
+    has_rules = any(
+        kind == "Rule"
+        for source in glob.glob(f"{root}/rules/{pack}/**/*.yaml", recursive=True)
+        for kind, _ in documents(source)
+    )
+    return [f"{pack}/*"] if has_rules else []
 
 
 def main():
@@ -225,12 +245,8 @@ def main():
     for language in LANGUAGES:
         out[language] = "1" if language_checks(language, files) else ""
     out["all_rules"] = "1" if all_rules else ""
-    yamls = [
-        f
-        for f in files
-        if "/rules/" in f and f.endswith((".yaml", ".yml")) and os.path.exists(f)
-    ]
-    out["rules"] = " ".join(sorted({i for f in yamls for i in rules_in(f)}))
+    packed = [f for f in files if f.startswith("plugins/") and "/rules/" in f]
+    out["rules"] = " ".join(sorted({i for f in packed for i in rules_in(f)}))
     for key, value in out.items():
         print(f"{key}='{value}'")
 
