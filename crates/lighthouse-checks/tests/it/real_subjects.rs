@@ -433,28 +433,20 @@ fn listed(registry: &Registry) -> Vec<toml::Value> {
         .collect()
 }
 
-/// The plugins of the languages this machine can build.
+/// The language plugins of this repository.
 fn plugins() -> Vec<(&'static str, PathBuf)> {
-    let optional = [
+    vec![
+        ("lang-rust", lighthouse_test_support::lang_rust()),
+        ("lang-yaml", lighthouse_test_support::lang_yaml()),
+        ("lang-toml", lighthouse_test_support::lang_toml()),
+        ("lang-markdown", lighthouse_test_support::lang_markdown()),
         ("lang-go", lighthouse_test_support::lang_go()),
         (
             "lang-typescript",
             lighthouse_test_support::lang_typescript(),
         ),
         ("lang-python", lighthouse_test_support::lang_python()),
-    ];
-    let mut all = vec![
-        ("lang-rust", lighthouse_test_support::lang_rust()),
-        ("lang-yaml", lighthouse_test_support::lang_yaml()),
-        ("lang-toml", lighthouse_test_support::lang_toml()),
-        ("lang-markdown", lighthouse_test_support::lang_markdown()),
-    ];
-    all.extend(
-        optional
-            .into_iter()
-            .filter_map(|(id, dir)| Some((id, dir?))),
-    );
-    all
+    ]
 }
 
 fn languages_of(registry: &Registry) -> Vec<String> {

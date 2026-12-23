@@ -319,7 +319,7 @@ fn the_brief_of_a_go_finding_carries_its_code_its_imports_and_its_callers() {
         scripts.path().join("agent.sh").to_str().unwrap(),
         listed("", ALLOW)
     );
-    let Some(dir) = crate::fix::go_project(
+    let dir = crate::fix::go_project(
         &[
             (".lighthouse/rules/ban.yaml", GO_BAN),
             (
@@ -332,9 +332,7 @@ fn the_brief_of_a_go_finding_carries_its_code_its_imports_and_its_callers() {
             ),
         ],
         &extra,
-    ) else {
-        return;
-    };
+    );
 
     fix(&dir, json!({}));
 

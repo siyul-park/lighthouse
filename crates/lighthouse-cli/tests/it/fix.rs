@@ -8,10 +8,9 @@ use tempfile::TempDir;
 
 use crate::mcp::Client;
 
-/// A Go project with the design and testing rules; `None` after a skip
-/// message when there is no Go toolchain.
-pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> Option<TempDir> {
-    let plugin = lighthouse_test_support::lang_go()?;
+/// A Go project with the design and testing rules.
+pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> TempDir {
+    let plugin = lighthouse_test_support::lang_go();
     let dir = project(
         &format!(
             "plugins = [\"lang-go\"]\nextends = [\"core/recommended\", \"design/recommended\", \"testing/recommended\"]\n{extra}"
@@ -22,7 +21,7 @@ pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> Option<TempDir>
     for (name, text) in files {
         write(&dir, name, text);
     }
-    Some(dir)
+    dir
 }
 
 pub(crate) fn rust_project(source: &str, extra: &str) -> TempDir {
@@ -57,9 +56,7 @@ const ORDERED: &str = "package demo\n\ntype Service struct{}\n\nfunc (s *Service
 
 #[test]
 fn dry_run_prints_the_diff_and_changes_nothing() {
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--dry-run"])
@@ -77,9 +74,7 @@ fn dry_run_prints_the_diff_and_changes_nothing() {
 
 #[test]
 fn fix_applies_safe_fixes_and_reports_what_is_left() {
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -101,9 +96,7 @@ fn fix_applies_safe_fixes_and_reports_what_is_left() {
 #[test]
 fn unsafe_fixes_are_previewed_until_asked_for() {
     let banner = "package demo\n\nfunc main() {\n\t_ = helper()\n}\n\n// ---- Helpers ----\nfunc helper() int {\n\treturn 1\n}\n";
-    let Some(dir) = go_project(&[("a.go", banner)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", banner)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -134,15 +127,13 @@ fn unsafe_fixes_are_previewed_until_asked_for() {
 
 #[test]
 fn paths_and_rules_select_what_is_fixed() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", MISORDERED),
             ("sub/b.go", &MISORDERED.replace("demo", "sub")),
         ],
         "",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args([
@@ -162,9 +153,7 @@ fn paths_and_rules_select_what_is_fixed() {
 #[test]
 fn an_unformatted_go_file_is_a_finding_and_its_fix_makes_gofmt_clean() {
     let squashed = "package demo\n\nfunc  helper() int {return 1}\n";
-    let Some(dir) = go_project(&[("a.go", squashed)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", squashed)], "");
 
     let found = lighthouse(dir.path())
         .args([
@@ -206,9 +195,7 @@ fn an_unformatted_go_file_is_a_finding_and_its_fix_makes_gofmt_clean() {
 #[test]
 fn a_reorder_whose_output_is_unformatted_is_applied_with_the_formatting_follow_up() {
     let squashed = "package demo\n\nfunc helper() int { return 1 }\n\ntype Service struct{}\n\nfunc (s *Service) Run() int {\n        return helper()\n}\n";
-    let Some(dir) = go_project(&[("a.go", squashed)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", squashed)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -239,15 +226,13 @@ fn flags_that_only_make_sense_with_fix_are_refused_without_it() {
 #[test]
 fn a_rename_is_declined_because_no_provider_has_complete_references_yet() {
     let source = "package demo\n\nfunc doOld() int { return 1 }\n\nfunc Use() int { return doOld() + doOld() }\n";
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", source),
             (".lighthouse/rules/old.yaml", RENAME_RULE),
         ],
         "[rules]\n\"local/old-suffix\" = \"error\"\n",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "local/old-suffix"])
@@ -566,15 +551,13 @@ spec:
 
 #[test]
 fn a_replace_inserts_a_doc_line_in_go() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", "package demo\n\nfunc Run() int { return 1 }\n"),
             (".lighthouse/rules/doc.yaml", DOCUMENT_RULE),
         ],
         "[rules]\n\"local/documented\" = \"error\"\n",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -613,9 +596,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
 #[test]
 fn a_run_without_the_store_still_honors_the_committed_rules() {
     let banner = "package demo\n\nfunc main() {\n\t_ = helper()\n}\n\n// ---- Helpers ----\nfunc helper() int {\n\treturn 1\n}\n";
-    let Some(dir) = go_project(&[("a.go", banner)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", banner)], "");
     let found = lighthouse(dir.path())
         .args([
             "check",
@@ -691,9 +672,7 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
         (".lighthouse/rules/broken.yaml", BROKEN_RULE),
     ];
     let enabled = "[rules]\n\"local/broken-name\" = \"error\"\n";
-    let Some(dir) = go_project(&files, enabled) else {
-        return;
-    };
+    let dir = go_project(&files, enabled);
     let fix = [
         "check",
         "--fix",
@@ -745,9 +724,7 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
     );
 
     // Without the broken rule the same project checks to the end.
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
     let complete = Client::start(dir.path())
         .tool(
             "fix",

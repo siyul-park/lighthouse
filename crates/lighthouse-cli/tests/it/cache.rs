@@ -115,23 +115,17 @@ fn rust_findings_are_the_same_with_and_without_the_cache() {
 
 #[test]
 fn go_findings_are_the_same_with_and_without_the_cache() {
-    if let Some(fixture) = go() {
-        differential(&fixture);
-    }
+    differential(&go());
 }
 
 #[test]
 fn typescript_findings_are_the_same_with_and_without_the_cache() {
-    if let Some(fixture) = typescript() {
-        differential(&fixture);
-    }
+    differential(&typescript());
 }
 
 #[test]
 fn python_findings_are_the_same_with_and_without_the_cache() {
-    if let Some(fixture) = python() {
-        differential(&fixture);
-    }
+    differential(&python());
 }
 
 #[test]

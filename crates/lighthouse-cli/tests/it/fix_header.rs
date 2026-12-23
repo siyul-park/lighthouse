@@ -10,14 +10,8 @@ use tempfile::TempDir;
 use crate::fix::rust_project;
 
 /// A project of `files` with the testing rules, in the language of `plugin`
-/// (`lang_python()`, say) as the plugin id `id`; `None` after a skip message
-/// when the language has no runtime here.
-pub(crate) fn project(
-    id: &str,
-    plugin: Option<std::path::PathBuf>,
-    files: &[(&str, &str)],
-) -> Option<TempDir> {
-    let plugin = plugin?;
+/// (`lang_python()`, say) as the plugin id `id`.
+pub(crate) fn project(id: &str, plugin: std::path::PathBuf, files: &[(&str, &str)]) -> TempDir {
     let dir = crate::support::project(
         &format!(
             "plugins = [\"{id}\"]\nextends = [\"design/recommended\", \"testing/recommended\"]\n[rules]\n\"core/formatted\" = \"off\"\n"
@@ -25,10 +19,10 @@ pub(crate) fn project(
         files,
     );
     lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
-    Some(dir)
+    dir
 }
 
-pub(crate) fn python(files: &[(&str, &str)]) -> Option<TempDir> {
+pub(crate) fn python(files: &[(&str, &str)]) -> TempDir {
     project("lang-python", lighthouse_test_support::lang_python(), files)
 }
 
@@ -59,9 +53,7 @@ fn tests(text: &str) -> usize {
 
 #[test]
 fn a_test_method_is_not_moved_into_the_body_of_a_function() {
-    let Some(dir) = python(&[("shapes.py", SHAPES), ("test_shapes.py", MIXED)]) else {
-        return;
-    };
+    let dir = python(&[("shapes.py", SHAPES), ("test_shapes.py", MIXED)]);
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])
@@ -74,12 +66,10 @@ fn a_test_method_is_not_moved_into_the_body_of_a_function() {
 
 #[test]
 fn a_function_is_not_moved_into_a_class() {
-    let Some(dir) = python(&[
+    let dir = python(&[
         ("shapes.py", SHAPES),
         ("test_shapes.py", FIXTURE_AFTER_CLASS),
-    ]) else {
-        return;
-    };
+    ]);
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])
@@ -93,9 +83,7 @@ fn a_function_is_not_moved_into_a_class() {
 
 #[test]
 fn fixtures_move_above_the_tests_below_the_imports_and_the_second_fix_is_a_no_op() {
-    let Some(dir) = python(&[("shapes.py", SHAPES), ("test_shapes.py", PYTEST)]) else {
-        return;
-    };
+    let dir = python(&[("shapes.py", SHAPES), ("test_shapes.py", PYTEST)]);
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])
@@ -126,9 +114,7 @@ fn fixtures_move_above_the_tests_below_the_imports_and_the_second_fix_is_a_no_op
 
 #[test]
 fn a_late_import_stays_above_the_constant_that_reads_it() {
-    let Some(dir) = python(&[("test_width.py", LATE_IMPORT)]) else {
-        return;
-    };
+    let dir = python(&[("test_width.py", LATE_IMPORT)]);
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])
@@ -154,7 +140,7 @@ const TS_LATE_IMPORT: &str = "import { it, expect } from \"vitest\";\nimport { a
 
 #[test]
 fn a_typescript_import_stays_above_the_fixture_that_reads_it() {
-    let Some(dir) = project(
+    let dir = project(
         "lang-typescript",
         lighthouse_test_support::lang_typescript(),
         &[
@@ -166,9 +152,7 @@ fn a_typescript_import_stays_above_the_fixture_that_reads_it() {
             ("two.ts", "export const two = 2;\n"),
             ("svc.test.ts", TS_LATE_IMPORT),
         ],
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])
@@ -205,9 +189,7 @@ const PYTHON_LOCAL_IMPORT: &str = "import pytest\n\n\ndef test_json():\n    impo
 
 #[test]
 fn an_import_inside_a_function_does_not_hold_a_fixture_down() {
-    let Some(dir) = python(&[("test_json.py", PYTHON_LOCAL_IMPORT)]) else {
-        return;
-    };
+    let dir = python(&[("test_json.py", PYTHON_LOCAL_IMPORT)]);
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "testing/file-layout"])

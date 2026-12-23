@@ -68,9 +68,7 @@ fn copy(from: &Path, to: &Path) {
 
 #[test]
 fn go_files_with_a_generator_header_are_generated_and_files_that_mention_one_are_not() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
 
     assert_eq!(
         generated("go", "lang-go", &plugin, "", &GO),
@@ -80,9 +78,7 @@ fn go_files_with_a_generator_header_are_generated_and_files_that_mention_one_are
 
 #[test]
 fn typescript_files_marked_in_their_head_are_generated() {
-    let Some(plugin) = lighthouse_test_support::lang_typescript() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_typescript();
 
     assert_eq!(
         generated("typescript", "lang-typescript", &plugin, "", &TS),
@@ -92,9 +88,7 @@ fn typescript_files_marked_in_their_head_are_generated() {
 
 #[test]
 fn python_files_marked_in_their_head_are_generated_and_a_late_comment_is_not() {
-    let Some(plugin) = lighthouse_test_support::lang_python() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_python();
 
     assert_eq!(
         generated("python", "lang-python", &plugin, "", &PY),
@@ -104,9 +98,7 @@ fn python_files_marked_in_their_head_are_generated_and_a_late_comment_is_not() {
 
 #[test]
 fn a_marker_of_the_project_marks_what_the_defaults_miss_in_any_language() {
-    let Some(plugin) = lighthouse_test_support::lang_python() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_python();
     let extra = "[generated]\nmarkers = ['Plain is written']\nfiles = ['plain.py']\n";
 
     let found = generated("python", "lang-python", &plugin, extra, &PY);

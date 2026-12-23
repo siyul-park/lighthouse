@@ -336,9 +336,7 @@ fn no_store_neither_records_nor_applies_judgments() {
 
 #[test]
 fn go_findings_are_remembered_and_resolved_like_any_other() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let dir = project(
         &format!(
             "plugins = [{}]\nextends = [\"design/recommended\"]\n",

@@ -11,15 +11,15 @@ use crate::mcp::Client;
 
 const INJECTION: &str = "injections = [{ id = \"markdown-code\", files = [\"**/*.md\"], select = \"$..?(@.kind == 'code_block')\", languageFrom = \"$.lang\", context = { example = true, info = { select = \"$.info\" } } }]\n";
 
-fn project(files: &[(&str, &str)]) -> Option<TempDir> {
+fn project(files: &[(&str, &str)]) -> TempDir {
     let config = format!(
         "plugins = [{}, {}]\nextends = [\"core/recommended\"]\n{INJECTION}[rules]\n\"design/exported-doc\" = \"warn\"\n",
-        entry(&lighthouse_test_support::lang_go()?),
+        entry(&lighthouse_test_support::lang_go()),
         entry(&lighthouse_test_support::lang_markdown()),
     );
     let dir = crate::support::project(&config, files);
     write(&dir, "go.mod", "module example.com/demo\n\ngo 1.22\n");
-    Some(dir)
+    dir
 }
 
 fn check(dir: &TempDir) -> Value {
@@ -40,12 +40,10 @@ fn rules(found: &Value) -> Vec<&str> {
 
 #[test]
 fn a_directive_in_a_fence_is_read_with_the_syntax_of_the_fence() {
-    let Some(dir) = project(&[(
+    let dir = project(&[(
         "README.md",
         "# Doc\n\n```go\npackage sample\n\nfunc Open() {} // lighthouse:disable-line design/exported-doc -- shown\n\nfunc Close() {}\n```\n",
-    )]) else {
-        return;
-    };
+    )]);
 
     let found = check(&dir);
 
@@ -74,12 +72,10 @@ fn messages(found: &Value, rule: &str) -> Vec<String> {
 
 #[test]
 fn a_rule_of_the_pack_of_a_listed_plugin_is_a_rule_of_the_catalog() {
-    let Some(dir) = project(&[(
+    let dir = project(&[(
         "main.go",
         "package main\n\n// lighthouse:disable-next-line go/cross-build -- builds elsewhere\nfunc main() {}\n\n// lighthouse:disable-next-line go/no-such-rule -- a typo\nfunc other() {}\n",
-    )]) else {
-        return;
-    };
+    )]);
 
     let said = messages(&check(&dir), "core/no-unused-allow");
 
@@ -221,12 +217,10 @@ fn check_rules(dir: &TempDir, ids: &[&str]) -> Value {
 
 #[test]
 fn a_directive_in_a_fence_that_suppresses_nothing_is_reported_like_any_other() {
-    let Some(dir) = project(&[(
+    let dir = project(&[(
         "README.md",
         "# Doc\n\n```go\npackage sample\n\n// lighthouse:disable-next-line design/exported-doc -- shown\n\nfunc Open() {}\n```\n",
-    )]) else {
-        return;
-    };
+    )]);
 
     let said = messages(&check(&dir), "core/no-unused-allow");
 
@@ -239,12 +233,10 @@ fn a_directive_in_a_fence_that_suppresses_nothing_is_reported_like_any_other() {
 
 #[test]
 fn a_finding_a_directive_allows_is_remembered_and_listed_with_its_directive() {
-    let Some(dir) = project(&[(
+    let dir = project(&[(
         "a.go",
         "package sample\n\nfunc Open() {} // lighthouse:disable-line design/exported-doc -- kept for the wire\n",
-    )]) else {
-        return;
-    };
+    )]);
     let mut client = Client::start(dir.path());
     let found = client
         .tool(

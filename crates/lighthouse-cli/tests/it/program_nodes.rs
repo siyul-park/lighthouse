@@ -266,9 +266,7 @@ fn a_matrix_item_of_a_kept_program_that_takes_a_variable_runs_every_time() {
 
 #[test]
 fn an_edit_of_a_replaced_module_starts_the_programs_again() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let outer = tempfile::tempdir().unwrap();
     let app = outer.path().join("app");
     let lib = outer.path().join("lib");

@@ -31,9 +31,7 @@ fn json_of(cmd: &mut Command) -> Value {
 
 #[test]
 fn a_contradicting_file_exits_one_and_prints_the_witness() {
-    let Some(dir) = project(&[("types-first", TYPES_FIRST)]) else {
-        return;
-    };
+    let dir = project(&[("types-first", TYPES_FIRST)]);
     write(dir.path(), "functions-first.yaml", FUNCTIONS_FIRST);
 
     lighthouse(dir.path())
@@ -56,9 +54,7 @@ fn a_contradicting_file_exits_one_and_prints_the_witness() {
 
 #[test]
 fn full_detail_adds_the_arrangements_of_the_witness() {
-    let Some(dir) = project(&[("types-first", TYPES_FIRST)]) else {
-        return;
-    };
+    let dir = project(&[("types-first", TYPES_FIRST)]);
     write(dir.path(), "functions-first.yaml", FUNCTIONS_FIRST);
     let arrangements = |detail: &str| {
         let checked = json_of(lighthouse(dir.path()).args([
@@ -144,9 +140,7 @@ fn a_name_that_is_a_file_and_a_rule_is_a_usage_error() {
 
 #[test]
 fn a_search_that_cannot_finish_exits_three() {
-    let Some(dir) = project(&[("types-first", TYPES_FIRST)]) else {
-        return;
-    };
+    let dir = project(&[("types-first", TYPES_FIRST)]);
 
     lighthouse(dir.path())
         .args(["rule", "check", "local/types-first"])

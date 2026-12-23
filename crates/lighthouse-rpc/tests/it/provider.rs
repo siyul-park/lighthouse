@@ -14,7 +14,7 @@ use lighthouse_model::ucm::{
 
 #[test]
 fn provider_claims_go_files_and_offers_semantic_edges() {
-    let Some(f) = Fixture::new(&[]) else { return };
+    let f = Fixture::new(&[]);
     let manifest = f.provider.manifest();
     assert_eq!(manifest.id, "go");
     assert_eq!(manifest.globs, ["**/*.go"]);
@@ -35,9 +35,7 @@ fn provider_claims_go_files_and_offers_semantic_edges() {
 
 #[test]
 fn symbols_carry_kind_visibility_owner_doc_and_span() {
-    let Some(f) = Fixture::new(&store()) else {
-        return;
-    };
+    let f = Fixture::new(&store());
     let indexed = f.index();
     assert!(indexed.incomplete.is_empty(), "{:?}", indexed.incomplete);
     let fragment = f.fragment(&indexed, "internal/store/store.go");
@@ -83,9 +81,7 @@ fn symbols_carry_kind_visibility_owner_doc_and_span() {
 #[test]
 fn group_docs_cover_every_spec_and_trailing_comments_do_not_leak() {
     let source = "package p\n\n// Limits bound things.\nconst (\n\tMin = 1\n\tMax = 3\n)\n\nvar a = 1 // trailing\nvar B = 2\n\n/* Block form. */\nfunc C() {}\n";
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     let doc = |name: &str| {
@@ -106,9 +102,7 @@ fn group_docs_cover_every_spec_and_trailing_comments_do_not_leak() {
 
 #[test]
 fn module_is_the_package_directory_and_imports_resolve_to_project_modules() {
-    let Some(f) = Fixture::new(&store()) else {
-        return;
-    };
+    let f = Fixture::new(&store());
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "internal/store/store.go");
     assert_eq!(fragment.modules.len(), 1);
@@ -124,9 +118,7 @@ fn module_is_the_package_directory_and_imports_resolve_to_project_modules() {
 #[test]
 fn imports_of_packages_that_failed_to_load_still_map_into_the_project() {
     let source = "package p\n\nimport _ \"example.com/app/internal/missing\"\n";
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     assert_eq!(
         edges(&f.fragment(&indexed, "p.go"), ReferenceKind::Import, "."),
@@ -142,9 +134,7 @@ fn imports_of_packages_that_failed_to_load_still_map_into_the_project() {
 
 #[test]
 fn calls_and_references_resolve_through_types_and_state_calls_outside_the_project() {
-    let Some(f) = Fixture::new(&store()) else {
-        return;
-    };
+    let f = Fixture::new(&store());
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "internal/store/store.go");
     assert_eq!(
@@ -170,9 +160,7 @@ fn calls_and_references_resolve_through_types_and_state_calls_outside_the_projec
 #[test]
 fn local_declarations_shadow_package_symbols() {
     let source = "package p\n\nfunc helper() {}\n\nfunc f(helper func()) {\n\thelper()\n\tvalue := 1\n\t_ = value\n}\n\nfunc g() { helper() }\n";
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     assert!(edges(&fragment, ReferenceKind::Call, "::f#").is_empty());
@@ -198,9 +186,7 @@ func (b *B) run() {}
 
 func New() *A { return &A{secret: 2} }
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     assert_eq!(
@@ -216,16 +202,14 @@ func New() *A { return &A{secret: 2} }
 
 #[test]
 fn merge_resolves_same_package_targets_across_files() {
-    let Some(f) = Fixture::new(&[
+    let f = Fixture::new(&[
         ("pkg/a.go", "package pkg\n\nfunc A() { b() }\n"),
         ("pkg/b.go", "package pkg\n\nfunc b() {}\n"),
         (
             "cmd/main.go",
             "package main\n\nimport \"example.com/app/pkg\"\n\nfunc main() { pkg.A() }\n",
         ),
-    ]) else {
-        return;
-    };
+    ]);
     let project = Project::merge(f.index().fragments);
     let calls: Vec<_> = project
         .references
@@ -247,7 +231,7 @@ fn merge_resolves_same_package_targets_across_files() {
 
 #[test]
 fn external_test_package_is_its_own_module_of_the_package_under_test() {
-    let Some(f) = Fixture::new(&[
+    let f = Fixture::new(&[
         ("pkg/pkg.go", "package pkg\n\nfunc Run() {}\n"),
         (
             "pkg/pkg_test.go",
@@ -257,9 +241,7 @@ fn external_test_package_is_its_own_module_of_the_package_under_test() {
             "pkg/in_test.go",
             "package pkg\n\nimport \"testing\"\n\nfunc TestIn(t *testing.T) {}\n",
         ),
-    ]) else {
-        return;
-    };
+    ]);
     let indexed = f.index();
     let external = f.fragment(&indexed, "pkg/pkg_test.go");
     assert_eq!(external.modules[0].path, "pkg[test]");
@@ -281,15 +263,13 @@ fn external_test_package_is_its_own_module_of_the_package_under_test() {
 
 #[test]
 fn a_generated_file_is_indexed_with_its_header_comment_and_flagged_by_the_host_only() {
-    let Some(f) = Fixture::new(&[
+    let f = Fixture::new(&[
         (
             "gen.go",
             "// Code generated by tool. DO NOT EDIT.\n\npackage p\n\nfunc F() {}\n",
         ),
         ("plain.go", "package p\n"),
-    ]) else {
-        return;
-    };
+    ]);
     let indexed = f.index();
     let generated = f.fragment(&indexed, "gen.go");
     assert!(!generated.files[0].generated, "the host decides");
@@ -305,12 +285,10 @@ fn a_generated_file_is_indexed_with_its_header_comment_and_flagged_by_the_host_o
 
 #[test]
 fn syntax_errors_are_incomplete_with_a_position_and_never_crash_the_run() {
-    let Some(f) = Fixture::new(&[
+    let f = Fixture::new(&[
         ("p/bad.go", "package p\n\nfunc f( {\n"),
         ("q/ok.go", "package q\n\nfunc G() {}\n"),
-    ]) else {
-        return;
-    };
+    ]);
     let indexed = f.index();
     assert_eq!(indexed.incomplete.len(), 1);
     let part = &indexed.incomplete[0];
@@ -350,9 +328,7 @@ func Map[T, U any](in []T, f func(T) U) []U { return nil }
 
 func use() []int { return Map[string, int](nil, func(s string) int { return len(s) }) }
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     let provides = |name: &str| {
@@ -398,9 +374,7 @@ func use() []int { return Map[string, int](nil, func(s string) int { return len(
 
 #[test]
 fn fragments_are_deterministic() {
-    let Some(f) = Fixture::new(&store()) else {
-        return;
-    };
+    let f = Fixture::new(&store());
     // What it took is not what it found.
     let (first, second) = (f.index(), f.index());
     assert_eq!(first.fragments, second.fragments);

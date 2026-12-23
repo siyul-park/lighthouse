@@ -35,9 +35,7 @@ const PYTHON_FIXED: &str = "import pytest\n\nfrom shapes import area\n\n\nWIDTH 
 
 #[test]
 fn python_keeps_two_blank_lines_a_decorator_and_a_comment_with_its_fixture() {
-    let Some(dir) = python(&[("shapes.py", SHAPES), ("test_shapes.py", PYTHON)]) else {
-        return;
-    };
+    let dir = python(&[("shapes.py", SHAPES), ("test_shapes.py", PYTHON)]);
 
     assert_eq!(
         fixed(&dir, "testing/file-layout", "test_shapes.py"),
@@ -48,9 +46,7 @@ fn python_keeps_two_blank_lines_a_decorator_and_a_comment_with_its_fixture() {
 #[test]
 fn python_keeps_crlf_line_ends_and_the_separation() {
     let crlf = |text: &str| text.replace('\n', "\r\n");
-    let Some(dir) = python(&[("shapes.py", SHAPES), ("test_shapes.py", &crlf(PYTHON))]) else {
-        return;
-    };
+    let dir = python(&[("shapes.py", SHAPES), ("test_shapes.py", &crlf(PYTHON))]);
 
     assert_eq!(
         fixed(&dir, "testing/file-layout", "test_shapes.py"),
@@ -61,9 +57,7 @@ fn python_keeps_crlf_line_ends_and_the_separation() {
 #[test]
 fn python_keeps_a_last_line_without_a_newline_without_one() {
     let source = PYTHON.trim_end_matches('\n');
-    let Some(dir) = python(&[("shapes.py", SHAPES), ("test_shapes.py", source)]) else {
-        return;
-    };
+    let dir = python(&[("shapes.py", SHAPES), ("test_shapes.py", source)]);
 
     assert_eq!(
         fixed(&dir, "testing/file-layout", "test_shapes.py"),
@@ -77,7 +71,7 @@ const TS_FIXED: &str = "import { it, expect } from \"vitest\";\nimport { area } 
 
 #[test]
 fn typescript_keeps_one_blank_line_where_two_runs_were_bridged() {
-    let Some(dir) = project(
+    let dir = project(
         "lang-typescript",
         lighthouse_test_support::lang_typescript(),
         &[
@@ -88,9 +82,7 @@ fn typescript_keeps_one_blank_line_where_two_runs_were_bridged() {
             ("svc.ts", TS_SOURCE),
             ("svc.test.ts", TS),
         ],
-    ) else {
-        return;
-    };
+    );
 
     assert_eq!(fixed(&dir, "testing/file-layout", "svc.test.ts"), TS_FIXED);
 }
@@ -113,9 +105,7 @@ const GO_FIXED: &str = "package demo\n\n// Service runs.\ntype Service struct{}\
 
 #[test]
 fn go_moves_a_const_group_and_a_var_with_their_comments_and_one_blank_line() {
-    let Some(dir) = go_project(&[("a.go", GO)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", GO)], "");
 
     assert_eq!(fixed(&dir, "design/declaration-groups", "a.go"), GO_FIXED);
 }
@@ -125,9 +115,7 @@ const GO_NO_END_FIXED: &str = "package demo\n\nimport \"testing\"\n\ntype row st
 
 #[test]
 fn go_fixes_a_test_file_without_a_final_line_end_in_one_reorder() {
-    let Some(dir) = go_project(&[("a_test.go", GO_NO_END)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a_test.go", GO_NO_END)], "");
 
     assert_eq!(
         fixed(&dir, "testing/file-layout", "a_test.go"),
@@ -139,9 +127,7 @@ const PYTHON_NO_END: &str = "def test_make():\n    assert make() == 4\n\n\nLIMIT
 
 #[test]
 fn python_fixes_a_test_file_without_a_final_line_end_in_one_reorder() {
-    let Some(dir) = python(&[("test_rows.py", PYTHON_NO_END)]) else {
-        return;
-    };
+    let dir = python(&[("test_rows.py", PYTHON_NO_END)]);
 
     let fixed = fixed(&dir, "testing/file-layout", "test_rows.py");
 

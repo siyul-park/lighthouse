@@ -119,8 +119,11 @@ fn follows(plugins: &[(&str, PathBuf)], files: &[File], file: File) {
     assert!(stale.is_empty(), "{}", stale.join("\n"));
 }
 
-fn typescript() -> Option<Vec<(&'static str, PathBuf)>> {
-    lighthouse_test_support::lang_typescript().map(|dir| vec![("lang-typescript", dir)])
+fn typescript() -> Vec<(&'static str, PathBuf)> {
+    vec![(
+        "lang-typescript",
+        lighthouse_test_support::lang_typescript(),
+    )]
 }
 
 const PACKAGE: File = ("package.json", "{ \"name\": \"demo\" }\n");
@@ -132,7 +135,7 @@ const Q: File = ("src/q.ts", "export function q(): void {}\n");
 
 #[test]
 fn a_typescript_test_finds_the_subject_it_does_not_import() {
-    let Some(plugins) = typescript() else { return };
+    let plugins = typescript();
     let test: File = ("src/foo.test.ts", "export const checked = 1;\n");
     let other: File = ("src/z.ts", "export const z = 1;\n");
     let subject: File = ("src/foo.ts", "export function foo(): void {}\n");
@@ -143,7 +146,7 @@ fn a_typescript_test_finds_the_subject_it_does_not_import() {
 
 #[test]
 fn a_typescript_import_is_resolved_again_when_its_file_appears_or_goes() {
-    let Some(plugins) = typescript() else { return };
+    let plugins = typescript();
     let importer: File = ("src/a.ts", "import { q } from \"./q\";\n\nq();\n");
     let by_js: File = ("src/b.ts", "import { q } from \"./q.js\";\n\nq();\n");
     let index: File = ("src/c.ts", "import { r } from \"./sub/deeper\";\n\nr();\n");
@@ -157,7 +160,7 @@ fn a_typescript_import_is_resolved_again_when_its_file_appears_or_goes() {
 
 #[test]
 fn a_typescript_import_is_resolved_again_wherever_its_resolution_looks() {
-    let Some(plugins) = typescript() else { return };
+    let plugins = typescript();
     let mapped: File = (
         "tsconfig.json",
         "{ \"compilerOptions\": { \"module\": \"preserve\", \"paths\": { \"@x/*\": [\"./src/x/*\"] } }, \"include\": [\"src\"] }\n",
@@ -183,9 +186,7 @@ fn a_typescript_import_is_resolved_again_wherever_its_resolution_looks() {
 
 #[test]
 fn a_go_import_is_resolved_again_when_its_package_appears_or_goes() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let module: File = ("go.mod", "module example.com/m\n\ngo 1.22\n");
     let importer: File = (
         "a/a.go",
@@ -232,9 +233,7 @@ fn a_rust_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
 
 #[test]
 fn a_python_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
-    let Some(python) = lighthouse_test_support::lang_python() else {
-        return;
-    };
+    let python = lighthouse_test_support::lang_python();
     let page: File = (
         "README.md",
         "```python\nfrom later import greet\ngreet()\n```\n",
@@ -249,9 +248,7 @@ fn a_python_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
 
 #[test]
 fn a_typescript_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
-    let Some(typescript) = lighthouse_test_support::lang_typescript() else {
-        return;
-    };
+    let typescript = lighthouse_test_support::lang_typescript();
     let page: File = (
         "README.md",
         "```ts\nimport { q } from \"../../src/q\";\n\nq();\n```\n",

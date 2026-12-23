@@ -21,10 +21,10 @@ struct Project {
     log: PathBuf,
 }
 
-fn project() -> Option<Project> {
+fn project() -> Project {
     let config = format!(
         "plugins = [{}]\n[sandbox]\nenabled = false\n[rules]\n\"core/formatted\" = \"error\"\n",
-        entry(&lighthouse_test_support::lang_go()?),
+        entry(&lighthouse_test_support::lang_go()),
     );
     let dir = crate::support::project(
         &config,
@@ -44,7 +44,7 @@ fn project() -> Option<Project> {
         &tools.path().join("goimports"),
         GOIMPORTS.replace("LOG", log.to_str().unwrap()),
     );
-    Some(Project { dir, tools, log })
+    Project { dir, tools, log }
 }
 
 fn check(project: &Project) -> String {
@@ -83,7 +83,7 @@ fn runs(log: &Path) -> Vec<String> {
 
 #[test]
 fn one_run_formats_every_file_and_a_run_without_changes_starts_none() {
-    let Some(project) = project() else { return };
+    let project = project();
 
     let first = check(&project);
     let after_first = runs(&project.log);
@@ -125,7 +125,7 @@ fn one_run_formats_every_file_and_a_run_without_changes_starts_none() {
 
 #[test]
 fn a_large_batch_is_formatted_in_parts_side_by_side() {
-    let Some(project) = project() else { return };
+    let project = project();
     let dir = project.dir.path();
     for at in 0..157 {
         write(
@@ -146,7 +146,7 @@ fn a_large_batch_is_formatted_in_parts_side_by_side() {
 
 #[test]
 fn the_findings_of_a_command_equal_a_fresh_run_after_an_edit_and_its_undo() {
-    let Some(project) = project() else { return };
+    let project = project();
     let dir = project.dir.path();
     let clean = "package demo\n\n// A is a.\nfunc A() {}\n";
     let marked = "package demo\n\n// A is a. UNFORMATTED\nfunc A() {}\n";

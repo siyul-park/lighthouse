@@ -17,9 +17,7 @@ const ORDERED: &str = "package sub\n\ntype Service struct{}\n\nfunc (s *Service)
 
 #[test]
 fn a_const_group_moves_as_one_unit_and_the_file_converges() {
-    let Some(dir) = go_project(&[("grouped.go", ISLAND)], "") else {
-        return;
-    };
+    let dir = go_project(&[("grouped.go", ISLAND)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "design/declaration-groups"])
@@ -40,9 +38,7 @@ fn a_const_group_moves_as_one_unit_and_the_file_converges() {
 
 #[test]
 fn a_group_that_mixes_groups_is_declined_with_its_reason_and_other_files_still_apply() {
-    let Some(dir) = go_project(&[("mixed.go", MIXED), ("sub/b.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("mixed.go", MIXED), ("sub/b.go", MISORDERED)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "design/declaration-groups"])
@@ -66,9 +62,7 @@ const DOCUMENTED_ORDERED: &str = "package demo\n\ntype One struct{}\n\ntype Two 
 #[test]
 fn a_move_in_a_crlf_file_takes_its_block_comments_along() {
     let crlf = |text: &str| text.replace('\n', "\r\n");
-    let Some(dir) = go_project(&[("grouped.go", &crlf(DOCUMENTED))], "") else {
-        return;
-    };
+    let dir = go_project(&[("grouped.go", &crlf(DOCUMENTED))], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "design/declaration-groups"])
@@ -131,9 +125,7 @@ fn findings(dir: &tempfile::TempDir, rule: &str) -> usize {
 
 #[test]
 fn the_group_order_and_the_layout_agree_on_a_real_file_and_reach_a_fixpoint() {
-    let Some(dir) = go_project(&[("decls.go", DECLS)], LAYOUT) else {
-        return;
-    };
+    let dir = go_project(&[("decls.go", DECLS)], LAYOUT);
     assert_eq!(
         findings(&dir, "design/vertical-distance"),
         1,
@@ -262,9 +254,7 @@ fn timed(stderr: &str, prefix: &str, suffix: &str) -> usize {
 #[test]
 fn a_file_of_a_thousand_reversed_declarations_is_ordered_in_bounded_work() {
     let source = reversed_blocks(500);
-    let Some(dir) = go_project(&[("big.go", &source)], "") else {
-        return;
-    };
+    let dir = go_project(&[("big.go", &source)], "");
 
     let out = lighthouse(dir.path())
         .args([
@@ -307,9 +297,7 @@ const PRIVATE_FIRST: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"de
 
 #[test]
 fn the_readers_follow_the_group_order_the_project_set_for_the_layout_attribute() {
-    let Some(plain) = go_project(&[("a.go", HELPER_FIRST)], LAYOUT) else {
-        return;
-    };
+    let plain = go_project(&[("a.go", HELPER_FIRST)], LAYOUT);
     assert_eq!(
         findings(&plain, "design/top-down-order"),
         1,
@@ -317,9 +305,7 @@ fn the_readers_follow_the_group_order_the_project_set_for_the_layout_attribute()
     );
     assert_eq!(findings(&plain, "design/declaration-groups"), 1);
 
-    let Some(set) = go_project(&[("a.go", HELPER_FIRST)], PRIVATE_FIRST) else {
-        return;
-    };
+    let set = go_project(&[("a.go", HELPER_FIRST)], PRIVATE_FIRST);
     assert_eq!(
         findings(&set, "design/declaration-groups"),
         0,
@@ -334,9 +320,7 @@ fn the_readers_follow_the_group_order_the_project_set_for_the_layout_attribute()
 
 #[test]
 fn an_order_set_for_the_group_rule_is_met_by_both_fixes_and_they_converge() {
-    let Some(dir) = go_project(&[("a.go", CALLER_FIRST)], PRIVATE_FIRST) else {
-        return;
-    };
+    let dir = go_project(&[("a.go", CALLER_FIRST)], PRIVATE_FIRST);
     assert_eq!(findings(&dir, "design/declaration-groups"), 1);
     assert_eq!(
         findings(&dir, "design/top-down-order"),
@@ -362,12 +346,10 @@ fn an_order_set_for_the_group_rule_is_met_by_both_fixes_and_they_converge() {
 
 #[test]
 fn an_order_set_on_a_reader_is_refused_it_belongs_to_the_layout_attribute() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[("a.go", HELPER_FIRST)],
         "[rules]\n\"design/top-down-order\" = { level = \"warn\", params = { groups = [\"public-function\"] } }\n",
-    ) else {
-        return;
-    };
+    );
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -394,12 +376,10 @@ fn findings_in(dir: &tempfile::TempDir, rule: &str, file: &str) -> usize {
 
 #[test]
 fn an_override_of_the_group_order_for_a_file_changes_the_layout_at_that_file_only() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[("a.go", HELPER_FIRST), ("b.go", OTHER_HELPER_FIRST)],
         PRIVATE_FIRST_FOR_B,
-    ) else {
-        return;
-    };
+    );
     assert_eq!(findings_in(&dir, "design/declaration-groups", "a.go"), 1);
     assert_eq!(findings_in(&dir, "design/declaration-groups", "b.go"), 0);
     assert_eq!(

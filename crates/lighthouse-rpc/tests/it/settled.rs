@@ -96,16 +96,15 @@ fn settled(language: &str, plugin: &Path) {
 
 #[test]
 fn go_comments_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_go() {
-        let case = case("settled", "go");
-        let found = modelled(&case, &plugin);
-        // Without one, the go command leaves out the file that imports C.
-        assert!(
-            found["files"]["cgo/c.go"].is_object(),
-            "cgo needs a working C compiler (`go env CC`): {found:#}"
-        );
-        golden(&case, &found);
-    }
+    let plugin = lighthouse_test_support::lang_go();
+    let case = case("settled", "go");
+    let found = modelled(&case, &plugin);
+    // Without one, the go command leaves out the file that imports C.
+    assert!(
+        found["files"]["cgo/c.go"].is_object(),
+        "cgo needs a working C compiler (`go env CC`): {found:#}"
+    );
+    golden(&case, &found);
 }
 
 #[test]
@@ -115,16 +114,14 @@ fn rust_comments_keep_their_model() {
 
 #[test]
 fn typescript_comments_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_typescript() {
-        settled("typescript", &plugin);
-    }
+    let plugin = lighthouse_test_support::lang_typescript();
+    settled("typescript", &plugin);
 }
 
 #[test]
 fn python_comments_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_python() {
-        settled("python", &plugin);
-    }
+    let plugin = lighthouse_test_support::lang_python();
+    settled("python", &plugin);
 }
 
 #[test]

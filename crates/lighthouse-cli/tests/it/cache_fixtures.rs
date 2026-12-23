@@ -292,9 +292,9 @@ pub(crate) fn rust() -> Fixture {
     }
 }
 
-pub(crate) fn go() -> Option<Fixture> {
-    let plugin = lighthouse_test_support::lang_go()?;
-    Some(Fixture {
+pub(crate) fn go() -> Fixture {
+    let plugin = lighthouse_test_support::lang_go();
+    Fixture {
         name: "go",
         language: "go",
         toml: toml(&plugin),
@@ -554,7 +554,7 @@ pub(crate) fn go() -> Option<Fixture> {
                 mostly_warm: false,
             },
         ],
-    })
+    }
 }
 
 pub(crate) fn project(fixture: &Fixture) -> TempDir {
@@ -584,10 +584,10 @@ fn common(language: &'static str) -> [Edit; 1] {
     }]
 }
 
-pub(crate) fn typescript() -> Option<Fixture> {
-    let plugin = lighthouse_test_support::lang_typescript()?;
+pub(crate) fn typescript() -> Fixture {
+    let plugin = lighthouse_test_support::lang_typescript();
     let [rule] = common("typescript");
-    Some(Fixture {
+    Fixture {
         name: "typescript",
         language: "typescript",
         toml: toml(&plugin),
@@ -677,13 +677,13 @@ pub(crate) fn typescript() -> Option<Fixture> {
                 mostly_warm: false,
             },
         ],
-    })
+    }
 }
 
-pub(crate) fn python() -> Option<Fixture> {
-    let plugin = lighthouse_test_support::lang_python()?;
+pub(crate) fn python() -> Fixture {
+    let plugin = lighthouse_test_support::lang_python();
     let [rule] = common("python");
-    Some(Fixture {
+    Fixture {
         name: "python",
         language: "python",
         toml: toml(&plugin),
@@ -760,5 +760,5 @@ pub(crate) fn python() -> Option<Fixture> {
                 mostly_warm: false,
             },
         ],
-    })
+    }
 }

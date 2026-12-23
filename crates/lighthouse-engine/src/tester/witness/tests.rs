@@ -577,7 +577,7 @@ fn edge_sets_counted_by_isomorphism_agree_with_the_enumeration() {
 
 #[test]
 fn every_rendered_go_package_passes_vet() {
-    let Some(root) = go_root() else { return };
+    let root = go_root();
     let shapes = enumerate(Language::Go, GO_TESTS, 2).unwrap();
     let scratch = Scratch::render(Language::Go, GO_TESTS, &shapes).unwrap();
 
@@ -588,7 +588,7 @@ fn every_rendered_go_package_passes_vet() {
 #[test]
 #[ignore = "slow: run by `make rules` in release"]
 fn every_rendered_go_package_of_three_declarations_passes_vet() {
-    let Some(root) = go_root() else { return };
+    let root = go_root();
     let shapes: Vec<Shape> = enumerate(Language::Go, GO_TESTS, 3)
         .unwrap()
         .into_iter()

@@ -16,9 +16,8 @@ pub(super) struct Fixture {
 }
 
 impl Fixture {
-    /// `None` after a skip message when no Go toolchain is available.
-    pub(super) fn new(files: &[(&str, &str)]) -> Option<Self> {
-        let plugin = lighthouse_test_support::lang_go()?;
+    pub(super) fn new(files: &[(&str, &str)]) -> Self {
+        let plugin = lighthouse_test_support::lang_go();
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
         fs::write(root.join("go.mod"), "module example.com/app\n\ngo 1.26\n").unwrap();
@@ -29,7 +28,7 @@ impl Fixture {
         let rpc = RpcPlugin::connect(&found, &root, Duration::from_secs(120), &Default::default())
             .unwrap();
         let provider = rpc.languages().remove(0);
-        Some(Self { dir, provider })
+        Self { dir, provider }
     }
 
     pub(super) fn root(&self) -> std::path::PathBuf {

@@ -43,10 +43,7 @@ fn bound(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-fn checked(plugin: Option<PathBuf>, files: &[(&str, &str)], expected: &[&str]) {
-    let Some(plugin) = plugin else {
-        return;
-    };
+fn checked(plugin: PathBuf, files: &[(&str, &str)], expected: &[&str]) {
     let dir = project(&plugin, files);
     assert_eq!(bound(dir.path()), expected);
 }
@@ -112,9 +109,7 @@ fn go_names_the_parameter_each_argument_is_bound_to() {
 
 #[test]
 fn a_renamed_parameter_is_read_again_by_the_packages_that_call_it() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let lib = "package lib\n\n// Put puts.\nfunc Put(before int) {}\n";
     let dir = project(
         &plugin,
@@ -259,7 +254,7 @@ fn use_them(holder: Holder) {
 #[test]
 fn rust_names_the_parameter_each_argument_is_bound_to() {
     checked(
-        Some(lighthouse_test_support::lang_rust()),
+        lighthouse_test_support::lang_rust(),
         &[
             (
                 "Cargo.toml",

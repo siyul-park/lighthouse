@@ -44,22 +44,20 @@ fn messages<'a>(found: &'a [(String, String)], rule: &str) -> Vec<&'a str> {
         .collect()
 }
 
-fn go_project() -> Option<TempDir> {
+fn go_project() -> TempDir {
     let config = format!(
         "plugins = [{}]\nextends = {PRESETS}\n",
-        entry(&lighthouse_test_support::lang_go()?),
+        entry(&lighthouse_test_support::lang_go()),
     );
-    Some(project(
+    project(
         &config,
         &[("go.mod", "module example.com/app\n\ngo 1.26\n")],
-    ))
+    )
 }
 
 #[test]
 fn go_judges_the_exported_symbols_of_an_internal_package() {
-    let Some(dir) = go_project() else {
-        return;
-    };
+    let dir = go_project();
     write(
         dir.path(),
         "internal/foo/foo.go",

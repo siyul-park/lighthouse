@@ -3,7 +3,6 @@
 //! a second run, a run that reads the log alone, and SARIF.
 
 use crate::support::{lighthouse, read, records, stdout, write};
-use std::fs;
 
 use serde_json::Value;
 use tempfile::TempDir;

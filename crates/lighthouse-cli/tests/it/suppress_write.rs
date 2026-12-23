@@ -214,9 +214,7 @@ fn a_disable_after_the_front_matter_of_a_document_covers_the_whole_file() {
 
 #[test]
 fn a_go_finding_gets_a_blank_comment_line_between_its_doc_and_the_directive() {
-    let Some(go) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let go = lighthouse_test_support::lang_go();
     let dir = project(
         &[go],
         ("", ""),
@@ -245,9 +243,7 @@ fn a_go_finding_gets_a_blank_comment_line_between_its_doc_and_the_directive() {
 
 #[test]
 fn a_go_directive_goes_after_the_directives_the_doc_already_ends_in() {
-    let Some(go) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let go = lighthouse_test_support::lang_go();
     let dir = project(
         &[go],
         ("", ""),
@@ -267,9 +263,7 @@ fn a_go_directive_goes_after_the_directives_the_doc_already_ends_in() {
 
 #[test]
 fn a_finding_in_code_embedded_in_a_document_is_suppressed_in_the_log() {
-    let Some(go) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let go = lighthouse_test_support::lang_go();
     let dir = project(
         &[go, lighthouse_test_support::lang_markdown()],
         (INJECTION, ""),
@@ -288,9 +282,7 @@ fn a_finding_in_code_embedded_in_a_document_is_suppressed_in_the_log() {
 
 #[test]
 fn a_python_finding_gets_a_comment_line_with_the_indentation_of_its_declaration() {
-    let Some(python) = lighthouse_test_support::lang_python() else {
-        return;
-    };
+    let python = lighthouse_test_support::lang_python();
     let dir = project(
         &[python],
         ("", ""),

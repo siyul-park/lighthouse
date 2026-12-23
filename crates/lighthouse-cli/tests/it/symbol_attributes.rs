@@ -23,17 +23,17 @@ const BODY: (&str, &str, &str) = (
 );
 
 /// What `value` says of each `subject` of `files` that `holds` selects, as
-/// `name=value`, sorted; `None` without the plugin.
+/// `name=value`, sorted.
 fn values(
     language: &str,
     (subject, holds, value): (&str, &str, &str),
     files: &[(&str, &str)],
-) -> Option<Vec<String>> {
+) -> Vec<String> {
     let plugin = match language {
-        "go" => lighthouse_test_support::lang_go()?,
-        "python" => lighthouse_test_support::lang_python()?,
+        "go" => lighthouse_test_support::lang_go(),
+        "python" => lighthouse_test_support::lang_python(),
         "rust" => lighthouse_test_support::lang_rust(),
-        _ => lighthouse_test_support::lang_typescript()?,
+        _ => lighthouse_test_support::lang_typescript(),
     };
     let dir = project(
         &format!(
@@ -60,14 +60,14 @@ fn values(
         .map(|f| f["message"].as_str().unwrap().to_owned())
         .collect();
     values.sort();
-    Some(values)
+    values
 }
 
 #[test]
 fn an_option_configures_the_type_of_its_own_package() {
     let options = "package sample\n\nimport (\n\t\"log\"\n\t\"testing\"\n)\n\ntype options struct{ name string }\n\ntype Option func(*options)\n\ntype Server struct{ name string }\n\ntype List[T any] struct{ items []T }\n\nvar _ = log.Printf\nvar _ testing.TB\n";
     let builders = "package sample\n\nimport \"log\"\n\nfunc WithName(n string) Option { return func(o *options) { o.name = n } }\n\nfunc Written(n string) func(*options) { return func(o *options) { o.name = n } }\n\nfunc ByValue() func(Server) { return func(Server) {} }\n\nfunc Generic[T any](v T) func(*List[T]) { return func(l *List[T]) { l.items = append(l.items, v) } }\n\nfunc Foreign() func(*log.Logger) { return func(*log.Logger) {} }\n\nfunc Slice() func([]options) { return func([]options) {} }\n\nfunc Plain() string { return \"\" }\n";
-    let Some(found) = values(
+    let found = values(
         "go",
         CONFIGURES,
         &[
@@ -75,9 +75,7 @@ fn an_option_configures_the_type_of_its_own_package() {
             ("sample/options.go", options),
             ("sample/with.go", builders),
         ],
-    ) else {
-        return;
-    };
+    );
 
     assert_eq!(
         found,
@@ -132,9 +130,7 @@ fn a_test_role_is_read_as_the_language_states_it() {
         ),
     ];
     for (language, files, expected) in cases {
-        if let Some(found) = values(language, TEST_ROLE, files) {
-            assert_eq!(found, expected, "{language}");
-        }
+        assert_eq!(values(language, TEST_ROLE, files), expected, "{language}");
     }
 }
 
@@ -171,9 +167,7 @@ fn a_dispatch_stays_flat_behind_an_early_return_or_raise_and_not_behind_a_call()
         ),
     ];
     for (language, files, expected) in cases {
-        if let Some(found) = values(language, FLAT, files) {
-            assert_eq!(found, expected, "{language}");
-        }
+        assert_eq!(values(language, FLAT, files), expected, "{language}");
     }
 }
 
@@ -194,8 +188,6 @@ fn a_body_is_where_the_parser_states_it_and_absent_without_one() {
         ),
     ];
     for (language, files, expected) in cases {
-        if let Some(found) = values(language, BODY, files) {
-            assert_eq!(found, expected, "{language}");
-        }
+        assert_eq!(values(language, BODY, files), expected, "{language}");
     }
 }

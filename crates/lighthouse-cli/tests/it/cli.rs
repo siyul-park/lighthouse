@@ -492,26 +492,23 @@ fn docs_check_reports_unreadable_output_as_an_error() {
         .code(2);
 }
 
-/// A Go project and a config listing the Go plugin built from source; `None`
-/// after a skip message when no Go toolchain is available.
-fn go_project(source: &str) -> Option<(TempDir, std::path::PathBuf)> {
+/// A Go project and a config listing the Go plugin built from source.
+fn go_project(source: &str) -> (TempDir, std::path::PathBuf) {
     let config = format!(
         "plugins = [{}]\nextends = [\"design/recommended\"]\n",
-        entry(&lighthouse_test_support::lang_go()?),
+        entry(&lighthouse_test_support::lang_go()),
     );
     let dir = crate::support::project(
         &config,
         &[("go.mod", "module example.com/app\n"), ("api.go", source)],
     );
     let config = dir.path().join("lighthouse.toml");
-    Some((dir, config))
+    (dir, config)
 }
 
 #[test]
 fn go_files_are_analyzed_by_the_go_plugin_over_rpc() {
-    let Some((project, _)) = go_project("package app\n\nfunc Open() {}\n") else {
-        return;
-    };
+    let (project, _) = go_project("package app\n\nfunc Open() {}\n");
     lighthouse(project.path())
         .arg("check")
         .assert()
@@ -521,9 +518,7 @@ fn go_files_are_analyzed_by_the_go_plugin_over_rpc() {
 
 #[test]
 fn incomplete_analysis_exits_3_and_says_so_in_every_format() {
-    let Some((project, _)) = go_project("package app\n\nfunc Open( {\n") else {
-        return;
-    };
+    let (project, _) = go_project("package app\n\nfunc Open( {\n");
     let out = lighthouse(project.path()).arg("check").output().unwrap();
     assert_eq!(out.status.code(), Some(3));
     let stdout = String::from_utf8(out.stdout).unwrap();
@@ -554,9 +549,7 @@ fn incomplete_analysis_exits_3_and_says_so_in_every_format() {
 
 #[test]
 fn reporting_paths_do_not_narrow_the_analysis_of_incomplete_files() {
-    let Some((project, _)) = go_project("package app\n\nfunc Open( {\n") else {
-        return;
-    };
+    let (project, _) = go_project("package app\n\nfunc Open( {\n");
     fs::create_dir(project.path().join("sub")).unwrap();
     write(&project, "sub/ok.go", "package sub\n");
     lighthouse(project.path())
@@ -573,10 +566,8 @@ fn a_plugin_listed_but_missing_is_a_usage_error() {
 
 #[test]
 fn config_flag_checks_the_current_directory_with_another_config_file() {
-    let Some((project, _)) = go_project("package app\n\nfunc Open() {}\n") else {
-        return;
-    };
-    let plugin = lighthouse_test_support::lang_go().unwrap();
+    let (project, _) = go_project("package app\n\nfunc Open() {}\n");
+    let plugin = lighthouse_test_support::lang_go();
     let elsewhere = tempfile::tempdir().unwrap();
     let config = elsewhere.path().join("lh.toml");
     fs::write(
