@@ -61,6 +61,9 @@ pub trait Model {
     /// Comments of `path`, in source order.
     fn comments_in(&self, path: &Path) -> Boxed<'_, Comment>;
 
+    /// The comments of `path` that end at or before `at`, nearest first.
+    fn comments_before(&self, path: &Path, at: Position) -> Boxed<'_, Comment>;
+
     /// The references that start at symbol `id`, in the project's order.
     fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference>;
 
@@ -293,6 +296,13 @@ impl Model for Project {
         let start = comments.partition_point(|c| c.file.as_path() < path);
         let end = comments.partition_point(|c| c.file.as_path() <= path);
         Box::new(comments[start..end].iter())
+    }
+
+    fn comments_before(&self, path: &Path, at: Position) -> Boxed<'_, Comment> {
+        let comments = &self.inner.all.comments;
+        let start = comments.partition_point(|c| c.file.as_path() < path);
+        let end = comments.partition_point(|c| (c.file.as_path(), c.span.end) <= (path, at));
+        Box::new(comments[start..end].iter().rev())
     }
 
     fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference> {

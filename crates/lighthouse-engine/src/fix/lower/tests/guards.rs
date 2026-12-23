@@ -12,6 +12,7 @@ fn a_korean_banner_and_a_multibyte_end_do_not_split_a_character() {
         files: case.project.files.clone(),
         symbols: case.project.symbols.clone(),
         places: case.project.places.clone(),
+        comments: case.project.comments.clone(),
         ..Fragment::default()
     };
     fragment.places[1].extent = Some(span((4, 1), (4, 17)));
@@ -134,4 +135,48 @@ fn a_symlinked_file_or_directory_is_not_followed() {
         let why = sources.text(Path::new(path)).unwrap_err();
         assert!(why.contains("symlink"), "{path}: {why}");
     }
+}
+
+#[test]
+fn a_comment_that_ends_inside_a_character_does_not_refuse_the_move() {
+    // A provider that misplaces the end of a comment.
+    let text = "// 한\n\nfn a() {}\n\nfn b() {}\n";
+    let mut case = case(text, &[("a", 3, 3), ("b", 5, 5)], vec![]);
+    let mut fragment = Fragment {
+        files: case.project.files.clone(),
+        symbols: case.project.symbols.clone(),
+        places: case.project.places.clone(),
+        comments: case.project.comments.clone(),
+        ..Fragment::default()
+    };
+    fragment.comments[0].span = span((1, 1), (1, 5));
+    case.project = Project::merge([fragment]);
+
+    let moved = case.run(&[after("a", "b")]).unwrap();
+
+    assert_eq!(moved, "// 한\n\nfn b() {}\n\nfn a() {}\n");
+}
+
+#[test]
+fn a_move_leaves_code_that_a_comment_span_holds_in_place_of_its_text() {
+    // As a provider that follows a line directive may place a comment.
+    let text = "fn a() {}\n\nfn x() {}\nfn b() {}\n\nfn c() {}\n";
+    let mut case = case(text, &[("b", 4, 4), ("c", 6, 6)], vec![]);
+    let mut fragment = Fragment {
+        files: case.project.files.clone(),
+        symbols: case.project.symbols.clone(),
+        places: case.project.places.clone(),
+        ..Fragment::default()
+    };
+    fragment.comments = vec![Comment {
+        file: FILE.into(),
+        span: span((3, 1), (3, 10)),
+        text: "// note".to_owned(),
+        attached_to: None,
+    }];
+    case.project = Project::merge([fragment]);
+
+    let moved = case.run(&[after("b", "c")]).unwrap();
+
+    assert_eq!(moved, "fn a() {}\n\nfn x() {}\n\nfn c() {}\n\nfn b() {}\n");
 }

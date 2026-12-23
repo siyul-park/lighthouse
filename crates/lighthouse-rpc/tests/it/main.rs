@@ -9,5 +9,6 @@ mod events;
 mod host;
 mod provider;
 mod regions;
+mod settled;
 mod support;
 mod transcript;

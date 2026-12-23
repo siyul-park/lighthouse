@@ -141,6 +141,31 @@ func TestProviderIndex(t *testing.T) {
 		require.Contains(t, names, "Run")
 	})
 
+	t.Run("ends a comment where its source does, whatever the line ends", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
+			"package p\r\n\r\n/* é\r\n\r\n*/\r\nfunc a() {}\r\n\r\n// x\ry\r\nfunc b() {}\r\n"), 0o644))
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    oneUnit([]sdk.FileRef{{Path: "p.go"}}),
+			Files:    filesOf([]sdk.FileRef{{Path: "p.go"}}),
+		})
+
+		require.NoError(t, err)
+		require.Len(t, result.Fragments, 1)
+		var spans []sdk.Span
+		for _, c := range result.Fragments[0].Comments {
+			require.NotEmpty(t, c.AttachedTo)
+			spans = append(spans, c.Span)
+		}
+		require.Equal(t, []sdk.Span{
+			{Start: sdk.Position{Line: 3, Col: 1}, End: sdk.Position{Line: 5, Col: 3}},
+			{Start: sdk.Position{Line: 8, Col: 1}, End: sdk.Position{Line: 8, Col: 7}},
+		}, spans)
+	})
+
 	t.Run("classifies entry points the way go test does", func(t *testing.T) {
 		root := t.TempDir()
 		write := func(name, body string) {

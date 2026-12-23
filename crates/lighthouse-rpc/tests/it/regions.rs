@@ -6,16 +6,17 @@
 
 use std::{
     collections::BTreeMap,
-    env, fs,
+    fs,
     path::{Path, PathBuf},
-    time::Duration,
 };
 
-use crate::support;
+use crate::support::{
+    self,
+    model::{case, claimed, connect, golden, index},
+};
 use lighthouse_model::ucm::File;
-use lighthouse_plugin::{Indexed, LanguageProvider, Plugin, Region, Source, Unit, Workspace};
+use lighthouse_plugin::{LanguageProvider, Region, Source, Workspace};
 use lighthouse_protocol::{self as wire, hash};
-use lighthouse_rpc::RpcPlugin;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -35,14 +36,6 @@ struct Hosted {
     file: File,
     text: String,
     regions: Vec<Region>,
-}
-
-fn connect(plugin: &Path, root: &Path) -> Box<dyn LanguageProvider> {
-    let found = lighthouse_rpc::load(plugin).unwrap();
-    RpcPlugin::connect(&found, root, Duration::from_secs(120), &Default::default())
-        .unwrap()
-        .languages()
-        .remove(0)
 }
 
 /// The pages with the fences whose language the provider answers to, selected
@@ -124,23 +117,6 @@ fn fences(node: &Value, pointer: String, out: &mut Vec<(String, String, String)>
     }
 }
 
-fn index(
-    provider: &dyn LanguageProvider,
-    workspace: &Workspace,
-    id: &str,
-    sources: &[Source<'_>],
-    files: &[String],
-) -> Indexed {
-    let imports = BTreeMap::new();
-    let unit = Unit {
-        id,
-        key: "",
-        files: sources,
-        imports: &imports,
-    };
-    provider.index(workspace, &[unit], files).unwrap()
-}
-
 /// Asks the plugin itself for the regions, as the adapter does: what a reply
 /// says outside the protocol schema is lost in the adapter, and fails here.
 fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted], files: &[String]) {
@@ -190,26 +166,11 @@ fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted],
     assert_eq!(process.finish(), Some(0));
 }
 
-/// The files of the project the provider claims, sorted.
-fn claimed(root: &Path, dir: &Path, globs: &globset::GlobSet, out: &mut Vec<String>) {
-    for entry in fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            claimed(root, &path, globs, out);
-            continue;
-        }
-        let rel = path.strip_prefix(root).unwrap();
-        if globs.is_match(rel) {
-            out.push(rel.to_string_lossy().replace('\\', "/"));
-        }
-    }
-    out.sort();
-}
-
 /// The model of the regions of a case, as the provider of `plugin` gives it.
 fn modelled(case: &Path, plugin: &Path) -> Value {
     let root = case.join("project").canonicalize().unwrap();
-    let pages: Vec<Page> = read(&case.join("pages.json"));
+    let pages: Vec<Page> =
+        serde_json::from_str(&fs::read_to_string(case.join("pages.json")).unwrap()).unwrap();
     let provider = connect(plugin, &root);
     let hosted = hosted(&root, &pages, &*provider);
     let sources: Vec<Source<'_>> = hosted
@@ -221,9 +182,7 @@ fn modelled(case: &Path, plugin: &Path) -> Value {
             regions: &host.regions,
         })
         .collect();
-    let mut files = Vec::new();
-    let globs = lighthouse_spec::glob_set(&provider.manifest().globs).unwrap();
-    claimed(&root, &root, &globs, &mut files);
+    let mut files = claimed(&root, &*provider);
     // A page is no file of the project's code, also for the provider of its
     // own language.
     files.retain(|file| !pages.iter().any(|page| page.path == *file));
@@ -233,67 +192,44 @@ fn modelled(case: &Path, plugin: &Path) -> Value {
     let unit = indexed.units.remove(0);
     indexed.notices.extend(unit.notices);
     indexed.incomplete.extend(unit.incomplete);
-    let found = json!({
+    json!({
         "fragments": unit.fragments,
         "notices": indexed.notices,
         "incomplete": indexed.incomplete,
-    });
-    assert!(
-        !found.to_string().contains(&*root.to_string_lossy()),
-        "the model names the directory of the case: {found:#}"
-    );
-    found
+    })
 }
 
-fn read<T: serde::de::DeserializeOwned>(path: &Path) -> T {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-}
-
-fn case(language: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/conformance/regions")
-        .join(language)
-}
-
-fn golden(language: &str, found: &Value) {
-    let path = case(language).join("expected.json");
-    let mut text = serde_json::to_string_pretty(found).unwrap();
-    text.push('\n');
-    if env::var_os("UPDATE_GOLDEN").is_some() {
-        fs::write(&path, text).unwrap();
-    } else {
-        assert!(
-            fs::read_to_string(&path).ok() == Some(text),
-            "stale golden {} (UPDATE_GOLDEN=1 to regenerate)",
-            path.display()
-        );
-    }
+fn regions(language: &str) -> PathBuf {
+    case("regions", language)
 }
 
 #[test]
 fn go_regions_keep_their_model() {
     if let Some(plugin) = lighthouse_test_support::lang_go() {
-        golden("go", &modelled(&case("go"), &plugin));
+        golden(&regions("go"), &modelled(&regions("go"), &plugin));
     }
 }
 
 #[test]
 fn rust_regions_keep_their_model() {
     let plugin = lighthouse_test_support::lang_rust();
-    golden("rust", &modelled(&case("rust"), &plugin));
+    golden(&regions("rust"), &modelled(&regions("rust"), &plugin));
 }
 
 #[test]
 fn typescript_regions_keep_their_model() {
     if let Some(plugin) = lighthouse_test_support::lang_typescript() {
-        golden("typescript", &modelled(&case("typescript"), &plugin));
+        golden(
+            &regions("typescript"),
+            &modelled(&regions("typescript"), &plugin),
+        );
     }
 }
 
 #[test]
 fn python_regions_keep_their_model() {
     if let Some(plugin) = lighthouse_test_support::lang_python() {
-        golden("python", &modelled(&case("python"), &plugin));
+        golden(&regions("python"), &modelled(&regions("python"), &plugin));
     }
 }
 
@@ -305,7 +241,7 @@ fn regions_of_data_and_prose_keep_their_model() {
         ("markdown", lighthouse_test_support::lang_markdown()),
     ]
     .into_iter()
-    .map(|(language, plugin)| (language.to_owned(), modelled(&case("host"), &plugin)))
+    .map(|(language, plugin)| (language.to_owned(), modelled(&regions("host"), &plugin)))
     .collect();
-    golden("host", &found.into());
+    golden(&regions("host"), &found.into());
 }

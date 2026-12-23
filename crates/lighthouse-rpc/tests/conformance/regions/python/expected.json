@@ -395,6 +395,21 @@
             }
           },
           "text": "# n"
+        },
+        {
+          "attached_to": "docs/.lighthouse-snippets/guide.md.10/snippet::commented#function",
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 61
+            },
+            "start": {
+              "col": 1,
+              "line": 61
+            }
+          },
+          "text": "# lead"
         }
       ],
       "files": [
@@ -503,6 +518,23 @@
           "symbol": "docs/.lighthouse-snippets/guide.md.6/snippet::demo#function",
           "tokens": 6,
           "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/.lighthouse-snippets/guide.md.10/snippet::commented#function",
+          "tokens": 1,
+          "top_level": 1
         }
       ],
       "modules": [
@@ -567,6 +599,13 @@
           "language": null,
           "name": null,
           "path": "docs/.lighthouse-snippets/guide.md.9/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.10/snippet",
           "test_of": null
         }
       ],
@@ -854,6 +893,40 @@
             }
           },
           "symbol": "docs/.lighthouse-snippets/guide.md.9/snippet::<module>#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 9,
+              "line": 63
+            },
+            "start": {
+              "col": 5,
+              "line": 63
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 9,
+              "line": 63
+            },
+            "start": {
+              "col": 1,
+              "line": 61
+            }
+          },
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 63
+            },
+            "start": {
+              "col": 1,
+              "line": 62
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.10/snippet::commented#function"
         }
       ],
       "references": [
@@ -1216,6 +1289,19 @@
           "implements": [],
           "kind": "function",
           "name": "<module>",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.10/snippet::commented#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "commented",
           "optional": false,
           "owner": null,
           "type_ref": null,

@@ -56,3 +56,9 @@ Shared()
 from app import greet
 greet(1)
 ```
+
+```python
+# lead
+def commented():
+    pass
+```

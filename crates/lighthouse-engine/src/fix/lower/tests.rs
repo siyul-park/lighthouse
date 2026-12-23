@@ -5,8 +5,8 @@ use std::fs;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, Place, Project, Reference, ReferenceKind, Resolution, SymbolKind, Target,
-        Visibility,
+        Comment, File, Fragment, Place, Project, Reference, ReferenceKind, Resolution, SymbolKind,
+        Target, Visibility,
     },
 };
 
@@ -92,9 +92,40 @@ fn case(text: &str, symbols: &[(&str, u32, u32)], references: Vec<Reference>) ->
         symbols: declared.iter().map(|(symbol, _)| symbol.clone()).collect(),
         places: declared.into_iter().map(|(_, place)| place).collect(),
         references,
+        comments: comments(text),
         ..Fragment::default()
     }]);
     Case { dir, project }
+}
+
+/// The comments of `text`: its `/* */` blocks, and the `//` and `# ` lines
+/// that start a line.
+fn comments(text: &str) -> Vec<Comment> {
+    let index = LineIndex::new(text);
+    let blocks = text
+        .match_indices("/*")
+        .filter_map(|(start, _)| Some((start, start + text[start..].find("*/")? + 2)));
+    let lines = LineIndex::starts_of(text).into_iter().filter_map(|from| {
+        let line = text[from..].split('\n').next()?;
+        let start = from + line.len() - line.trim_start().len();
+        let comment = line.trim();
+        (comment.starts_with("//") || comment.starts_with("# "))
+            .then_some((start, start + comment.len()))
+    });
+    let mut found: Vec<(usize, usize)> = blocks.chain(lines).collect();
+    found.sort_unstable();
+    found
+        .into_iter()
+        .map(|(start, end)| Comment {
+            file: FILE.into(),
+            span: Span {
+                start: index.position(start),
+                end: index.position(end),
+            },
+            text: text[start..end].to_owned(),
+            attached_to: None,
+        })
+        .collect()
 }
 
 impl Case {

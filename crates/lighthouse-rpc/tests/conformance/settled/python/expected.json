@@ -1,0 +1,252 @@
+{
+  "files": {
+    "crlf.py": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-2:24",
+          "text": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-"
+        },
+        {
+          "attached_to": "crlf::banner#function",
+          "span": "5:1-5:19",
+          "text": "# ---- banner ----"
+        },
+        {
+          "attached_to": "crlf::deco#function",
+          "span": "10:1-10:7",
+          "text": "# lead"
+        },
+        {
+          "attached_to": null,
+          "span": "12:1-12:10",
+          "text": "# between"
+        },
+        {
+          "attached_to": null,
+          "span": "13:23-13:31",
+          "text": "# trails"
+        },
+        {
+          "attached_to": null,
+          "span": "15:8-15:11",
+          "text": "# x"
+        },
+        {
+          "attached_to": "crlf::after#function",
+          "span": "18:5-19:6",
+          "text": "# indented\n# not"
+        },
+        {
+          "attached_to": null,
+          "span": "21:5-21:20",
+          "text": "# first in body"
+        },
+        {
+          "attached_to": null,
+          "span": "23:5-23:19",
+          "text": "# last in body"
+        },
+        {
+          "attached_to": "crlf::K::f#field",
+          "span": "27:5-27:8",
+          "text": "# f"
+        },
+        {
+          "attached_to": null,
+          "span": "28:12-28:24",
+          "text": "# trailing f"
+        },
+        {
+          "attached_to": "crlf::K::m#method",
+          "span": "29:5-29:51",
+          "text": "# lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": null,
+          "span": "30:28-30:34",
+          "text": "# both"
+        },
+        {
+          "attached_to": "crlf::y#var",
+          "span": "32:1-32:9",
+          "text": "# lead y"
+        }
+      ],
+      "extents": [
+        [
+          "crlf::banner#function",
+          "5:1-7:9"
+        ],
+        [
+          "crlf::deco#function",
+          "10:1-13:31"
+        ],
+        [
+          "crlf::X#const",
+          "15:1-16:15"
+        ],
+        [
+          "crlf::after#function",
+          "18:5-22:13"
+        ],
+        [
+          "crlf::K#type",
+          "26:1-30:34"
+        ],
+        [
+          "crlf::K::f#field",
+          "27:5-28:24"
+        ],
+        [
+          "crlf::K::m#method",
+          "29:5-30:34"
+        ],
+        [
+          "crlf::y#var",
+          null
+        ],
+        [
+          "crlf::z#var",
+          null
+        ]
+      ]
+    },
+    "edge.py": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-2:24",
+          "text": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-"
+        },
+        {
+          "attached_to": "edge::banner#function",
+          "span": "5:1-5:19",
+          "text": "# ---- banner ----"
+        },
+        {
+          "attached_to": "edge::deco#function",
+          "span": "10:1-10:7",
+          "text": "# lead"
+        },
+        {
+          "attached_to": null,
+          "span": "12:1-12:10",
+          "text": "# between"
+        },
+        {
+          "attached_to": null,
+          "span": "13:23-13:31",
+          "text": "# trails"
+        },
+        {
+          "attached_to": null,
+          "span": "15:8-15:11",
+          "text": "# x"
+        },
+        {
+          "attached_to": "edge::after#function",
+          "span": "18:5-19:6",
+          "text": "# indented\n# not"
+        },
+        {
+          "attached_to": null,
+          "span": "21:5-21:20",
+          "text": "# first in body"
+        },
+        {
+          "attached_to": null,
+          "span": "23:5-23:19",
+          "text": "# last in body"
+        },
+        {
+          "attached_to": "edge::K::f#field",
+          "span": "27:5-27:8",
+          "text": "# f"
+        },
+        {
+          "attached_to": null,
+          "span": "28:12-28:24",
+          "text": "# trailing f"
+        },
+        {
+          "attached_to": "edge::K::m#method",
+          "span": "29:5-29:51",
+          "text": "# lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": null,
+          "span": "30:28-30:34",
+          "text": "# both"
+        },
+        {
+          "attached_to": "edge::y#var",
+          "span": "32:1-32:9",
+          "text": "# lead y"
+        },
+        {
+          "attached_to": "edge::Joined::m#method",
+          "span": "37:5-38:10",
+          "text": "# one\n# two"
+        },
+        {
+          "attached_to": "edge::<module>#function",
+          "span": "43:1-43:17",
+          "text": "# runs at import"
+        }
+      ],
+      "extents": [
+        [
+          "edge::banner#function",
+          "5:1-7:9"
+        ],
+        [
+          "edge::deco#function",
+          "10:1-13:31"
+        ],
+        [
+          "edge::X#const",
+          "15:1-16:15"
+        ],
+        [
+          "edge::after#function",
+          "18:5-22:13"
+        ],
+        [
+          "edge::K#type",
+          "26:1-30:34"
+        ],
+        [
+          "edge::K::f#field",
+          "27:5-28:24"
+        ],
+        [
+          "edge::K::m#method",
+          "29:5-30:34"
+        ],
+        [
+          "edge::y#var",
+          null
+        ],
+        [
+          "edge::z#var",
+          null
+        ],
+        [
+          "edge::Joined#type",
+          "36:1-40:13"
+        ],
+        [
+          "edge::Joined::m#method",
+          "37:5-40:13"
+        ],
+        [
+          "edge::<module>#function",
+          null
+        ]
+      ]
+    }
+  },
+  "incomplete": [],
+  "notices": []
+}

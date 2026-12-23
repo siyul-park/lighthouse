@@ -1,0 +1,439 @@
+{
+  "files": {
+    "cgo/c.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:62",
+          "text": "// Package cgo is read from the file cgo writes in its place."
+        },
+        {
+          "attached_to": null,
+          "span": "4:1-6:3",
+          "text": "/*\nstatic int twice(int x) { return 2 * x; }\n*/"
+        },
+        {
+          "attached_to": "cgo::Twice#function",
+          "span": "9:1-9:22",
+          "text": "// Twice doubles, é."
+        },
+        {
+          "attached_to": null,
+          "span": "10:67-10:79",
+          "text": "// trails é"
+        },
+        {
+          "attached_to": "cgo::Last#function",
+          "span": "12:1-13:19",
+          "text": "/* a block\n   of two lines */"
+        },
+        {
+          "attached_to": null,
+          "span": "15:32-15:44",
+          "text": "/* inside */"
+        },
+        {
+          "attached_to": null,
+          "span": "18:1-18:75",
+          "text": "// near the end é, a long long long long long long long long long comment"
+        },
+        {
+          "attached_to": null,
+          "span": "22:1-22:16",
+          "text": "// the very end"
+        }
+      ],
+      "extents": [
+        [
+          "cgo::Twice#function",
+          "9:1-10:79"
+        ],
+        [
+          "cgo::Last#function",
+          "12:1-16:2"
+        ],
+        [
+          "cgo::Second#function",
+          "20:1-20:17"
+        ]
+      ]
+    },
+    "cgo/line.go": {
+      "comments": [
+        {
+          "attached_to": "cgo::Relined#function",
+          "span": "1:1-2:11",
+          "text": "// top\n// earlier"
+        },
+        {
+          "attached_to": null,
+          "span": "7:1-8:12",
+          "text": "// later\n//line :2:1"
+        }
+      ],
+      "extents": [
+        [
+          "cgo::Relined#function",
+          "7:1-3:18"
+        ]
+      ]
+    },
+    "crlf.go": {
+      "comments": [
+        {
+          "attached_to": ".::cbanner#function",
+          "span": "3:1-3:20",
+          "text": "// ---- banner ----"
+        },
+        {
+          "attached_to": null,
+          "span": "6:1-6:7",
+          "text": "// far"
+        },
+        {
+          "attached_to": ".::cmixed#function",
+          "span": "8:1-11:9",
+          "text": "// two /* blocks */\n/* block\n   more */\n// three"
+        },
+        {
+          "attached_to": null,
+          "span": "12:18-12:33",
+          "text": "// trails mixed"
+        },
+        {
+          "attached_to": null,
+          "span": "14:1-14:11",
+          "text": "/* lead */"
+        },
+        {
+          "attached_to": null,
+          "span": "16:19-16:26",
+          "text": "// both"
+        },
+        {
+          "attached_to": null,
+          "span": "18:32-18:45",
+          "text": "// trails two"
+        },
+        {
+          "attached_to": null,
+          "span": "20:18-20:32",
+          "text": "// after brace"
+        },
+        {
+          "attached_to": ".::CS::A#field",
+          "span": "21:2-21:10",
+          "text": "// doc A"
+        },
+        {
+          "attached_to": null,
+          "span": "22:8-22:19",
+          "text": "// trails A"
+        },
+        {
+          "attached_to": null,
+          "span": "23:8-23:20",
+          "text": "/* x */ // y"
+        },
+        {
+          "attached_to": null,
+          "span": "24:2-24:22",
+          "text": "// last in the block"
+        },
+        {
+          "attached_to": ".::cdirected#function",
+          "span": "27:1-29:47",
+          "text": "// doc\n//\n//lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": ".::CC#const",
+          "span": "33:2-33:10",
+          "text": "// C one"
+        },
+        {
+          "attached_to": null,
+          "span": "35:9-35:13",
+          "text": "// d"
+        },
+        {
+          "attached_to": null,
+          "span": "36:2-36:13",
+          "text": "// dangling"
+        },
+        {
+          "attached_to": ".::cblock#function",
+          "span": "39:1-40:12",
+          "text": "/* a block\n   alone */"
+        }
+      ],
+      "extents": [
+        [
+          ".::cbanner#function",
+          "3:1-4:18"
+        ],
+        [
+          ".::cmixed#function",
+          "8:1-12:33"
+        ],
+        [
+          ".::csame#function",
+          "14:1-14:27"
+        ],
+        [
+          ".::ca#var",
+          null
+        ],
+        [
+          ".::cb#var",
+          null
+        ],
+        [
+          ".::cone#function",
+          "18:1-18:15"
+        ],
+        [
+          ".::ctwo#function",
+          "18:17-18:45"
+        ],
+        [
+          ".::CS#type",
+          "20:1-25:2"
+        ],
+        [
+          ".::CS::A#field",
+          "20:18-22:19"
+        ],
+        [
+          ".::CS::B#field",
+          "23:2-23:20"
+        ],
+        [
+          ".::cdirected#function",
+          "27:1-30:20"
+        ],
+        [
+          ".::CC#const",
+          "33:2-34:8"
+        ],
+        [
+          ".::CD#const",
+          "35:2-35:13"
+        ],
+        [
+          ".::cblock#function",
+          "39:1-41:17"
+        ]
+      ]
+    },
+    "edge.go": {
+      "comments": [
+        {
+          "attached_to": ".::banner#function",
+          "span": "3:1-3:20",
+          "text": "// ---- banner ----"
+        },
+        {
+          "attached_to": null,
+          "span": "6:1-6:7",
+          "text": "// far"
+        },
+        {
+          "attached_to": ".::mixed#function",
+          "span": "8:1-10:9",
+          "text": "// two /* blocks */\n/* block */\n// three"
+        },
+        {
+          "attached_to": null,
+          "span": "11:17-11:32",
+          "text": "// trails mixed"
+        },
+        {
+          "attached_to": null,
+          "span": "13:1-13:11",
+          "text": "/* lead */"
+        },
+        {
+          "attached_to": null,
+          "span": "15:17-15:24",
+          "text": "// both"
+        },
+        {
+          "attached_to": null,
+          "span": "17:30-17:43",
+          "text": "// trails two"
+        },
+        {
+          "attached_to": null,
+          "span": "19:17-19:31",
+          "text": "// after brace"
+        },
+        {
+          "attached_to": ".::S::A#field",
+          "span": "20:2-20:10",
+          "text": "// doc A"
+        },
+        {
+          "attached_to": null,
+          "span": "21:8-21:19",
+          "text": "// trails A"
+        },
+        {
+          "attached_to": null,
+          "span": "22:8-22:20",
+          "text": "/* x */ // y"
+        },
+        {
+          "attached_to": null,
+          "span": "23:2-23:22",
+          "text": "// last in the block"
+        },
+        {
+          "attached_to": ".::directed#function",
+          "span": "26:1-28:47",
+          "text": "// doc\n//\n//lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": ".::C#const",
+          "span": "32:2-32:10",
+          "text": "// C one"
+        },
+        {
+          "attached_to": null,
+          "span": "34:8-34:12",
+          "text": "// d"
+        },
+        {
+          "attached_to": null,
+          "span": "35:2-35:13",
+          "text": "// dangling"
+        },
+        {
+          "attached_to": ".::slashes#function",
+          "span": "38:1-39:7",
+          "text": "/// three slashes\n// two"
+        },
+        {
+          "attached_to": ".::bang#function",
+          "span": "42:1-42:9",
+          "text": "//! bang"
+        },
+        {
+          "attached_to": ".::beside#function",
+          "span": "45:1-46:19",
+          "text": "// line\n/* block beside */"
+        },
+        {
+          "attached_to": null,
+          "span": "49:9-49:23",
+          "text": "// after paren"
+        }
+      ],
+      "extents": [
+        [
+          ".::banner#function",
+          "3:1-4:17"
+        ],
+        [
+          ".::mixed#function",
+          "8:1-11:32"
+        ],
+        [
+          ".::same#function",
+          "13:1-13:26"
+        ],
+        [
+          ".::a#var",
+          null
+        ],
+        [
+          ".::b#var",
+          null
+        ],
+        [
+          ".::one#function",
+          "17:1-17:14"
+        ],
+        [
+          ".::two#function",
+          "17:16-17:43"
+        ],
+        [
+          ".::S#type",
+          "19:1-24:2"
+        ],
+        [
+          ".::S::A#field",
+          "19:17-21:19"
+        ],
+        [
+          ".::S::B#field",
+          "22:2-22:20"
+        ],
+        [
+          ".::directed#function",
+          "26:1-29:19"
+        ],
+        [
+          ".::C#const",
+          "32:2-33:7"
+        ],
+        [
+          ".::D#const",
+          "34:2-34:12"
+        ],
+        [
+          ".::slashes#function",
+          "38:1-40:18"
+        ],
+        [
+          ".::bang#function",
+          "42:1-43:15"
+        ],
+        [
+          ".::beside#function",
+          "45:1-47:17"
+        ],
+        [
+          ".::E#const",
+          "49:9-50:7"
+        ]
+      ]
+    },
+    "line.go": {
+      "comments": [
+        {
+          "attached_to": ".::unlined#function",
+          "span": "3:1-3:24",
+          "text": "// before the directive"
+        },
+        {
+          "attached_to": null,
+          "span": "6:1-6:19",
+          "text": "//line other.y:900"
+        },
+        {
+          "attached_to": ".::lined#function",
+          "span": "901:0-901:0",
+          "text": "// after the directive"
+        },
+        {
+          "attached_to": null,
+          "span": "902:0-902:0",
+          "text": "// trails"
+        }
+      ],
+      "extents": [
+        [
+          ".::unlined#function",
+          "3:1-4:18"
+        ],
+        [
+          ".::lined#function",
+          "901:0-902:0"
+        ]
+      ]
+    }
+  },
+  "incomplete": [],
+  "notices": []
+}

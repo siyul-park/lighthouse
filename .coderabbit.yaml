@@ -1,5 +1,6 @@
 # Generated files are reviewed through their generators, not line by line, and
-# they would put a pull request over the number of files CodeRabbit reviews.
+# so are the goldens of the plugin host, through the tests that write them:
+# both would put a pull request over the number of files CodeRabbit reviews.
 reviews:
   path_filters:
     - "!docs/rules/**"
@@ -10,3 +11,4 @@ reviews:
     - "!schema/**"
     - "!protocol/schema/**"
     - "!**/snapshots/**"
+    - "!crates/lighthouse-rpc/tests/conformance/**/expected*.json"

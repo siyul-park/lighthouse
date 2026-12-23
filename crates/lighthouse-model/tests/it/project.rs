@@ -628,6 +628,26 @@ fn comments_are_sorted_and_found_by_file() {
 }
 
 #[test]
+fn comments_before_gives_those_of_the_file_that_end_there_nearest_first() {
+    let project = Project::merge([Fragment {
+        comments: vec![
+            comment("a.go", 1, "// far"),
+            comment("a.go", 3, "// near"),
+            comment("a.go", 5, "// after"),
+            comment("b.go", 1, "// other"),
+        ],
+        ..Fragment::default()
+    }]);
+
+    let texts: Vec<&str> = project
+        .comments_before(Path::new("a.go"), Position { line: 3, col: 1 })
+        .map(|c| c.text.as_str())
+        .collect();
+
+    assert_eq!(texts, ["// near", "// far"]);
+}
+
+#[test]
 fn indexes_answer_uses_members_and_tests_by_module() {
     let ty = Symbol {
         kind: SymbolKind::Type,

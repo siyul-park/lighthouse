@@ -15,6 +15,8 @@ use std::{
 use lighthouse_graph::{Error, Graph};
 use typed_arena::Arena;
 
+use crate::Position;
+
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
     Incoming, Listed, LoadNeed, Located, MODULE_TESTS, Model, Module, Node, PATHS, PLACES, Place,
@@ -459,6 +461,16 @@ impl<'v> Model for View<'v> {
         };
         let at = self.commented(path);
         Box::new((0..at.len()).map(move |n| &resolved.slice.fragment.comments[at[n]]))
+    }
+
+    fn comments_before(&self, path: &Path, at: Position) -> Boxed<'_, Comment> {
+        let Some(resolved) = self.resolved(path) else {
+            return Box::new(std::iter::empty());
+        };
+        let comments = &resolved.slice.fragment.comments;
+        let own = self.commented(path);
+        let end = own.partition_point(|&n| comments[n].span.end <= at);
+        Box::new((0..end).rev().map(move |n| &comments[own[n]]))
     }
 
     fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference> {

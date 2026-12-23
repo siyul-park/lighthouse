@@ -611,6 +611,36 @@
             }
           },
           "text": "// end"
+        },
+        {
+          "attached_to": "docs/.lighthouse-snippets/guide.md.12::Quoted#function",
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 86
+            },
+            "start": {
+              "col": 3,
+              "line": 85
+            }
+          },
+          "text": "// Line one\n// line two"
+        },
+        {
+          "attached_to": null,
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 87
+            },
+            "start": {
+              "col": 20,
+              "line": 87
+            }
+          },
+          "text": "// trails"
         }
       ],
       "files": [
@@ -712,6 +742,23 @@
           "symbol": "docs/.lighthouse-snippets/guide.md.9::f#function",
           "tokens": 2,
           "top_level": 0
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/.lighthouse-snippets/guide.md.12::Quoted#function",
+          "tokens": 2,
+          "top_level": 0
         }
       ],
       "modules": [
@@ -790,6 +837,13 @@
           "language": null,
           "name": "main",
           "path": "docs/.lighthouse-snippets/guide.md.11",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "p",
+          "path": "docs/.lighthouse-snippets/guide.md.12",
           "test_of": null
         }
       ],
@@ -1120,6 +1174,40 @@
             }
           },
           "symbol": "docs/.lighthouse-snippets/guide.md.10::Shared#type"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 19,
+              "line": 87
+            },
+            "start": {
+              "col": 17,
+              "line": 87
+            }
+          },
+          "doc": "Line one\nline two",
+          "extent": {
+            "end": {
+              "col": 19,
+              "line": 87
+            },
+            "start": {
+              "col": 3,
+              "line": 85
+            }
+          },
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 87
+            },
+            "start": {
+              "col": 3,
+              "line": 87
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.12::Quoted#function"
         }
       ],
       "references": [
@@ -1886,6 +1974,19 @@
           "owner": null,
           "type_ref": null,
           "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.12::Quoted#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "Quoted",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "public"
         }
       ]
     },

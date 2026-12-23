@@ -178,9 +178,9 @@ func (w *eventWalker) add(event sdk.Event, from, to token.Pos) {
 
 // text is the source of a node.
 func (w *eventWalker) text(n ast.Node) string {
-	start := w.fset.PositionFor(n.Pos(), false).Offset
-	end := w.fset.PositionFor(n.End(), false).Offset
-	if start < 0 || end > len(w.src) || start > end {
+	start, from := w.offset(n.Pos())
+	end, to := w.offset(n.End())
+	if !from || !to || start > end {
 		return ""
 	}
 	return string(w.src[start:end])
