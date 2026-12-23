@@ -51,7 +51,6 @@ symbol.constructs v1 {"type":"boolean"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
 symbol.homonyms v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
-symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}
 symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
 function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}

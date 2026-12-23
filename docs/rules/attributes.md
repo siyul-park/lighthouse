@@ -91,6 +91,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `load_after` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `method_homes` | cel |  |  | all |  |  |  | design/method-homes |
 | `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
 | `movable` | cel |  |  | all |  |  |  | design/movable |
@@ -113,7 +114,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `role` | cel |  |  | all |  |  |  | design/role |
 | `sole_callees` | native | closure | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy/incomingCalls | 1 | host |
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
-| `split` | native | observation | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `startup` | cel |  |  | all |  |  |  | design/startup |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `test_role` | cel |  |  | go, python, typescript |  |  |  | testing/test-role |
@@ -162,6 +162,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `load_after`: the declarations of its file, or of its class body, that must be bound above it, each with its `id` and `pos`: what the code it runs as the file loads uses, and what every function that code calls uses, to any depth; empty in a language that does not order its declarations
 - `load_before`: the declarations and the top-level code of its file that need it bound as the file loads, by the same relation as `load_after`, each with its `id` (empty for top-level code) and `pos`; empty in a language that does not order its declarations
 - `members`: the members of a type
+- `method_homes`: How many methods a type has outside tests, `all`, and how many of them are declared in the file of the type, `home`. `design/owner-file` reads it off the owner of a method, so that the methods of a type are counted once and not for each of them.
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
 - `module`: the module the declaration belongs to
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
@@ -184,7 +185,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `role`: What a function is for, the first that holds: `test`, `implementation` (an interface or trait fixes its signature), `constructor`, `entrypoint`, `method`, `function`; empty for any other kind.
 - `sole_callees`: the private functions and methods that only this one calls, then those only they call, to any depth, breadth first in the order of the callees; empty for one that is itself such a callee of another. One that is used as a value, implements a method of an interface or trait or calls itself is none; calls from test code do not count
 - `span`: the file and the start and end of the declaration
-- `split`: how the methods of the type split across files
 - `startup`: Whether a function belongs to the start of a program: its module is the main one or the root of a binary, or an initializer calls it.
 - `test`: whether the declaration is part of a test
 - `test_role`: What a declaration of a test file is for: `test-helper`, a function that checks on behalf of tests; `fixture`, any other function, type, constant or variable outside a type; empty for tests, test classes and everything else.

@@ -465,7 +465,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "line": 3
       }
     },
-    "split": {},
     "statements": 1,
     "test": false,
     "tests": [],
@@ -553,7 +552,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "line": 1
     }
   },
-  "symbol.split": {},
   "symbol.test": false,
   "symbol.tests": [],
   "symbol.type": {

@@ -38,7 +38,6 @@ mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
 mod sole_callees;
-pub(crate) mod split;
 #[cfg(test)]
 mod tests;
 pub(crate) mod users;
@@ -477,19 +476,10 @@ impl<'a> Builder<'a> {
         hop: usize,
     ) {
         let needs = self.needs_at(hop);
-        self.project_fields(map, symbol, needs);
         self.api_fields(map, symbol, summary, hop);
         self.tie_fields(map, symbol, needs);
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
-        }
-    }
-
-    /// The attributes about where a symbol sits among the types, modules and tests
-    /// of the project.
-    fn project_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
-        if needs.field("split") {
-            map.insert("split".to_owned(), self.split(symbol));
         }
     }
 

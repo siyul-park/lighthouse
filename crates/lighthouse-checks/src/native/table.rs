@@ -442,15 +442,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::Symbol,
-        "split",
-        r#"{"type":"object","properties":{"share":{"type":"number"},"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"}},"additionalProperties":false}"#,
-        "how the methods of the type split across files",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Symbol,
         "call_cycle",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise",

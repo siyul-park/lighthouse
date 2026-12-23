@@ -184,6 +184,26 @@ fn graph_reach_follows_the_uses_within_the_depth() {
 }
 
 #[test]
+fn graph_dominated_lists_what_only_the_given_names_lead_to() {
+    is(
+        "graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a'])",
+        "['b', 'c']",
+    );
+    is(
+        "graph.dominated([['a', 'c'], ['b', 'c']], ['a', 'b'])",
+        "['c']",
+    );
+    is("graph.dominated([['a', 'c'], ['b', 'c']], ['a'])", "[]");
+    is(
+        "graph.dominated([['a', 'b'], ['b', 'c'], ['c', 'b']], ['a'])",
+        "['b', 'c']",
+    );
+    is("graph.dominated([['b', 'c'], ['c', 'b']], ['a'])", "[]");
+    is("graph.dominated([], ['a'])", "[]");
+    fails("graph.dominated([['a']], [])", "an edge is two names");
+}
+
+#[test]
 fn graph_scc_lists_the_cycles_ordered_by_their_first_index() {
     // The documented example: 0 and 1 use each other, 2 uses itself.
     is("graph.scc([[1], [0], [2], []])", "[[0, 1], [2]]");

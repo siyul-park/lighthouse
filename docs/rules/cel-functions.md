@@ -30,6 +30,16 @@ glob.matches('app/http', 'app/*')
 
 ## `lang-cel/graph` 0.2.0
 
+### `graph.dominated` (step 3)
+
+The names a graph reaches only through the names `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`; it is entered at every name no edge leads to. A name that no walk from there reaches is not listed, nor are the names `by`. Errors on an edge that is not two names.
+
+- `graph.dominated(list<list<string>>, list<string>) -> list<string>`
+
+```text
+graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a']) == ['b', 'c']
+```
+
 ### `graph.reach` (step 3)
 
 The indexes reached from the start indexes in at most `depth` steps along a list that holds, per index, the indexes it uses: the starts included, distinct and ascending. Only an index reached in fewer than `depth` steps is expanded. Errors on a start or a reached index outside the list, or a negative depth.
