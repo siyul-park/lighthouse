@@ -2,7 +2,6 @@
 
 mod agent;
 mod canonical;
-mod embedded;
 mod frame;
 mod hash;
 mod host;

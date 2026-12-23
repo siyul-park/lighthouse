@@ -1,5 +1,6 @@
 //! What `--version` prints, and where an installed executable finds its plugins.
 
+use lighthouse_test_support::executable;
 use std::{fs, path::Path};
 
 use assert_cmd::Command;
@@ -40,13 +41,10 @@ fn a_symlinked_executable_finds_the_plugins_next_to_its_real_path() {
         "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"ghost\"\n[spec]\nversion = \"1\"\n[spec.runtime]\ncommand = \"/does/not/exist\"\n",
     )
     .unwrap();
-    // Copied by another process: a program this one holds open for writing
-    // while another test starts a process cannot be run on Linux (ETXTBSY).
-    Command::new("cp")
-        .arg(assert_cmd::cargo::cargo_bin("lighthouse"))
-        .arg(real.join("lighthouse"))
-        .assert()
-        .success();
+    executable(
+        &real.join("lighthouse"),
+        fs::read(assert_cmd::cargo::cargo_bin("lighthouse")).unwrap(),
+    );
     let bin = install.path().join("bin");
     fs::create_dir_all(&bin).unwrap();
     std::os::unix::fs::symlink(real.join("lighthouse"), bin.join("lighthouse")).unwrap();

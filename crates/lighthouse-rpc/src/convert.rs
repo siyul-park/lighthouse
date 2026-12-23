@@ -1,8 +1,8 @@
 //! The only place where wire types become code model (UCM) types.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    collections::{BTreeMap, BTreeSet, btree_map::Entry},
+    path::{Path, PathBuf},
 };
 
 use lighthouse_model::{Incomplete, Span, ucm as core};
@@ -10,7 +10,10 @@ use lighthouse_plugin::{Comments, Fragments, Indexed, LanguageManifest, Source, 
 use lighthouse_protocol as wire;
 use lighthouse_spec::NativeSpec;
 
-use crate::attributes::Attributes;
+use crate::{
+    attributes::Attributes,
+    regions::{self, Host},
+};
 
 /// `fn $name` converting a wire enum to the core enum of the same variants.
 macro_rules! variants {
@@ -69,11 +72,19 @@ pub(crate) fn indexed(
     result: wire::IndexResult,
     units: &[Unit],
     required_asts: &BTreeSet<PathBuf>,
-    declared: &[NativeSpec],
+    (language, declared): (&str, &[NativeSpec]),
 ) -> Result<Indexed, String> {
     let checks = Attributes::of(declared)?;
-    let mut incomplete: BTreeSet<Incomplete> =
-        result.incomplete.into_iter().map(incomplete_of).collect();
+    let asked: BTreeMap<&str, (&Unit, Vec<Host>)> = units
+        .iter()
+        .map(|unit| (unit.id, (unit, regions::hosts(unit))))
+        .collect();
+    let hosted = hosted(asked.values().flat_map(|(_, hosts)| hosts));
+    let mut incomplete: BTreeSet<Incomplete> = result
+        .incomplete
+        .into_iter()
+        .map(|item| incomplete_of(item, &hosted))
+        .collect();
     let mut out = Indexed {
         notices: result.notices,
         timings: result
@@ -83,10 +94,9 @@ pub(crate) fn indexed(
             .collect(),
         ..Indexed::default()
     };
-    let asked: BTreeMap<&str, &Unit> = units.iter().map(|unit| (unit.id, unit)).collect();
     let mut answered = BTreeSet::new();
     for unit in result.units {
-        let Some(asked) = asked.get(unit.id.as_str()) else {
+        let Some((asked, hosts)) = asked.get(unit.id.as_str()) else {
             out.notices
                 .push(format!("{}: ignored, the unit was not requested", unit.id));
             continue;
@@ -98,7 +108,7 @@ pub(crate) fn indexed(
             ));
             continue;
         }
-        let fragments = unit_of(unit, asked, required_asts, &checks)?;
+        let fragments = unit_of(unit, (asked, hosts), required_asts, (language, &checks))?;
         out.units.push(fragments);
     }
     for unit in units.iter().filter(|unit| !answered.contains(unit.id)) {
@@ -120,26 +130,49 @@ fn unanswered(path: &std::path::Path) -> Incomplete {
     }
 }
 
-/// The result of one unit, against the files it was given.
+/// The host file of each region path.
+fn hosted<'a>(hosts: impl IntoIterator<Item = &'a Host<'a>>) -> BTreeMap<String, PathBuf> {
+    hosts
+        .into_iter()
+        .flat_map(|host| {
+            let path = &host.source.file.path;
+            host.regions
+                .iter()
+                .map(move |(region, _)| (region.clone(), path.clone()))
+        })
+        .collect()
+}
+
+/// The result of one unit, against the files and regions it was given.
 fn unit_of(
     result: wire::UnitResult,
-    asked: &Unit,
+    (asked, hosts): (&Unit, &[Host]),
     required_asts: &BTreeSet<PathBuf>,
-    checks: &Attributes,
+    (language, checks): (&str, &Attributes),
 ) -> Result<Fragments, String> {
-    let requested: BTreeMap<PathBuf, &core::File> = asked
-        .files
-        .iter()
-        .map(|s| (s.file.path.clone(), s.file))
-        .collect();
     let by_path: BTreeMap<PathBuf, &Source> = asked
         .files
         .iter()
+        .filter(|source| source.regions.is_empty())
         .map(|source| (source.file.path.clone(), source))
         .collect();
+    let requested: BTreeSet<PathBuf> = by_path
+        .keys()
+        .cloned()
+        .chain(
+            hosts
+                .iter()
+                .flat_map(|host| &host.regions)
+                .map(|(path, _)| PathBuf::from(path)),
+        )
+        .collect();
+    let hosted = hosted(hosts);
     let mut notices = result.notices;
-    let mut incomplete: BTreeSet<Incomplete> =
-        result.incomplete.into_iter().map(incomplete_of).collect();
+    let mut incomplete: BTreeSet<Incomplete> = result
+        .incomplete
+        .into_iter()
+        .map(|item| incomplete_of(item, &hosted))
+        .collect();
     let mut out = Fragments {
         id: result.id,
         api: result.api,
@@ -154,53 +187,136 @@ fn unit_of(
         &mut incomplete,
         required_asts,
     );
-    let (mut offered, mut accepted) = (BTreeSet::new(), BTreeSet::new());
+    // How a notice names a file: a region by its host and line, since no disk
+    // has the path it goes by.
+    let named = |path: &Path| {
+        hosts
+            .iter()
+            .flat_map(|host| host.regions.iter().map(move |region| (host, region)))
+            .find(|(_, (at, _))| Path::new(at) == path)
+            .map_or_else(
+                || path.display().to_string(),
+                |(host, (_, region))| host.label(region),
+            )
+    };
+    let mut offered = BTreeMap::new();
     for fragment in result.fragments {
         let path = PathBuf::from(&fragment.file.path);
-        let Some(file) = requested.get(&path) else {
+        if !requested.contains(&path) {
             notices.push(format!(
                 "{}: ignored, the file was not requested",
                 path.display()
             ));
+        } else {
+            match offered.entry(path) {
+                Entry::Occupied(entry) => notices.push(format!(
+                    "{}: ignored, the plugin sent a second fragment",
+                    named(entry.key())
+                )),
+                Entry::Vacant(entry) => {
+                    let held =
+                        belongs(&fragment).and_then(|()| checks.check(&fragment.file.attributes));
+                    if let Err(why) = &held {
+                        notices.push(format!("{}: fragment dropped, {why}", named(entry.key())));
+                    }
+                    entry.insert(held.is_ok().then_some(fragment));
+                }
+            }
+        }
+    }
+    let mut answer = |path: &Path| offered.remove(path).flatten();
+    for (path, source) in &by_path {
+        let Some(fragment) = answer(path) else {
+            incomplete.insert(unanswered(path));
             continue;
         };
-        if !offered.insert(path.clone()) {
-            notices.push(format!(
-                "{}: ignored, the plugin sent a second fragment",
-                path.display()
-            ));
-            continue;
-        }
-        if let Err(why) = belongs(&fragment).and_then(|()| checks.check(&fragment.file.attributes))
-        {
-            notices.push(format!("{}: fragment dropped, {why}", path.display()));
-            continue;
-        }
-        let (attributes, stem, syntactic) = (
-            fragment.file.attributes.clone(),
-            fragment.file.stem.clone(),
-            fragment.file.syntactic,
-        );
+        let attributes = fragment.file.attributes.clone();
+        let (stem, syntactic) = (fragment.file.stem.clone(), fragment.file.syntactic);
         methods(&fragment, &mut out.methods)?;
         let mut converted = fragment_of(fragment)?;
         converted.files = vec![core::File {
             attributes,
             stem,
             syntactic,
-            ..(*file).clone()
+            ..source.file.clone()
         }];
-        accepted.insert(path);
         out.fragments.push(converted);
     }
-    incomplete.extend(
-        requested
-            .keys()
-            .filter(|p| !accepted.contains(*p))
-            .map(|path| unanswered(path)),
-    );
+    for host in hosts {
+        let mut answered = Vec::new();
+        for (path, region) in &host.regions {
+            let Some(fragment) = answer(Path::new(path)) else {
+                incomplete.insert(unanswered(&host.source.file.path));
+                continue;
+            };
+            match host.place(region, fragment) {
+                Ok(placed) => answered.push(placed),
+                Err(why) => {
+                    incomplete.insert(Incomplete {
+                        path: Some(host.source.file.path.clone()),
+                        provider: None,
+                        reason: format!("the {language} provider {why}"),
+                    });
+                }
+            }
+        }
+        if !answered.is_empty() {
+            out.fragments.push(merged(
+                host.source.file,
+                answered,
+                &mut out.methods,
+                &mut notices,
+            )?);
+        }
+    }
+    out.fragments
+        .sort_by(|a, b| a.files[0].path.cmp(&b.files[0].path));
     out.notices = notices;
     out.incomplete = incomplete.into_iter().collect();
     Ok(out)
+}
+
+/// The one fragment of a host file, of those of its regions in source order.
+/// An attribute of the file is the one the regions that state it agree on.
+fn merged(
+    host: &core::File,
+    regions: Vec<wire::Fragment>,
+    found: &mut core::Methods,
+    notices: &mut Vec<String>,
+) -> Result<core::Fragment, String> {
+    let mut attributes = BTreeMap::new();
+    let mut differ = BTreeSet::new();
+    let mut whole = core::Fragment::default();
+    for fragment in regions {
+        for (name, value) in &fragment.file.attributes {
+            let stated = attributes
+                .entry(name.clone())
+                .or_insert_with(|| value.clone());
+            if stated != value {
+                differ.insert(name.clone());
+            }
+        }
+        methods(&fragment, found)?;
+        let part = fragment_of(fragment)?;
+        whole.modules.extend(part.modules);
+        whole.symbols.extend(part.symbols);
+        whole.places.extend(part.places);
+        whole.references.extend(part.references);
+        whole.functions.extend(part.functions);
+        whole.comments.extend(part.comments);
+    }
+    for name in differ {
+        attributes.remove(&name);
+        notices.push(format!(
+            "{}: its regions state different `{name}`; the file has none of its own",
+            host.path.display()
+        ));
+    }
+    whole.files = vec![core::File {
+        attributes,
+        ..host.clone()
+    }];
+    Ok(whole)
 }
 
 fn source_records(
@@ -278,9 +394,13 @@ fn belongs(f: &wire::Fragment) -> Result<(), String> {
     Ok(())
 }
 
-fn incomplete_of(item: wire::Incomplete) -> Incomplete {
+/// A gap a provider states; one of a region is one of its host file.
+fn incomplete_of(item: wire::Incomplete, hosted: &BTreeMap<String, PathBuf>) -> Incomplete {
     Incomplete {
-        path: item.path.map(PathBuf::from),
+        path: item.path.map(|path| match hosted.get(&path) {
+            Some(host) => host.clone(),
+            None => PathBuf::from(path),
+        }),
         provider: None,
         reason: item.reason,
     }

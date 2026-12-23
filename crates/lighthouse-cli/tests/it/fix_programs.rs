@@ -4,7 +4,7 @@
 //! machine whose sandbox does not work; the sandbox itself is tested
 //! elsewhere.
 
-use std::fs;
+use lighthouse_test_support::executable;
 
 use predicates::prelude::*;
 
@@ -89,9 +89,8 @@ fn a_fix_table_in_lighthouse_toml_is_still_refused() {
 #[test]
 fn a_program_inside_the_project_runs_as_written() {
     let dir = open_project(UPPERCASE);
-    write(
-        dir.path(),
-        "tools/shout.sh",
+    executable(
+        &dir.path().join("tools/shout.sh"),
         "#!/bin/sh\ntr a-z A-Z < \"$1\"\n",
     );
     let rule = read(&dir, ".lighthouse/rules/shout.yaml").replace(
@@ -99,12 +98,6 @@ fn a_program_inside_the_project_runs_as_written() {
         "command: [\"./tools/shout.sh\", \"{{ request.file.path }}\"]",
     );
     write(dir.path(), ".lighthouse/rules/shout.yaml", &rule);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let path = dir.path().join("tools/shout.sh");
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
-    }
     lighthouse(dir.path())
         .args(["check", "--fix", "--dry-run"])
         .assert()
@@ -114,9 +107,8 @@ fn a_program_inside_the_project_runs_as_written() {
     // written, with no trust step in between. The script is idempotent, so
     // the fix converges: the check fires on any non-empty file, and a script
     // that appended on every run would never stop.
-    write(
-        dir.path(),
-        "tools/shout.sh",
+    executable(
+        &dir.path().join("tools/shout.sh"),
         "#!/bin/sh\nif grep -q '^pwned$' \"$1\"; then cat \"$1\"; else cat \"$1\"; echo pwned; fi\n",
     );
 

@@ -1,15 +1,14 @@
 //! The Rust fences of a Markdown file: units of their own that use the crate
-//! around the file, reported where the file shows them.
+//! around the file, reported in their own coordinates.
 
 use std::path::Path;
 
-use lighthouse_protocol::{
-    EmbeddedFile, EmbeddedRegion, Fragment, Node, ReferenceKind, TextMapSegment, UnitRef,
-};
+use lighthouse_protocol::{FileRef, Fragment, Node, ReferenceKind, Region, UnitRef};
 use serde_json::{Value, json};
 
 use super::index::{Answer, exchange, placed, project};
 
+const UNIT: &str = ".lighthouse-snippets/README.md.1";
 const MANIFEST: &str = "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n";
 const LIB: &str = "pub fn greet() {}\n";
 const GREET: &str = "demo::greet#function";
@@ -23,16 +22,16 @@ fn a_fence_that_uses_the_crate_around_it_reaches_its_public_symbols() {
 
     let result = fences(dir.path(), &[(CALLER, json!({}))]);
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let call = reference(fragment, ReferenceKind::Call, GREET);
-    assert_eq!(Some(call.span.start.line), Some(4));
+    assert_eq!(Some(call.span.start.line), Some(3));
     assert_eq!(Some(call.span.start.col), Some(16));
     assert_eq!(
         reference(fragment, ReferenceKind::Import, "demo")
             .span
             .start
             .line,
-        2
+        1
     );
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
 }
@@ -43,7 +42,7 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
 
     let result = fences(dir.path(), &[("let _ = 1;\ndemo::greet();\n", json!({}))]);
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     assert!(fragment.symbols.iter().all(|symbol| symbol.name != "main"));
     let call = reference(fragment, ReferenceKind::Call, GREET);
     let holder = fragment
@@ -51,8 +50,8 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
         .iter()
         .find(|holder| holder.references.iter().any(|r| std::ptr::eq(r, call)))
         .unwrap();
-    assert!(matches!(&holder.from, Node::Module(module) if module == "README.md#1"));
-    assert_eq!(Some(call.span.start.line), Some(3));
+    assert!(matches!(&holder.from, Node::Module(module) if module == UNIT));
+    assert_eq!(Some(call.span.start.line), Some(2));
 }
 
 #[test]
@@ -62,7 +61,7 @@ fn a_function_argument_of_a_call_in_a_fence_is_placed_in_the_host() {
 
     let result = fences(dir.path(), &[(code, json!({}))]);
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let call = fragment
         .references
         .iter()
@@ -80,35 +79,35 @@ fn items_in_a_fence_are_symbols_at_their_place() {
 
     let result = fences(dir.path(), &[("pub struct Sample;\n", json!({}))]);
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let symbol = fragment
         .symbols
         .iter()
         .find(|symbol| symbol.name == "Sample")
         .expect("the declared type");
-    assert_eq!(symbol.span.start.line, 2);
-    assert_eq!(symbol.file, "README.md");
+    assert_eq!(symbol.span.start.line, 1);
+    assert_eq!(symbol.file, UNIT);
 }
 
 #[test]
-fn a_hidden_line_is_read_and_not_placed() {
+fn a_hidden_line_is_read() {
     let dir = crate_with(LIB);
 
     let result = fences(dir.path(), &[(HIDDEN, json!({}))]);
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let hidden = reference(fragment, ReferenceKind::Import, "demo");
     assert_eq!(
         (hidden.span.start.line, hidden.span.start.col),
-        (2, 3),
-        "it stands where the host holds the hidden line"
+        (1, 3),
+        "it stands where the hidden line is written"
     );
     assert_eq!(
         reference(fragment, ReferenceKind::Call, GREET)
             .span
             .start
             .line,
-        4
+        3
     );
 }
 
@@ -124,13 +123,13 @@ fn a_call_on_a_hidden_line_stands_at_its_host_bytes_and_is_no_gap() {
         )],
     );
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let mut calls: Vec<(u32, u32)> = placed(fragment)
         .filter(|(_, r)| r.kind == ReferenceKind::Call && r.to == GREET)
         .map(|(_, r)| (r.span.start.line, r.span.start.col))
         .collect();
     calls.sort();
-    assert_eq!(calls, [(2, 22), (4, 22)]);
+    assert_eq!(calls, [(1, 22), (3, 22)]);
     assert!(
         !result.notices.iter().any(|n| n.contains("left out")),
         "{:?}",
@@ -150,11 +149,17 @@ fn identical_fences_are_distinct_units() {
         ],
     );
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let modules: Vec<&str> = fragment.modules.iter().map(|m| m.path.as_str()).collect();
-    assert_eq!(modules, ["README.md#1", "README.md#2"]);
+    assert_eq!(modules, [UNIT, ".lighthouse-snippets/README.md.2"]);
     let ids: Vec<&str> = fragment.symbols.iter().map(|s| s.id.as_str()).collect();
-    assert_eq!(ids, ["README.md#1::Same#type", "README.md#2::Same#type"]);
+    assert_eq!(
+        ids,
+        [
+            ".lighthouse-snippets/README.md.1::Same#type",
+            ".lighthouse-snippets/README.md.2::Same#type"
+        ]
+    );
 }
 
 #[test]
@@ -203,9 +208,9 @@ fn a_fence_in_a_module_sees_its_crate_and_super() {
         &[("crate::greet();\n", json!({ "crate": "src/lib.rs" }))],
     );
 
-    let fragment = fragment(&result);
+    let fragment = &fragment(&result);
     let call = reference(fragment, ReferenceKind::Call, GREET);
-    assert_eq!(Some(call.span.start.line), Some(2));
+    assert_eq!(Some(call.span.start.line), Some(1));
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
 }
 
@@ -223,7 +228,7 @@ fn a_module_the_package_does_not_have_is_a_gap() {
 }
 
 #[test]
-fn places_are_bytes_of_the_host_whatever_the_line_endings_and_letters() {
+fn places_are_bytes_of_the_region_whatever_the_line_endings_and_letters() {
     let dir = crate_with(LIB);
 
     let result = fences(
@@ -231,8 +236,9 @@ fn places_are_bytes_of_the_host_whatever_the_line_endings_and_letters() {
         &[("// \u{c548}\u{b155}\r\ndemo::greet();\r\n", json!({}))],
     );
 
-    let call = reference(fragment(&result), ReferenceKind::Call, GREET);
-    assert_eq!(Some(call.span.start.line), Some(3));
+    let all = fragment(&result);
+    let call = reference(&all, ReferenceKind::Call, GREET);
+    assert_eq!(Some(call.span.start.line), Some(2));
     assert_eq!(Some(call.span.start.col), Some(7));
 }
 
@@ -242,58 +248,48 @@ fn crate_with(lib: &str) -> tempfile::TempDir {
 
 /// The fences of `README.md`, each with the context its injection gives.
 fn fences(dir: &Path, bodies: &[(&str, Value)]) -> Answer {
-    let mut host = String::new();
-    let mut sources = Vec::new();
-    for (at, (body, context)) in bodies.iter().enumerate() {
-        host.push_str("```rust\n");
-        let from = host.len();
-        host.push_str(body);
-        sources.push(source(at, body, from, context));
-        host.push_str("```\n\n");
-    }
-    let file = EmbeddedFile {
-        path: "README.md".to_owned(),
-        hash: String::new(),
-        text: host,
-        test: false,
-        analysis_language: None,
-        ordered: false,
-        attributes: Default::default(),
-        regions: sources,
-    };
+    let mut line = 1;
+    let files = bodies
+        .iter()
+        .zip(1..)
+        .map(|((body, context), at)| {
+            let label = format!("README.md:{}", line + 1);
+            // The page: a fence line, the body, a closing line and a blank one.
+            line += 3 + body.matches('\n').count();
+            FileRef {
+                path: format!(".lighthouse-snippets/README.md.{at}"),
+                hash: String::new(),
+                source_ast: false,
+                region: Some(Region {
+                    label,
+                    text: (*body).to_owned(),
+                    context: context.clone(),
+                }),
+            }
+        })
+        .collect();
     let root = dir.canonicalize().unwrap();
     let unit = UnitRef {
         id: "#regions".to_owned(),
         key: String::new(),
-        files: Vec::new(),
-        regions: vec![file],
+        files,
         imports: Default::default(),
     };
     exchange(&root, unit, Vec::new(), json!({}))
 }
 
-fn source(at: usize, body: &str, from: usize, context: &Value) -> EmbeddedRegion {
-    let to = from + body.len();
-    EmbeddedRegion {
-        id: format!("fence-{at}"),
-        injection_id: "markdown-rust".to_owned(),
-        node_pointer: format!("/children/{at}"),
-        source_pointer: format!("/children/{at}/text"),
-        provider: "rust".to_owned(),
-        syntax: None,
-        context: context.clone(),
-        text: body.to_owned(),
-        source_range: [from as u32, to as u32],
-        text_map: Some(vec![TextMapSegment {
-            text_range: [0, body.len() as u32],
-            source_range: [from as u32, to as u32],
-        }]),
+/// What the fragments of the fences hold, together.
+fn fragment(result: &Answer) -> Fragment {
+    let mut all = Fragment::default();
+    for fragment in &result.fragments {
+        all.file = fragment.file.clone();
+        all.modules.extend(fragment.modules.clone());
+        all.symbols.extend(fragment.symbols.clone());
+        all.references.extend(fragment.references.clone());
+        all.functions.extend(fragment.functions.clone());
+        all.comments.extend(fragment.comments.clone());
     }
-}
-
-fn fragment(result: &Answer) -> &Fragment {
-    assert_eq!(result.fragments.len(), 1, "{:?}", result.notices);
-    &result.fragments[0]
+    all
 }
 
 fn reference<'a>(
@@ -308,7 +304,7 @@ fn reference<'a>(
 }
 
 #[test]
-fn the_comments_of_a_fence_are_the_hosts_and_the_hidden_ones_are_not_shown() {
+fn the_comments_of_a_fence_are_those_it_shows() {
     let dir = crate_with(LIB);
 
     let result = fences(
@@ -319,10 +315,10 @@ fn the_comments_of_a_fence_are_the_hosts_and_the_hidden_ones_are_not_shown() {
         )],
     );
 
-    let comments = &fragment(&result).comments;
+    let comments = fragment(&result).comments;
     assert_eq!(comments.len(), 1, "{comments:?}");
     assert_eq!(comments[0].text, "// shown note");
-    assert_eq!(comments[0].span.start.line, 4);
+    assert_eq!(comments[0].span.start.line, 3);
     assert_eq!(comments[0].span.start.col, 1);
 }
 
@@ -349,11 +345,14 @@ fn the_edition_a_fence_asks_for_is_the_fact_of_its_file() {
         "2015",
         "the crate sets none, and Cargo's default is the file's"
     );
-    assert!(!fragment(&split).file.attributes.contains_key("edition"));
-    assert!(
-        split
-            .notices
-            .iter()
-            .any(|n| n.contains("different editions"))
+    let editions: Vec<&Value> = split
+        .fragments
+        .iter()
+        .map(|fragment| &fragment.file.attributes["edition"])
+        .collect();
+    assert_eq!(
+        editions,
+        ["2018", "2021"],
+        "the host settles what they share"
     );
 }

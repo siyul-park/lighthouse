@@ -4,9 +4,9 @@
 //! runs again for the files when the project's files or its Markdown change.
 //! Stand-ins log each run they are given.
 
+use lighthouse_test_support::executable;
 use std::{
     env, fs,
-    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -39,12 +39,10 @@ fn project() -> Project {
     let tools = tempfile::tempdir().unwrap();
     for tool in ["markdownlint-cli2", "lychee"] {
         let log = tools.path().join(format!("{tool}.log"));
-        write(
-            tools.path(),
-            tool,
-            &STAND_IN.replace("LOG", log.to_str().unwrap()),
+        executable(
+            &tools.path().join(tool),
+            STAND_IN.replace("LOG", log.to_str().unwrap()),
         );
-        fs::set_permissions(tools.path().join(tool), fs::Permissions::from_mode(0o755)).unwrap();
     }
     Project { dir, tools }
 }

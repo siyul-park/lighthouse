@@ -109,7 +109,6 @@ fn source_projection_uses_text_pointer_without_searching_values() {
     let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].node_pointer, "/expr-node");
-    assert_eq!(result[0].source_pointer, "/expr-node/source");
     assert_eq!(result[0].text, "x > 1");
     assert_eq!(result[0].source_range, [6, 11]);
 }

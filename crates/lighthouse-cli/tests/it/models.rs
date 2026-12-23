@@ -2,6 +2,7 @@
 //! the project binds. The model is a `command` provider, a small script, so
 //! no network is used.
 
+use lighthouse_test_support::executable;
 use std::{fs, path::Path};
 
 use assert_cmd::Command;
@@ -595,7 +596,7 @@ fn a_pass_judgment_on_a_model_finding_stands_when_only_the_model_version_moved()
     // An unrelated change above it, committed; and the same model under
     // another version, as a hook that finds another binary gets.
     let copy = dir.path().join("model-copy");
-    fs::copy(fake_model(), &copy).unwrap();
+    executable(&copy, fs::read(fake_model()).unwrap());
     let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
     fs::write(
         dir.path().join("lighthouse.toml"),

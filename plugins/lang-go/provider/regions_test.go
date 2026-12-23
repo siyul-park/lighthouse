@@ -34,7 +34,7 @@ func hasNotice(result answer, part string) bool {
 }
 
 func TestProviderIndexRegions(t *testing.T) {
-	t.Run("a fence that calls the module's exported API resolves it, at its place in the host", func(t *testing.T) {
+	t.Run("a fence that calls the module's exported API resolves it, at its place in the region", func(t *testing.T) {
 		root := regionProject(t)
 
 		result, g := indexFences(t, root, []fence{{body: "fmt.Println(m.Hello())\n"}})
@@ -44,10 +44,10 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.False(t, hasNotice(result, "left out"), "every reference of a fence the host shows is placed: %v", result.Notices)
 		call := referenceTo(t, result, "Hello")
 		require.Equal(t, "call", call.Kind)
-		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Span.Start)
+		require.Equal(t, sdk.Position{Line: 1, Col: 15}, call.Span.Start)
 	})
 
-	t.Run("a function argument of a call in a fence is placed in the host", func(t *testing.T) {
+	t.Run("a function argument of a call in a fence is placed in the region", func(t *testing.T) {
 		root := regionProject(t)
 
 		result, _ := indexFences(t, root, []fence{{body: "func run(f func()) {}\n\nfunc use() {\n\trun(func() {\n\t})\n}\n", context: `{"package":"."}`}})
@@ -83,7 +83,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		for _, reference := range placed(onlyFragment(t, result)) {
 			if reference.Resolution == "syntactic" {
 				found = append(found, reference.Kind+" "+reference.To)
-				require.Equal(t, 2, reference.Span.Start.Line)
+				require.Equal(t, 1, reference.Span.Start.Line)
 			}
 		}
 		require.ElementsMatch(t, []string{"call Parse", "read text", "read Hello"}, found)
@@ -98,7 +98,72 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
 	})
 
-	t.Run("the comments of a fence are the host's, at their place", func(t *testing.T) {
+	t.Run("a fence gets no import for a package its import names otherwise", func(t *testing.T) {
+		root := regionProject(t)
+		require.NoError(t, os.Mkdir(filepath.Join(root, "go-text"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go-text", "text.go"), []byte("package text\n\nfunc Upper() {}\n"), 0o644))
+
+		result, _ := indexFences(t, root, []fence{{body: "import \"example.com/m/go-text\"\n\nfunc f() { text.Upper() }\n"}})
+
+		require.Empty(t, result.Incomplete)
+		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
+		var imports []string
+		for _, reference := range placed(onlyFragment(t, result)) {
+			if reference.Kind == "import" {
+				imports = append(imports, reference.To)
+			}
+		}
+		require.Equal(t, []string{"go-text"}, imports)
+	})
+
+	t.Run("fences of hosts with one name, in one package, are answered each with its own", func(t *testing.T) {
+		root := regionProject(t)
+		asked := map[string]string{
+			"a/.lighthouse-snippets/README.md.1": "x := Hello()\n_ = x\n",
+			"b/.lighthouse-snippets/README.md.1": "helper()\n",
+		}
+		var regions []sdk.FileRef
+		for at, text := range asked {
+			region := &sdk.Region{Label: at, Text: text, Context: json.RawMessage(`{"package":"."}`)}
+			regions = append(regions, sdk.FileRef{Path: at, Region: region})
+		}
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    []sdk.UnitRef{{ID: "#regions", Files: regions}},
+		})
+
+		require.NoError(t, err)
+		require.Empty(t, result.Incomplete)
+		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
+		called := map[string]string{}
+		for _, fragment := range result.Fragments {
+			for _, reference := range placed(fragment) {
+				if reference.Kind == "call" {
+					called[fragment.File.Path] += reference.To
+				}
+			}
+		}
+		require.Equal(t, map[string]string{
+			"a/.lighthouse-snippets/README.md.1": ".::Hello",
+			"b/.lighthouse-snippets/README.md.1": ".::helper",
+		}, called)
+	})
+
+	t.Run("a line directive of a fence moves no place", func(t *testing.T) {
+		root := regionProject(t)
+
+		result, _ := indexFences(t, root, []fence{{body: "type A int\n//line other.go:100\ntype B int\n"}})
+
+		lines := map[string]int{}
+		for _, symbol := range onlyFragment(t, result).Symbols {
+			lines[symbol.Name] = symbol.Span.Start.Line
+		}
+		require.Equal(t, map[string]int{"A": 1, "B": 3}, lines)
+	})
+
+	t.Run("the comments of a fence are the region's, at their place", func(t *testing.T) {
 		root := regionProject(t)
 
 		result, _ := indexFences(t, root, []fence{{body: "// shows the greeting\nfmt.Println(m.Hello())\n"}})
@@ -106,7 +171,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		comments := onlyFragment(t, result).Comments
 		require.Len(t, comments, 1)
 		require.Equal(t, "// shows the greeting", comments[0].Text)
-		require.Equal(t, 2, comments[0].Span.Start.Line)
+		require.Equal(t, 1, comments[0].Span.Start.Line)
 		require.Equal(t, 1, comments[0].Span.Start.Col)
 	})
 
@@ -120,7 +185,7 @@ func TestProviderIndexRegions(t *testing.T) {
 			require.NotEqual(t, "main", symbol.Name)
 		}
 		for _, reference := range placed(fragment) {
-			require.GreaterOrEqual(t, reference.Span.Start.Line, 2)
+			require.Equal(t, 1, reference.Span.Start.Line)
 		}
 	})
 
@@ -132,8 +197,8 @@ func TestProviderIndexRegions(t *testing.T) {
 		fragment := onlyFragment(t, result)
 		require.Len(t, fragment.Symbols, 1)
 		require.Equal(t, "Sample", fragment.Symbols[0].Name)
-		require.Equal(t, 2, fragment.Symbols[0].Span.Start.Line)
-		require.Equal(t, "README.md", fragment.Symbols[0].File)
+		require.Equal(t, 1, fragment.Symbols[0].Span.Start.Line)
+		require.Equal(t, ".lighthouse-snippets/README.md.1", fragment.Symbols[0].File)
 	})
 
 	t.Run("identical fences are distinct units", func(t *testing.T) {
@@ -168,6 +233,13 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.True(t, hasNotice(result, "README.md:2: the Go fence is not valid Go"), "%v", result.Notices)
 	})
 
+	t.Run("statements that close the function around them are not Go", func(t *testing.T) {
+		result, _ := indexFences(t, regionProject(t), []fence{{body: "a := 1\n_ = a\n}\n\nfunc b() {\n"}})
+
+		require.True(t, hasNotice(result, "README.md:2: the Go fence is not valid Go"), "%v", result.Notices)
+		require.Empty(t, onlyFragment(t, result).Symbols)
+	})
+
 	t.Run("the package context puts the fence in the package: its names resolve, its symbols are the package's", func(t *testing.T) {
 		root := regionProject(t)
 
@@ -175,7 +247,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		call := referenceTo(t, result, "helper")
-		require.Equal(t, sdk.Position{Line: 2, Col: 16}, call.Span.Start)
+		require.Equal(t, sdk.Position{Line: 1, Col: 16}, call.Span.Start)
 		fragment := onlyFragment(t, result)
 		require.Len(t, fragment.Modules, 1)
 		require.Equal(t, ".", fragment.Modules[0].Path, "the module of the package, not one of the fence")
@@ -186,7 +258,7 @@ func TestProviderIndexRegions(t *testing.T) {
 			}
 		}
 		require.NotNil(t, extra)
-		require.Equal(t, "README.md", extra.File)
+		require.Equal(t, ".lighthouse-snippets/README.md.1", extra.File)
 		require.Contains(t, extra.ID, ".::extra", "owned by the package")
 		require.Equal(t, call.From.Symbol, extra.ID)
 	})
@@ -202,7 +274,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		for _, f := range result.Fragments {
 			paths = append(paths, f.File.Path)
 		}
-		require.ElementsMatch(t, []string{"README.md", "m.go"}, paths, "the fences have no fragment of their own")
+		require.ElementsMatch(t, []string{".lighthouse-snippets/README.md.1", ".lighthouse-snippets/README.md.2", "m.go"}, paths, "a fragment each")
 	})
 
 	t.Run("a directory without a Go package is a gap", func(t *testing.T) {
@@ -214,13 +286,13 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Contains(t, result.Incomplete[0].Reason, "nowhere")
 	})
 
-	t.Run("places are bytes of the host whatever the line endings and letters", func(t *testing.T) {
+	t.Run("places are bytes of the region whatever the line endings and letters", func(t *testing.T) {
 		root := regionProject(t)
 
 		result, _ := indexFences(t, root, []fence{{body: "// 안녕\r\nfmt.Println(m.Hello())\r\n"}})
 
 		call := referenceTo(t, result, "Hello")
-		require.Equal(t, sdk.Position{Line: 3, Col: 15}, call.Span.Start)
+		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Span.Start)
 	})
 
 	t.Run("N fences cost one load", func(t *testing.T) {
@@ -267,36 +339,19 @@ func indexMixed(t *testing.T, root string, fences []fence) (answer, *provider.Pr
 
 func index(t *testing.T, root string, fences []fence, files []sdk.UnitRef) (answer, *provider.Provider) {
 	t.Helper()
-	var host strings.Builder
-	var sources []sdk.EmbeddedRegion
+	var regions []sdk.FileRef
+	line := 1
 	for i, f := range fences {
-		host.WriteString("```go\n")
-		from := host.Len()
-		host.WriteString(f.body)
-		to := host.Len()
-		source := sdk.EmbeddedRegion{
-			ID:            fmt.Sprintf("fence-%d", i),
-			InjectionID:   "markdown-go",
-			NodePointer:   fmt.Sprintf("/children/%d", i),
-			SourcePointer: fmt.Sprintf("/children/%d/text", i),
-			Provider:      "go",
-			Text:          f.body,
-			SourceRange:   [2]uint32{uint32(from), uint32(to)},
-			TextMap: []sdk.TextMapSegment{{
-				TextRange:   [2]uint32{0, uint32(len(f.body))},
-				SourceRange: [2]uint32{uint32(from), uint32(to)},
-			}},
-		}
+		region := &sdk.Region{Label: fmt.Sprintf("README.md:%d", line+1), Text: f.body}
 		if f.context != "" {
-			source.Context = json.RawMessage(f.context)
+			region.Context = json.RawMessage(f.context)
 		}
-		sources = append(sources, source)
-		host.WriteString("```\n\n")
+		regions = append(regions, sdk.FileRef{Path: fmt.Sprintf(".lighthouse-snippets/README.md.%d", i+1), Region: region})
+		// The page: a fence line, the body, a closing line and a blank one.
+		line += 3 + strings.Count(f.body, "\n")
 	}
 	g := provider.New("lang-go", "test")
-	units := append(files, sdk.UnitRef{ID: "#regions", Regions: []sdk.EmbeddedFile{{
-		Path: "README.md", Text: host.String(), Regions: sources,
-	}}})
+	units := append(files, sdk.UnitRef{ID: "#regions", Files: regions})
 	var paths []string
 	for _, unit := range files {
 		paths = append(paths, filesOf(unit.Files)...)
@@ -323,8 +378,17 @@ func referenceTo(t *testing.T, result answer, name string) held {
 	return held{}
 }
 
+// onlyFragment is what the fragments of the regions hold, together.
 func onlyFragment(t *testing.T, result answer) sdk.Fragment {
 	t.Helper()
-	require.Len(t, result.Fragments, 1, "%v %v", result.Notices, result.Incomplete)
-	return result.Fragments[0]
+	require.NotEmpty(t, result.Fragments, "%v %v", result.Notices, result.Incomplete)
+	var all sdk.Fragment
+	for _, f := range result.Fragments {
+		all.Modules = append(all.Modules, f.Modules...)
+		all.Symbols = append(all.Symbols, f.Symbols...)
+		all.References = append(all.References, f.References...)
+		all.Functions = append(all.Functions, f.Functions...)
+		all.Comments = append(all.Comments, f.Comments...)
+	}
+	return all
 }

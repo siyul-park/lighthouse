@@ -25,7 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
-    Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
+    Directives, Findings, HostFile, LanguageProvider, Registry, Rule, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{

@@ -4,7 +4,7 @@ import { Model } from "./model.ts";
 import { slashed } from "./project/paths.ts";
 import { type Built, Workspace } from "./project.ts";
 import { syntaxProblem } from "./index/diagnostics.ts";
-import { Remap, type Snippet } from "./regions.ts";
+import { type Snippet } from "./regions.ts";
 import { Types } from "./functions/signature.ts";
 import { type Services, Unit } from "./index/unit.ts";
 import { Reach } from "./visibility.ts";
@@ -48,11 +48,10 @@ class Analysis {
   private readonly subjects: ReadonlySet<string>;
   private shapes: Shapes | undefined;
   private untyped = 0;
-  private readonly lost = new Map<string, number>();
 
   constructor(private readonly request: Request) {
     const overlays = new Map(request.overlays);
-    for (const snippet of request.snippets) overlays.set(this.absolute(snippet.rel), snippet.text.text);
+    for (const snippet of request.snippets) overlays.set(this.absolute(snippet.rel), snippet.text);
     this.workspace = new Workspace(request.root, overlays);
     this.subjects = new Set([...request.listed, ...request.snippets.map((s) => s.rel)]);
   }
@@ -143,25 +142,22 @@ class Analysis {
   private indexSnippet(program: ts.Program, unit: Unit | undefined, snippet: Snippet): void {
     if (unit === undefined) return;
     if (syntaxProblem(program, unit.file) !== undefined) {
-      const where = `${snippet.host.path}:${hostLine(snippet)}`;
       this.request.result.notices.push(
-        `${where}: the ${language(snippet)} fence is not valid ${language(snippet)} and is not analysed`,
+        `${snippet.label}: the ${language(snippet)} fence is not valid ${language(snippet)} and is not analysed`,
       );
       return;
     }
     if (program.getSemanticDiagnostics(unit.file).length > 0) this.untyped++;
-    const indexed = unit.index();
-    const module = indexed.fragment.modules?.[0]?.path ?? "";
-    const remap = new Remap(snippet, module);
-    this.fenced.set(snippet, remap.fragment(indexed.fragment));
-    this.lost.set(snippet.host.path, (this.lost.get(snippet.host.path) ?? 0) + remap.lost);
+    const { fragment } = unit.index();
+    this.fenced.set(snippet, {
+      ...fragment,
+      file: { path: snippet.path },
+      symbols: (fragment.symbols ?? []).map((symbol) => ({ ...symbol, file: snippet.path })),
+    });
   }
 
   private summarize(): void {
     const { notices } = this.request.result;
-    for (const [host, count] of [...this.lost].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-      if (count > 0) notices.push(`${host}: ${count} reference(s) on text the page does not show were left out`);
-    }
     if (this.untyped > 0) {
       notices.push(
         `${this.untyped} TypeScript/JavaScript fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported`,
@@ -173,7 +169,7 @@ class Analysis {
 /**
  * Loads one program per project and indexes the requested files and fences
  * through it. The fragments of files go into the result; those of fences
- * come back in the host's coordinates, for the caller to merge by host file.
+ * come back by snippet, in the coordinates of its region.
  */
 export function index(request: Request): Map<Snippet, Fragment> {
   return new Analysis(request).index();
@@ -185,12 +181,4 @@ function unresolvedNotice(count: number): string {
 
 function language(snippet: Snippet): string {
   return snippet.rel.endsWith(".js") ? "JavaScript" : "TypeScript";
-}
-
-/** The line of the host file a fence starts on. */
-function hostLine(snippet: Snippet): number {
-  const upTo = Buffer.from(snippet.host.text).subarray(0, snippet.source.source_range[0]);
-  let line = 1;
-  for (const byte of upTo) if (byte === 10) line++;
-  return line;
 }

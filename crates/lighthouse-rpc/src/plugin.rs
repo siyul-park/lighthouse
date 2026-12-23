@@ -9,8 +9,8 @@ use lighthouse_model::{GeneratedSpec, Incomplete, slashed};
 
 use globset::{Glob, GlobSetBuilder};
 use lighthouse_plugin::{
-    Error, Indexed, LanguageManifest, LanguageProvider, ModelClient, Plugin, PluginManifest,
-    Source, Unit, Workspace,
+    Error, Indexed, LanguageManifest, LanguageProvider, ModelClient, Plugin, PluginManifest, Unit,
+    Workspace,
 };
 use lighthouse_process::Policy;
 use lighthouse_protocol as wire;
@@ -18,7 +18,9 @@ use lighthouse_protocol::hash;
 use lighthouse_spec::NativeSpec;
 use serde_json::Value;
 
-use crate::{agent::Agent, client::Client, convert, kept::Kept, manifest::Found, model::Remote};
+use crate::{
+    agent::Agent, client::Client, convert, kept::Kept, manifest::Found, model::Remote, regions,
+};
 
 /// How plugins are started beyond what the configuration says.
 #[derive(Debug, Clone, Copy, Default)]
@@ -259,7 +261,13 @@ impl Provider {
             .client
             .call::<_, wire::IndexResult>(wire::INDEX, request)
             .and_then(|result| {
-                convert::indexed(result, units, &required_asts, &self.attributes).map_err(|e| {
+                convert::indexed(
+                    result,
+                    units,
+                    &required_asts,
+                    (&self.language, &self.attributes),
+                )
+                .map_err(|e| {
                     format!(
                         "plugin `{}` sent a malformed result: {e}",
                         self.client.plugin()
@@ -302,6 +310,17 @@ impl Provider {
         // `ws.tests` and `files` are native paths; the wire has them as
         // `FileRef.path` does.
         let spelled = |file: &String| slashed(Path::new(file));
+        let tests = files
+            .iter()
+            .filter(|file| ws.tests.contains(*file))
+            .map(spelled)
+            .chain(units.iter().flat_map(regions::hosts).flat_map(|host| {
+                let test = host.source.file.test;
+                host.regions
+                    .into_iter()
+                    .filter_map(move |(path, _)| test.then_some(path))
+            }))
+            .collect();
         wire::IndexParams {
             project: wire::ProjectRef {
                 root: ws.root.to_string_lossy().into_owned(),
@@ -312,11 +331,7 @@ impl Provider {
                 .map(|unit| unit_ref(unit, source_globs.as_ref()))
                 .collect(),
             files: files.iter().map(spelled).collect(),
-            tests: files
-                .iter()
-                .filter(|file| ws.tests.contains(*file))
-                .map(spelled)
-                .collect(),
+            tests,
             context: wire::Context {
                 options: ws
                     .languages
@@ -343,26 +358,23 @@ pub(crate) fn initialize_params(root: &Path) -> Result<wire::InitializeParams, S
     })
 }
 
-/// The unit as the wire has it: its files, or the host files whose regions it
-/// holds.
+/// The unit as the wire has it: its files, then the regions of its host files.
 fn unit_ref(unit: &Unit, source_globs: Option<&globset::GlobSet>) -> wire::UnitRef {
-    let (regions, files): (Vec<&Source>, Vec<&Source>) = unit
+    let files = unit
         .files
         .iter()
-        .partition(|source| !source.regions.is_empty());
+        .filter(|source| source.regions.is_empty())
+        .map(|source| wire::FileRef {
+            path: slashed(&source.file.path),
+            hash: hash::sha256(source.text),
+            source_ast: source_globs.is_some_and(|globs| globs.is_match(&source.file.path)),
+            region: None,
+        });
+    let regions = regions::hosts(unit);
     wire::UnitRef {
         id: unit.id.to_owned(),
         files: files
-            .into_iter()
-            .map(|source| wire::FileRef {
-                path: slashed(&source.file.path),
-                hash: hash::sha256(source.text),
-                source_ast: source_globs.is_some_and(|globs| globs.is_match(&source.file.path)),
-            })
-            .collect(),
-        regions: regions
-            .into_iter()
-            .map(|source| embedded_wire(source))
+            .chain(regions.iter().flat_map(regions::Host::file_refs))
             .collect(),
         key: unit.key.to_owned(),
         imports: unit.imports.clone(),
@@ -383,20 +395,6 @@ fn declared(kind: &str, promised: &[String], reported: &[&str]) -> Result<(), St
         list(&promised),
         list(&reported)
     ))
-}
-
-/// The generic embedded source request for an out-of-process analysis-language provider.
-fn embedded_wire(source: &Source<'_>) -> wire::EmbeddedFile {
-    wire::EmbeddedFile {
-        path: slashed(&source.file.path),
-        hash: hash::sha256(source.text),
-        text: source.text.to_owned(),
-        test: source.file.test,
-        analysis_language: source.file.analysis_language.clone(),
-        ordered: source.file.ordered,
-        attributes: source.file.attributes.clone(),
-        regions: source.regions.to_vec(),
-    }
 }
 
 /// The error of the plugin `id` that does not start or answer as it promised.

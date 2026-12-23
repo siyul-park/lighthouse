@@ -9,8 +9,7 @@ fn program(dir: &Path, version: &str) -> PathBuf {
         "#!/bin/sh\necho started >> '{}'\necho {version}\n",
         dir.join("log").display()
     );
-    fs::write(&path, script).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    lighthouse_test_support::executable(&path, script);
     path
 }
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -37,21 +38,19 @@ type run struct {
 	// excludedClaimed are the excluded files no package took.
 	excludedClaimed map[string]bool
 	result          answer
-	// failed counts, per batch the go command could not list, its files.
-	failed map[string]int
+	// unloaded is the gap of each asked file whose module the go command could
+	// not load.
+	unloaded map[string]sdk.Incomplete
 	// loads counts the batches the run had the go command load, and packages
 	// the packages, test variants included, that the batches gave.
 	loads, packages int
 	// chain is where the go command keeps its libraries, once read.
 	chain *toolchain
-	// fenceFiles are the files that stand for the fences of host files: they
-	// are analysed with the rest but are no files of the request.
-	fenceFiles map[string]bool
+	// snippetFiles are the units of the regions, by the file that stands for
+	// each: they are analysed with the rest but are no files of the request.
+	snippetFiles map[string]*snippet
 	// times is where the request's time goes.
 	times *timings
-	// regionModules gives the module path of the unit of a fence by its file,
-	// where the unit's directory is not its own.
-	regionModules map[string]string
 }
 
 // batch is the set of files that one go.mod governs. Files with no go.mod form
@@ -104,15 +103,17 @@ func newRun(params sdk.IndexParams, opts options) *run {
 		claimed:         map[string]bool{},
 		problems:        map[string]string{},
 		excludedFiles:   map[string]bool{},
-		failed:          map[string]int{},
+		unloaded:        map[string]sdk.Incomplete{},
 		excludedClaimed: map[string]bool{},
-		regionModules:   map[string]string{},
-		fenceFiles:      map[string]bool{},
+		snippetFiles:    map[string]*snippet{},
 		result:          answer{},
 		times:           &timings{},
 	}
 	for _, u := range params.Units {
 		for _, f := range u.Files {
+			if f.Region != nil {
+				continue
+			}
 			r.requested[f.Path] = f
 			r.emit[f.Path] = true
 			if f.SourceAST {
@@ -162,7 +163,7 @@ func (r *run) finish() answer {
 	defer r.times.measure(phaseSerialise)()
 	paths := make([]string, 0, len(r.fragments))
 	for path := range r.fragments {
-		if r.emit[path] && !r.fenceFiles[path] {
+		if r.emit[path] && r.snippetFiles[path] == nil {
 			paths = append(paths, path)
 		}
 	}
@@ -174,7 +175,7 @@ func (r *run) finish() answer {
 		return r.result.Sources[i].Path < r.result.Sources[j].Path
 	})
 	for path, reason := range r.problems {
-		if r.fenceFiles[path] || !r.emit[path] {
+		if r.snippetFiles[path] != nil || !r.emit[path] {
 			continue
 		}
 		r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{Path: path, Reason: reason})
@@ -267,22 +268,16 @@ func (r *run) unpack(b *batch, l loaded) ([]*packages.Package, bool) {
 	if !inside {
 		dir = b.dir
 	}
-	r.failed[b.dir] = len(b.files)
-	// The gap is told of the first file of the answer, so the unit that holds
-	// that file stores it with its own answer and a run that reuses the answer
-	// says it again; a gap of no file would be an answer that cannot be reused.
-	at := ""
-	for _, rel := range b.files {
-		if r.emit[rel] {
-			at = rel
-			break
-		}
+	// The gap says nothing of which files were asked: every unit of the module
+	// keeps the same one with its answer, and the host holds it once. It names
+	// the module's go.mod, or the project where the project holds none.
+	named := "."
+	if inside && !b.synthetic {
+		named = path.Join(dir, "go.mod")
 	}
-	r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{
-		Path:   at,
-		Reason: fmt.Sprintf("go list failed in %s, %d file(s) not analyzed: %v", dir, len(b.files), l.err),
-	})
+	gap := sdk.Incomplete{Path: named, Reason: fmt.Sprintf("go list failed in %s: %v", dir, l.err)}
 	for _, rel := range b.files {
+		r.unloaded[rel] = gap
 		r.fileOnly(rel)
 		r.problems[rel] = "go list failed"
 	}
@@ -364,11 +359,9 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			r.claimed[rel] = true
 			u := newUnit(rel, file, pkg, src, res)
 			u.frag.File.Stem = r.stemOf(rel)
-			u.fence = r.fenceFiles[rel]
 			u.small = r.opts.SmallInterfaces
-			if module, ok := r.regionModules[rel]; ok {
-				u.module = module
-				u.frag.Modules[0].Path = module
+			if s := r.snippetFiles[rel]; s != nil {
+				u.place(s)
 			}
 			r.fragments[rel] = u.fragment()
 		}

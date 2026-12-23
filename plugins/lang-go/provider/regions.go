@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,25 +23,28 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-// snippet is one fence as a unit the go command loads.
+// snippet is one region as a unit the go command loads.
 type snippet struct {
-	host   *sdk.EmbeddedFile
-	source *sdk.EmbeddedRegion
+	ref *sdk.FileRef
 	// rel is the project-relative path of the unit's file.
 	rel string
 	// module is the module path the unit declares its symbols in.
 	module string
-	// text is what the fence is compiled as.
-	text regionText
-	// note says why the fence is not analysed, when it is not.
+	// text is what the region is compiled as: head bytes of the plugin's own,
+	// the region, and a tail.
+	text []byte
+	head int
+	// wrapper is the function put around a region of statements.
+	wrapper string
+	// note says why the region is not analysed, when it is not.
 	note string
-	// form is the text of the fence under the imports it lacks, uses are
+	// form is the text of the region under the imports it lacks, uses are
 	// what it selects from packages it does not import (`name.Selected`),
 	// and dir is the module they are looked up in.
-	form func(imports string) regionText
+	form func(imports string) []byte
 	uses []string
 	dir  string
-	// shared says that the fence stands in a package of the project.
+	// shared says that the region stands in a package of the project.
 	shared bool
 }
 
@@ -69,10 +73,6 @@ type toolchain struct {
 	GOMODCACHE string
 }
 
-// snippetsDir holds the units of the fences beside their Markdown file. No
-// disk has them: each is an overlay, one package of its own.
-const snippetsDir = ".lighthouse-snippets"
-
 // packageKey is the context key that puts a fence inside the package of a
 // directory instead of in a package of its own.
 const packageKey = "package"
@@ -83,15 +83,18 @@ func (k known) add(spec packageSpec) {
 	k[spec.name] = append(k[spec.name], importSpec{path: spec.path})
 }
 
-// fences are the units of the Go fences of the host files of the request: each
-// a unit of its own that uses the module around the Markdown file from outside,
-// as an importer does, or a file of the package an injection names. Their
-// imports are completed for all of them at once.
+// fences are the units of the Go regions of the request: each a unit of its own
+// that uses the module around the Markdown file from outside, as an importer
+// does, or a file of the package an injection names. Their imports are
+// completed for all of them at once.
 func (r *run) fences(params sdk.IndexParams) []*snippet {
 	var snippets []*snippet
+	modules := map[string]string{}
 	for _, u := range params.Units {
-		for i := range u.Regions {
-			snippets = append(snippets, r.snippets(&u.Regions[i])...)
+		for i := range u.Files {
+			if u.Files[i].Region != nil {
+				snippets = append(snippets, r.snippet(&u.Files[i], modules))
+			}
 		}
 	}
 	r.complete(snippets)
@@ -106,77 +109,66 @@ func (r *run) admit(snippets []*snippet) {
 			continue
 		}
 		r.requested[s.rel] = sdk.FileRef{Path: s.rel}
-		r.overlays[filepath.Join(r.root, filepath.FromSlash(s.rel))] = s.text.text
-		r.fenceFiles[s.rel] = true
-		if s.module != "" {
-			r.regionModules[s.rel] = s.module
-		}
+		r.overlays[filepath.Join(r.root, filepath.FromSlash(s.rel))] = s.text
+		r.snippetFiles[s.rel] = s
 	}
 }
 
-// snippets are the units of the fences of one host file, in the order of the
-// fences.
-func (r *run) snippets(host *sdk.EmbeddedFile) []*snippet {
-	sources := make([]*sdk.EmbeddedRegion, len(host.Regions))
-	for i := range host.Regions {
-		sources[i] = &host.Regions[i]
-	}
-	sort.SliceStable(sources, func(i, j int) bool { return sources[i].SourceRange[0] < sources[j].SourceRange[0] })
-	var out []*snippet
-	cache := map[string]string{}
-	for i, source := range sources {
-		s := &snippet{host: host, source: source}
-		dir := path.Dir(host.Path)
-		name := fmt.Sprintf("%s.%d", path.Base(host.Path), i+1)
-		s.module = path.Join(dir, snippetsDir, name)
-		s.rel = path.Join(s.module, "snippet.go")
-		pkg, wrapper := "main", "main"
-		if into := contextString(source, packageKey); into != "" {
-			pkg, wrapper = r.packageName(into), fmt.Sprintf("snippet%d", i+1)
-			s.rel = path.Join(into, "zz_lighthouse_"+sanitize(name)+".go")
-			s.module, s.shared = "", true
-			if pkg == "" {
-				s.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
-				out = append(out, s)
-				continue
-			}
+// snippet is the unit of one region; modules holds the module roots found.
+func (r *run) snippet(ref *sdk.FileRef, modules map[string]string) *snippet {
+	// The region's path is `<dir of its host>/.lighthouse-snippets/<host>.<n>`.
+	// No disk has that directory: a fence of its own is an overlay, one package.
+	s := &snippet{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
+	pkg, wrapper := "main", "main"
+	if into := contextString(ref.Region, packageKey); into != "" {
+		// Fences of many hosts share the package: the file and the wrapper
+		// are named by the whole path.
+		id := digest(ref.Path)[:16]
+		pkg, wrapper = r.packageName(into), "snippet_"+id
+		s.rel = path.Join(into, "zz_lighthouse_"+id+".go")
+		s.module, s.shared = "", true
+		if pkg == "" {
+			s.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
+			return s
 		}
-		moduleDir, ok := nearestModule(filepath.Join(r.root, filepath.FromSlash(dir)), cache)
-		if !ok {
-			moduleDir = r.root
-		}
-		r.compile(s, pkg, wrapper, moduleDir)
-		out = append(out, s)
 	}
-	return out
+	dir := path.Dir(path.Dir(ref.Path))
+	moduleDir, ok := nearestModule(filepath.Join(r.root, filepath.FromSlash(dir)), modules)
+	if !ok {
+		moduleDir = r.root
+	}
+	r.compile(s, pkg, wrapper, moduleDir)
+	return s
 }
 
-// compile gives the text a fence is compiled as: a file as it is, declarations
+// compile gives the text a region is compiled as: a file as it is, declarations
 // under a package clause, statements in a function, and the imports that name
-// what the fence uses without importing.
+// what the region uses without importing.
 func (r *run) compile(s *snippet, pkg, wrapper, moduleDir string) {
-	body := newRegionText(s.source)
-	src := s.source.Text
+	src := s.ref.Region.Text
 	if parses(src, parser.PackageClauseOnly) {
-		s.text = body
+		s.text = []byte(src)
 		return
 	}
-	head := "package " + pkg + "\n\n"
+	head, tail := "package "+pkg+"\n\n", ""
+	open := ""
 	switch {
 	case parses("package p\n"+src, 0):
-		s.form = func(imports string) regionText { return body.around(head+imports, "") }
-	case parses("package p\n\nfunc _() {\n"+src+"\n}\n", 0):
-		s.form = func(imports string) regionText {
-			return body.around(head+imports+"func "+wrapper+"() {\n", "\n}\n")
-		}
+	case isBody(src):
+		s.wrapper = wrapper
+		open, tail = "func "+wrapper+"() {\n", "\n}\n"
 	default:
 		s.note = "is not valid Go"
 		return
 	}
+	s.form = func(imports string) []byte {
+		s.head = len(head + imports + open)
+		return []byte(head + imports + open + src + tail)
+	}
 	s.text = s.form("")
 	s.dir = moduleDir
-	if file, err := parser.ParseFile(token.NewFileSet(), "", s.text.text, 0); err == nil {
-		s.uses = qualifiers(file)
+	if file, err := parser.ParseFile(token.NewFileSet(), "", s.text, 0); err == nil {
+		s.uses = qualifiers(file, func(importPath string) string { return r.importedName(moduleDir, importPath) })
 	}
 }
 
@@ -225,55 +217,35 @@ func (r *run) complete(snippets []*snippet) {
 	}
 }
 
-// regionResult adds to the result the fragments of the fences in the host's
-// coordinates, one fragment per host file.
-func (r *run) regionResult(result answer, snippets []*snippet) answer {
-	merged := map[string]*sdk.Fragment{}
+// regionResult is the answer for the regions: one fragment each, in the
+// coordinates of the region's text.
+func (r *run) regionResult(snippets []*snippet) answer {
+	var result answer
 	var untyped []string
-	lost := map[string]int{}
-	// A host file with no fence worth reading has a fragment all the same.
 	for _, s := range snippets {
-		mergeFragment(merged, emptyFragment(sdk.FileInfo{Path: s.host.Path}), s.host.Path)
-	}
-	for _, s := range snippets {
-		where := fmt.Sprintf("%s:%d", s.host.Path, positionAt(lineStarts([]byte(s.host.Text)), int(s.source.SourceRange[0])).Line)
-		if s.note != "" {
-			if strings.HasPrefix(s.note, "names ") {
-				result.Incomplete = append(result.Incomplete, sdk.Incomplete{Path: s.host.Path, Reason: s.note})
-				continue
+		file := sdk.FileInfo{Path: s.ref.Path}
+		fragment := emptyFragment(file)
+		switch {
+		case strings.HasPrefix(s.note, "names "):
+			result.Incomplete = append(result.Incomplete, sdk.Incomplete{Path: s.ref.Path, Reason: s.note})
+		case s.note != "":
+			result.Notices = append(result.Notices, fmt.Sprintf("%s: the Go fence %s and is not analysed", s.ref.Region.Label, s.note))
+		default:
+			if reason := r.problems[s.rel]; reason != "" {
+				untyped = append(untyped, s.ref.Region.Label+": "+reason)
 			}
-			result.Notices = append(result.Notices, fmt.Sprintf("%s: the Go fence %s and is not analysed", where, s.note))
-			continue
+			if found := r.fragments[s.rel]; found != nil && len(found.Modules) > 0 {
+				shown := *found
+				shown.File = file
+				fragment = unwrap(&shown, s.wrapper)
+			}
 		}
-		if reason := r.problems[s.rel]; reason != "" {
-			untyped = append(untyped, where+": "+reason)
-		}
-		fragment := r.fragments[s.rel]
-		if fragment == nil || len(fragment.Modules) == 0 {
-			continue
-		}
-		m := remap{text: s.text, lines: lineStarts(s.text.text), host: lineStarts([]byte(s.host.Text)), module: fragment.Modules[0].Path, shared: s.shared}
-		shown, left := m.fragment(fragment, s.host.Path)
-		lost[s.host.Path] += left
-		mergeFragment(merged, shown, s.host.Path)
-	}
-	paths := make([]string, 0, len(lost))
-	for path, count := range lost {
-		if count > 0 {
-			paths = append(paths, path)
-		}
-	}
-	sort.Strings(paths)
-	for _, path := range paths {
-		result.Notices = append(result.Notices, fmt.Sprintf("%s: %d reference(s) on text the page does not show were left out", path, lost[path]))
+		result.Fragments = append(result.Fragments, *fragment)
 	}
 	if len(untyped) > 0 {
 		result.Notices = append(result.Notices, fmt.Sprintf(
 			"%d Go fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported, e.g. %s",
 			len(untyped), untyped[0]))
-	}
-	for _, f := range merged {
-		result.Fragments = append(result.Fragments, *f)
 	}
 	sort.Slice(result.Fragments, func(i, j int) bool { return result.Fragments[i].File.Path < result.Fragments[j].File.Path })
 	return result
@@ -307,7 +279,7 @@ func (r *run) importDeclarations(dir string, fences []*snippet) map[string]strin
 	out := map[string]string{}
 	for key, s := range sets {
 		if !ok {
-			out[key] = declaration(goimports(dir, s.text.text))
+			out[key] = declaration(goimports(dir, s.text))
 			continue
 		}
 		var specs []importSpec
@@ -417,15 +389,10 @@ func (r *run) toolchain() toolchain {
 // further down are the ones it returns as plausible: only goimports knows.
 func (r *run) required(dir string, names map[string]bool) (settled map[string]importSpec, plausible map[string]bool) {
 	settled, plausible = map[string]importSpec{}, map[string]bool{}
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
+	file := goMod(dir)
+	if file == nil {
 		return settled, plausible
 	}
-	file, err := modfile.ParseLax("go.mod", data, nil)
-	if err != nil {
-		return settled, plausible
-	}
-	cache := r.toolchain().GOMODCACHE
 	for _, req := range file.Require {
 		name := importName(req.Mod.Path)
 		if !names[name] {
@@ -436,15 +403,108 @@ func (r *run) required(dir string, names map[string]bool) (settled map[string]im
 			plausible[name] = true
 			continue
 		}
-		escapedPath, pathErr := module.EscapePath(req.Mod.Path)
-		escapedVersion, versionErr := module.EscapeVersion(req.Mod.Version)
-		if pathErr != nil || versionErr != nil || cache == "" || packageClause(filepath.Join(cache, escapedPath+"@"+escapedVersion)) != name {
+		if packageClause(r.cached(req.Mod)) != name {
 			plausible[name] = true
 			continue
 		}
 		settled[name] = importSpec{path: req.Mod.Path}
 	}
 	return settled, plausible
+}
+
+// cached is the directory of a module version in the module cache, "" when
+// there is none to name.
+func (r *run) cached(mod module.Version) string {
+	cache := r.toolchain().GOMODCACHE
+	escapedPath, pathErr := module.EscapePath(mod.Path)
+	escapedVersion, versionErr := module.EscapeVersion(mod.Version)
+	if pathErr != nil || versionErr != nil || cache == "" {
+		return ""
+	}
+	return filepath.Join(cache, escapedPath+"@"+escapedVersion)
+}
+
+// importedName is the name the package of an import path declares, where the
+// module in dir or a requirement of it holds the package; else the name the
+// path shows.
+func (r *run) importedName(dir, importPath string) string {
+	if file := goMod(dir); file != nil && file.Module != nil {
+		roots := []module.Version{{Path: file.Module.Mod.Path}}
+		for _, req := range file.Require {
+			roots = append(roots, req.Mod)
+		}
+		for at, root := range roots {
+			rel, under := strings.CutPrefix(importPath+"/", root.Path+"/")
+			if !under {
+				continue
+			}
+			home := dir
+			if at > 0 {
+				home = r.cached(root)
+			}
+			if home == "" {
+				continue
+			}
+			if name := packageClause(filepath.Join(home, filepath.FromSlash(rel))); name != "" {
+				return name
+			}
+		}
+	}
+	return importName(importPath)
+}
+
+// unwrap gives f without the function the plugin put around the statements of a
+// region, if any: what it declared or called is the module's. The symbols are
+// declared in the file of the region.
+func unwrap(f *sdk.Fragment, wrapper string) *sdk.Fragment {
+	dropped := map[string]bool{}
+	symbols := make([]sdk.Symbol, 0, len(f.Symbols))
+	for _, symbol := range f.Symbols {
+		if symbol.Name == wrapper && symbol.Owner == "" && symbol.Kind == kindFunction {
+			dropped[symbol.ID] = true
+			continue
+		}
+		symbol.File = f.File.Path
+		symbols = append(symbols, symbol)
+	}
+	for i := range symbols {
+		if dropped[symbols[i].Owner] {
+			symbols[i].Owner = ""
+		}
+	}
+	f.Symbols = symbols
+	f.Functions = slices.DeleteFunc(slices.Clone(f.Functions), func(s sdk.FunctionSummary) bool { return dropped[s.Symbol] })
+	f.Comments = slices.Clone(f.Comments)
+	for i := range f.Comments {
+		if dropped[f.Comments[i].AttachedTo] {
+			f.Comments[i].AttachedTo = ""
+		}
+	}
+	held := make([]sdk.Holder, 0, len(f.References))
+	for _, holder := range f.References {
+		if dropped[holder.From.Symbol] {
+			holder.From = sdk.Node{Module: f.Modules[0].Path}
+		}
+		holder.References = slices.DeleteFunc(slices.Clone(holder.References), func(r sdk.Reference) bool { return dropped[r.To] })
+		if len(holder.References) > 0 {
+			held = append(held, holder)
+		}
+	}
+	f.References = held
+	return f
+}
+
+// goMod is the go.mod in dir, nil when it holds none that reads.
+func goMod(dir string) *modfile.File {
+	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		return nil
+	}
+	file, err := modfile.ParseLax("go.mod", data, nil)
+	if err != nil {
+		return nil
+	}
+	return file
 }
 
 // ask has goimports settle the uses in one file; false when the names of its
@@ -480,31 +540,19 @@ func declaration(specs []importSpec) string {
 	return b.String()
 }
 
-// mergeFragment adds the fragment of a fence to the one of its host file.
-func mergeFragment(merged map[string]*sdk.Fragment, f *sdk.Fragment, host string) {
-	into := merged[host]
-	if into == nil {
-		into = emptyFragment(sdk.FileInfo{Path: host})
-		merged[host] = into
-	}
-	into.Modules = append(into.Modules, f.Modules...)
-	into.Symbols = append(into.Symbols, f.Symbols...)
-	into.References = append(into.References, f.References...)
-	into.Functions = append(into.Functions, f.Functions...)
-	into.Comments = append(into.Comments, f.Comments...)
-}
-
 // qualifiers are the uses of packages the file makes without importing, as
 // `name.Selected`: what is selected from an identifier that no declaration and
-// no import binds.
-func qualifiers(file *ast.File) []string {
+// no import binds. An import without a name binds the one nameOf gives.
+func qualifiers(file *ast.File, nameOf func(importPath string) string) []string {
 	// The parser resolves declarations, not the names of imports.
 	imported := map[string]bool{}
 	for _, spec := range file.Imports {
 		if path, err := strconv.Unquote(spec.Path.Value); err == nil {
-			name := importName(path)
+			name := ""
 			if spec.Name != nil {
 				name = spec.Name.Name
+			} else {
+				name = nameOf(path)
 			}
 			imported[name] = true
 		}
@@ -535,10 +583,17 @@ func parses(src string, mode parser.Mode) bool {
 	return err == nil
 }
 
+// isBody reports whether src is the statements of one function, and does not
+// close it to declare more.
+func isBody(src string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "", "package p\n\nfunc _() {\n"+src+"\n}\n", 0)
+	return err == nil && len(file.Decls) == 1
+}
+
 // contextString is the string an injection gave under key.
-func contextString(source *sdk.EmbeddedRegion, key string) string {
+func contextString(region *sdk.Region, key string) string {
 	var context map[string]json.RawMessage
-	if json.Unmarshal(source.Context, &context) != nil {
+	if json.Unmarshal(region.Context, &context) != nil {
 		return ""
 	}
 	var value string
@@ -546,17 +601,6 @@ func contextString(source *sdk.EmbeddedRegion, key string) string {
 		return ""
 	}
 	return value
-}
-
-// sanitize keeps the letters and digits of a name, so that it is one element of
-// a file name.
-func sanitize(name string) string {
-	return strings.Map(func(c rune) rune {
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
-			return c
-		}
-		return '_'
-	}, name)
 }
 
 // probe is a file that makes each of the uses.
@@ -655,12 +699,8 @@ func goimports(dir string, text []byte) []importSpec {
 // modulePackages are the packages of the module whose go.mod is in dir, under
 // the module path.
 func modulePackages(dir string) []packageSpec {
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
-		return nil
-	}
-	file, err := modfile.ParseLax("go.mod", data, nil)
-	if err != nil || file.Module == nil {
+	file := goMod(dir)
+	if file == nil || file.Module == nil {
 		return nil
 	}
 	return packagesUnder(dir, file.Module.Mod.Path, func(string) bool { return false })

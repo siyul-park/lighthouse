@@ -37,7 +37,7 @@ Capabilities: `semantic-references`, `calls`, `extent`, `overlays`.
 
 ### Fences of host files
 
-A fence of a Markdown file is a module of its own that consumes the package around the file from outside: a bare import of the nearest `package.json` name resolves to the package entry. It is analyzed as `<dir>/.lighthouse-snippets/<file>.<n>/snippet.<ext>` with the extension from the first word of the info string (`ts`, `tsx`, `js`, `node`, ...; default `.ts`). A fence that is not a module is analyzed with an unmapped `export {};` tail. A fence that is not valid code is a notice; fences that do not type-check are counted in one notice and their edges stay as far as they resolve.
+A fence of a Markdown file is a module of its own that consumes the package around the file from outside: a bare import of the nearest `package.json` name resolves to the package entry. It is analyzed as `<dir>/.lighthouse-snippets/<file>.<n>/snippet.<ext>` with the extension from the first word of the info string (`ts`, `tsx`, `js`, `node`, ...; default `.ts`). A fence that is not a module is analyzed with an added `export {};` tail. A fence that is not valid code is a notice; fences that do not type-check are counted in one notice and their edges stay as far as they resolve.
 
 ## Conformance
 

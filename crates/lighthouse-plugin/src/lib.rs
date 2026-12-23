@@ -45,7 +45,7 @@ pub use findings::{
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 use lighthouse_protocol::Units;
 pub use lighthouse_protocol::{
-    Comments, Conventions, EmbeddedRegion, Mapping, RegionMap, TestNaming, TextMapSegment, UnitsBy,
+    Comments, Conventions, LineIndex, Mapping, RegionMap, TestNaming, TextMapSegment, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,
@@ -59,6 +59,7 @@ pub use notices::Notices;
 pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use runtime::{AttributeCounter, Runtime};
+use serde::{Deserialize, Serialize};
 pub use text::Text;
 
 /// The language of the files no language provider reads, and of the examples
@@ -241,10 +242,42 @@ impl LanguageManifest {
 
 /// One physical host file and the regions selected for another provider.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EmbeddedFile {
+pub struct HostFile {
     pub file: File,
     pub text: String,
-    pub regions: Vec<EmbeddedRegion>,
+    pub regions: Vec<Region>,
+}
+
+/// A region an injection selected in a host file, routed to the provider of its
+/// language.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Region {
+    pub id: String,
+    /// JSON Pointer of the selected candidate in the host AST.
+    pub node_pointer: String,
+    /// The exact registered destination provider key.
+    pub provider: String,
+    pub syntax: Option<String>,
+    pub context: serde_json::Value,
+    pub text: String,
+    /// Whole source-scalar range, used when `text_map` is absent.
+    pub source_range: [u32; 2],
+    /// Fine-grained mapping from text bytes to the physical host file.
+    pub text_map: Option<Vec<TextMapSegment>>,
+}
+
+impl Region {
+    /// Where the text lies in the host; refused when the range or the map does
+    /// not fit the two.
+    pub fn map<'a>(&'a self, host: &'a LineIndex<'a>) -> Result<RegionMap<'a>, String> {
+        RegionMap::new(
+            &self.node_pointer,
+            &self.text,
+            host,
+            self.source_range,
+            self.text_map.as_deref(),
+        )
+    }
 }
 
 /// What a provider produced for a batch of units.
@@ -309,7 +342,7 @@ pub struct Source<'a> {
     pub text: &'a str,
     /// Empty for a physical file; populated when the same index interface
     /// analyzes source regions selected from another provider's syntax tree.
-    pub regions: &'a [EmbeddedRegion],
+    pub regions: &'a [Region],
 }
 
 /// A unit to index: the files (or the host file whose regions) it holds, and

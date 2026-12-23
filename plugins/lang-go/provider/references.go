@@ -140,7 +140,7 @@ func (u *unit) unresolvedUse(from sdk.Node, id *ast.Ident, call bool) {
 	if call {
 		kind = referenceCall
 	}
-	u.referenceAs(kind, from, reference{to: id.Name, span: span(u.fset, id.Pos(), id.End())}, resolutionSyntactic)
+	u.referenceAs(kind, from, reference{to: id.Name, span: u.span(id.Pos(), id.End())}, resolutionSyntactic)
 }
 
 // satisfiesAny reports whether the type, or a type of the package that

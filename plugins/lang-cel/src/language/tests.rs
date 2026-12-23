@@ -52,14 +52,12 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
         attributes: Default::default(),
         ..Default::default()
     };
-    let embedded = EmbeddedFile {
+    let embedded = HostFile {
         file,
         text: host.to_owned(),
-        regions: vec![EmbeddedRegion {
+        regions: vec![Region {
             id: "rule-where:rules/example.yaml:0:$.where".to_owned(),
-            injection_id: "rule-where".to_owned(),
             node_pointer: "/where".to_owned(),
-            source_pointer: "/where".to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
             context: json!({"identity":{"kind":"Rule","name":"example/check"}}),
@@ -105,14 +103,12 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
         attributes: Default::default(),
         ..Default::default()
     };
-    let embedded = EmbeddedFile {
+    let embedded = HostFile {
         file,
         text: host.to_owned(),
-        regions: vec![EmbeddedRegion {
+        regions: vec![Region {
             id: "rule-where:rules/example.yaml:0:$.where".to_owned(),
-            injection_id: "rule-where".to_owned(),
             node_pointer: "/where".to_owned(),
-            source_pointer: "/where".to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
             context: json!({"identity":{"kind":"Rule","name":"example/check"}, "declared":true}),
@@ -208,14 +204,12 @@ fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
         attributes: Default::default(),
         ..Default::default()
     };
-    let embedded = EmbeddedFile {
+    let embedded = HostFile {
         file,
         text: host.to_owned(),
-        regions: vec![EmbeddedRegion {
+        regions: vec![Region {
             id: "rule-variables:rules/example.yaml:0:$.expression".to_owned(),
-            injection_id: "rule-variables".to_owned(),
             node_pointer: "/expression".to_owned(),
-            source_pointer: "/expression".to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
             context: json!({
@@ -269,13 +263,11 @@ variables:
 where: params.max_words > size(variables.owner_name) && params.max_words > 0
 ";
 
-fn region(pointer: &str, text: &str, context: serde_json::Value) -> EmbeddedRegion {
+fn region(pointer: &str, text: &str, context: serde_json::Value) -> Region {
     let start = DOCUMENT.find(text).unwrap();
-    EmbeddedRegion {
+    Region {
         id: format!("rule:{pointer}"),
-        injection_id: "rule".to_owned(),
         node_pointer: pointer.to_owned(),
-        source_pointer: pointer.to_owned(),
         provider: "cel".to_owned(),
         syntax: None,
         context,
@@ -292,7 +284,7 @@ fn declarations() -> Answer {
     let object_end = at("d\nfield") + 1;
     let field = at("owner_name");
     let variable = at("- name: owner_name") + "- name: ".len();
-    let embedded = EmbeddedFile {
+    let embedded = HostFile {
         file: File {
             path: PathBuf::from("rules/example.yaml"),
             lang: "yaml".to_owned(),
@@ -477,11 +469,9 @@ fn blocks() -> Answer {
     let at = |text: &str| LANGUAGES.find(text).unwrap();
     let region = |pointer: &str, text: &str, context: serde_json::Value, from: usize| {
         let start = LANGUAGES[from..].find(text).unwrap() + from;
-        EmbeddedRegion {
+        Region {
             id: format!("rule:{pointer}"),
-            injection_id: "rule".to_owned(),
             node_pointer: pointer.to_owned(),
-            source_pointer: pointer.to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
             context,
@@ -499,7 +489,7 @@ fn blocks() -> Answer {
     };
     let (go, rust) = (at("go:"), at("rust:"));
     let declared = json!({"identity": identity, "declared": true});
-    let embedded = EmbeddedFile {
+    let embedded = HostFile {
         file: File {
             path: PathBuf::from("rules/example.yaml"),
             lang: "yaml".to_owned(),
@@ -612,7 +602,7 @@ message: "{{ a.name }} has {{ size(a.tags) }}"
 
 /// The region of the scalar of [`SCALARS`] that `key` holds: each piece is a
 /// part of its text and the source that stands for it.
-fn scalar(key: &str, pieces: &[(&str, &str)]) -> EmbeddedRegion {
+fn scalar(key: &str, pieces: &[(&str, &str)]) -> Region {
     let mut cursor = SCALARS.find(&format!("{key}:")).unwrap() + key.len() + 1;
     let (mut text, mut text_map) = (String::new(), Vec::new());
     for (piece, source) in pieces {
@@ -624,11 +614,9 @@ fn scalar(key: &str, pieces: &[(&str, &str)]) -> EmbeddedRegion {
         });
         text.push_str(piece);
     }
-    EmbeddedRegion {
+    Region {
         id: key.to_owned(),
-        injection_id: "rule".to_owned(),
         node_pointer: format!("/{key}"),
-        source_pointer: format!("/{key}"),
         provider: "cel".to_owned(),
         syntax: (key == "message").then(|| "template".to_owned()),
         context: json!({"identity": {"kind": "Rule", "name": "example/check"}, "declared": true}),
@@ -772,7 +760,7 @@ fn the_expressions_of_a_template_share_the_map_of_its_region() {
             "{{ a.name }} has {{ size(a.tags) }}",
         )],
     );
-    let files = [EmbeddedFile {
+    let files = [HostFile {
         file,
         text: SCALARS.to_owned(),
         regions: vec![region],
