@@ -57,6 +57,29 @@ fn a_group_that_mixes_groups_is_declined_with_its_reason_and_other_files_still_a
     assert_eq!(read(&dir, "sub/b.go"), ORDERED);
 }
 
+/// `ISLAND` with a doc above its group and a free comment above the function,
+/// each a block comment of two lines.
+const DOCUMENTED: &str = "package demo\n\n/* The modes,\n   both of them. */\nconst (\n\tModeA = \"a\"\n\tModeB = \"b\"\n)\n\n/* Free,\n   of Public. */\n\nfunc Public() int { return 1 }\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n";
+const DOCUMENTED_ORDERED: &str = "package demo\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n\n/* The modes,\n   both of them. */\nconst (\n\tModeA = \"a\"\n\tModeB = \"b\"\n)\n\n/* Free,\n   of Public. */\n\nfunc Public() int { return 1 }\n";
+
+#[test]
+fn a_move_in_a_crlf_file_takes_its_block_comments_along() {
+    let crlf = |text: &str| text.replace('\n', "\r\n");
+    let Some(dir) = go_project(&[("grouped.go", &crlf(DOCUMENTED))], "") else {
+        return;
+    };
+
+    lighthouse(dir.path())
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "fixed design/declaration-groups [safe] grouped.go",
+        ));
+
+    assert_eq!(read(&dir, "grouped.go"), crlf(DOCUMENTED_ORDERED));
+}
+
 /// The shape of cel's `common/decls`: a group of private consts, a type whose
 /// private method the group order moves away from its public ones, a free
 /// function between the methods, public types after them and a constructor.

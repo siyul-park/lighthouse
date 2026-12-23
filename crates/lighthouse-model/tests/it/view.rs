@@ -6,8 +6,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, Held, Host, Model, Module, Place, Symbol, SymbolId, SymbolKind, View,
-        Visibility, register,
+        Comment, File, Fragment, Held, Host, Model, Module, Place, Symbol, SymbolId, SymbolKind,
+        View, Visibility, register,
     },
 };
 
@@ -80,6 +80,35 @@ fn a_module_a_file_of_the_project_declares_keeps_its_tests() {
     let view = View::new(&graph, &held).unwrap();
 
     assert_eq!(view.tests_in("a").count(), 1);
+}
+
+#[test]
+fn a_view_gives_the_comments_before_a_position_nearest_first() {
+    let comment = |line, text: &str| {
+        let at = Position { line, col: 1 };
+        Comment {
+            file: "a/f.go".into(),
+            span: Span { start: at, end: at },
+            text: text.to_owned(),
+            attached_to: None,
+        }
+    };
+    let mut written = fragment("a", "f", false);
+    written.comments = vec![
+        comment(5, "// after"),
+        comment(3, "// near"),
+        comment(1, "// far"),
+    ];
+    let graph = graph(&[written]);
+    let held = Held::default();
+    let view = View::new(&graph, &held).unwrap();
+
+    let texts: Vec<&str> = view
+        .comments_before("a/f.go".as_ref(), Position { line: 3, col: 1 })
+        .map(|c| c.text.as_str())
+        .collect();
+
+    assert_eq!(texts, ["// near", "// far"]);
 }
 
 #[test]

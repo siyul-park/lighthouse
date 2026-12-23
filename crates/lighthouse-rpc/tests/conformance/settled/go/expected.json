@@ -84,8 +84,8 @@
         },
         {
           "attached_to": ".::cblock#function",
-          "span": "39:1-40:11",
-          "text": "/* a block\n   alone *"
+          "span": "39:1-40:12",
+          "text": "/* a block\n   alone */"
         }
       ],
       "extents": [

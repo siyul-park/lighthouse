@@ -544,14 +544,8 @@ impl<'a> Lowerer<'a> {
     fn above(&self, file: &Path, text: &str, mut at: usize, apart: bool) -> Result<usize, String> {
         let starts = self.starts(file)?;
         let index = LineIndex::over(text, &starts);
-        let end = index.position(at);
-        let before: Vec<_> = self
-            .project
-            .comments_in(file)
-            .take_while(|comment| comment.span.end <= end)
-            .collect();
         let mut head = at;
-        for comment in before.into_iter().rev() {
+        for comment in self.project.comments_before(file, index.position(at)) {
             // One the provider misplaced leads nothing.
             let Some(range) = index.range(comment.span) else {
                 break;

@@ -139,7 +139,7 @@ fn a_symlinked_file_or_directory_is_not_followed() {
 
 #[test]
 fn a_comment_that_ends_inside_a_character_does_not_refuse_the_move() {
-    // As the Go provider places a block comment with CRLF line ends.
+    // A provider that misplaces the end of a comment.
     let text = "// 한\n\nfn a() {}\n\nfn b() {}\n";
     let mut case = case(text, &[("a", 3, 3), ("b", 5, 5)], vec![]);
     let mut fragment = Fragment {

@@ -175,11 +175,12 @@ func (u *unit) comments() {
 		return
 	}
 	for _, group := range u.file.Comments {
-		from, to := file.Offset(group.Pos()), file.Offset(group.End())
+		end := u.commentEnd(group)
+		from, to := file.Offset(group.Pos()), file.Offset(end)
 		if from < 0 || to > len(u.src) || from >= to {
 			continue
 		}
-		span := u.span(group.Pos(), group.End())
+		span := u.span(group.Pos(), end)
 		lineStart := bytes.LastIndexByte(u.src[:from], '\n') + 1
 		attached := ""
 		if len(bytes.TrimSpace(u.src[lineStart:from])) == 0 {

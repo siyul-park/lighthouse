@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"go/ast"
 	"go/token"
 	"sort"
@@ -18,13 +19,13 @@ func (u *unit) extent(node ast.Node) *sdk.Span {
 	line := func(pos token.Pos) int { return u.position(pos).Line }
 	for i := len(groups) - 1; i >= 0; i-- {
 		g := groups[i]
-		if g.End() <= from && line(g.End())+1 >= line(from) {
+		if end := u.commentEnd(g); end <= from && line(end)+1 >= line(from) {
 			from = g.Pos()
 		}
 	}
 	for _, g := range groups {
 		if g.Pos() >= to && line(g.Pos()) == line(to) {
-			to = g.End()
+			to = u.commentEnd(g)
 		}
 	}
 	extent := u.span(from, to)
@@ -39,6 +40,24 @@ func (u *unit) specExtent(d *ast.GenDecl, spec ast.Node) *sdk.Span {
 		return u.extent(d)
 	}
 	return u.extent(spec)
+}
+
+// commentEnd is where group ends in the source. The end go/ast gives counts
+// the text of the last comment, from which the scanner dropped every `\r`.
+func (u *unit) commentEnd(group *ast.CommentGroup) token.Pos {
+	last := group.List[len(group.List)-1]
+	from := u.fset.PositionFor(last.Slash, false).Offset
+	rest := u.src[from:]
+	length := len(rest)
+	if last.Text[1] == '*' {
+		if at := bytes.Index(rest[2:], []byte("*/")); at >= 0 {
+			length = at + len("/**/")
+		}
+	} else {
+		line, _, _ := bytes.Cut(rest, []byte("\n"))
+		length = len(bytes.TrimRight(line, "\r"))
+	}
+	return last.Slash + token.Pos(length)
 }
 
 func slicesOf(groups []*ast.CommentGroup) []*ast.CommentGroup {
