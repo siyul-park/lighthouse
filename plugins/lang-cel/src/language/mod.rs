@@ -6,8 +6,8 @@ use lighthouse_model::{
     ucm::{Fragment, Module, Place, Symbol, SymbolId},
 };
 use lighthouse_plugin::{
-    CelLibraryManifest, EmbeddedFile, EmbeddedRegion, Error, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, RegionMap, Source, Unit, Workspace,
+    CelLibraryManifest, Error, Fragments, HostFile, Indexed, LanguageManifest, LanguageProvider,
+    Region, Source, Unit, Workspace,
 };
 
 mod analysis;
@@ -58,11 +58,11 @@ impl LanguageProvider for Language {
     fn index(&self, workspace: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, Error> {
         let mut indexed = Indexed::default();
         for unit in units {
-            let embedded: Vec<EmbeddedFile> = unit
+            let embedded: Vec<HostFile> = unit
                 .files
                 .iter()
                 .filter(|source| !source.regions.is_empty())
-                .map(|source| EmbeddedFile {
+                .map(|source| HostFile {
                     file: source.file.clone(),
                     text: source.text.to_owned(),
                     regions: source.regions.to_vec(),
@@ -82,7 +82,7 @@ impl LanguageProvider for Language {
 
 fn index_embedded_sources(
     libraries: &[CelLibraryManifest],
-    files: &[EmbeddedFile],
+    files: &[HostFile],
     output: &mut Output,
 ) {
     let env = Env::stdlib();
@@ -138,7 +138,7 @@ fn index_embedded_sources(
 }
 
 fn drafts<'a>(
-    files: &'a [EmbeddedFile],
+    files: &'a [HostFile],
     hosts: &'a [LineIndex<'a>],
     output: &mut Output,
 ) -> Vec<FileDraft<'a>> {
@@ -170,8 +170,8 @@ fn drafts<'a>(
 
 fn add_source<'a>(
     draft: &mut FileDraft<'a>,
-    file: &EmbeddedFile,
-    source: &'a EmbeddedRegion,
+    file: &HostFile,
+    source: &'a Region,
 ) -> Result<(), String> {
     let template = match source.syntax.as_deref() {
         None => None,
@@ -191,13 +191,7 @@ fn add_source<'a>(
     let scope = block_scope(&source.node_pointer);
     let is_variable = variable.is_some();
     let declared = metadata_bool(context, "declared") && !is_variable;
-    let map = RegionMap::new(
-        &source.source_pointer,
-        &source.text,
-        draft.host,
-        source.source_range,
-        source.text_map.as_deref(),
-    )?;
+    let map = source.map(draft.host)?;
     let part = Part {
         map: Rc::new(map),
         host: draft.host,
@@ -249,7 +243,7 @@ fn add_source<'a>(
 
 fn variable_decl(
     draft: &mut FileDraft,
-    source: &EmbeddedRegion,
+    source: &Region,
     (document, scope): (&str, &str),
     name: &str,
     id: &SymbolId,
@@ -283,8 +277,8 @@ fn variable_decl(
 /// resolve to the first.
 fn declare_name(
     draft: &mut FileDraft,
-    file: &EmbeddedFile,
-    source: &EmbeddedRegion,
+    file: &HostFile,
+    source: &Region,
     declaration: &serde_json::Value,
 ) -> Result<(), String> {
     let kind = match declaration.get("kind").and_then(serde_json::Value::as_str) {
@@ -378,7 +372,7 @@ fn metadata_string_opt(value: &serde_json::Value, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn source_name(source: &EmbeddedRegion) -> String {
+fn source_name(source: &Region) -> String {
     source
         .node_pointer
         .rsplit('/')

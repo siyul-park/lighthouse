@@ -9,13 +9,12 @@ from lang_python.sdk.wire import FileRef, UnitRef, UnitResult
 from lang_python.project import is_stub
 from lang_python.modules import module_path
 from lang_python.project import Project
-from lang_python.regions import Remap, Snippet, host_line, plan_snippets
+from lang_python.regions import Snippet, plan_snippets
 from lang_python.functions import Types
 from lang_python import api
 from lang_python.index import Indexed, Unit
 from lang_python.visibility import Reach
 from lang_python.sdk.wire import (
-    EmbeddedFile,
     Fragment,
     Incomplete,
     IndexParams,
@@ -75,7 +74,7 @@ class Provider:
         return [language()]
 
     def index(self, params: IndexParams) -> IndexResult:
-        """Analyzes the files of every unit asked for and the fences of host files. A failure on one file is an
+        """Analyzes the files of every unit asked for, fences among them. A failure on one file is an
         incomplete entry; a bad request never ends the process."""
         unknown = _unknown_option((params.get("context") or {}).get("options", {}).get(LANGUAGE))
         if unknown is not None:
@@ -91,13 +90,14 @@ class _Indexing:
         context = params.get("context") or {}
         overlays = {o["path"]: o["text"] for o in context.get("overlays") or []}
         self.units = params["units"]
-        self.files = [file["path"] for unit in self.units for file in unit.get("files") or []]
-        self.hosts: list[EmbeddedFile] = [host for unit in self.units for host in unit.get("regions") or []]
-        self.snippets = plan_snippets(self.hosts)
-        # A fence is a test where the host takes the file that holds it for one.
-        tests = [*params.get("tests", []), *(s.rel for s in self.snippets if s.host.get("test"))]
+        asked = [file for unit in self.units for file in unit.get("files") or []]
+        self.files = [file["path"] for file in asked if file.get("region") is None]
+        self.snippets = plan_snippets(asked)
+        # A fence is a test where the host takes its path for one.
+        listed = set(params.get("tests", []))
+        tests = [*listed, *(s.rel for s in self.snippets if s.path in listed)]
         self.project = Project(
-            self.root, overlays, {s.rel: s.text.text for s in self.snippets}, params.get("files") or self.files, tests
+            self.root, overlays, {s.rel: s.text for s in self.snippets}, params.get("files") or self.files, tests
         )
         self.model = Model(self.project)
         self.reach = Reach(self.model)
@@ -106,7 +106,6 @@ class _Indexing:
         self.unresolved: dict[str, int] = {}
         self.guessed = 0
         self.notices: list[str] = []
-        self.left_out = 0
 
     def run(self) -> IndexResult:
         fenced = self._fences()
@@ -115,13 +114,14 @@ class _Indexing:
         return {"units": units, "notices": [], "incomplete": []}
 
     def _unit(self, unit: UnitRef, fenced: dict[str, Fragment], gaps: list[Incomplete]) -> UnitResult:
-        """The answer for one unit: its files, or the fences of its host files."""
-        files = unit.get("files") or []
-        hosts = unit.get("regions") or []
+        """The answer for one unit: its files, or its fences."""
+        asked = unit.get("files") or []
+        files = [file for file in asked if file.get("region") is None]
+        regions = [file for file in asked if file.get("region") is not None]
         self.incomplete = []
         found = [self._file(file["path"]) for file in files]
         fragments = [fragment for fragment in found if fragment is not None]
-        fragments.extend(fenced[host["path"]] for host in hosts)
+        fragments.extend(fenced[file["path"]] for file in regions)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
             "%s: %d relative import(s) resolve to no file; their references are syntactic"
@@ -129,7 +129,7 @@ class _Indexing:
             for path in sorted({file["path"] for file in files})
             if path in self.unresolved
         ]
-        if hosts:
+        if regions:
             notices.extend(self.notices)
             if self.guessed:
                 notices.append(
@@ -139,10 +139,10 @@ class _Indexing:
         result: UnitResult = {
             "id": unit["id"],
             "fragments": fragments,
-            "api": "" if hosts else self._api(files),
+            "api": "" if regions else self._api(files),
             "imports": [EVERY],
             "notices": notices,
-            "incomplete": [*self.incomplete, *gaps] if hosts else self.incomplete,
+            "incomplete": [*self.incomplete, *gaps] if regions else self.incomplete,
         }
         return result
 
@@ -175,56 +175,36 @@ class _Indexing:
             self.unresolved[rel] = indexed.unresolved
         return indexed.fragment
 
-    def _analyze(self, rel: str) -> Indexed | None:
+    def _analyze(self, rel: str, reported: str | None = None) -> Indexed | None:
+        """The facts of one file; a failure is an incomplete entry under the path the host knows it by."""
+        reported = reported or rel
         parsed = self.model.file(rel)
         try:
             return Unit(self.model, self.reach, self.types, parsed).index()
         except RecursionError:
-            self.incomplete.append({"path": rel, "reason": "the file is nested too deeply to analyze"})
+            self.incomplete.append({"path": reported, "reason": "the file is nested too deeply to analyze"})
         except Exception as error:  # one file must not end the batch
-            self.incomplete.append({"path": rel, "reason": "internal error: %s: %s" % (type(error).__name__, error)})
+            self.incomplete.append(
+                {"path": reported, "reason": "internal error: %s: %s" % (type(error).__name__, error)}
+            )
         return None
 
     def _fences(self) -> dict[str, Fragment]:
-        """The fragments of the host files: the facts of their fences, in the host's coordinates."""
-        merged: dict[str, Fragment] = {}
-        for host in self.hosts:
-            merged[host["path"]] = _empty_fragment(host["path"])
-        lost: dict[str, int] = {}
-        for snippet in self.snippets:
-            fragment = self._fence(snippet)
-            if fragment is None:
-                continue
-            path = snippet.host["path"]
-            lost[path] = lost.get(path, 0) + self.left_out
-            target = merged[snippet.host["path"]]
-            for key in ("modules", "symbols", "references", "functions", "comments"):
-                target[key].extend(fragment.get(key, []))  # type: ignore[literal-required]
-        for path in sorted(lost):
-            if lost[path] > 0:
-                self.notices.append(
-                    "%s: %d reference(s) on text the page does not show were left out" % (path, lost[path])
-                )
-        return merged
+        """One fragment per fence, in the fence's coordinates and under the path the host gave it."""
+        return {snippet.path: self._fence(snippet) for snippet in self.snippets}
 
-    def _fence(self, snippet: Snippet) -> Fragment | None:
+    def _fence(self, snippet: Snippet) -> Fragment:
         parsed = self.model.file(snippet.rel)
         if parsed is None or parsed.tree is None:
-            self.notices.append(
-                "%s:%d: the Python fence is not valid Python and is not analysed"
-                % (snippet.host["path"], host_line(snippet))
-            )
-            return None
-        indexed = self._analyze(snippet.rel)
+            self.notices.append("%s: the Python fence is not valid Python and is not analysed" % snippet.label)
+            return _empty_fragment(snippet.path)
+        indexed = self._analyze(snippet.rel, snippet.path)
         if indexed is None:
-            return None
+            return _empty_fragment(snippet.path)
         if indexed.guessed:
             self.guessed += 1
-        module = indexed.fragment["modules"][0]["path"]
-        remap = Remap(snippet, module)
-        fragment = remap.fragment(indexed.fragment)
-        self.left_out = remap.lost
-        return fragment
+        symbols = [{**symbol, "file": snippet.path} for symbol in indexed.fragment.get("symbols", [])]
+        return {**indexed.fragment, "file": {"path": snippet.path}, "symbols": symbols}
 
 
 def _unknown_option(options: Any) -> str | None:

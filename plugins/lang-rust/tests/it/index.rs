@@ -80,13 +80,13 @@ pub(crate) fn index_with_sources(
             path: path.clone(),
             hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast,
+            region: None,
         })
         .collect();
     let unit = UnitRef {
         id: ".".to_owned(),
         key: String::new(),
         files,
-        regions: Vec::new(),
         imports: Default::default(),
     };
     exchange(&root, unit, paths, options)
@@ -228,6 +228,18 @@ fn a_file_no_crate_target_reaches_is_a_notice_not_a_gap() {
         .find(|f| f.file.path == "src/orphan.rs")
         .unwrap();
     assert!(orphan.symbols.is_empty());
+}
+
+#[test]
+fn statements_alone_are_no_rust_file_even_under_a_directory_named_as_regions_are() {
+    let dir = project(&[(".lighthouse-snippets/demo/src/lib.rs", "let x = 1;\n")]);
+
+    let answer = index(
+        &dir.path().join(".lighthouse-snippets/demo"),
+        serde_json::json!({}),
+    );
+
+    assert_eq!(answer.incomplete.len(), 1, "{:?}", answer.incomplete);
 }
 
 #[test]
@@ -642,13 +654,13 @@ fn crate_files(root: &Path, prefixes: &[&str]) -> (Vec<String>, UnitRef) {
             path: path.clone(),
             hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast: false,
+            region: None,
         })
         .collect();
     let unit = UnitRef {
         id: prefixes.join(","),
         key: String::new(),
         files,
-        regions: Vec::new(),
         imports: Default::default(),
     };
     (all, unit)

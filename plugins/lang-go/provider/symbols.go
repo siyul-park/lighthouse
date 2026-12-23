@@ -261,15 +261,19 @@ func target(module string, parts ...string) string {
 	return module + "::" + strings.Join(parts, "::")
 }
 
-// span covers from..to inside from's file. After a syntax error the parser can
-// leave an end past the end of the file, which the file set would resolve to
-// whichever file follows.
+// span covers from..to inside from's file.
 func span(fset *token.FileSet, from, to token.Pos) sdk.Span {
+	return sdk.Span{Start: position(fset, from), End: position(fset, within(fset, from, to))}
+}
+
+// within is to, no earlier than from and inside its file. After a syntax error
+// the parser can leave an end past the end of the file, which the file set
+// would resolve to whichever file follows.
+func within(fset *token.FileSet, from, to token.Pos) token.Pos {
 	if f := fset.File(from); f != nil {
 		to = min(to, token.Pos(f.Base()+f.Size()))
 	}
-	to = max(to, from)
-	return sdk.Span{Start: position(fset, from), End: position(fset, to)}
+	return max(to, from)
 }
 
 func position(fset *token.FileSet, pos token.Pos) sdk.Position {

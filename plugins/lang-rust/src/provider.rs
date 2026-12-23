@@ -113,7 +113,10 @@ impl language::LanguageProvider for Provider {
         };
         let root = normalize(Path::new(&params.project.root));
         let all = &params.files;
-        let has_files = params.units.iter().any(|unit| !unit.files.is_empty());
+        let has_files = params
+            .units
+            .iter()
+            .any(|unit| !regional(unit) && !unit.files.is_empty());
         let packages = packages(&root, if has_files { all } else { &[] });
         let reached = Reached::of(&packages, &params.units);
         let tree = module_tree(
@@ -134,9 +137,9 @@ impl language::LanguageProvider for Provider {
             .units
             .iter()
             .map(|unit| {
-                let (found, api) = match unit.regions.is_empty() {
-                    true => analysis.unit(unit),
-                    false => (regions_of(&params, unit, &options), None),
+                let (found, api) = match regional(unit) {
+                    false => analysis.unit(unit),
+                    true => (regions::index(&params, &unit.files, &options), None),
                 };
                 result_of(unit, found, api)
             })
@@ -449,22 +452,16 @@ pub(crate) fn roots(packages: &[Package], mode: Unpublished) -> Vec<Root> {
     roots
 }
 
-/// The fences of the host files of a unit of regions.
-fn regions_of(params: &IndexParams, unit: &UnitRef, options: &Options) -> Found {
-    let hosts: Vec<_> = unit.regions.iter().collect();
-    regions::index(params, &hosts, options)
+/// Whether `unit` is the unit of regions.
+pub(crate) fn regional(unit: &UnitRef) -> bool {
+    unit.files.first().is_some_and(|file| file.region.is_some())
 }
 
 /// The wire result of a unit. A unit of files has the `api` of its skeletons; a
 /// unit of regions is imported by none, and what it holds is all its `api`
 /// says.
 fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
-    let hashes: Vec<&str> = unit
-        .files
-        .iter()
-        .map(|file| file.hash.as_str())
-        .chain(unit.regions.iter().map(|file| file.hash.as_str()))
-        .collect();
+    let hashes: Vec<&str> = unit.files.iter().map(|file| file.hash.as_str()).collect();
     UnitResult {
         id: unit.id.clone(),
         fragments: found.fragments,

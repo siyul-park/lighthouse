@@ -8,10 +8,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use url::Url;
 
+use super::frame::ErrorObject;
 pub use super::source::{
     Mapping, Source, TextMapSegment, pointer_child, pointer_tokens, pointer_value,
 };
-use super::{frame::ErrorObject, lines::LineIndex, source::RegionMap};
 
 /// Every method with its params and result. Exists to anchor the schema.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -381,14 +381,12 @@ pub struct UnitRef {
     /// directory, project-relative and `/`-separated (`.` for the root);
     /// `#regions` for the regions selected in the project's files.
     pub id: String,
-    /// The files of the unit, sorted by path; empty for the unit of regions.
+    /// The files of the unit, sorted by path. Those of the unit of regions are
+    /// the regions themselves, by host file and source order: all the regions
+    /// of the language make one unit, as the analysis of one may read the
+    /// others.
     #[serde(default)]
     pub files: Vec<FileRef>,
-    /// Regions already selected by the common source engine, by host file,
-    /// sorted by path: all the regions of the language make one unit, as the
-    /// analysis of one may read the others.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub regions: Vec<EmbeddedFile>,
     /// The host's key of the unit: BLAKE3 of what its result depends on at
     /// the host's end. A provider may use it as a name and need not read it.
     pub key: String,
@@ -399,13 +397,17 @@ pub struct UnitRef {
     pub imports: BTreeMap<String, String>,
 }
 
-/// A file to index; the plugin reads its content from disk.
+/// A file to index; the plugin reads its content from disk, or from `region`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FileRef {
     /// Project-relative, `/`-separated.
     pub path: String,
     /// SHA-256 of the file content, lowercase hex.
     pub hash: String,
+    /// The region the file is, when it is one of a host file: `path` is then on
+    /// no disk.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<Region>,
     /// Return the parsed tree of this file to the common source selector.
     #[serde(default, skip_serializing_if = "is_false")]
     pub source_ast: bool,
@@ -506,67 +508,18 @@ pub struct PhaseTime {
     pub micros: u64,
 }
 
-/// One physical host document and regions selected for destination-provider analysis.
+/// A region that an injection selected in a host file, to analyze as a file of
+/// its own. Every span the answer gives is one of `text`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct EmbeddedFile {
-    pub path: String,
-    pub hash: String,
+pub struct Region {
+    /// How a message names the region: the host file and the line where it
+    /// starts.
+    pub label: String,
+    /// The text to analyze.
     pub text: String,
-    #[serde(default)]
-    pub test: bool,
-    /// The language of the file's code when it is no code of the language of
-    /// the file itself; the language of the file otherwise.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub analysis_language: Option<String>,
-    /// The language of the file evaluates its declarations in the order they
-    /// are written.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub ordered: bool,
-    /// What the provider of the file says of it besides that, by name, as the
-    /// natives its manifest declares (`[[spec.attributes]]`).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub attributes: BTreeMap<String, serde_json::Value>,
-    pub regions: Vec<EmbeddedRegion>,
-}
-
-/// A region an injection selected, routed to the provider of its language.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct EmbeddedRegion {
-    pub id: String,
-    /// The injection that selected the region.
-    pub injection_id: String,
-    /// JSON Pointer of the selected candidate in the host AST.
-    pub node_pointer: String,
-    /// JSON Pointer of the exact scalar whose text is analyzed.
-    pub source_pointer: String,
-    /// The exact registered destination provider key.
-    pub provider: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub syntax: Option<String>,
+    /// The injection's context.
     #[serde(default)]
     pub context: Value,
-    pub text: String,
-    /// Whole source-scalar range, used when text_map is absent.
-    pub source_range: [u32; 2],
-    /// Fine-grained mapping from text bytes to the physical host file.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub text_map: Option<Vec<TextMapSegment>>,
-}
-
-impl EmbeddedRegion {
-    /// Whether the original scalar range and the decoded-text map are valid
-    /// against the host text.
-    pub fn validate(&self, host: &LineIndex) -> Result<(), String> {
-        let segments = self.text_map.as_deref();
-        RegionMap::new(
-            &self.source_pointer,
-            &self.text,
-            host,
-            self.source_range,
-            segments,
-        )
-        .map(drop)
-    }
 }
 
 /// Part of the request that was not analyzed; "not checked" is not "passed".

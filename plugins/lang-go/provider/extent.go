@@ -15,7 +15,7 @@ import (
 func (u *unit) extent(node ast.Node) *sdk.Span {
 	from, to := node.Pos(), node.End()
 	groups := slicesOf(u.cmap[node])
-	line := func(pos token.Pos) int { return u.fset.Position(pos).Line }
+	line := func(pos token.Pos) int { return u.position(pos).Line }
 	for i := len(groups) - 1; i >= 0; i-- {
 		g := groups[i]
 		if g.End() <= from && line(g.End())+1 >= line(from) {
@@ -27,7 +27,7 @@ func (u *unit) extent(node ast.Node) *sdk.Span {
 			to = g.End()
 		}
 	}
-	extent := span(u.fset, from, to)
+	extent := u.span(from, to)
 	return &extent
 }
 

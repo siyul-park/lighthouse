@@ -26,7 +26,7 @@ def request(
 ) -> dict[str, Any]:
     units: list[Any] = [{"id": p, "key": "0", "files": [{"path": p, "hash": "0"}]} for p in paths]
     if regions:
-        units.append({"id": "#regions", "key": "0", "regions": regions})
+        units.append({"id": "#regions", "key": "0", "files": regions})
     context: dict[str, Any] = {"options": {} if options is None else {"python": options}}
     return {
         "project": {"root": root},

@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_plugin::EmbeddedRegion;
+use lighthouse_plugin::Region;
 
 /// The reserved context key of a injection that marks its regions as
 /// example code.
@@ -23,7 +23,7 @@ pub(super) struct Views {
 
 impl Views {
     /// Notes that `path` has `sources` routed to the provider of `language`.
-    pub(super) fn add(&mut self, path: &Path, language: &str, sources: &[EmbeddedRegion]) {
+    pub(super) fn add(&mut self, path: &Path, language: &str, sources: &[Region]) {
         let example = sources.iter().all(is_example);
         self.by_path
             .entry(path.to_owned())
@@ -38,7 +38,7 @@ impl Views {
 }
 
 /// Whether a region is example code, as its injection says.
-pub(super) fn is_example(source: &EmbeddedRegion) -> bool {
+pub(super) fn is_example(source: &Region) -> bool {
     source
         .context
         .get(EXAMPLE)

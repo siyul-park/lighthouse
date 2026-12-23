@@ -380,120 +380,6 @@
       },
       "type": "object"
     },
-    "EmbeddedFile": {
-      "description": "One physical host document and regions selected for destination-provider analysis.",
-      "properties": {
-        "analysis_language": {
-          "description": "The language of the file's code when it is no code of the language of\nthe file itself; the language of the file otherwise.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "attributes": {
-          "additionalProperties": true,
-          "description": "What the provider of the file says of it besides that, by name, as the\nnatives its manifest declares (`[[spec.attributes]]`).",
-          "type": "object"
-        },
-        "hash": {
-          "type": "string"
-        },
-        "ordered": {
-          "description": "The language of the file evaluates its declarations in the order they\nare written.",
-          "type": "boolean"
-        },
-        "path": {
-          "type": "string"
-        },
-        "regions": {
-          "items": {
-            "$ref": "#/$defs/EmbeddedRegion"
-          },
-          "type": "array"
-        },
-        "test": {
-          "default": false,
-          "type": "boolean"
-        },
-        "text": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "path",
-        "hash",
-        "text",
-        "regions"
-      ],
-      "type": "object"
-    },
-    "EmbeddedRegion": {
-      "description": "A region an injection selected, routed to the provider of its language.",
-      "properties": {
-        "context": {
-          "default": null
-        },
-        "id": {
-          "type": "string"
-        },
-        "injection_id": {
-          "description": "The injection that selected the region.",
-          "type": "string"
-        },
-        "node_pointer": {
-          "description": "JSON Pointer of the selected candidate in the host AST.",
-          "type": "string"
-        },
-        "provider": {
-          "description": "The exact registered destination provider key.",
-          "type": "string"
-        },
-        "source_pointer": {
-          "description": "JSON Pointer of the exact scalar whose text is analyzed.",
-          "type": "string"
-        },
-        "source_range": {
-          "description": "Whole source-scalar range, used when text_map is absent.",
-          "items": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "maxItems": 2,
-          "minItems": 2,
-          "type": "array"
-        },
-        "syntax": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "text": {
-          "type": "string"
-        },
-        "text_map": {
-          "description": "Fine-grained mapping from text bytes to the physical host file.",
-          "items": {
-            "$ref": "#/$defs/TextMapSegment"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "id",
-        "injection_id",
-        "node_pointer",
-        "source_pointer",
-        "provider",
-        "text",
-        "source_range"
-      ],
-      "type": "object"
-    },
     "Event": {
       "description": "One body event and where it is.",
       "properties": {
@@ -598,7 +484,7 @@
       "type": "object"
     },
     "FileRef": {
-      "description": "A file to index; the plugin reads its content from disk.",
+      "description": "A file to index; the plugin reads its content from disk, or from `region`.",
       "properties": {
         "hash": {
           "description": "SHA-256 of the file content, lowercase hex.",
@@ -607,6 +493,17 @@
         "path": {
           "description": "Project-relative, `/`-separated.",
           "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Region"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The region the file is, when it is one of a host file: `path` is then on\nno disk."
         },
         "source_ast": {
           "description": "Return the parsed tree of this file to the common source selector.",
@@ -1690,6 +1587,28 @@
         }
       ]
     },
+    "Region": {
+      "description": "A region that an injection selected in a host file, to analyze as a file of\nits own. Every span the answer gives is one of `text`.",
+      "properties": {
+        "context": {
+          "default": null,
+          "description": "The injection's context."
+        },
+        "label": {
+          "description": "How a message names the region: the host file and the line where it\nstarts.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text to analyze.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "text"
+      ],
+      "type": "object"
+    },
     "Resolution": {
       "description": "How reliable a reference's target is.",
       "oneOf": [
@@ -2206,7 +2125,7 @@
       "properties": {
         "files": {
           "default": [],
-          "description": "The files of the unit, sorted by path; empty for the unit of regions.",
+          "description": "The files of the unit, sorted by path. Those of the unit of regions are\nthe regions themselves, by host file and source order: all the regions\nof the language make one unit, as the analysis of one may read the\nothers.",
           "items": {
             "$ref": "#/$defs/FileRef"
           },
@@ -2227,13 +2146,6 @@
         "key": {
           "description": "The host's key of the unit: BLAKE3 of what its result depends on at\nthe host's end. A provider may use it as a name and need not read it.",
           "type": "string"
-        },
-        "regions": {
-          "description": "Regions already selected by the common source engine, by host file,\nsorted by path: all the regions of the language make one unit, as the\nanalysis of one may read the others.",
-          "items": {
-            "$ref": "#/$defs/EmbeddedFile"
-          },
-          "type": "array"
         }
       },
       "required": [
@@ -2424,5 +2336,5 @@
   ],
   "title": "Methods",
   "type": "object",
-  "version": "0.18"
+  "version": "0.19"
 }

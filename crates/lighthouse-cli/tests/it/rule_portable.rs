@@ -2,6 +2,7 @@
 //! run in projects of their own, so the project that runs them and the plugins
 //! it lists decide only what can run, never what fails.
 
+use lighthouse_test_support::executable;
 use std::{fs, path::PathBuf, sync::LazyLock};
 
 use assert_cmd::assert::Assert;
@@ -84,19 +85,12 @@ fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     let bin = dir.path().join("bin");
     // A stand-in for markdownlint-cli2 that knows MD018 (no space after `#`),
     // the rule of the rule's examples: it fails such a file and fixes it.
-    write(
-        &bin,
-        "markdownlint-cli2",
+    executable(
+        &bin.join("markdownlint-cli2"),
         "#!/bin/sh\n\
          if [ \"$1\" = --fix ]; then sed -i.orig 's/^#\\([^# ]\\)/# \\1/' \"$2\" && rm -f \"$2.orig\"; exit 0; fi\n\
          ! grep -q '^#[^# ]' \"$1\"\n",
     );
-    #[cfg(unix)]
-    fs::set_permissions(
-        bin.join("markdownlint-cli2"),
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
     let path = format!(
         "{}:{}",
         bin.display(),

@@ -2,18 +2,19 @@
 //! answers wrongly.
 
 use std::{
+    collections::BTreeMap,
     fs,
     path::Path,
     time::{Duration, Instant},
 };
 
 use lighthouse_model::exit;
-use lighthouse_plugin::{Plugin, Registry, Workspace};
+use lighthouse_plugin::{Plugin, Region, Registry, Source, Unit, Workspace};
 use lighthouse_rpc::register;
 
 use super::{
     config,
-    fake::{Fake, T, engine_with, index, only_gap, ws},
+    fake::{Answer, Fake, T, engine_with, file, index, only_gap, ws},
 };
 
 #[test]
@@ -286,4 +287,73 @@ fn started_revive() {
 
     let again = index(provider.as_ref(), &ws, &["a.fake"]);
     assert_eq!(again.notices[0], "plugin `fake` stderr: boom");
+}
+
+/// What the plugin in `mode` answers for the two regions of `doc.fake`.
+fn two_regions(mode: &str) -> Answer {
+    let fake = Fake::new(mode);
+    let provider = fake.provider(T);
+    let text = "a\nbb\ncc\n";
+    let host = file("doc.fake");
+    let region = |from: u32| Region {
+        id: from.to_string(),
+        node_pointer: format!("/{from}"),
+        provider: "fake".to_owned(),
+        syntax: None,
+        context: serde_json::Value::Null,
+        text: text[from as usize..from as usize + 2].to_owned(),
+        source_range: [from, from + 2],
+        text_map: None,
+    };
+    let regions = [region(2), region(5)];
+    let source = Source {
+        file: &host,
+        text,
+        regions: &regions,
+    };
+    let imports = BTreeMap::new();
+    let unit = Unit {
+        id: "u",
+        key: "",
+        files: &[source],
+        imports: &imports,
+    };
+
+    provider
+        .index(&Workspace::new(fake.path()), &[unit], &[])
+        .unwrap()
+        .into()
+}
+
+#[test]
+fn a_span_outside_its_region_loses_that_region_only() {
+    let indexed = two_regions("outside");
+
+    let gap = only_gap(&indexed);
+    assert_eq!(gap.path.as_deref(), Some(Path::new("doc.fake")));
+    assert_eq!(
+        gap.reason,
+        "the fake provider placed a symbol at 4:1, outside the region doc.fake:3"
+    );
+    let [fragment] = indexed.fragments.as_slice() else {
+        panic!("one fragment for the page: {:?}", indexed.fragments);
+    };
+    let [symbol] = fragment.symbols.as_slice() else {
+        panic!("the other region is kept: {:?}", fragment.symbols);
+    };
+    assert_eq!(symbol.name, "kept");
+    assert_eq!(fragment.places[0].span.start.line, 2);
+}
+
+#[test]
+fn a_notice_about_a_region_names_its_host_and_line() {
+    let indexed = two_regions("twice");
+
+    assert_eq!(
+        indexed.notices,
+        [
+            "doc.fake:2: ignored, the plugin sent a second fragment",
+            "doc.fake:3: fragment dropped, symbol `m::x#function` is declared in `b.fake`",
+        ]
+    );
 }

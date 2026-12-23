@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.18"
+PROTOCOL_VERSION = "0.19"
 
 
 Implementation = TypedDict(
@@ -201,56 +201,24 @@ ProjectRef = TypedDict(
 )
 
 
+Region = TypedDict(
+    "Region",
+    {
+        "context": Any,
+        "label": Required[str],
+        "text": Required[str],
+    },
+    total=False,
+)
+
+
 FileRef = TypedDict(
     "FileRef",
     {
         "hash": Required[str],
         "path": Required[str],
+        "region": Region | None,
         "source_ast": bool,
-    },
-    total=False,
-)
-
-
-TextMapSegment = TypedDict(
-    "TextMapSegment",
-    {
-        "source_range": Required[list[int]],
-        "text_range": Required[list[int]],
-    },
-    total=False,
-)
-
-
-EmbeddedRegion = TypedDict(
-    "EmbeddedRegion",
-    {
-        "context": Any,
-        "id": Required[str],
-        "injection_id": Required[str],
-        "node_pointer": Required[str],
-        "provider": Required[str],
-        "source_pointer": Required[str],
-        "source_range": Required[list[int]],
-        "syntax": str | None,
-        "text": Required[str],
-        "text_map": list[TextMapSegment] | None,
-    },
-    total=False,
-)
-
-
-EmbeddedFile = TypedDict(
-    "EmbeddedFile",
-    {
-        "analysis_language": str | None,
-        "attributes": dict[str, Any],
-        "hash": Required[str],
-        "ordered": bool,
-        "path": Required[str],
-        "regions": Required[list[EmbeddedRegion]],
-        "test": bool,
-        "text": Required[str],
     },
     total=False,
 )
@@ -263,7 +231,6 @@ UnitRef = TypedDict(
         "id": Required[str],
         "imports": dict[str, str],
         "key": Required[str],
-        "regions": list[EmbeddedFile],
     },
     total=False,
 )
@@ -540,6 +507,16 @@ Fragment = TypedDict(
         "modules": list[Module],
         "references": list[Holder],
         "symbols": list[Symbol],
+    },
+    total=False,
+)
+
+
+TextMapSegment = TypedDict(
+    "TextMapSegment",
+    {
+        "source_range": Required[list[int]],
+        "text_range": Required[list[int]],
     },
     total=False,
 )

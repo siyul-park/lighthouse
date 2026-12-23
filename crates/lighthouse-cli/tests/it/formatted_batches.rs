@@ -1,9 +1,9 @@
 //! `core/formatted` starts one formatter for the files of a run, and none when
 //! nothing changed: a stand-in `goimports` logs each run it is given.
 
+use lighthouse_test_support::executable;
 use std::{
     env, fs,
-    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -52,16 +52,10 @@ fn project() -> Option<Project> {
     );
     let tools = tempfile::tempdir().unwrap();
     let log = tools.path().join("goimports.log");
-    write(
-        tools.path(),
-        "goimports",
-        &GOIMPORTS.replace("LOG", log.to_str().unwrap()),
+    executable(
+        &tools.path().join("goimports"),
+        GOIMPORTS.replace("LOG", log.to_str().unwrap()),
     );
-    fs::set_permissions(
-        tools.path().join("goimports"),
-        fs::Permissions::from_mode(0o755),
-    )
-    .unwrap();
     Some(Project { dir, tools, log })
 }
 

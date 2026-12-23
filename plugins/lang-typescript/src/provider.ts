@@ -4,9 +4,8 @@ import type * as sdk from "./sdk/server.ts";
 import { digest } from "./api.ts";
 import { type Found, index } from "./index.ts";
 import { isDeclarationFile, slashed } from "./project/paths.ts";
-import { type Snippet, planSnippets } from "./regions.ts";
+import { planSnippets } from "./regions.ts";
 import type {
-  EmbeddedFile,
   Fragment,
   Incomplete,
   IndexParams,
@@ -56,22 +55,23 @@ export class Provider implements sdk.Provider {
     const unknown = unknownOption(params.context?.options?.[LANGUAGE]);
     if (unknown !== undefined) return { units: [], notices: [], incomplete: [{ reason: unknown }] };
     const run = new Indexing(params);
-    const files = params.units.flatMap((unit) => (unit.files ?? []).map((file) => file.path));
-    const hosts: EmbeddedFile[] = params.units.flatMap((unit) => unit.regions ?? []);
+    const refs = params.units.flatMap((unit) => unit.files ?? []);
+    const files = refs.filter((file) => file.region == null).map((file) => file.path);
     const requested = run.admit(files);
-    const snippets = planSnippets(hosts);
+    const snippets = planSnippets(refs);
     const { root, overlays, found } = run;
+    const tests = new Set(params.tests ?? []);
     const regionFragments = index({
       root,
       overlays,
       requested,
       listed: params.files ?? files,
-      // A fence is a test where the host takes the file that holds it for one.
-      tests: new Set([...(params.tests ?? []), ...snippets.filter((s) => s.host.test).map((s) => s.rel)]),
+      // A region is a test where the host takes the file that holds it for one.
+      tests: new Set([...tests, ...snippets.filter((s) => tests.has(s.path)).map((s) => s.rel)]),
       snippets,
       result: found,
     });
-    const fenced = run.merge(hosts, snippets, regionFragments);
+    const fenced = snippets.map((snippet) => regionFragments.get(snippet) ?? emptyFragment(snippet.path));
     return { units: run.units(params.units, fenced), notices: [], incomplete: [] };
   }
 }
@@ -107,28 +107,6 @@ class Indexing {
     return admitted;
   }
 
-  /** The fragments of the fences, merged into one per host file. */
-  merge(
-    hosts: readonly EmbeddedFile[],
-    snippets: readonly Snippet[],
-    regionFragments: ReadonlyMap<Snippet, Fragment>,
-  ): Fragment[] {
-    const byHost = Map.groupBy(snippets, (snippet) => snippet.host);
-    return hosts.map((host) => {
-      const merged = emptyFragment(host.path);
-      for (const snippet of byHost.get(host) ?? []) {
-        const fragment = regionFragments.get(snippet);
-        if (fragment === undefined) continue;
-        merged.modules!.push(...(fragment.modules ?? []));
-        merged.symbols!.push(...(fragment.symbols ?? []));
-        merged.references!.push(...(fragment.references ?? []));
-        merged.functions!.push(...(fragment.functions ?? []));
-        merged.comments!.push(...(fragment.comments ?? []));
-      }
-      return merged;
-    });
-  }
-
   /** The answers for the units: what was found is grouped by path once, for all of them. */
   units(units: readonly UnitRef[], fenced: readonly Fragment[]): UnitResult[] {
     const fragments = Map.groupBy([...this.found.fragments, ...this.bare, ...fenced], (f) => f.file.path);
@@ -136,7 +114,7 @@ class Indexing {
     return units.map((unit) => this.unit(unit, fragments, gaps));
   }
 
-  /** The answer for one unit: its files, or the fences of its host files. */
+  /** The answer for one unit: its files, or its regions. */
   private unit(
     unit: UnitRef,
     fragmentsAt: ReadonlyMap<string, Fragment[]>,
@@ -146,16 +124,13 @@ class Indexing {
     const paths = [...new Set(files.map((file) => file.path))];
     const byPath = (a: { file: { path: string } }, b: { file: { path: string } }) =>
       a.file.path < b.file.path ? -1 : a.file.path > b.file.path ? 1 : 0;
-    const regions = (unit.regions ?? []).map((host) => host.path);
-    const asked = [...new Set([...paths, ...regions])];
-    const fragments = asked.flatMap((path) => fragmentsAt.get(path) ?? []).sort(byPath);
-    const incomplete = asked.flatMap((path) => gapsAt.get(path) ?? []);
+    const fragments = paths.flatMap((path) => fragmentsAt.get(path) ?? []).sort(byPath);
+    const incomplete = paths.flatMap((path) => gapsAt.get(path) ?? []);
     const shapes = paths.flatMap((path) => this.found.shapes.get(path) ?? []);
     const notices = [...new Set(shapes.flatMap((shape) => shape.notices))];
-    const hashes = [...files.map((file) => file.hash), ...(unit.regions ?? []).map((host) => host.hash)];
-    const api = digest(...hashes);
+    const api = digest(...files.map((file) => file.hash));
     const result: UnitResult = { id: unit.id, fragments, api, imports: [], notices, incomplete };
-    if (regions.length > 0) {
+    if (files.some((file) => file.region != null)) {
       result.notices = [...notices, ...this.found.notices];
     } else if (shapes.length > 0) {
       result.api = digest(...shapes.map((shape) => shape.api));
