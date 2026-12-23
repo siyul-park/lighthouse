@@ -1,8 +1,8 @@
-//! The indexes over the whole project that attributes read: who takes which type,
-//! the tests an owner is credited with, the split of a method, the cycle of a
-//! module and the like. Each is an aggregate of the whole project with a
-//! projection per key, so that an attribute reads the one entry it needs; the
-//! reference is [`Computed`], which makes each from a model on first use.
+//! What rules, attributes and fixes read of the whole project, one entry at a
+//! time: who uses a symbol, the exported types of a name, the imports and tests
+//! of a module, the split of a method, a cycle of calls, the tests credited to
+//! an owner, the measures of a function. [`Computed`] makes each from a model
+//! when first asked for; [`Queried`] pulls it from a graph.
 
 use std::{
     any::Any,

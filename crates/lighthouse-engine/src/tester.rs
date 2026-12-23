@@ -166,6 +166,10 @@ impl<'a> RuleTester<'a> {
             }
             return tested;
         }
+        if let Err(why) = self.catalog.validate(rule) {
+            tested.failures.push(why.to_string());
+            return tested;
+        }
         let registry = (self.registry)();
         for example in selected {
             if let Some(reason) = self.unrunnable(rule, example) {

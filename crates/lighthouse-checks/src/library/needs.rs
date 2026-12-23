@@ -1,6 +1,6 @@
 //! What the expressions of a check ask for, found from their syntax trees.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 use cel::{
     Program,
@@ -11,7 +11,8 @@ use cel::{
 };
 use lighthouse_plugin::{Level, Reads};
 use lighthouse_spec::{
-    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, TemplatePart, rooted_in,
+    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, SharedProgram, TemplatePart,
+    rooted_in,
 };
 
 /// How many hops from the node of a check a read may reach: the depth
@@ -108,13 +109,13 @@ impl Needs {
                 TemplatePart::Hole(source) => Some(source),
                 TemplatePart::Text(_) => None,
             });
-        let programs: Vec<Program> = expressions
+        let programs: Vec<Arc<SharedProgram>> = expressions
             .into_iter()
             .map(str::to_owned)
             .chain(holes)
-            .filter_map(|source| cel.compile(&source).ok())
+            .filter_map(|source| cel.compile_shared(&source).ok())
             .collect();
-        Self::natives(cel).reading_attributed(&programs, BTreeSet::new())
+        Self::natives(cel).reading_attributed(programs.iter().map(|p| &***p), BTreeSet::new())
     }
 
     /// What the compiled `programs` read, when `attributes` are the fields of
@@ -384,13 +385,14 @@ impl Needs {
     }
 
     /// Whether the key is a position in a list, by its syntax: `size(l) - 1`
-    /// names no field, nor does a variable that runs over `lists.range`.
+    /// and `int(x)` are numbers, which name no field, and so is a variable
+    /// that runs over `lists.range`.
     fn is_position(&self, key: &IdedExpr) -> bool {
         match &key.expr {
             Expr::Literal(LiteralValue::Int(_) | LiteralValue::UInt(_)) => true,
             Expr::Ident(name) => self.positions.contains(name),
             Expr::Call(call) => match call.func_name.as_str() {
-                "size" => true,
+                "size" | "int" => true,
                 "_+_" | "_-_" | "_*_" | "_/_" | "_%_" => {
                     call.args.iter().all(|a| self.is_position(a))
                 }

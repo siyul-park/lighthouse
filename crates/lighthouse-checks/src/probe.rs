@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use lighthouse_spec::Env;
 
-use crate::{Composition, base, builder::Builder, indexes::Computed, library::Needs};
+use crate::{Composition, builder::Builder, indexes::Computed, library::Needs};
 
 /// The value of `attribute` of `symbol`, as an expression that mentions it sees it.
 pub fn symbol_native(
@@ -39,14 +39,6 @@ pub fn file_native(
 /// The indexes of `model` as a fixer pulls them, made from the model alone.
 pub fn queries<'a>(model: &'a (dyn Model + Sync)) -> impl Queries + 'a {
     Computed::new(model)
-}
-
-/// The fields every node of a list carries about a symbol.
-pub fn node_fields(project: &dyn Model, symbol: &Symbol) -> Vec<String> {
-    base::node(project, symbol)
-        .as_object()
-        .map(|fields| fields.keys().cloned().collect())
-        .unwrap_or_default()
 }
 
 /// The libraries (id and version) a rule's expressions call, and its

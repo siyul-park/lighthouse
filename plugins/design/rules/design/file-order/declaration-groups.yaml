@@ -93,20 +93,24 @@ spec:
         expression: >-
           variables.laid.map(r, r[0]).distinct().map(m,
             variables.laid.filter(r, r[0] == m && r[1] >= 0).map(r, [r[1], r[2], r[3]]))
-      # The name of the caller in the group `private` that comes last in the
-      # order of its ranks, for each declaration of the group `private`; empty
-      # when it has none: the declaration it must follow.
+      # For each declaration of the group `private`, the name of the caller there
+      # that comes last by rank, empty when none: what it must follow. The uses
+      # of all members are listed once, last rank first.
       - name: last_users
         expression: >-
-          request.file.layout.private_ids.map(p,
-            cel.bind(callers, request.file.layout.private_members.filter(m, p in m.file_uses)
-                .sortBy(m, cel.bind(i, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(i, i + 1)[0])),
-              size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
+          cel.bind(uses, request.file.layout.private_members
+              .sortBy(m, cel.bind(i, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks[i]))
+              .reverse()
+              .map(m, m.file_uses.map(u, [u, m.name])).flatten(),
+          cel.bind(used, uses.map(u, u[0]),
+            request.file.layout.private_ids.map(p,
+              cel.bind(j, used.indexOf(p), j < 0 ? '' : uses[int(j)][1]))))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
       # [id, group, after, before, late, more]: it is to follow the first later
       # declaration of an earlier place that stays in place, else the first
-      # such declaration.
+      # such declaration. What stays is in order, so only the first that stays
+      # after the `k`th moved, at `i`, can be it: number `i - k` of those.
       - name: displaced
         expression: >-
           variables.modules.map(m,
@@ -114,13 +118,18 @@ spec:
             cel.bind(moved, g.misplaced(),
             cel.bind(kept, lists.range(size(g)).filter(i, !(i in moved)),
             cel.bind(follows, g.anchors(),
-              moved.map(i,
-                [m[i][1], g[i] / 1000000,
-                 (cel.bind(p, request.file.layout.private_ids.indexOf(m[i][1]),
-                    p < 0 ? [] : cel.bind(user, variables.last_users.slice(p, p + 1)[0], user == '' ? [] : [user]))
-                  + kept.filter(j, j > i && g[j] < g[i]).map(j, m[j][2])
-                  + (follows[i] < 0 ? [] : m.slice(follows[i], follows[i] + 1).map(r, r[2]))
-                  + [''])[0], '', false, 0])))))).flatten()
+              lists.range(size(moved)).map(k,
+                cel.bind(i, moved[k],
+                cel.bind(moving, m[int(i)],
+                cel.bind(place, g[int(i)],
+                cel.bind(follow, follows[int(i)],
+                cel.bind(stay, i - k < size(kept) ? kept.slice(i - k, i - k + 1)[0] : -1,
+                [moving[1], place / 1000000,
+                 (cel.bind(p, request.file.layout.private_ids.indexOf(moving[1]),
+                    p < 0 ? [] : cel.bind(user, variables.last_users[int(p)], user == '' ? [] : [user]))
+                  + (stay >= 0 && g[int(stay)] < place ? [m[int(stay)][2]] : [])
+                  + (follow < 0 ? [] : [m[int(follow)][2]])
+                  + [''])[0], '', false, 0]))))))))))).flatten()
             .filter(d, d[1] < size(request.file.layout.groups))
       # The methods of the owners, in file order; one value per file, each as
       # [id, name, owner and module, whether it is a constructor method (a
@@ -136,10 +145,13 @@ spec:
       - name: late
         expression: >-
           !('type' in request.file.layout.groups) ? [] :
-          variables.methods.filter(c, c[3]
-              && variables.methods.exists(x, x[2] == c[2] && !x[3] && x[4] < c[4]))
-            .map(c, cel.bind(earlier, variables.methods.filter(x, x[2] == c[2] && !x[3] && x[4] < c[4]),
-              [c[0], -1, earlier[0][1], earlier[0][0], true, 0]))
+          cel.bind(others, variables.methods.filter(x, !x[3]),
+          cel.bind(owners, others.map(x, x[2]),
+            variables.methods.filter(c, c[3]).map(c,
+              cel.bind(j, owners.indexOf(c[2]),
+                j < 0 ? [] : cel.bind(o, others[int(j)],
+                  o[4] < c[4] ? [[c[0], -1, o[1], o[0], true, 0]] : [])))
+              .flatten()))
       # The declarations of the file in the order of their places, the argument
       # of the reorder that fixes every finding of the file at once.
       - name: ordered
@@ -147,43 +159,58 @@ spec:
           variables.laid.filter(r, r[1] >= 0).sortBy(r, r[1]).map(r, r[2])
       # The anchor of each placed declaration: the first declaration above it in
       # its module whose place is greater, with its id, name, line and place;
-      # empty when none is.
+      # empty when none is. Only a `peak`, with no greater place above it, can
+      # be one. Sorted by place, a peak before what has its place, the first
+      # peak that follows a declaration is the anchor, if it stands above.
       - name: anchors
         expression: >-
           cel.bind(slots, request.file.layout.slots,
-            lists.range(size(slots)).map(i,
-              cel.bind(s, slots[i],
-                (slots.slice(0, i).filter(r, r[0] == s[0] && r[1] > s[1])
-                  .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0])))
+            slots.map(s, s[0]).distinct().map(module,
+              cel.bind(back, lists.range(size(slots)).filter(i, slots[i][0] == module).reverse(),
+              cel.bind(higher, back.map(i, -slots[i][1]).anchors(),
+              cel.bind(peaks, lists.range(size(back)).filter(r, higher[r] < 0).map(r, back[r]).reverse(),
+              cel.bind(sorted, (peaks.map(i, [i, 0]) + back.map(i, [i, 1])).sortBy(e, slots[e[0]][1]),
+              cel.bind(nexts, sorted.map(e, e[1]).anchors(),
+                lists.range(size(sorted)).map(q, sorted[q][1] == 1,
+                  cel.bind(query, sorted[q][0],
+                  cel.bind(peak, nexts[q] < 0 ? query : sorted[int(nexts[q])][0],
+                    [query, peak < query
+                      ? cel.bind(r, slots[peak], {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]})
+                      : {}])))))))))
+              .flatten().sortBy(a, a[0]).map(a, a[1]))
       # The declarations moved above a blank variable (`var _ I = T`) with no
       # declaration to follow: they are reported once per blank variable, at
       # the first of them, with how many more there are (`more`).
       - name: blank_led
         expression: >-
           variables.displaced.filter(d, d[2] == '')
-            .map(d, [d, cel.bind(i, request.file.layout.placed_ids.indexOf(d[0]), i < 0 ? {} : variables.anchors.slice(i, i + 1)[0])])
+            .map(d, [d, cel.bind(i, request.file.layout.placed_ids.indexOf(d[0]), i < 0 ? {} : variables.anchors[int(i)])])
             .filter(p, size(p[1]) > 0 && p[1].id in request.file.layout.blank_ids)
             .map(p, [p[0], p[1].id])
       - name: blank_firsts
         expression: >-
-          variables.blank_led.filter(p, variables.blank_led.filter(q, q[1] == p[1])[0][0][0] == p[0][0])
-            .map(p, [p[0][0], p[0][1], p[0][2], p[0][3], p[0][4],
-                     size(variables.blank_led.filter(q, q[1] == p[1])) - 1])
+          cel.bind(blanks, variables.blank_led.map(p, p[1]),
+          cel.bind(sorted, blanks.sort(),
+            lists.range(size(blanks)).filter(i, blanks.indexOf(blanks[i]) == i).map(i,
+              cel.bind(d, variables.blank_led[i][0],
+                [d[0], d[1], d[2], d[3], d[4], sorted.lastIndexOf(blanks[i]) - sorted.indexOf(blanks[i])]))))
       # Every finding of the file, as [id, group, after, before, late, more],
       # and the ids they are about.
       - name: reported
         expression: >-
-          variables.displaced.filter(d, !(d[0] in variables.blank_led.map(p, p[0][0]))) + variables.blank_firsts + variables.late
+          cel.bind(led, variables.blank_led.map(p, p[0][0]),
+            variables.displaced.filter(d, !(d[0] in led))) + variables.blank_firsts + variables.late
       - name: reported_ids
         expression: variables.reported.map(d, d[0])
       - name: report
         expression: >-
-          object.id in variables.reported_ids ? variables.reported.filter(d, d[0] == object.id) : []
+          cel.bind(i, variables.reported_ids.indexOf(object.id),
+            i < 0 ? [] : [variables.reported[int(i)]])
       # Where the finding sends the declaration: after the declaration it must
       # follow, when it has one that stays in place, else above its anchor.
       - name: found
         expression: >-
-          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? {} : variables.anchors.slice(i, i + 1)[0])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? {} : variables.anchors[int(i)])
       - name: target
         expression: >-
           variables.report[0][2] != '' ? ', after ' + variables.report[0][2]
