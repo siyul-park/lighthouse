@@ -71,7 +71,7 @@ fn the_natives_are_the_ones_approved() {
 const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
 
 /// The natives that carry [`PENDING`]; a row leaves the list with its fix.
-const FAILING: [&str; 3] = ["symbol.homonyms", "symbol.split", "symbol.tests"];
+const FAILING: [&str; 2] = ["symbol.split", "symbol.tests"];
 
 /// The natives kept although CEL computes them, each with its measurement.
 const MEASURED: [&str; 1] = ["symbol.tests"];

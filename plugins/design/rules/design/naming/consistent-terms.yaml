@@ -23,12 +23,15 @@ spec:
   check:
     type: cel
     select: symbol
+    variables:
+    - name: homonyms
+      expression: object.homonyms.filter(h, !h.generated).map(h, h.id)
     where: 'false'
-    abstain: "!object.test && !object.generated && size(object.homonyms) > 0"
-    message: "{{ object.name + ' is also exported by ' + object.homonyms[0] + '; review whether it names the same concept' }}"
+    abstain: "!object.test && !object.generated && size(variables.homonyms) > 0"
+    message: "{{ object.name + ' is also exported by ' + variables.homonyms[0] + '; review whether it names the same concept' }}"
     evidence:
       name: object.name
-      homonyms: object.homonyms
+      homonyms: variables.homonyms
     identity:
       subject: object.id
   provenance:

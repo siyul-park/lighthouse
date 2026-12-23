@@ -68,7 +68,10 @@ impl Spec {
 
     fn fragment(&self, path: &str) -> Fragment {
         let id = |name: &str, kind| SymbolId::new(&self.module, &[], name, kind);
-        let ty = id("T", SymbolKind::Type);
+        // Each module has its own type name: exported types of one name are
+        // related to each other.
+        let owner = format!("T{}", self.module);
+        let ty = id(&owner, SymbolKind::Type);
         let mut symbols = Vec::new();
         let mut places = Vec::new();
         let mut functions = Vec::new();
@@ -95,11 +98,11 @@ impl Spec {
                 SymbolKind::Type,
                 Visibility::Public,
                 path.into(),
-                "T",
+                owner.clone(),
             ));
         }
         for name in &self.methods {
-            let id = SymbolId::new(&self.module, &["T"], name, SymbolKind::Method);
+            let id = SymbolId::new(&self.module, &[&owner], name, SymbolKind::Method);
             functions.push(summary(id.clone()));
             push(Symbol {
                 owner: Some(ty.clone()),

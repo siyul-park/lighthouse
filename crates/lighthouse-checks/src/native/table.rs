@@ -434,11 +434,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "homonyms",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the declarations of the same name in other modules",
-        PENDING,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
+        "for an exported type or interface, the exported types and interfaces of other modules with its name, code outside tests, ascending by id; empty for any other",
+        "LSP 3.17, workspace/symbol; The Go Programming Language Specification, Exported identifiers",
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "split",

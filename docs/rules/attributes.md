@@ -80,7 +80,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_uses` | cel |  |  | all |  |  |  | design/file-uses |
 | `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
-| `homonyms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `homonyms` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, workspace/symbol; The Go Programming Language Specification, Exported identifiers | 2 | host |
 | `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `implementation` | native | observation | `{"type":"boolean"}` | all |  | The Go Programming Language Specification, Interface types; The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation | 1 | host |
 | `implementers` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | The Go Programming Language Specification, Interface types; The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation | 2 | host |
@@ -151,7 +151,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file_uses`: The ids of the declarations of its own file it uses, test code aside, ascending.
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
-- `homonyms`: the declarations of the same name in other modules
+- `homonyms`: for an exported type or interface, the exported types and interfaces of other modules with its name, code outside tests, ascending by id; empty for any other
 - `id`: the id of the declaration, `<module>::<name>#<kind>`
 - `implementation`: whether the method implements one a trait or interface declares
 - `implementers`: the types that implement an interface
