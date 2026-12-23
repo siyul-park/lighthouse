@@ -213,16 +213,6 @@ fn a_name_bound_again_is_no_longer_the_list_of_positions_it_was() {
 }
 
 #[test]
-fn the_second_variable_of_a_comprehension_hides_an_outer_name() {
-    let source = "lists.range(3).map(v, keys.all(i, v, object[v] == 1))";
-    lighthouse_test_support::cel().compile(source).unwrap();
-
-    let needs = Needs::of(&lighthouse_test_support::cel(), [source], []);
-
-    assert!(needs.field("callers"));
-}
-
-#[test]
 fn a_variable_over_a_filter_of_a_range_is_a_position_too() {
     let needs = of("lists.range(size(l)).filter(i, i in kept).map(i, l[i].x)");
 

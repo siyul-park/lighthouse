@@ -293,8 +293,6 @@ impl Needs {
             Bound::Other
         };
         self.bound.push((comprehension.iter_var.clone(), element));
-        let second = comprehension.iter_var2.clone();
-        self.bound.extend(second.map(|name| (name, Bound::Other)));
         self.bound.push((comprehension.accu_var.clone(), init));
         let mark = self.origins.enter(comprehension);
         inside.into_iter().for_each(|e| self.walk(e));
