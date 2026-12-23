@@ -11,10 +11,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_cli::serve::{
-    self, Hello, Output, Refusal, Run, Runner, Socket, permits, socket_in,
-};
-use lighthouse_protocol::{ErrorObject, Message, read_message, write_message};
+use lighthouse_cli::serve::{self, Ended, Hello, Output, Run, Socket, permits, socket_in};
+use lighthouse_protocol::{Message, read_message, write_message};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -216,20 +214,16 @@ impl Drop for Stop<'_> {
 
 /// A server that answers every command with a fixed output, and keeps what it
 /// was asked.
-struct Canned(Mutex<Vec<Run>>);
-
-impl Runner for Canned {
-    fn run(&self, run: &Run) -> Result<Output, Refusal> {
-        self.0.lock().unwrap().push(run.clone());
-        if run.argv.iter().any(|arg| arg == "--strict") {
-            return Err(Refusal("not run here".to_owned()));
-        }
-        Ok(Output {
-            stdout: "from the server\n".to_owned(),
-            stderr: "a note\n".to_owned(),
-            exit: 7,
-        })
+fn canned(asked: &Mutex<Vec<Run>>, run: &Run) -> Result<Output, String> {
+    asked.lock().unwrap().push(run.clone());
+    if run.argv.iter().any(|arg| arg == "--strict") {
+        return Err("not run here".to_owned());
     }
+    Ok(Output {
+        stdout: "from the server\n".to_owned(),
+        stderr: "a note\n".to_owned(),
+        exit: 7,
+    })
 }
 
 #[test]
@@ -237,11 +231,12 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
     let dir = text_project();
     let runtime = runtime();
     let path = socket(dir.path(), runtime.path());
-    let canned = Canned(Mutex::new(Vec::new()));
+    let asked = Mutex::new(Vec::new());
+    let answering = |run: &Run| canned(&asked, run);
     let hello = build_of_the_program();
     thread::scope(|scope| {
         let _stop = Stop(&path);
-        scope.spawn(|| serve::serve(&path, Duration::from_secs(30), (&hello, &canned)).unwrap());
+        scope.spawn(|| serve::serve(&path, Duration::from_secs(30), (&hello, &answering)).unwrap());
         let until = Instant::now() + Duration::from_secs(5);
         while !path.exists() {
             assert!(Instant::now() < until);
@@ -271,7 +266,7 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
             "a command the server does not run is left to the client"
         );
     });
-    let asked = canned.0.lock().unwrap();
+    let asked = asked.lock().unwrap();
     assert_eq!(asked[0].env["LIGHTHOUSE_ATTRIBUTED_TO"], "me");
     assert!(asked[0].env.keys().all(|name| Run::decides(name)));
     assert!(asked[0].argv.contains(&"check".to_owned()));
@@ -345,11 +340,36 @@ fn a_server_of_another_build_is_told_to_shut_down_and_the_command_runs_here() {
         .unwrap();
     assert_eq!(seen(&out), seen(&local));
     assert_eq!(other.join().unwrap(), ["initialize", "shutdown"]);
-    let _ = ErrorObject {
-        code: 0,
-        message: String::new(),
-        data: None,
-    };
+}
+
+#[test]
+fn a_command_that_panics_is_answered_as_an_error_and_does_not_keep_the_server() {
+    let dir = text_project();
+    let runtime = runtime();
+    let path = socket(dir.path(), runtime.path());
+    let hello = serve::identity();
+    let panics = |_: &Run| -> Result<Output, String> { panic!("boom") };
+    thread::scope(|scope| {
+        let server = scope
+            .spawn(|| serve::serve(&path, Duration::from_millis(500), (&hello, &panics)).unwrap());
+        let until = Instant::now() + Duration::from_secs(5);
+        let stream = loop {
+            if let Ok(stream) = std::os::unix::net::UnixStream::connect(&path) {
+                break stream;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(10));
+        };
+        let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+        let mut writer = stream;
+        let request = Message::request(1, "lighthouse/run", asked_in(&[])).unwrap();
+        write_message(&mut writer, &request).unwrap();
+        let reply = read_message(&mut reader).unwrap().unwrap();
+        assert_eq!(reply.error.unwrap().code, -32603);
+        drop((reader, writer));
+
+        assert_eq!(server.join().unwrap(), Ended::Done);
+    });
 }
 
 #[test]

@@ -12,6 +12,7 @@ The wire contract between the host and plugin processes: the language-provider p
 - `ROUTES`: every method with its HTTP twin; model-http posts to its paths and docs/plugin-protocol.md lists the same table.
 - `read_message`, `write_message`, `Message`: the frames.
 - `serve`, `Handler`: the loop a plugin process runs.
+- `respond`, `Message::handle`, `ErrorObject`: the JSON-RPC loop beneath it, which `lighthouse serve` answers its clients with.
 - `InitializeParams`/`InitializeResult`, `IndexParams`/`IndexResult`, `Fragment`: the language wire (`language/`).
 - `SystemOneRequest`/`SystemOneResponse`, `Question`, `Answer`, `FineTuningJob`: the model API bodies (`model/`).
 - `prompt`: the System One prompt text, and the reading of an answer a program printed.

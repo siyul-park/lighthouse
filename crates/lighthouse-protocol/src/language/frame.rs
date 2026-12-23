@@ -7,14 +7,14 @@ use thiserror::Error;
 const JSONRPC: &str = "2.0";
 const MAX_BODY: usize = 256 * 1024 * 1024;
 
-pub(super) const PARSE_ERROR: i64 = -32700;
-pub(super) const METHOD_NOT_FOUND: i64 = -32601;
-pub(super) const INVALID_PARAMS: i64 = -32602;
-pub(super) const INTERNAL_ERROR: i64 = -32603;
+const PARSE_ERROR: i64 = -32700;
+const METHOD_NOT_FOUND: i64 = -32601;
+const INVALID_PARAMS: i64 = -32602;
+const INTERNAL_ERROR: i64 = -32603;
 /// LSP: the request was valid and its handler could not do the job.
-pub(super) const REQUEST_FAILED: i64 = -32803;
+const REQUEST_FAILED: i64 = -32803;
 /// LSP: a request arrived before `initialize`.
-pub(super) const SERVER_NOT_INITIALIZED: i64 = -32002;
+const SERVER_NOT_INITIALIZED: i64 = -32002;
 
 /// Why a message could not be read or written; the stream is unusable after
 /// any variant but a clean end of input.
@@ -99,6 +99,19 @@ impl Message {
         serde_json::from_value(self.result.unwrap_or(Value::Null)).map(Ok)
     }
 
+    /// The result of this request when `run` answers it, given its params.
+    /// Params that are not `P` are refused, and so is a result that does not
+    /// serialize.
+    pub fn handle<P: DeserializeOwned, R: Serialize>(
+        self,
+        run: impl FnOnce(P) -> Result<R, ErrorObject>,
+    ) -> Result<Value, ErrorObject> {
+        let params = self
+            .into_params()
+            .map_err(|e| ErrorObject::invalid_params(e.to_string()))?;
+        serde_json::to_value(run(params)?).map_err(|e| ErrorObject::internal(e.to_string()))
+    }
+
     /// Deserializes `params`; absent params read as JSON `null`.
     pub fn into_params<T: DeserializeOwned>(self) -> Result<T, serde_json::Error> {
         serde_json::from_value(self.params.unwrap_or(Value::Null))
@@ -128,7 +141,32 @@ pub struct ErrorObject {
 }
 
 impl ErrorObject {
-    pub(super) fn new(code: i64, message: impl Into<String>) -> Self {
+    /// The message could not be read.
+    pub(super) fn parse_error(message: impl Into<String>) -> Self {
+        Self::new(PARSE_ERROR, message)
+    }
+
+    /// A request before `initialize` was answered.
+    pub(super) fn not_initialized(message: impl Into<String>) -> Self {
+        Self::new(SERVER_NOT_INITIALIZED, message)
+    }
+
+    /// The method is not one this side answers.
+    pub fn method_not_found(message: impl Into<String>) -> Self {
+        Self::new(METHOD_NOT_FOUND, message)
+    }
+
+    /// The params are not those of the method.
+    pub(super) fn invalid_params(message: impl Into<String>) -> Self {
+        Self::new(INVALID_PARAMS, message)
+    }
+
+    /// Answering failed inside this side.
+    pub(super) fn internal(message: impl Into<String>) -> Self {
+        Self::new(INTERNAL_ERROR, message)
+    }
+
+    fn new(code: i64, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),

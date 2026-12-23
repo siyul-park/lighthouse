@@ -13,7 +13,7 @@ use std::{
 use clap::{CommandFactory, FromArgMatches};
 
 use lighthouse_cli::{
-    serve::{self, Output, Refusal, Run, Runner, socket_for},
+    serve::{self, Output, Run, socket_for},
     surface::Action,
 };
 
@@ -36,39 +36,8 @@ const SESSION_IDLE: &str = "30m";
 /// Where the server writes what it has to say, below the project.
 const LOG: &str = ".lighthouse/cache/serve.log";
 
-/// What the server runs the commands of its clients with: one project kept
-/// loaded.
-struct Commands {
-    warm: Arc<Mutex<Warm>>,
-    execute: Execute,
-}
-
 /// How a command is run, given the project the server keeps loaded.
 type Execute = fn(&Cli, &mut Io<'_>, Option<&Arc<Mutex<Warm>>>) -> u8;
-
-impl Runner for Commands {
-    fn run(&self, run: &Run) -> std::result::Result<Output, Refusal> {
-        let matches = Cli::command()
-            .try_get_matches_from(&run.argv)
-            .map_err(|e| Refusal(e.to_string()))?;
-        let cli = Cli::from_arg_matches(&matches).map_err(|e| Refusal(e.to_string()))?;
-        if !runs_here(&cli.command) {
-            return Err(Refusal("the server does not run this command".to_owned()));
-        }
-        if let Some(name) = run.differs(&Run::decisive()) {
-            return Err(Refusal(format!("`{name}` differs from the server's")));
-        }
-        env::set_current_dir(&run.cwd).map_err(|e| Refusal(e.to_string()))?;
-        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-        let mut io = Io::new(&mut stdout, &mut stderr, run.stdin.clone());
-        let exit = (self.execute)(&cli, &mut io, Some(&self.warm));
-        Ok(Output {
-            stdout: String::from_utf8_lossy(&stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&stderr).into_owned(),
-            exit,
-        })
-    }
-}
 
 /// Runs `lighthouse serve`, whose server runs its commands with `execute`.
 pub(crate) fn command(
@@ -100,17 +69,44 @@ pub(crate) fn command(
             }
         },
         None => {
-            let commands = Commands {
-                warm: Arc::new(Mutex::new(Warm::new(User::current()))),
-                execute,
-            };
-            match serve::serve(&socket_for(&root), idle, (&serve::identity(), &commands))? {
+            let warm = Arc::new(Mutex::new(Warm::new(User::current())));
+            let run = |run: &Run| run_here(run, execute, &warm);
+            match serve::serve(&socket_for(&root), idle, (&serve::identity(), &run))? {
                 serve::Ended::Already => println!("already serving {}", root.display()),
                 serve::Ended::Done => {}
             }
             Ok(0)
         }
     }
+}
+
+/// Runs the command a client forwarded with `execute`, in its directory and
+/// against the project the server keeps loaded; why it does not, when it is
+/// not one the server runs or the client's environment is another.
+fn run_here(
+    run: &Run,
+    execute: Execute,
+    warm: &Arc<Mutex<Warm>>,
+) -> std::result::Result<Output, String> {
+    let matches = Cli::command()
+        .try_get_matches_from(&run.argv)
+        .map_err(|e| e.to_string())?;
+    let cli = Cli::from_arg_matches(&matches).map_err(|e| e.to_string())?;
+    if !runs_here(&cli.command) {
+        return Err("the server does not run this command".to_owned());
+    }
+    if let Some(name) = run.differs(&Run::decisive()) {
+        return Err(format!("`{name}` differs from the server's"));
+    }
+    env::set_current_dir(&run.cwd).map_err(|e| e.to_string())?;
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let mut io = Io::new(&mut stdout, &mut stderr, run.stdin.clone());
+    let exit = execute(&cli, &mut io, Some(warm));
+    Ok(Output {
+        stdout: String::from_utf8_lossy(&stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&stderr).into_owned(),
+        exit,
+    })
 }
 
 /// Runs the command on the server of its project when one answers: its exit

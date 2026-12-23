@@ -12,7 +12,7 @@ pub use super::source::{
     Mapping, Source, TextMapSegment, pointer_child, pointer_tokens, pointer_value,
 };
 use super::{
-    frame::{ErrorObject, INVALID_PARAMS},
+    frame::ErrorObject,
     source::{validate_source_range, validate_text_map},
 };
 
@@ -46,17 +46,12 @@ impl InitializeParams {
     /// The project root: the path of the one workspace folder.
     pub fn root(&self) -> Result<PathBuf, ErrorObject> {
         let [folder] = self.workspace_folders.as_slice() else {
-            return Err(ErrorObject::new(
-                INVALID_PARAMS,
-                format!(
-                    "expected one workspace folder, got {}",
-                    self.workspace_folders.len()
-                ),
-            ));
+            return Err(ErrorObject::invalid_params(format!(
+                "expected one workspace folder, got {}",
+                self.workspace_folders.len()
+            )));
         };
-        folder
-            .path()
-            .map_err(|message| ErrorObject::new(INVALID_PARAMS, message))
+        folder.path().map_err(ErrorObject::invalid_params)
     }
 }
 

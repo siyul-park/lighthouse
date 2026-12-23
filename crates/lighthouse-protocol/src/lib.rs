@@ -13,7 +13,7 @@ pub use canonical::canonical;
 pub use language::{
     TextOffsets, coalesce_text_map,
     frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
-    server::{Handler, ServeError, serve},
+    server::{Handler, ServeError, respond, serve},
     wire::{
         Argument, Call, Comment, Comments, Condition, Context, Conventions, EmbeddedFile,
         EmbeddedRegion, Event, EventKind, FileInfo, FileRef, Flow, FlowKind, Fragment,

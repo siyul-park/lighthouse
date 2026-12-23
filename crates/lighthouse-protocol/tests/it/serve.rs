@@ -2,7 +2,7 @@ use std::io::Cursor;
 
 use lighthouse_protocol::{
     EXIT, ErrorObject, Handler, INDEX, INITIALIZE, IndexParams, IndexResult, InitializeParams,
-    InitializeResult, Message, SHUTDOWN, ServeError, read_message, serve, write_message,
+    InitializeResult, Message, SHUTDOWN, ServeError, read_message, respond, serve, write_message,
 };
 use serde_json::{Value, json};
 
@@ -147,6 +147,7 @@ fn a_request_before_the_handshake_is_refused() {
     let messages = [
         Message::request(1, INDEX, index_params()).unwrap(),
         Message::request(2, "lighthouse/nope", ()).unwrap(),
+        Message::request(6, SHUTDOWN, ()).unwrap(),
         Message::request(3, INITIALIZE, initialize_params()).unwrap(),
         Message::request(4, INDEX, index_params()).unwrap(),
         Message::request(5, SHUTDOWN, ()).unwrap(),
@@ -161,6 +162,44 @@ fn a_request_before_the_handshake_is_refused() {
         .collect();
     assert_eq!(
         codes,
-        [Some(-32002), Some(-32002), None, Some(-32803), None]
+        [
+            Some(-32002),
+            Some(-32002),
+            Some(-32002),
+            None,
+            Some(-32803),
+            None
+        ]
     );
+}
+
+#[test]
+fn respond_answers_the_methods_of_any_side_until_shutdown_then_exit() {
+    let mut output = Vec::new();
+    let messages = [
+        Message::request(1, "side/double", 21).unwrap(),
+        Message::request(2, "side/double", "no number").unwrap(),
+        Message::request(3, "side/other", ()).unwrap(),
+        Message::request(4, SHUTDOWN, ()).unwrap(),
+        Message::notification(EXIT),
+    ];
+
+    respond(
+        input(&messages),
+        &mut output,
+        |method, request| match method {
+            "side/double" => request.handle(|n: i64| Ok(n * 2)),
+            SHUTDOWN => Ok(Value::Null),
+            _ => Err(ErrorObject::method_not_found("no such method")),
+        },
+    )
+    .unwrap();
+
+    let replies = replies(output);
+    assert_eq!(replies[0].result, Some(json!(42)));
+    let codes: Vec<i64> = replies[1..3]
+        .iter()
+        .map(|reply| reply.error.as_ref().unwrap().code)
+        .collect();
+    assert_eq!(codes, [-32602, -32601]);
 }

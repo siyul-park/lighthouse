@@ -2,7 +2,7 @@
 //! time, and ends after it has been idle for a while, or when told to.
 
 use std::{
-    io::{self, BufReader, Write},
+    io::{self, BufReader},
     os::unix::net::UnixStream,
     path::Path,
     sync::{
@@ -13,32 +13,18 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_protocol::{ErrorObject, Id, Message, read_message, write_message};
+use lighthouse_protocol::{ErrorObject, INITIALIZE, SHUTDOWN, respond};
+use serde::de::IgnoredAny;
+use serde_json::Value;
 
 use crate::serve::{
     peer::{self, permits},
     socket::Socket,
-    wire::{Hello, INITIALIZE, Output, RUN, Refusal, Run, SHUTDOWN},
+    wire::{Hello, Output, RUN, Run},
 };
 
 /// How often the server looks at whether it has been idle long enough.
 const WATCH: Duration = Duration::from_millis(100);
-/// LSP: the method is not one the server runs.
-const METHOD_NOT_FOUND: i64 = -32601;
-/// LSP: the parameters are not those of the method.
-const INVALID_PARAMS: i64 = -32602;
-/// LSP: the request failed inside the server.
-const INTERNAL_ERROR: i64 = -32603;
-
-/// What a server runs.
-pub trait Runner: Sync {
-    /// Runs the command, or says why it is not run here.
-    ///
-    /// # Errors
-    ///
-    /// The command is not one this server runs.
-    fn run(&self, run: &Run) -> Result<Output, Refusal>;
-}
 
 /// What a server did until it ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,9 +36,9 @@ pub enum Ended {
 }
 
 /// What the connections of a server share.
-struct Shared<'r, R> {
+struct Shared<'r, F> {
     hello: &'r Hello,
-    runner: &'r R,
+    run: &'r F,
     /// Commands run one at a time.
     serial: Mutex<()>,
     /// Connections that are in the middle of a command.
@@ -61,24 +47,40 @@ struct Shared<'r, R> {
     last: Mutex<Instant>,
 }
 
-/// Serves the project at `socket` with `runner`, which says it is `hello` to
-/// a client, until it has been idle for `idle` or a client tells it to shut
+/// A command in progress: the server does not count as idle while one is, and
+/// its idle time starts when the last one ends, however it ends.
+struct Running<'r> {
+    running: &'r AtomicUsize,
+    last: &'r Mutex<Instant>,
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut last) = self.last.lock() {
+            *last = Instant::now();
+        }
+        self.running.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Serves the project at `socket`: answers a client that it is `hello`, and
+/// each command it forwards with what `run` gives, or why `run` does not run
+/// it. Ends when it has been idle for `idle` or a client tells it to shut
 /// down.
 ///
 /// # Errors
 ///
 /// The socket could not be claimed.
-pub fn serve<R: Runner>(
-    socket: &Path,
-    idle: Duration,
-    (hello, runner): (&Hello, &R),
-) -> io::Result<Ended> {
+pub fn serve<F>(socket: &Path, idle: Duration, (hello, run): (&Hello, &F)) -> io::Result<Ended>
+where
+    F: Fn(&Run) -> Result<Output, String> + Sync,
+{
     let Some(claimed) = Socket::claim(socket)? else {
         return Ok(Ended::Already);
     };
     let shared = Shared {
         hello,
-        runner,
+        run,
         serial: Mutex::new(()),
         running: AtomicUsize::new(0),
         stopping: AtomicBool::new(false),
@@ -92,9 +94,7 @@ pub fn serve<R: Runner>(
             }
             let Ok(stream) = stream else { continue };
             if peer::uid(&stream).is_ok_and(|uid| permits(uid, peer::own())) {
-                scope.spawn(|| {
-                    let _ = connection(&shared, &claimed, stream);
-                });
+                scope.spawn(|| connection(&shared, &claimed, stream));
             }
         }
     });
@@ -103,7 +103,7 @@ pub fn serve<R: Runner>(
 }
 
 /// Ends the server when it has had no command for `idle`.
-fn watch<R: Runner>(shared: &Shared<'_, R>, claimed: &Socket, idle: Duration) {
+fn watch<F>(shared: &Shared<'_, F>, claimed: &Socket, idle: Duration) {
     while !shared.stopping.load(Ordering::SeqCst) {
         thread::sleep(WATCH);
         let quiet = shared.running.load(Ordering::SeqCst) == 0
@@ -115,78 +115,46 @@ fn watch<R: Runner>(shared: &Shared<'_, R>, claimed: &Socket, idle: Duration) {
 }
 
 /// Ends the server: the accepting loop is woken to see it.
-fn stop<R: Runner>(shared: &Shared<'_, R>, claimed: &Socket) {
+fn stop<F>(shared: &Shared<'_, F>, claimed: &Socket) {
     shared.stopping.store(true, Ordering::SeqCst);
     let _ = UnixStream::connect(claimed.path());
     claimed.release();
 }
 
-fn connection<R: Runner>(
-    shared: &Shared<'_, R>,
-    claimed: &Socket,
-    stream: UnixStream,
-) -> io::Result<()> {
-    let mut reader = BufReader::new(stream.try_clone()?);
-    let mut writer = stream;
-    while let Ok(Some(request)) = read_message(&mut reader) {
-        let Some(id) = request.id.clone() else {
-            continue;
-        };
-        let answer = match request.method.as_deref() {
-            Some(INITIALIZE) => reply(id, shared.hello),
-            Some(RUN) => run(shared, id, request),
-            Some(SHUTDOWN) => {
-                let answer = reply(id, ());
-                send(&mut writer, &answer)?;
+/// Answers one client until it goes away. How it did is not the server's to
+/// report: a client that was not answered runs its command itself.
+fn connection<F>(shared: &Shared<'_, F>, claimed: &Socket, stream: UnixStream)
+where
+    F: Fn(&Run) -> Result<Output, String>,
+{
+    let Ok(reader) = stream.try_clone() else {
+        return;
+    };
+    let _ = respond(
+        BufReader::new(reader),
+        stream,
+        |method, request| match method {
+            INITIALIZE => request.handle(|_: IgnoredAny| Ok(shared.hello)),
+            RUN => request.handle(|run| command(shared, &run)),
+            SHUTDOWN => {
                 stop(shared, claimed);
-                return Ok(());
+                Ok(Value::Null)
             }
-            _ => failure(id, METHOD_NOT_FOUND, "no such method"),
-        };
-        send(&mut writer, &answer)?;
-    }
-    Ok(())
-}
-
-/// Runs the command of `request` and answers with its output.
-fn run<R: Runner>(shared: &Shared<'_, R>, id: Id, request: Message) -> Message {
-    let params: Run = match request.into_params() {
-        Ok(params) => params,
-        Err(e) => return failure(id, INVALID_PARAMS, &e.to_string()),
-    };
-    shared.running.fetch_add(1, Ordering::SeqCst);
-    let ran = {
-        let _turn = shared.serial.lock().unwrap_or_else(|e| e.into_inner());
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| shared.runner.run(&params)))
-    };
-    if let Ok(mut last) = shared.last.lock() {
-        *last = Instant::now();
-    }
-    shared.running.fetch_sub(1, Ordering::SeqCst);
-    match ran {
-        Ok(Ok(output)) => reply(id, output),
-        Ok(Err(Refusal(why))) => failure(id, METHOD_NOT_FOUND, &why),
-        Err(_) => failure(id, INTERNAL_ERROR, "the command panicked"),
-    }
-}
-
-fn reply(id: Id, result: impl serde::Serialize) -> Message {
-    Message::response(id.clone(), result)
-        .unwrap_or_else(|e| failure(id, INTERNAL_ERROR, &e.to_string()))
-}
-
-fn failure(id: Id, code: i64, message: &str) -> Message {
-    Message::failure(
-        Some(id),
-        ErrorObject {
-            code,
-            message: message.to_owned(),
-            data: None,
+            _ => Err(ErrorObject::method_not_found("no such method")),
         },
-    )
+    );
 }
 
-fn send(writer: &mut UnixStream, message: &Message) -> io::Result<()> {
-    write_message(writer, message).map_err(io::Error::other)?;
-    writer.flush()
+/// Runs one forwarded command, when no other runs.
+fn command<F>(shared: &Shared<'_, F>, run: &Run) -> Result<Output, ErrorObject>
+where
+    F: Fn(&Run) -> Result<Output, String>,
+{
+    shared.running.fetch_add(1, Ordering::SeqCst);
+    let _running = Running {
+        running: &shared.running,
+        last: &shared.last,
+    };
+    let _turn = shared.serial.lock().unwrap_or_else(|e| e.into_inner());
+    (shared.run)(run).map_err(ErrorObject::method_not_found)
 }

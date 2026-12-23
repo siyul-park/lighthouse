@@ -8,14 +8,8 @@ use serde::{Deserialize, Serialize};
 /// The version of the exchange, which both sides must speak.
 const PROTOCOL: &str = "1";
 
-/// Request: the versions of the server; the first message of a connection.
-pub(crate) const INITIALIZE: &str = "initialize";
-
 /// Request: run a command.
 pub(crate) const RUN: &str = "lighthouse/run";
-
-/// Request: end the server.
-pub(crate) const SHUTDOWN: &str = "shutdown";
 
 /// What a side is: the build of the program and the protocol it speaks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,11 +72,6 @@ pub struct Output {
     pub stderr: String,
     pub exit: u8,
 }
-
-/// Why the server does not run a command: it is not one the server runs, or
-/// it cannot be read as one. The client runs it itself.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refusal(pub String);
 
 /// This program as a peer: its build, so that a server of another build is
 /// never asked.
