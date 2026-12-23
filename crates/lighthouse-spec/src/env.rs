@@ -8,10 +8,13 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
-    sync::{Arc, Mutex, PoisonError},
+    ops::Deref,
+    sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
 use cel::{Context, DeclarationError, Program, extensions};
+
+use crate::{REQUEST, RootReads, VARIABLES, program_identifiers, root_reads};
 
 /// The namespaces of the functions the `cel` crate ships (`lists.range`,
 /// `math.greatest`, ...). The libraries a plugin registers add their own.
@@ -26,7 +29,7 @@ struct Inner {
     env: Arc<cel::Env>,
     namespaces: BTreeSet<String>,
     natives: Vec<crate::Native>,
-    compiled: Arc<Mutex<Compiled>>,
+    compiled: Arc<Mutex<Programs>>,
 }
 
 /// One CEL environment, with what is derived from it: the namespaces of its
@@ -34,7 +37,45 @@ struct Inner {
 #[derive(Clone)]
 pub struct Env(Arc<Inner>);
 
-type Compiled = HashMap<String, Result<Arc<Program>, String>>;
+type Programs = HashMap<String, Result<Arc<SharedProgram>, String>>;
+
+/// A program compiled once, with what it reads: found when first asked for
+/// and kept with it, for whoever shares the program asks the same.
+#[derive(Debug)]
+pub struct SharedProgram {
+    program: Program,
+    identifiers: OnceLock<BTreeSet<String>>,
+    variables: OnceLock<RootReads>,
+    request: OnceLock<RootReads>,
+}
+
+impl SharedProgram {
+    /// [`program_identifiers`] of the program.
+    pub fn identifiers(&self) -> &BTreeSet<String> {
+        self.identifiers
+            .get_or_init(|| program_identifiers(&self.program))
+    }
+
+    /// What the program reads of `variables`.
+    pub fn variables(&self) -> &RootReads {
+        self.variables
+            .get_or_init(|| root_reads(&self.program, VARIABLES))
+    }
+
+    /// What the program reads of `request`.
+    pub fn request(&self) -> &RootReads {
+        self.request
+            .get_or_init(|| root_reads(&self.program, REQUEST))
+    }
+}
+
+impl Deref for SharedProgram {
+    type Target = Program;
+
+    fn deref(&self) -> &Program {
+        &self.program
+    }
+}
 
 impl Env {
     /// The environment `env`, whose libraries added the functions of
@@ -93,11 +134,18 @@ impl Env {
     /// by whoever asks for it again. The variables of a pack are named by many
     /// rules, and each is read when the catalog is validated, built into a
     /// rule and built into a fixer.
-    pub fn compile_shared(&self, source: &str) -> Result<Arc<Program>, String> {
+    pub fn compile_shared(&self, source: &str) -> Result<Arc<SharedProgram>, String> {
         if let Some(found) = self.compiled().get(source) {
             return found.clone();
         }
-        let made = self.compile(source).map(Arc::new);
+        let made = self.compile(source).map(|program| {
+            Arc::new(SharedProgram {
+                program,
+                identifiers: OnceLock::new(),
+                variables: OnceLock::new(),
+                request: OnceLock::new(),
+            })
+        });
         self.compiled().insert(source.to_owned(), made.clone());
         made
     }
@@ -108,7 +156,7 @@ impl Env {
         NAMESPACES.contains(&name) || self.0.namespaces.contains(name)
     }
 
-    fn compiled(&self) -> std::sync::MutexGuard<'_, Compiled> {
+    fn compiled(&self) -> std::sync::MutexGuard<'_, Programs> {
         self.0
             .compiled
             .lock()

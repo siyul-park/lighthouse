@@ -1,8 +1,8 @@
 //! The variables of a file and of a node, found when first read.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_spec::Variable;
+use lighthouse_spec::{SharedProgram, Variable};
 use serde_json::json;
 
 use super::*;
@@ -13,7 +13,7 @@ use crate::{
 
 /// The variables `names` (name and source) and the root `variables.<last>`,
 /// compiled for a check.
-fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
+fn compiled(declared: &[(&str, &str)]) -> (Variables, Arc<SharedProgram>) {
     let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
     let declared: Vec<Variable> = declared
         .iter()
@@ -23,7 +23,10 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
         })
         .collect();
     let last = declared.last().unwrap().name.clone();
-    let root = comp.cel().compile(&format!("variables.{last}")).unwrap();
+    let root = comp
+        .cel()
+        .compile_shared(&format!("variables.{last}"))
+        .unwrap();
     let variables = variables(
         &comp,
         "test/scope",

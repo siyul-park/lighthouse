@@ -5,8 +5,8 @@ use std::{
     sync::Arc,
 };
 
-use cel::{Context, Program};
-use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
+use cel::Context;
+use lighthouse_spec::{OBJECT, SharedProgram, Variable};
 
 use super::{Absent, Needs, check_calls, libraries_called, needs::MAX_HOPS};
 use crate::{Composition, Error, eval::compile};
@@ -40,7 +40,7 @@ impl Role {
 pub(crate) struct Variables {
     /// The base context of the block, which every evaluation extends.
     pub(crate) library: Context<'static, 'static>,
-    pub(crate) values: Vec<(String, Arc<Program>)>,
+    pub(crate) values: Vec<(String, Arc<SharedProgram>)>,
     /// Per value variable, whether it reads nothing of the selected node.
     pub(crate) level: Vec<bool>,
     /// Per value variable, whether it reads nothing of the selected node or of
@@ -83,13 +83,13 @@ pub(crate) fn variables(
     comp: &Composition,
     id: &str,
     declared: &[Variable],
-    roots: &[&Program],
+    roots: &[&SharedProgram],
     role: Role,
     attributes: BTreeSet<String>,
 ) -> Result<Variables, Error> {
     let cel = comp.cel();
     let library = cel.context();
-    let values: Vec<(String, Arc<Program>)> = declared
+    let values: Vec<(String, Arc<SharedProgram>)> = declared
         .iter()
         .map(|v| {
             Ok((
@@ -104,20 +104,18 @@ pub(crate) fn variables(
     .into_iter()
     .map(|tainted| !tainted)
     .collect();
-    let read: Vec<&Program> = values
+    let read: Vec<&SharedProgram> = values
         .iter()
         .map(|(_, program)| program.as_ref())
         .chain(roots.iter().copied())
         .collect();
-    check_calls(comp, id, &library, read.iter().copied())?;
+    check_calls(comp, id, &library, programs(&read))?;
     let names: Vec<&str> = values.iter().map(|(name, _)| name.as_str()).collect();
-    check_roots(id, &names, read.iter().copied(), role)?;
+    check_roots(id, &names, &read, role)?;
     let shared = tainted(&values, |program| {
         reads_object(program)
             || reads_module(program)
-            || lighthouse_spec::root_reads(program, REQUEST)
-                .fields
-                .contains("finding")
+            || program.request().fields.contains("finding")
     })
     .into_iter()
     .map(|tainted| !tainted)
@@ -126,7 +124,7 @@ pub(crate) fn variables(
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
     let absent = Absent::new(cel.natives(), attributes.clone());
-    let needs = Needs::natives(cel).reading_attributed(reached, attributes);
+    let needs = Needs::natives(cel).reading_attributed(programs(&reached), attributes);
     if needs.hops() > MAX_HOPS {
         return Err(Error::invalid(
             id,
@@ -136,7 +134,7 @@ pub(crate) fn variables(
             ),
         ));
     }
-    let libraries = libraries_called(comp, read.iter().copied());
+    let libraries = libraries_called(comp, programs(&read));
     Ok(Variables {
         library,
         values,
@@ -152,13 +150,18 @@ pub(crate) fn variables(
 
 /// Per variable, whether it reads what `seed` finds in a program: itself, or
 /// through a variable that does.
-fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -> Vec<bool> {
+fn tainted(
+    values: &[(String, Arc<SharedProgram>)],
+    seed: impl Fn(&SharedProgram) -> bool,
+) -> Vec<bool> {
     let mut found: Vec<&str> = Vec::new();
     values
         .iter()
         .map(|(name, program)| {
             let tainted = seed(program)
-                || lighthouse_spec::variable_reads(program)
+                || program
+                    .variables()
+                    .fields
                     .iter()
                     .any(|read| found.contains(&read.as_str()));
             if tainted {
@@ -169,30 +172,28 @@ fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -
         .collect()
 }
 
-/// Whether `program` reads the `object`.
-/// Whether the program reads `request.module`: the module of the node
-/// judged, not of the file.
-fn reads_module(program: &Program) -> bool {
-    lighthouse_spec::root_reads(program, REQUEST)
-        .fields
-        .contains("module")
+/// The programs of `compiled`, as what reads a program takes them.
+fn programs<'p>(compiled: &[&'p SharedProgram]) -> impl Iterator<Item = &'p cel::Program> {
+    compiled.iter().map(|compiled| &***compiled)
 }
 
-fn reads_object(program: &Program) -> bool {
-    lighthouse_spec::program_identifiers(program).contains(OBJECT)
+/// Whether the program reads `request.module`: the module of the node
+/// judged, not of the file.
+fn reads_module(program: &SharedProgram) -> bool {
+    program.request().fields.contains("module")
+}
+
+/// Whether `program` reads the `object`.
+fn reads_object(program: &SharedProgram) -> bool {
+    program.identifiers().contains(OBJECT)
 }
 
 /// Refuses the programs that read `variables` or `request` in a way that has
 /// no meaning: `variables` whole or by a computed key, a variable that `names`
 /// does not declare, and a field `request` has not (`finding` only for a fix).
-fn check_roots<'p>(
-    id: &str,
-    names: &[&str],
-    programs: impl IntoIterator<Item = &'p Program>,
-    role: Role,
-) -> Result<(), Error> {
-    for program in programs {
-        let variables = lighthouse_spec::root_reads(program, VARIABLES);
+fn check_roots(id: &str, names: &[&str], read: &[&SharedProgram], role: Role) -> Result<(), Error> {
+    for program in read {
+        let variables = program.variables();
         if variables.whole {
             return Err(Error::invalid(
                 id,
@@ -209,7 +210,7 @@ fn check_roots<'p>(
                 format!("`variables.{name}` is not a variable of the check"),
             ));
         }
-        let request = lighthouse_spec::root_reads(program, REQUEST);
+        let request = program.request();
         if request.whole {
             return Err(Error::invalid(
                 id,
@@ -229,12 +230,12 @@ fn check_roots<'p>(
 /// Per value variable, whether `roots` read it: by name, or through another
 /// variable it is read by. A variable that nothing reads is not evaluated, and
 /// what only it reads is not asked of the code.
-fn reached(values: &[(String, Arc<Program>)], roots: &[&Program]) -> Vec<bool> {
+fn reached(values: &[(String, Arc<SharedProgram>)], roots: &[&SharedProgram]) -> Vec<bool> {
     let mut used = vec![false; values.len()];
-    let mut pending: Vec<&Program> = roots.to_vec();
+    let mut pending: Vec<&SharedProgram> = roots.to_vec();
     while let Some(program) = pending.pop() {
-        for name in lighthouse_spec::variable_reads(program) {
-            if let Some(at) = values.iter().position(|(n, _)| *n == name)
+        for name in &program.variables().fields {
+            if let Some(at) = values.iter().position(|(n, _)| n == name)
                 && !std::mem::replace(&mut used[at], true)
             {
                 pending.push(values[at].1.as_ref());
@@ -246,10 +247,10 @@ fn reached(values: &[(String, Arc<Program>)], roots: &[&Program]) -> Vec<bool> {
 
 /// The programs the code reads: `roots` and the value variables `used`.
 fn read_by<'p>(
-    roots: &[&'p Program],
-    values: &'p [(String, Arc<Program>)],
+    roots: &[&'p SharedProgram],
+    values: &'p [(String, Arc<SharedProgram>)],
     used: &[bool],
-) -> Vec<&'p Program> {
+) -> Vec<&'p SharedProgram> {
     let values = values.iter().map(|(_, program)| program);
     roots
         .iter()

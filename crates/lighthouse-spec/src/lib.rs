@@ -63,7 +63,7 @@ pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
 pub use command::CommandCheck;
-pub use env::{Env, base};
+pub use env::{Env, SharedProgram, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use files::{Listing, ProjectFiles};

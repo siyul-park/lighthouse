@@ -5,11 +5,10 @@
 
 use std::sync::Arc;
 
-use cel::Program;
 use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
 use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{CelCheck, Env, Rule, Select};
+use lighthouse_spec::{CelCheck, Env, Rule, Select, SharedProgram};
 use serde_json::{Value, json};
 
 use crate::{
@@ -27,8 +26,8 @@ const MAX_NEIGHBORS: usize = 5;
 
 /// What a check asks a model, compiled.
 pub(crate) struct Abstain {
-    program: Arc<Program>,
-    native: Arc<Program>,
+    program: Arc<SharedProgram>,
+    native: Arc<SharedProgram>,
     select: Select,
     rule: RuleRef,
     revision: String,

@@ -3,10 +3,9 @@
 
 use std::sync::Arc;
 
-use cel::Program;
 use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{AttributeRef, Rule, Select};
+use lighthouse_spec::{AttributeRef, Rule, Select, SharedProgram};
 use serde_json::{Value, json};
 
 use super::{
@@ -25,7 +24,7 @@ use crate::{
 
 /// The edits and the variables of a check, compiled.
 pub(crate) struct EditsFixer {
-    edits: Arc<Program>,
+    edits: Arc<SharedProgram>,
     variables: Variables,
     /// The node the edits or a variable read as `object`, when they do.
     object: Option<Object>,

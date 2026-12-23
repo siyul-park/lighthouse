@@ -11,7 +11,7 @@ use cel::{
 use lighthouse_plugin::Error as PluginError;
 use serde_json::{Map, Value};
 
-use lighthouse_spec::{Env, TemplatePart};
+use lighthouse_spec::{Env, SharedProgram, TemplatePart};
 
 use crate::{Error, library::Absent};
 
@@ -19,7 +19,7 @@ use crate::{Error, library::Absent};
 #[derive(Debug)]
 enum Piece {
     Text(String),
-    Hole(Arc<Program>),
+    Hole(Arc<SharedProgram>),
 }
 
 /// Text with `{{ cel }}` holes, compiled.
@@ -43,7 +43,7 @@ impl Template {
     }
 
     /// The programs of the holes.
-    pub(crate) fn programs(&self) -> impl Iterator<Item = &Program> {
+    pub(crate) fn programs(&self) -> impl Iterator<Item = &SharedProgram> {
         self.0.iter().filter_map(|piece| match piece {
             Piece::Hole(program) => Some(program.as_ref()),
             Piece::Text(_) => None,
@@ -145,7 +145,7 @@ impl<'a> Frame<'a> {
 
     pub(crate) fn evidence(
         &self,
-        programs: &[(String, Arc<Program>)],
+        programs: &[(String, Arc<SharedProgram>)],
     ) -> Result<Value, PluginError> {
         let mut evidence = Map::new();
         for (name, program) in programs {
@@ -174,7 +174,7 @@ pub(crate) fn compile(
     rule: &str,
     what: &str,
     source: &str,
-) -> Result<Arc<Program>, Error> {
+) -> Result<Arc<SharedProgram>, Error> {
     cel.compile_shared(source)
         .map_err(|e| Error::invalid(rule, format!("{what}: {e}")))
 }
@@ -185,7 +185,7 @@ pub(crate) fn compile_all(
     rule: &str,
     what: &str,
     sources: impl IntoIterator<Item = (impl AsRef<str>, impl AsRef<str>)>,
-) -> Result<Vec<(String, Arc<Program>)>, Error> {
+) -> Result<Vec<(String, Arc<SharedProgram>)>, Error> {
     sources
         .into_iter()
         .map(|(name, source)| {

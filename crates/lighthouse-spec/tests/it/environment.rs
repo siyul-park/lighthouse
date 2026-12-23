@@ -235,3 +235,17 @@ fn is_empty_list_holds_of_the_list_without_elements_only() {
     assert!(!holds("{}"));
     assert!(!holds("a"));
 }
+
+#[test]
+fn a_shared_program_tells_what_it_reads() {
+    let program = cel()
+        .compile_shared("variables.a + request.rule.id + object.name")
+        .unwrap();
+
+    let identifiers = program.identifiers();
+
+    assert!(identifiers.contains("object") && identifiers.contains("variables"));
+    assert_eq!(program.variables().fields, ["a".to_owned()].into());
+    assert_eq!(program.request().fields, ["rule".to_owned()].into());
+    assert!(std::ptr::eq(identifiers, program.identifiers()));
+}

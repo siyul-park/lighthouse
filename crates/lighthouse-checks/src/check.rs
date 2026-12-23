@@ -121,7 +121,7 @@ impl Check {
             for edits in fix.kind.block().sources() {
                 macro_source.push_str(edits);
                 if let Ok(program) = comp.cel().compile_shared(edits) {
-                    libraries.extend(library::libraries_called(comp, [program.as_ref()]));
+                    libraries.extend(library::libraries_called(comp, [&**program.as_ref()]));
                 }
             }
         }

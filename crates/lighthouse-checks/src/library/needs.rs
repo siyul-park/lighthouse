@@ -11,7 +11,8 @@ use cel::{
 };
 use lighthouse_plugin::{Level, Reads};
 use lighthouse_spec::{
-    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, TemplatePart, rooted_in,
+    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, SharedProgram, TemplatePart,
+    rooted_in,
 };
 
 /// How many hops from the node of a check a read may reach: the depth
@@ -108,13 +109,13 @@ impl Needs {
                 TemplatePart::Hole(source) => Some(source),
                 TemplatePart::Text(_) => None,
             });
-        let programs: Vec<Arc<Program>> = expressions
+        let programs: Vec<Arc<SharedProgram>> = expressions
             .into_iter()
             .map(str::to_owned)
             .chain(holes)
             .filter_map(|source| cel.compile_shared(&source).ok())
             .collect();
-        Self::natives(cel).reading_attributed(programs.iter().map(Arc::as_ref), BTreeSet::new())
+        Self::natives(cel).reading_attributed(programs.iter().map(|p| &***p), BTreeSet::new())
     }
 
     /// What the compiled `programs` read, when `attributes` are the fields of
