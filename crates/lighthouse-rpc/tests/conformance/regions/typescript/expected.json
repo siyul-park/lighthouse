@@ -1,0 +1,1109 @@
+{
+  "fragments": [
+    {
+      "comments": [
+        {
+          "attached_to": null,
+          "file": "docs/broken.md",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 12
+            },
+            "start": {
+              "col": 1,
+              "line": 12
+            }
+          },
+          "text": "// only a comment"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {},
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/broken.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/broken.md.2/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/broken.md.3/snippet",
+          "test_of": null
+        }
+      ],
+      "places": [],
+      "references": [],
+      "symbols": []
+    },
+    {
+      "comments": [
+        {
+          "attached_to": null,
+          "file": "docs/crlf.md",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "text": "// 안녕"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {},
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/crlf.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 1,
+          "signature": {
+            "params": [],
+            "results": [
+              {
+                "exported": null,
+                "symbol": null,
+                "text": "number"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": "docs/.lighthouse-snippets/crlf.md.2/snippet::shown#function",
+          "tokens": 5,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/crlf.md.1/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/crlf.md.2/snippet",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 13
+            },
+            "start": {
+              "col": 33,
+              "line": 11
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 13
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 13
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/crlf.md.2/snippet::shown#function"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/crlf.md.1/snippet"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            }
+          ],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/crlf.md.1/snippet"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 7
+            },
+            "start": {
+              "col": 1,
+              "line": 7
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index::greet"
+          },
+          "when": "load"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/crlf.md",
+          "id": "docs/.lighthouse-snippets/crlf.md.2/snippet::shown#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "shown",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "comments": [
+        {
+          "attached_to": null,
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 11
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "text": "// end"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {},
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/guide.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 1,
+          "signature": {
+            "params": [],
+            "results": [
+              {
+                "exported": null,
+                "symbol": null,
+                "text": "number"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": "docs/.lighthouse-snippets/guide.md.5/snippet::shown#function",
+          "tokens": 5,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 1,
+          "signature": {
+            "params": [],
+            "results": [
+              {
+                "exported": null,
+                "symbol": null,
+                "text": "number"
+              }
+            ]
+          },
+          "statements": 1,
+          "symbol": "docs/.lighthouse-snippets/guide.md.6/snippet::shown#function",
+          "tokens": 5,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/.lighthouse-snippets/guide.md.8/snippet::A::m#method",
+          "tokens": 2,
+          "top_level": 0
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.1/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.2/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.3/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.4/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.5/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.6/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.7/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.8/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.9/snippet",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "docs/.lighthouse-snippets/guide.md.10/snippet",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 4,
+              "line": 23
+            },
+            "start": {
+              "col": 1,
+              "line": 21
+            }
+          },
+          "span": {
+            "end": {
+              "col": 3,
+              "line": 23
+            },
+            "start": {
+              "col": 7,
+              "line": 21
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.4/snippet::a#const"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 29
+            },
+            "start": {
+              "col": 33,
+              "line": 27
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 29
+            },
+            "start": {
+              "col": 1,
+              "line": 27
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 29
+            },
+            "start": {
+              "col": 1,
+              "line": 27
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.5/snippet::shown#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 35
+            },
+            "start": {
+              "col": 33,
+              "line": 33
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 35
+            },
+            "start": {
+              "col": 1,
+              "line": 33
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 35
+            },
+            "start": {
+              "col": 1,
+              "line": 33
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.6/snippet::shown#function"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 49
+            },
+            "start": {
+              "col": 1,
+              "line": 47
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 49
+            },
+            "start": {
+              "col": 1,
+              "line": 47
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.8/snippet::A#type"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 9,
+              "line": 48
+            },
+            "start": {
+              "col": 7,
+              "line": 48
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 9,
+              "line": 48
+            },
+            "start": {
+              "col": 3,
+              "line": 48
+            }
+          },
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 48
+            },
+            "start": {
+              "col": 3,
+              "line": 48
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.8/snippet::A::m#method"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 23,
+              "line": 53
+            },
+            "start": {
+              "col": 1,
+              "line": 53
+            }
+          },
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 53
+            },
+            "start": {
+              "col": 1,
+              "line": 53
+            }
+          },
+          "symbol": "docs/.lighthouse-snippets/guide.md.9/snippet::Shared#type"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.1/snippet"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            }
+          ],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.1/snippet"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index::greet"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            }
+          ],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.2/snippet"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 10
+            },
+            "start": {
+              "col": 1,
+              "line": 10
+            }
+          },
+          "to": {
+            "path": "greet"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.3/snippet"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 15
+            },
+            "start": {
+              "col": 1,
+              "line": 15
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/guide.md.3/missing"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.3/snippet"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 17
+            },
+            "start": {
+              "col": 1,
+              "line": 17
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/guide.md.3/missing::missing"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [
+            {
+              "constant": false,
+              "function": {
+                "end": {
+                  "col": 2,
+                  "line": 23
+                },
+                "start": {
+                  "col": 19,
+                  "line": 21
+                }
+              },
+              "parameter": "callbackfn"
+            }
+          ],
+          "external": false,
+          "from": {
+            "symbol": "docs/.lighthouse-snippets/guide.md.4/snippet::a#const"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 21
+            },
+            "start": {
+              "col": 15,
+              "line": 21
+            }
+          },
+          "to": {
+            "path": "map"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.7/snippet"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 41
+            },
+            "start": {
+              "col": 3,
+              "line": 41
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            }
+          ],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.7/snippet"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 43
+            },
+            "start": {
+              "col": 3,
+              "line": 43
+            }
+          },
+          "to": {
+            "path": "docs/.lighthouse-snippets/src/index::greet"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/.lighthouse-snippets/guide.md.10/snippet"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 57
+            },
+            "start": {
+              "col": 5,
+              "line": 57
+            }
+          },
+          "to": {
+            "path": "Shared"
+          },
+          "when": "load"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.4/snippet::a#const",
+          "implementation": false,
+          "implements": [],
+          "kind": "const",
+          "name": "a",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.5/snippet::shown#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "shown",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "public"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.6/snippet::shown#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "shown",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "public"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.8/snippet::A#type",
+          "implementation": false,
+          "implements": [],
+          "kind": "type",
+          "name": "A",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.8/snippet::A::m#method",
+          "implementation": false,
+          "implements": [],
+          "kind": "method",
+          "name": "m",
+          "optional": false,
+          "owner": "docs/.lighthouse-snippets/guide.md.8/snippet::A#type",
+          "type_ref": null,
+          "visibility": "internal"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/.lighthouse-snippets/guide.md.9/snippet::Shared#type",
+          "implementation": false,
+          "implements": [],
+          "kind": "type",
+          "name": "Shared",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "comments": [],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {},
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "tests/guide.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": true
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test",
+          "tokens": 7,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": null,
+          "path": "tests/.lighthouse-snippets/guide.md.1/snippet",
+          "test_of": "tests/.lighthouse-snippets/guide.md.1"
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 8
+            },
+            "start": {
+              "col": 20,
+              "line": 6
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 4,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "span": {
+            "end": {
+              "col": 4,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": true,
+          "from": {
+            "module": "tests/.lighthouse-snippets/guide.md.1/snippet"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "to": {
+            "path": "node:test"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            },
+            {
+              "constant": false,
+              "function": {
+                "end": {
+                  "col": 2,
+                  "line": 8
+                },
+                "start": {
+                  "col": 14,
+                  "line": 6
+                }
+              },
+              "parameter": null
+            }
+          ],
+          "external": true,
+          "from": {
+            "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 3,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "to": {
+            "path": "node:test::it"
+          },
+          "when": "load"
+        },
+        {
+          "arguments": [
+            {
+              "constant": true,
+              "function": null,
+              "parameter": null
+            }
+          ],
+          "external": false,
+          "from": {
+            "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 7
+            },
+            "start": {
+              "col": 3,
+              "line": 7
+            }
+          },
+          "to": {
+            "path": "greet"
+          },
+          "when": "call"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "tests/guide.md",
+          "id": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test",
+          "implementation": false,
+          "implements": [],
+          "kind": "test",
+          "name": "greets",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    }
+  ],
+  "incomplete": [],
+  "notices": [
+    "docs/broken.md:4: the TypeScript fence is not valid TypeScript and is not analysed",
+    "docs/broken.md:16: the TypeScript fence is not valid TypeScript and is not analysed",
+    "docs/broken.md:20: the TypeScript fence is not valid TypeScript and is not analysed",
+    "docs/broken.md:24: the TypeScript fence is not valid TypeScript and is not analysed",
+    "docs/broken.md:29: the TypeScript fence is not valid TypeScript and is not analysed",
+    "7 TypeScript/JavaScript fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported"
+  ]
+}

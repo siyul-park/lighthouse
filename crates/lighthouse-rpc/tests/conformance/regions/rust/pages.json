@@ -1,0 +1,27 @@
+[
+  {
+    "path": "docs/broken.md"
+  },
+  {
+    "path": "docs/crate.md",
+    "context": {
+      "crate": "src/lib.rs"
+    }
+  },
+  {
+    "path": "docs/crlf.md"
+  },
+  {
+    "path": "docs/edition.md"
+  },
+  {
+    "path": "docs/editions.md"
+  },
+  {
+    "path": "docs/guide.md"
+  },
+  {
+    "path": "tests/guide.md",
+    "test": true
+  }
+]
