@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -37,8 +38,9 @@ type run struct {
 	// excludedClaimed are the excluded files no package took.
 	excludedClaimed map[string]bool
 	result          answer
-	// failed counts, per batch the go command could not list, its files.
-	failed map[string]int
+	// unloaded is the gap of each asked file whose module the go command could
+	// not load.
+	unloaded map[string]sdk.Incomplete
 	// loads counts the batches the run had the go command load, and packages
 	// the packages, test variants included, that the batches gave.
 	loads, packages int
@@ -101,7 +103,7 @@ func newRun(params sdk.IndexParams, opts options) *run {
 		claimed:         map[string]bool{},
 		problems:        map[string]string{},
 		excludedFiles:   map[string]bool{},
-		failed:          map[string]int{},
+		unloaded:        map[string]sdk.Incomplete{},
 		excludedClaimed: map[string]bool{},
 		snippetFiles:    map[string]*snippet{},
 		result:          answer{},
@@ -266,22 +268,11 @@ func (r *run) unpack(b *batch, l loaded) ([]*packages.Package, bool) {
 	if !inside {
 		dir = b.dir
 	}
-	r.failed[b.dir] = len(b.files)
-	// The gap is told of the first file of the answer, so the unit that holds
-	// that file stores it with its own answer and a run that reuses the answer
-	// says it again; a gap of no file would be an answer that cannot be reused.
-	at := ""
+	// The gap says nothing of which files were asked: every unit of the module
+	// keeps the same one with its answer, and the host holds it once.
+	gap := sdk.Incomplete{Path: path.Join(dir, "go.mod"), Reason: fmt.Sprintf("go list failed in %s: %v", dir, l.err)}
 	for _, rel := range b.files {
-		if r.emit[rel] {
-			at = rel
-			break
-		}
-	}
-	r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{
-		Path:   at,
-		Reason: fmt.Sprintf("go list failed in %s, %d file(s) not analyzed: %v", dir, len(b.files), l.err),
-	})
-	for _, rel := range b.files {
+		r.unloaded[rel] = gap
 		r.fileOnly(rel)
 		r.problems[rel] = "go list failed"
 	}

@@ -194,32 +194,50 @@ func TestProviderUnits(t *testing.T) {
 		require.Equal(t, map[string]int{"a": 1, "b": 1, "c": 1, "d": 1, "e": 1}, packages)
 	})
 
-	t.Run("a failure of the go command is a gap of a unit, so its answer can be reused", func(t *testing.T) {
+	t.Run("a failure of the go command is one gap, the same whichever units are asked", func(t *testing.T) {
 		root := t.TempDir()
 		writeTree(t, root, unitFixture)
 		options, err := json.Marshal(map[string]any{"env": map[string]string{"GOOS": "linux", "GOARCH": "no-such-arch"}})
 		require.NoError(t, err)
-
-		result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    unitRefs(t, root),
-			Files:    projectFiles(t, root),
-			Context:  sdk.Context{Options: map[string]json.RawMessage{"go": options}},
-		})
-
-		require.NoError(t, err)
-		require.Empty(t, result.Incomplete, "a gap of no unit is an answer the host cannot keep")
-		gaps := 0
-		for _, unit := range result.Units {
-			for _, gap := range unit.Incomplete {
-				if strings.HasPrefix(gap.Reason, "go list failed in") {
-					gaps++
+		units := unitRefs(t, root)
+		require.Greater(t, len(units), 1)
+		gaps := func(asked []sdk.UnitRef) map[sdk.Incomplete]int {
+			result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
+				Project:  sdk.ProjectRef{Root: root},
+				Language: "go",
+				Units:    asked,
+				Files:    projectFiles(t, root),
+				Context:  sdk.Context{Options: map[string]json.RawMessage{"go": options}},
+			})
+			require.NoError(t, err)
+			require.Empty(t, result.Incomplete, "a gap of no unit is an answer the host cannot keep")
+			found := map[sdk.Incomplete]int{}
+			for _, unit := range result.Units {
+				for _, gap := range unit.Incomplete {
 					require.NotEmpty(t, gap.Path)
+					if strings.HasPrefix(gap.Reason, "go list failed in") {
+						found[gap]++
+					}
 				}
 			}
+			return found
 		}
-		require.Equal(t, 1, gaps)
+
+		all := gaps(units)
+		writeFile(t, root, "added/added.go", "package added\n")
+		added := unitRefs(t, root)
+		one := gaps(added[:1])
+		fence := gaps([]sdk.UnitRef{{ID: "#regions", Files: []sdk.FileRef{{
+			Path:   ".lighthouse-snippets/README.md.1",
+			Region: &sdk.Region{Label: "README.md:2", Text: "func f() {}\n"},
+		}}}})
+
+		require.Len(t, all, 1)
+		for gap, held := range all {
+			require.Equal(t, len(units), held, "every unit of the module keeps it")
+			require.Equal(t, map[sdk.Incomplete]int{gap: 1}, one, "whichever files the module holds")
+			require.Equal(t, map[sdk.Incomplete]int{gap: 1}, fence, "a unit of fences alone keeps it")
+		}
 	})
 }
 

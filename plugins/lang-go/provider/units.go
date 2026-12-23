@@ -289,6 +289,9 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 			res.Incomplete = append(res.Incomplete, gap)
 		}
 	}
+	for _, f := range u.Files {
+		res.Incomplete = r.addGap(res.Incomplete, f.Path)
+	}
 	excluded, example := 0, ""
 	for _, f := range u.Files {
 		if r.excludedClaimed[f.Path] {
@@ -327,6 +330,9 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		Api:        digest(hashes...),
 		Imports:    []string{},
 	}
+	for _, s := range snippets {
+		res.Incomplete = r.addGap(res.Incomplete, s.rel)
+	}
 	if res.Fragments == nil {
 		res.Fragments = []sdk.Fragment{}
 	}
@@ -337,6 +343,15 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		res.Incomplete = []sdk.Incomplete{}
 	}
 	return res
+}
+
+// addGap adds to gaps that of the module of the file at rel, if it could not be
+// loaded and gaps does not hold it.
+func (r *run) addGap(gaps []sdk.Incomplete, rel string) []sdk.Incomplete {
+	if gap, ok := r.unloaded[rel]; ok && !slices.Contains(gaps, gap) {
+		return append(gaps, gap)
+	}
+	return gaps
 }
 
 // regional says that u is the unit of regions.
