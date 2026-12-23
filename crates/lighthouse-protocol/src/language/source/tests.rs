@@ -289,7 +289,15 @@ fn a_region_is_exact_to_the_byte_only_where_its_text_is_the_hosts() {
     };
     let same_length = segment([0, 2], [11, 13]);
     let empty: [TextMapSegment; 0] = [];
-    let cases: [(&str, &str, [u32; 2], Option<&[TextMapSegment]>, _, _); 9] = [
+    type Case<'a> = (
+        &'a str,
+        &'a str,
+        [u32; 2],
+        Option<&'a [TextMapSegment]>,
+        (usize, usize),
+        [usize; 2],
+    );
+    let cases: [Case; 9] = [
         ("the host's text", "value", [5, 10], None, (1, 3), [6, 8]),
         (
             "empty in the host's text",
