@@ -239,6 +239,32 @@ func TestProviderUnits(t *testing.T) {
 			require.Equal(t, map[sdk.Incomplete]int{gap: 1}, fence, "a unit of fences alone keeps it")
 		}
 	})
+
+	t.Run("a gap of a project with no go.mod names the project's directory", func(t *testing.T) {
+		root := t.TempDir()
+		writeFile(t, root, "p/a.go", "package p\n")
+		options, err := json.Marshal(map[string]any{"env": map[string]string{"GOOS": "linux", "GOARCH": "no-such-arch"}})
+		require.NoError(t, err)
+
+		result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    unitRefs(t, root),
+			Files:    projectFiles(t, root),
+			Context:  sdk.Context{Options: map[string]json.RawMessage{"go": options}},
+		})
+
+		require.NoError(t, err)
+		var named []string
+		for _, unit := range result.Units {
+			for _, gap := range unit.Incomplete {
+				if strings.HasPrefix(gap.Reason, "go list failed in") {
+					named = append(named, gap.Path)
+				}
+			}
+		}
+		require.Equal(t, []string{"."}, named)
+	})
 }
 
 // unitsAt indexes every directory of the project as a unit of its own.

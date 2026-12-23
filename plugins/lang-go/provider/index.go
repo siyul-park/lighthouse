@@ -269,8 +269,13 @@ func (r *run) unpack(b *batch, l loaded) ([]*packages.Package, bool) {
 		dir = b.dir
 	}
 	// The gap says nothing of which files were asked: every unit of the module
-	// keeps the same one with its answer, and the host holds it once.
-	gap := sdk.Incomplete{Path: path.Join(dir, "go.mod"), Reason: fmt.Sprintf("go list failed in %s: %v", dir, l.err)}
+	// keeps the same one with its answer, and the host holds it once. It names
+	// the module's go.mod, or the project where the project holds none.
+	named := "."
+	if inside && !b.synthetic {
+		named = path.Join(dir, "go.mod")
+	}
+	gap := sdk.Incomplete{Path: named, Reason: fmt.Sprintf("go list failed in %s: %v", dir, l.err)}
 	for _, rel := range b.files {
 		r.unloaded[rel] = gap
 		r.fileOnly(rel)
