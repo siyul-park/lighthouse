@@ -9,7 +9,7 @@ use cel::{Context, Program};
 use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
 
 use super::{Absent, Needs, check_calls, libraries_called, needs::MAX_HOPS};
-use crate::{Composition, Error, eval::compile_shared};
+use crate::{Composition, Error, eval::compile};
 
 /// What a block of CEL is: it decides what `request` has for it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -94,7 +94,7 @@ pub(crate) fn variables(
         .map(|v| {
             Ok((
                 v.name.clone(),
-                compile_shared(cel, id, &format!("variable `{}`", v.name), &v.expression)?,
+                compile(cel, id, &format!("variable `{}`", v.name), &v.expression)?,
             ))
         })
         .collect::<Result<_, Error>>()?;

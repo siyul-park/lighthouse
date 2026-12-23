@@ -22,7 +22,7 @@ use crate::{
     attribute::{self, Values},
     base,
     builder::Builder,
-    eval::{Frame, Template, Var, cel_var, compile_all, compile_shared},
+    eval::{Frame, Template, Var, cel_var, compile, compile_all},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
@@ -59,7 +59,7 @@ impl CelRule {
         let select = check
             .selects(rule.scope.subject)
             .ok_or_else(|| Error::invalid(id, "a project rule needs a `select`"))?;
-        let condition = compile_shared(cel, id, "where", &check.condition)?;
+        let condition = compile(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
         let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
         let at = check
@@ -75,7 +75,7 @@ impl CelRule {
         let abstain = Abstain::new(cel, rule, check, (select, uses), block)?;
         let expressions = check
             .expressions()
-            .map(|(what, source)| compile_shared(cel, id, &what, source))
+            .map(|(what, source)| compile(cel, id, &what, source))
             .collect::<Result<Vec<_>, Error>>()?;
         let roots = expressions
             .iter()
@@ -258,7 +258,7 @@ pub(crate) struct CelRule {
     variables: Variables,
     condition: Arc<Program>,
     message: Template,
-    evidence: Vec<(String, Program)>,
+    evidence: Vec<(String, Arc<Program>)>,
     at: Option<At>,
     identity: Option<Identity>,
     abstain: Option<Abstain>,
@@ -278,7 +278,7 @@ struct Identity {
 impl Identity {
     fn compile(cel: &Env, id: &str, identity: &lighthouse_spec::Identity) -> Result<Self, Error> {
         Ok(Self {
-            subject: compile_shared(cel, id, "identity.subject", &identity.subject)?,
+            subject: compile(cel, id, "identity.subject", &identity.subject)?,
             snippet: optional(cel, id, "identity.snippet", &identity.snippet)?,
         })
     }
@@ -358,6 +358,6 @@ fn optional(
 ) -> Result<Option<Arc<Program>>, Error> {
     source
         .as_deref()
-        .map(|source| compile_shared(cel, id, what, source))
+        .map(|source| compile(cel, id, what, source))
         .transpose()
 }

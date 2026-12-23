@@ -153,7 +153,7 @@ fn check_other_call(
             ))
         };
     }
-    let Ok(probe) = comp.cel().compile(&source) else {
+    let Ok(probe) = comp.cel().compile_shared(&source) else {
         return Ok(());
     };
     if matches!(

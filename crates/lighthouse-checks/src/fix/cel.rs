@@ -1,6 +1,8 @@
 //! A `cel` fix: one expression that returns the edits, evaluated for the
 //! subject of a finding with the variables of its check.
 
+use std::sync::Arc;
+
 use cel::Program;
 use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
@@ -23,7 +25,7 @@ use crate::{
 
 /// The edits and the variables of a check, compiled.
 pub(crate) struct EditsFixer {
-    edits: Program,
+    edits: Arc<Program>,
     variables: Variables,
     /// The node the edits or a variable read as `object`, when they do.
     object: Option<Object>,

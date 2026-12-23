@@ -205,7 +205,7 @@ impl Compiled {
 /// One computing block, compiled.
 pub(crate) struct Block {
     variables: Variables,
-    expression: Program,
+    expression: Arc<Program>,
     reads: Reads,
     /// What the values depend on besides the attributes and the params.
     revision: String,

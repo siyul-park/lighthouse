@@ -3,6 +3,8 @@
 //! message and identity and the model's evidence; a subject no model failed is
 //! left to agent review.
 
+use std::sync::Arc;
+
 use cel::Program;
 use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
 use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
@@ -25,8 +27,8 @@ const MAX_NEIGHBORS: usize = 5;
 
 /// What a check asks a model, compiled.
 pub(crate) struct Abstain {
-    program: Program,
-    native: Program,
+    program: Arc<Program>,
+    native: Arc<Program>,
     select: Select,
     rule: RuleRef,
     revision: String,

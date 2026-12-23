@@ -1,6 +1,6 @@
 //! What the expressions of a check ask for, found from their syntax trees.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 use cel::{
     Program,
@@ -108,13 +108,13 @@ impl Needs {
                 TemplatePart::Hole(source) => Some(source),
                 TemplatePart::Text(_) => None,
             });
-        let programs: Vec<Program> = expressions
+        let programs: Vec<Arc<Program>> = expressions
             .into_iter()
             .map(str::to_owned)
             .chain(holes)
-            .filter_map(|source| cel.compile(&source).ok())
+            .filter_map(|source| cel.compile_shared(&source).ok())
             .collect();
-        Self::natives(cel).reading_attributed(&programs, BTreeSet::new())
+        Self::natives(cel).reading_attributed(programs.iter().map(Arc::as_ref), BTreeSet::new())
     }
 
     /// What the compiled `programs` read, when `attributes` are the fields of
