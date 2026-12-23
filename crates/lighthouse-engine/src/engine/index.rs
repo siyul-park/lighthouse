@@ -549,8 +549,14 @@ impl Engine {
             let Some(asked) = pending.iter().find(|p| p.id == unit.id) else {
                 continue;
             };
-            let imports = unit
-                .imports
+            // A region is read against the whole project, whatever its
+            // provider says: it is stale when any unit's `api` moved.
+            let every = [EVERY.to_owned()];
+            let imported = match unit.id == REGIONS_UNIT {
+                true => &every[..],
+                false => &unit.imports,
+            };
+            let imports = imported
                 .iter()
                 .map(|import| (import.clone(), api_now(graph, lane, &apis, import)))
                 .collect();

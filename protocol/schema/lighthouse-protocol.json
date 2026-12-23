@@ -2261,7 +2261,7 @@
         },
         "imports": {
           "default": [],
-          "description": "The ids of the units of the project this one imports, sorted; `*`\nstands for every unit, when the analysis of this one reads what any\nother declares.",
+          "description": "The ids of the units of the project this one imports, and of those it\nlooked for and did not find, sorted; `*` stands for every unit, when\nthe analysis of this one reads what any other declares. The host takes\n`*` for a unit of regions, whatever it holds.",
           "items": {
             "type": "string"
           },

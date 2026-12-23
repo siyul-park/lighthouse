@@ -23,6 +23,7 @@ mod language_ignores;
 mod models;
 mod preview;
 mod scope;
+mod stale;
 mod support;
 mod tester;
 mod tool_findings;

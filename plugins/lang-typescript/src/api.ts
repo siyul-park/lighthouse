@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import ts from "typescript";
 import type { Model } from "./model.ts";
+import { modulePath, subjectFiles } from "./project/paths.ts";
 
 /** What an importer of a file sees of it, and which files of the project it imports. */
 export interface Shape {
   /** A hash of the file's declarations, and of those of every file it imports, directly or not. */
   api: string;
-  /** The project-relative files it imports, sorted. */
+  /** The project-relative files it imports, and those it looked for in vain, sorted. */
   imports: string[];
 }
 
@@ -96,16 +97,21 @@ function bodyOf(node: ts.Node): ts.Block | undefined {
   return undefined;
 }
 
-/** The project files a file imports, as the program resolved them. */
-export function importsOf(model: Model, file: ts.SourceFile): ts.SourceFile[] {
+/**
+ * The project files a file imports, as the program resolved them, and the
+ * files that would satisfy its relative imports that resolve to none.
+ */
+export function importsOf(model: Model, file: ts.SourceFile): { found: ts.SourceFile[]; sought: string[] } {
   const specifiers = ts.preProcessFile(file.text, true, true).importedFiles.map((imported) => imported.fileName);
   const found = new Map<string, ts.SourceFile>();
+  const sought: string[] = [];
   for (const specifier of specifiers) {
     const resolved = model.resolveFile(specifier, file);
     const source = resolved === undefined ? undefined : model.program.getSourceFile(resolved);
     if (source !== undefined && model.relOf(source) !== undefined) found.set(source.fileName, source);
+    else if (/^\.\.?(\/|$)/.test(specifier)) sought.push(...model.soughtBy(specifier, file));
   }
-  return [...found.values()];
+  return { found: [...found.values()], sought };
 }
 
 /** The shapes of files of one program, each computed once. */
@@ -116,21 +122,27 @@ export class Shapes {
 
   of(file: ts.SourceFile): Shape {
     const seen = new Map<string, ts.SourceFile>([[file.fileName, file]]);
-    const direct = importsOf(this.model, file);
+    const { found: direct, sought } = importsOf(this.model, file);
     const stack = [...direct];
     while (stack.length > 0) {
       const next = stack.pop()!;
       if (seen.has(next.fileName)) continue;
       seen.set(next.fileName, next);
-      stack.push(...importsOf(this.model, next));
+      stack.push(...importsOf(this.model, next).found);
     }
     const names = [...seen.keys()].sort();
     const parts = names.flatMap((name) => [name, this.skeletonOf(seen.get(name)!)]);
-    const imports = direct
-      .map((source) => this.model.relOf(source)!)
-      .filter((rel) => rel !== this.model.relOf(file))
-      .sort();
-    return { api: digest(...parts), imports: [...new Set(imports)] };
+    const own = this.model.relOf(file);
+    const imports = [...direct.map((source) => this.model.relOf(source)!), ...sought, ...this.tested(own)];
+    return { api: digest(...parts), imports: [...new Set(imports)].filter((rel) => rel !== own).sort() };
+  }
+
+  /** The subject a test file is named after, or where one was looked for. */
+  private tested(rel: string | undefined): string[] {
+    if (rel === undefined || !this.model.isTest(rel)) return [];
+    const named = subjectFiles(modulePath(rel));
+    const held = named.filter((file) => this.model.isSubject(file));
+    return held.length > 0 ? held : named;
   }
 
   private skeletonOf(file: ts.SourceFile): string {

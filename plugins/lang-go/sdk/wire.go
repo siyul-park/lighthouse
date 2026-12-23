@@ -657,9 +657,10 @@ type UnitResult struct {
 	// One fragment per analyzed file, ordered by path.
 	Fragments []Fragment `json:"fragments"`
 	ID        string     `json:"id"`
-	// The ids of the units of the project this one imports, sorted; `*`
-	// stands for every unit, when the analysis of this one reads what any
-	// other declares.
+	// The ids of the units of the project this one imports, and of those it
+	// looked for and did not find, sorted; `*` stands for every unit, when
+	// the analysis of this one reads what any other declares. The host takes
+	// `*` for a unit of regions, whatever it holds.
 	Imports []string `json:"imports"`
 	// Files of this unit that could not be analyzed, kept as `notices` are.
 	Incomplete []Incomplete `json:"incomplete,omitempty"`

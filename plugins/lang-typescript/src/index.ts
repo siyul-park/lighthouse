@@ -18,8 +18,6 @@ export interface Found {
   incomplete: Incomplete[];
   /** Of each analysed file: what importers see of it and what it imports. */
   shapes: Map<string, Shape & { notices: string[] }>;
-  /** The project files the fences import. */
-  fenceImports: Set<string>;
 }
 
 /** What one index request asks to analyze. */
@@ -152,7 +150,6 @@ class Analysis {
       return;
     }
     if (program.getSemanticDiagnostics(unit.file).length > 0) this.untyped++;
-    for (const rel of this.shapes!.of(unit.file).imports) this.request.result.fenceImports.add(rel);
     const indexed = unit.index();
     const module = indexed.fragment.modules?.[0]?.path ?? "";
     const remap = new Remap(snippet, module);

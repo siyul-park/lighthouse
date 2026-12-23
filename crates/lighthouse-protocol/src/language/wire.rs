@@ -478,9 +478,10 @@ pub struct UnitResult {
     /// that it composes. An edit that leaves it equal is cut off at the host:
     /// the importers keep their results.
     pub api: String,
-    /// The ids of the units of the project this one imports, sorted; `*`
-    /// stands for every unit, when the analysis of this one reads what any
-    /// other declares.
+    /// The ids of the units of the project this one imports, and of those it
+    /// looked for and did not find, sorted; `*` stands for every unit, when
+    /// the analysis of this one reads what any other declares. The host takes
+    /// `*` for a unit of regions, whatever it holds.
     #[serde(default)]
     pub imports: Vec<String>,
     /// Absolute paths of files outside the project whose content the answer

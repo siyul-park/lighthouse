@@ -80,7 +80,7 @@ export class Provider implements sdk.Provider {
 class Indexing {
   readonly root: string;
   readonly overlays = new Map<string, string>();
-  readonly found: Found = { fragments: [], notices: [], incomplete: [], shapes: new Map(), fenceImports: new Set() };
+  readonly found: Found = { fragments: [], notices: [], incomplete: [], shapes: new Map() };
   /** Files with no analysis to give: declarations, and files that cannot be read. */
   private readonly bare: Fragment[] = [];
   private readonly gaps: Incomplete[] = [];
@@ -157,7 +157,6 @@ class Indexing {
     const result: UnitResult = { id: unit.id, fragments, api, imports: [], notices, incomplete };
     if (regions.length > 0) {
       result.notices = [...notices, ...this.found.notices];
-      result.imports = [...this.found.fenceImports].sort();
     } else if (shapes.length > 0) {
       result.api = digest(...shapes.map((shape) => shape.api));
       result.imports = [...new Set(shapes.flatMap((shape) => shape.imports))].filter((id) => id !== unit.id).sort();

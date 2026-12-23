@@ -2,7 +2,7 @@ import ts from "typescript";
 import { exportedNames } from "./commonjs.ts";
 import { type Decl, FileDecls } from "./symbols.ts";
 import { declareModuleBody } from "./functions.ts";
-import { isDeclarationFile, modulePath, relative, slashed } from "./project/paths.ts";
+import { isDeclarationFile, isSourceFile, modulePath, relative, slashed } from "./project/paths.ts";
 import { selfReference } from "./project/selfref.ts";
 import { declareTests, importsRunner } from "./tests.ts";
 
@@ -11,7 +11,6 @@ export class Model {
   readonly checker: ts.TypeChecker;
   private readonly files = new Map<ts.SourceFile, FileDecls | null>();
   private readonly exports = new Map<ts.SourceFile, Set<ts.Symbol>>();
-  private modules: Set<string> | undefined;
   private names: Map<string, Decl[]> | undefined;
 
   constructor(
@@ -85,6 +84,27 @@ export class Model {
     return selfReference(from.fileName, specifier, (file) => this.host.fileExists(file))?.resolvedFileName;
   }
 
+  /**
+   * The project files the resolver tries for a specifier from a file: any of
+   * them would satisfy the import once it exists.
+   */
+  soughtBy(specifier: string, from: ts.SourceFile): string[] {
+    const tried: string[] = [];
+    // A host that holds nothing and tells of no directory is asked for every candidate.
+    const host: ts.ModuleResolutionHost = {
+      fileExists: (file) => {
+        tried.push(file);
+        return false;
+      },
+      readFile: (file) => this.host.readFile(file),
+    };
+    ts.resolveModuleName(specifier, from.fileName, this.program.getCompilerOptions(), host);
+    return tried.flatMap((file) => {
+      const rel = relative(this.root, slashed(file));
+      return rel !== undefined && isSourceFile(rel) && !rel.split("/").includes("node_modules") ? [rel] : [];
+    });
+  }
+
   /** The declarations of the project that bear a name; a use of a name none bears can name nothing of the project. */
   declsNamed(name: string): readonly Decl[] {
     if (this.names === undefined) {
@@ -96,18 +116,6 @@ export class Model {
       }
     }
     return this.names.get(name) ?? [];
-  }
-
-  /** Whether a source file of the project declares the module. */
-  hasModule(module: string): boolean {
-    if (this.modules === undefined) {
-      this.modules = new Set();
-      for (const file of this.program.getSourceFiles()) {
-        const path = this.moduleOf(file);
-        if (path !== undefined) this.modules.add(path);
-      }
-    }
-    return this.modules.has(module);
   }
 
   /** The declaration a node declares. */
