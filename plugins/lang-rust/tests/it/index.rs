@@ -231,6 +231,18 @@ fn a_file_no_crate_target_reaches_is_a_notice_not_a_gap() {
 }
 
 #[test]
+fn statements_alone_are_no_rust_file_even_under_a_directory_named_as_regions_are() {
+    let dir = project(&[(".lighthouse-snippets/demo/src/lib.rs", "let x = 1;\n")]);
+
+    let answer = index(
+        &dir.path().join(".lighthouse-snippets/demo"),
+        serde_json::json!({}),
+    );
+
+    assert_eq!(answer.incomplete.len(), 1, "{:?}", answer.incomplete);
+}
+
+#[test]
 fn an_orphan_beside_a_parse_error_is_a_gap_because_the_tree_may_be_cut_short() {
     let dir = project(&[
         ("Cargo.toml", MANIFEST),

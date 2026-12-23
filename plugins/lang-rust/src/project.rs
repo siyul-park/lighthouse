@@ -182,7 +182,10 @@ impl Tree {
         };
         // No disk has a file of a region, which may be statements alone.
         let parsed = syn::parse_file(&text).or_else(|e| {
-            if abs.components().any(|c| c.as_os_str() == SNIPPETS_DIR) {
+            if Path::new(&rel)
+                .components()
+                .any(|c| c.as_os_str() == SNIPPETS_DIR)
+            {
                 statements(&text)
             } else {
                 Err(e)
