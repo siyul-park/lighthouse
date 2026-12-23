@@ -5,10 +5,7 @@ use std::{
     fs,
     path::Path,
     path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
 };
 
 use lighthouse_engine::Engine;
@@ -268,12 +265,22 @@ fn a_typescript_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
 }
 
 /// A language of `*.t` files, a unit each: a line `use <file>` imports the unit
-/// of that file and refers to it. While `down`, it answers as the adapter does
-/// for a process that fails: no unit, and why.
+/// of that file and refers to it. While `down`, it gives no unit, as a process
+/// that fails does. `asked` keeps the units it was asked for.
 #[derive(Clone)]
 struct Uses {
     manifest: PluginManifest,
-    down: Arc<AtomicBool>,
+    down: Option<Down>,
+    asked: Arc<Mutex<Vec<String>>>,
+}
+
+/// How a provider that is down answers.
+#[derive(Clone, Copy)]
+enum Down {
+    /// As the adapter does for a process that fails: the run is incomplete.
+    Incomplete,
+    /// As a provider in process does: with an error.
+    Failed,
 }
 
 impl Plugin for Uses {
@@ -283,12 +290,13 @@ impl Plugin for Uses {
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         vec![Box::new(UsesLanguage(
             LanguageManifest::new("t", vec!["**/*.t".to_owned()]),
-            Arc::clone(&self.down),
+            self.down,
+            Arc::clone(&self.asked),
         ))]
     }
 }
 
-struct UsesLanguage(LanguageManifest, Arc<AtomicBool>);
+struct UsesLanguage(LanguageManifest, Option<Down>, Arc<Mutex<Vec<String>>>);
 
 impl LanguageProvider for UsesLanguage {
     fn manifest(&self) -> &LanguageManifest {
@@ -296,15 +304,25 @@ impl LanguageProvider for UsesLanguage {
     }
 
     fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
-        if self.1.load(Ordering::SeqCst) {
-            return Ok(Indexed {
-                incomplete: vec![Incomplete {
-                    path: None,
-                    provider: None,
-                    reason: "the provider is down".to_owned(),
-                }],
-                ..Indexed::default()
-            });
+        self.2
+            .lock()
+            .unwrap()
+            .extend(units.iter().map(|unit| unit.id.to_owned()));
+        match self.1 {
+            Some(Down::Incomplete) => {
+                return Ok(Indexed {
+                    incomplete: vec![Incomplete {
+                        path: None,
+                        provider: None,
+                        reason: "the provider is down".to_owned(),
+                    }],
+                    ..Indexed::default()
+                });
+            }
+            Some(Down::Failed) => {
+                return Err(PluginError::Failed("the provider is down".to_owned()));
+            }
+            None => {}
         }
         let units = units
             .iter()
@@ -354,42 +372,67 @@ impl LanguageProvider for UsesLanguage {
     }
 }
 
+/// Runs the [`Uses`] provider over `root`, and gives what the run sees and the
+/// units it asked for.
+fn used(root: &Path, down: Option<Down>, cache: Option<&Path>) -> (Value, Vec<String>) {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let mut registry = Registry::default();
+    registry
+        .register(&Uses {
+            manifest: PluginManifest {
+                id: "uses".to_owned(),
+                version: "0".to_owned(),
+            },
+            down,
+            asked: Arc::clone(&asked),
+        })
+        .unwrap();
+    let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
+    let engine = Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
+    let seen = answered(engine, cache);
+    let asked = asked.lock().unwrap().clone();
+    (seen, asked)
+}
+
 #[test]
 fn an_answer_a_failed_run_could_not_renew_is_not_in_its_model() {
-    let run = |root: &Path, down: bool, cache: Option<&Path>| {
-        let mut registry = Registry::default();
-        registry
-            .register(&Uses {
-                manifest: PluginManifest {
-                    id: "uses".to_owned(),
-                    version: "0".to_owned(),
-                },
-                down: Arc::new(AtomicBool::new(down)),
-            })
-            .unwrap();
-        let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
-        let engine =
-            Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
-        answered(engine, cache)
-    };
     let importer: File = ("a.t", "use b.t\n");
     let changes: [(&str, Option<&str>); 2] = [("changes", Some("two\n")), ("goes", None)];
 
-    for (change, text) in changes {
-        let (project, cache) = project(&[importer, ("b.t", "one\n")]);
-        let root = project.path();
-        let before = run(root, false, Some(cache.path()));
-        match text {
-            Some(text) => write(root, ("b.t", text)),
-            None => fs::remove_file(root.join("b.t")).unwrap(),
+    for down in [Down::Incomplete, Down::Failed] {
+        for (change, text) in changes {
+            let (project, cache) = project(&[importer, ("b.t", "one\n")]);
+            let root = project.path();
+            let (before, _) = used(root, None, Some(cache.path()));
+            match text {
+                Some(text) => write(root, ("b.t", text)),
+                None => fs::remove_file(root.join("b.t")).unwrap(),
+            }
+
+            let (warm, _) = used(root, Some(down), Some(cache.path()));
+            let (uncached, _) = used(root, Some(down), None);
+            let (later, _) = used(root, None, Some(cache.path()));
+
+            assert_ne!(before["references"], uncached["references"], "{change}");
+            assert_eq!(warm["references"], uncached["references"], "{change}");
+            assert_eq!(warm["modules"], uncached["modules"], "{change}");
+            assert_ne!(warm["incomplete"], json!([]), "{change}");
+            assert_eq!(later, used(root, None, None).0, "once it answers, {change}");
         }
-
-        let warm = run(root, true, Some(cache.path()));
-        let uncached = run(root, true, None);
-        let later = run(root, false, Some(cache.path()));
-
-        assert_ne!(before["references"], uncached["references"], "{change}");
-        assert_eq!(warm, uncached, "the imported file {change}");
-        assert_eq!(later, run(root, false, None), "once it answers, {change}");
     }
+}
+
+#[test]
+fn an_answer_a_failed_run_left_out_serves_a_later_run() {
+    let (project, cache) = project(&[("a.t", "use b.t\n"), ("b.t", "one\n")]);
+    let root = project.path();
+    let (before, _) = used(root, None, Some(cache.path()));
+    write(root, ("b.t", "two\n"));
+    used(root, Some(Down::Incomplete), Some(cache.path()));
+    write(root, ("b.t", "one\n"));
+
+    let (later, asked) = used(root, None, Some(cache.path()));
+
+    assert_eq!(later, before);
+    assert_eq!(asked, Vec::<String>::new());
 }
