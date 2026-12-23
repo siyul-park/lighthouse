@@ -142,6 +142,25 @@ fn a_read_nine_hops_deep_is_refused_when_the_rule_loads() {
     assert!(error.contains("9 deep; at most 8"), "{error}");
 }
 
+#[test]
+fn the_func_of_a_related_node_holds_its_relations() {
+    let mut w = World::default();
+    let f = w.func("m", "f", "m/a.ucm");
+    let g = w.func("m", "g", "m/a.ucm");
+    let h = w.func("m", "h", "m/a.ucm");
+    w.private(&h);
+    w.edge(ReferenceKind::Call, &f, &g);
+    w.edge(ReferenceKind::Call, &g, &h);
+
+    assert_eq!(
+        names(
+            &w,
+            "object.callees.exists(c, size(c.func.sole_callees) > 0)"
+        ),
+        ["f"]
+    );
+}
+
 /// A catalog with the symbol attribute `local/weight` whose value is
 /// `expression`, and a probe over functions that judges with `condition`.
 fn weighed(expression: &str, condition: &str) -> Result<(Catalog, Checks), String> {

@@ -591,6 +591,7 @@ impl<'a> Builder<'a> {
         // A related node holds what the rule reads of it, and its id.
         let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
         let mut fields = self.fields(symbol, summary, hop);
+        self.relations(&mut fields, symbol, hop);
         if needs.field("func") {
             let mut func =
                 base::function(self.project, symbol, &|f| needs.field(f)).unwrap_or(Value::Null);
@@ -599,7 +600,6 @@ impl<'a> Builder<'a> {
             }
             fields.insert("func".to_owned(), func);
         }
-        self.relations(&mut fields, symbol, hop);
         self.attributes_of(&mut fields, symbol, needs);
         if let Some(map) = value.as_object_mut() {
             map.extend(fields);
