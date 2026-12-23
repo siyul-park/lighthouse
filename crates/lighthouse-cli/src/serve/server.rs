@@ -122,8 +122,8 @@ fn stop<F>(shared: &Shared<'_, F>, claimed: &Socket) {
     claimed.release();
 }
 
-/// Answers one client until it goes away or tells the server to shut down. How it did is not the server's to
-/// report: a client that was not answered runs its command itself.
+/// Answers one client until it goes away or tells the server to shut down. How it did is not the
+/// server's to report: a client that was not answered runs its command itself.
 fn connection<F>(shared: &Shared<'_, F>, claimed: &Socket, stream: UnixStream)
 where
     F: Fn(&Run) -> Result<Output, String>,
