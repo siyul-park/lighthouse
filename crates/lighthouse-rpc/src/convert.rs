@@ -10,7 +10,10 @@ use lighthouse_plugin::{Comments, Fragments, Indexed, LanguageManifest, Source, 
 use lighthouse_protocol as wire;
 use lighthouse_spec::NativeSpec;
 
-use crate::{attributes::Attributes, regions};
+use crate::{
+    attributes::Attributes,
+    regions::{self, Host},
+};
 
 /// `fn $name` converting a wire enum to the core enum of the same variants.
 macro_rules! variants {
@@ -72,16 +75,11 @@ pub(crate) fn indexed(
     (language, declared): (&str, &[NativeSpec]),
 ) -> Result<Indexed, String> {
     let checks = Attributes::of(declared)?;
-    let hosted: BTreeMap<String, PathBuf> = units
+    let asked: BTreeMap<&str, (&Unit, Vec<Host>)> = units
         .iter()
-        .flat_map(regions::hosts)
-        .flat_map(|host| {
-            let path = host.source.file.path.clone();
-            host.regions
-                .into_iter()
-                .map(move |(region, _)| (region, path.clone()))
-        })
+        .map(|unit| (unit.id, (unit, regions::hosts(unit))))
         .collect();
+    let hosted = hosted(asked.values().flat_map(|(_, hosts)| hosts));
     let mut incomplete: BTreeSet<Incomplete> = result
         .incomplete
         .into_iter()
@@ -96,10 +94,9 @@ pub(crate) fn indexed(
             .collect(),
         ..Indexed::default()
     };
-    let asked: BTreeMap<&str, &Unit> = units.iter().map(|unit| (unit.id, unit)).collect();
     let mut answered = BTreeSet::new();
     for unit in result.units {
-        let Some(asked) = asked.get(unit.id.as_str()) else {
+        let Some((asked, hosts)) = asked.get(unit.id.as_str()) else {
             out.notices
                 .push(format!("{}: ignored, the unit was not requested", unit.id));
             continue;
@@ -111,7 +108,7 @@ pub(crate) fn indexed(
             ));
             continue;
         }
-        let fragments = unit_of(unit, asked, required_asts, (language, &checks))?;
+        let fragments = unit_of(unit, (asked, hosts), required_asts, (language, &checks))?;
         out.units.push(fragments);
     }
     for unit in units.iter().filter(|unit| !answered.contains(unit.id)) {
@@ -133,10 +130,23 @@ fn unanswered(path: &std::path::Path) -> Incomplete {
     }
 }
 
+/// The host file of each region path.
+fn hosted<'a>(hosts: impl IntoIterator<Item = &'a Host<'a>>) -> BTreeMap<String, PathBuf> {
+    hosts
+        .into_iter()
+        .flat_map(|host| {
+            let path = &host.source.file.path;
+            host.regions
+                .iter()
+                .map(move |(region, _)| (region.clone(), path.clone()))
+        })
+        .collect()
+}
+
 /// The result of one unit, against the files and regions it was given.
 fn unit_of(
     result: wire::UnitResult,
-    asked: &Unit,
+    (asked, hosts): (&Unit, &[Host]),
     required_asts: &BTreeSet<PathBuf>,
     (language, checks): (&str, &Attributes),
 ) -> Result<Fragments, String> {
@@ -146,7 +156,6 @@ fn unit_of(
         .filter(|source| source.regions.is_empty())
         .map(|source| (source.file.path.clone(), source))
         .collect();
-    let hosts = regions::hosts(asked);
     let requested: BTreeSet<PathBuf> = by_path
         .keys()
         .cloned()
@@ -157,14 +166,7 @@ fn unit_of(
                 .map(|(path, _)| PathBuf::from(path)),
         )
         .collect();
-    let hosted: BTreeMap<String, PathBuf> = hosts
-        .iter()
-        .flat_map(|host| {
-            host.regions
-                .iter()
-                .map(|(path, _)| (path.clone(), host.source.file.path.clone()))
-        })
-        .collect();
+    let hosted = hosted(hosts);
     let mut notices = result.notices;
     let mut incomplete: BTreeSet<Incomplete> = result
         .incomplete
@@ -231,7 +233,7 @@ fn unit_of(
         }];
         out.fragments.push(converted);
     }
-    for host in &hosts {
+    for host in hosts {
         let mut answered = Vec::new();
         for (path, region) in &host.regions {
             let Some(fragment) = answer(Path::new(path)) else {

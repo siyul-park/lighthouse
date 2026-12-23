@@ -94,8 +94,8 @@ class _Indexing:
         self.files = [file["path"] for file in asked if file.get("region") is None]
         self.snippets = plan_snippets(asked)
         # A fence is a test where the host takes its path for one.
-        tests = params.get("tests", [])
-        tests = [*tests, *(s.rel for s in self.snippets if s.path in tests)]
+        listed = set(params.get("tests", []))
+        tests = [*listed, *(s.rel for s in self.snippets if s.path in listed)]
         self.project = Project(
             self.root, overlays, {s.rel: s.text for s in self.snippets}, params.get("files") or self.files, tests
         )
