@@ -211,8 +211,15 @@ struct Mark {
 /// Suppresses `finding` in the code when its target can hold a directive and
 /// the directive verifies; the file is written then. The answer says where
 /// the suppression is. A finding the project no longer reports is an error:
-/// a directive for it cannot be verified.
-pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Result<Placed> {
+/// a directive for it cannot be verified. With the answer come the findings
+/// the directives allow once one is written, for [`remember_allowed`] after
+/// the judgment is recorded.
+pub(crate) fn place(
+    session: &Session,
+    finding: &FindingRecord,
+    why: &str,
+) -> Result<(Placed, Vec<Suppressed>)> {
+    let refuse = |why| Ok((Placed::external(Some(why)), Vec::new()));
     let (engine, _) = session.engine()?;
     let before = engine.check_project(&[], &[])?;
     if !before
@@ -228,11 +235,11 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
     }
     let target = match Target::build(&engine, &before, session.root.as_path(), (finding, why)) {
         Ok(target) => target,
-        Err(refused) => return Ok(Placed::external(Some(refused))),
+        Err(refused) => return refuse(refused),
     };
     let written = match write(std::slice::from_ref(&target)) {
         Ok(written) => written,
-        Err(refused) => return Ok(Placed::external(Some(refused))),
+        Err(refused) => return refuse(refused),
     };
     let overlays = Overlays::from([(target.file.clone().into(), written.text.clone())]);
     let after = engine.check_overlaid(&[], &[], &overlays)?;
@@ -241,11 +248,11 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
         &[finding],
         (&target.file, &written.moves),
     ) {
-        Err(refused) => Ok(Placed::external(Some(refused))),
+        Err(refused) => refuse(refused),
         Ok(also) => {
             fs::write(session.root.join(&target.file), &written.text)?;
-            remember_allowed(&session.root, &after.suppressed)?;
-            Ok(Placed::written(&target.file, written.line, also))
+            let placed = Placed::written(&target.file, written.line, also);
+            Ok((placed, after.suppressed.clone()))
         }
     }
 }

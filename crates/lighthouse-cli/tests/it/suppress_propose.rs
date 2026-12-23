@@ -326,3 +326,27 @@ fn a_directive_for_one_of_two_equal_findings_leaves_the_other_its_identity() {
         assert!(kept["allowance"].is_null(), "{suppressed}: {kept}");
     }
 }
+
+#[test]
+fn a_cache_that_cannot_be_written_loses_no_judgment() {
+    let dir = project();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    rusqlite::Connection::open(dir.path().join(".lighthouse/lighthouse.db"))
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER no_allowance BEFORE INSERT ON allowances \
+             BEGIN SELECT RAISE(ABORT, 'the cache is full'); END;",
+        )
+        .unwrap();
+
+    let out = accept(&dir, &fingerprint, Some("agent:opus-review"));
+
+    assert!(!out.status.success(), "the failure is told");
+    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    assert!(source.contains("lighthouse:"), "{source}");
+    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    assert!(
+        log.contains("agent:opus-review") || log.contains("opus-review"),
+        "{log}"
+    );
+}

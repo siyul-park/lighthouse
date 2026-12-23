@@ -146,12 +146,12 @@ pub fn convert(
         )
         .into());
     }
-    remember_allowed(root, &after.suppressed)?;
     done.suppressed = -i64::try_from(converted.len()).unwrap_or(0);
     done.allowed = i64::try_from(after.suppressed.len()).unwrap_or(0)
         - i64::try_from(before.suppressed.len()).unwrap_or(0);
     (done.retired, done.reattributed) =
         leave_the_log(session, store, &converted, (acceptor, commit))?;
+    remember_allowed(root, &after.suppressed)?;
     Ok(done)
 }
 
