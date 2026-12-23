@@ -205,6 +205,17 @@ pub(crate) fn note(standing: Standing, judgment: Judgment) -> Option<String> {
     }
 }
 
+/// The directive that allows a finding a run suppressed, as the store
+/// remembers it.
+pub(crate) fn allowance(suppressed: &Suppressed) -> Allowance {
+    Allowance {
+        kind: suppressed.suppression.kind,
+        file: Some(slashed(&suppressed.diagnostic.file)),
+        line: suppressed.suppression.line,
+        justification: suppressed.suppression.justification.clone(),
+    }
+}
+
 fn record(
     root: &Path,
     catalog: &Catalog,
@@ -283,12 +294,7 @@ fn observed_with_allowed(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> 
     let mut all = observed_all(catalog, run);
     all.extend(run.suppressed.iter().map(|a| {
         let mut record = observed(&a.diagnostic, catalog, run, &mut seen);
-        record.allowance = Some(Allowance {
-            kind: a.suppression.kind,
-            file: Some(slashed(&a.diagnostic.file)),
-            line: a.suppression.line,
-            justification: a.suppression.justification.clone(),
-        });
+        record.allowance = Some(allowance(a));
         record
     }));
     all

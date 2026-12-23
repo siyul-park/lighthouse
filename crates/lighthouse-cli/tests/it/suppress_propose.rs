@@ -176,3 +176,70 @@ fn a_person_may_accept_and_the_mcp_never_records_a_person() {
     let accepted = accept(&dir, &fingerprint, Some("person:kim"));
     assert!(accepted.status.success());
 }
+
+#[test]
+fn an_accepted_suppression_is_shown_by_its_directive_before_and_after_a_check() {
+    let dir = project();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    assert!(
+        accept(&dir, &fingerprint, Some("agent:opus-review"))
+            .status
+            .success()
+    );
+    let show = |format: &str| {
+        stdout(lighthouse(dir.path()).args([
+            "review",
+            "show",
+            &fingerprint,
+            "--detail",
+            "full",
+            "--format",
+            format,
+        ]))
+    };
+    let shown = || (show("text"), records(&show("json")).remove(0));
+
+    let before = shown();
+    lighthouse(dir.path()).arg("check").assert().success();
+    let after = shown();
+
+    for (text, json) in [before, after] {
+        assert!(
+            text.contains("(suppression: inSource directive at src/lib.rs:"),
+            "{text}"
+        );
+        assert!(
+            text.contains("standing:    allowed: hidden: a directive in the code allows it"),
+            "{text}"
+        );
+        assert_eq!(json["allowance"]["file"], "src/lib.rs", "{json}");
+        assert_eq!(json["suppressions"][0]["suppression"], "a wire name");
+        assert_eq!(json["suppressions"][0]["standing"], "allowed");
+    }
+}
+
+#[test]
+fn a_directive_deleted_before_the_next_check_allows_nothing() {
+    let dir = project();
+    lighthouse(dir.path()).arg("check").assert().success();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    lighthouse(dir.path()).arg("check").assert().success();
+    assert!(
+        accept(&dir, &fingerprint, Some("agent:opus-review"))
+            .status
+            .success()
+    );
+    fs::write(dir.path().join("src/lib.rs"), HELPER).unwrap();
+
+    let report = stdout(lighthouse(dir.path()).args(["check", "--format", "json"]));
+
+    assert!(report.contains("design/no-panic"), "{report}");
+    let all = listing(&dir, "all");
+    let finding = all
+        .iter()
+        .find(|f| f["fingerprint"] == fingerprint.as_str());
+    assert!(
+        finding.is_some_and(|f| f.get("allowance").is_none() && f["state"] == "open"),
+        "{all:?}"
+    );
+}

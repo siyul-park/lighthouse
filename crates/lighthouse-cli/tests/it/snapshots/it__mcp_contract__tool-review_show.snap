@@ -782,7 +782,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               ]
             },
             "suppression": {
-              "description": "The justification of the `external` suppression that goes with a `fail`.",
+              "description": "The justification of the suppression: of the directive that allows the\nfinding, else of the `external` one that goes with a `fail`.",
               "type": [
                 "string",
                 "null"

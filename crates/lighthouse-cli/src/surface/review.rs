@@ -7,7 +7,9 @@ use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
     Conversion, Fixing, catalog_at, head,
-    review::{self, FindingRecord, JudgmentRecord, Query, Recorded, Shown, Standing, Step},
+    review::{
+        self, Allowance, FindingRecord, JudgmentRecord, Query, Recorded, Shown, Standing, Step,
+    },
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -408,15 +410,11 @@ fn detail(shown: &Shown) -> String {
         field("evidence:", pairs.join(" "));
     }
     if let Some(allowance) = &finding.allowance {
-        let at = allowance.file.as_deref().map_or_else(
-            || "the code".to_owned(),
-            |file| format!("{file}:{}", allowance.line.unwrap_or_default()),
-        );
         field(
             "allowed:",
             format!(
-                "{} directive at {at}: {}; delete the directive to report the finding again",
-                allowance.kind, allowance.justification
+                "{}; delete the directive to report the finding again",
+                directive(allowance)
             ),
         );
     } else if finding.judgment.is_some() {
@@ -429,6 +427,18 @@ fn detail(shown: &Shown) -> String {
     out
 }
 
+/// The directive that allows a finding: its kind, where it is, and why.
+fn directive(allowance: &Allowance) -> String {
+    let at = allowance.file.as_deref().map_or_else(
+        || "the code".to_owned(),
+        |file| format!("{file}:{}", allowance.line.unwrap_or_default()),
+    );
+    format!(
+        "{} directive at {at}: {}",
+        allowance.kind, allowance.justification
+    )
+}
+
 /// The lines of a finding shown in full that say why it is as it is.
 fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     if let Some(steps) = &shown.precedence {
@@ -438,7 +448,11 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     for hiding in shown.suppressions.iter().flatten() {
         let who = hiding.by.id.as_deref().unwrap_or("-");
         let said = hiding.reason.as_deref().unwrap_or("-");
-        let kept = hiding.suppression.as_deref().unwrap_or("-");
+        let allowed = shown.finding.allowance.as_ref();
+        let kept = allowed.map_or_else(
+            || hiding.suppression.as_deref().unwrap_or("-").to_owned(),
+            directive,
+        );
         let suppression = match hiding.suppression_status {
             Some(SuppressionStatus::UnderReview) => "suppression proposed",
             Some(SuppressionStatus::Rejected) => "suppression rejected",

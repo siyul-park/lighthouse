@@ -23,7 +23,7 @@ use serde::Serialize;
 use crate::{
     Result, Session,
     review::{named, resolve},
-    suppress::{Target, appeared, verdict, write},
+    suppress::{Target, appeared, remember_allowed, verdict, write},
 };
 
 /// What the conversion did.
@@ -146,6 +146,7 @@ pub fn convert(
         )
         .into());
     }
+    remember_allowed(root, &after.suppressed)?;
     done.suppressed = -i64::try_from(converted.len()).unwrap_or(0);
     done.allowed = i64::try_from(after.suppressed.len()).unwrap_or(0)
         - i64::try_from(before.suppressed.len()).unwrap_or(0);

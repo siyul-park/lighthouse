@@ -16,12 +16,12 @@ use std::{
 };
 
 use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
-use lighthouse_model::{Diagnostic, SuppressionKind, SuppressionStatus};
-use lighthouse_store::FindingRecord;
+use lighthouse_model::{Diagnostic, Suppressed, SuppressionKind, SuppressionStatus};
+use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session};
+use crate::{Result, Session, findings::allowance};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -244,9 +244,23 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
         Err(refused) => Ok(Placed::external(Some(refused))),
         Ok(also) => {
             fs::write(session.root.join(&target.file), &written.text)?;
+            remember_allowed(&session.root, &after.suppressed)?;
             Ok(Placed::written(&target.file, written.line, also))
         }
     }
+}
+
+/// Remembers the findings the directives in the code allow, once one has been
+/// written, so that they are shown as allowed before a check records them.
+pub(crate) fn remember_allowed(root: &Path, suppressed: &[Suppressed]) -> Result<()> {
+    let Some(mut store) = Store::open_existing(root)? else {
+        return Ok(());
+    };
+    let allowed: Vec<_> = suppressed
+        .iter()
+        .map(|s| (s.diagnostic.fingerprint.as_str(), allowance(s)))
+        .collect();
+    Ok(store.allow(&allowed)?)
 }
 
 /// `targets`, all in the same file, written into its text. Two directives

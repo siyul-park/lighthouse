@@ -126,6 +126,13 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
         ),
         "{log:?}"
     );
+    let fingerprint = fingerprint_of_in(&dir, "design/no-panic", "src/b.rs");
+    let shown =
+        stdout(lighthouse(dir.path()).args(["review", "show", &fingerprint, "--detail", "full"]));
+    assert!(
+        shown.contains("(suppression: inSource directive at src/b.rs:"),
+        "shown as allowed before a check: {shown}"
+    );
     let after =
         stdout(lighthouse(dir.path()).args(["check", "--format", "json", "--detail", "full"]));
     assert!(!after.contains("\"design/no-panic\""), "{after}");
