@@ -129,6 +129,18 @@ fn a_list_knows_the_index_of_an_element() {
 }
 
 #[test]
+fn a_list_adds_up_its_numbers() {
+    is("[1, 3].sum()", "4");
+    is("[1.0, 3.5].sum()", "4.5");
+    is("[1u, 3u].sum()", "4u");
+    is("[duration('1s'), duration('2s')].sum()", "duration('3s')");
+    is("[].sum()", "0");
+    fails("[1, 2.0].sum()", "add");
+    fails("['a', 'b'].sum()", "Unexpected type");
+    fails("[9223372036854775807, 1].sum()", "Overflow");
+}
+
+#[test]
 fn the_string_indexof_is_still_the_strings_one() {
     is("'tacocat'.indexOf('cat')", "4");
 }

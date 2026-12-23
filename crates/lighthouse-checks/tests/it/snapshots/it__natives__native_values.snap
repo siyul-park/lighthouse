@@ -453,6 +453,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "qualified_name": "m::Store::Put",
     "references": [],
     "results": [],
+    "sole_callees": [],
     "span": {
       "end": {
         "col": 1,
@@ -478,14 +479,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "text": ""
     },
     "type_references": [],
-    "unit": {
-      "caller": null,
-      "cognitive": 0,
-      "cyclomatic": 1,
-      "helpers": [],
-      "lines": 1,
-      "statements": 1
-    },
     "users": [
       {
         "caller": true,
@@ -548,6 +541,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.qualified_name": "m::Store",
   "symbol.references": [],
   "symbol.results": [],
+  "symbol.sole_callees": [],
   "symbol.span": {
     "end": {
       "col": 1,
@@ -570,14 +564,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "text": ""
   },
   "symbol.type_references": [],
-  "symbol.unit": {
-    "caller": null,
-    "cognitive": 0,
-    "cyclomatic": 1,
-    "helpers": [],
-    "lines": 1,
-    "statements": 1
-  },
   "symbol.users": [],
   "symbol.uses": [],
   "symbol.visibility": "public",

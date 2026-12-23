@@ -72,6 +72,16 @@ The index of the last element equal to the value, -1 when there is none.
 ['a', 'b', 'a'].lastIndexOf('a') == 2
 ```
 
+### `sum` (step 2)
+
+The sum of the elements: ints, uints, doubles or durations, all of one type; 0 when the list is empty.
+
+- `list.sum() -> dyn`
+
+```text
+[1, 3].sum() == 4
+```
+
 ## `lang-cel/order` 0.1.0
 
 ### `anchors` (step 3)

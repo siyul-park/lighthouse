@@ -383,13 +383,12 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(3),
     row(
         AttributeSubject::Symbol,
-        "unit",
-        r#"{"type":["object","null"],"properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"helpers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"caller":{"type":["object","null"],"properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"additionalProperties":false}"#,
-        "the measures of the declaration with the helpers only it calls",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
+        "sole_callees",
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
+        "the private functions and methods that only this one calls, then those only they call, to any depth, breadth first in the order of the callees; empty for one that is itself such a callee of another. One that is used as a value, implements a method of an interface or trait or calls itself is none; calls from test code do not count",
+        "LSP 3.17, callHierarchy/incomingCalls",
+        NativeKind::Closure,
+    ),
     row(
         AttributeSubject::Symbol,
         "tests",

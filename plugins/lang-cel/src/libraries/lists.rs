@@ -1,12 +1,13 @@
-//! The `indexOf` and `lastIndexOf` of a list, as the Kubernetes CEL library
-//! defines them: `list.indexOf(value)` and `list.lastIndexOf(value)` give the
-//! index of the first or the last element equal to `value`, `-1` when there is
-//! none. Equality is CEL's.
+//! The list functions of the Kubernetes CEL library. `list.indexOf(value)` and
+//! `list.lastIndexOf(value)` give the index of the first or the last element
+//! equal to `value`, `-1` when there is none; equality is CEL's. `list.sum()`
+//! adds up the ints, uints, doubles or durations of a list, `0` when it is
+//! empty.
 
 use cel::{
     DeclarationError, Env, ExecutionError,
     common::{
-        types::{CelInt, DYN_TYPE, LIST_TYPE},
+        types::{CelInt, DOUBLE_TYPE, DURATION_TYPE, DYN_TYPE, INT_TYPE, LIST_TYPE, UINT_TYPE},
         value::CowVal,
     },
 };
@@ -30,6 +31,14 @@ pub(crate) fn library() -> Library {
     Library::new(
         "lists",
         vec![
+            function(
+                "sum",
+                Some("list"),
+                vec![Overload::new(&[], "dyn")],
+                "The sum of the elements: ints, uints, doubles or durations, all of one type; 0 when the list is empty.",
+                "[1, 3].sum() == 4",
+                Precedence::Official,
+            ),
             list(
                 "indexOf",
                 "The index of the first element equal to the value, -1 when there is none.",
@@ -60,7 +69,41 @@ fn install(env: &mut Env) -> Result<(), DeclarationError> {
         LIST_TYPE,
         vec![DYN_TYPE],
         last_index_of,
-    )
+    )?;
+    env.add_member_overload("sum", "list.sum()", LIST_TYPE, vec![], sum)
+}
+
+/// The sum as cel-go adds: each element of the type of the first.
+fn sum<'b, 'v>(args: Vec<CowVal<'b, 'v>>) -> Result<CowVal<'b, 'v>, ExecutionError> {
+    let [list] = take_args(args)?;
+    let unexpected = |got: &str| ExecutionError::UnexpectedType {
+        got: got.to_owned(),
+        want: "int, uint, double or duration".to_owned(),
+    };
+    let mut items = list
+        .as_iterable()
+        .ok_or_else(|| unexpected(list.get_type().name()))?
+        .iter();
+    let mut total: Option<CowVal<'_, '_>> = None;
+    while let Some(item) = items.next() {
+        let kind = item.get_type().name();
+        if ![INT_TYPE, UINT_TYPE, DOUBLE_TYPE, DURATION_TYPE]
+            .iter()
+            .any(|t| t.name() == kind)
+        {
+            return Err(unexpected(kind));
+        }
+        total = Some(match total {
+            None => CowVal::Borrowed(item).into_owned().into(),
+            Some(sum) => sum
+                .as_adder()
+                .ok_or_else(|| unexpected(sum.get_type().name()))?
+                .add(item)?
+                .into_owned()
+                .into(),
+        });
+    }
+    Ok(total.unwrap_or_else(|| CowVal::owned(CelInt::from(0))))
 }
 
 fn index_of<'b, 'v>(args: Vec<CowVal<'b, 'v>>) -> Result<CowVal<'b, 'v>, ExecutionError> {

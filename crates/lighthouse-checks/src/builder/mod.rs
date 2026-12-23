@@ -37,10 +37,10 @@ mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
+mod sole_callees;
 pub(crate) mod split;
 #[cfg(test)]
 mod tests;
-mod unit;
 pub(crate) mod users;
 
 /// The fields of a node that are where it is and what it says.
@@ -447,9 +447,6 @@ impl<'a> Builder<'a> {
         if needs.field("metrics") {
             map.insert("metrics".to_owned(), self.metrics(symbol, summary));
         }
-        if needs.field("unit") {
-            map.insert("unit".to_owned(), self.unit(symbol, summary));
-        }
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
         }
@@ -515,6 +512,10 @@ impl<'a> Builder<'a> {
             if needs.field(name) {
                 map.insert(name.to_owned(), self.nodes(ids, hop + 1));
             }
+        }
+        if needs.field("sole_callees") {
+            let ids = sole_callees::sole_callees(project, symbol);
+            map.insert("sole_callees".to_owned(), self.nodes(&ids, hop + 1));
         }
         if needs.field("implementers") {
             let types = if symbol.kind == SymbolKind::Interface {
