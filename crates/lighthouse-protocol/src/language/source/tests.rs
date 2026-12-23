@@ -278,18 +278,76 @@ fn a_range_of_the_text_of_a_region_lies_where_the_host_writes_it() {
 }
 
 #[test]
-fn a_region_without_a_map_is_one_segment_over_its_source_range() {
-    let host = LineIndex::new("key: value");
+fn a_region_is_exact_to_the_byte_only_where_its_text_is_the_hosts() {
+    let host = "key: value é";
+    let lines = LineIndex::new(host);
+    let segment = |text_range, source_range| {
+        [TextMapSegment {
+            text_range,
+            source_range,
+        }]
+    };
+    let same_length = segment([0, 2], [11, 13]);
+    let empty: [TextMapSegment; 0] = [];
+    let cases: [(&str, &str, [u32; 2], Option<&[TextMapSegment]>, _, _); 9] = [
+        ("the host's text", "value", [5, 10], None, (1, 3), [6, 8]),
+        (
+            "empty in the host's text",
+            "value",
+            [5, 10],
+            None,
+            (2, 2),
+            [7, 7],
+        ),
+        ("a shorter text", "val", [5, 10], None, (1, 2), [5, 10]),
+        (
+            "the end of a shorter text",
+            "val",
+            [5, 10],
+            None,
+            (3, 3),
+            [10, 10],
+        ),
+        (
+            "other text as long",
+            "VALUE",
+            [5, 10],
+            None,
+            (1, 3),
+            [5, 10],
+        ),
+        (
+            "empty in other text as long",
+            "VALUE",
+            [5, 10],
+            None,
+            (2, 2),
+            [5, 5],
+        ),
+        ("no text", "", [5, 5], Some(&empty), (0, 0), [5, 5]),
+        (
+            "a segment of other text as long",
+            "ab",
+            [11, 13],
+            Some(&same_length),
+            (1, 2),
+            [11, 13],
+        ),
+        (
+            "no byte inside a host character",
+            "ab",
+            [11, 13],
+            Some(&same_length),
+            (1, 1),
+            [11, 11],
+        ),
+    ];
 
-    let equal = RegionMap::new("/key", "value", &host, [5, 10], None).unwrap();
-    let changed = RegionMap::new("/key", "val", &host, [5, 10], None).unwrap();
-    let empty = RegionMap::new("/key", "", &host, [5, 5], Some(&[])).unwrap();
+    for (case, text, source_range, segments, (start, end), expected) in cases {
+        let map = RegionMap::new("/key", text, &lines, source_range, segments).unwrap();
 
-    assert_eq!(equal.range(1, 3), Ok([6, 8]));
-    assert_eq!(equal.range(2, 2), Ok([7, 7]));
-    assert_eq!(changed.range(1, 2), Ok([5, 10]));
-    assert_eq!(changed.range(3, 3), Ok([10, 10]));
-    assert_eq!(empty.range(0, 0), Ok([5, 5]));
+        assert_eq!(map.range(start, end), Ok(expected), "{case}");
+    }
 }
 
 #[test]

@@ -162,8 +162,8 @@ impl TextOffsets {
 /// Where the text of a region lies in its host file: the one mapping from what
 /// a provider reads to what the host writes.
 ///
-/// A segment as long as its source is exact to the byte; one of another length
-/// (an escape, a fold) is taken whole. A range that ends in another segment
+/// A segment that holds the text its source holds is exact to the byte; another
+/// (an escape, a fold) is taken whole, also when the two are as long. A range that ends in another segment
 /// than it starts in holds the host text between them.
 #[derive(Debug, Clone)]
 pub struct RegionMap<'a> {
@@ -171,6 +171,9 @@ pub struct RegionMap<'a> {
     host: &'a LineIndex<'a>,
     /// Ordered, covering the text; at least one.
     segments: Cow<'a, [TextMapSegment]>,
+    /// The indices, ordered, of the segments that hold other text than their
+    /// source: compared once, as a lookup must not.
+    changed: Vec<usize>,
 }
 
 impl<'a> RegionMap<'a> {
@@ -200,10 +203,20 @@ impl<'a> RegionMap<'a> {
                 }])
             }
         };
+        let bytes = |[from, to]: [u32; 2]| from as usize..to as usize;
+        let changed = segments
+            .iter()
+            .enumerate()
+            .filter(|(_, segment)| {
+                text.get(bytes(segment.text_range)) != host.text.get(bytes(segment.source_range))
+            })
+            .map(|(index, _)| index)
+            .collect();
         Ok(Self {
             text: LineIndex::new(text),
             host,
             segments,
+            changed,
         })
     }
 
@@ -217,13 +230,15 @@ impl<'a> RegionMap<'a> {
             ));
         }
         let from = match self.segment(start) {
-            Some(segment) => host_byte(segment, start).unwrap_or(segment.source_range[0] as usize),
+            Some((index, segment)) => self
+                .host_byte(index, start)
+                .unwrap_or(segment.source_range[0] as usize),
             None => self.segments[self.segments.len() - 1].source_range[1] as usize,
         };
         let to = match end.checked_sub(1).and_then(|last| self.segment(last)) {
-            Some(segment) if start < end => {
-                host_byte(segment, end).unwrap_or(segment.source_range[1] as usize)
-            }
+            Some((index, segment)) if start < end => self
+                .host_byte(index, end)
+                .unwrap_or(segment.source_range[1] as usize),
             _ => from,
         };
         Ok([from, to.max(from)])
@@ -244,12 +259,25 @@ impl<'a> RegionMap<'a> {
         })
     }
 
-    /// The segment that holds the byte at `at` of the text.
-    fn segment(&self, at: usize) -> Option<&TextMapSegment> {
+    /// The segment that holds the byte at `at` of the text, and its index.
+    fn segment(&self, at: usize) -> Option<(usize, &TextMapSegment)> {
         let index = self
             .segments
             .partition_point(|segment| segment.text_range[1] as usize <= at);
-        self.segments.get(index)
+        self.segments.get(index).map(|segment| (index, segment))
+    }
+
+    /// The host byte that stands for the byte `at` of the text, in a segment
+    /// that holds the text of its source.
+    fn host_byte(&self, segment: usize, at: usize) -> Option<usize> {
+        let TextMapSegment {
+            text_range,
+            source_range,
+        } = self.segments[segment];
+        self.changed
+            .binary_search(&segment)
+            .is_err()
+            .then(|| source_range[0] as usize + at - text_range[0] as usize)
     }
 }
 
@@ -406,15 +434,6 @@ fn decode_pointer_token(token: &str) -> Option<String> {
     }
     let canonical = decoded.replace('~', "~0").replace('/', "~1");
     (canonical == token).then_some(decoded)
-}
-
-/// The host byte that stands for the byte `at` of the text, in a segment as
-/// long as its source.
-fn host_byte(segment: &TextMapSegment, at: usize) -> Option<usize> {
-    let [text_start, text_end] = segment.text_range;
-    let [source_start, source_end] = segment.source_range;
-    (text_end - text_start == source_end - source_start)
-        .then(|| source_start as usize + at - text_start as usize)
 }
 
 #[cfg(test)]
