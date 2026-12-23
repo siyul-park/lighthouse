@@ -85,7 +85,7 @@ pub fn needs(
         let mut found = serde_json::Map::new();
         found.insert(
             "check".to_owned(),
-            check.reads().map_or(
+            check.read_where(|_| true).map_or(
                 Value::Null,
                 |(kind, reads)| serde_json::json!({ "subject": kind, "read": entry(&reads) }),
             ),

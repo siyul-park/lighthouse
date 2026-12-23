@@ -140,6 +140,25 @@ impl Check {
         }))
     }
 
+    /// What the CEL blocks that select a kind `selected` accepts read, and the
+    /// kind of the first of them.
+    pub(crate) fn read_where(
+        &self,
+        selected: impl Fn(SubjectKind) -> bool,
+    ) -> Option<(SubjectKind, Reads)> {
+        let mut found: Option<(SubjectKind, Reads)> = None;
+        for (kind, reads) in self.kinds.cels().map(|rule| rule.reads()) {
+            if !selected(kind) {
+                continue;
+            }
+            match &mut found {
+                Some((_, all)) => all.merge(&reads),
+                None => found = Some((kind, reads)),
+            }
+        }
+        found
+    }
+
     /// The id and version of each CEL library the check's expressions call.
     pub(crate) fn libraries(&self) -> BTreeMap<String, String> {
         self.libraries.clone()
@@ -252,14 +271,8 @@ impl Rule for Check {
     }
 
     fn reads(&self) -> Option<(&'static str, Reads)> {
-        let mut found: Option<(&'static str, Reads)> = None;
-        for (kind, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
-            match &mut found {
-                Some((_, all)) => all.merge(&reads),
-                None => found = Some((kind, reads)),
-            }
-        }
-        found
+        let (kind, reads) = self.read_where(SubjectKind::is_symbol)?;
+        Some((kind.name(), reads))
     }
 
     fn attributes(&self) -> Vec<String> {
@@ -324,7 +337,8 @@ impl Kinds {
         for (_, reads) in default
             .iter()
             .chain(languages.values().filter_map(Option::as_ref))
-            .filter_map(CelRule::reads)
+            .map(CelRule::reads)
+            .filter(|(kind, _)| kind.is_symbol())
         {
             match &mut all {
                 Some(all) => all.merge(&reads),

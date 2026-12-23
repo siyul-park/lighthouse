@@ -49,14 +49,7 @@ fn rewritten_rules_read_what_they_read() {
 /// node, so every field is built: a key that is computed and whose syntax does
 /// not say it is a position in a list. An entry is approved here; a new one costs time on every
 /// subject.
-const EVERY_FIELD: [&str; 3] = [
-    // `split(..)[object.body.start.line - 1]`
-    "design/no-single-line-bodies",
-    // `variables.slots[variables.sorted_tests.indexOf(..)]`
-    "testing/file-layout",
-    // `c.arguments[name]`
-    "testing/cases",
-];
+const EVERY_FIELD: [&str; 0] = [];
 
 #[test]
 fn the_expressions_that_read_every_field_are_the_listed_ones() {
@@ -66,7 +59,11 @@ fn the_expressions_that_read_every_field_are_the_listed_ones() {
     let attributes = catalog.attributes().iter().map(|a| a.id().to_owned());
     let found: Vec<String> = rules
         .chain(attributes)
-        .filter(|id| probe::needs(&comp, catalog, id).is_ok_and(|needs| every_field(&needs)))
+        .filter(|id| match probe::needs(&comp, catalog, id) {
+            Ok(needs) => every_field(&needs),
+            Err(e) if e == "the rule has no program check" => false,
+            Err(e) => panic!("{id}: {e}"),
+        })
         .collect();
 
     assert_eq!(found, EVERY_FIELD);

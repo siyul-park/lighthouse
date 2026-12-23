@@ -207,6 +207,44 @@ fn a_variable_over_a_map_of_a_range_may_name_a_field() {
     assert!(needs.field("callers"));
 }
 
+#[test]
+fn a_number_by_its_operator_is_a_position_in_a_list() {
+    for key in [
+        "object.line - 1",
+        "n * 2",
+        "n / 2",
+        "n % 2",
+        "n + 1",
+        "keys.indexOf(n)",
+        "n > m ? 1 : 0",
+    ] {
+        let needs = of(&format!("object.items[{key}] == null"));
+
+        assert!(!needs.field("callers"), "{key}");
+    }
+}
+
+#[test]
+fn a_key_that_may_be_a_string_may_name_any_field() {
+    for key in ["a + b", "n > m ? 1 : key", "keys.first()"] {
+        let needs = of(&format!("object[{key}] == null"));
+
+        assert!(needs.field("callers"), "{key}");
+    }
+}
+
+#[test]
+fn a_variable_bound_to_a_number_is_a_position_until_it_is_bound_again() {
+    // `cel.bind` is of the composed environment.
+    let env = lighthouse_test_support::cel();
+    let of = |source: &str| Needs::of(&env, [source], []);
+    let bound = of("cel.bind(i, keys.indexOf(n), object.items[i])");
+    let rebound = of("cel.bind(i, keys.indexOf(n), keys.filter(i, object[i] == 1))");
+
+    assert!(!bound.field("callers"));
+    assert!(rebound.field("callers"));
+}
+
 fn attributed(source: &str, fields: &[&str]) -> Needs {
     let program = lighthouse_spec::Env::standard()
         .unwrap()

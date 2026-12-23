@@ -137,10 +137,9 @@ impl CelRule {
         self.abstain.is_some()
     }
 
-    /// The kind of subject whose attributes the expressions read, and which fields.
-    pub(crate) fn reads(&self) -> Option<(&'static str, Reads)> {
-        let kind = self.select.is_symbol().then(|| self.select.name())?;
-        Some((kind, self.variables.needs.reads()))
+    /// What the expressions select, and the fields they read of it.
+    pub(crate) fn reads(&self) -> (SubjectKind, Reads) {
+        (self.select, self.variables.needs.reads())
     }
 
     /// The fields of a document that the engine works out which the

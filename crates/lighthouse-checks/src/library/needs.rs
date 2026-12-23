@@ -44,9 +44,9 @@ pub(crate) struct Needs {
     /// Whether `request.file.directives` is explicitly read (only available when
     /// judging directive subjects after suppression).
     file_directives: bool,
-    /// The variables of the comprehensions being walked that run over
-    /// `lists.range`: they hold positions in a list, never a field name.
-    positions: Vec<String>,
+    /// The variables bound where the walk is, innermost last, each with whether
+    /// it holds a position in a list, which names no field.
+    positions: Vec<(String, bool)>,
     /// The variables bound, being walked, to a list of positions (what
     /// `sortBy` binds its input to): a comprehension over one runs over
     /// positions too.
@@ -264,11 +264,16 @@ impl Needs {
             }
             Expr::Comprehension(comprehension) => {
                 let positional = self.is_range(&comprehension.iter_range);
+                // `cel.bind(name, init, ..)` is a comprehension over no element.
+                let bound_position = lighthouse_spec::is_empty_list(&comprehension.iter_range)
+                    && self.is_position(&comprehension.accu_init);
                 let binds_range = lighthouse_spec::is_empty_list(&comprehension.iter_range)
                     && self.is_range(&comprehension.accu_init);
-                if positional {
-                    self.positions.push(comprehension.iter_var.clone());
-                }
+                let depth = self.positions.len();
+                self.positions
+                    .push((comprehension.iter_var.clone(), positional));
+                self.positions
+                    .push((comprehension.accu_var.clone(), bound_position));
                 if binds_range {
                     self.ranges.push(comprehension.accu_var.clone());
                 }
@@ -277,9 +282,7 @@ impl Needs {
                     .into_iter()
                     .for_each(|child| self.walk(child));
                 self.origins.leave(bound);
-                if positional {
-                    self.positions.pop();
-                }
+                self.positions.truncate(depth);
                 if binds_range {
                     self.ranges.pop();
                 }
@@ -384,18 +387,24 @@ impl Needs {
         self.walk(operand);
     }
 
-    /// Whether the key is a position in a list, by its syntax: `size(l) - 1`
-    /// and `int(x)` are numbers, which name no field, and so is a variable
-    /// that runs over `lists.range`.
+    /// Whether the key is a position in a list, by its syntax: a number names
+    /// no field. So are `size(l)`, `int(x)` and `l.indexOf(x)`, a difference
+    /// or a product (no string is made by one), a sum with a number, a choice
+    /// between positions, and a variable bound to one or running over
+    /// `lists.range`.
     fn is_position(&self, key: &IdedExpr) -> bool {
         match &key.expr {
             Expr::Literal(LiteralValue::Int(_) | LiteralValue::UInt(_)) => true,
-            Expr::Ident(name) => self.positions.contains(name),
+            Expr::Ident(name) => self
+                .positions
+                .iter()
+                .rev()
+                .find(|(bound, _)| bound == name)
+                .is_some_and(|(_, position)| *position),
             Expr::Call(call) => match call.func_name.as_str() {
-                "size" | "int" => true,
-                "_+_" | "_-_" | "_*_" | "_/_" | "_%_" => {
-                    call.args.iter().all(|a| self.is_position(a))
-                }
+                "size" | "int" | "indexOf" | "_-_" | "_*_" | "_/_" | "_%_" => true,
+                "_+_" => call.args.iter().any(|a| self.is_position(a)),
+                "_?_:_" => call.args.iter().skip(1).all(|a| self.is_position(a)),
                 _ => false,
             },
             _ => false,
