@@ -13,4 +13,4 @@ pub(crate) mod wire;
 
 pub use host::{HostError, HostLanguage, HostParser, HostProvider, HostTree};
 pub use lines::LineIndex;
-pub use provider::{Provider, serve};
+pub use provider::{LanguageProvider, serve};

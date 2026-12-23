@@ -15,7 +15,7 @@ use crate::{
 /// carries on, but its state may then be inconsistent (a panic can leave a
 /// half-updated cache or index). A host should treat the batch as incomplete
 /// and may restart the plugin rather than trust later answers.
-pub trait Provider {
+pub trait LanguageProvider {
     /// The plugin id, which is the directory the plugin is installed in.
     fn name(&self) -> &str;
     fn version(&self) -> &str;
@@ -28,7 +28,7 @@ pub trait Provider {
 /// The protocol methods of a plugin that indexes languages and offers no model.
 struct Languages<'a, P>(&'a mut P);
 
-impl<P: Provider> Handler for Languages<'_, P> {
+impl<P: LanguageProvider> Handler for Languages<'_, P> {
     fn initialize(&mut self, _: InitializeParams) -> Result<InitializeResult, ErrorObject> {
         Ok(InitializeResult::new(
             self.0.name(),
@@ -49,7 +49,7 @@ impl<P: Provider> Handler for Languages<'_, P> {
 pub fn serve(
     reader: impl BufRead,
     writer: impl Write,
-    provider: &mut impl Provider,
+    provider: &mut impl LanguageProvider,
 ) -> Result<(), ServeError> {
     server::serve(reader, writer, &mut Languages(provider))
 }

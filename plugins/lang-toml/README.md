@@ -4,7 +4,7 @@ The TOML host-file provider: parses TOML files with `toml_edit` and returns each
 
 ## Role
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `Provider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-toml`.
+**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `LanguageProvider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-toml`.
 
 ## Modules
 

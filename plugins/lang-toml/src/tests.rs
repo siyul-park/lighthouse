@@ -156,7 +156,7 @@ fn escaped_unicode_keeps_a_non_linear_segment_separate() {
 fn the_language_declares_its_comment_syntax() {
     use lighthouse_protocol::{
         Comments,
-        language::{HostProvider, Provider},
+        language::{HostProvider, LanguageProvider},
     };
 
     let manifest = HostProvider::new(provider::Toml).manifest();

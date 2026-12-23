@@ -4,7 +4,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 
 ## Role
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` and its own libraries, never on a host crate. It implements `lighthouse_protocol::language::Provider` and is served by `language::serve`.
+**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` and its own libraries, never on a host crate. It implements `lighthouse_protocol::language::LanguageProvider` and is served by `language::serve`.
 
 **Pack.** The plugin also provides the rule pack `rust` (`rules/rust/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-rust` in `plugins` makes `rust/recommended` available to `extends`; `make plugins` copies `rules/` next to the binary.
 

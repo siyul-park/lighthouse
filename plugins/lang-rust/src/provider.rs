@@ -41,7 +41,7 @@ impl Provider {
     }
 }
 
-impl language::Provider for Provider {
+impl language::LanguageProvider for Provider {
     fn name(&self) -> &str {
         &self.id
     }

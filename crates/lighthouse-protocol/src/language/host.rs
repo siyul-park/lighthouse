@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 use serde_json::Value;
 
-use super::provider::Provider;
+use super::provider::LanguageProvider;
 use crate::{
     Comment, Comments, Conventions, EmbeddedFile, ErrorObject, FileInfo, FileRef, Fragment,
     Incomplete, IndexParams, IndexResult, LanguageManifest, Mapping, Source, UnitRef, UnitResult,
@@ -57,7 +57,7 @@ pub trait HostParser {
     }
 }
 
-/// The [`Provider`] of a language that a parser reads.
+/// The [`LanguageProvider`] of a language that a parser reads.
 pub struct HostProvider<P> {
     language: HostLanguage,
     parser: P,
@@ -174,7 +174,7 @@ impl<P: HostParser> HostProvider<P> {
 
 impl<P: HostParser> HostProvider<P> {}
 
-impl<P: HostParser> Provider for HostProvider<P> {
+impl<P: HostParser> LanguageProvider for HostProvider<P> {
     fn name(&self) -> &str {
         self.language.name
     }

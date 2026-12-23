@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use lighthouse_protocol::{
     Context, EmbeddedFile, EmbeddedRegion, FileRef, IndexParams, IndexResult, Overlay, ProjectRef,
     TextOffsets, UnitRef,
-    language::{HostError, HostLanguage, HostParser, HostProvider, HostTree, Provider},
+    language::{HostError, HostLanguage, HostParser, HostProvider, HostTree, LanguageProvider},
 };
 use serde_json::json;
 
