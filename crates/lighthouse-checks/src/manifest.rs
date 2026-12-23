@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 /// Rule metadata of a checked rule; `None` while no program checks it. A
 /// `model` check is run by the rule that puts its subjects to the models, so
 /// it has a manifest too, but it is not automated: presets leave it off.
-/// Analyzers and capabilities belong to the check.
+/// Capabilities belong to the check.
 pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
     rule.has_check().then_some(())?;
     Some(RuleManifest {
@@ -19,7 +19,6 @@ pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
         scope: rule.scope.subject.scope(),
         description: rule.title.clone(),
         docs: rule.requirement.clone(),
-        analyzers: Vec::new(),
         capabilities: Vec::new(),
         applicability: rule.applicability(),
         revision: None,

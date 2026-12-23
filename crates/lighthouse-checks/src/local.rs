@@ -28,19 +28,18 @@ pub struct Local<'a> {
 }
 
 impl<'a> Local<'a> {
-    /// The queries of `model` for what is read of each kind of subject, by the
-    /// class of what is read.
+    /// The queries of `model` for what the rules read of subjects.
     pub fn new(
         model: &'a (dyn Model + Sync),
         ws: &'a Workspace,
-        reads: impl IntoIterator<Item = (String, Reads)>,
+        reads: impl IntoIterator<Item = Reads>,
     ) -> Self {
         Self {
             model,
             ws,
             reads: reads
                 .into_iter()
-                .map(|(_, reads)| (class_of(&reads), reads))
+                .map(|reads| (class_of(&reads), reads))
                 .collect(),
             indexes: Computed::new(model),
             natives: Mutex::default(),
@@ -56,7 +55,7 @@ impl<'a> Local<'a> {
         {
             return Ok(Arc::clone(found));
         }
-        let (kind, class, file) = attribute_of(key);
+        let (kind, class, file) = attribute_of(key)?;
         let reads = self.reads.get(class).cloned().unwrap_or_default();
         let over = Over {
             model: self.model,

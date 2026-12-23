@@ -726,37 +726,46 @@ fn a_rust_file_that_declares_a_module_file_is_fixed_without_touching_the_module(
     );
 }
 
-/// No attribute is valued within this, so the first check of a fix is
-/// incomplete and it finds nothing to do.
-const NO_TIME: (&str, &str) = ("LIGHTHOUSE_ATTRIBUTE_DEADLINE", "0");
+/// A rule whose attribute fails in every file, so a check that selects it is
+/// incomplete.
+const BROKEN_RULE: &str = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/broken\nspec:\n  subject: file\n  field: broken\n  description: A value no file has.\n  value:\n    type: cel\n    expression: 'request.file.path.size() / 0'\n---\napiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/broken-name\nspec:\n  title: Broken\n  context: A file is named.\n  scope: { subject: file }\n  requirement: A file MUST NOT be named x.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.broken == \"x\"'\n    message: m\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{ path: a.go, body: \"package a\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: go\n      kind: valid\n      files: [{ path: a.go, body: \"package a\\n\" }]\n";
 
 #[test]
 fn a_fix_says_what_its_own_check_could_not_analyze() {
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
+    let files = [
+        ("a.go", MISORDERED),
+        (".lighthouse/rules/broken.yaml", BROKEN_RULE),
+    ];
+    let enabled = "[rules]\n\"local/broken-name\" = \"error\"\n";
+    let Some(dir) = go_project(&files, enabled) else {
         return;
     };
-    let fix = ["check", "--fix", "--rule", "design/declaration-groups"];
+    let fix = [
+        "check",
+        "--fix",
+        "--rule",
+        "design/declaration-groups",
+        "--rule",
+        "local/broken-name",
+    ];
 
     // A dry run in text returns before any check that would follow.
     lighthouse(dir.path())
-        .env(NO_TIME.0, NO_TIME.1)
         .args(fix)
         .arg("--dry-run")
         .assert()
         .code(3)
         .stderr(predicate::str::contains("incomplete: "))
         .stderr(predicate::str::contains(
-            "0 fix(es) proposed, 0 left alone, ",
+            "0 fix(es) proposed, 1 left alone, ",
         ));
     lighthouse(dir.path())
-        .env(NO_TIME.0, NO_TIME.1)
         .args(fix)
         .args(["--dry-run", "--allow-incomplete"])
         .assert()
         .success();
 
     let out = lighthouse(dir.path())
-        .env(NO_TIME.0, NO_TIME.1)
         .args(fix)
         .args(["--format", "json"])
         .assert()
@@ -768,19 +777,23 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
     let said = report["notices"].to_string();
     assert!(said.contains("incomplete: "), "{said}");
 
-    let fixed = Client::start_with(dir.path(), &[NO_TIME])
+    let fixed = Client::start(dir.path())
         .tool(
             "fix",
-            serde_json::json!({ "rule": ["design/declaration-groups"] }),
+            serde_json::json!({ "rule": ["design/declaration-groups", "local/broken-name"] }),
         )
         .unwrap();
     let part = &fixed["incomplete"][0];
     assert_eq!(part["type"], "incomplete", "{fixed}");
     assert!(
-        part["reason"].as_str().unwrap().contains("design/"),
+        part["reason"].as_str().unwrap().contains("local/broken"),
         "{fixed}"
     );
 
+    // Without the broken rule the same project checks to the end.
+    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
+        return;
+    };
     let complete = Client::start(dir.path())
         .tool(
             "fix",

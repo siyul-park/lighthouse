@@ -1,4 +1,4 @@
-//! The values of an attribute on a graph whose providers cannot answer now.
+//! The values of an attribute on a graph that cannot value it now.
 
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
@@ -6,13 +6,14 @@ use lighthouse_graph::{Durability, Error, Graph, Options};
 use lighthouse_model::ucm::{File, Fragment, Host, Symbol, SymbolId, SymbolKind, Visibility};
 use lighthouse_plugin::{Plugin, Registry, Runtime, Workspace};
 use lighthouse_spec::{Catalog, Content, OVERLAY};
+use serde_json::Value;
 
-use super::{ATTRIBUTE, set_params};
-use crate::{Checks, metrics::Metrics};
+use super::{ATTRIBUTE, Evaluated, set_params};
+use crate::Checks;
 
 /// The attribute `local/work`: how many statements the functions of a file
-/// have, which the metrics analyzer measures.
-const WORK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/work\nspec:\n  subject: file\n  field: work\n  description: How many statements the functions of a file have.\n  value:\n    type: cel\n    expression: 'request.file.symbols.map(s, s.metrics.statements).size()'\n";
+/// have, scaled.
+const WORK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/work\nspec:\n  subject: file\n  field: work\n  description: How many statements the functions of a file have.\n  params:\n    properties:\n      scale: { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: 'request.file.symbols.map(s, s.metrics.statements).size() * params.scale'\n";
 
 /// A rust file `a.rs` with one function.
 fn fragment() -> Fragment {
@@ -37,9 +38,8 @@ fn fragment() -> Fragment {
     }
 }
 
-/// A graph of `a.rs` whose analyzers cannot read any text now, with the
-/// attribute `local/work` declared.
-fn unreadable() -> Graph {
+/// A graph of `a.rs` with the attribute `local/work` declared.
+fn graph() -> Graph {
     let local = Catalog::from_local(
         BTreeMap::from([("work.yaml".to_owned(), WORK.to_owned())]),
         &lighthouse_test_support::cel(),
@@ -49,13 +49,9 @@ fn unreadable() -> Graph {
     let checks = Checks::new(&comp, "local", &local).unwrap();
     let mut registry = Registry::default();
     registry.register(&checks).unwrap();
-    registry.register(&Metrics).unwrap();
     let runtime = Runtime::new(
         Arc::new(registry),
-        (
-            |_, _| Err(Error::Incomplete("the text cannot be read now".to_owned())),
-            |_, _| Ok(None),
-        ),
+        (|_, _| Ok(Arc::new(None)), |_, _| Ok(None)),
         Workspace::new(""),
     );
     let mut graph = Graph::in_memory(Options::default().data(Arc::new(runtime))).unwrap();
@@ -69,18 +65,30 @@ fn unreadable() -> Graph {
     graph
         .set_input(&OVERLAY, &"a.rs".to_owned(), text, Durability::Volatile)
         .unwrap();
-    set_params(&mut graph, &[Path::new("a.rs")], Default::default()).unwrap();
     graph
 }
 
-#[test]
-fn an_attribute_whose_provider_cannot_answer_now_is_incomplete_and_not_kept() {
-    let graph = unreadable();
+/// The value of `local/work` in `a.rs` with `scale` configured there.
+fn scaled(graph: &mut Graph, scale: Value) -> Result<Arc<Evaluated>, Error> {
+    let params = serde_json::Map::from_iter([("scale".to_owned(), scale)]);
+    let configured = BTreeMap::from([("local/work".to_owned(), params)]);
+    set_params(graph, &[Path::new("a.rs")], configured).unwrap();
+    graph.query(&ATTRIBUTE, &("local/work".to_owned(), "a.rs".to_owned()))
+}
 
-    let found = graph.query(&ATTRIBUTE, &("local/work".to_owned(), "a.rs".to_owned()));
+#[test]
+fn an_attribute_that_cannot_be_valued_now_is_incomplete_and_not_kept() {
+    let mut graph = graph();
+
+    let refused = scaled(&mut graph, "much".into());
+    let valued = scaled(&mut graph, 2.into());
 
     assert!(
-        matches!(&found, Err(Error::Incomplete(reason)) if reason.contains("cannot be read now")),
-        "{found:?}"
+        matches!(&refused, Err(Error::Incomplete(reason)) if reason.contains("do not resolve")),
+        "{refused:?}"
+    );
+    assert!(
+        matches!(valued.as_deref(), Ok(Evaluated::Valued(_))),
+        "{valued:?}"
     );
 }

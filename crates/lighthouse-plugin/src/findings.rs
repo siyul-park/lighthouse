@@ -1,9 +1,9 @@
 //! Findings as queries: `findings(rule, file, variant)` runs the rule over the
 //! graph's view of the model for one file (the project when the file is empty)
 //! and gives what it found. What the rule reads of the model, of the text of
-//! its file, of the analyses and of the commands it runs is recorded as the
-//! dependencies of its query, so an edit that moves none of them runs it for no
-//! file, and the trace is the key.
+//! its file and of the commands it runs is recorded as the dependencies of its
+//! query, so an edit that moves none of them runs it for no file, and the trace
+//! is the key.
 //!
 //! What the rule was configured with (its params, the code it is to judge, and
 //! what its way of judging depends on besides the code) is the input `judged`
@@ -28,9 +28,8 @@ use lighthouse_model::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Analyses, Batch, Context, Directives, Documents, Error as PluginError, Models, NO_DOCUMENTS,
-    NoModels, Notices, Queries, Rule, Runtime, Text, Workspace, analysis::required,
-    queries::NoQueries,
+    Batch, Context, Directives, Documents, Error as PluginError, Models, NO_DOCUMENTS, NoModels,
+    Notices, Queries, Rule, Runtime, Text, Workspace, queries::NoQueries,
 };
 
 /// The kind of the answer of a batch, as a rule pulls it.
@@ -245,7 +244,6 @@ pub fn judge(
             None => host_file(graph, file)?,
         }),
     };
-    let analyses = analyses_of(graph, runtime, rule, file)?;
     let identity = tools(graph, rule)?;
     let batch = if rule.batches() && !file.is_empty() {
         let files = graph
@@ -272,7 +270,6 @@ pub fn judge(
         workspace: &workspace,
         model: &view,
         file: found.as_ref().map(|found| (found, &text)),
-        analyses: &analyses,
         directives: judging.directives,
         notices: &notices,
         applies: config.applies.clone(),
@@ -493,7 +490,6 @@ fn run_batch(
         workspace,
         model: &view,
         file: None,
-        analyses: &Analyses::new(),
         directives: &Directives::default(),
         notices: &notices,
         applies: config.applies.clone(),
@@ -579,25 +575,4 @@ fn host_file(graph: &Graph, file: &str) -> Result<lighthouse_model::ucm::File, E
     let host: Option<std::sync::Arc<Host>> = graph.input(&HOST, &file.to_owned())?;
     host.map(|host| host.file.clone())
         .ok_or_else(|| Error::Encode(format!("{file}: the file is not in the project")))
-}
-
-/// The analyses of the analyzers the rule declares and those they require, read
-/// as queries.
-fn analyses_of(
-    graph: &Graph,
-    runtime: &Runtime,
-    rule: &dyn Rule,
-    file: &str,
-) -> Result<Analyses, Error> {
-    let mut wanted: Vec<String> = Vec::new();
-    let mut todo: Vec<String> = rule.manifest().analyzers.clone();
-    while let Some(id) = todo.pop() {
-        if wanted.contains(&id) {
-            continue;
-        }
-        todo.extend(runtime.analyzer(&id)?.manifest().requires.clone());
-        wanted.push(id);
-    }
-    wanted.sort();
-    required(graph, runtime, &wanted, file)
 }

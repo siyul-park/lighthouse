@@ -388,24 +388,16 @@ fn long(project: &Path, cache: &Path, attributes: &str, expression: &str) -> Run
     let attribute = size(&format!(
         "  value:\n    type: cel\n    expression: '{expression}'\n"
     ));
-    kept(project, cache, &attribute, attributes, None)
+    kept(project, cache, &attribute, attributes)
 }
 
-/// [`long`] over `attribute`, a whole document, whose evaluations may take at
-/// most `deadline`.
-fn kept(
-    project: &Path,
-    cache: &Path,
-    attribute: &str,
-    attributes: &str,
-    deadline: Option<std::time::Duration>,
-) -> Run {
+/// [`long`] over `attribute`, a whole document.
+fn kept(project: &Path, cache: &Path, attribute: &str, attributes: &str) -> Run {
     beside(
         project,
         cache,
         attribute,
         attributes,
-        deadline,
         &[("plain.yaml", PLAIN)],
     )
 }
@@ -416,7 +408,6 @@ fn beside(
     cache: &Path,
     attribute: &str,
     attributes: &str,
-    deadline: Option<std::time::Duration>,
     others: &[(&str, &str)],
 ) -> Run {
     let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
@@ -445,10 +436,6 @@ fn beside(
     let engine = lighthouse_engine::Engine::new(registry, config, &catalog, project)
         .unwrap()
         .with_cache(cache.to_owned(), 1 << 30);
-    let engine = match deadline {
-        Some(deadline) => engine.with_attribute_deadline(deadline),
-        None => engine,
-    };
     engine.check(&[], &[]).unwrap()
 }
 
@@ -503,7 +490,6 @@ fn configuring_one_attribute_does_not_evaluate_another_with_params_again() {
             cache.path(),
             &attribute,
             attributes,
-            None,
             &others,
         )
     };
@@ -625,29 +611,6 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
 }
 
 #[test]
-fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_with_more_time() {
-    let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let attribute = &size("  value:\n    type: cel\n    expression: '20'\n");
-
-    let late = kept(
-        project.path(),
-        cache.path(),
-        attribute,
-        "",
-        Some(std::time::Duration::ZERO),
-    );
-    let timely = kept(project.path(), cache.path(), attribute, "", None);
-
-    let reasons: Vec<&str> = late.incomplete.iter().map(|i| i.reason.as_str()).collect();
-    assert_eq!(
-        reasons,
-        ["local/long: attribute `local/size` in `a.txt`: it took more than 0s"]
-    );
-    assert!(timely.incomplete.is_empty(), "{:?}", timely.incomplete);
-    assert_eq!(timely.diagnostics.len(), 1);
-}
-
-#[test]
 fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_that_had_none() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
     let document = |languages: &str| size(&format!("  languages:\n{languages}"));
@@ -655,19 +618,12 @@ fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_tha
         format!("    {language}:\n      value:\n        type: cel\n        expression: '20'\n")
     };
 
-    let without = kept(
-        project.path(),
-        cache.path(),
-        &document(&block("rust")),
-        "",
-        None,
-    );
+    let without = kept(project.path(), cache.path(), &document(&block("rust")), "");
     let with = kept(
         project.path(),
         cache.path(),
         &document(&format!("{}{}", block("rust"), block("text"))),
         "",
-        None,
     );
 
     assert_eq!(without.diagnostics.len(), 0);

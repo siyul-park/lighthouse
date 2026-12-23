@@ -114,7 +114,7 @@ pub struct CheckCommand {
 #[derive(Debug, Default, Args)]
 pub struct Process {
     /// Print where the time went to stderr, phase by phase: reading, each
-    /// language provider, merging, analyzers, the slowest rules, identity,
+    /// language provider, merging, the slowest rules, identity,
     /// the store and the report. With --fix it also reports the fix loop first:
     /// rounds, the checks of each round, proposing, applying, settling,
     /// rolling back, command fixes and writing. Findings and exit code do not

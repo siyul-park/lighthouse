@@ -4,12 +4,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_checks::metrics::MEASURES;
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{File, Project};
-use lighthouse_plugin::{Analyses, AnalyzerContext, Registry, Source, Unit, Workspace};
+use lighthouse_plugin::{Registry, Source, Unit, Workspace};
 use lighthouse_spec::Config;
-use serde_json::Value;
 
 /// The bundled plugins plus the Go plugin built from source; `None` after a
 /// skip message when no Go toolchain is available.
@@ -70,24 +68,13 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
     assert!(units.iter().all(|u| u.incomplete.is_empty()));
     let fragments: Vec<_> = units.into_iter().flat_map(|u| u.fragments).collect();
     let project = Project::merge(fragments);
-    let natives = Analyses::new();
-    let ctx = AnalyzerContext {
-        model: &project,
-        file: Some((&file, source)),
-        analyses: &natives,
-    };
-    let analyzer = registry.order([MEASURES]).unwrap().remove(0);
-    let value: Value = analyzer.run(&ctx).unwrap();
-    value
-        .as_object()
-        .unwrap()
-        .iter()
+    lighthouse_checks::metrics::measures(&project, &file.path)
+        .into_iter()
         .map(|(id, m)| {
-            let name = id.split("::").nth(1).unwrap().split('#').next().unwrap();
-            (
-                name.to_owned(),
-                u32::try_from(m[metric].as_u64().unwrap()).unwrap(),
-            )
+            let name = id.as_str().split("::").nth(1).unwrap();
+            let name = name.split('#').next().unwrap();
+            let value = serde_json::to_value(m).unwrap()[metric].as_u64();
+            (name.to_owned(), u32::try_from(value.unwrap()).unwrap())
         })
         .collect()
 }

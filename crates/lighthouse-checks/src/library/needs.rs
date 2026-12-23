@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, sync::Arc};
 use cel::{
     Program,
     common::ast::{
-        Expr, IdedExpr, LiteralValue,
+        ComprehensionExpr, Expr, IdedExpr, LiteralValue,
         operators::{INDEX, OPT_INDEX, OPT_SELECT},
     },
 };
@@ -44,13 +44,8 @@ pub(crate) struct Needs {
     /// Whether `request.file.directives` is explicitly read (only available when
     /// judging directive subjects after suppression).
     file_directives: bool,
-    /// The variables of the comprehensions being walked that run over
-    /// `lists.range`: they hold positions in a list, never a field name.
-    positions: Vec<String>,
-    /// The variables bound, being walked, to a list of positions (what
-    /// `sortBy` binds its input to): a comprehension over one runs over
-    /// positions too.
-    ranges: Vec<String>,
+    /// The names bound where the walk is, innermost last, with what each holds.
+    bound: Vec<(String, Bound)>,
     /// Where the values the expressions read come from: which fields are
     /// attributes, and what comprehensions bind to data.
     origins: Origins,
@@ -60,6 +55,17 @@ pub(crate) struct Needs {
     /// The fields whose value is a node, or the nodes, of a symbol: reading a
     /// field of one is a hop away from the node it is read of.
     relations: BTreeSet<String>,
+}
+
+/// What a bound name holds, as far as a key made of it goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Bound {
+    /// A position in a list, which names no field.
+    Position,
+    /// A list of positions (what `sortBy` binds its input to): a
+    /// comprehension over it runs over positions.
+    Positions,
+    Other,
 }
 
 impl Needs {
@@ -262,32 +268,36 @@ impl Needs {
                     _ => operands.for_each(|operand| self.walk(operand)),
                 }
             }
-            Expr::Comprehension(comprehension) => {
-                let positional = self.is_range(&comprehension.iter_range);
-                let binds_range = lighthouse_spec::is_empty_list(&comprehension.iter_range)
-                    && self.is_range(&comprehension.accu_init);
-                if positional {
-                    self.positions.push(comprehension.iter_var.clone());
-                }
-                if binds_range {
-                    self.ranges.push(comprehension.accu_var.clone());
-                }
-                let bound = self.origins.enter(comprehension);
-                lighthouse_spec::children(expr)
-                    .into_iter()
-                    .for_each(|child| self.walk(child));
-                self.origins.leave(bound);
-                if positional {
-                    self.positions.pop();
-                }
-                if binds_range {
-                    self.ranges.pop();
-                }
-            }
+            Expr::Comprehension(comprehension) => self.walk_comprehension(comprehension),
             _ => lighthouse_spec::children(expr)
                 .into_iter()
                 .for_each(|child| self.walk(child)),
         }
+    }
+
+    fn walk_comprehension(&mut self, comprehension: &ComprehensionExpr) {
+        let over_positions = self.is_range(&comprehension.iter_range);
+        // `cel.bind(name, init, ..)` is a comprehension over no element.
+        let binds = lighthouse_spec::is_empty_list(&comprehension.iter_range);
+        let init = match &comprehension.accu_init {
+            init if binds && self.is_position(init) => Bound::Position,
+            init if binds && self.is_range(init) => Bound::Positions,
+            _ => Bound::Other,
+        };
+        let (outside, inside) = Origins::scopes(comprehension);
+        outside.into_iter().for_each(|e| self.walk(e));
+        let depth = self.bound.len();
+        let element = if over_positions {
+            Bound::Position
+        } else {
+            Bound::Other
+        };
+        self.bound.push((comprehension.iter_var.clone(), element));
+        self.bound.push((comprehension.accu_var.clone(), init));
+        let mark = self.origins.enter(comprehension);
+        inside.into_iter().for_each(|e| self.walk(e));
+        self.origins.leave(mark);
+        self.bound.truncate(depth);
     }
 
     /// The field `name` of `operand` is read. What `variables` and `request`
@@ -384,22 +394,29 @@ impl Needs {
         self.walk(operand);
     }
 
-    /// Whether the key is a position in a list, by its syntax: `size(l) - 1`
-    /// and `int(x)` are numbers, which name no field, and so is a variable
-    /// that runs over `lists.range`.
+    /// Whether the key is a position in a list, by its syntax: a number names
+    /// no field. So are `size(l)`, `int(x)` and `l.indexOf(x)`, a difference
+    /// or a product (no string is made by one), a sum with a number, a choice
+    /// between positions, and a variable bound to one or running over
+    /// `lists.range`.
     fn is_position(&self, key: &IdedExpr) -> bool {
         match &key.expr {
             Expr::Literal(LiteralValue::Int(_) | LiteralValue::UInt(_)) => true,
-            Expr::Ident(name) => self.positions.contains(name),
+            Expr::Ident(name) => self.holds(name) == Some(Bound::Position),
             Expr::Call(call) => match call.func_name.as_str() {
-                "size" | "int" => true,
-                "_+_" | "_-_" | "_*_" | "_/_" | "_%_" => {
-                    call.args.iter().all(|a| self.is_position(a))
-                }
+                "size" | "int" | "indexOf" | "_-_" | "_*_" | "_/_" | "_%_" => true,
+                "_+_" => call.args.iter().any(|a| self.is_position(a)),
+                "_?_:_" => call.args.iter().skip(1).all(|a| self.is_position(a)),
                 _ => false,
             },
             _ => false,
         }
+    }
+
+    /// What the name holds that is bound last by `name`.
+    fn holds(&self, name: &str) -> Option<Bound> {
+        let found = self.bound.iter().rev().find(|(bound, _)| bound == name);
+        found.map(|(_, holds)| *holds)
     }
 }
 
@@ -409,7 +426,7 @@ impl Needs {
     /// positions.
     fn is_range(&self, expr: &IdedExpr) -> bool {
         match &expr.expr {
-            Expr::Ident(name) => self.ranges.contains(name),
+            Expr::Ident(name) => self.holds(name) == Some(Bound::Positions),
             Expr::Call(call) => {
                 call.func_name == "lists.range"
                     || call.func_name == "misplaced"

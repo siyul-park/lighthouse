@@ -102,6 +102,18 @@ impl Origins {
         }
     }
 
+    /// The parts of `comprehension` that are evaluated outside the names it
+    /// binds (what it runs over and what it starts with), and those inside: a
+    /// walk takes the first before [`enter`](Self::enter) and the others
+    /// before [`leave`](Self::leave).
+    pub fn scopes(comprehension: &ComprehensionExpr) -> ([&IdedExpr; 2], [&IdedExpr; 3]) {
+        let c = comprehension;
+        (
+            [&c.iter_range, &c.accu_init],
+            [&c.loop_cond, &c.loop_step, &c.result],
+        )
+    }
+
     /// Binds the names `comprehension` introduces to the data it runs over,
     /// and tells where to stop (see [`leave`](Self::leave)). What runs over
     /// the params or the value of an attribute holds data; what runs over a

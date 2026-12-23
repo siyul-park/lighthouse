@@ -1,5 +1,4 @@
-use lighthouse_plugin::{Abstained, Analyses, Error, FAIL_AT, fails};
-use serde_json::json;
+use lighthouse_plugin::{Abstained, Error, FAIL_AT, fails};
 
 #[test]
 fn a_probability_fails_a_subject_only_at_or_above_the_threshold() {
@@ -24,16 +23,4 @@ fn a_model_failure_names_the_model() {
         Error::model("local", "does not train").to_string(),
         "model `local`: does not train"
     );
-}
-
-#[test]
-fn attributes_are_kept_by_analyzer_and_key_and_listed_in_order() {
-    let mut analyses = Analyses::new();
-    analyses.insert("b", String::new(), json!(2));
-    analyses.insert("a", "x.go".to_owned(), json!(1));
-    analyses.insert("a", String::new(), json!(0));
-    assert_eq!(analyses.get("a", "x.go"), Some(&json!(1)));
-    assert_eq!(analyses.get("a", "y.go"), None);
-    let listed: Vec<_> = analyses.iter().map(|(a, k, _)| (a, k)).collect();
-    assert_eq!(listed, [("a", ""), ("a", "x.go"), ("b", "")]);
 }

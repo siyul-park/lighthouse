@@ -79,7 +79,7 @@ impl Options {
     /// Gives the queries `data` to read with [`Graph::data`]: the per-graph
     /// user data of Buck2's DICE and the fields of the user's database in
     /// Salsa. What a query reads there is not recorded, so it must be fixed
-    /// for the life of the graph: the code a query calls through (analyzers,
+    /// for the life of the graph: the code a query calls through (rules,
     /// providers), never what changes from run to run, which is an input. A
     /// value that moves would reach a query without moving its digest, and
     /// what read it would stay green on a stale value.

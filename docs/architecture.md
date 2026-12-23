@@ -34,7 +34,7 @@ the plugin to list. A plugin that comes with the project is loaded together with
 
 The core knows no language and no rule. Languages arrive as providers that turn
 files into the code model (UCM: symbols, references, function summaries, tests);
-analyzers and rules read only the UCM. In-process providers and out-of-process
+rules read only the UCM. In-process providers and out-of-process
 plugins (see [plugin-protocol.md](plugin-protocol.md)) implement the same
 `LanguageProvider` contract, which is project-level: the engine calls each
 provider once with all of its files.
@@ -48,10 +48,9 @@ out-of-process plugins satisfy the same traits. Every kind describes itself thro
 
 | Kind | Manifest | Behavior |
 | --- | --- | --- |
-| `Plugin` | `PluginManifest { id, version }` | `languages`, `analyzers`, `rules`, `fixers`, `cel_libraries` |
+| `Plugin` | `PluginManifest { id, version }` | `languages`, `rules`, `fixers`, `cel_libraries` |
 | `LanguageProvider` | `LanguageManifest { id, globs, conventions, capabilities, fallback, priority }` | `index` |
-| `Analyzer` | `AnalyzerManifest { id, requires, scope }` | `run` |
-| `Rule` | `RuleManifest { id, severity, scope, description, docs, analyzers, capabilities, applicability }` | `validate`, `check` |
+| `Rule` | `RuleManifest { id, severity, scope, description, docs, capabilities, applicability }` | `validate`, `check` |
 | `Fixer` | `FixerManifest { id, requires }` | `fix` |
 | `CelLibrary` | `CelLibraryManifest { id, version, functions }` (in-process only) | `register` |
 
@@ -355,8 +354,8 @@ or the like, so a body edit re-indexes one unit.
 
 `lighthouse check --timings` prints where a run's time went to stderr, one
 `timings:` line per phase: setup, read, each provider's index (and, under it, the phases
-the provider reports of its own work), merge, each
-analyzer, the rules (wall clock, then the five slowest rules summed over the
+the provider reports of its own work), merge,
+the rules (wall clock, then the five slowest rules summed over the
 files they ran on), fingerprints, store, report and the total.
 
 ### Result cache
@@ -440,8 +439,8 @@ back (`reopened`), and the last sighting: message, evidence, attributes, the par
 ran with, the Lighthouse and catalog versions, the meaning version of the rule and a digest of the evidence. The
 attributes are what the analysis knew about the subject: language; for a symbol its kind,
 visibility, owner, callers (split into same-module and other-module), callees, function
-summary and the measures analyzers took (cognitive, cyclomatic, fan-in and fan-out,
-size); for any other finding the file's size and the measures taken of the file. They are
+summary and measures (cognitive, cyclomatic, fan-in and fan-out,
+size); for any other finding the file's size. They are
 kept per finding so a judgment can snapshot them without re-analyzing.
 
 `sightings` has one narrow row per fingerprint: `last_seen`, and the commit and whether the
@@ -786,7 +785,7 @@ at most 50:
    declined; an out-of-range or overlapping edit is an error, never a panic);
 4. re-index and re-check **over overlays**: the engine reads the project with the
    candidate texts standing in for the files (protocol `context.overlays`; nothing is
-   read from or written to those files), for the rules and analyzers as well as the language
+   read from or written to those files), for the rules as well as the language
    providers; a program that reads files is run in a copy of the project that holds the texts.
 5. take the **safe follow-ups**: the safe fixes of the findings the change introduced in its files and in the files they are charged to (below)
    (the formatter's among them, `core/formatted`), in priority order, at most

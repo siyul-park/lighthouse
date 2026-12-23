@@ -1,126 +1,83 @@
-use lighthouse_model::RunScope;
+use lighthouse_model::{Diagnostic, Params, RunScope};
 use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, Error, Indexed, LanguageManifest,
-    LanguageProvider, Plugin, PluginManifest, Registry, Unit, Workspace, params,
+    Context, Error, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry,
+    Rule, RuleManifest, Unit, Workspace,
 };
-use serde_json::Value;
 
-struct Node(AnalyzerManifest);
+struct Named(RuleManifest);
 
-impl Analyzer for Node {
-    fn manifest(&self) -> &AnalyzerManifest {
+impl Rule for Named {
+    fn manifest(&self) -> &RuleManifest {
         &self.0
     }
-    fn run(&self, _: &AnalyzerContext) -> Result<Value, Error> {
-        Ok(Value::Null)
+    fn validate(&self, _: &Params) -> Result<(), Error> {
+        Ok(())
+    }
+    fn check(&self, _: &Context, _: &Params) -> Result<Vec<Diagnostic>, Error> {
+        Ok(Vec::new())
     }
 }
 
-struct Graph {
-    manifest: PluginManifest,
-    nodes: &'static [(&'static str, &'static [&'static str])],
+fn manifest(id: &str) -> RuleManifest {
+    RuleManifest {
+        id: id.to_owned(),
+        uid: None,
+        severity: lighthouse_model::Severity::Warn,
+        scope: RunScope::File,
+        description: String::new(),
+        docs: String::new(),
+        capabilities: Vec::new(),
+        applicability: lighthouse_model::ucm::Applicability::default(),
+        revision: None,
+        tools: Vec::new(),
+    }
 }
 
-impl Graph {
-    fn new(plugin: &str, nodes: &'static [(&'static str, &'static [&'static str])]) -> Self {
+struct Rules {
+    manifest: PluginManifest,
+    ids: &'static [&'static str],
+}
+
+impl Rules {
+    fn new(plugin: &str, ids: &'static [&'static str]) -> Self {
         Self {
             manifest: PluginManifest {
                 id: plugin.to_owned(),
                 version: "0".to_owned(),
             },
-            nodes,
+            ids,
         }
     }
 }
 
-impl Plugin for Graph {
+impl Plugin for Rules {
     fn manifest(&self) -> &PluginManifest {
         &self.manifest
     }
-    fn analyzers(&self) -> Vec<Box<dyn Analyzer>> {
-        self.nodes
+    fn rules(&self) -> Vec<Box<dyn Rule>> {
+        self.ids
             .iter()
-            .map(|&(id, requires)| {
-                Box::new(Node(AnalyzerManifest {
-                    id: id.to_owned(),
-                    requires: requires.iter().map(|r| (*r).to_owned()).collect(),
-                    scope: RunScope::Project,
-                })) as Box<dyn Analyzer>
-            })
+            .map(|id| Box::new(Named(manifest(id))) as Box<dyn Rule>)
             .collect()
     }
-}
-
-fn graph(nodes: &'static [(&'static str, &'static [&'static str])]) -> Graph {
-    Graph::new("t", nodes)
-}
-
-fn ids(registry: &Registry, want: &[&str]) -> Result<Vec<String>, Error> {
-    Ok(registry
-        .order(want.iter().copied())?
-        .iter()
-        .map(|a| a.manifest().id.clone())
-        .collect())
-}
-
-#[test]
-fn order_puts_dependencies_first_and_only_what_is_needed() {
-    let mut registry = Registry::default();
-    registry
-        .register(&graph(&[
-            ("t/c", &["t/b", "t/a"]),
-            ("t/b", &["t/a"]),
-            ("t/a", &[]),
-            ("t/unused", &[]),
-        ]))
-        .unwrap();
-    assert_eq!(ids(&registry, &["t/c"]).unwrap(), ["t/a", "t/b", "t/c"]);
-    assert_eq!(ids(&registry, &["t/b", "t/b"]).unwrap(), ["t/a", "t/b"]);
-    registry.validate().unwrap();
-}
-
-#[test]
-fn cycle_is_reported_with_its_path() {
-    let mut registry = Registry::default();
-    registry
-        .register(&graph(&[
-            ("t/a", &["t/b"]),
-            ("t/b", &["t/c"]),
-            ("t/c", &["t/a"]),
-        ]))
-        .unwrap();
-    let err = registry.validate().unwrap_err();
-    assert_eq!(err.to_string(), "analyzer cycle: t/a -> t/b -> t/c -> t/a");
-}
-
-#[test]
-fn missing_requirement_is_reported() {
-    let mut registry = Registry::default();
-    registry.register(&graph(&[("t/a", &["t/nope"])])).unwrap();
-    let err = registry.validate().unwrap_err();
-    assert!(
-        matches!(err, Error::MissingAnalyzer { id, required_by } if id == "t/nope" && required_by == "t/a")
-    );
 }
 
 #[test]
 fn registry_register() {
     let mut registry = Registry::default();
-    let wrong_prefix = graph(&[("other/a", &[])]);
     assert!(matches!(
-        registry.register(&wrong_prefix),
+        registry.register(&Rules::new("t", &["other/a"])),
         Err(Error::Prefix { .. })
     ));
-    let twice = graph(&[("t/a", &[]), ("t/a", &[])]);
     assert!(matches!(
-        registry.register(&twice),
+        registry.register(&Rules::new("t", &["t/a", "t/a"])),
         Err(Error::Duplicate(_))
     ));
     assert!(!registry.has_plugin("t"));
 
-    registry.register(&graph(&[("t/a", &[])])).unwrap();
+    registry.register(&Rules::new("t", &["t/a"])).unwrap();
     assert!(matches!(
-        registry.register(&graph(&[("t/b", &[])])),
+        registry.register(&Rules::new("t", &["t/b"])),
         Err(Error::Duplicate(_))
     ));
 }
@@ -128,8 +85,8 @@ fn registry_register() {
 #[test]
 fn registry_manifests_carry_the_version_of_each_plugin_in_registration_order() {
     let mut registry = Registry::default();
-    registry.register(&Graph::new("b", &[])).unwrap();
-    registry.register(&Graph::new("a", &[])).unwrap();
+    registry.register(&Rules::new("b", &[])).unwrap();
+    registry.register(&Rules::new("a", &[])).unwrap();
     let listed: Vec<_> = registry
         .manifests()
         .iter()
@@ -214,34 +171,8 @@ fn higher_priority_providers_come_first_and_ties_keep_registration_order() {
 }
 
 #[test]
-fn params_deserializes_rule_params_and_names_the_rule_on_failure() {
-    #[derive(serde::Deserialize, Debug)]
-    #[serde(deny_unknown_fields)]
-    struct Max {
-        max: u64,
-    }
-    let ok: Max = params("p/a", &serde_json::from_str(r#"{"max": 3}"#).unwrap()).unwrap();
-    assert_eq!(ok.max, 3);
-
-    let err = params::<Max>("p/a", &serde_json::from_str(r#"{"nope": 1}"#).unwrap()).unwrap_err();
-    assert!(matches!(&err, Error::Params { rule, .. } if rule == "p/a"));
-}
-
-#[test]
 fn rule_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
-    let mut meta = lighthouse_plugin::RuleManifest {
-        id: "design/new".to_owned(),
-        uid: None,
-        severity: lighthouse_model::Severity::Warn,
-        scope: RunScope::File,
-        description: String::new(),
-        docs: String::new(),
-        analyzers: Vec::new(),
-        capabilities: Vec::new(),
-        applicability: lighthouse_model::ucm::Applicability::default(),
-        revision: None,
-        tools: Vec::new(),
-    };
+    let mut meta = manifest("design/new");
     let by_name = meta.fingerprint("pkg::f#function", "snippet");
     assert_eq!(
         by_name,
@@ -390,16 +321,4 @@ fn generated_is_that_of_each_registered_plugin() {
     assert_eq!(found[0].0, "m");
     assert_eq!(found[0].1.markers, ["@generated"]);
     assert_eq!(found[0].1.files, ["*.gen.go"]);
-}
-
-#[test]
-fn registry_analyzers() {
-    let mut registry = Registry::default();
-    registry
-        .register(&graph(&[("t/a", &[]), ("t/b", &["t/a"])]))
-        .unwrap();
-
-    let analyzers = registry.analyzers();
-
-    assert_eq!(analyzers.keys().collect::<Vec<_>>(), ["t/a", "t/b"]);
 }

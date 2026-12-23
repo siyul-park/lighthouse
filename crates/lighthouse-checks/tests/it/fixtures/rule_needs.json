@@ -1,6 +1,41 @@
 {
   "design/declaration-blocks": {
-    "check": null
+    "check": {
+      "read": {
+        "class": "6a53520cbdff92e5",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "block",
+            "blocks",
+            "group",
+            "keys",
+            "keyword",
+            "line",
+            "name",
+            "names",
+            "path",
+            "public",
+            "specs"
+          ],
+          "related": [
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "block",
+                "group",
+                "keys",
+                "keyword",
+                "line",
+                "name"
+              ]
+            }
+          ]
+        }
+      },
+      "subject": "file"
+    }
   },
   "design/declaration-groups": {
     "check": {
@@ -73,7 +108,41 @@
     }
   },
   "design/layers": {
-    "check": null
+    "check": {
+      "read": {
+        "class": "0b6316b7d12cca9a",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "forbidden",
+            "from",
+            "id",
+            "ignore",
+            "independent",
+            "kind",
+            "layers",
+            "qualified_name",
+            "to"
+          ],
+          "related": [
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "forbidden",
+                "from",
+                "ignore",
+                "independent",
+                "layers",
+                "module",
+                "to"
+              ]
+            }
+          ]
+        }
+      },
+      "subject": "reference"
+    }
   },
   "design/layout": {
     "": {
@@ -354,9 +423,9 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "ed13d12619826b86",
+      "class": "4ebb10ea9a98ea11",
       "reads": {
-        "dynamic": true,
+        "dynamic": false,
         "fields": [
           "id",
           "load_after",
@@ -369,7 +438,7 @@
               "owned",
               "test_role"
             ],
-            "dynamic": true,
+            "dynamic": false,
             "fields": [
               "callers",
               "declaration",
@@ -383,7 +452,7 @@
           },
           {
             "attributes": [],
-            "dynamic": true,
+            "dynamic": false,
             "fields": [
               "id",
               "load_after",

@@ -22,10 +22,10 @@ use crate::{
         users::{Use, users},
     },
     layout::contains,
-    metrics::{MEASURES, Measures, measure},
+    metrics::{MEASURES, Measures, measure, measures},
     modules::values,
     naming::{Credited, credited},
-    native::{Data, subject_key, subject_of},
+    native::Data,
 };
 
 /// The kinds of the indexes, which [`Queries`] answers by name.
@@ -56,7 +56,7 @@ pub trait Indexes {
     /// The tests of `modules` by the part of their names after `prefix`.
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited>;
     /// What is measured of a function, method or variable; `None` for a
-    /// symbol the metrics analyzer does not measure.
+    /// symbol that is not measured.
     fn measured(&self, symbol: &Symbol) -> Option<Measures>;
     /// What went wrong in answering, for a source that can fail.
     fn failure(&self) -> Option<Error> {
@@ -151,16 +151,7 @@ impl Queries for Computed<'_> {
                 let (prefix, modules) = credit_of(key);
                 Ok(self.credited(prefix, &modules))
             }
-            MEASURES => {
-                let (_, file) = subject_of(key)
-                    .ok_or_else(|| Error::Failed(format!("`{key}` is no key of `{MEASURES}`")))?;
-                let measured: BTreeMap<SymbolId, Measures> = self
-                    .model
-                    .symbols_in(std::path::Path::new(file))
-                    .filter_map(|symbol| Some((symbol.id.clone(), self.measured(symbol)?)))
-                    .collect();
-                Ok(Arc::new(measured))
-            }
+            MEASURES => Ok(Arc::new(measures(self.model, std::path::Path::new(key)))),
             other => Err(Error::Failed(format!("`{other}` is no query of a model"))),
         }
     }
@@ -240,7 +231,7 @@ impl<'a> Queried<'a> {
 impl Indexes for Queried<'_> {
     fn measured(&self, symbol: &Symbol) -> Option<Measures> {
         let file = symbol.file.to_string_lossy();
-        self.held::<BTreeMap<SymbolId, Measures>>(MEASURES, &subject_key(MEASURES, &file))?
+        self.held::<BTreeMap<SymbolId, Measures>>(MEASURES, &file)?
             .get(&symbol.id)
             .copied()
     }

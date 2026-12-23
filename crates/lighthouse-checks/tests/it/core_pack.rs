@@ -5,7 +5,7 @@ use lighthouse_model::{
     Params, Severity,
     ucm::{File, Fragment, Project},
 };
-use lighthouse_plugin::{Analyses, Context, Error, Text, Workspace};
+use lighthouse_plugin::{Context, Error, Text, Workspace};
 use lighthouse_spec::{Config, Rules};
 use serde_json::json;
 
@@ -42,13 +42,11 @@ fn run_rule(text: &str, params: &Params) -> Result<Vec<lighthouse_model::Diagnos
     let file = file();
     let ws = Workspace::new(".");
     let project = Project::merge([Fragment::default()]);
-    let natives = Analyses::new();
     let given = Text::given(text);
     let ctx = Context {
         workspace: &ws,
         model: &project,
         file: Some((&file, &given)),
-        analyses: &natives,
         directives: &lighthouse_plugin::Directives::default(),
         notices: &lighthouse_plugin::Notices::default(),
         applies: lighthouse_model::ucm::Applicability::default(),
@@ -61,16 +59,11 @@ fn run_rule(text: &str, params: &Params) -> Result<Vec<lighthouse_model::Diagnos
 }
 
 #[test]
-fn registry_is_valid_and_exposes_core() {
+fn registry_exposes_core() {
     let registry = lighthouse_test_support::registry();
-    registry.validate().unwrap();
     assert!(registry.has_plugin("core"));
     let meta = registry.rule("core/max-lines").unwrap().manifest();
     assert_eq!(meta.scope, RunScope::File);
-    assert!(
-        meta.analyzers.is_empty(),
-        "the lines of a file are read from its text"
-    );
 }
 
 #[test]
@@ -256,16 +249,13 @@ fn default_limit_comes_from_the_catalog() {
 fn bundled_plugins_provide_cel_and_fallback_text_languages() {
     let registry = lighthouse_test_support::registry();
     let plugins: Vec<_> = registry.manifests().iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(
-        plugins,
-        ["lang-cel", "core", "metrics", "design", "testing"]
-    );
+    assert_eq!(plugins, ["lang-cel", "core", "design", "testing"]);
     let full = lighthouse_test_support::full_registry();
     let plugins: Vec<_> = full.manifests().iter().map(|p| p.id.as_str()).collect();
     assert_eq!(
         plugins,
         [
-            "lang-cel", "core", "metrics", "design", "go", "markdown", "rust", "testing"
+            "lang-cel", "core", "design", "go", "markdown", "rust", "testing"
         ]
     );
     let languages: Vec<_> = registry

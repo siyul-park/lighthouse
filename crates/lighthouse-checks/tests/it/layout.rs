@@ -65,13 +65,11 @@ fn declarations_lists_each_module_of_a_file_in_source_order() {
         ..Fragment::default()
     }]);
     let ws = Workspace::new(".");
-    let natives = Default::default();
     let given = Text::given("");
     let ctx = Context {
         workspace: &ws,
         model: &project,
         file: Some((&file, &given)),
-        analyses: &natives,
         directives: &lighthouse_plugin::Directives::default(),
         notices: &lighthouse_plugin::Notices::default(),
         applies: lighthouse_model::ucm::Applicability::default(),

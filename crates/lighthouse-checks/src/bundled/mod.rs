@@ -1,5 +1,5 @@
 //! The in-process plugins, derived from a catalog: every pack is a
-//! [`Checks`] plugin of its rules. The `metrics` analyzer rides along.
+//! [`Checks`] plugin of its rules.
 
 pub(crate) mod core_pack;
 
@@ -7,10 +7,9 @@ use lighthouse_plugin::{Plugin, Registry};
 use lighthouse_spec::Catalog;
 use rayon::prelude::*;
 
-use crate::{Checks, Composition, Error, graph::Pulls, metrics::Metrics};
+use crate::{Checks, Composition, Error, graph::Pulls};
 
-/// Pack whose plugin provides the fallback text language and that the
-/// `metrics` plugin is listed after.
+/// Pack whose plugin provides the fallback text language.
 pub(crate) const CORE: &str = "core";
 
 /// Registry holding `libraries` and every bundled plugin, its rules
@@ -20,11 +19,10 @@ pub fn registry(comp: &Composition, libraries: Registry) -> Result<Registry, Err
 }
 
 /// The ids of the bundled plugins, which a project never lists: the CEL
-/// libraries, the packs of the bundled catalog and the `metrics` analyzer.
+/// libraries and the packs of the bundled catalog.
 pub fn ids(comp: &Composition, libraries: &Registry) -> Result<Vec<String>, Error> {
     let mut ids: Vec<String> = libraries.manifests().iter().map(|m| m.id.clone()).collect();
     ids.extend(bundled(comp)?.packs().iter().map(|p| p.id.clone()));
-    ids.push(Metrics.manifest().id.clone());
     Ok(ids)
 }
 
@@ -47,16 +45,9 @@ pub fn registry_of(
         .par_iter()
         .map(|pack| Checks::with(comp, &pack.id, catalog, pulls.clone()))
         .collect();
-    for (pack, checks) in catalog.packs().iter().zip(built) {
-        let checks = checks?;
-        register(&mut registry, &checks)?;
-        if pack.id == CORE {
-            register(&mut registry, &Metrics)?;
-        }
+    for checks in built {
+        register(&mut registry, &checks?)?;
     }
-    registry
-        .validate()
-        .map_err(|e| Error::invalid("bundled", format!("analyzers form no valid DAG: {e}")))?;
     Ok(registry)
 }
 

@@ -376,7 +376,7 @@ pub(super) const HOST: &[HostNative] = &[
         SubjectKind::Symbol,
         "metrics",
         r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
-        "size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
+        "size and complexity measures of the body, with `measured` telling whether the body is one that is measured; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
         "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params",
         NativeKind::Measure,
     )
