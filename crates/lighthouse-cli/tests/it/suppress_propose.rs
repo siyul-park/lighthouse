@@ -9,7 +9,7 @@ use tempfile::TempDir;
 
 use crate::{
     mcp::Client,
-    review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, stdout},
+    review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, shown, stdout},
 };
 
 fn project() -> TempDir {
@@ -242,4 +242,87 @@ fn a_directive_deleted_before_the_next_check_allows_nothing() {
         finding.is_some_and(|f| f.get("allowance").is_none() && f["state"] == "open"),
         "{all:?}"
     );
+}
+
+/// Two findings nothing but their order tells apart.
+const TWICE: &str = "pub fn run(x: u8) -> u8 {\n    let y = x + 1; // TODO: handle overflow\n    let z = y + 1; // TODO: handle overflow\n    z\n}\n";
+
+/// A project with `TWICE`, both of its findings judged: the one `suppressed`
+/// names by an agent's proposal, the other by a person.
+fn judged_twice(suppressed: usize) -> (TempDir, [String; 2], Value) {
+    let dir = rust_project(&[("src/lib.rs", TWICE)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    let both = fingerprints(&dir);
+    assert_eq!(both.len(), 2);
+    let pair = [both[suppressed].clone(), both[1 - suppressed].clone()];
+    let judge = |fingerprint: &str, extra: &[&str]| {
+        lighthouse(dir.path())
+            .args(["review", "resolve", fingerprint, "--judgment", "fail"])
+            .args(extra)
+            .assert()
+            .success();
+    };
+    judge(&pair[1], &["--attributed-to", "person:kim"]);
+    let proposal = ["--suppress", "a wire name", "--attributed-to", "agent:one"];
+    judge(&pair[0], &proposal);
+    let judgment = shown(&dir, &pair[1])["judgment"].clone();
+    assert!(!judgment.is_null());
+    (dir, pair, judgment)
+}
+
+/// Both findings, by line.
+fn fingerprints(dir: &TempDir) -> Vec<String> {
+    let mut found = listing(dir, "all");
+    found.retain(|f| f["rule"] == "design/no-todo" && f["state"] != "resolved");
+    found.sort_by_key(|f| f["locator"]["span"]["start"]["line"].as_u64());
+    found
+        .iter()
+        .map(|f| f["fingerprint"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// A comment's directive is written for the whole file, so accepting the
+/// suppression of one of the two allows both.
+#[test]
+fn accepting_one_of_two_equal_findings_allows_them_under_their_own_identity() {
+    for suppressed in [0, 1] {
+        let (dir, [one, other], judgment) = judged_twice(suppressed);
+
+        let accepted = accept(&dir, &one, Some("agent:opus-review"));
+
+        assert!(accepted.status.success());
+        let stands = |when: &str| {
+            for fingerprint in [&one, &other] {
+                let finding = shown(&dir, fingerprint);
+                assert_eq!(finding["standing"], "allowed", "{when}: {finding}");
+            }
+            assert_eq!(shown(&dir, &other)["judgment"], judgment, "{when}");
+        };
+        stands("at once");
+        lighthouse(dir.path()).arg("check").assert().success();
+        stands("after check");
+    }
+}
+
+#[test]
+fn a_directive_for_one_of_two_equal_findings_leaves_the_other_its_identity() {
+    for suppressed in [0, 1] {
+        let (dir, [one, other], judgment) = judged_twice(suppressed);
+        let line = suppressed + 1;
+        let mut lines: Vec<&str> = TWICE.lines().collect();
+        lines.insert(
+            line,
+            "    // lighthouse:disable-next-line design/no-todo -- tracked elsewhere",
+        );
+        fs::write(dir.path().join("src/lib.rs"), lines.join("\n") + "\n").unwrap();
+
+        lighthouse(dir.path()).arg("check").assert().success();
+
+        let allowed = shown(&dir, &one);
+        assert_eq!(allowed["allowance"]["kind"], "inSource", "{allowed}");
+        let kept = shown(&dir, &other);
+        assert_eq!(kept["state"], "open", "{suppressed}: {kept}");
+        assert_eq!(kept["judgment"], judgment, "{suppressed}: {kept}");
+        assert!(kept["allowance"].is_null(), "{suppressed}: {kept}");
+    }
 }
