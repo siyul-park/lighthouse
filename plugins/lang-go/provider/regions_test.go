@@ -116,6 +116,41 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Equal(t, []string{"go-text"}, imports)
 	})
 
+	t.Run("fences of hosts with one name, in one package, are answered each with its own", func(t *testing.T) {
+		root := regionProject(t)
+		asked := map[string]string{
+			"a/.lighthouse-snippets/README.md.1": "x := Hello()\n_ = x\n",
+			"b/.lighthouse-snippets/README.md.1": "helper()\n",
+		}
+		var regions []sdk.FileRef
+		for at, text := range asked {
+			region := &sdk.Region{Label: at, Text: text, Context: json.RawMessage(`{"package":"."}`)}
+			regions = append(regions, sdk.FileRef{Path: at, Region: region})
+		}
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    []sdk.UnitRef{{ID: "#regions", Files: regions}},
+		})
+
+		require.NoError(t, err)
+		require.Empty(t, result.Incomplete)
+		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
+		called := map[string]string{}
+		for _, fragment := range result.Fragments {
+			for _, reference := range placed(fragment) {
+				if reference.Kind == "call" {
+					called[fragment.File.Path] += reference.To
+				}
+			}
+		}
+		require.Equal(t, map[string]string{
+			"a/.lighthouse-snippets/README.md.1": ".::Hello",
+			"b/.lighthouse-snippets/README.md.1": ".::helper",
+		}, called)
+	})
+
 	t.Run("the comments of a fence are the region's, at their place", func(t *testing.T) {
 		root := regionProject(t)
 

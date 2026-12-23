@@ -73,10 +73,6 @@ type toolchain struct {
 	GOMODCACHE string
 }
 
-// snippetsDir holds the units of the fences beside their Markdown file. No
-// disk has them: each is an overlay, one package of its own.
-const snippetsDir = ".lighthouse-snippets"
-
 // packageKey is the context key that puts a fence inside the package of a
 // directory instead of in a package of its own.
 const packageKey = "package"
@@ -121,12 +117,15 @@ func (r *run) admit(snippets []*snippet) {
 // snippet is the unit of one region; modules holds the module roots found.
 func (r *run) snippet(ref *sdk.FileRef, modules map[string]string) *snippet {
 	// The region's path is `<dir of its host>/.lighthouse-snippets/<host>.<n>`.
-	name := path.Base(ref.Path)
+	// No disk has that directory: a fence of its own is an overlay, one package.
 	s := &snippet{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
 	pkg, wrapper := "main", "main"
 	if into := contextString(ref.Region, packageKey); into != "" {
-		pkg, wrapper = r.packageName(into), "snippet"+name[strings.LastIndex(name, ".")+1:]
-		s.rel = path.Join(into, "zz_lighthouse_"+sanitize(name)+".go")
+		// Fences of many hosts share the package: the file and the wrapper
+		// are named by the whole path.
+		id := digest(ref.Path)[:16]
+		pkg, wrapper = r.packageName(into), "snippet_"+id
+		s.rel = path.Join(into, "zz_lighthouse_"+id+".go")
 		s.module, s.shared = "", true
 		if pkg == "" {
 			s.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
@@ -602,17 +601,6 @@ func contextString(region *sdk.Region, key string) string {
 		return ""
 	}
 	return value
-}
-
-// sanitize keeps the letters and digits of a name, so that it is one element of
-// a file name.
-func sanitize(name string) string {
-	return strings.Map(func(c rune) rune {
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
-			return c
-		}
-		return '_'
-	}, name)
 }
 
 // probe is a file that makes each of the uses.
