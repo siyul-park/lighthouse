@@ -61,8 +61,9 @@ def unread(path: str) -> bool:
     )
 
 
-def affected_crates(files: set[str]) -> list[str]:
-    """The crates a change of `files` can break."""
+def workspace() -> tuple[dict, dict, dict]:
+    """The directory of each workspace package by name, and who depends on
+    each: `normal` and `dev` dependencies apart."""
     done = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--offline", "--no-deps"],
         capture_output=True,
@@ -75,6 +76,18 @@ def affected_crates(files: set[str]) -> list[str]:
         p["name"]: os.path.dirname(p["manifest_path"]).removeprefix(root) + "/"
         for p in meta["packages"]
     }
+    normal, dev = ({name: set() for name in dirs} for _ in range(2))
+    for package in meta["packages"]:
+        for dep in package["dependencies"]:
+            if dep["name"] in dirs:
+                users = dev if dep["kind"] == "dev" else normal
+                users[dep["name"]].add(package["name"])
+    return dirs, normal, dev
+
+
+def affected_crates(files: set[str]) -> list[str]:
+    """The crates a change of `files` can break."""
+    dirs, normal, dev = workspace()
     tests, built = set(), set()
     for path in files:
         if unread(path):
@@ -90,12 +103,6 @@ def affected_crates(files: set[str]) -> list[str]:
             return sorted(dirs)
         else:
             built.add(name)
-    normal, dev = ({name: set() for name in dirs} for _ in range(2))
-    for package in meta["packages"]:
-        for dep in package["dependencies"]:
-            if dep["name"] in dirs:
-                users = dev if dep["kind"] == "dev" else normal
-                users[dep["name"]].add(package["name"])
     todo = list(built)
     while todo:
         for user in normal[todo.pop()] - built:
