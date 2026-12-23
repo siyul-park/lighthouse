@@ -168,6 +168,13 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.True(t, hasNotice(result, "README.md:2: the Go fence is not valid Go"), "%v", result.Notices)
 	})
 
+	t.Run("statements that close the function around them are not Go", func(t *testing.T) {
+		result, _ := indexFences(t, regionProject(t), []fence{{body: "a := 1\n_ = a\n}\n\nfunc b() {\n"}})
+
+		require.True(t, hasNotice(result, "README.md:2: the Go fence is not valid Go"), "%v", result.Notices)
+		require.Empty(t, onlyFragment(t, result).Symbols)
+	})
+
 	t.Run("the package context puts the fence in the package: its names resolve, its symbols are the package's", func(t *testing.T) {
 		root := regionProject(t)
 

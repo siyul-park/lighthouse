@@ -165,7 +165,7 @@ func (r *run) compile(s *snippet, pkg, wrapper, moduleDir string) {
 	switch {
 	case parses("package p\n"+src, 0):
 		s.form = func(imports string) regionText { return body.around(head+imports, "") }
-	case parses("package p\n\nfunc _() {\n"+src+"\n}\n", 0):
+	case isBody(src):
 		s.form = func(imports string) regionText {
 			return body.around(head+imports+"func "+wrapper+"() {\n", "\n}\n")
 		}
@@ -533,6 +533,13 @@ func qualifiers(file *ast.File) []string {
 func parses(src string, mode parser.Mode) bool {
 	_, err := parser.ParseFile(token.NewFileSet(), "", src, mode)
 	return err == nil
+}
+
+// isBody reports whether src is the statements of one function, and does not
+// close it to declare more.
+func isBody(src string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "", "package p\n\nfunc _() {\n"+src+"\n}\n", 0)
+	return err == nil && len(file.Decls) == 1
 }
 
 // contextString is the string an injection gave under key.
