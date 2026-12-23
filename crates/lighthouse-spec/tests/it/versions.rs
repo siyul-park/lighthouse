@@ -1,6 +1,6 @@
 use lighthouse_model::Severity;
 use lighthouse_spec::{
-    Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, Subject,
+    Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, SubjectKind,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
@@ -14,8 +14,8 @@ fn bundled(id: &str) -> &'static Rule {
 mod write {
     use lighthouse_model::Metadata;
     use lighthouse_spec::{
-        Example, ExampleKind, Expect, LanguageSpec, OptionSchema, OptionType, OptionsSchema,
-        RuleSpec, Scope,
+        Example, ExampleKind, Expect, LanguageSpec, ParamSchema, ParamType, ParamsSchema, RuleSpec,
+        Scope,
     };
 
     use super::*;
@@ -30,16 +30,16 @@ mod write {
         let spec = RuleSpec {
             title: "Rich".into(),
             context: "To be written.".into(),
-            scope: Scope::new(Subject::File),
+            scope: Scope::new(SubjectKind::File),
             requirement: "A rich rule MUST round-trip.".into(),
             status: RuleStatus::Accepted,
             supersedes: Vec::new(),
             consequences: Some("More tests.".into()),
             severity: Some(Severity::Warn),
-            params: Some(OptionsSchema::new(
+            params: Some(ParamsSchema::new(
                 [(
                     "max".to_owned(),
-                    OptionSchema::new(OptionType::Integer, json!(3), "Limit."),
+                    ParamSchema::new(ParamType::Integer, json!(3), "Limit."),
                 )]
                 .into(),
             )),
@@ -158,7 +158,7 @@ fn catalog_version_changes_with_any_rule() {
 }
 
 #[test]
-fn meaning_version_ignores_wording_examples_option_descriptions_and_adr_prose() {
+fn meaning_version_ignores_wording_examples_param_descriptions_and_adr_prose() {
     let rule = bundled("design/complexity");
     let reworded = rule.clone().map_spec(|mut spec| {
         spec.context.push_str(" More prose.");
@@ -188,7 +188,7 @@ fn meaning_version_follows_what_the_rule_demands() {
     let base = rule.meaning_version();
     assert_ne!(changed(|s| s.requirement.push_str(" Always.")), base);
     assert_ne!(changed(|s| s.severity = Some(Severity::Error)), base);
-    assert_ne!(changed(|s| s.scope.subject = Subject::Module), base);
+    assert_ne!(changed(|s| s.scope.subject = SubjectKind::Module), base);
     assert_ne!(
         changed(|s| {
             let property = s

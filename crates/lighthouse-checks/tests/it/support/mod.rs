@@ -360,7 +360,7 @@ impl World {
         self.func(module, name, file)
     }
 
-    pub fn check(&self, rule: &str, options: Value) -> Vec<(String, u32)> {
+    pub fn check(&self, rule: &str, params: Value) -> Vec<(String, u32)> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -373,19 +373,19 @@ impl World {
                 id: "design",
             },
             rule,
-            options,
+            params,
         )
     }
 
-    pub fn check_in(&self, subject: &Subject, rule: &str, options: Value) -> Vec<(String, u32)> {
-        self.diagnose_in(subject, rule, options)
+    pub fn check_in(&self, subject: &Subject, rule: &str, params: Value) -> Vec<(String, u32)> {
+        self.diagnose_in(subject, rule, params)
             .iter()
             .map(|d| (d.file.to_string_lossy().into_owned(), d.span.start.line))
             .collect()
     }
 
     /// The messages of what `rule` reports, in report order.
-    pub fn messages(&self, rule: &str, options: Value) -> Vec<String> {
+    pub fn messages(&self, rule: &str, params: Value) -> Vec<String> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -396,22 +396,22 @@ impl World {
             plugin: &design,
             id: "design",
         };
-        self.diagnose_in(&subject, rule, options)
+        self.diagnose_in(&subject, rule, params)
             .into_iter()
             .map(|d| d.message)
             .collect()
     }
 
     /// Like [`World::messages`], for a rule of `subject`.
-    pub fn messages_in(&self, subject: &Subject, rule: &str, options: Value) -> Vec<String> {
-        self.diagnose_in(subject, rule, options)
+    pub fn messages_in(&self, subject: &Subject, rule: &str, params: Value) -> Vec<String> {
+        self.diagnose_in(subject, rule, params)
             .into_iter()
             .map(|d| d.message)
             .collect()
     }
 
     /// The symbols `rule` reports its findings about, in report order.
-    pub fn owners(&self, rule: &str, options: Value) -> Vec<Option<String>> {
+    pub fn owners(&self, rule: &str, params: Value) -> Vec<Option<String>> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -422,14 +422,14 @@ impl World {
             plugin: &design,
             id: "design",
         };
-        self.diagnose_in(&subject, rule, options)
+        self.diagnose_in(&subject, rule, params)
             .into_iter()
             .map(|d| d.symbol)
             .collect()
     }
 
     /// The fingerprints of what `rule` reports, in report order.
-    pub fn fingerprints(&self, rule: &str, options: Value) -> Vec<String> {
+    pub fn fingerprints(&self, rule: &str, params: Value) -> Vec<String> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -440,7 +440,7 @@ impl World {
             plugin: &design,
             id: "design",
         };
-        self.diagnose_in(&subject, rule, options)
+        self.diagnose_in(&subject, rule, params)
             .iter()
             .map(|d| format!("{:?}", d.fingerprint))
             .collect()
@@ -544,9 +544,9 @@ impl World {
         &self,
         subject: &Subject,
         rule: &str,
-        options: Value,
+        params: Value,
     ) -> Vec<lighthouse_model::Diagnostic> {
-        self.diagnose_with(lighthouse_test_support::bundled(), subject, rule, options)
+        self.diagnose_with(lighthouse_test_support::bundled(), subject, rule, params)
     }
 
     /// Runs `rule` of `subject`, described by `catalog`, over the world.
@@ -555,9 +555,9 @@ impl World {
         catalog: &Catalog,
         subject: &Subject,
         rule: &str,
-        options: Value,
+        params: Value,
     ) -> Vec<lighthouse_model::Diagnostic> {
-        self.try_diagnose_with(catalog, subject, rule, options)
+        self.try_diagnose_with(catalog, subject, rule, params)
             .unwrap_or_else(|e| panic!("{e}"))
     }
 
@@ -568,19 +568,19 @@ impl World {
         catalog: &Catalog,
         subject: &Subject,
         rule: &str,
-        options: Value,
+        params: Value,
     ) -> Result<Vec<lighthouse_model::Diagnostic>, String> {
-        self.try_run(catalog, &[(subject, rule)], options)
+        self.try_run(catalog, &[(subject, rule)], params)
             .map(|run| run.diagnostics)
     }
 
     /// The engine over the world written to `dir`, with the `rules` (each of
-    /// a `subject`) at `warn` with `options` each.
+    /// a `subject`) at `warn` with `params` each.
     fn engine(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
-        options: Value,
+        params: Value,
         dir: &tempfile::TempDir,
     ) -> Engine {
         for (path, fragment) in self.fragments() {
@@ -596,7 +596,7 @@ impl World {
         let mut level = toml::Table::new();
         level.insert("level".to_owned(), "warn".into());
         let mut settings = toml::Table::new();
-        for (key, value) in options.as_object().unwrap() {
+        for (key, value) in params.as_object().unwrap() {
             settings.insert(key.clone(), toml::Value::try_from(value).unwrap());
         }
         if !settings.is_empty() {
@@ -653,10 +653,10 @@ impl World {
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
-        options: Value,
+        params: Value,
     ) -> lighthouse_engine::Run {
         let dir = tempfile::tempdir().unwrap();
-        let engine = self.engine(catalog, rules, options, &dir);
+        let engine = self.engine(catalog, rules, params, &dir);
         let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
         engine.check(&[], &ids).unwrap()
     }
@@ -693,15 +693,15 @@ impl World {
         engine.check(&[], &ids).unwrap()
     }
 
-    /// Runs the `rules` (each of a `subject`) over the world, with `options`
+    /// Runs the `rules` (each of a `subject`) over the world, with `params`
     /// for each, and gives the whole run.
     pub fn try_run(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
-        options: Value,
+        params: Value,
     ) -> Result<lighthouse_engine::Run, String> {
-        let outcome = self.run_with_notices(catalog, rules, options);
+        let outcome = self.run_with_notices(catalog, rules, params);
         // A rule with a model arm says that no model was asked; these tests
         // ask none.
         let notices: std::collections::BTreeSet<&String> = outcome
@@ -728,10 +728,10 @@ impl World {
         catalog: &Catalog,
         subject: &Subject,
         rule: &str,
-        options: Value,
+        params: Value,
     ) -> Result<lighthouse_engine::FixReport, String> {
         let dir = tempfile::tempdir().unwrap();
-        let engine = self.engine(catalog, &[(subject, rule)], options, &dir);
+        let engine = self.engine(catalog, &[(subject, rule)], params, &dir);
         let run = lighthouse_engine::FixRun {
             dry_run: true,
             ..Default::default()

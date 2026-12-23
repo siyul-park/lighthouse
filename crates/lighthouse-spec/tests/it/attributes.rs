@@ -2,7 +2,7 @@
 //! rule reads of it, and what that does to versions and configuration.
 
 use lighthouse_model::API_VERSION;
-use lighthouse_spec::{AttributeRef, AttributeSubject, Catalog, Config, Projects};
+use lighthouse_spec::{AttributeRef, Catalog, Config, Projects, SubjectKind};
 use lighthouse_test_support::catalog::*;
 
 /// An attribute document: `spec` is indented by two spaces.
@@ -179,7 +179,7 @@ fn a_rule_depends_on_the_attributes_it_reads_directly_or_through_others() {
         [AttributeRef {
             id: "p/l".to_owned(),
             field: "layout".to_owned(),
-            subject: AttributeSubject::File,
+            subject: SubjectKind::File,
         }]
     );
     assert_eq!(uses.closure(), ["p/i", "p/l"]);
@@ -219,11 +219,11 @@ fn configured_attribute_params_are_checked_and_resolve_per_file() {
         ),
         (
             "[attributes.\"p/l\"]\nparams = { zzz = 2 }\n",
-            "unknown option `zzz`",
+            "unknown param `zzz`",
         ),
         (
             "[attributes.\"p/l\"]\nparams = { n = \"x\" }\n",
-            "option `n`",
+            "param `n`",
         ),
     ] {
         let error = config(text)
@@ -438,10 +438,7 @@ fn attribute_use_refs() {
         (uses.refs()[0].id.as_str(), uses.refs()[0].field.as_str()),
         ("p/l", "layout")
     );
-    assert_eq!(
-        uses.refs()[0].subject,
-        lighthouse_spec::AttributeSubject::File
-    );
+    assert_eq!(uses.refs()[0].subject, lighthouse_spec::SubjectKind::File);
 }
 
 #[test]
@@ -594,7 +591,7 @@ fn a_model_check_reads_the_attributes_its_select_names() {
         [AttributeRef {
             id: "p/l".to_owned(),
             field: "layout".to_owned(),
-            subject: AttributeSubject::File,
+            subject: SubjectKind::File,
         }]
     );
 }
@@ -611,39 +608,24 @@ fn a_message_that_does_not_parse_is_refused_when_the_reads_are_found() {
 }
 
 #[test]
-fn attribute_subject_of() {
-    use lighthouse_spec::{AttributeSubject, Select};
+fn attribute_subject_is_symbol() {
+    use lighthouse_spec::SubjectKind;
 
-    assert_eq!(
-        AttributeSubject::of(Select::Function),
-        Some(AttributeSubject::Function)
-    );
-    assert_eq!(
-        AttributeSubject::of(Select::File),
-        Some(AttributeSubject::File)
-    );
-    assert_eq!(AttributeSubject::of(Select::Event), None);
-}
-
-#[test]
-fn attribute_subject_sort() {
-    use lighthouse_spec::AttributeSubject;
-
-    assert_eq!(AttributeSubject::Symbol.sort(), Some("symbol"));
-    assert_eq!(AttributeSubject::Function.sort(), Some("function"));
-    assert_eq!(AttributeSubject::Test.sort(), Some("test"));
-    assert_eq!(AttributeSubject::File.sort(), None);
-    assert_eq!(AttributeSubject::Comment.sort(), None);
+    assert!(SubjectKind::Symbol.is_symbol());
+    assert!(SubjectKind::Function.is_symbol());
+    assert!(SubjectKind::Test.is_symbol());
+    assert!(!SubjectKind::File.is_symbol());
+    assert!(!SubjectKind::Comment.is_symbol());
 }
 
 #[test]
 fn attribute_subject_supported() {
-    use lighthouse_spec::AttributeSubject;
+    use lighthouse_spec::SubjectKind;
 
-    assert!(AttributeSubject::File.supported());
-    assert!(AttributeSubject::Test.supported());
-    assert!(!AttributeSubject::Comment.supported());
-    assert!(!AttributeSubject::Directive.supported());
+    assert!(SubjectKind::File.supported());
+    assert!(SubjectKind::Test.supported());
+    assert!(!SubjectKind::Comment.supported());
+    assert!(!SubjectKind::Directive.supported());
 }
 
 /// A file attribute `p/l` that reads `p/i` where it has no block of its own:
@@ -852,37 +834,4 @@ fn a_read_of_a_field_nothing_defines_is_a_load_error_for_a_rule_and_an_attribute
         error.contains("reads `nosuch`, which no native or attribute defines for `file`"),
         "{error}"
     );
-}
-
-#[test]
-fn every_kind_a_check_selects_has_a_subject_that_names_its_nodes() {
-    use lighthouse_spec::Select;
-    for (select, subject) in [
-        (Select::Symbol, AttributeSubject::Symbol),
-        (Select::Function, AttributeSubject::Function),
-        (Select::Test, AttributeSubject::Test),
-        (Select::File, AttributeSubject::File),
-        (Select::Comment, AttributeSubject::Comment),
-        (Select::Directive, AttributeSubject::Directive),
-        (Select::Reference, AttributeSubject::Reference),
-        (Select::Module, AttributeSubject::Module),
-        (Select::Event, AttributeSubject::Event),
-        (Select::Rule, AttributeSubject::Rule),
-    ] {
-        assert_eq!(AttributeSubject::node_of(select), subject);
-    }
-}
-
-#[test]
-fn a_subject_is_found_by_the_name_it_is_spelled_with() {
-    use lighthouse_spec::AttributeSubject;
-
-    for subject in [
-        AttributeSubject::Symbol,
-        AttributeSubject::File,
-        AttributeSubject::Rule,
-    ] {
-        assert_eq!(AttributeSubject::from_name(subject.name()), Some(subject));
-    }
-    assert_eq!(AttributeSubject::from_name("nosuch"), None);
 }

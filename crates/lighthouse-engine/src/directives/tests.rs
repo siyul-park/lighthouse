@@ -156,7 +156,7 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
     let table: BTreeSet<String> = lighthouse_test_support::cel()
         .natives()
         .iter()
-        .filter(|n| n.subject == lighthouse_spec::AttributeSubject::Directive)
+        .filter(|n| n.subject == lighthouse_spec::SubjectKind::Directive)
         .map(|n| n.field.clone())
         .collect();
 

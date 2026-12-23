@@ -20,8 +20,8 @@ pub enum Error {
     MissingAnalyzer { id: String, required_by: String },
     #[error("analyzer cycle: {}", .0.join(" -> "))]
     Cycle(Vec<String>),
-    #[error("invalid options for `{rule}`: {message}")]
-    Options { rule: String, message: String },
+    #[error("invalid params for `{rule}`: {message}")]
+    Params { rule: String, message: String },
     #[error("missing analysis from `{0}`")]
     MissingAnalysis(String),
     #[error("analysis from `{analyzer}` has an unexpected shape: {message}")]

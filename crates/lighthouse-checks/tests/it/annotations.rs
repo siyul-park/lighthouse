@@ -203,7 +203,7 @@ fn attributes_describe_the_subject_with_callers_split_and_file_measures() {
 }
 
 #[test]
-fn outcome_lists_configured_rules_and_the_options_each_finding_ran_with() {
+fn outcome_lists_configured_rules_and_the_params_each_finding_ran_with() {
     let outcome = check(
         "pub fn open() {}\n",
         "\"design/exported-doc\" = \"warn\"\n\"core/max-lines\" = { level = \"warn\", params = { max = 1 } }\n",
@@ -215,5 +215,5 @@ fn outcome_lists_configured_rules_and_the_options_each_finding_ran_with() {
         .iter()
         .find(|d| d.rule_id == "design/exported-doc")
         .unwrap();
-    assert!(outcome.options[&doc.fingerprint].is_empty());
+    assert!(outcome.params[&doc.fingerprint].is_empty());
 }

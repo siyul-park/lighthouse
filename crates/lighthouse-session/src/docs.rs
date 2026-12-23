@@ -109,12 +109,12 @@ fn render(session: &Session, project: &ProjectRules, at: usize, doc: &DocSpec) -
 
 /// What the project sets for each rule and attribute, with the defaults
 /// filled in; a param that is not declared is an error.
-fn params(session: &Session) -> Result<BTreeMap<String, lighthouse_model::Options>> {
+fn params(session: &Session) -> Result<BTreeMap<String, lighthouse_model::Params>> {
     let projects = session.catalog.projects();
     let mut resolved = BTreeMap::new();
     for (id, setting) in session.config.resolve(Path::new(""), "", projects)?.iter() {
         if let Some(rule) = session.catalog.rule(id) {
-            resolved.insert(id.clone(), rule.resolve_options(&setting.params, None)?);
+            resolved.insert(id.clone(), rule.resolve_params(&setting.params, None)?);
         }
     }
     let attributes = session

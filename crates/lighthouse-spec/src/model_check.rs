@@ -13,7 +13,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Block, CelCheck, CheckBlock, Env, Program, Select, Subject,
+    Block, CelCheck, CheckBlock, Env, Program, SubjectKind,
     block::capabilities,
     check::{Identity, Variable},
     expression::compile_problem,
@@ -27,8 +27,13 @@ pub struct ModelCheck {
     /// What the check looks at, as a `cel` check's `select` does. Default:
     /// what the rule's `scope.subject` is about. Only subjects of a file can
     /// be judged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub select: Option<Select>,
+    #[serde(
+        default,
+        deserialize_with = "crate::scope::selected",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[schemars(schema_with = "crate::scope::selected_schema")]
+    pub select: Option<SubjectKind>,
     /// Named intermediate values for `where`, evaluated in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variables: Vec<Variable>,
@@ -49,8 +54,8 @@ impl ModelCheck {
     /// The `cel` check this one is: never a finding by itself, every selected
     /// subject goes to the models, and a `fail` is reported with the model's
     /// reason. `None` for a rule that names nothing to select.
-    pub fn as_cel(&self, subject: Subject) -> Option<CelCheck> {
-        let select = self.select.or_else(|| Select::of(subject))?;
+    pub fn as_cel(&self, subject: SubjectKind) -> Option<CelCheck> {
+        let select = self.select.or_else(|| subject.selectable())?;
         Some(CelCheck {
             select: Some(select),
             variables: self.variables.clone(),
@@ -97,11 +102,11 @@ impl Block for ModelCheck {
 }
 
 impl CheckBlock for ModelCheck {
-    fn select(&self, subject: Subject) -> Option<Select> {
-        self.select.or_else(|| Select::of(subject))
+    fn select(&self, subject: SubjectKind) -> Option<SubjectKind> {
+        self.select.or_else(|| subject.selectable())
     }
 
-    fn as_cel(&self, subject: Subject) -> Option<Cow<'_, CelCheck>> {
+    fn as_cel(&self, subject: SubjectKind) -> Option<Cow<'_, CelCheck>> {
         ModelCheck::as_cel(self, subject).map(Cow::Owned)
     }
 
@@ -122,7 +127,7 @@ impl CheckBlock for ModelCheck {
     }
 
     /// The first problem with the check for a rule about `subject`.
-    fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
+    fn problem(&self, cel: &Env, subject: SubjectKind) -> Option<String> {
         // A rule about a project has nothing to select by default and stays
         // with agent review; its `where` must still compile.
         let Some(check) = ModelCheck::as_cel(self, subject) else {

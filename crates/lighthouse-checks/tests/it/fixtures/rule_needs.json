@@ -41,7 +41,7 @@
           ]
         }
       },
-      "sort": "symbol"
+      "subject": "symbol"
     },
     "fix": {
       "class": "b87f517603c0f864",
@@ -159,7 +159,7 @@
           ]
         }
       },
-      "sort": "function"
+      "subject": "function"
     }
   },
   "design/top-down-order": {
@@ -204,7 +204,7 @@
           ]
         }
       },
-      "sort": "symbol"
+      "subject": "symbol"
     },
     "fix": {
       "class": "73a412fbad808bb7",
@@ -281,7 +281,7 @@
           ]
         }
       },
-      "sort": "function"
+      "subject": "function"
     },
     "fix": {
       "class": "c0b3680a6323bc65",
@@ -351,7 +351,7 @@
           ]
         }
       },
-      "sort": "symbol"
+      "subject": "symbol"
     },
     "fix": {
       "class": "ed13d12619826b86",
@@ -421,7 +421,7 @@
           ]
         }
       },
-      "sort": "symbol"
+      "subject": "symbol"
     }
   },
   "testing/no-missing-owner": {
@@ -482,7 +482,7 @@
           ]
         }
       },
-      "sort": "symbol"
+      "subject": "symbol"
     }
   }
 }

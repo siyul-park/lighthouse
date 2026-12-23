@@ -5,7 +5,7 @@
 //! dependencies of its query, so an edit that moves none of them runs it for no
 //! file, and the trace is the key.
 //!
-//! What the rule was configured with (its options, the code it is to judge, and
+//! What the rule was configured with (its params, the code it is to judge, and
 //! what its way of judging depends on besides the code) is the input `judged`
 //! under the `variant` that tells the configurations of a rule apart.
 
@@ -22,7 +22,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    AttributeParams, Diagnostic, Options,
+    AttributeParams, Diagnostic, Params,
     ucm::{Applicability, HOST, Held, Host, Model, View},
 };
 use serde::{Deserialize, Serialize};
@@ -76,8 +76,8 @@ pub static FINDINGS: Query<(String, String, String), Findings> =
 /// How one rule judges one configuration of its code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckConfig {
-    /// The options the configuration resolved, as JSON of sorted keys.
-    pub options: String,
+    /// The params the configuration resolved, as JSON of sorted keys.
+    pub params: String,
     pub applies: Applicability,
     /// What the way the rule judges depends on besides the code: the build,
     /// the plugins, the conventions of the languages and the rule's own
@@ -90,10 +90,10 @@ pub struct CheckConfig {
 }
 
 impl CheckConfig {
-    /// The configuration `options` and `applies` under `environment`.
-    pub fn of(options: &Options, applies: Applicability, environment: String) -> Self {
+    /// The configuration `params` and `applies` under `environment`.
+    pub fn of(params: &Params, applies: Applicability, environment: String) -> Self {
         Self {
-            options: serde_json::to_string(options).unwrap_or_default(),
+            params: serde_json::to_string(params).unwrap_or_default(),
             applies,
             environment,
             attributes: AttributeParams::new(),
@@ -108,11 +108,11 @@ impl CheckConfig {
     }
 
     /// The name that tells this configuration of a rule from the others: its
-    /// options, the code it judges and the params of the attributes it reads
+    /// params, the code it judges and the params of the attributes it reads
     /// (as JSON), not the environment.
     pub fn variant(&self) -> String {
         let mut hash = lighthouse_protocol::hash::Hasher::new();
-        hash.update(self.options.as_bytes());
+        hash.update(self.params.as_bytes());
         hash.update(format!("{:?}", self.applies).as_bytes());
         if !self.attributes.is_empty() {
             let attributes: serde_json::Map<String, serde_json::Value> = self
@@ -231,7 +231,7 @@ pub fn judge(
 ) -> Result<Findings, Error> {
     let runtime = Runtime::of(graph)?;
     let rule = rule_of(runtime, id)?;
-    let options = options_of(config, id)?;
+    let params = params_of(config, id)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let text = Text::lazy(|| match file {
@@ -282,7 +282,7 @@ pub fn judge(
         queries: &queries,
     };
     let started = Instant::now();
-    let checked = rule.check(&ctx, &options);
+    let checked = rule.check(&ctx, &params);
     *runtime
         .times
         .lock()
@@ -355,7 +355,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
     }
     for ((rule, variant), keys) in by_rule {
         let config = configuration(graph, rule, variant)?;
-        let options = options_of(&config, rule)?;
+        let params = params_of(&config, rule)?;
         let rule = rule_of(runtime, rule)?;
         let held = Held::default();
         let view = View::new(graph, &held)?;
@@ -373,7 +373,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
             .collect();
         let union: Vec<PathBuf> = union.into_iter().collect();
         let Ok((answered, notices)) =
-            run_batch(graph, rule, (&config, &options), &union, &workspace)
+            run_batch(graph, rule, (&config, &params), &union, &workspace)
         else {
             continue;
         };
@@ -445,8 +445,8 @@ fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
         return Err(Error::Incomplete("the command is to be run".to_owned()));
     }
     drop(actions);
-    let options = options_of(&config, &rule.manifest().id)?;
-    let (answered, notices) = run_batch(graph, rule, (&config, &options), &paths, &workspace)?;
+    let params = params_of(&config, &rule.manifest().id)?;
+    let (answered, notices) = run_batch(graph, rule, (&config, &params), &paths, &workspace)?;
     Ok(told_of(&answered, &paths, notices))
 }
 
@@ -480,7 +480,7 @@ fn batch_paths(
 fn run_batch(
     graph: &Graph,
     rule: &dyn Rule,
-    (config, options): (&CheckConfig, &Options),
+    (config, params): (&CheckConfig, &Params),
     paths: &[PathBuf],
     workspace: &Workspace,
 ) -> Result<BatchRun, Error> {
@@ -503,7 +503,7 @@ fn run_batch(
         queries: &queries,
     };
     let answered = rule
-        .batch(&ctx, options, paths)
+        .batch(&ctx, params, paths)
         .map_err(|e| outcome(e, &rule.manifest().id))?;
     if let Some(error) = view.failure() {
         return Err(error);
@@ -541,9 +541,9 @@ fn rule_of<'r>(runtime: &'r Runtime, id: &str) -> Result<&'r dyn Rule, Error> {
         .ok_or_else(|| Error::Encode(format!("no rule `{id}` is registered")))
 }
 
-fn options_of(config: &CheckConfig, id: &str) -> Result<Options, Error> {
-    serde_json::from_str(&config.options)
-        .map_err(|e| Error::Encode(format!("{id}: the options cannot be read: {e}")))
+fn params_of(config: &CheckConfig, id: &str) -> Result<Params, Error> {
+    serde_json::from_str(&config.params)
+        .map_err(|e| Error::Encode(format!("{id}: the params cannot be read: {e}")))
 }
 
 /// The identity of the programs the rule runs, each read as an input.

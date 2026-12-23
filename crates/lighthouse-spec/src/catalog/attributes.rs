@@ -8,8 +8,8 @@ use serde_json::{Map, Value};
 
 use crate::schema::{Shape, shape_of};
 use crate::{
-    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Check, Env, Error, FieldRead,
-    Fix, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
+    Anchor, Attribute, AttributeRef, AttributeUse, Check, Env, Error, FieldRead, Fix, Pack, Rule,
+    SubjectKind, TemplatePart, field_reads, parse_template,
 };
 
 /// The expressions a block reads, and what its checks select.
@@ -19,7 +19,7 @@ struct Reading {
     /// What the fix reads, apart from the check's.
     fix_sources: Vec<String>,
     fix_holes: Vec<String>,
-    selects: Vec<Option<Select>>,
+    selects: Vec<Option<SubjectKind>>,
     /// The attributes of the file its command lines name, as
     /// `{{ request.file.<name> }}`.
     holes: Vec<String>,
@@ -37,23 +37,12 @@ impl Reading {
     /// The kind of node the block selects. Of the reading that merges the blocks
     /// of a rule it is the first block's: nothing reads it there, as D3 and
     /// settling run for each block.
-    fn node(&self, rule: &Rule) -> Option<AttributeSubject> {
+    fn subject(&self, rule: &Rule) -> Option<SubjectKind> {
         self.selects
             .first()
             .copied()
             .flatten()
-            .or_else(|| Select::of(rule.scope.subject))
-            .map(AttributeSubject::node_of)
-    }
-
-    /// The kind of node the block selects, when attributes can be its field.
-    fn select(&self, rule: &Rule) -> Option<AttributeSubject> {
-        self.selects
-            .first()
-            .copied()
-            .flatten()
-            .or_else(|| Select::of(rule.scope.subject))
-            .and_then(AttributeSubject::of)
+            .or_else(|| rule.scope.subject.selectable())
     }
 }
 
@@ -133,8 +122,7 @@ pub(super) fn reads_of_rule(
             reads: found.into_iter().collect(),
             check_reads: check.into_iter().collect(),
             fix_reads: fix.into_iter().collect(),
-            select: reading.select(&rule),
-            node: reading.node(&rule),
+            subject: reading.subject(&rule),
             ..AttributeUse::default()
         })
     };
@@ -203,11 +191,11 @@ pub(super) fn settle(
         // resolved against what that block selects.
         let uses = rule.attribute_use();
         let direct: BTreeMap<String, AttributeRef> = if uses.blocks.is_empty() {
-            refs(&uses.reads, uses.select, attributes)
+            refs(&uses.reads, uses.subject, attributes)
         } else {
             uses.blocks
                 .values()
-                .flat_map(|block| refs(&block.reads, block.select, attributes))
+                .flat_map(|block| refs(&block.reads, block.subject, attributes))
                 .collect::<Vec<_>>()
         }
         .into_iter()
@@ -215,7 +203,7 @@ pub(super) fn settle(
         .collect();
         let mut settled = settle_use(uses, direct.into_values().collect(), context);
         for (key, block) in &uses.blocks {
-            let direct = refs(&block.reads, block.select, attributes);
+            let direct = refs(&block.reads, block.subject, attributes);
             let mut one = settle_use(block, direct, context);
             let read = read_natives(block, &one.closure, None, &by_id, natives);
             one.natives = native_versions(&read);
@@ -374,15 +362,15 @@ fn reads<'a>(
     Ok(found)
 }
 
-/// The attributes the `reads` name, as seen from a node of `select`.
+/// The attributes the `reads` name, as seen from a node of `subject`.
 fn refs(
     reads: &[FieldRead],
-    select: Option<AttributeSubject>,
+    subject: Option<SubjectKind>,
     attributes: &[Attribute],
 ) -> Vec<AttributeRef> {
     let found: BTreeMap<&str, &Attribute> = attributes
         .iter()
-        .filter(|a| reads.iter().any(|r| names(r, select, a)))
+        .filter(|a| reads.iter().any(|r| names(r, subject, a)))
         .map(|a| (a.id(), a))
         .collect();
     found
@@ -396,16 +384,16 @@ fn refs(
 }
 
 /// Whether the read names `attribute`: its field, from a node it is a field of.
-fn names(read: &FieldRead, select: Option<AttributeSubject>, attribute: &Attribute) -> bool {
+fn names(read: &FieldRead, subject: Option<SubjectKind>, attribute: &Attribute) -> bool {
     attribute.field == read.field
         && match read.anchor {
             // A node reached from another one, or of a list the file holds: no
             // file among them.
-            _ if !read.via.is_empty() => attribute.subject != AttributeSubject::File,
-            Anchor::Object => select.is_some_and(|s| attribute.subject.covers(s)),
-            Anchor::RequestFile => attribute.subject == AttributeSubject::File,
-            Anchor::RequestModule => attribute.subject == AttributeSubject::Module,
-            Anchor::Other => attribute.subject != AttributeSubject::File,
+            _ if !read.via.is_empty() => attribute.subject != SubjectKind::File,
+            Anchor::Object => subject.is_some_and(|s| attribute.subject.covers(s)),
+            Anchor::RequestFile => attribute.subject == SubjectKind::File,
+            Anchor::RequestModule => attribute.subject == SubjectKind::Module,
+            Anchor::Other => attribute.subject != SubjectKind::File,
         }
 }
 
@@ -521,7 +509,7 @@ fn declared(
     if natives.is_empty() {
         return Ok(());
     }
-    let defined = |subject: AttributeSubject, field: &str| {
+    let defined = |subject: SubjectKind, field: &str| {
         natives
             .iter()
             .any(|n| n.field == field && n.subject.covers(subject))
@@ -530,12 +518,12 @@ fn declared(
                 .any(|a| a.field == field && a.subject.covers(subject))
     };
     let mut problems = BTreeSet::new();
-    let mut check = |id: &str, reads: &[FieldRead], node: Option<AttributeSubject>| {
+    let mut check = |id: &str, reads: &[FieldRead], subject: Option<SubjectKind>| {
         for read in reads {
             let Some(start) = (match read.anchor {
-                Anchor::Object => node,
-                Anchor::RequestFile => Some(AttributeSubject::File),
-                Anchor::RequestModule => Some(AttributeSubject::Module),
+                Anchor::Object => subject,
+                Anchor::RequestFile => Some(SubjectKind::File),
+                Anchor::RequestModule => Some(SubjectKind::Module),
                 Anchor::Other => None,
             }) else {
                 continue;
@@ -570,10 +558,10 @@ fn declared(
     {
         let uses = rule.attribute_use();
         if uses.blocks.is_empty() {
-            check(rule.id(), &uses.reads, uses.node);
+            check(rule.id(), &uses.reads, uses.subject);
         }
         for block in uses.blocks.values() {
-            check(rule.id(), &block.reads, block.node);
+            check(rule.id(), &block.reads, block.subject);
         }
         // What a command line names of the file is a value a provider or the
         // host states, as text.
@@ -583,7 +571,7 @@ fn declared(
         {
             let text = natives.iter().any(|n| {
                 n.field == *hole
-                    && n.subject == AttributeSubject::File
+                    && n.subject == SubjectKind::File
                     && n.schema.get("type").and_then(Value::as_str) == Some("string")
             });
             if !text {
@@ -611,7 +599,7 @@ fn declared(
 
 /// The shape of the value `start` has after the natives `via`, one read of the
 /// one before (a list of nodes stands for any one of them).
-fn walk<'a>(start: AttributeSubject, via: &[String], natives: &'a [crate::Native]) -> Shape<'a> {
+fn walk<'a>(start: SubjectKind, via: &[String], natives: &'a [crate::Native]) -> Shape<'a> {
     via.iter()
         .fold(Shape::Node(start), |shape, name| match shape {
             Shape::Node(subject) => natives
@@ -639,12 +627,12 @@ fn read_natives<'a>(
     natives: &'a [crate::Native],
 ) -> Vec<&'a crate::Native> {
     let mut found: Vec<&crate::Native> = Vec::new();
-    let mut add = |reads: &[FieldRead], node: Option<AttributeSubject>| {
+    let mut add = |reads: &[FieldRead], subject: Option<SubjectKind>| {
         for read in reads {
             let start = match read.anchor {
-                Anchor::Object => node,
-                Anchor::RequestFile => Some(AttributeSubject::File),
-                Anchor::RequestModule => Some(AttributeSubject::Module),
+                Anchor::Object => subject,
+                Anchor::RequestFile => Some(SubjectKind::File),
+                Anchor::RequestModule => Some(SubjectKind::Module),
                 Anchor::Other => None,
             };
             let Some(Shape::Node(subject)) = start.map(|s| walk(s, &read.via, natives)) else {
@@ -659,7 +647,7 @@ fn read_natives<'a>(
             }
         }
     };
-    add(&block.reads, block.node);
+    add(&block.reads, block.subject);
     for attribute in closure.iter().filter_map(|id| by_id.get(id.as_str())) {
         for (own, reads) in attribute.read_fields() {
             if language.is_none_or(|language| own == attribute.block_in(language)) {
@@ -685,7 +673,7 @@ fn capabilities_of(
         reads: reads.to_vec(),
         ..block.clone()
     };
-    let direct = refs(reads, block.select, attributes);
+    let direct = refs(reads, block.subject, attributes);
     let reached = closure(&direct, |id| match language {
         Some(language) => by_id[id]
             .refs_in(language)

@@ -5,13 +5,13 @@
 use std::collections::BTreeMap;
 
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
-use lighthouse_model::Options;
-use lighthouse_spec::Select;
+use lighthouse_model::Params;
+use lighthouse_spec::SubjectKind;
 use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
-use crate::{eval::cel_var, manifest::rule_options, native::Subject, views::Request};
+use crate::{eval::cel_var, manifest::rule_params, native::Selected, views::Request};
 
 const SAMPLES: usize = 300;
 /// The fewest samples of a rule that must run for it to count as compared.
@@ -119,8 +119,8 @@ impl Shape {
     }
 }
 
-fn walk(options: &Value, fields: &[String]) -> Option<Value> {
-    fields.iter().try_fold(options, |v, f| v.get(f)).cloned()
+fn walk(params: &Value, fields: &[String]) -> Option<Value> {
+    fields.iter().try_fold(params, |v, f| v.get(f)).cloned()
 }
 
 /// Values near a constant, of its type.
@@ -194,12 +194,12 @@ fn satisfying(op: Op, given: &Value, offset: i64) -> Vec<Value> {
 /// The shapes of the subject and the file a query reads. With `only`, the
 /// values of the shape satisfy that conjunction, which a random value rarely
 /// does.
-fn shapes(ucq: &Ucq, options: &Value, only: Option<&Cq>) -> [Shape; 3] {
+fn shapes(ucq: &Ucq, params: &Value, only: Option<&Cq>) -> [Shape; 3] {
     let mut shapes: [Shape; 3] = Default::default();
     for cq in &ucq.cqs {
         place(
             cq,
-            options,
+            params,
             only.is_some_and(|o| std::ptr::eq(o, cq)),
             &mut shapes,
         );
@@ -225,7 +225,7 @@ fn locate<'s>(
     }
 }
 
-fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
+fn place(cq: &Cq, params: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
     // A binder's list: the path of its atom.
     let lists: BTreeMap<usize, &Path> = cq.atoms.iter().map(|a| (a.binder, &a.list)).collect();
     for atom in &cq.atoms {
@@ -269,7 +269,7 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
         };
         let given = match other {
             Operand::Const(c) => Some(constant(c)),
-            Operand::Option(fields) => walk(options, fields),
+            Operand::Param(fields) => walk(params, fields),
             Operand::Path(_) => None,
         };
         let Some(given) = given else { continue };
@@ -293,9 +293,9 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
     }
 }
 
-/// The options moved one way: numbers by one, flags flipped, a list gaining or
+/// The params moved one way: numbers by one, flags flipped, a list gaining or
 /// losing an item and a text growing or shrinking.
-fn moved(options: &Map<String, Value>, up: bool) -> Value {
+fn moved(params: &Map<String, Value>, up: bool) -> Value {
     let step = |v: &Value| match v {
         Value::Number(n) if n.is_i64() => json!(n.as_i64().unwrap_or(0) + if up { 1 } else { -1 }),
         Value::Bool(b) => json!(!b),
@@ -319,7 +319,7 @@ fn moved(options: &Map<String, Value>, up: bool) -> Value {
         }
         other => other.clone(),
     };
-    Value::Object(options.iter().map(|(k, v)| (k.clone(), step(v))).collect())
+    Value::Object(params.iter().map(|(k, v)| (k.clone(), step(v))).collect())
 }
 
 #[test]
@@ -364,31 +364,31 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
         let mut checked = 0;
         let mut seen = [false, false];
         for language in &languages {
-            let defaults = rule_options(rule, &Options::default(), language.as_deref())
+            let defaults = rule_params(rule, &Params::default(), language.as_deref())
                 .unwrap_or_else(|e| panic!("{id}: {e}"));
             let sets = [
                 Value::Object(defaults.clone()),
                 moved(&defaults, true),
                 moved(&defaults, false),
             ];
-            for (round, options) in sets.iter().enumerate() {
+            for (round, params) in sets.iter().enumerate() {
                 let mut dice = Dice(0x9E37_79B9_7F4A_7C15 ^ (round as u64 + 1));
                 for at in 0..SAMPLES {
                     // Half of the samples are built to satisfy one conjunction.
                     let only = (at % 2 == 1 && !ucq.cqs.is_empty())
                         .then(|| &ucq.cqs[dice.below(ucq.cqs.len())]);
                     let lax = at % 5 == 4;
-                    let [subject, file, module] = shapes(&ucq, options, only);
+                    let [subject, file, module] = shapes(&ucq, params, only);
                     let (s, f) = (subject.make(&mut dice, lax), file.make(&mut dice, lax));
                     let m = module.module(&mut dice, lax);
-                    let expected = judge(&cel, &id, select, (&s, &f, &m), options);
+                    let expected = judge(&cel, &id, select, (&s, &f, &m), params);
                     let Some(expected) = expected else { continue };
                     checked += 1;
                     seen[usize::from(expected)] = true;
                     assert_eq!(
-                        holds(&ucq, &s, (&f, &m), options),
+                        holds(&ucq, &s, (&f, &m), params),
                         expected,
-                        "{id}: the query and the CEL differ on subject {s} file {f} module {m} options {options}\n{ucq}"
+                        "{id}: the query and the CEL differ on subject {s} file {f} module {m} params {params}\n{ucq}"
                     );
                     if expected {
                         for (at, cq) in ucq.cqs.iter().enumerate() {
@@ -396,7 +396,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                                 cqs: vec![cq.clone()],
                                 binders: ucq.binders,
                             };
-                            witnessed[at] |= holds(&one, &s, (&f, &m), options);
+                            witnessed[at] |= holds(&one, &s, (&f, &m), params);
                         }
                     }
                 }
@@ -428,7 +428,7 @@ fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
     let check: lighthouse_spec::CelCheck =
         serde_json::from_value(json!({"where": "object.a == request.file.b", "message": "m"}))
             .unwrap();
-    let ucq = lighthouse_logic::translate(comp.cel(), &check, Select::Symbol).unwrap();
+    let ucq = lighthouse_logic::translate(comp.cel(), &check, SubjectKind::Symbol).unwrap();
     let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
     let (mut equal, mut unequal) = (0, 0);
 
@@ -468,12 +468,12 @@ fn the_forms_production_parses_are_translated() {
     let bound = lighthouse_logic::translate(
         comp.cel(),
         &check("cel.bind(k, object.n, k > 2)"),
-        Select::Symbol,
+        SubjectKind::Symbol,
     );
     let regex = lighthouse_logic::translate(
         comp.cel(),
         &check("regex.matches(object.name, 'a')"),
-        Select::Symbol,
+        SubjectKind::Symbol,
     );
 
     assert!(holds(
@@ -490,28 +490,32 @@ fn the_forms_production_parses_are_translated() {
 fn judge(
     rule: &CelRule,
     id: &str,
-    select: Select,
+    select: SubjectKind,
     (value, file, module): (&Value, &Value, &Value),
-    options: &Value,
+    params: &Value,
 ) -> Option<bool> {
     let request = Request::new(id, "warn", "");
     let shared = FileScope::new(
         &rule.variables,
-        cel_var(options),
+        cel_var(params),
         request,
         rule.variables.held(true),
     );
     // A check that selects files reads the file it judges as `request.file`.
-    let file = if select == Select::File { value } else { file };
+    let file = if select == SubjectKind::File {
+        value
+    } else {
+        file
+    };
     shared.request().set_file(cel_var(file));
     // So does a check that selects modules read its module.
-    let module = if select == Select::Module {
+    let module = if select == SubjectKind::Module {
         value
     } else {
         module
     };
     let module = (!module.is_null()).then(|| cel_var(module));
-    let subject = Subject::from(cel_var(value));
+    let subject = Selected::from(cel_var(value));
     let judged = NodeScope::new(&shared, Some(subject.val())).in_module(module);
     let mut frame = Frame::new(id, &rule.variables.library);
     frame.share(&judged);

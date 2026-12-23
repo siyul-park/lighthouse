@@ -295,7 +295,7 @@ impl Engine {
     }
 
     /// Gives the findings made after suppression their identity, and each
-    /// finding the attributes and options it was judged with, and puts them in
+    /// finding the attributes and params it was judged with, and puts them in
     /// the run.
     fn describe(
         &self,
@@ -315,19 +315,19 @@ impl Engine {
                 (d.fingerprint.clone(), attributes)
             })
             .collect();
-        run.options = self.options_of(&found, scene.stated)?;
+        run.params = self.params_of(&found, scene.stated)?;
         run.diagnostics = found;
         Ok(())
     }
 
-    /// The options the configuration resolves for each finding's rule at its
+    /// The params the configuration resolves for each finding's rule at its
     /// file (project-scope rules at the project).
-    fn options_of(
+    fn params_of(
         &self,
         found: &[Diagnostic],
         stated: &Stated,
-    ) -> Result<BTreeMap<Fingerprint, Options>, Error> {
-        let mut options = BTreeMap::new();
+    ) -> Result<BTreeMap<Fingerprint, Params>, Error> {
+        let mut params = BTreeMap::new();
         for d in found {
             let project_scope = self
                 .registry
@@ -339,9 +339,9 @@ impl Engine {
             };
             let rules = self.config.resolve(path, lang, &self.projects)?;
             let found = rules.get(&d.rule_id).map(|c| c.params.clone());
-            options.insert(d.fingerprint.clone(), found.unwrap_or_default());
+            params.insert(d.fingerprint.clone(), found.unwrap_or_default());
         }
-        Ok(options)
+        Ok(params)
     }
 }
 

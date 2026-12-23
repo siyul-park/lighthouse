@@ -3,7 +3,7 @@
 
 use std::{collections::BTreeMap, fmt::Write};
 
-use lighthouse_spec::{Attribute, AttributeSubject, Languages, Native, Observer};
+use lighthouse_spec::{Attribute, Languages, Native, Observer, SubjectKind};
 
 use super::{
     AttributeDoc, NOTICE, ProjectRules,
@@ -52,7 +52,7 @@ pub fn attributes_markdown(natives: &[Native], attributes: &[Attribute]) -> Stri
          symbol, and a test those of a function. The version of a native moves whenever its \
          shape or extraction does, and is part of the revision of every check that reads it.\n\n"
     );
-    let mut subjects: BTreeMap<AttributeSubject, Vec<Row>> = BTreeMap::new();
+    let mut subjects: BTreeMap<SubjectKind, Vec<Row>> = BTreeMap::new();
     for native in natives {
         subjects
             .entry(native.subject)

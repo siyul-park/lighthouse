@@ -5,7 +5,7 @@ use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
     CelFix, CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
+    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, SubjectKind,
 };
 
 const PROJECT: &str = r#"
@@ -500,14 +500,14 @@ fn a_model_check_is_a_cel_check_that_never_fails_and_reviews_what_it_selects() {
         prompt: Some("Is it x?".to_owned()),
         ..ModelCheck::default()
     };
-    let cel = check.as_cel(Subject::Symbol).unwrap();
+    let cel = check.as_cel(SubjectKind::Symbol).unwrap();
     assert_eq!(cel.condition, "false");
     assert_eq!(
         cel.abstain.as_deref(),
         Some("object.name.startsWith(\"x\")")
     );
-    assert_eq!(cel.select, Some(Select::Symbol));
-    assert!(ModelCheck::default().as_cel(Subject::Project).is_none());
+    assert_eq!(cel.select, Some(SubjectKind::Symbol));
+    assert!(ModelCheck::default().as_cel(SubjectKind::Project).is_none());
 }
 
 #[test]

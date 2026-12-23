@@ -38,7 +38,7 @@ pub use fixing::{FixEnvironment, FixPolicy, FixSpec};
 use globset::{GlobBuilder, GlobSetBuilder};
 pub use layers::{BUNDLED, Entry, Layer, Layers};
 use lighthouse_model::{
-    AttributeParams, Duration, Format, Metadata, Options, Resource, Severity, documents, resource,
+    AttributeParams, Duration, Format, Metadata, Params, Resource, Severity, documents, resource,
 };
 use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
@@ -49,6 +49,7 @@ use resolved::Resolved;
 use rules::{AttributeSetting, Place};
 pub use rules::{Level, Precedence, RuleConfig, RuleSetting, Rules, Stage, Step};
 pub use sandbox::SandboxSpec;
+use serde_json::{Map, Value};
 pub use signals::{SignalsSpec, Surface};
 use spec::PluginEntry;
 pub use spec::{InjectionSpec, OverrideSpec, ProjectSpec, TestNamingSpec};
@@ -208,9 +209,9 @@ pub struct Config {
     /// win over every rule of the project.
     environment: BTreeMap<String, EnvironmentRule>,
     overrides: Vec<Override>,
-    /// What an example sets: the options of a rule and the params of an
-    /// attribute. They are applied after everything above, so they win over
-    /// the project's overrides and over the projects it extends.
+    /// What an example sets: the params of rules and of attributes. They are
+    /// applied after everything above, so they win over the project's
+    /// overrides and over the projects it extends.
     example: Example,
     resolved: Resolved,
 }
@@ -218,8 +219,8 @@ pub struct Config {
 /// The settings an example brings to the configuration it runs under.
 #[derive(Debug, Clone, Default)]
 struct Example {
-    rules: BTreeMap<String, Options>,
-    attributes: BTreeMap<String, Options>,
+    rules: BTreeMap<String, Params>,
+    attributes: BTreeMap<String, Params>,
 }
 
 impl Config {
@@ -400,7 +401,7 @@ impl Config {
 
     /// `languages.<id>` options handed to the language's provider; the
     /// `testNaming` key is the host's and is not among them.
-    pub fn languages(&self) -> impl Iterator<Item = (&str, &Options)> {
+    pub fn languages(&self) -> impl Iterator<Item = (&str, &Map<String, Value>)> {
         self.languages
             .iter()
             .map(|(id, l)| (id.as_str(), &l.options))
@@ -456,11 +457,11 @@ impl Config {
         self
     }
 
-    /// The same configuration with the options `params` set for rule `id`,
+    /// The same configuration with `params` set for rule `id`,
     /// which is enabled at `level` when the project does not say: how an
-    /// example sets the options of its rule. They win over the project's
+    /// example sets the params of its rule. They win over the project's
     /// overrides, since they are applied after them.
-    pub fn with_rule_params(mut self, id: &str, level: Severity, params: &Options) -> Self {
+    pub fn with_rule_params(mut self, id: &str, level: Severity, params: &Params) -> Self {
         self.rules
             .entry(id.to_owned())
             .or_insert_with(|| RuleConfig::new(Some(level)));
@@ -616,7 +617,7 @@ impl Config {
         path: &Path,
         lang: &str,
         projects: &Projects,
-    ) -> Result<BTreeMap<String, Options>, Error> {
+    ) -> Result<BTreeMap<String, Params>, Error> {
         let mut out = BTreeMap::new();
         for config in self.chain(projects)? {
             rules::merge_attributes(&mut out, &config.attributes);
@@ -688,7 +689,7 @@ impl Config {
 #[derive(Debug, Clone)]
 struct LanguageConfig {
     /// Handed to the language's provider.
-    options: Options,
+    options: Map<String, Value>,
     test_naming: Option<TestNamingSpec>,
 }
 

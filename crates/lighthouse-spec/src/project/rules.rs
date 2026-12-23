@@ -1,29 +1,29 @@
 use std::{collections::BTreeMap, fmt};
 
-use lighthouse_model::{Options, Safety, Severity};
+use lighthouse_model::{Params, Safety, Severity};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de};
 use serde_json::Value;
 
 use super::models::{Evaluation, Names};
 
-/// Rule id to its configured level and options.
+/// Rule id to its configured level and params.
 pub type Rules = BTreeMap<String, RuleConfig>;
 
 /// What a project says about one attribute: values for its params.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AttributeSetting {
-    #[serde(default, skip_serializing_if = "Options::is_empty")]
-    pub params: Options,
+    #[serde(default, skip_serializing_if = "Params::is_empty")]
+    pub params: Params,
 }
 
-/// What a project says about one rule: a level, and options for it.
+/// What a project says about one rule: a level, and params for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuleConfig {
     /// `None` disables the rule.
     pub level: Option<Severity>,
-    pub params: Options,
+    pub params: Params,
     /// Whether generated code is checked by this rule; `None` leaves it to
     /// the project's `generated.check` and the rule's scope.
     pub generated: Option<bool>,
@@ -90,7 +90,7 @@ impl RuleConfig {
     pub fn new(level: Option<Severity>) -> Self {
         Self {
             level,
-            params: Options::new(),
+            params: Params::new(),
             generated: None,
             classification: None,
             agent: None,
@@ -145,15 +145,15 @@ impl<'de> Deserialize<'de> for RuleSetting {
     }
 }
 
-/// A level with options.
+/// A level with params.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RuleDetail {
     #[serde(deserialize_with = "level_field")]
     pub level: Level,
     /// The rule's params, as its own schema declares them.
-    #[serde(default, skip_serializing_if = "Options::is_empty")]
-    pub params: Options,
+    #[serde(default, skip_serializing_if = "Params::is_empty")]
+    pub params: Params,
     /// Check generated code with this rule (`true`) or not (`false`),
     /// whatever the rule's scope and the project's `generated.check` say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -251,8 +251,8 @@ pub(crate) struct Place<'a> {
     pub matched: Option<String>,
 }
 
-/// Later level replaces the earlier one; options merge per key, later wins,
-/// and an object-valued option (a limit per role) merges per key too; a
+/// Later level replaces the earlier one; params merge per key, later wins,
+/// and an object-valued param (a limit per role) merges per key too; a
 /// model route, an agent route and an evaluation policy the later sets replace
 /// the earlier; a safety does too, unless either is `unsafe`.
 pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
@@ -269,7 +269,7 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
                 prev.level = next.level;
                 for (key, value) in &next.params {
                     let merged = match prev.params.get(key) {
-                        Some(before) => crate::options::merge(before, value),
+                        Some(before) => crate::params::merge(before, value),
                         None => value.clone(),
                     };
                     prev.params.insert(key.clone(), merged);
@@ -299,7 +299,7 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
 /// Merges the params `from` sets over those `into` has, per key; an
 /// object-valued param merges per key too.
 pub(crate) fn merge_attributes(
-    into: &mut BTreeMap<String, Options>,
+    into: &mut BTreeMap<String, Params>,
     from: &BTreeMap<String, AttributeSetting>,
 ) {
     for (id, setting) in from {
@@ -307,11 +307,11 @@ pub(crate) fn merge_attributes(
     }
 }
 
-/// Merges the `params` over the options `into` has, per key.
-pub(crate) fn merge_params(into: &mut Options, params: &Options) {
+/// Merges the `params` over the params `into` has, per key.
+pub(crate) fn merge_params(into: &mut Params, params: &Params) {
     for (key, value) in params {
         let merged = match into.get(key) {
-            Some(before) => crate::options::merge(before, value),
+            Some(before) => crate::params::merge(before, value),
             None => value.clone(),
         };
         into.insert(key.clone(), merged);

@@ -778,9 +778,9 @@ fn cel_functions_markdown() {
 
 #[test]
 fn attributes_markdown() {
-    use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
+    use lighthouse_spec::{Languages, Native, Observer, SubjectKind};
     let native = Native {
-        subject: AttributeSubject::Symbol,
+        subject: SubjectKind::Symbol,
         field: "name_key".to_owned(),
         description: "the name folded".to_owned(),
         schema: serde_json::json!({ "type": "string" }),

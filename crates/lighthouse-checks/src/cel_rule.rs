@@ -12,7 +12,7 @@ use lighthouse_model::{
     ucm::{File, Node, Reference, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, Select, SharedProgram};
+use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, SharedProgram, SubjectKind};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -26,9 +26,7 @@ use crate::{
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
     modules::{self, Declared},
-    native::{
-        COMMENT, NATIVE, Natives, Subject, attribute_key, class_for, class_of, sort_of, subject_key,
-    },
+    native::{NATIVE, Natives, Selected, attribute_key, class_for, class_of, subject_key},
     views::Request,
 };
 
@@ -90,13 +88,13 @@ impl CelRule {
             uses.fields(),
         )?;
         let needs = &variables.needs;
-        if needs.reads_file_directives() && select != Select::Directive {
+        if needs.reads_file_directives() && select != SubjectKind::Directive {
             return Err(Error::invalid(
                 id,
                 "`request.file.directives` is only available with `select: directive`",
             ));
         }
-        let kind = (select == Select::Reference && abstain.is_none())
+        let kind = (select == SubjectKind::Reference && abstain.is_none())
             .then(|| library::leading_equality(&condition, "object", "kind"))
             .flatten();
         Ok(Self {
@@ -132,7 +130,7 @@ impl CelRule {
     /// Whether the check judges the suppression directives, which are known
     /// once the other rules have run.
     pub(crate) fn after_suppression(&self) -> bool {
-        self.select == Select::Directive
+        self.select == SubjectKind::Directive
     }
 
     /// Whether the check has a route that puts subjects to the models.
@@ -140,15 +138,16 @@ impl CelRule {
         self.abstain.is_some()
     }
 
-    /// The sort of subject whose attributes the expressions read, and which fields.
+    /// The kind of subject whose attributes the expressions read, and which fields.
     pub(crate) fn reads(&self) -> Option<(&'static str, Reads)> {
-        Some((sort_of(self.select)?, self.variables.needs.reads()))
+        let kind = self.select.is_symbol().then(|| self.select.name())?;
+        Some((kind, self.variables.needs.reads()))
     }
 
     /// The fields of a document that the engine works out which the
     /// expressions read: only a check that selects rules reads documents.
     pub(crate) fn reads_documents(&self) -> Vec<String> {
-        if self.select != Select::Rule {
+        if self.select != SubjectKind::Rule {
             return Vec::new();
         }
         base::COMPUTED_RULE_ATTRIBUTES
@@ -171,7 +170,7 @@ impl CelRule {
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options: &Map<String, Value>,
+        params: &Map<String, Value>,
         focus: Option<&str>,
     ) -> Result<Vec<Diagnostic>, PluginError> {
         let attributes = self.attribute_values(ctx)?;
@@ -191,7 +190,7 @@ impl CelRule {
             skipped: RefCell::default(),
             shared: FileScope::new(
                 &self.variables,
-                cel_var(&Value::Object(options.clone())),
+                cel_var(&Value::Object(params.clone())),
                 Request::new(
                     &meta.id,
                     meta.severity.as_str(),
@@ -238,7 +237,7 @@ struct Evaluation<'a> {
     builder: Builder<'a>,
     queries: &'a dyn Queries,
     /// The language a run of a file with code in several is about: its
-    /// symbols are the subjects, and the options are the language's. The
+    /// symbols are the subjects, and the params are the language's. The
     /// subjects that are no symbol belong to the language of the file.
     focus: Option<&'a str>,
     /// The subjects `abstain` picked, to be put to the models.
@@ -253,7 +252,7 @@ struct Evaluation<'a> {
 pub(crate) struct CelRule {
     /// The attributes the expressions read.
     attributes: Vec<AttributeRef>,
-    select: Select,
+    select: SubjectKind,
     variables: Variables,
     condition: Arc<SharedProgram>,
     message: Template,

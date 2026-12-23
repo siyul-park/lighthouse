@@ -126,7 +126,7 @@ pub enum FixKind {
 
 /// One CEL expression that returns a list of edits, built with `remove`,
 /// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
-/// `node` (the finding's symbol), `file`, `options` and the check's
+/// `node` (the finding's symbol), `file`, `params` and the check's
 /// `variables`. An empty list proposes no edit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct CelFix {

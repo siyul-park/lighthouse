@@ -11,7 +11,7 @@ use cel::{
 };
 use lighthouse_plugin::{Level, Reads};
 use lighthouse_spec::{
-    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, SharedProgram, TemplatePart,
+    Anchor, Env, Languages, Origin, Origins, PARAMS, SharedProgram, SubjectKind, TemplatePart,
     rooted_in,
 };
 
@@ -77,7 +77,7 @@ impl Needs {
             relations: cel
                 .natives()
                 .iter()
-                .flat_map(|native| native.relations(AttributeSubject::Symbol))
+                .flat_map(|native| native.relations(SubjectKind::Symbol))
                 .filter(|field| *field != SAME_HOP)
                 .map(str::to_owned)
                 .collect(),

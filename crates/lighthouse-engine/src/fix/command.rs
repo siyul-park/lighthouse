@@ -68,8 +68,8 @@ impl Proposer<'_> {
             .map_err(fail)?;
         let program = &block.program;
         let text = sources.text(&finding.file).map_err(fail)?;
-        let options = outcome
-            .options
+        let params = outcome
+            .params
             .get(&finding.fingerprint)
             .cloned()
             .unwrap_or_default();
@@ -78,7 +78,7 @@ impl Proposer<'_> {
             program,
             finding,
             text: text.as_str(),
-            options: &options,
+            params: &params,
             attributes: outcome
                 .project
                 .file(&finding.file)

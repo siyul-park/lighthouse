@@ -12,18 +12,18 @@ impl Evaluation<'_> {
         let Some((file, text)) = ctx.file else {
             return Ok(Vec::new());
         };
-        if self.rule.select != Select::File && self.rule.variables.needs.request_file() {
+        if self.rule.select != SubjectKind::File && self.rule.variables.needs.request_file() {
             self.shared.request().set_file(self.file_value(file, text));
         }
         let symbols = matches!(
             self.rule.select,
-            Select::Symbol | Select::Function | Select::Test | Select::Event
+            SubjectKind::Symbol | SubjectKind::Function | SubjectKind::Test | SubjectKind::Event
         );
         if !symbols && self.focus.is_some_and(|l| l != file.analysis_language()) {
             return Ok(Vec::new());
         }
         match self.rule.select {
-            Select::File if ctx.applies.admits_file(file) => {
+            SubjectKind::File if ctx.applies.admits_file(file) => {
                 let value = self.file_value(file, text);
                 self.shared.request().set_file(value.clone_as_boxed());
                 let anchor = Anchor {
@@ -41,13 +41,16 @@ impl Evaluation<'_> {
                     .into_iter()
                     .collect())
             }
-            Select::Symbol | Select::Function | Select::Test | Select::Event => {
-                self.check_symbols(ctx, file)
+            SubjectKind::Symbol
+            | SubjectKind::Function
+            | SubjectKind::Test
+            | SubjectKind::Event => self.check_symbols(ctx, file),
+            SubjectKind::Reference => self.check_references(ctx, file),
+            SubjectKind::Comment => self.check_comments(ctx, file),
+            SubjectKind::Directive => self.check_directives(file),
+            SubjectKind::File | SubjectKind::Module | SubjectKind::Project | SubjectKind::Rule => {
+                Ok(Vec::new())
             }
-            Select::Reference => self.check_references(ctx, file),
-            Select::Comment => self.check_comments(ctx, file),
-            Select::Directive => self.check_directives(file),
-            Select::File | Select::Module | Select::Rule => Ok(Vec::new()),
         }
     }
 
@@ -73,8 +76,10 @@ impl Evaluation<'_> {
     /// The symbols of `file` that are subjects of the rule's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let natives = sort_of(self.rule.select)
-            .map(|sort| self.natives(sort, &file.path))
+        let select = self.rule.select;
+        let natives = select
+            .is_symbol()
+            .then(|| self.natives(select.name(), &file.path))
             .transpose()?;
         let mut found = Vec::new();
         for symbol in project
@@ -100,7 +105,7 @@ impl Evaluation<'_> {
         Ok(found)
     }
 
-    /// The attributes of the subjects of the sort `kind` in `file` as the graph
+    /// The attributes of the subjects of the kind `kind` in `file` as the graph
     /// holds them.
     fn natives(&self, kind: &str, file: &Path) -> Result<Arc<Natives>, PluginError> {
         let class = class_for(kind, &self.rule.class);
@@ -132,7 +137,7 @@ impl Evaluation<'_> {
     /// The comments of `file` that are subjects of the rule's scope.
     fn check_comments(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let natives = self.natives(COMMENT, &file.path)?;
+        let natives = self.natives(SubjectKind::Comment.name(), &file.path)?;
         let mut found = Vec::new();
         for (at, comment) in project.comments_in(&file.path).enumerate() {
             if !ctx.applies.admits_comment(project.file(&comment.file)) {
@@ -221,7 +226,7 @@ impl Evaluation<'_> {
         let declared = LazyCell::new(|| modules::index(project));
         let mut found = Vec::new();
         match self.rule.select {
-            Select::Module => {
+            SubjectKind::Module => {
                 for module in project.modules() {
                     let Some(declared) = declared.get(module.path.as_str()) else {
                         continue;
@@ -238,7 +243,7 @@ impl Evaluation<'_> {
                     found.extend(self.judge(value, place, &module.path, Some(&module.path))?);
                 }
             }
-            Select::Rule => found.extend(self.check_rules(ctx.documents)?),
+            SubjectKind::Rule => found.extend(self.check_rules(ctx.documents)?),
             _ => {}
         }
         Ok(found)
@@ -267,7 +272,7 @@ impl Evaluation<'_> {
     fn judge_symbol(
         &self,
         symbol: &Symbol,
-        value: Subject,
+        value: Selected,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let place = Anchor {
             file: symbol.file.clone(),
@@ -282,7 +287,7 @@ impl Evaluation<'_> {
     /// could not be found is the failure, not the expression that read it.
     fn judge(
         &self,
-        value: impl Into<Subject>,
+        value: impl Into<Selected>,
         place: Anchor,
         key: &str,
         module: Option<&str>,
@@ -303,7 +308,7 @@ impl Evaluation<'_> {
     /// subject is, and that is no subject of the rule where it has none.
     fn judge_at(
         &self,
-        value: impl Into<Subject>,
+        value: impl Into<Selected>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
         module: Option<&str>,
@@ -463,7 +468,7 @@ impl Evaluation<'_> {
 }
 
 /// The subject at `place` of `attributes`, if it has an attribute.
-fn held(natives: &Arc<Natives>, place: usize) -> Option<Subject> {
+fn held(natives: &Arc<Natives>, place: usize) -> Option<Selected> {
     natives.at(place)?.val()?;
-    Some(Subject::Held(Arc::clone(natives), place))
+    Some(Selected::Held(Arc::clone(natives), place))
 }

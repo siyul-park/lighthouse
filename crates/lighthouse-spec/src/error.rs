@@ -14,7 +14,7 @@ pub enum Error {
     /// Files that do not form a catalog: ordering, naming, missing files.
     #[error("{path}: {message}")]
     Layout { path: String, message: String },
-    /// A rule, option, source or overlay that breaks a catalog rule.
+    /// A rule, param, source or overlay that breaks a catalog rule.
     #[error("`{id}`: {reason}")]
     Invalid { id: String, reason: String },
     #[error("{path}: expected one Project document, found {found}")]

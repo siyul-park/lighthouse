@@ -8,8 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Block, CelCheck, CheckBlock, Env, Point, Program, Select, Subject, block::capabilities,
-    glob_set,
+    Block, CelCheck, CheckBlock, Env, Point, Program, SubjectKind, block::capabilities, glob_set,
 };
 
 /// An external program that checks files, by the process contract. Its
@@ -60,11 +59,11 @@ impl Block for CommandCheck {
 }
 
 impl CheckBlock for CommandCheck {
-    fn select(&self, _subject: Subject) -> Option<Select> {
+    fn select(&self, _subject: SubjectKind) -> Option<SubjectKind> {
         None
     }
 
-    fn as_cel(&self, _subject: Subject) -> Option<Cow<'_, CelCheck>> {
+    fn as_cel(&self, _subject: SubjectKind) -> Option<Cow<'_, CelCheck>> {
         None
     }
 
@@ -85,7 +84,7 @@ impl CheckBlock for CommandCheck {
     }
 
     /// The first problem with the command, described.
-    fn problem(&self, _cel: &Env, subject: Subject) -> Option<String> {
+    fn problem(&self, _cel: &Env, subject: SubjectKind) -> Option<String> {
         self.program
             .problem_in(Point::Check, subject)
             .map(|why| format!("check: {why}"))

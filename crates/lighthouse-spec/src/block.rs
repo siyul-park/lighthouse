@@ -13,7 +13,7 @@ use lighthouse_model::{
 };
 
 use crate::{
-    CelCheck, Check, CheckKind, Env, Fix, FixKind, FixScope, Program, RuleSpec, Select, Subject,
+    CelCheck, Check, CheckKind, Env, Fix, FixKind, FixScope, Program, RuleSpec, SubjectKind,
 };
 
 /// Every `type` of a `check` and of a `fix`, as written in a rule file.
@@ -44,10 +44,10 @@ pub trait Block {
 /// What a check block answers besides [`Block`].
 pub trait CheckBlock: Block {
     /// What it looks at for a rule about `subject`; `None` for a command.
-    fn select(&self, subject: Subject) -> Option<Select>;
+    fn select(&self, subject: SubjectKind) -> Option<SubjectKind>;
     /// The CEL check that runs it in this process: its own, or the one a
     /// model check stands on.
-    fn as_cel(&self, subject: Subject) -> Option<Cow<'_, CelCheck>>;
+    fn as_cel(&self, subject: SubjectKind) -> Option<Cow<'_, CelCheck>>;
     /// Whether it reads files that it names itself, so that it needs no
     /// example to run on.
     fn names_files(&self) -> bool;
@@ -58,7 +58,7 @@ pub trait CheckBlock: Block {
     /// Whether the engine runs it as a program of its own, without a model.
     fn runs_in_process(&self) -> bool;
     /// What is wrong with it, for a rule about `subject`.
-    fn problem(&self, cel: &Env, subject: Subject) -> Option<String>;
+    fn problem(&self, cel: &Env, subject: SubjectKind) -> Option<String>;
 }
 
 /// What a fix block answers besides [`Block`].

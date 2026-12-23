@@ -42,7 +42,7 @@ pub struct Example {
     /// a model decides, the line of each subject it must fail.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,
-    /// Rule options the example runs with.
+    /// Rule params the example runs with.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub params: Map<String, Value>,
     /// Params of attributes the example runs with, by attribute id.

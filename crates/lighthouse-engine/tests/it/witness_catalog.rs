@@ -88,7 +88,7 @@ fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
 }
 
 /// The gate of the catalog: the order rules of the bundled catalog, at
-/// their default options, hold together over every set of up to three
+/// their default params, hold together over every set of up to three
 /// declarations in Go and Rust, and the languages without a renderer say so.
 /// Run with `--nocapture` for the report.
 #[test]

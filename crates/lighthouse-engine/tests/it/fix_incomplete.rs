@@ -54,17 +54,14 @@ impl Rule for Declared {
         &self.0
     }
 
-    fn validate(
-        &self,
-        options: &lighthouse_model::Options,
-    ) -> Result<(), lighthouse_plugin::Error> {
-        Word::new("fake/todo", "TODO").validate(options)
+    fn validate(&self, params: &lighthouse_model::Params) -> Result<(), lighthouse_plugin::Error> {
+        Word::new("fake/todo", "TODO").validate(params)
     }
 
     fn check(
         &self,
         ctx: &lighthouse_plugin::Context,
-        options: &lighthouse_model::Options,
+        params: &lighthouse_model::Params,
     ) -> Result<Vec<lighthouse_model::Diagnostic>, lighthouse_plugin::Error> {
         match self.1 {
             Reads::Nothing => {}
@@ -73,7 +70,7 @@ impl Rule for Declared {
             }
             Reads::Project => ctx.model.symbols().for_each(drop),
         }
-        Word::new("fake/todo", "TODO").check(ctx, options)
+        Word::new("fake/todo", "TODO").check(ctx, params)
     }
 }
 

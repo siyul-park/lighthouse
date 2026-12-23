@@ -179,7 +179,7 @@ pub enum RuleCommand {
     /// it fails; only a contradiction the old version did not have open refuses
     /// an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom`
     /// become linked. A bundled rule is not changed in place: its level and
-    /// options are the `rules` of lighthouse.toml, and different wording or
+    /// params are the `rules` of lighthouse.toml, and different wording or
     /// examples are a local rule.
     Update {
         #[command(flatten)]

@@ -45,7 +45,7 @@ fn a_computed_index_may_read_any_field() {
 }
 
 #[test]
-fn a_computed_index_into_the_options_reads_no_field() {
+fn a_computed_index_into_the_params_reads_no_field() {
     let needs = of("params.max[object.role] > 1");
 
     assert!(needs.field("role"));

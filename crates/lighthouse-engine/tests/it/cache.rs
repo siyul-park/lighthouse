@@ -14,7 +14,7 @@ use std::{
 use lighthouse_engine::{Engine, Run};
 use lighthouse_graph::{Error as GraphError, Graph};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Options, Position, RunScope, Severity, Span,
+    Diagnostic, Fingerprint, Incomplete, Params, Position, RunScope, Severity, Span,
     ucm::{Applicability, Fragment},
 };
 use lighthouse_plugin::{
@@ -107,10 +107,10 @@ impl Rule for Counting {
     fn reads(&self) -> Option<(&'static str, Reads)> {
         self.reads_symbols.then(|| ("symbol", symbol_names()))
     }
-    fn validate(&self, _: &Options) -> Result<(), PluginError> {
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
         Ok(())
     }
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         self.runs.fetch_add(1, Ordering::SeqCst);
         if self.slow.load(Ordering::SeqCst) {
             std::thread::sleep(std::time::Duration::from_millis(20));
@@ -164,7 +164,7 @@ pub(crate) struct Counted {
     bulk: Arc<AtomicUsize>,
     /// Whether the rules take a while to run.
     slow: Arc<AtomicBool>,
-    /// What the engine released, as `(sort, file)` of the reads of a rule.
+    /// What the engine released, as `(kind, file)` of the reads of a rule.
     released: Released,
 }
 
@@ -189,20 +189,20 @@ impl Pulling for Recorder {
         &self,
         _: &mut Graph,
         _: &[&Path],
-        _: std::collections::BTreeMap<String, Options>,
+        _: std::collections::BTreeMap<String, Params>,
     ) -> Result<(), GraphError> {
         Ok(())
     }
     fn release(
         &self,
         _: &Graph,
-        (sort, reads): (&str, &Reads),
+        (kind, reads): (&str, &Reads),
         file: &str,
     ) -> Result<(), GraphError> {
         self.0
             .lock()
             .unwrap()
-            .push((sort.to_owned(), file.to_owned(), reads.clone()));
+            .push((kind.to_owned(), file.to_owned(), reads.clone()));
         Ok(())
     }
     fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {

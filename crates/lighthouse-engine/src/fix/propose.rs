@@ -437,8 +437,8 @@ impl<'e> Proposer<'e> {
                 .get(&finding.fingerprint)
                 .cloned()
                 .unwrap_or_default(),
-            options: outcome
-                .options
+            params: outcome
+                .params
                 .get(&finding.fingerprint)
                 .cloned()
                 .unwrap_or_default(),

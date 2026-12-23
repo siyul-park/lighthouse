@@ -132,7 +132,7 @@ fn the_query_holds_of_the_subjects_the_rule_reports() {
             skipped.push((id, "does not apply to Go".to_owned()));
             continue;
         }
-        let options = rule.resolve_options(&Map::new(), Some("go")).unwrap();
+        let options = rule.resolve_params(&Map::new(), Some("go")).unwrap();
         let options = Value::Object(options);
         // `test_role` is an attribute with a value on every declaration.
         let attributes: &[&str] = if ucq.to_string().contains("S.test_role") {

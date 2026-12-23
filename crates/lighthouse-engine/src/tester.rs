@@ -761,7 +761,7 @@ fn review_line(rule: &str, lines: &[u32], unchecked: &[&str]) -> Option<String> 
 }
 
 /// A configuration that enables each of `rules` at its rule's severity,
-/// with the options of the example it is given, else the rule's own, and
+/// with the params of the example it is given, else the rule's own, and
 /// the params the example sets for attributes.
 fn rules_config(
     registry: &Registry,
@@ -795,9 +795,9 @@ fn rules_config(
         );
     }
     let mut config = Config::parse_inline(&root.to_string()).map_err(|e| e.to_string())?;
-    for ((rule, options), level) in rules.iter().zip(levels) {
-        if let Some(options) = options {
-            config = config.with_rule_params(rule.id(), level, options);
+    for ((rule, params), level) in rules.iter().zip(levels) {
+        if let Some(params) = params {
+            config = config.with_rule_params(rule.id(), level, params);
         }
     }
     Ok(config.with_attribute_params(attributes))

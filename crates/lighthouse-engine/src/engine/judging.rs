@@ -133,14 +133,14 @@ impl Engine {
                     r.before_suppression()
                 }
         }) {
-            let Some((options, level, applies)) =
+            let Some((params, level, applies)) =
                 self.judged(run.project, *rule, &resolved, file, &mut gathered)
             else {
                 continue;
             };
             let read =
                 self.resolved_params(&rule.attributes(), &configured, file.analysis_language())?;
-            tasks.push(self.task(run, *rule, (options, level, applies), read));
+            tasks.push(self.task(run, *rule, (params, level, applies), read));
         }
         Ok((
             FilePlan {
@@ -198,12 +198,12 @@ impl Engine {
         &self,
         run: &Judgment<'s>,
         rule: &'s dyn Rule,
-        (options, level, applies): (&Options, Severity, Applicability),
-        attributes: BTreeMap<String, Options>,
+        (params, level, applies): (&Params, Severity, Applicability),
+        attributes: BTreeMap<String, Params>,
     ) -> Task<'s> {
         let meta = rule.manifest();
         let config =
-            CheckConfig::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
+            CheckConfig::of(params, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
             // Texts that stand in place of files are not in the state of the
             // project, and a node would read the files of one file alone.
@@ -228,7 +228,7 @@ impl Engine {
         configured: &AttributeParams,
         language: &str,
     ) -> Result<AttributeParams, Error> {
-        let none = Options::new();
+        let none = Params::new();
         ids.iter()
             .map(|id| {
                 let id = id.as_ref();
@@ -432,8 +432,8 @@ impl Engine {
                     (releases.get(&key.1), registry.pulling())
                     && left.fetch_sub(1, Ordering::AcqRel) == 1
                 {
-                    for (sort, reads) in reads {
-                        pulling.release(graph, (sort, reads), &key.1)?;
+                    for (kind, reads) in reads {
+                        pulling.release(graph, (kind, reads), &key.1)?;
                     }
                 }
                 found

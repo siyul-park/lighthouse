@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use lighthouse_engine::{ExampleRun, ModelOptions, RuleTester, Spent};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Options, Position, Safety, Severity, Span,
+    Diagnostic, Fingerprint, Params, Position, Safety, Severity, Span,
     ucm::{Capability, EditOp, FixOutcome, Fragment},
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
@@ -51,21 +51,21 @@ impl Rule for Marker {
         &self.meta
     }
 
-    fn validate(&self, options: &Options) -> Result<(), Error> {
-        match options.keys().find(|k| *k != "word") {
-            Some(key) => Err(Error::Options {
+    fn validate(&self, params: &Params) -> Result<(), Error> {
+        match params.keys().find(|k| *k != "word") {
+            Some(key) => Err(Error::Params {
                 rule: self.meta.id.clone(),
-                message: format!("unknown option `{key}`"),
+                message: format!("unknown param `{key}`"),
             }),
             None => Ok(()),
         }
     }
 
-    fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, Error> {
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, Error> {
         let (file, text) = ctx
             .file
             .ok_or_else(|| Error::Failed("no file".to_owned()))?;
-        let word = options
+        let word = params
             .get("word")
             .and_then(|w| w.as_str())
             .unwrap_or(self.word);

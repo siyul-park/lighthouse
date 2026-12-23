@@ -130,7 +130,7 @@ pub(crate) struct Alphabet {
     pub tests: bool,
     /// The name a hook of a type carries, when hooks are in the alphabet. One
     /// representative hook per language suffices because the hooks of a type
-    /// share one rank; if an option ever orders hooks among themselves, each
+    /// share one rank; if a param ever orders hooks among themselves, each
     /// needs its own kind.
     pub hook: Option<&'static str>,
 }
@@ -148,8 +148,8 @@ pub enum Incomplete {
         language: String,
         group: String,
     },
-    /// The options of the rule do not resolve.
-    Options { rule: String, reason: String },
+    /// The params of the rule do not resolve.
+    Params { rule: String, reason: String },
     /// The bound is above [`MAX_BOUND`].
     Bound(usize),
     /// The rule (by its key) flags no arrangement differently on any shape
@@ -184,8 +184,8 @@ impl Incomplete {
                 "`{}` orders `{group}`, which the {language} alphabet cannot produce",
                 name(rule)
             ),
-            Self::Options { rule, reason } => {
-                format!("the options of `{}` do not resolve: {reason}", name(rule))
+            Self::Params { rule, reason } => {
+                format!("the params of `{}` do not resolve: {reason}", name(rule))
             }
             Self::Bound(bound) => format!("a bound of {bound} is above {MAX_BOUND}"),
             Self::Insensitive { rule, bound } => format!(
@@ -252,7 +252,7 @@ impl Language {
 }
 
 impl Alphabet {
-    /// The alphabet for the rules of a cell, each with the options it is
+    /// The alphabet for the rules of a cell, each with the params it is
     /// configured with: tests are in it when a `testing/*` rule is among
     /// them, and a hook when the effective `hooks` of a rule name one the
     /// language can render. A rule that orders a group, or a hook, the
@@ -264,19 +264,19 @@ impl Alphabet {
     ) -> Result<Self, Incomplete> {
         let mut alphabet = Self {
             tests: false,
-            // The hook of a Rust type is an impl of a trait, whatever the options say.
+            // The hook of a Rust type is an impl of a trait, whatever the params say.
             hook: (language == Language::Rust).then_some("Drop"),
         };
         for (rule, configured) in cell {
             let id = rule.id();
-            let options = rule
-                .resolve_options(configured, Some(language.id()))
-                .map_err(|error| Incomplete::Options {
+            let params = rule
+                .resolve_params(configured, Some(language.id()))
+                .map_err(|error| Incomplete::Params {
                     rule: id.to_owned(),
                     reason: error.to_string(),
                 })?;
             alphabet.tests |= id.starts_with(TESTING_PREFIX);
-            alphabet.admit(language, id, &options)?;
+            alphabet.admit(language, id, &params)?;
         }
         for (id, params) in attributes {
             alphabet.admit(language, id, params)?;
@@ -284,27 +284,27 @@ impl Alphabet {
         Ok(alphabet)
     }
 
-    /// Takes the hook `options` name, when the language renders one; a group
+    /// Takes the hook `params` name, when the language renders one; a group
     /// the alphabet cannot produce, or a hook it cannot render, makes the cell
     /// incomplete.
     fn admit(
         &mut self,
         language: Language,
         id: &str,
-        options: &Map<String, Value>,
+        params: &Map<String, Value>,
     ) -> Result<(), Incomplete> {
         let missing = |group: &str| Incomplete::Alphabet {
             rule: id.to_owned(),
             language: language.id().to_owned(),
             group: group.to_owned(),
         };
-        if let Some(group) = names(options, "groups")
+        if let Some(group) = names(params, "groups")
             .into_iter()
             .find(|group| !language.groups().contains(group))
         {
             return Err(missing(group));
         }
-        let hooks = names(options, "hooks");
+        let hooks = names(params, "hooks");
         if !hooks.is_empty() {
             // Only Go renders a named hook; a Rust trait impl stands for
             // the hooks of a language whose `hooks` is empty.
@@ -529,9 +529,9 @@ fn canonical(renamings: &[Vec<usize>], edges: &[Edge]) -> Vec<Edge> {
         .unwrap_or_default()
 }
 
-/// The strings of the array option `key`, none when it is not one.
-fn names<'a>(options: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
-    options
+/// The strings of the array param `key`, none when it is not one.
+fn names<'a>(params: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
+    params
         .get(key)
         .and_then(Value::as_array)
         .map(|list| list.iter().filter_map(Value::as_str).collect())

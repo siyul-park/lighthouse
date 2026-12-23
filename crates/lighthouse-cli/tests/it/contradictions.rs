@@ -78,7 +78,7 @@ fn rule_test_says_what_its_search_could_not_do_in_full() {
 }
 
 #[test]
-fn spec_validate_reports_a_contradiction_the_options_of_a_project_make() {
+fn spec_validate_reports_a_contradiction_the_params_of_a_project_make() {
     let Some(dir) = project(&[("types-first", TYPES_FIRST), ("kinds-first", KINDS_FIRST)]) else {
         return;
     };
