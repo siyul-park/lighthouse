@@ -159,6 +159,9 @@ impl Engine {
         let options = self.ws.languages.get(&manifest.id);
         part(&serde_json::to_string(&options).unwrap_or_default());
         part(&self.ws.source_globs.join("\n"));
+        part(&manifest.conventions.test_globs.join("\n"));
+        // `source-ast` decides which files are asked for their syntax tree.
+        part(&format!("{:?}", manifest.capabilities));
         for name in &manifest.units.env {
             part(&std::env::var(name).unwrap_or_default());
         }
