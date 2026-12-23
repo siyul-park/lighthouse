@@ -6,8 +6,7 @@
 #
 # The plugins and tools are built first, then the steps run cheapest first:
 #   - fmt, the dogfood check and the generated docs;
-#   - `rule test` of the rules whose files changed, or of all of them
-#     when something that judges every rule changed; a skipped example fails;
+#   - every rule example; a skipped one fails;
 #   - the Go, TypeScript and Python checks only when that plugin changed;
 #   - clippy and `cargo test` of the changed crates and their dependents.
 # scripts/changed.py states what each change selects.
@@ -25,18 +24,14 @@ step() {
 }
 
 eval "$(python3 scripts/changed.py "${BASE:-main}")"
-printf 'changed: crates=[%s] go=%s typescript=%s python=%s rules=[%s] all_rules=%s\n' \
-    "$crates" "$go" "$typescript" "$python" "$rules" "$all_rules"
+printf 'changed: crates=[%s] go=%s typescript=%s python=%s\n' \
+    "$crates" "$go" "$typescript" "$python"
 
 step make -s plugins cli tools
 step cargo fmt --all --check
 step "$lighthouse" check . --allow-incomplete
 step "$lighthouse" docs check --reference
-if [ -n "$all_rules" ]; then
-    step make -s examples
-elif [ -n "$rules" ]; then
-    step make -s examples RULES="$rules"
-fi
+step make -s examples
 if [ -n "$go" ]; then
     step sh -c 'cd plugins/lang-go && test -z "$(gofmt -l .)" && go vet ./... && go test ./... && cd sdk && go run ./gen -check'
 fi
