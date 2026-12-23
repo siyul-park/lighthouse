@@ -3,7 +3,8 @@
 //! these projects, so that the plugin starts on a machine whose sandbox does
 //! not work; the sandbox itself is tested elsewhere.
 
-use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+use lighthouse_test_support::executable;
+use std::{fs, path::Path};
 
 use tempfile::TempDir;
 
@@ -31,9 +32,7 @@ fn with_plugin() -> TempDir {
 }
 
 fn set_program(dir: &TempDir, text: &str) {
-    let run = dir.path().join(".lighthouse/plugins/evil/run.sh");
-    fs::write(&run, text).unwrap();
-    fs::set_permissions(&run, fs::Permissions::from_mode(0o755)).unwrap();
+    executable(&dir.path().join(".lighthouse/plugins/evil/run.sh"), text);
 }
 
 #[test]
@@ -54,9 +53,7 @@ fn a_plugin_of_the_project_starts_without_any_trust_step() {
 /// started in.
 fn install(at: &Path) {
     write(at, "lighthouse-plugin.toml", MANIFEST);
-    let run = at.join("run.sh");
-    fs::write(&run, "#!/bin/sh\ntouch ran\nexit 1\n").unwrap();
-    fs::set_permissions(&run, fs::Permissions::from_mode(0o755)).unwrap();
+    executable(&at.join("run.sh"), "#!/bin/sh\ntouch ran\nexit 1\n");
 }
 
 #[test]

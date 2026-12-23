@@ -1,6 +1,6 @@
 //! A plugin that is a shell script: the fixture the host tests connect to.
 
-use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt, path::Path, time::Duration};
+use std::{collections::BTreeMap, fs, path::Path, time::Duration};
 
 use lighthouse_engine::Engine;
 use lighthouse_model::{
@@ -84,12 +84,10 @@ impl Fake {
     pub(super) fn new(mode: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("plugin.sh");
-        fs::write(
+        lighthouse_test_support::executable(
             &script,
             SCRIPT.replace("__VERSION__", lighthouse_protocol::VERSION),
-        )
-        .unwrap();
-        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        );
         let logs = tempfile::tempdir().unwrap();
         let log = logs.path().join("log");
         fs::write(

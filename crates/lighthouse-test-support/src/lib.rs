@@ -119,8 +119,9 @@ fn shared() -> &'static Composition {
 use std::{
     collections::BTreeMap,
     env, fs,
+    io::Write,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::OnceLock,
 };
 
@@ -419,9 +420,7 @@ fn build_lang_typescript() -> Option<PathBuf> {
     fs::remove_dir_all(&built).expect("remove build directory");
     for name in ["lang-typescript", "lighthouse-plugin.toml", "package.json"] {
         install(&out.join(name), |tmp| {
-            fs::copy(source.join(name), tmp).expect("copy plugin file");
-            #[cfg(unix)]
-            fs::set_permissions(tmp, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+            copy_executable(&source.join(name), tmp)
         });
     }
     #[cfg(unix)]
@@ -449,9 +448,7 @@ fn build_lang_python() -> Option<PathBuf> {
     install_tree(&source.join("lang_python"), &out.join("lang_python"));
     for name in ["lang-python", "lighthouse-plugin.toml"] {
         install(&out.join(name), |tmp| {
-            fs::copy(source.join(name), tmp).expect("copy plugin file");
-            #[cfg(unix)]
-            fs::set_permissions(tmp, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+            copy_executable(&source.join(name), tmp)
         });
     }
     Some(out)
@@ -542,11 +539,7 @@ fn install_manifest(source: &Path, out: &Path, goroot: &str) {
         let script = format!(
             "#!/bin/sh\nPATH=\"{goroot}/bin:$PATH\" exec \"$(dirname \"$0\")/lang-go\" \"$@\"\n"
         );
-        install(&out.join("run"), |tmp| {
-            fs::write(tmp, script).unwrap();
-            #[cfg(unix)]
-            fs::set_permissions(tmp, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-        });
+        install(&out.join("run"), |tmp| executable(tmp, script));
         text = text.replace("command = \"./lang-go\"", "command = \"./run\"");
     }
     install(&out.join("lighthouse-plugin.toml"), |tmp| {
@@ -566,6 +559,28 @@ fn link_catalog(source: &Path, out: &Path) {
     install(&out.join("rules"), |tmp| {
         std::os::unix::fs::symlink(&catalog, tmp).expect("link plugin catalog");
     });
+}
+
+fn copy_executable(from: &Path, to: &Path) {
+    executable(to, fs::read(from).expect("read a plugin file"));
+}
+
+/// Puts `content` at `to` as an executable, written by another process: on
+/// Linux a program cannot be run while a process holds it open for writing
+/// (ETXTBSY), and a child another test starts just then holds what this one
+/// has open.
+pub fn executable(to: &Path, content: impl AsRef<[u8]>) {
+    fs::create_dir_all(to.parent().expect("a directory")).expect("create directory");
+    let mut writer = Command::new("sh")
+        .args(["-c", "cat > \"$0\" && chmod 755 \"$0\""])
+        .arg(to)
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("start sh");
+    let mut input = writer.stdin.take().expect("a piped stdin");
+    input.write_all(content.as_ref()).expect("write to sh");
+    drop(input);
+    assert!(writer.wait().expect("wait for sh").success());
 }
 
 /// Puts the file `make` writes at `to`: it is written beside it under a name of
@@ -595,9 +610,7 @@ fn build_rust_plugin(name: &str) -> PathBuf {
     let built = target.join("debug").join(&binary);
     let out = workspace().join("target/plugins-test").join(name);
     fs::create_dir_all(&out).expect("create plugin dir");
-    install(&out.join(&binary), |tmp| {
-        fs::copy(&built, tmp).expect("copy plugin binary");
-    });
+    install(&out.join(&binary), |tmp| copy_executable(&built, tmp));
     let manifest = workspace()
         .join("plugins")
         .join(name)
