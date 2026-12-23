@@ -136,3 +136,23 @@ fn a_symlinked_file_or_directory_is_not_followed() {
         assert!(why.contains("symlink"), "{path}: {why}");
     }
 }
+
+#[test]
+fn a_comment_that_ends_inside_a_character_does_not_refuse_the_move() {
+    // As the Go provider places a block comment with CRLF line ends.
+    let text = "// 한\n\nfn a() {}\n\nfn b() {}\n";
+    let mut case = case(text, &[("a", 3, 3), ("b", 5, 5)], vec![]);
+    let mut fragment = Fragment {
+        files: case.project.files.clone(),
+        symbols: case.project.symbols.clone(),
+        places: case.project.places.clone(),
+        comments: case.project.comments.clone(),
+        ..Fragment::default()
+    };
+    fragment.comments[0].span = span((1, 1), (1, 5));
+    case.project = Project::merge([fragment]);
+
+    let moved = case.run(&[after("a", "b")]).unwrap();
+
+    assert_eq!(moved, "// 한\n\nfn b() {}\n\nfn a() {}\n");
+}

@@ -552,9 +552,10 @@ impl<'a> Lowerer<'a> {
             .collect();
         let mut head = at;
         for comment in before.into_iter().rev() {
-            let range = index
-                .range(comment.span)
-                .ok_or_else(|| format!("{}: a comment is outside the file", file.display()))?;
+            // One the provider misplaced leads nothing.
+            let Some(range) = index.range(comment.span) else {
+                break;
+            };
             let between = &text[range.end..head];
             if comment.is_inner()
                 || !between.trim().is_empty()
