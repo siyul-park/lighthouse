@@ -318,7 +318,7 @@ impl Evaluation<'_> {
             .in_module(self.builder.request_module(&self.shared, module));
         self.judge_in(&judged, place, key).map_err(|error| {
             judged.failure().map_or(error, |message| {
-                PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))
+                PluginError::Incomplete(format!("execution error: {message}"))
             })
         })
     }
@@ -333,7 +333,7 @@ impl Evaluation<'_> {
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let language = self.shared.request().language();
-        let mut frame = Frame::new(&self.meta.id, &self.rule.variables.library)
+        let mut frame = Frame::new(&self.rule.variables.library)
             .absent_in(&self.rule.variables.absent, language);
         frame.share(judged);
         match self.judge_frame(&frame, place, key) {

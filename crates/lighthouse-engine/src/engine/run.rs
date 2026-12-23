@@ -248,7 +248,6 @@ impl Engine {
         run.timings.add_rules(applied.times);
         run.notices.extend(applied.notices);
         run.incomplete.extend(applied.incomplete);
-        run.owners = applied.owners;
         let (reviews, found) = applied.found.into_iter().partition(|d| d.review.is_some());
         run.reviews = reviews;
         Ok((found, applied.unsettled))

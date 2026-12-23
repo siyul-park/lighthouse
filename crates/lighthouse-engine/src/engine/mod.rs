@@ -116,9 +116,6 @@ pub struct Run {
     /// startup and those a clean answer of a unit gave. Any other incomplete part (a crash,
     /// a timeout, a file the model does not state) is not a function of the key.
     pub keyed: Vec<Incomplete>,
-    /// The rule of each incomplete part that is one rule's, of a run that was
-    /// not answered by the last report.
-    pub owners: BTreeMap<Incomplete, String>,
     /// The report scope: project-relative paths (a file, or a directory
     /// prefix) whose findings `diagnostics` holds. The empty path is the
     /// whole project; no entries means nothing was in scope.
@@ -254,8 +251,6 @@ struct Gathered {
     found: Vec<Diagnostic>,
     notices: BTreeSet<String>,
     incomplete: Vec<Incomplete>,
-    /// The rule of each part of `incomplete`.
-    owners: BTreeMap<Incomplete, String>,
     /// The time spent in each rule.
     times: BTreeMap<String, Duration>,
     /// The rules that did not finish where they were to judge, by file
@@ -270,7 +265,6 @@ impl Gathered {
         self.found.extend(later.found);
         self.notices.extend(later.notices);
         self.incomplete.extend(later.incomplete);
-        self.owners.extend(later.owners);
         self.unsettled.extend(later.unsettled);
         for (rule, time) in later.times {
             *self.times.entry(rule).or_default() += time;
@@ -303,13 +297,10 @@ impl Gathered {
             Err(GraphError::Incomplete(reason)) => {
                 self.unsettled
                     .insert((id.to_owned(), file.map(Path::to_owned)));
-                let part = Incomplete {
-                    path: file.map(Path::to_owned),
-                    provider: None,
-                    reason: format!("{id}: {reason}"),
-                };
-                self.owners.insert(part.clone(), id.to_owned());
-                self.incomplete.push(part);
+                self.incomplete.push(Incomplete {
+                    rule: Some(id.to_owned()),
+                    ..Incomplete::new(file.map(Path::to_owned), reason)
+                });
                 Ok(())
             }
             Err(e) => Err(Error::Graph(e)),

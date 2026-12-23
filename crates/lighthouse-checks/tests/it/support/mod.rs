@@ -706,7 +706,7 @@ impl World {
         let notices: std::collections::BTreeSet<&String> = outcome
             .notices
             .iter()
-            .filter(|notice| !notice.contains("left to review"))
+            .filter(|notice| !notice.contains("their subjects are left to review"))
             .collect();
         if !notices.is_empty() {
             return Err(format!("{notices:?}"));

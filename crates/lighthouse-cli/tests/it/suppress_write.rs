@@ -288,7 +288,7 @@ fn a_go_directive_goes_after_the_directives_the_doc_already_ends_in() {
 }
 
 #[test]
-fn a_finding_in_code_embedded_in_a_document_gets_the_directive_of_the_document() {
+fn a_finding_in_code_embedded_in_a_document_is_suppressed_in_the_log() {
     let Some(go) = lighthouse_test_support::lang_go() else {
         return;
     };
@@ -306,11 +306,9 @@ fn a_finding_in_code_embedded_in_a_document_gets_the_directive_of_the_document()
 
     let said = suppress(&dir, NAME_WORDS, "README.md", "shown");
 
-    assert_eq!(said["suppression"]["kind"], "inSource", "{said}");
-    assert!(
-        read(&dir, "README.md").starts_with("<!-- lighthouse:disable design/max-name-words"),
-        "no comment in the code of the fence"
-    );
+    assert_eq!(said["suppression"]["kind"], "external", "{said}");
+    let refused = said["suppression"]["refused"].as_str().unwrap();
+    assert!(refused.contains("embedded in the file"), "{refused}");
 }
 
 #[test]
@@ -422,23 +420,14 @@ fn one_of_two_equal_comments_is_accepted_and_the_other_stays_reported() {
 }
 
 #[test]
-fn a_comment_a_next_line_directive_would_join_gets_the_file_form() {
-    let dir = rust(
-        "",
-        &[(
-            "src/lib.rs",
-            "// TODO: first\npub fn a() {}\n\n// TODO: second\npub fn b() {}\n",
-        )],
-    );
+fn a_comment_a_next_line_directive_would_join_is_suppressed_in_the_log() {
+    let source = "// TODO: first\npub fn a() {}\n\n// TODO: second\npub fn b() {}\n";
+    let dir = rust("", &[("src/lib.rs", source)]);
 
     let said = suppress(&dir, NO_TODO, "src/lib.rs", "tracked");
 
-    assert_eq!(said["suppression"]["kind"], "inSource", "{said}");
-    assert_eq!(said["suppression"]["alsoAllowed"], 1, "{said}");
-    let written = read(&dir, "src/lib.rs");
-    assert!(
-        written.contains("// lighthouse:disable design/no-todo -- tracked\n"),
-        "{written}"
-    );
-    assert_eq!(reported(&dir, NO_TODO), (0, 2));
+    assert_eq!(said["suppression"]["kind"], "external", "{said}");
+    assert!(said["suppression"]["refused"].is_string(), "{said}");
+    assert_eq!(read(&dir, "src/lib.rs"), source);
+    assert_eq!(reported(&dir, NO_TODO), (1, 0));
 }

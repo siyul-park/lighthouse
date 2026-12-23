@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::PathBuf};
 
 use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
 use lighthouse_report::{Briefing, Detail, Format, render};
@@ -139,11 +139,7 @@ fn go_attributes(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
 }
 
 fn part() -> Vec<Incomplete> {
-    vec![Incomplete {
-        path: Some("broken.go".into()),
-        provider: None,
-        reason: "type error".to_owned(),
-    }]
+    vec![Incomplete::new(PathBuf::from("broken.go"), "type error")]
 }
 
 #[test]
@@ -563,11 +559,7 @@ fn report_has_the_fields_the_json_prints() {
         ..Briefing::default()
     };
     let findings = [unknown_rule(), helper()];
-    let parts = [Incomplete {
-        path: None,
-        provider: None,
-        reason: "plugin crashed".to_owned(),
-    }];
+    let parts = [Incomplete::new(None, "plugin crashed")];
     let report = lighthouse_report::report(&findings, &parts, &briefing);
     let fields = &json_of(&report);
     assert_eq!(fields["status"], "incomplete");

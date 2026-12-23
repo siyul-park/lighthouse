@@ -81,15 +81,11 @@ pub struct Fixed {
     /// and by the agent, and what they cost. Absent when no model was asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
-    /// What the checks of the run could not analyze of what it was asked
-    /// about, or that leaves it open what a fix brings. Absent when there is
-    /// nothing of that.
+    /// What the checks of the run could not analyze; a run that changed
+    /// nothing leaves out the parts of rules it was not asked about. Absent
+    /// when there is nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<Incomplete>,
-    /// The parts of `incomplete`, as the engine states them: what the check
-    /// that follows a fix adds to its own.
-    #[serde(skip)]
-    pub parts: Vec<lighthouse_model::Incomplete>,
     /// What the user should know, in the order it happened.
     pub notices: Vec<String>,
     /// What every fix left as a preview changes, by fingerprint, and in a dry
@@ -422,7 +418,6 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
             .collect(),
         models: report.models.clone(),
         incomplete: report.incomplete.iter().map(Incomplete::from).collect(),
-        parts: report.incomplete,
         usage: (report.usage.calls > 0 || !report.models.is_empty()).then_some(Usage {
             usage: report.usage,
             // An agent that was given no finding is not told of.

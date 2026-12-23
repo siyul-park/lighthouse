@@ -2,24 +2,22 @@
 //! checking that it does what it should before it is kept.
 //!
 //! A finding whose file is source code of a language that declares comments
-//! is suppressed in the code, by one new directive line. The narrowest form
-//! that verifies is written: `disable-next-line` above the finding, else the
-//! `disable` of its file; a finding about the file itself has only the latter.
-//! The write is verified over an overlay of the file: the project is checked
-//! again with the directive in place, and the directive is kept only if it
-//! reaches the finding and hides nothing of another rule. When no form can
-//! hold a directive or verifies, the suppression goes to the judgment log
-//! instead, and says why.
+//! is suppressed in the code, by one new directive line. The write is
+//! verified over an overlay of the file: the project is checked again with the
+//! directive in place, and the directive is kept only if it reaches the
+//! finding and changes nothing else. A target that cannot hold a directive, or
+//! a directive that does not verify, routes the suppression to the judgment
+//! log instead, and says why.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashSet},
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
 
 use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
 use lighthouse_model::{Diagnostic, Suppressed, SuppressionKind, SuppressionStatus};
-use lighthouse_spec::{Catalog, SubjectKind};
+use lighthouse_spec::SubjectKind;
 use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -81,33 +79,9 @@ impl Placed {
     }
 }
 
-/// What a directive covers: the line it goes before, or its whole file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Form {
-    NextLine,
-    File,
-}
-
-impl Form {
-    /// The forms for `finding`, narrowest first. A finding about its file has
-    /// no line of its own: one that names no symbol, of a rule whose check
-    /// selects the file.
-    fn of(catalog: &Catalog, finding: &FindingRecord, language: &str) -> &'static [Self] {
-        let file_subject = finding.symbol.is_none()
-            && catalog
-                .rule(&finding.rule)
-                .and_then(|rule| cofiring::selected(rule, Some(language)))
-                == Some(SubjectKind::File);
-        if file_subject {
-            &[Self::File]
-        } else {
-            &[Self::NextLine, Self::File]
-        }
-    }
-}
-
-/// The file and place a directive is written in.
-struct Target {
+/// The file and form a directive is written in.
+pub(crate) struct Target {
+    pub(crate) file: String,
     text: String,
     line_end: &'static str,
     /// The comment of the directive.
@@ -121,13 +95,12 @@ struct Target {
 }
 
 impl Target {
-    /// The target of the directive of `form` for `finding`, or why it has none.
-    fn build(
+    /// The target of the directive for `finding`, or why it has none.
+    pub(crate) fn build(
         engine: &Engine,
         before: &Outcome,
-        root: &Path,
+        session: &Session,
         (finding, why): (&FindingRecord, &str),
-        form: Form,
     ) -> std::result::Result<Self, String> {
         if why.contains('\n') || why.contains('\r') {
             return Err("a directive holds one line, and the reason has several".to_owned());
@@ -144,8 +117,15 @@ impl Target {
             .comments(language)
             .filter(|syntax| !syntax.is_empty())
             .ok_or_else(|| format!("{language} declares no comment syntax"))?;
-        let text = fs::read_to_string(root.join(file)).map_err(|e| format!("{file}: {e}"))?;
-        let file_form = form == Form::File;
+        let text =
+            fs::read_to_string(session.root.join(file)).map_err(|e| format!("{file}: {e}"))?;
+        // A finding about its file has no line of its own.
+        let file_form = finding.symbol.is_none()
+            && session
+                .catalog
+                .rule(&finding.rule)
+                .and_then(|rule| cofiring::selected(rule, Some(language)))
+                == Some(SubjectKind::File);
         let verb = if file_form {
             "disable"
         } else {
@@ -196,6 +176,7 @@ impl Target {
             .clone()
             .filter(|d| Some(d.as_str()) == syntax.line_comment.as_deref());
         Ok(Self {
+            file: file.to_owned(),
             line_end: if text.contains("\r\n") { "\r\n" } else { "\n" },
             text,
             comment,
@@ -216,14 +197,6 @@ impl Target {
         }
         added
     }
-}
-
-/// Directives that verified: what was written, the check with them in place
-/// and how many other findings they allow.
-pub(crate) struct Trial {
-    pub(crate) written: Written,
-    pub(crate) after: Outcome,
-    pub(crate) also: usize,
 }
 
 /// What was written: the new text and, for each insertion, the first line
@@ -268,92 +241,26 @@ pub(crate) fn place(
         )
         .into());
     }
-    let findings = [(finding, why)];
-    let tried = narrowest(
-        (&engine, &session.catalog, session.root.as_path()),
-        (&before, &Overlays::new()),
-        &findings,
-    )?;
-    match tried {
+    let target = match Target::build(&engine, &before, session, (finding, why)) {
+        Ok(target) => target,
+        Err(refused) => return refuse(refused),
+    };
+    let written = match write(std::slice::from_ref(&target)) {
+        Ok(written) => written,
+        Err(refused) => return refuse(refused),
+    };
+    let overlays = Overlays::from([(target.file.clone().into(), written.text.clone())]);
+    let after = engine.check_overlaid(&[], &[], &overlays)?;
+    match verdict(
+        (&before, &after),
+        &[finding],
+        (&target.file, &written.moves),
+    ) {
         Err(refused) => refuse(refused),
-        Ok(trial) => {
-            fs::write(session.root.join(&finding.path), &trial.written.text)?;
-            let placed = Placed::written(&finding.path, trial.written.line, trial.also);
-            Ok((placed, trial.after.suppressed.clone()))
-        }
-    }
-}
-
-/// The directives of `findings`, all in one file, written on top of `overlays`
-/// (whose check is `before`), each in the narrowest form that verifies: at its
-/// first form that can be written, and once more with the file form for those
-/// that were not reached (all, when every one was). Else why the first trial
-/// did not verify.
-pub(crate) fn narrowest(
-    (engine, catalog, root): (&Engine, &Catalog, &Path),
-    (before, overlays): (&Outcome, &Overlays),
-    findings: &[(&FindingRecord, &str)],
-) -> std::result::Result<std::result::Result<Trial, String>, lighthouse_engine::Error> {
-    let file = findings.first().map_or("", |(f, _)| f.path.as_str());
-    let language = before.file(Path::new(file)).map_or("", |f| f.lang.as_str());
-    let build = |at: usize, form| Target::build(engine, before, root, findings[at], form);
-    let mut targets = Vec::with_capacity(findings.len());
-    let mut wider = Vec::new();
-    for (at, (finding, _)) in findings.iter().enumerate() {
-        let forms = Form::of(catalog, finding, language);
-        match build(at, forms[0]) {
-            Ok(target) => {
-                targets.push(target);
-                wider.extend(forms.get(1).map(|form| (at, *form)));
-            }
-            Err(why) => match forms.get(1).map(|form| build(at, *form)) {
-                Some(Ok(target)) => targets.push(target),
-                _ => return Ok(Err(why)),
-            },
-        }
-    }
-    let held: Vec<&FindingRecord> = findings.iter().map(|(f, _)| *f).collect();
-    let mut refused = None;
-    loop {
-        let mut reached = BTreeSet::new();
-        let why = match write(&targets) {
-            Ok(written) => {
-                let mut overlays = overlays.clone();
-                overlays.insert(file.into(), written.text.clone());
-                let after = engine.check_overlaid(&[], &[], &overlays)?;
-                match verdict((before, &after), &held, (file, &written.moves)) {
-                    Ok(also) => {
-                        return Ok(Ok(Trial {
-                            written,
-                            after,
-                            also,
-                        }));
-                    }
-                    Err(why) => {
-                        let allowed = after.suppressed.iter();
-                        reached
-                            .extend(allowed.map(|s| s.diagnostic.fingerprint.as_str().to_owned()));
-                        why
-                    }
-                }
-            }
-            Err(why) => why,
-        };
-        let refused = refused.get_or_insert(why);
-        let all = wider
-            .iter()
-            .all(|(at, _)| reached.contains(&held[*at].fingerprint));
-        let mut changed = false;
-        for (at, form) in wider.drain(..) {
-            if (all || !reached.contains(&held[at].fingerprint))
-                && let Ok(target) = build(at, form)
-            {
-                targets[at] = target;
-                changed = true;
-            }
-        }
-        if !changed {
-            return Ok(Err(std::mem::take(refused)));
+        Ok(also) => {
+            fs::write(session.root.join(&target.file), &written.text)?;
+            let placed = Placed::written(&target.file, written.line, also);
+            Ok((placed, after.suppressed.clone()))
         }
     }
 }
@@ -371,34 +278,9 @@ pub(crate) fn remember_allowed(root: &Path, suppressed: &[Suppressed]) -> Result
     Ok(store.allow(&allowed)?)
 }
 
-/// The first finding of `after` that `before` did not report, once the lines
-/// the directives moved are accounted for: `moves` has, for each file, the
-/// first line that moved down and by how many.
-pub(crate) fn appeared<'a>(
-    before: &Outcome,
-    after: &'a Outcome,
-    moves: &BTreeMap<String, Vec<(u32, u32)>>,
-) -> Option<&'a Diagnostic> {
-    let moved = |d: &Diagnostic| {
-        let file = d.file.to_string_lossy();
-        let down = moves.get(file.as_ref()).map_or(&[][..], Vec::as_slice);
-        key(d, (file.as_ref(), down))
-    };
-    let prints: HashSet<&str> = before
-        .diagnostics
-        .iter()
-        .map(|d| d.fingerprint.as_str())
-        .collect();
-    let marks: HashSet<Mark> = before.diagnostics.iter().map(moved).collect();
-    after
-        .diagnostics
-        .iter()
-        .find(|a| !prints.contains(a.fingerprint.as_str()) && !marks.contains(&key(a, ("", &[]))))
-}
-
 /// `targets`, all in the same file, written into its text. Two directives
 /// before the same line are refused: their order would be a guess.
-fn write(targets: &[Target]) -> std::result::Result<Written, String> {
+pub(crate) fn write(targets: &[Target]) -> std::result::Result<Written, String> {
     let first = targets.first().ok_or("nothing to write")?;
     let lines: Vec<&str> = first.text.split_inclusive('\n').collect();
     let mut insertions: Vec<(usize, Vec<String>)> = targets
@@ -449,7 +331,7 @@ fn write(targets: &[Target]) -> std::result::Result<Written, String> {
 /// directives reach as well (their number is the answer), and nothing new is
 /// reported. `moved` is the file the directives went into and, for each, the
 /// first line that moved down and by how many.
-fn verdict(
+pub(crate) fn verdict(
     (before, after): (&Outcome, &Outcome),
     findings: &[&FindingRecord],
     moved: (&str, &[(u32, u32)]),
@@ -495,6 +377,31 @@ fn verdict(
         }
     }
     Ok(removed.len().saturating_sub(findings.len()))
+}
+
+/// The first finding of `after` that `before` did not report, once the lines
+/// the directives moved are accounted for: `moves` has, for each file, the
+/// first line that moved down and by how many.
+pub(crate) fn appeared<'a>(
+    before: &Outcome,
+    after: &'a Outcome,
+    moves: &BTreeMap<String, Vec<(u32, u32)>>,
+) -> Option<&'a Diagnostic> {
+    let moved = |d: &Diagnostic| {
+        let file = d.file.to_string_lossy();
+        let down = moves.get(file.as_ref()).map_or(&[][..], Vec::as_slice);
+        key(d, (file.as_ref(), down))
+    };
+    let prints: HashSet<&str> = before
+        .diagnostics
+        .iter()
+        .map(|d| d.fingerprint.as_str())
+        .collect();
+    let marks: HashSet<Mark> = before.diagnostics.iter().map(moved).collect();
+    after
+        .diagnostics
+        .iter()
+        .find(|a| !prints.contains(a.fingerprint.as_str()) && !marks.contains(&key(a, ("", &[]))))
 }
 
 fn is_zero(n: &usize) -> bool {

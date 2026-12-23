@@ -36,7 +36,30 @@ pub struct Incomplete {
     /// The plugin that reported it; none for an incomplete part of the host's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
+    /// The rule that could not finish; none for a part that is no rule's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
     pub reason: String,
+}
+
+impl Incomplete {
+    /// A part of no provider and no rule; set those fields directly.
+    pub fn new(path: impl Into<Option<PathBuf>>, reason: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            provider: None,
+            rule: None,
+            reason: reason.into(),
+        }
+    }
+
+    /// The reason as a person reads it: after the rule whose it is.
+    pub fn message(&self) -> String {
+        self.rule.as_ref().map_or_else(
+            || self.reason.clone(),
+            |rule| format!("{rule}: {}", self.reason),
+        )
+    }
 }
 
 vocabulary!(SuppressionKind, "suppression kind" {

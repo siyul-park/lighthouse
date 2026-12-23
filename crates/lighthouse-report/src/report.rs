@@ -186,7 +186,7 @@ impl From<&lighthouse_model::Incomplete> for Incomplete {
         Self {
             kind: "incomplete",
             path: item.path.clone(),
-            reason: item.reason.clone(),
+            reason: item.message(),
         }
     }
 }
@@ -423,7 +423,7 @@ fn compact(
         groups: grouped.data(),
         incomplete: incomplete
             .iter()
-            .map(|item| (item.path.clone(), item.reason.clone()))
+            .map(|item| (item.path.clone(), item.message()))
             .collect(),
     }
 }

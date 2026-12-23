@@ -50,11 +50,8 @@ impl Engine {
     ) -> Vec<Input> {
         let listing = &detected.listing;
         for e in &listing.errors {
-            run.incomplete.push(Incomplete {
-                path: None,
-                provider: None,
-                reason: format!("walk: {e}"),
-            });
+            run.incomplete
+                .push(Incomplete::new(None, format!("walk: {e}")));
         }
         let read: Vec<Result<Input, Skipped>> = in_pool(|| {
             listing
@@ -107,26 +104,20 @@ impl Engine {
                 return Some(Err(if self.provider(language).manifest().fallback {
                     Skipped::Notice(format!("{}: skipped, not valid UTF-8", rel.display()))
                 } else {
-                    Skipped::Incomplete(Incomplete {
-                        path: Some(rel.to_owned()),
-                        provider: None,
-                        reason: "not valid UTF-8".to_owned(),
-                    })
+                    Skipped::Incomplete(Incomplete::new(rel.to_owned(), "not valid UTF-8"))
                 }));
             }
             (None, Readable::Unreadable(why)) => {
-                return Some(Err(Skipped::Incomplete(Incomplete {
-                    path: Some(rel.to_owned()),
-                    provider: None,
-                    reason: format!("unreadable: {why}"),
-                })));
+                return Some(Err(Skipped::Incomplete(Incomplete::new(
+                    rel.to_owned(),
+                    format!("unreadable: {why}"),
+                ))));
             }
             (None, Readable::Missing) => {
-                return Some(Err(Skipped::Incomplete(Incomplete {
-                    path: Some(rel.to_owned()),
-                    provider: None,
-                    reason: "unreadable: the file is gone".to_owned(),
-                })));
+                return Some(Err(Skipped::Incomplete(Incomplete::new(
+                    rel.to_owned(),
+                    "unreadable: the file is gone",
+                ))));
             }
         };
         let file = File {
@@ -247,9 +238,8 @@ impl Engine {
             .into_iter()
             .filter(|input| !covered(input))
             .map(|input| Incomplete {
-                path: Some(input.file.path),
                 provider: Some(input.file.lang),
-                reason: "the model states no file for it".to_owned(),
+                ..Incomplete::new(input.file.path, "the model states no file for it")
             })
             .collect();
         run.incomplete.extend(parts);
@@ -307,30 +297,27 @@ impl Engine {
                     || source.provider.is_empty()
                     || !ids.insert(source.id.clone())
                 {
-                    run.incomplete.push(Incomplete {
-                        path: Some(path.clone()),
-                        provider: None,
-                        reason: "empty or duplicate embedded source identity/provider".to_owned(),
-                    });
+                    run.incomplete.push(Incomplete::new(
+                        path.clone(),
+                        "empty or duplicate embedded source identity/provider",
+                    ));
                     continue;
                 }
                 if let Err(reason) = source.map(&lines) {
-                    run.incomplete.push(Incomplete {
-                        path: Some(path.clone()),
-                        provider: None,
-                        reason: format!("embedded source {} is invalid: {reason}", source.id),
-                    });
+                    run.incomplete.push(Incomplete::new(
+                        path.clone(),
+                        format!("embedded source {} is invalid: {reason}", source.id),
+                    ));
                     continue;
                 }
                 let Some(&index) = providers.get(&source.provider) else {
-                    run.incomplete.push(Incomplete {
-                        path: Some(path.clone()),
-                        provider: None,
-                        reason: format!(
+                    run.incomplete.push(Incomplete::new(
+                        path.clone(),
+                        format!(
                             "source {} selects provider {}, but that provider is not enabled",
                             source.id, source.provider
                         ),
-                    });
+                    ));
                     continue;
                 };
                 by_provider.entry(index).or_default().push(source);
@@ -338,12 +325,10 @@ impl Engine {
             for (provider, sources) in by_provider {
                 let entries = target_files.entry(provider).or_default();
                 if entries.contains_key(&path) {
-                    run.incomplete.push(Incomplete {
-                        path: Some(path.clone()),
-                        provider: None,
-                        reason: "multiple embedded selections for one host file and provider"
-                            .to_owned(),
-                    });
+                    run.incomplete.push(Incomplete::new(
+                        path.clone(),
+                        "multiple embedded selections for one host file and provider",
+                    ));
                     continue;
                 }
                 entries.insert(
@@ -399,7 +384,6 @@ impl Engine {
         let all = self.judge_directives(scene, &with_directives, &mut run.timings)?;
         run.notices.extend(all.notices);
         run.incomplete.extend(all.incomplete);
-        run.owners.extend(all.owners);
         run.timings.add_rules(all.times);
         Ok(all.found)
     }

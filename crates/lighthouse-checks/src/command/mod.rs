@@ -217,8 +217,8 @@ impl CommandRule {
         let Some(name) = &program.matrix else {
             return Ok(vec![self.invocation(program, check, root, None)?]);
         };
-        let (meta, _, params) = check;
-        let incomplete = |reason: String| PluginError::Incomplete(format!("{}: {reason}", meta.id));
+        let (_, _, params) = check;
+        let incomplete = PluginError::Incomplete;
         let items = match params.get(name) {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(items)) => items.clone(),
@@ -252,7 +252,7 @@ impl CommandRule {
         root: &Path,
         item: Option<BTreeMap<String, String>>,
     ) -> Result<Invocation<'a>, PluginError> {
-        let incomplete = |reason: String| PluginError::Incomplete(format!("{}: {reason}", meta.id));
+        let incomplete = PluginError::Incomplete;
         let mut declared = program.env.clone();
         let mut label = String::new();
         if let Some(item) = item {
@@ -548,8 +548,7 @@ impl Invocation<'_> {
             .and_then(|f| f.attribute_text(native))
             .ok_or_else(|| {
                 PluginError::Incomplete(format!(
-                    "{}: `{}` has no `{native}` attribute: the provider of its language states none",
-                    self.meta.id,
+                    "`{}` has no `{native}` attribute: the provider of its language states none",
                     file.display()
                 ))
             })
@@ -590,7 +589,7 @@ impl Invocation<'_> {
                 .and_then(|native| natives.get(native))
                 .map(|value| vec![value.clone()]),
         })
-        .map_err(|reason| PluginError::Incomplete(format!("{}: {reason}", self.meta.id)))
+        .map_err(PluginError::Incomplete)
     }
 
     /// Runs the command and reads what it printed as the program says.

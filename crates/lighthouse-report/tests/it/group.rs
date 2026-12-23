@@ -1,6 +1,6 @@
 //! The grouped shape of the agent formats, and what a group says of its fix.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::PathBuf};
 
 use lighthouse_model::{
     Diagnostic, Fingerprint, Position, Preview, PreviewEdit, PreviewFile, Safety, Severity, Span,
@@ -433,11 +433,7 @@ fn a_descriptor_line_for_a_rule_without_a_fix_names_the_brief_of_the_finding() {
 
 #[test]
 fn part() {
-    let item = lighthouse_model::Incomplete {
-        path: Some("a.rs".into()),
-        provider: None,
-        reason: "it did not parse".to_owned(),
-    };
+    let item = lighthouse_model::Incomplete::new(PathBuf::from("a.rs"), "it did not parse");
 
     let part = lighthouse_report::Incomplete::from(&item);
 

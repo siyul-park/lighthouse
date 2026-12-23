@@ -15,11 +15,7 @@ fn engine_active() {
 #[test]
 fn engine_with_incomplete() {
     let dir = project(&[("x.txt", b"1")]);
-    let part = Incomplete {
-        path: None,
-        provider: None,
-        reason: "plugin failed to start".to_owned(),
-    };
+    let part = Incomplete::new(None, "plugin failed to start");
     let engine = engine(&dir, ALL).unwrap();
     let engine = engine.with_incomplete(vec![part.clone()]);
     for _ in 0..2 {

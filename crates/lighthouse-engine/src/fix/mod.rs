@@ -351,7 +351,8 @@ pub struct FixReport {
     /// What the user should know: files rolled back, rounds exhausted.
     pub notices: Vec<String>,
     /// What the checks the fixes were drawn from, and the last one, could not
-    /// analyze: nothing was fixed there.
+    /// analyze. A run that changed nothing leaves out the parts of rules it
+    /// was not asked about.
     pub incomplete: Vec<lighthouse_model::Incomplete>,
     /// The `unsafe` fixes, by any provider, that the checks accepted and the
     /// run left for a hand to apply: no `[fix] unsafe` and no `unsafe_fixes`,

@@ -49,10 +49,10 @@ pub(super) struct Orchestrator<'e> {
     applied: Vec<AppliedFix>,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     notices: Vec<String>,
-    /// What the checks that fixes were drawn from could not analyze, each
-    /// with the rule it is one's of; none for a part that is listed whatever
-    /// was asked.
-    incomplete: BTreeMap<Incomplete, Option<String>>,
+    /// What the checks that fixes were drawn from could not analyze.
+    incomplete: BTreeSet<Incomplete>,
+    /// Those of `incomplete` that refused a fix.
+    refused: BTreeSet<Incomplete>,
     rounds: usize,
     /// The fixes that stand applied in `texts`, by fingerprint, with what
     /// they change: those the run withholds are reported and kept.
@@ -92,7 +92,7 @@ impl Orchestrator<'_> {
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
         if matches!(taking, Taking::Selected) {
-            self.gather(outcome);
+            self.incomplete.extend(outcome.incomplete.iter().cloned());
             self.unasked.get_or_insert_with(|| {
                 model::unasked(outcome)
                     .map(|d| d.fingerprint.clone())
@@ -111,10 +111,7 @@ impl Orchestrator<'_> {
                 kept.push(p);
                 continue;
             };
-            // A part that refused a fix is listed, whoever's it is.
-            if matches!(taking, Taking::Selected) {
-                self.incomplete.insert(part.clone(), None);
-            }
+            self.refused.insert(part.clone());
             declined.insert(
                 p.fingerprint.clone(),
                 DeclinedFix {
@@ -127,15 +124,6 @@ impl Orchestrator<'_> {
             );
         }
         Ok((kept, declined))
-    }
-
-    /// Keeps what `outcome` could not analyze.
-    pub(super) fn gather(&mut self, outcome: &Outcome) {
-        for part in &outcome.incomplete {
-            self.incomplete
-                .entry(part.clone())
-                .or_insert_with(|| outcome.owners.get(part).cloned());
-        }
     }
 
     /// The rounds that apply what the run may write, then the verification
@@ -392,7 +380,8 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         applied: Vec::new(),
         declined: BTreeMap::new(),
         notices: Vec::new(),
-        incomplete: BTreeMap::new(),
+        incomplete: BTreeSet::new(),
+        refused: BTreeSet::new(),
         rounds: 0,
         previewable: BTreeMap::new(),
         previews: Vec::new(),

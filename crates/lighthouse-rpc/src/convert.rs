@@ -123,11 +123,7 @@ pub(crate) fn indexed(
 }
 
 fn unanswered(path: &std::path::Path) -> Incomplete {
-    Incomplete {
-        path: Some(path.to_owned()),
-        provider: None,
-        reason: "the plugin returned no usable fragment".to_owned(),
-    }
+    Incomplete::new(path.to_owned(), "the plugin returned no usable fragment")
 }
 
 /// The host file of each region path.
@@ -252,11 +248,10 @@ fn unit_of(
             match host.place(region, fragment) {
                 Ok(placed) => answered.push(placed),
                 Err(why) => {
-                    incomplete.insert(Incomplete {
-                        path: Some(host.source.file.path.clone()),
-                        provider: None,
-                        reason: format!("the {language} provider {why}"),
-                    });
+                    incomplete.insert(Incomplete::new(
+                        host.source.file.path.clone(),
+                        format!("the {language} provider {why}"),
+                    ));
                 }
             }
         }
@@ -339,31 +334,28 @@ fn source_records(
         };
         if !seen.insert(path.clone()) {
             kept.retain(|previous| previous.path != source_ast.path);
-            incomplete.insert(Incomplete {
-                path: Some(path.clone()),
-                provider: None,
-                reason: "duplicate source AST record for one physical file".to_owned(),
-            });
+            incomplete.insert(Incomplete::new(
+                path.clone(),
+                "duplicate source AST record for one physical file",
+            ));
             continue;
         }
         seen_paths.insert(path.clone());
         if let Err(reason) = source_ast.validate(source.text) {
-            incomplete.insert(Incomplete {
-                path: Some(path.clone()),
-                provider: None,
-                reason: format!("invalid source AST: {reason}"),
-            });
+            incomplete.insert(Incomplete::new(
+                path.clone(),
+                format!("invalid source AST: {reason}"),
+            ));
             continue;
         }
         kept.push(source_ast);
     }
     for path in required {
         if by_path.contains_key(path) && !seen_paths.contains(path) {
-            incomplete.insert(Incomplete {
-                path: Some(path.clone()),
-                provider: None,
-                reason: "provider did not return a requested source AST".to_owned(),
-            });
+            incomplete.insert(Incomplete::new(
+                path.clone(),
+                "provider did not return a requested source AST",
+            ));
         }
     }
 }
@@ -396,14 +388,13 @@ fn belongs(f: &wire::Fragment) -> Result<(), String> {
 
 /// A gap a provider states; one of a region is one of its host file.
 fn incomplete_of(item: wire::Incomplete, hosted: &BTreeMap<String, PathBuf>) -> Incomplete {
-    Incomplete {
-        path: item.path.map(|path| match hosted.get(&path) {
+    Incomplete::new(
+        item.path.map(|path| match hosted.get(&path) {
             Some(host) => host.clone(),
             None => PathBuf::from(path),
         }),
-        provider: None,
-        reason: item.reason,
-    }
+        item.reason,
+    )
 }
 
 fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {

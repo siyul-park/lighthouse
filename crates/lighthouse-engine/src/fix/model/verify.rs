@@ -241,7 +241,7 @@ fn regression(
         .map(|part| {
             (
                 Class::Incomplete,
-                format!("analysis incomplete: {}", part.reason),
+                format!("analysis incomplete: {}", part.message()),
             )
         })
 }

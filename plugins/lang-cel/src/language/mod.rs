@@ -154,11 +154,10 @@ fn drafts<'a>(
         for embedded in &file.regions {
             match add_source(&mut draft, file, embedded) {
                 Ok(()) => indexed = true,
-                Err(reason) => output.incomplete.push(Incomplete {
-                    path: Some(file.file.path.clone()),
-                    provider: None,
-                    reason: format!("source {}: {reason}", embedded.id),
-                }),
+                Err(reason) => output.incomplete.push(Incomplete::new(
+                    file.file.path.clone(),
+                    format!("source {}: {reason}", embedded.id),
+                )),
             }
         }
         if indexed {
@@ -435,11 +434,9 @@ fn index_snippets(
 ) {
     for snippet in &draft.snippets {
         if let Err(reason) = index_snippet(env, analysis, fragment, draft, snippet) {
-            output.incomplete.push(Incomplete {
-                path: Some(draft.file.path.clone()),
-                provider: None,
-                reason,
-            });
+            output
+                .incomplete
+                .push(Incomplete::new(draft.file.path.clone(), reason));
         }
     }
 }

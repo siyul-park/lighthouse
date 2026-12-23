@@ -21,11 +21,10 @@ impl Scopes {
             let abs = path.canonicalize().map_err(io_error(path))?;
             match abs.strip_prefix(root) {
                 Ok(rel) => scopes.push(rel.to_owned()),
-                Err(_) => parts.push(Incomplete {
-                    path: Some(path.clone()),
-                    provider: None,
-                    reason: format!("outside {}, not checked", root.display()),
-                }),
+                Err(_) => parts.push(Incomplete::new(
+                    path.clone(),
+                    format!("outside {}, not checked", root.display()),
+                )),
             }
         }
         Ok((Self(scopes), parts))
