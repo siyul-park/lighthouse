@@ -199,6 +199,11 @@ fn graph_dominated_lists_what_only_the_given_names_lead_to() {
         "['b', 'c']",
     );
     is("graph.dominated([['b', 'c'], ['c', 'b']], ['a'])", "[]");
+    // A ring nothing enters leads to `c` from outside what `a` reaches.
+    is(
+        "graph.dominated([['a', 'c'], ['p', 'c'], ['p', 'q'], ['q', 'p']], ['a'])",
+        "[]",
+    );
     is("graph.dominated([], ['a'])", "[]");
     fails("graph.dominated([['a']], [])", "an edge is two names");
 }

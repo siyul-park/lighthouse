@@ -60,7 +60,7 @@ pub(crate) fn library() -> Library {
                     &["list<list<string>>", "list<string>"],
                     "list<string>",
                 )],
-                "The names a graph reaches only through the names `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`; it is entered at every name no edge leads to. A name that no walk from there reaches is not listed, nor are the names `by`. Errors on an edge that is not two names.",
+                "The names reached from the names `by` that no name outside that reach leads to, except through `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`. The names `by` are not listed. Errors on an edge that is not two names.",
                 "graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a']) == ['b', 'c']",
                 Precedence::Designed,
             ),
@@ -82,7 +82,7 @@ fn install(env: &mut Env) -> Result<(), DeclarationError> {
 fn dominated(edges: &CelList<'_>, by: &CelList<'_>) -> Result<CelList<'static>, ExecutionError> {
     let by: HashSet<&str> = names(by)?.into_iter().collect();
     let mut leads: HashMap<&str, Vec<&str>> = HashMap::new();
-    let mut entered = HashSet::new();
+    let mut led_to = HashSet::new();
     let mut order = Vec::new();
     for edge in edges.inner() {
         let [from, to] = names(edge.as_ref())?[..] else {
@@ -92,31 +92,38 @@ fn dominated(edges: &CelList<'_>, by: &CelList<'_>) -> Result<CelList<'static>, 
             ));
         };
         leads.entry(from).or_default().push(to);
-        if entered.insert(to) {
+        if led_to.insert(to) {
             order.push(to);
         }
     }
-    let walk = |past: &HashSet<&str>| {
-        let mut next: Vec<&str> = leads
-            .keys()
-            .copied()
-            .filter(|name| !entered.contains(name) && !past.contains(name))
-            .collect();
-        let mut reached = HashSet::new();
-        while let Some(name) = next.pop() {
-            if !past.contains(name) && reached.insert(name) {
-                next.extend(leads.get(name).into_iter().flatten());
-            }
-        }
-        reached
-    };
-    let (all, others) = (walk(&HashSet::new()), walk(&by));
+    let reach = walk(&leads, by.iter().copied().collect(), &HashSet::new());
+    let outside = leads
+        .keys()
+        .copied()
+        .filter(|name| !reach.contains(name))
+        .collect();
+    let shared = walk(&leads, outside, &by);
     let found: Vec<Box<dyn Val>> = order
         .into_iter()
-        .filter(|name| all.contains(name) && !others.contains(name) && !by.contains(name))
+        .filter(|name| reach.contains(name) && !shared.contains(name) && !by.contains(name))
         .map(|name| Box::new(CelString::from(name.to_owned())) as Box<dyn Val>)
         .collect();
     Ok(CelList::from(found))
+}
+
+/// The names a walk from `next` along `leads` reaches, never entering `past`.
+fn walk<'a>(
+    leads: &HashMap<&'a str, Vec<&'a str>>,
+    mut next: Vec<&'a str>,
+    past: &HashSet<&str>,
+) -> HashSet<&'a str> {
+    let mut reached = HashSet::new();
+    while let Some(name) = next.pop() {
+        if !past.contains(name) && reached.insert(name) {
+            next.extend(leads.get(name).into_iter().flatten());
+        }
+    }
+    reached
 }
 
 /// The names of a list value; anything else in it is an error.

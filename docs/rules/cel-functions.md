@@ -32,7 +32,7 @@ glob.matches('app/http', 'app/*')
 
 ### `graph.dominated` (step 3)
 
-The names a graph reaches only through the names `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`; it is entered at every name no edge leads to. A name that no walk from there reaches is not listed, nor are the names `by`. Errors on an edge that is not two names.
+The names reached from the names `by` that no name outside that reach leads to, except through `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`. The names `by` are not listed. Errors on an edge that is not two names.
 
 - `graph.dominated(list<list<string>>, list<string>) -> list<string>`
 

@@ -479,6 +479,12 @@ fn a_ring_of_helpers_nothing_of_the_type_calls_is_not_reached() {
 }
 
 #[test]
+fn a_helper_that_a_ring_nothing_enters_calls_is_not_the_types_own() {
+    let ring = "fn helper() -> i32 { 1 }\nfn ping(n: i32) -> i32 { pong(n) + helper() }\nfn pong(n: i32) -> i32 { ping(n) }\n";
+    assert_eq!(share("helper()", ring, ""), Some(1.0 / 10.0));
+}
+
+#[test]
 fn a_private_type_is_a_helper_with_its_methods() {
     let local = "struct Scratch;\nimpl Scratch {\n    fn fill(&self) -> i32 { self.drain() }\n    fn drain(&self) -> i32 { 1 }\n}\n";
     assert_eq!(share("Scratch.fill()", local, ""), Some(3.0 / 9.0));
