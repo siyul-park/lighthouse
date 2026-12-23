@@ -109,3 +109,9 @@ let s = Shared;
 # #[inline]
 fn hid() {}
 ```
+
+```rust
+// led
+# #[inline]
+fn led() {}
+```

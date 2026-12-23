@@ -60,3 +60,9 @@ fn attributed() {}
 struct F {
     f: u8,
 }
+
+/// above an attribute of several lines
+#[derive(
+    Debug,
+)]
+struct Wide;

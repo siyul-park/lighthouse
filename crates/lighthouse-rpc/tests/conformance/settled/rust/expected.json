@@ -303,6 +303,11 @@
           "attached_to": "x::F#type",
           "span": "59:1-59:20",
           "text": "// above the struct"
+        },
+        {
+          "attached_to": null,
+          "span": "64:1-64:40",
+          "text": "/// above an attribute of several lines"
         }
       ],
       "extents": [
@@ -385,6 +390,10 @@
         [
           "x::F::f#field",
           "61:5-61:10"
+        ],
+        [
+          "x::Wide#type",
+          "64:1-68:13"
         ]
       ]
     }
