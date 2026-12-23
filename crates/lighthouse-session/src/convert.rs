@@ -16,6 +16,7 @@ use std::{
 
 use lighthouse_engine::{Engine, Outcome, Overlays};
 use lighthouse_model::{AgentKind, Attribution, Judgment};
+use lighthouse_spec::Catalog;
 use lighthouse_store::{Filter, FindingRecord, NewJudgment, Standing, StatusFilter, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -23,7 +24,7 @@ use serde::Serialize;
 use crate::{
     Result, Session,
     review::{named, resolve},
-    suppress::{Target, appeared, remember_allowed, verdict, write},
+    suppress::{appeared, narrowest, remember_allowed},
 };
 
 /// What the conversion did.
@@ -116,7 +117,12 @@ pub fn convert(
         moves: BTreeMap::new(),
     };
     for (file, findings) in by_file {
-        match convert_file(&engine, &mut state, &before, root, (file, &findings)) {
+        match convert_file(
+            (&engine, &session.catalog, root),
+            &mut state,
+            &before,
+            (file, &findings),
+        ) {
             Ok(directives) => {
                 done.converted.push(Converted {
                     file: file.to_owned(),
@@ -197,29 +203,22 @@ fn leave_the_log(
 /// changes. The count of directives, or why the file stays as it is. An
 /// accepted file is written by the caller, after the last trial.
 fn convert_file(
-    engine: &Engine,
+    project: (&Engine, &Catalog, &Path),
     state: &mut Accepted,
     first: &Outcome,
-    root: &Path,
     (file, findings): (&str, &[&FindingRecord]),
 ) -> std::result::Result<usize, String> {
     let before = state.outcome.as_ref().unwrap_or(first);
-    let mut targets = Vec::with_capacity(findings.len());
-    for finding in findings {
-        let why = finding.justification.as_deref().unwrap_or_default();
-        targets.push(Target::build(engine, before, root, (finding, why))?);
-    }
-    let written = write(&targets)?;
-    let mut overlays = state.overlays.clone();
-    overlays.insert(file.into(), written.text);
-    let after = engine
-        .check_overlaid(&[], &[], &overlays)
-        .map_err(|e| e.to_string())?;
-    verdict((before, &after), findings, (file, &written.moves))?;
-    state.outcome = Some(after);
-    state.overlays = overlays;
-    state.moves.insert(file.to_owned(), written.moves);
-    Ok(targets.len())
+    let explained: Vec<_> = findings
+        .iter()
+        .map(|f| (*f, f.justification.as_deref().unwrap_or_default()))
+        .collect();
+    let trial =
+        narrowest(project, (before, &state.overlays), &explained).map_err(|e| e.to_string())??;
+    state.outcome = Some(trial.after);
+    state.overlays.insert(file.into(), trial.written.text);
+    state.moves.insert(file.to_owned(), trial.written.moves);
+    Ok(findings.len())
 }
 
 /// Whether the judgment that hid `finding` was an agent's.

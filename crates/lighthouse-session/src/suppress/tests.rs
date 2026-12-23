@@ -47,7 +47,6 @@ fn a_doc_comment_wants_a_blank_line_unless_it_ends_in_directives() {
 #[test]
 fn a_target_writes_its_comment_with_the_indentation_of_the_line() {
     let target = Target {
-        file: "a.rs".to_owned(),
         text: "mod m {\n    fn f() {}\n}\n".to_owned(),
         line_end: "\n",
         comment: "// lighthouse:disable-next-line x/y -- why".to_owned(),
@@ -68,7 +67,6 @@ fn a_target_writes_its_comment_with_the_indentation_of_the_line() {
 #[test]
 fn a_tight_comment_after_a_doc_adds_a_blank_comment_line() {
     let target = Target {
-        file: "a.go".to_owned(),
         text: "package p\r\n\r\n// F does.\r\nfunc F() {}\r\n".to_owned(),
         line_end: "\r\n",
         comment: "//lighthouse:disable-next-line x/y -- why".to_owned(),
@@ -121,7 +119,6 @@ fn placed_proposal() {
 #[test]
 fn several_directives_are_written_in_one_text_and_two_before_one_line_are_refused() {
     let at = |at: usize, comment: &str| Target {
-        file: "a.rs".to_owned(),
         text: "fn a() {}\nfn b() {}\nfn c() {}\n".to_owned(),
         line_end: "\n",
         comment: comment.to_owned(),

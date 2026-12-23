@@ -513,14 +513,16 @@ Lighthouse version. The snapshot is the single owner of the frozen evidence.
 A `fail` may go with a **suppression**: the finding is right and is left in place on
 purpose. A suppression goes with a `fail` only. `review resolve --judgment fail --suppress
 <justification>` by a person puts it where the finding is: when the finding's file is source
-of a language that declares comments (not generated, not code embedded in a document, not
-the interior of a Markdown paragraph), Lighthouse writes one new directive line
-(`lighthouse:disable-next-line <rule> -- <justification>`, or `lighthouse:disable` for a
-file-level finding) and appends the `fail` judgment alone: the directive is the record and
-git blame its attribution. The write is verified first, by checking the project again with
-the file as it would be: the directive must reach the finding and change nothing else (a
-file at its line limit would start to report `core/max-lines`, so it is refused). A target
-that cannot hold a directive, and a write that does not verify, record an `external`
+of a language that declares comments and is not generated, Lighthouse writes one new
+directive line and appends the `fail` judgment alone: the directive is the record and git
+blame its attribution. It writes the narrowest form that verifies:
+`lighthouse:disable-next-line <rule> -- <justification>` above the finding (not in code
+embedded in a document, not inside a Markdown paragraph), else `lighthouse:disable` for the
+file; a finding about the file itself has only the latter. The write is verified first, by
+checking the project again with the file as it would be: the directive must reach the
+finding and hide nothing of another rule (a file at its line limit would start to report
+`core/max-lines`, so it is refused). A target that cannot hold a directive, and a write that
+does not verify in either form, record an `external`
 suppression with status `accepted`, in the same transaction and the same breath as the
 judgment, and the answer says why (`suppression.refused`). The log never holds an `inSource`
 record: it refuses one at read.

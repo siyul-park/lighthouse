@@ -286,10 +286,10 @@ fn fingerprints(dir: &TempDir) -> Vec<String> {
         .collect()
 }
 
-/// A comment's directive is written for the whole file, so accepting the
-/// suppression of one of the two allows both.
+/// The directive goes on the line of the finding accepted, so the other keeps
+/// its judgment and is still reported.
 #[test]
-fn accepting_one_of_two_equal_findings_allows_them_under_their_own_identity() {
+fn accepting_one_of_two_equal_findings_allows_that_one_alone() {
     for suppressed in [0, 1] {
         let (dir, [one, other], judgment) = judged_twice(suppressed);
 
@@ -297,10 +297,10 @@ fn accepting_one_of_two_equal_findings_allows_them_under_their_own_identity() {
 
         assert!(accepted.status.success());
         let stands = |when: &str| {
-            for fingerprint in [&one, &other] {
-                let finding = shown(&dir, fingerprint);
-                assert_eq!(finding["standing"], "allowed", "{when}: {finding}");
-            }
+            let finding = shown(&dir, &one);
+            assert_eq!(finding["standing"], "allowed", "{when}: {finding}");
+            let finding = shown(&dir, &other);
+            assert_eq!(finding["standing"], "judged", "{when}: {finding}");
             assert_eq!(shown(&dir, &other)["judgment"], judgment, "{when}");
         };
         stands("at once");
