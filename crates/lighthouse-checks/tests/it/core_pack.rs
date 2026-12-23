@@ -56,7 +56,6 @@ fn run_rule(text: &str, options: &Options) -> Result<Vec<lighthouse_model::Diagn
         batch: &Default::default(),
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
-        deadline: lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE,
     };
     registry
         .rule("core/max-lines")

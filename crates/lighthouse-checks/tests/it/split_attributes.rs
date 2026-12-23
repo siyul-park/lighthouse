@@ -34,7 +34,6 @@ fn native(project: &Project, name: &str) -> Value {
         batch: &Default::default(),
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
-        deadline: lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE,
     };
     probe::symbol_native(
         &lighthouse_test_support::cel(),

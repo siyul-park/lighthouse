@@ -38,7 +38,6 @@ fn file_native() {
         batch: &Default::default(),
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &NoQueries,
-        deadline: lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE,
     };
 
     let siblings = probe::file_native(

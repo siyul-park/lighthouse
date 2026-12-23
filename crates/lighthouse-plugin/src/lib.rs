@@ -25,7 +25,6 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
 };
 
 use lighthouse_model::{
@@ -139,11 +138,6 @@ pub struct Context<'a> {
     pub models: &'a dyn Models,
     /// The graph the run's attributes and indexes are pulled from.
     pub queries: &'a dyn Queries,
-    /// How long the expressions of one rule may take over the focused file,
-    /// as [`Runtime::attribute_deadline`] is for an attribute. CEL calls
-    /// nothing back while it evaluates, so nothing can stop it: the time is
-    /// read when it is done, and a rule that was late is incomplete.
-    pub deadline: Duration,
 }
 
 /// The files a program is run over together, and the configuration of the rule

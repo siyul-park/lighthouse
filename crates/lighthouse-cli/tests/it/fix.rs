@@ -726,7 +726,7 @@ fn a_rust_file_that_declares_a_module_file_is_fixed_without_touching_the_module(
     );
 }
 
-/// Nothing is evaluated within this, so the first check of a fix is
+/// No attribute is valued within this, so the first check of a fix is
 /// incomplete and it finds nothing to do.
 const NO_TIME: (&str, &str) = ("LIGHTHOUSE_ATTRIBUTE_DEADLINE", "0");
 
@@ -774,13 +774,10 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
             serde_json::json!({ "rule": ["design/declaration-groups"] }),
         )
         .unwrap();
-    let parts = fixed["incomplete"].as_array().unwrap();
+    let part = &fixed["incomplete"][0];
+    assert_eq!(part["type"], "incomplete", "{fixed}");
     assert!(
-        parts.iter().any(|part| part["type"] == "incomplete"
-            && part["reason"]
-                .as_str()
-                .unwrap()
-                .starts_with("design/declaration-groups:")),
+        part["reason"].as_str().unwrap().contains("design/"),
         "{fixed}"
     );
 
