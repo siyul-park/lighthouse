@@ -59,7 +59,7 @@ pub use models::{
 pub use notices::Notices;
 pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
-pub use runtime::{AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, Runtime};
+pub use runtime::{AttributeCounter, Runtime};
 pub use text::Text;
 
 /// The language of the files no language provider reads, and of the examples

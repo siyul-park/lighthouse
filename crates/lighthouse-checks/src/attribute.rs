@@ -298,9 +298,6 @@ enum Stop {
     /// The code of the attribute failed there: the failure is the value, which
     /// is kept, for the same code fails again.
     Failed(String),
-    /// It outlasted its deadline: not kept, for a run with more time may
-    /// find it.
-    Late(String),
     /// The graph could not answer a query it was asked.
     Graph(Error),
 }
@@ -558,7 +555,7 @@ fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, E
     let runtime = Runtime::of(graph)?;
     let started = Instant::now();
     let mut nodes = 0;
-    let found = run(graph, id, file, started, &mut nodes);
+    let found = run(graph, id, file, &mut nodes);
     runtime.count_attribute(id, |counter| {
         counter.evaluations += 1;
         counter.nodes += nodes;
@@ -568,18 +565,11 @@ fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, E
     match found {
         Ok(found) => Ok(found),
         Err(Stop::Failed(message)) => Ok(Evaluated::Failed(named(message))),
-        Err(Stop::Late(message)) => Err(Error::Incomplete(named(message))),
         Err(Stop::Graph(error)) => Err(error),
     }
 }
 
-fn run(
-    graph: &Graph,
-    id: &str,
-    file: &str,
-    started: Instant,
-    nodes: &mut usize,
-) -> Result<Evaluated, Stop> {
+fn run(graph: &Graph, id: &str, file: &str, nodes: &mut usize) -> Result<Evaluated, Stop> {
     // Read before anything can return: whatever is found, it is found under
     // this revision.
     let revision = graph.input(&ATTRIBUTE_REVISION, &id.to_owned())?;
@@ -646,12 +636,7 @@ fn run(
         .request_module()
         .then(|| Builder::over(over, &block.variables.needs, &language));
     let mut values = BTreeMap::new();
-    let limit = Runtime::of(graph)?.attribute_deadline();
     let mut judge = |node: &dyn Val, key: String| -> Result<(), Stop> {
-        let late = || Stop::Late(format!("it took more than {}s", limit.as_secs_f64()));
-        if started.elapsed() > limit {
-            return Err(late());
-        }
         let module = modules.as_ref().and_then(|builder| {
             let of = SymbolId::parse(&key)
                 .map(|id| id.module().to_owned())
@@ -661,9 +646,6 @@ fn run(
         if let Some(result) = block.value(&common, node, module).map_err(Stop::Failed)? {
             *nodes += 1;
             values.insert(key, Data::from(&result));
-        }
-        if started.elapsed() > limit {
-            return Err(late());
         }
         Ok(())
     };

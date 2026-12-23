@@ -188,23 +188,6 @@ fn attribute_counter_hits() {
 }
 
 #[test]
-fn runtime_with_attribute_deadline() {
-    let deadline = std::time::Duration::from_millis(5);
-
-    let runtime = runtime().with_attribute_deadline(deadline);
-
-    assert_eq!(runtime.attribute_deadline(), deadline);
-}
-
-#[test]
-fn runtime_attribute_deadline() {
-    assert_eq!(
-        runtime().attribute_deadline(),
-        lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE
-    );
-}
-
-#[test]
 fn runtime_of() {
     assert!(Runtime::of(&graph()).is_ok());
 

@@ -13,9 +13,6 @@ use lighthouse_graph::{Error, Graph};
 
 use crate::{Registry, Workspace};
 
-/// How long one attribute may take in one file unless a run says otherwise.
-pub const DEFAULT_ATTRIBUTE_DEADLINE: Duration = Duration::from_secs(10);
-
 /// What a graph runs its rules with: the registry that holds
 /// them, how the text of a file is read, and the workspace the rules run in.
 /// It is the data a graph that runs them is opened with.
@@ -26,7 +23,6 @@ pub struct Runtime {
     pub(crate) workspace: Workspace,
     pub(crate) times: Mutex<BTreeMap<String, Duration>>,
     pub(crate) attributes: Mutex<BTreeMap<String, AttributeCounter>>,
-    attribute_deadline: Duration,
     pub(crate) actions: Mutex<crate::findings::Actions>,
     pub(crate) statements: Mutex<crate::report::Statements>,
     /// A rule pulled `this_run`: what it answered is not to be kept.
@@ -67,24 +63,10 @@ impl Runtime {
             workspace,
             times: Mutex::default(),
             attributes: Mutex::default(),
-            attribute_deadline: DEFAULT_ATTRIBUTE_DEADLINE,
             actions: Mutex::default(),
             statements: Mutex::default(),
             unkept: AtomicBool::default(),
         }
-    }
-
-    /// How long one attribute may take in one file: an evaluation that outlasts
-    /// it is not kept, so a later run with more time values it.
-    #[must_use]
-    pub fn with_attribute_deadline(mut self, deadline: Duration) -> Self {
-        self.attribute_deadline = deadline;
-        self
-    }
-
-    /// How long one attribute may take in one file.
-    pub fn attribute_deadline(&self) -> Duration {
-        self.attribute_deadline
     }
 
     /// The runtime of `graph`.
