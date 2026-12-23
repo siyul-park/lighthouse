@@ -50,7 +50,6 @@ mod rule_needs;
 mod rule_values;
 mod rules;
 mod rust;
-mod split_attributes;
 mod stability;
 mod support;
 mod testing_cases;

@@ -44,14 +44,13 @@ symbol.prev v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.next v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.func v2 {"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}
 symbol.metrics v3 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
-symbol.unit v2 {"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}
+symbol.sole_callees v1 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}
 symbol.type_references v1 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"line":{"type":"integer"}},"type":"object"},"type":"array"}
 symbol.constructs v1 {"type":"boolean"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
-symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
-symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}
+symbol.homonyms v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
 function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}

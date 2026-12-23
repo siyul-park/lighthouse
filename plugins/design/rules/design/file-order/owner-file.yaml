@@ -14,7 +14,7 @@ spec:
 
     A method declared in a file other than its type's is a finding, unless
     the type is split by concern or the file is dedicated to the type. Two
-    fields of the `split` attribute say so. A type split by concern keeps few of its
+    measures say so. A type split by concern keeps few of its
     methods at home: it has methods in its home file, and fewer than a fifth of
     all its methods (go/types' `Checker` has 19 of 203 in `check.go`). A file
     is dedicated to the type when the type's methods in it and the helpers
@@ -62,8 +62,33 @@ spec:
             ? {'owner': object.owner.id, 'owner_name': object.owner.name, 'owner_file': object.owner.file,
                'owner_stem': object.owner.file_stem, 'owner_generated': object.owner.generated}
             : {}
-      - name: split
-        expression: "object.kind == 'method' && size(object.split) > 0 ? object.split : {}"
+      # The type's methods: at home, and in all.
+      - name: homes
+        expression: "size(variables.home) > 0 ? object.owner.method_homes : {'home': 0, 'all': 0}"
+      # Who uses each helper of the file (a private function, or a private type
+      # with its methods), as [user, helper]; a type and its methods lead to
+      # each other.
+      - name: uses
+        expression: >-
+          request.file.symbols.filter(s, !s.test && (s.kind == 'method'
+              ? s.owner != null && s.owner.kind == 'type' && s.owner.visibility == 'private' && s.owner.file == s.file
+              : s.visibility == 'private' && s.kind in ['function', 'type']))
+            .map(s, (s.callers + s.references).filter(u, !u.test).map(u, [u.id, s.id])
+              + (s.kind == 'method' ? [[s.id, s.owner_key], [s.owner_key, s.id]] : [])).flatten()
+      # [id, owner] of each function of the file.
+      - name: functions
+        expression: "request.file.symbols.filter(s, !s.test && s.kind in ['function', 'method']).map(s, [s.id, s.owner_key])"
+      # For each type declared elsewhere with methods here: [type, the share of the functions that
+      # are its methods or helpers only they reach].
+      - name: shares
+        expression: >-
+          request.file.symbols.filter(s, s.kind == 'method' && !s.test && s.owner != null && s.owner.file != s.file)
+            .map(s, s.owner_key).distinct().map(t, cel.bind(own,
+            variables.functions.filter(f, f[1] == t).map(f, f[0]),
+            [t, double(size(own + graph.dominated(variables.uses, own).filter(h, regex.matches(h, '#(function|method)$'))))
+              / double(size(variables.functions))]))
+      - name: share
+        expression: "variables.shares.filter(s, s[0] == object.owner_key)[0][1]"
       - name: submodule
         expression: >-
           size(variables.home) > 0 && object.language == 'rust'
@@ -72,8 +97,7 @@ spec:
       size(variables.home) > 0 && !object.test && !object.generated && !object.implementation
       && !variables.home.owner_generated && variables.home.owner_file != object.file
       && object.file_stem != variables.home.owner_stem && !variables.submodule
-      && !(size(variables.split) > 0
-           && (variables.split.share >= 0.5 || (variables.split.home_methods >= 1 && variables.split.home_methods * 5 < variables.split.methods)))
+      && !((variables.homes.home >= 1 && variables.homes.home * 5 < variables.homes.all) || variables.share >= 0.5)
     message: >-
       {{ variables.home.owner_name + '.' + object.name + ' is declared in ' + object.file + ', away from ' + variables.home.owner_name
          + ' in ' + variables.home.owner_file + ': move it to ' + variables.home.owner_file + ', or make ' + object.file
@@ -82,9 +106,9 @@ spec:
       kind: "'owner-file'"
       owner_file: variables.home.owner_file
       file: object.file
-      share: "size(variables.split) > 0 ? variables.split.share : 0.0"
-      home_methods: "size(variables.split) > 0 ? variables.split.home_methods : 0"
-      methods: "size(variables.split) > 0 ? variables.split.methods : 0"
+      share: variables.share
+      home_methods: variables.homes.home
+      methods: variables.homes.all
     identity:
       subject: object.id
   provenance:

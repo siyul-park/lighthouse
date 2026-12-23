@@ -71,8 +71,14 @@ spec:
     variables:
     - name: metrics
       expression: object.metrics
+    # The measures with those of the functions only it calls.
     - name: unit
-      expression: object.unit
+      expression: |-
+        {'lines': variables.metrics.lines + object.sole_callees.map(h, h.metrics.lines).sum(),
+         'statements': variables.metrics.statements + object.sole_callees.map(h, h.metrics.statements).sum(),
+         'cyclomatic': variables.metrics.cyclomatic
+           + object.sole_callees.map(h, h.metrics.measured, h.metrics.cyclomatic - 1).sum(),
+         'cognitive': variables.metrics.cognitive + object.sole_callees.map(h, h.metrics.cognitive).sum()}
     - name: role_limits
       expression: |-
         {'lines': type(params.limits.lines) == int ? params.limits.lines : params.limits.lines[?object.role].orValue(params.limits.lines[?'default'].orValue(-1)),
@@ -98,9 +104,9 @@ spec:
           'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && object.dispatcher,
           'hint': 'flatten the control flow'}]
     - name: folds
-      expression: 'variables.metrics.measured && variables.unit.caller == null && size(variables.unit.helpers) > 0'
+      expression: 'variables.metrics.measured && size(object.sole_callees) > 0'
     - name: helper_names
-      expression: "variables.unit.helpers.map(h, h.name).join(', ')"
+      expression: "object.sole_callees.map(h, h.name).join(', ')"
     - name: judged
       expression: 'variables.metrics.measured ? variables.rows.filter(r, r.max >= 0 && !r.skip) : []'
     - name: found
@@ -124,7 +130,7 @@ spec:
       value: variables.first.value
       max: variables.first.max
       role: object.role
-      helpers: variables.unit.helpers.map(h, h.name)
+      helpers: object.sole_callees.map(h, h.name)
     identity:
       subject: object.id
   languages:

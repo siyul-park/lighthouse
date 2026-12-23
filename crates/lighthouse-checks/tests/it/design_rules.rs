@@ -222,6 +222,51 @@ fn cognitive_complexity_and_depth_have_their_own_limits() {
 }
 
 #[test]
+fn the_measures_of_the_sole_callees_count_toward_their_caller() {
+    const REUSE: &str = "simplify it, or extract a concept that is reused";
+    let mut w = World::default();
+    let f = w.func("m", "f", "m/a.ucm");
+    w.summarize(&f, 3, &branches(2));
+    let mut caller = f;
+    for (name, statements, ifs) in [("h1", 2, 1), ("h2", 4, 0)] {
+        let helper = w.func("m", name, "m/a.ucm");
+        w.private(&helper);
+        w.summarize(&helper, statements, &branches(ifs));
+        w.edge(ReferenceKind::Call, &caller, &helper);
+        caller = helper;
+    }
+    // Each limit is what `f` measures alone.
+    for (kind, own, what, all, hint) in [
+        ("lines", 1, "lines", 3, REUSE),
+        ("statements", 3, "statements", 9, REUSE),
+        (
+            "cyclomatic",
+            3,
+            "decision paths",
+            4,
+            "simplify the decisions",
+        ),
+        (
+            "cognitive",
+            2,
+            "cognitive complexity points",
+            3,
+            "flatten the control flow",
+        ),
+    ] {
+        let mut found = w.messages(COMPLEX, only(kind, json!(own)));
+        // A helper is judged by its own measures, which may exceed the limit.
+        found.retain(|message| message.starts_with("f "));
+        assert_eq!(
+            found,
+            [format!(
+                "f has {all} {what} with its single-use helpers h1, h2 (max {own}): {hint}"
+            )]
+        );
+    }
+}
+
+#[test]
 fn statements_are_limited_per_role() {
     let mut w = World::default();
     let long = w.func("m", "long", "m/a.ucm");

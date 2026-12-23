@@ -10,12 +10,12 @@
 //! are functions because no CEL expression follows a bounded number of steps,
 //! or finds the cycles, over a list without one nested step per level.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use cel::{
     DeclarationError, Env, ExecutionError,
     common::{
-        types::{CelInt, CelList},
+        types::{CelInt, CelList, CelString},
         value::Val,
     },
 };
@@ -26,6 +26,7 @@ use crate::{Library, function};
 
 const REACH: &str = "graph.reach";
 const SCC: &str = "graph.scc";
+const DOMINATED: &str = "graph.dominated";
 
 /// The library: reachability and cycles over a list of uses.
 pub(crate) fn library() -> Library {
@@ -52,6 +53,17 @@ pub(crate) fn library() -> Library {
                 "graph.scc([[1], [0], [2], []]) == [[0, 1], [2]]",
                 Precedence::Designed,
             ),
+            function(
+                DOMINATED,
+                None,
+                vec![Overload::new(
+                    &["list<list<string>>", "list<string>"],
+                    "list<string>",
+                )],
+                "The names reached from the names `by` that no name outside that reach leads to, except through `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`. The names `by` are not listed. Errors on an edge that is not two names.",
+                "graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a']) == ['b', 'c']",
+                Precedence::Designed,
+            ),
         ],
         install,
     )
@@ -61,7 +73,68 @@ pub(crate) fn library() -> Library {
 fn install(env: &mut Env) -> Result<(), DeclarationError> {
     cel::add_overload!(env, fn reach: (CelList, CelList, CelInt) -> Result<CelList>,
         name = "graph.reach")?;
-    cel::add_overload!(env, fn scc: (CelList) -> Result<CelList>, name = "graph.scc")
+    cel::add_overload!(env, fn scc: (CelList) -> Result<CelList>, name = "graph.scc")?;
+    cel::add_overload!(env, fn dominated: (CelList, CelList) -> Result<CelList>,
+        name = "graph.dominated")
+}
+
+/// `graph.dominated([['a', 'b'], ['a', 'c'], ['d', 'c']], ['a']) == ['b']`; O(edges).
+fn dominated(edges: &CelList<'_>, by: &CelList<'_>) -> Result<CelList<'static>, ExecutionError> {
+    let by: HashSet<&str> = names(by)?.into_iter().collect();
+    let mut leads: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut led_to = HashSet::new();
+    let mut order = Vec::new();
+    for edge in edges.inner() {
+        let [from, to] = names(edge.as_ref())?[..] else {
+            return Err(ExecutionError::function_error(
+                DOMINATED,
+                "an edge is two names",
+            ));
+        };
+        leads.entry(from).or_default().push(to);
+        if led_to.insert(to) {
+            order.push(to);
+        }
+    }
+    let reach = walk(&leads, by.iter().copied().collect(), &HashSet::new());
+    let outside = leads
+        .keys()
+        .copied()
+        .filter(|name| !reach.contains(name))
+        .collect();
+    let shared = walk(&leads, outside, &by);
+    let found: Vec<Box<dyn Val>> = order
+        .into_iter()
+        .filter(|name| reach.contains(name) && !shared.contains(name) && !by.contains(name))
+        .map(|name| Box::new(CelString::from(name.to_owned())) as Box<dyn Val>)
+        .collect();
+    Ok(CelList::from(found))
+}
+
+/// The names a walk from `next` along `leads` reaches, never entering `past`.
+fn walk<'a>(
+    leads: &HashMap<&'a str, Vec<&'a str>>,
+    mut next: Vec<&'a str>,
+    past: &HashSet<&str>,
+) -> HashSet<&'a str> {
+    let mut reached = HashSet::new();
+    while let Some(name) = next.pop() {
+        if !past.contains(name) && reached.insert(name) {
+            next.extend(leads.get(name).into_iter().flatten());
+        }
+    }
+    reached
+}
+
+/// The names of a list value; anything else in it is an error.
+fn names(list: &dyn Val) -> Result<Vec<&str>, ExecutionError> {
+    let error = || ExecutionError::function_error(DOMINATED, "the argument is not a list of names");
+    let mut items = list.as_iterable().ok_or_else(error)?.iter();
+    let mut found = Vec::new();
+    while let Some(item) = items.next() {
+        found.push(item.downcast_ref::<CelString>().ok_or_else(error)?.inner());
+    }
+    Ok(found)
 }
 
 /// `graph.reach([[1], [2], []], [0], 1) == [0, 1]`; O(n + edges).
