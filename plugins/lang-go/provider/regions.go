@@ -495,11 +495,23 @@ func mergeFragment(merged map[string]*sdk.Fragment, f *sdk.Fragment, host string
 }
 
 // qualifiers are the uses of packages the file makes without importing, as
-// `name.Selected`: what is selected from an identifier no declaration binds.
+// `name.Selected`: what is selected from an identifier that no declaration and
+// no import binds.
 func qualifiers(file *ast.File) []string {
+	// The parser resolves declarations, not the names of imports.
+	imported := map[string]bool{}
+	for _, spec := range file.Imports {
+		if path, err := strconv.Unquote(spec.Path.Value); err == nil {
+			name := importName(path)
+			if spec.Name != nil {
+				name = spec.Name.Name
+			}
+			imported[name] = true
+		}
+	}
 	unresolved := map[*ast.Ident]bool{}
 	for _, id := range file.Unresolved {
-		unresolved[id] = true
+		unresolved[id] = !imported[id.Name]
 	}
 	found := map[string]bool{}
 	ast.Inspect(file, func(n ast.Node) bool {

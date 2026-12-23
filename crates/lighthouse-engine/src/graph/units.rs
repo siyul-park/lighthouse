@@ -87,7 +87,9 @@ pub(crate) struct Unit {
 pub(crate) struct Stored {
     /// The key of the unit it was asked for.
     pub key: String,
-    /// The answer has no notice or incomplete part: a later run may take it as it is.
+    /// The request that gave the answer had no notice and no incomplete part
+    /// of its own: a later run may take it as it is. Those of the unit do not
+    /// count, and are said again from here.
     pub clean: bool,
     /// The units it imports, each with the `api` they had when it was stored.
     pub imports: Vec<(String, String)>,
@@ -163,6 +165,13 @@ pub(crate) fn set_units(graph: &mut Graph, fragments: &[Fragment]) -> Result<(),
             settings: Vec::new(),
         };
         graph.set_input(&PROVIDER, &language, provider, Durability::Static)?;
+        let claimed: Vec<String> = fragments
+            .iter()
+            .filter_map(|fragment| fragment.files.first())
+            .filter(|file| file.lang == language)
+            .map(|file| key(&file.path))
+            .collect();
+        graph.set_input(&CLAIMED, &language, claimed, Durability::Volatile)?;
         let stored = Stored {
             key: path.clone(),
             clean: true,
@@ -269,8 +278,7 @@ fn unit(graph: &Graph, (language, id): &(String, String)) -> Result<Hash, Error>
     hasher.update(&*graph.query(&SETTINGS, language)?);
     hasher.update(id.as_bytes());
     let units = graph.query(&UNITS, language)?;
-    let found = units.binary_search_by(|unit| unit.id.as_str().cmp(id.as_str()));
-    for path in found.map_or(&[][..], |at| units[at].files.as_slice()) {
+    for path in find(&units, id).map_or(&[][..], |unit| unit.files.as_slice()) {
         hasher.update(&(path.len() as u64).to_le_bytes());
         hasher.update(path.as_bytes());
         hasher.update(&graph.query(&CONTENT, path)?.blake3);
@@ -278,12 +286,22 @@ fn unit(graph: &Graph, (language, id): &(String, String)) -> Result<Hash, Error>
     Ok(hasher.finalize().into())
 }
 
+/// The unit of `id` among `units`, which are sorted by id.
+fn find<'a>(units: &'a [Unit], id: &str) -> Option<&'a Unit> {
+    let at = units.binary_search_by(|unit| unit.id.as_str().cmp(id));
+    at.ok().map(|at| &units[at])
+}
+
 /// What importers see of the unit: the `api` of its last answer, empty when it
-/// has none. It reads `fragment` alone, so a unit that imports another reads
-/// nothing of its body. Of every unit, it is the `api` of all of them.
+/// has none or the language has no such unit, whether it went or was only
+/// looked for. It reads no file, so a unit that imports another reads nothing
+/// of its body. Of every unit, it is the `api` of all of them.
 fn api(graph: &Graph, unit: &(String, String)) -> Result<String, Error> {
     if unit.1 == EVERY {
         return every(graph, &unit.0);
+    }
+    if find(&graph.query(&UNITS, &unit.0)?, &unit.1).is_none() {
+        return Ok(String::new());
     }
     Ok(graph
         .input(&FRAGMENT, unit)?

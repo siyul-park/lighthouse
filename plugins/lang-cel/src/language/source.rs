@@ -1,25 +1,26 @@
-use std::sync::Arc;
+use std::rc::Rc;
 
 use lighthouse_model::{
     LineIndex, Span,
     ucm::{File, Fragment, Module, Place, Symbol, SymbolId, SymbolKind, Visibility},
 };
-use lighthouse_plugin::Source;
+use lighthouse_plugin::{RegionMap, Source};
 
 pub(super) const MODULE: &str = "cel";
 
 #[derive(Clone)]
-pub(super) struct FileDraft {
+pub(super) struct FileDraft<'a> {
     pub(super) file: File,
     pub(super) module: String,
     pub(super) fragment: Fragment,
-    pub(super) host: Arc<Host>,
+    /// The lines of the host file, which every expression of the file shares.
+    pub(super) host: &'a LineIndex<'a>,
     pub(super) variables: Vec<VariableDecl>,
-    pub(super) snippets: Vec<Snippet>,
+    pub(super) snippets: Vec<Snippet<'a>>,
 }
 
-impl FileDraft {
-    pub(super) fn empty(source: &Source) -> Self {
+impl<'a> FileDraft<'a> {
+    pub(super) fn empty(source: &Source, host: &'a LineIndex<'a>) -> Self {
         let module = MODULE.to_owned();
         Self {
             file: source.file.clone(),
@@ -35,35 +36,9 @@ impl FileDraft {
                 }],
                 ..Fragment::default()
             },
-            host: Host::new(source.text),
+            host,
             variables: Vec::new(),
             snippets: Vec::new(),
-        }
-    }
-}
-
-/// The text of a host file with the offsets of its lines, which every
-/// expression of the file shares.
-pub(super) struct Host {
-    text: String,
-    starts: Vec<usize>,
-}
-
-impl Host {
-    pub(super) fn new(text: &str) -> Arc<Self> {
-        Arc::new(Self {
-            text: text.to_owned(),
-            starts: LineIndex::starts_of(text),
-        })
-    }
-
-    /// The span of the byte range `start..end`, clamped to the text.
-    pub(super) fn span(&self, start: usize, end: usize) -> Span {
-        let index = LineIndex::over(&self.text, &self.starts);
-        let start = start.min(self.text.len());
-        Span {
-            start: index.position(start),
-            end: index.position(end.min(self.text.len()).max(start)),
         }
     }
 }
@@ -101,20 +76,20 @@ impl VariableDecl {
 }
 
 #[derive(Clone)]
-pub(super) struct Snippet {
+pub(super) struct Snippet<'a> {
     pub(super) doc_id: String,
     /// The block of the document the expression is in.
     pub(super) scope: String,
     pub(super) id: SymbolId,
-    pub(super) source: MappedText,
+    pub(super) source: Part<'a>,
     pub(super) name: String,
     pub(super) declared: bool,
     pub(super) summarized: bool,
 }
 
-impl Snippet {
-    pub(super) fn symbol(&self, file: &File) -> (Symbol, Place) {
-        let span = self.source.span(0, self.source.text.len());
+impl Snippet<'_> {
+    pub(super) fn symbol(&self, file: &File) -> Result<(Symbol, Place), String> {
+        let span = self.source.span(0, self.source.text.len())?;
         let symbol = Symbol::new(
             self.id.clone(),
             SymbolKind::Function,
@@ -127,49 +102,39 @@ impl Snippet {
             body: Some(span),
             ..Place::new(self.id.clone(), span)
         };
-        (symbol, place)
+        Ok((symbol, place))
     }
 }
 
-/// The text of one expression, and where each of its bytes lies in the host
-/// file.
+/// The text of one expression: a region, or a part of a template from `start`
+/// on, and where the host writes it.
 #[derive(Clone)]
-pub(super) struct MappedText {
-    pub(super) text: String,
-    pub(super) starts: Vec<usize>,
-    pub(super) ends: Vec<usize>,
-    pub(super) source_start: usize,
-    pub(super) source_end: usize,
-    pub(super) host: Arc<Host>,
+pub(super) struct Part<'a> {
+    /// The region's, which every part of a template shares.
+    pub(super) map: Rc<RegionMap<'a>>,
+    pub(super) host: &'a LineIndex<'a>,
+    pub(super) text: &'a str,
+    pub(super) start: usize,
 }
 
-impl MappedText {
-    pub(super) fn slice(&self, start: usize, end: usize) -> Self {
-        let start = start.min(self.text.len());
-        let end = end.min(self.text.len()).max(start);
-        Self {
-            text: self.text[start..end].to_owned(),
-            starts: self.starts[start..end].to_vec(),
-            ends: self.ends[start..end].to_vec(),
-            source_start: self.starts.get(start).copied().unwrap_or(self.source_start),
-            source_end: self
-                .ends
-                .get(end.saturating_sub(1))
-                .copied()
-                .unwrap_or(self.source_end),
-            host: self.host.clone(),
-        }
-    }
-
+impl Part<'_> {
     /// The span in the host file of the bytes `start..end` of the text.
-    pub(super) fn span(&self, start: usize, end: usize) -> Span {
-        let start = start.min(self.text.len());
-        let end = end.min(self.text.len()).max(start);
-        if start == end {
-            return self.host.span(self.source_start, self.source_start);
-        }
-        let from = self.starts.get(start).copied().unwrap_or(self.source_start);
-        let to = self.ends.get(end - 1).copied().unwrap_or(self.source_end);
-        self.host.span(from, to.max(from))
+    pub(super) fn span(&self, start: usize, end: usize) -> Result<Span, String> {
+        let [from, to] = self.map.range(self.start + start, self.start + end)?;
+        Ok(Span {
+            start: self.host.position(from),
+            end: self.host.position(to),
+        })
+    }
+}
+
+/// The span of the bytes `start..end` of the host file, clamped to it: offsets
+/// an injection's context states of the document, not of a region.
+pub(super) fn host_span(host: &LineIndex, start: usize, end: usize) -> Span {
+    // The line of an offset past the end ends where the file does.
+    let start = start.min(host.line_end(start));
+    Span {
+        start: host.position(start),
+        end: host.position(end.min(host.line_end(end)).max(start)),
     }
 }

@@ -24,6 +24,21 @@ export function isDeclarationFile(file: string): boolean {
   return /\.d\.[cm]?ts$/.test(file);
 }
 
+/** Whether a path has the extension of a source file of the provider. */
+export function isSourceFile(file: string): boolean {
+  return withoutExtension(file) !== file;
+}
+
+/**
+ * The files that could hold the subject a test file is named after, `a/b.test`
+ * → `a/b.ts` and the other extensions; none for a module named after nothing.
+ */
+export function subjectFiles(module: string): string[] {
+  const named = testedModule(module);
+  if (named === undefined) return [];
+  return SOURCE_EXTENSIONS.filter((extension) => !isDeclarationFile(extension)).map((extension) => named + extension);
+}
+
 /** The path without its source extension. */
 export function withoutExtension(file: string): string {
   const extension = SOURCE_EXTENSIONS.find((candidate) => file.endsWith(candidate));

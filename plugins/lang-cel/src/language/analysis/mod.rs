@@ -13,7 +13,7 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::CelLibraryManifest;
 
-use super::source::{MappedText, VariableDecl};
+use super::source::{Part, VariableDecl};
 
 mod metrics;
 mod names;
@@ -60,7 +60,7 @@ pub(super) struct Analysis<'a> {
 /// and the document it belongs to.
 struct Expression<'e> {
     program: &'e cel::Program,
-    mapped: &'e MappedText,
+    mapped: &'e Part<'e>,
     from: &'e SymbolId,
     doc_id: &'e str,
     /// The block that holds it, resolved: a fix reads the variables of the
@@ -99,14 +99,14 @@ impl<'a> Analysis<'a> {
     pub(super) fn run(
         &mut self,
         program: &cel::Program,
-        mapped: &MappedText,
+        mapped: &Part,
         from: &SymbolId,
         (doc_id, scope): (&str, &str),
-    ) -> (FunctionSummary, Vec<Reference>) {
+    ) -> Result<(FunctionSummary, Vec<Reference>), String> {
         let scope = self.effective(scope);
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
-            token_count(&mapped.text),
+            token_count(mapped.text),
             self.forwards_to(program, from, (doc_id, &scope)),
         );
         summary.signature.results[0].text = metrics::result_type(program.expression()).to_owned();
@@ -118,8 +118,8 @@ impl<'a> Analysis<'a> {
             scope,
         };
         let mut references = Vec::new();
-        self.walk(&at, program.expression(), &HashSet::new(), &mut references);
-        (summary, references)
+        self.walk(&at, program.expression(), &HashSet::new(), &mut references)?;
+        Ok((summary, references))
     }
 
     /// The block whose variables an expression in `scope` reads: its own, and
@@ -183,20 +183,19 @@ impl<'a> Analysis<'a> {
         expr: &IdedExpr,
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
+    ) -> Result<(), String> {
         match &expr.expr {
             Expr::Ident(name) => self.walk_ident(at, expr, name, bound, references),
             Expr::Call(call) => self.walk_call(at, expr, call, bound, references),
             Expr::Comprehension(comp) => self.walk_comprehension(at, comp, bound, references),
             Expr::Select(_) => self.walk_select(at, expr, bound, references),
-            Expr::List(list) => {
-                for item in &list.elements {
-                    self.walk(at, item, bound, references);
-                }
-            }
+            Expr::List(list) => list
+                .elements
+                .iter()
+                .try_for_each(|item| self.walk(at, item, bound, references)),
             Expr::Map(map) => self.walk_entries(at, &map.entries, bound, references),
             Expr::Struct(object) => self.walk_entries(at, &object.entries, bound, references),
-            Expr::Literal(_) | Expr::Unspecified => {}
+            Expr::Literal(_) | Expr::Unspecified => Ok(()),
         }
     }
 
@@ -207,22 +206,23 @@ impl<'a> Analysis<'a> {
         name: &str,
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
+    ) -> Result<(), String> {
         if name.starts_with('@') || bound.contains(name) {
-            return;
+            return Ok(());
         }
         let (id, resolution) = match self.declared(name, (at.doc_id, &at.scope), SymbolKind::Var) {
             Some(id) => (id, Resolution::Syntactic),
-            None if CONTEXT_VARIABLES.contains(&name) => return,
+            None if CONTEXT_VARIABLES.contains(&name) => return Ok(()),
             None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
         };
         references.push(reference(
             ReferenceKind::Read,
             at.from,
             &id,
-            expr_span(at.program, expr, at.mapped),
+            expr_span(at.program, expr, at.mapped)?,
             resolution,
         ));
+        Ok(())
     }
 
     fn walk_call(
@@ -232,7 +232,7 @@ impl<'a> Analysis<'a> {
         call: &CallExpr,
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
+    ) -> Result<(), String> {
         let resolved = self.resolve_call(call);
         let namespaced = resolved.as_ref().is_some_and(|found| found.namespaced);
         if let Some(found) = resolved {
@@ -240,18 +240,19 @@ impl<'a> Analysis<'a> {
                 ReferenceKind::Call,
                 at.from,
                 &found.id,
-                call_span(at.program, expr, call, at.mapped),
+                call_span(at.program, expr, call, at.mapped)?,
                 found.resolution,
             ));
         }
         if let Some(target) = &call.target
             && !namespaced
         {
-            self.walk(at, target, bound, references);
+            self.walk(at, target, bound, references)?;
         }
         for arg in &call.args {
-            self.walk(at, arg, bound, references);
+            self.walk(at, arg, bound, references)?;
         }
+        Ok(())
     }
 
     /// What a call calls: a library function, a standard function, or, by its
@@ -290,18 +291,19 @@ impl<'a> Analysis<'a> {
         comp: &ComprehensionExpr,
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
-        self.walk(at, &comp.iter_range, bound, references);
-        self.walk(at, &comp.accu_init, bound, references);
+    ) -> Result<(), String> {
+        self.walk(at, &comp.iter_range, bound, references)?;
+        self.walk(at, &comp.accu_init, bound, references)?;
         let mut nested = bound.clone();
         nested.insert(comp.iter_var.clone());
         if let Some(var) = &comp.iter_var2 {
             nested.insert(var.clone());
         }
         nested.insert(comp.accu_var.clone());
-        self.walk(at, &comp.loop_cond, &nested, references);
-        self.walk(at, &comp.loop_step, &nested, references);
-        self.walk(at, &comp.result, &nested, references);
+        self.walk(at, &comp.loop_cond, &nested, references)?;
+        self.walk(at, &comp.loop_step, &nested, references)?;
+        self.walk(at, &comp.result, &nested, references)?;
+        Ok(())
     }
 
     fn walk_select(
@@ -310,21 +312,21 @@ impl<'a> Analysis<'a> {
         expr: &IdedExpr,
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
+    ) -> Result<(), String> {
         let Expr::Select(select) = &expr.expr else {
-            return;
+            return Ok(());
         };
         if let Some(id) = self.declared_read(expr, bound, (at.doc_id, &at.scope)) {
             references.push(reference(
                 ReferenceKind::Read,
                 at.from,
                 &id,
-                field_span(at.program, expr, &select.field, at.mapped),
+                field_span(at.program, expr, &select.field, at.mapped)?,
                 Resolution::Syntactic,
             ));
-            return;
+            return Ok(());
         }
-        self.walk(at, &select.operand, bound, references);
+        self.walk(at, &select.operand, bound, references)?;
         let id = SymbolId::new("cel/fields", &[], &select.field, SymbolKind::Field);
         self.external
             .entry(id.clone())
@@ -333,9 +335,10 @@ impl<'a> Analysis<'a> {
             ReferenceKind::Read,
             at.from,
             &id,
-            field_span(at.program, expr, &select.field, at.mapped),
+            field_span(at.program, expr, &select.field, at.mapped)?,
             Resolution::Syntactic,
         ));
+        Ok(())
     }
 
     /// What `variables.<name>` or `params.<key>` reads, when the document
@@ -358,16 +361,17 @@ impl<'a> Analysis<'a> {
         entries: &[IdedEntryExpr],
         bound: &HashSet<String>,
         references: &mut Vec<Reference>,
-    ) {
+    ) -> Result<(), String> {
         for entry in entries {
             match &entry.expr {
                 EntryExpr::StructField(field) => self.walk(at, &field.value, bound, references),
                 EntryExpr::MapEntry(entry) => {
-                    self.walk(at, &entry.key, bound, references);
-                    self.walk(at, &entry.value, bound, references);
+                    self.walk(at, &entry.key, bound, references)?;
+                    self.walk(at, &entry.value, bound, references)
                 }
-            }
+            }?;
         }
+        Ok(())
     }
 }
 

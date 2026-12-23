@@ -1,31 +1,31 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, rc::Rc};
 
 use lighthouse_model::{
-    Span,
+    LineIndex, Span,
     ucm::{Reference, ReferenceKind, SymbolId, SymbolKind},
 };
 
-use super::*;
-use crate::language::source::Host;
+use lighthouse_plugin::RegionMap;
 
-/// `text` as an expression that starts at the first byte of its host file.
-fn mapped(text: &str) -> MappedText {
-    MappedText {
-        text: text.to_owned(),
-        starts: (0..text.len()).collect(),
-        ends: (1..=text.len()).collect(),
-        source_start: 0,
-        source_end: text.len(),
-        host: Host::new(text),
-    }
-}
+use super::*;
+use crate::language::source::Part;
 
 fn references_of(text: &str) -> Vec<Reference> {
     let program = cel::Env::stdlib().compile(text).unwrap();
     let mut external = BTreeMap::new();
     let from = SymbolId::new("cel", &["doc"], "expression", SymbolKind::Function);
-    let (_, references) =
-        Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, ("doc", ""));
+    // `text` as an expression that starts at the first byte of its host file.
+    let host = LineIndex::new(text);
+    let range = [0, u32::try_from(text.len()).unwrap()];
+    let part = Part {
+        map: Rc::new(RegionMap::new("/doc", text, &host, range, None).unwrap()),
+        host: &host,
+        text,
+        start: 0,
+    };
+    let (_, references) = Analysis::new(&[], &[], &mut external)
+        .run(&program, &part, &from, ("doc", ""))
+        .unwrap();
     references
 }
 

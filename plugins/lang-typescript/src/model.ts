@@ -2,7 +2,7 @@ import ts from "typescript";
 import { exportedNames } from "./commonjs.ts";
 import { type Decl, FileDecls } from "./symbols.ts";
 import { declareModuleBody } from "./functions.ts";
-import { isDeclarationFile, modulePath, relative, slashed } from "./project/paths.ts";
+import { isDeclarationFile, isSourceFile, modulePath, relative, slashed } from "./project/paths.ts";
 import { selfReference } from "./project/selfref.ts";
 import { declareTests, importsRunner } from "./tests.ts";
 
@@ -11,7 +11,6 @@ export class Model {
   readonly checker: ts.TypeChecker;
   private readonly files = new Map<ts.SourceFile, FileDecls | null>();
   private readonly exports = new Map<ts.SourceFile, Set<ts.Symbol>>();
-  private modules: Set<string> | undefined;
   private names: Map<string, Decl[]> | undefined;
 
   constructor(
@@ -76,13 +75,28 @@ export class Model {
     return rel === undefined ? undefined : modulePath(rel);
   }
 
-  /** The file a module specifier names from a file, the way the program resolved it. */
-  resolveFile(specifier: string, from: ts.SourceFile, mode?: ts.ResolutionMode): string | undefined {
+  /**
+   * The file a module specifier names from a file, the way the program resolved it. The project's source files the
+   * resolution asks for go to `looked`, project-relative: it may answer otherwise once one of them appears or goes.
+   */
+  resolveFile(specifier: string, from: ts.SourceFile, looked?: Set<string>): string | undefined {
+    const exists = (file: string): boolean => {
+      const rel = looked && relative(this.root, slashed(file));
+      if (rel !== undefined && isSourceFile(rel) && !rel.split("/").includes("node_modules")) looked!.add(rel);
+      return this.host.fileExists(file);
+    };
+    // A host that tells of no directory is asked for the candidates in the missing ones too.
+    const host: ts.ModuleResolutionHost = {
+      fileExists: exists,
+      readFile: (file) => this.host.readFile(file),
+      realpath: this.host.realpath,
+      getCurrentDirectory: this.host.getCurrentDirectory,
+    };
     const options = this.program.getCompilerOptions();
-    const found = ts.resolveModuleName(specifier, from.fileName, options, this.host, undefined, undefined, mode);
+    const found = ts.resolveModuleName(specifier, from.fileName, options, host);
     const resolved = found.resolvedModule;
     if (resolved !== undefined) return resolved.isExternalLibraryImport ? undefined : resolved.resolvedFileName;
-    return selfReference(from.fileName, specifier, (file) => this.host.fileExists(file))?.resolvedFileName;
+    return selfReference(from.fileName, specifier, exists)?.resolvedFileName;
   }
 
   /** The declarations of the project that bear a name; a use of a name none bears can name nothing of the project. */
@@ -96,18 +110,6 @@ export class Model {
       }
     }
     return this.names.get(name) ?? [];
-  }
-
-  /** Whether a source file of the project declares the module. */
-  hasModule(module: string): boolean {
-    if (this.modules === undefined) {
-      this.modules = new Set();
-      for (const file of this.program.getSourceFiles()) {
-        const path = this.moduleOf(file);
-        if (path !== undefined) this.modules.add(path);
-      }
-    }
-    return this.modules.has(module);
   }
 
   /** The declaration a node declares. */

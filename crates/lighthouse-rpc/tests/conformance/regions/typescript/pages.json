@@ -1,0 +1,15 @@
+[
+  {
+    "path": "docs/broken.md"
+  },
+  {
+    "path": "docs/crlf.md"
+  },
+  {
+    "path": "docs/guide.md"
+  },
+  {
+    "path": "tests/guide.md",
+    "test": true
+  }
+]

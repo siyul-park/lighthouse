@@ -89,6 +89,15 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.ElementsMatch(t, []string{"call Parse", "read text", "read Hello"}, found)
 	})
 
+	t.Run("a fence gets no import for a name one of its own imports binds", func(t *testing.T) {
+		root := regionProject(t)
+
+		result, _ := indexFences(t, root, []fence{{body: "import (\n\t\"fmt\"\n\tupper \"strings\"\n)\n\nfunc f() { fmt.Println(upper.ToUpper(m.Hello())) }\n"}})
+
+		require.Empty(t, result.Incomplete)
+		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
+	})
+
 	t.Run("the comments of a fence are the host's, at their place", func(t *testing.T) {
 		root := regionProject(t)
 

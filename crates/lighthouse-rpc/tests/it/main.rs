@@ -8,5 +8,6 @@ mod conventions;
 mod events;
 mod host;
 mod provider;
+mod regions;
 mod support;
 mod transcript;
