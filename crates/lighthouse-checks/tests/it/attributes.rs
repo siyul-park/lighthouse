@@ -651,6 +651,28 @@ fn what_outlasts_the_deadline_is_incomplete_and_is_done_again_with_more_time() {
 }
 
 #[test]
+fn a_rule_over_the_whole_project_has_no_deadline() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let modules = PLAIN
+        .replace("subject: file", "subject: module")
+        .replace("select: file", "select: module")
+        .replace("request.file.lines > 5", "object.name == ''none''");
+
+    let run = beside(
+        project.path(),
+        cache.path(),
+        &size("  value:\n    type: cel\n    expression: '20'\n"),
+        "",
+        Some(std::time::Duration::ZERO),
+        &[("plain.yaml", &modules)],
+    );
+
+    let late: Vec<&str> = run.incomplete.iter().map(|i| i.reason.as_str()).collect();
+    assert_eq!(late.len(), 1, "{late:?}");
+    assert!(late[0].starts_with("local/long: "), "{late:?}");
+}
+
+#[test]
 fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_that_had_none() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
     let document = |languages: &str| size(&format!("  languages:\n{languages}"));

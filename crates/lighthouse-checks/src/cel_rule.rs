@@ -215,13 +215,11 @@ impl CelRule {
             return Err(error);
         }
         let mut found = found?;
-        if started.elapsed() > ctx.deadline {
-            let over = ctx.file.map_or_else(
-                || "the project".to_owned(),
-                |(file, _)| format!("`{}`", slashed(&file.path)),
-            );
+        // A rule over the whole project takes as long as the project is large.
+        if let Some((file, _)) = ctx.file.filter(|_| started.elapsed() > ctx.deadline) {
             return Err(PluginError::Incomplete(format!(
-                "{over}: it took more than {}s",
+                "`{}`: it took more than {}s",
+                slashed(&file.path),
                 ctx.deadline.as_secs_f64()
             )));
         }
