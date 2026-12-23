@@ -101,7 +101,10 @@ impl VariableResolver for NodeScope<'_> {
             OBJECT => self.object.map(CowVal::Borrowed),
             VARIABLES => Some(CowVal::owned(View(NodeVariables(self)))),
             REQUEST if let Some(request) = &self.request => Some(CowVal::Borrowed(request)),
-            _ => self.file.resolve(variable),
+            _ => match named(variable) {
+                Some(name) => self.variable(name).ok().map(CowVal::Borrowed),
+                None => self.file.resolve(variable),
+            },
         }
     }
 }
@@ -255,7 +258,7 @@ impl VariableResolver for FileScope<'_> {
             PARAMS => Some(CowVal::Borrowed(self.params.as_ref())),
             REQUEST => Some(CowVal::Borrowed(&self.request)),
             VARIABLES => Some(CowVal::owned(View(FileVariables(self)))),
-            _ => None,
+            _ => self.variable(named(variable)?).ok().map(CowVal::Borrowed),
         }
     }
 }
@@ -279,6 +282,15 @@ enum Missing {
     Absent(String),
     /// It failed: `failed` says why.
     Failed,
+}
+
+/// The variable a read of `variables.<name>` names. CEL asks a resolver for
+/// the whole name first: answered here, the value is borrowed from where it is
+/// held. Selected from `variables`, which is made for each read, it would be
+/// copied whole every time. One that cannot be found is left to that
+/// selection, which gives the error.
+fn named(variable: &str) -> Option<&str> {
+    variable.strip_prefix(VARIABLES)?.strip_prefix('.')
 }
 
 /// The value of a variable as `cell` holds it, or the error that reading it

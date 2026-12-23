@@ -11,7 +11,7 @@ use cel::{
 use lighthouse_plugin::Error as PluginError;
 use serde_json::{Map, Value};
 
-use lighthouse_spec::{Env, TemplatePart};
+use lighthouse_spec::{Env, SharedProgram, TemplatePart};
 
 use crate::{Error, library::Absent};
 
@@ -19,7 +19,7 @@ use crate::{Error, library::Absent};
 #[derive(Debug)]
 enum Piece {
     Text(String),
-    Hole(Program),
+    Hole(Arc<SharedProgram>),
 }
 
 /// Text with `{{ cel }}` holes, compiled.
@@ -34,19 +34,18 @@ impl Template {
         for part in parts {
             pieces.push(match part {
                 TemplatePart::Text(text) => Piece::Text(text),
-                TemplatePart::Hole(source) => Piece::Hole(
-                    cel.compile(&source)
-                        .map_err(|e| Error::invalid(rule, format!("{what} `{source}`: {e}")))?,
-                ),
+                TemplatePart::Hole(source) => {
+                    Piece::Hole(compile(cel, rule, &format!("{what} `{source}`"), &source)?)
+                }
             });
         }
         Ok(Self(pieces))
     }
 
     /// The programs of the holes.
-    pub(crate) fn programs(&self) -> impl Iterator<Item = &Program> {
+    pub(crate) fn programs(&self) -> impl Iterator<Item = &SharedProgram> {
         self.0.iter().filter_map(|piece| match piece {
-            Piece::Hole(program) => Some(program),
+            Piece::Hole(program) => Some(program.as_ref()),
             Piece::Text(_) => None,
         })
     }
@@ -144,7 +143,10 @@ impl<'a> Frame<'a> {
         }
     }
 
-    pub(crate) fn evidence(&self, programs: &[(String, Program)]) -> Result<Value, PluginError> {
+    pub(crate) fn evidence(
+        &self,
+        programs: &[(String, Arc<SharedProgram>)],
+    ) -> Result<Value, PluginError> {
         let mut evidence = Map::new();
         for (name, program) in programs {
             let value = to_json(&self.run(program)?);
@@ -165,20 +167,14 @@ impl<'a> Frame<'a> {
 /// which is cheaper than converting a JSON value anew for every judgment.
 pub(crate) type Var = Box<dyn Val>;
 
-/// Compiles `source`, naming `rule` and `what` in the error.
-pub(crate) fn compile(cel: &Env, rule: &str, what: &str, source: &str) -> Result<Program, Error> {
-    cel.compile(source)
-        .map_err(|e| Error::invalid(rule, format!("{what}: {e}")))
-}
-
-/// Like [`compile`], the program shared with whoever compiled the same source:
-/// for the variables of a pack, which many rules name.
-pub(crate) fn compile_shared(
+/// `source` compiled, the program shared with whoever compiled the same
+/// source; the error names `rule` and `what`.
+pub(crate) fn compile(
     cel: &Env,
     rule: &str,
     what: &str,
     source: &str,
-) -> Result<Arc<Program>, Error> {
+) -> Result<Arc<SharedProgram>, Error> {
     cel.compile_shared(source)
         .map_err(|e| Error::invalid(rule, format!("{what}: {e}")))
 }
@@ -189,7 +185,7 @@ pub(crate) fn compile_all(
     rule: &str,
     what: &str,
     sources: impl IntoIterator<Item = (impl AsRef<str>, impl AsRef<str>)>,
-) -> Result<Vec<(String, Program)>, Error> {
+) -> Result<Vec<(String, Arc<SharedProgram>)>, Error> {
     sources
         .into_iter()
         .map(|(name, source)| {

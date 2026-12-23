@@ -65,11 +65,6 @@ pub(crate) fn extent_of(project: &dyn Model, id: &SymbolId) -> Span {
     project.place(id).map_or(UNPLACED, |place| place.whole())
 }
 
-/// The fields that identify a declaration, for the nodes of a list.
-pub(crate) fn node(project: &dyn Model, s: &Symbol) -> Value {
-    shaped(project, s, true, &|_| true)
-}
-
 /// The stem of a file: what its provider states, else its name without the
 /// extension. A provider leaves out of it what the language reads as no part
 /// of the name, such as Go's build constraint suffixes.

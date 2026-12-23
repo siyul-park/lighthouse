@@ -39,6 +39,22 @@ pub(crate) fn overlay(merged: &Catalog, local: &Catalog) -> Result<(), Error> {
     lifecycle(merged, local.rules())
 }
 
+/// One rule of `catalog` with the attributes it reads, as [`layer`] holds
+/// them.
+pub(crate) fn one(catalog: &Catalog, rule: &Rule, cel: &Env) -> Result<(), Error> {
+    self::rule(rule, cel)?;
+    let uses = rule.attribute_use();
+    let read: BTreeSet<&String> = std::iter::once("")
+        .chain(rule.languages.keys().map(String::as_str))
+        .flat_map(|language| uses.closure_in(language))
+        .collect();
+    for attribute in read.into_iter().filter_map(|id| catalog.attribute(id)) {
+        attribute_alone(attribute, cel)?;
+        attribute_params(attribute)?;
+    }
+    example_attributes(catalog, std::iter::once(rule))
+}
+
 /// The projects of a catalog: every project they extend exists, and none
 /// extends itself, however far round.
 pub(crate) fn projects(catalog: &Catalog) -> Result<(), Error> {

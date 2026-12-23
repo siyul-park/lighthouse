@@ -51,14 +51,3 @@ fn file_native() {
 
     assert_eq!(siblings, json!([]));
 }
-
-#[test]
-fn node_fields() {
-    let (_, project) = world();
-    let symbol = project.symbols.iter().find(|s| s.name == "a").unwrap();
-
-    let fields = probe::node_fields(&project, symbol);
-
-    assert!(fields.contains(&"name".to_owned()));
-    assert!(fields.contains(&"file".to_owned()));
-}

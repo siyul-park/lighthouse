@@ -12,7 +12,7 @@ use std::{
 };
 
 use cel::common::types::CelNull;
-use cel::{Program, common::value::Val};
+use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Options,
@@ -22,6 +22,7 @@ use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{
     Attribute, AttributeParams, AttributeRef, AttributeSubject, AttributeValue, Catalog,
+    SharedProgram,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -205,7 +206,7 @@ impl Compiled {
 /// One computing block, compiled.
 pub(crate) struct Block {
     variables: Variables,
-    expression: Program,
+    expression: Arc<SharedProgram>,
     reads: Reads,
     /// What the values depend on besides the attributes and the params.
     revision: String,

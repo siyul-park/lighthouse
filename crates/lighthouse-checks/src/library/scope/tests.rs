@@ -1,8 +1,8 @@
 //! The variables of a file and of a node, found when first read.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_spec::Variable;
+use lighthouse_spec::{SharedProgram, Variable};
 use serde_json::json;
 
 use super::*;
@@ -13,7 +13,7 @@ use crate::{
 
 /// The variables `names` (name and source) and the root `variables.<last>`,
 /// compiled for a check.
-fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
+fn compiled(declared: &[(&str, &str)]) -> (Variables, Arc<SharedProgram>) {
     let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
     let declared: Vec<Variable> = declared
         .iter()
@@ -23,7 +23,10 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
         })
         .collect();
     let last = declared.last().unwrap().name.clone();
-    let root = comp.cel().compile(&format!("variables.{last}")).unwrap();
+    let root = comp
+        .cel()
+        .compile_shared(&format!("variables.{last}"))
+        .unwrap();
     let variables = variables(
         &comp,
         "test/scope",
@@ -142,4 +145,24 @@ fn a_variable_is_found_once_per_node_however_often_it_is_read() {
     assert!(address(&first, "gone").is_none());
     assert!(first.variable("gone").is_err());
     assert_eq!(first.failure(), None);
+}
+
+#[test]
+fn a_variable_read_by_name_is_borrowed_not_copied() {
+    let (variables, root) = compiled(&[("v", "[1, 2]"), ("w", "variables.v.size()")]);
+    let file = file_scope(&variables, json!({}));
+    let node = NodeScope::new(&file, None);
+    let resolvers: [(&dyn VariableResolver, &str); 2] =
+        [(&file, "of a file"), (&node, "of a node")];
+
+    for (resolver, scope) in resolvers {
+        assert!(
+            matches!(resolver.resolve("variables.v"), Some(CowVal::Borrowed(_))),
+            "copied from the scope {scope}"
+        );
+        assert!(resolver.resolve("variables.none").is_none());
+    }
+    let mut context = variables.library.new_inner_scope();
+    context.set_variable_resolver(&node);
+    assert_eq!(root.execute(&context).unwrap(), cel::Value::Int(2));
 }

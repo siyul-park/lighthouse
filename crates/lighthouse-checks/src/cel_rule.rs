@@ -7,13 +7,12 @@ use std::{
     sync::Arc,
 };
 
-use cel::Program;
 use lighthouse_model::{
     Diagnostic, Position, Span,
     ucm::{File, Node, Reference, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, Select};
+use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, Select, SharedProgram};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -22,7 +21,7 @@ use crate::{
     attribute::{self, Values},
     base,
     builder::Builder,
-    eval::{Frame, Template, Var, cel_var, compile_all, compile_shared},
+    eval::{Frame, Template, Var, cel_var, compile, compile_all},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
@@ -59,7 +58,7 @@ impl CelRule {
         let select = check
             .selects(rule.scope.subject)
             .ok_or_else(|| Error::invalid(id, "a project rule needs a `select`"))?;
-        let condition = compile_shared(cel, id, "where", &check.condition)?;
+        let condition = compile(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
         let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
         let at = check
@@ -75,13 +74,13 @@ impl CelRule {
         let abstain = Abstain::new(cel, rule, check, (select, uses), block)?;
         let expressions = check
             .expressions()
-            .map(|(what, source)| compile_shared(cel, id, &what, source))
+            .map(|(what, source)| compile(cel, id, &what, source))
             .collect::<Result<Vec<_>, Error>>()?;
         let roots = expressions
             .iter()
             .map(Arc::as_ref)
             .chain(message.programs())
-            .collect::<Vec<&Program>>();
+            .collect::<Vec<&SharedProgram>>();
         let variables = library::variables(
             comp,
             id,
@@ -256,9 +255,9 @@ pub(crate) struct CelRule {
     attributes: Vec<AttributeRef>,
     select: Select,
     variables: Variables,
-    condition: Arc<Program>,
+    condition: Arc<SharedProgram>,
     message: Template,
-    evidence: Vec<(String, Program)>,
+    evidence: Vec<(String, Arc<SharedProgram>)>,
     at: Option<At>,
     identity: Option<Identity>,
     abstain: Option<Abstain>,
@@ -271,23 +270,23 @@ pub(crate) struct CelRule {
 }
 
 struct Identity {
-    subject: Arc<Program>,
-    snippet: Option<Arc<Program>>,
+    subject: Arc<SharedProgram>,
+    snippet: Option<Arc<SharedProgram>>,
 }
 
 impl Identity {
     fn compile(cel: &Env, id: &str, identity: &lighthouse_spec::Identity) -> Result<Self, Error> {
         Ok(Self {
-            subject: compile_shared(cel, id, "identity.subject", &identity.subject)?,
+            subject: compile(cel, id, "identity.subject", &identity.subject)?,
             snippet: optional(cel, id, "identity.snippet", &identity.snippet)?,
         })
     }
 }
 
 struct At {
-    symbol: Option<Arc<Program>>,
-    line: Option<Arc<Program>>,
-    end_line: Option<Arc<Program>>,
+    symbol: Option<Arc<SharedProgram>>,
+    line: Option<Arc<SharedProgram>>,
+    end_line: Option<Arc<SharedProgram>>,
 }
 
 impl At {
@@ -355,9 +354,9 @@ fn optional(
     id: &str,
     what: &str,
     source: &Option<String>,
-) -> Result<Option<Arc<Program>>, Error> {
+) -> Result<Option<Arc<SharedProgram>>, Error> {
     source
         .as_deref()
-        .map(|source| compile_shared(cel, id, what, source))
+        .map(|source| compile(cel, id, what, source))
         .transpose()
 }

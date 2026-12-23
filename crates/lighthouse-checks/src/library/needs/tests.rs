@@ -170,6 +170,14 @@ fn the_attribute_a_related_node_is_read_is_asked_for_at_its_hop() {
 }
 
 #[test]
+fn a_key_converted_to_int_is_a_position_in_a_list() {
+    let needs = of("keys.filter(k, object.items[int(k)].x == 1)");
+
+    assert!(needs.field("x") || needs.at(1).field("x"));
+    assert!(!needs.field("callers"));
+}
+
+#[test]
 fn a_variable_over_a_range_is_a_position_in_a_list() {
     let needs = of("lists.range(size(l)).filter(i, l[i].x > l[i + 1].x)");
 
