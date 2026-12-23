@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use lighthouse_model::{RunScope, Severity};
-use lighthouse_spec::{Catalog, Env, ExampleFile, Rule, Subject, authored_severity};
+use lighthouse_spec::{Catalog, Env, ExampleFile, Rule, SubjectKind, authored_severity};
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
 
@@ -62,16 +62,16 @@ fn a_finding_asks_for_review_unless_its_rule_authored_an_error_or_a_judgment_sta
 #[test]
 fn subject_run_scope() {
     let cases = [
-        (Subject::Symbol, RunScope::File),
-        (Subject::File, RunScope::File),
-        (Subject::Test, RunScope::File),
-        (Subject::Module, RunScope::Project),
-        (Subject::Reference, RunScope::File),
-        (Subject::Project, RunScope::Project),
-        (Subject::Rule, RunScope::Project),
+        (SubjectKind::Symbol, RunScope::File),
+        (SubjectKind::File, RunScope::File),
+        (SubjectKind::Test, RunScope::File),
+        (SubjectKind::Module, RunScope::Project),
+        (SubjectKind::Reference, RunScope::File),
+        (SubjectKind::Project, RunScope::Project),
+        (SubjectKind::Rule, RunScope::Project),
     ];
     for (subject, want) in cases {
-        assert_eq!(subject.run_scope(), want, "{subject}");
+        assert_eq!(subject.scope(), want, "{subject}");
     }
 }
 

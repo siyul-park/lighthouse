@@ -511,7 +511,7 @@ pub trait Rule: Send + Sync {
     fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
         std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().capabilities))
     }
-    /// The sort of subject whose attributes the rule's expressions read (`symbol`,
+    /// The kind of subject whose attributes the rule's expressions read (`symbol`,
     /// `function` or `test`) and the fields they read of it; none for a rule
     /// that reads no attribute of a subject.
     fn reads(&self) -> Option<(&'static str, Reads)> {

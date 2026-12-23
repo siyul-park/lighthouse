@@ -80,7 +80,7 @@ pub(crate) fn precedence(session: Option<&Session>, finding: &FindingRecord) -> 
     let judged_over_project = session
         .catalog
         .rule(&finding.rule)
-        .is_some_and(|d| d.scope.subject.run_scope() == RunScope::Project);
+        .is_some_and(|d| d.scope.subject.scope() == RunScope::Project);
     let (path, language) = if judged_over_project {
         (Path::new(""), "")
     } else {

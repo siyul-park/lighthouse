@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{AttributeRef, Rule, Select, SharedProgram};
+use lighthouse_spec::{AttributeRef, Rule, SharedProgram};
 use serde_json::{Value, json};
 
 use super::{
@@ -72,7 +72,7 @@ impl EditsFixer {
             .reads_object
             .then(|| {
                 let identity = check.as_ref().is_some_and(|check| check.identity.is_some());
-                Object::of(select.or_else(|| Select::of(rule.scope.subject)), identity)
+                Object::of(select.or_else(|| rule.scope.subject.selectable()), identity)
                     .map_err(|why| Error::invalid(id, format!("fix: {why}")))
             })
             .transpose()?;

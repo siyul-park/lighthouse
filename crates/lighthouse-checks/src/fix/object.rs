@@ -6,7 +6,7 @@ use lighthouse_model::{
     Diagnostic,
     ucm::{Model, SymbolId},
 };
-use lighthouse_spec::Select;
+use lighthouse_spec::SubjectKind;
 
 use crate::{
     attribute::{self, Values},
@@ -34,7 +34,7 @@ pub(super) struct Lookup<'a, 'b> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Object {
     File,
-    /// A symbol of the sort named: `symbol`, `function` or `test`.
+    /// A symbol of the kind named: `symbol`, `function` or `test`.
     Symbol(&'static str),
     Comment,
     Event,
@@ -47,22 +47,24 @@ impl Object {
     /// when `identity`) reads as `object`, or why it cannot: a directive and a
     /// rule document are not found again from a finding, and a module or a
     /// reference whose check names its own identity is not found by it.
-    pub(super) fn of(select: Option<Select>, identity: bool) -> Result<Self, String> {
+    pub(super) fn of(select: Option<SubjectKind>, identity: bool) -> Result<Self, String> {
         let select = select.ok_or("its check selects no subject to read as `object`")?;
         Ok(match select {
-            Select::File => Self::File,
-            Select::Symbol | Select::Function | Select::Test => Self::Symbol(select.name()),
-            Select::Comment => Self::Comment,
-            Select::Event => Self::Event,
-            Select::Module | Select::Reference if identity => {
+            SubjectKind::File => Self::File,
+            SubjectKind::Symbol | SubjectKind::Function | SubjectKind::Test => {
+                Self::Symbol(select.name())
+            }
+            SubjectKind::Comment => Self::Comment,
+            SubjectKind::Event => Self::Event,
+            SubjectKind::Module | SubjectKind::Reference if identity => {
                 return Err(format!(
                     "reading `object` of a {} whose check sets an `identity` is not supported yet",
                     select.name()
                 ));
             }
-            Select::Module => Self::Module,
-            Select::Reference => Self::Reference,
-            Select::Directive | Select::Rule => {
+            SubjectKind::Module => Self::Module,
+            SubjectKind::Reference => Self::Reference,
+            SubjectKind::Directive | SubjectKind::Project | SubjectKind::Rule => {
                 return Err(format!(
                     "reading `object` of a {} is not supported yet",
                     select.name()

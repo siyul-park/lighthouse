@@ -34,7 +34,7 @@ pub trait Pulling: Any + Send + Sync {
     ) -> Result<(), lighthouse_graph::Error>;
 
     /// Drops what `graph` holds in memory of the subjects of `file` that a
-    /// rule reading the attributes `reads` of the subjects of sort `sort`
+    /// rule reading the attributes `reads` of the subjects of kind `kind`
     /// pulled, once it is judged.
     fn release(
         &self,

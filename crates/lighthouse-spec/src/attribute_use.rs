@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use lighthouse_model::ucm::Capability;
 use serde_json::Value;
 
-use crate::{AttributeSubject, FieldRead};
+use crate::{FieldRead, SubjectKind};
 
 /// The attributes one rule reads. Empty for a rule that reads none,
 /// which then means and is revised exactly as before attributes existed.
@@ -21,11 +21,8 @@ pub struct AttributeUse {
     /// The attributes of the file its command lines name, in the form
     /// `{{ request.file.<name> }}`; each is among `reads` too.
     pub(crate) holes: Vec<String>,
-    /// The kind of node the rule selects, when it is one an attribute can
-    /// be a field of.
-    pub(crate) select: Option<AttributeSubject>,
-    /// The kind of node the rule selects, whichever it is.
-    pub(crate) node: Option<AttributeSubject>,
+    /// The kind of node the rule selects.
+    pub(crate) subject: Option<SubjectKind>,
     /// The attributes the expressions read, with what a reader needs to inject
     /// each.
     pub(crate) refs: Vec<AttributeRef>,
@@ -60,7 +57,7 @@ pub struct AttributeUse {
 pub struct AttributeRef {
     pub id: String,
     pub field: String,
-    pub subject: AttributeSubject,
+    pub subject: SubjectKind,
 }
 
 impl AttributeUse {

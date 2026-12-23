@@ -1,6 +1,6 @@
 use lighthouse_model::Severity;
 use lighthouse_spec::{
-    Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, Subject,
+    Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, SubjectKind,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
@@ -30,7 +30,7 @@ mod write {
         let spec = RuleSpec {
             title: "Rich".into(),
             context: "To be written.".into(),
-            scope: Scope::new(Subject::File),
+            scope: Scope::new(SubjectKind::File),
             requirement: "A rich rule MUST round-trip.".into(),
             status: RuleStatus::Accepted,
             supersedes: Vec::new(),
@@ -188,7 +188,7 @@ fn meaning_version_follows_what_the_rule_demands() {
     let base = rule.meaning_version();
     assert_ne!(changed(|s| s.requirement.push_str(" Always.")), base);
     assert_ne!(changed(|s| s.severity = Some(Severity::Error)), base);
-    assert_ne!(changed(|s| s.scope.subject = Subject::Module), base);
+    assert_ne!(changed(|s| s.scope.subject = SubjectKind::Module), base);
     assert_ne!(
         changed(|s| {
             let property = s

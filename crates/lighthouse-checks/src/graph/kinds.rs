@@ -1,7 +1,7 @@
 //! The attributes of the code model as queries of the graph: `aggregate` is an
 //! index over the whole project, `index` its projection onto one key (what a
 //! attribute reads of it, so that an edit that leaves the entry as it was leaves the
-//! attribute green), and `attribute` the values of the subjects of one sort in one file
+//! attribute green), and `attribute` the values of the subjects of one kind in one file
 //! for what one class of rules read: the class is what a rule's expressions
 //! read of the subject, so that a rule sees only what it asks for, and the
 //! file is what an edit reaches. `reads` is what each class reads and
@@ -39,13 +39,11 @@ use crate::{
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
-    native::{
-        Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of,
-    },
+    native::{Built, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of},
 };
-use lighthouse_spec::Catalog;
+use lighthouse_spec::{Catalog, SubjectKind};
 
-/// What the rules of a class read of the subjects of a sort, by the class.
+/// What the rules of a class read of the subjects of a kind, by the class.
 /// `Stable`.
 pub static READS: Input<String, Reads> = Input::new("reads");
 /// How the languages name their tests. `Stable`.
@@ -135,12 +133,12 @@ impl Queries for Pull<'_> {
             other => lighthouse_plugin::Error::Failed(other.to_string()),
         };
         if kind == NATIVE {
-            let (sort, class, id) = attribute_of(key);
+            let (kind, class, id) = attribute_of(key);
             let built = self
                 .graph
                 .query(
                     &SUBJECT,
-                    &(sort.to_owned(), class.to_owned(), id.to_owned()),
+                    &(kind.to_owned(), class.to_owned(), id.to_owned()),
                 )
                 .map_err(broken)?;
             return Ok(built);
@@ -230,13 +228,13 @@ impl Pulling for Pulls {
     fn release(
         &self,
         graph: &Graph,
-        (sort, reads): (&str, &Reads),
+        (kind, reads): (&str, &Reads),
         file: &str,
     ) -> Result<(), Error> {
         let class = class_of(reads);
         let key = (
-            sort.to_owned(),
-            class_for(sort, &class).to_owned(),
+            kind.to_owned(),
+            class_for(kind, &class).to_owned(),
             file.to_owned(),
         );
         graph.release(&SUBJECT, &key)
@@ -277,7 +275,7 @@ pub(crate) fn native(
         ws: &ws,
     };
     let path = Path::new(file);
-    let natives = if kind == COMMENT {
+    let natives = if kind == SubjectKind::Comment.name() {
         let text = lighthouse_spec::text(graph, file)?.unwrap_or_default();
         let text = text.as_str();
         view.comments_in(path)

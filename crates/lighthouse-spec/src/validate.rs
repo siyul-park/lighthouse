@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
-    RuleStatus, Select, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
+    RuleStatus, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
 };
 
 /// Everything a single layer must satisfy on its own. The rules and attributes
@@ -619,7 +619,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
         return Err(why.strip_prefix("check: ").unwrap_or(&why).to_owned());
     }
     let selects = check.kind.block().select(subject);
-    if selects.is_some_and(|select| Some(select) != Select::of(subject)) {
+    if selects.is_some_and(|select| Some(select) != subject.selectable()) {
         return Err(format!(
             "`select` is the rule's `scope.subject` (`{subject}`) or absent"
         ));
@@ -629,7 +629,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
         .as_ref()
         .is_none_or(|c| c.kind.block().judges_project());
     let command = check.kind.block().judges_project();
-    if subject.run_scope() == RunScope::Project && !(command && own_command) {
+    if subject.scope() == RunScope::Project && !(command && own_command) {
         return Err(
             "a rule judged over the project gives only `command` blocks, \
                     and only when its own check is a command"

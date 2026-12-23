@@ -16,7 +16,7 @@ pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
         id: rule.id().to_owned(),
         uid: rule.uid().map(str::to_owned),
         severity: rule.severity?,
-        scope: rule.scope.subject.run_scope(),
+        scope: rule.scope.subject.scope(),
         description: rule.title.clone(),
         docs: rule.requirement.clone(),
         analyzers: Vec::new(),

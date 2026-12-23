@@ -15,7 +15,7 @@ impl Attributes {
     pub(crate) fn of(declared: &[NativeSpec]) -> Result<Self, String> {
         declared
             .iter()
-            .filter(|native| native.subject == lighthouse_spec::AttributeSubject::File)
+            .filter(|native| native.subject == lighthouse_spec::SubjectKind::File)
             .map(|native| {
                 jsonschema::validator_for(&native.schema)
                     .map(|validator| (native.field.clone(), validator))

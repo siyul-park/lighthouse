@@ -9,7 +9,7 @@ use std::{
 };
 
 use lighthouse_model::Diagnostic;
-use lighthouse_spec::{Catalog, Rule};
+use lighthouse_spec::{Catalog, Rule, SubjectKind};
 use serde::Serialize;
 
 /// The least share of `N`'s subjects that `S` also reports on (percent) for
@@ -56,7 +56,7 @@ impl Cofire {
     }
 }
 
-/// The co-firing of every ordered pair of rules of the same sort, in each
+/// The co-firing of every ordered pair of rules of the same kind, in each
 /// language both apply to, that both have findings in; sorted by rule,
 /// language, descending share, then the other rule. `language` says
 /// which language a file is of.
@@ -136,9 +136,9 @@ pub(crate) fn overlap(a: &Rule, b: &Rule, language: Option<&str>) -> bool {
     }
 }
 
-/// Whether two rules select the same sort of subject in some language both
+/// Whether two rules select the same kind of subject in some language both
 /// apply to (in any, when neither names a language).
-pub(crate) fn share_a_sort(a: &Rule, b: &Rule) -> bool {
+pub(crate) fn share_a_kind(a: &Rule, b: &Rule) -> bool {
     let languages: BTreeSet<&str> = a
         .languages
         .keys()
@@ -146,16 +146,16 @@ pub(crate) fn share_a_sort(a: &Rule, b: &Rule) -> bool {
         .map(String::as_str)
         .collect();
     if languages.is_empty() {
-        return sort(a, None) == sort(b, None);
+        return kind(a, None) == kind(b, None);
     }
     languages.into_iter().any(|language| {
-        overlap(a, b, Some(language)) && sort(a, Some(language)) == sort(b, Some(language))
+        overlap(a, b, Some(language)) && kind(a, Some(language)) == kind(b, Some(language))
     })
 }
 
 /// What a rule selects in `language` (in any, for the rule as a whole): its
 /// check's `select`, else its scope's subject.
-pub(crate) fn sort(rule: &Rule, language: Option<&str>) -> String {
+pub(crate) fn kind(rule: &Rule, language: Option<&str>) -> SubjectKind {
     // Without a language, `primary_check()` stands for the rule as a whole.
     let check = match language {
         Some(language) => rule.check_in(language),
@@ -163,7 +163,7 @@ pub(crate) fn sort(rule: &Rule, language: Option<&str>) -> String {
     };
     check
         .and_then(|c| c.kind.block().select(rule.scope.subject))
-        .map_or_else(|| rule.scope.subject.to_string(), |s| s.name().to_owned())
+        .unwrap_or(rule.scope.subject)
 }
 
 /// What a finding is about: the value its rule selected, as the rule
@@ -178,8 +178,8 @@ fn subject(finding: &Diagnostic) -> String {
     })
 }
 
-/// Whether two rules are about the same sort of subject and both apply to
+/// Whether two rules are about the same kind of subject and both apply to
 /// `language`.
 fn comparable(a: &Rule, b: &Rule, language: &str) -> bool {
-    sort(a, Some(language)) == sort(b, Some(language)) && overlap(a, b, Some(language))
+    kind(a, Some(language)) == kind(b, Some(language)) && overlap(a, b, Some(language))
 }

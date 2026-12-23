@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, OptionsSchema, Scope,
-    Subject,
+    SubjectKind,
 };
 use lighthouse_protocol::{RuleRef, hash};
 
@@ -457,7 +457,7 @@ impl Rule {
     /// so that renaming it moves no version.
     fn scope_content(&self) -> Value {
         let mut scope = json!(self.scope);
-        if self.scope.subject == Subject::Reference {
+        if self.scope.subject == SubjectKind::Reference {
             scope["subject"] = json!("edge");
         }
         scope

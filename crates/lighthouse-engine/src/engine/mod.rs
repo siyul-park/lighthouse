@@ -31,7 +31,7 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
-    RuleConfig, Subject as RuleSubject,
+    RuleConfig, SubjectKind,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -493,7 +493,7 @@ impl Engine {
                 .collect(),
             documented: catalog
                 .rules()
-                .filter(|d| d.scope.subject == RuleSubject::Rule)
+                .filter(|d| d.scope.subject == SubjectKind::Rule)
                 .map(|d| d.id().to_owned())
                 .collect(),
             attributes: catalog

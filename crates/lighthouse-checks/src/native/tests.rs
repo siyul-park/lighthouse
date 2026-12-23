@@ -5,13 +5,13 @@ use lighthouse_model::{
     ucm::{Comment, Fragment, Model, Project},
 };
 use lighthouse_plugin::{Reads, Text, Workspace};
-use lighthouse_spec::AttributeSubject;
+use lighthouse_spec::SubjectKind;
 
 use super::host;
 use crate::{builder::Over, indexes::Computed, library::Needs};
 
 /// The fields the table names for `subject`.
-fn table(subject: AttributeSubject) -> BTreeSet<String> {
+fn table(subject: SubjectKind) -> BTreeSet<String> {
     host()
         .into_iter()
         .filter(|native| native.subject == subject)
@@ -74,12 +74,9 @@ fn the_builder_emits_exactly_the_table_for_a_file_and_a_comment() {
     };
     let comment = project.comments_in(file.path.as_path()).next().unwrap();
 
-    assert_eq!(
-        emitted(builder.file(file, &text)),
-        table(AttributeSubject::File)
-    );
+    assert_eq!(emitted(builder.file(file, &text)), table(SubjectKind::File));
     assert_eq!(
         emitted(builder.comment(comment, "// a")),
-        table(AttributeSubject::Comment)
+        table(SubjectKind::Comment)
     );
 }

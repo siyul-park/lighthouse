@@ -1,4 +1,4 @@
-use lighthouse_spec::{CelCheck, Env, Select};
+use lighthouse_spec::{CelCheck, Env, SubjectKind};
 use serde_json::{Value, json};
 
 use lighthouse_logic::{Reject, Ucq, translate};
@@ -16,9 +16,9 @@ fn check(variables: Value, condition: &str) -> CelCheck {
 fn query(selects: &str, variables: Value, condition: &str) -> Result<Ucq, Reject> {
     let env = Env::standard().unwrap();
     let select = if selects == "file" {
-        Select::File
+        SubjectKind::File
     } else {
-        Select::Symbol
+        SubjectKind::Symbol
     };
     translate(&env, &check(variables, condition), select)
 }
@@ -455,14 +455,14 @@ fn a_module_selected_is_the_module_of_the_request() {
     let ucq = translate(
         &env,
         &check(json!([]), "request.module.path > object.path"),
-        Select::Module,
+        SubjectKind::Module,
     );
 
     assert!(ucq.is_err(), "two fields are only joined by equality");
     let one = translate(
         &env,
         &check(json!([]), "request.module.path == 'm'"),
-        Select::Module,
+        SubjectKind::Module,
     )
     .unwrap();
     assert!(holds(

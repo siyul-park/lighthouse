@@ -21,7 +21,7 @@ use crate::{
     CheckRequest, Result, Session, active_rules,
     authoring::{complete, layer, local_name},
     check::check_owning,
-    cofiring::{Cofire, likely_implied_by, share_a_sort},
+    cofiring::{Cofire, likely_implied_by, share_a_kind},
     rules::{RuleTest, test_catalog},
 };
 
@@ -508,7 +508,7 @@ pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
         .catalog
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
-        .filter(|d| share_a_sort(rule, d))
+        .filter(|d| share_a_kind(rule, d))
         .filter(|d| {
             lighthouse_logic::decidability(session.comp.cel(), d).decidability
                 == Decidability::Undecided

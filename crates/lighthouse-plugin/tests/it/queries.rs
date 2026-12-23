@@ -1,5 +1,5 @@
 //! What the attributes of rules are made of: the fields the rules read, merged by
-//! the sort of subject, and the plugin that supplies the queries.
+//! the kind of subject, and the plugin that supplies the queries.
 
 use std::{collections::BTreeSet, sync::Arc};
 

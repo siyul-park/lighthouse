@@ -8,7 +8,7 @@ use std::sync::Arc;
 use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
 use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{CelCheck, Env, Rule, Select, SharedProgram};
+use lighthouse_spec::{CelCheck, Env, Rule, SharedProgram, SubjectKind};
 use serde_json::{Value, json};
 
 use crate::{
@@ -28,7 +28,7 @@ const MAX_NEIGHBORS: usize = 5;
 pub(crate) struct Abstain {
     program: Arc<SharedProgram>,
     native: Arc<SharedProgram>,
-    select: Select,
+    select: SubjectKind,
     rule: RuleRef,
     revision: String,
 }
@@ -50,7 +50,7 @@ impl Abstain {
         cel: &Env,
         rule: &Rule,
         check: &CelCheck,
-        (select, uses): (Select, &lighthouse_spec::AttributeUse),
+        (select, uses): (SubjectKind, &lighthouse_spec::AttributeUse),
         block: &str,
     ) -> Result<Option<Self>, Error> {
         let Some(source) = &check.abstain else {
@@ -138,8 +138,8 @@ impl Abstain {
             .and_then(SymbolId::parse)
             .and_then(|id| ctx.model.symbol(&id));
         let text = match (self.select, symbol) {
-            (Select::File, _) | (_, None) => {
-                if self.select == Select::File {
+            (SubjectKind::File, _) | (_, None) => {
+                if self.select == SubjectKind::File {
                     cut(source, MAX_TEXT)
                 } else {
                     cut(&lines(source, diagnostic.span), MAX_TEXT)

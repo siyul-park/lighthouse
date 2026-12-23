@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::Value;
 
-use crate::{OptionType, OptionsSchema, Subject};
+use crate::{OptionType, OptionsSchema, SubjectKind};
 
 /// How long a program may run when it names no `timeout`.
 pub(crate) const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
@@ -272,8 +272,8 @@ impl Program {
     /// The first problem with the program bound at `point`, described, for a
     /// rule about `subject`: a check of a `file` rule is run for one
     /// file, which `cwd: file` needs. A fix has the file of its finding.
-    pub fn problem_in(&self, point: Point, subject: Subject) -> Option<String> {
-        self.problem_for(point, point == Point::Check && subject == Subject::File)
+    pub fn problem_in(&self, point: Point, subject: SubjectKind) -> Option<String> {
+        self.problem_for(point, point == Point::Check && subject == SubjectKind::File)
     }
 
     fn problem_for(&self, point: Point, file_scope: bool) -> Option<String> {

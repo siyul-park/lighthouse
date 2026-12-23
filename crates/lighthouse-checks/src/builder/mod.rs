@@ -18,7 +18,7 @@ use lighthouse_model::{
     },
 };
 use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
-use lighthouse_spec::{AttributeRef, AttributeSubject};
+use lighthouse_spec::{AttributeRef, SubjectKind};
 use serde_json::{Map, Value, json};
 
 use crate::{
@@ -27,7 +27,7 @@ use crate::{
     layout::{self, MODULE_BODY},
     library::Needs,
     naming::Tests,
-    native::{Data, FUNCTION, TEST},
+    native::Data,
 };
 
 mod api;
@@ -617,7 +617,7 @@ impl<'a> Builder<'a> {
             let Some(read) = related
                 .refs
                 .iter()
-                .find(|r| r.field == field && r.subject != AttributeSubject::File)
+                .find(|r| r.field == field && r.subject != SubjectKind::File)
             else {
                 continue;
             };
@@ -725,9 +725,9 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// The attributes of `symbol` as a subject of the sort `kind` (`symbol`,
+/// The attributes of `symbol` as a subject of the kind `kind` (`symbol`,
 /// `function` or `test`) for the fields `reads` asks for; `None` when it has
-/// none of that sort. It is what `subjects` is held to.
+/// none of that kind. It is what `subjects` is held to.
 #[cfg(test)]
 pub fn subject(
     kind: &str,
@@ -748,7 +748,7 @@ pub fn subject(
     }
 }
 
-/// The attributes of the symbols `file` declares as subjects of the sort `kind`,
+/// The attributes of the symbols `file` declares as subjects of the kind `kind`,
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
 pub fn subjects<'a>(
@@ -825,13 +825,15 @@ pub fn tests(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
     found
 }
 
-/// The value of the symbol `symbol` as a subject of the sort `kind`: what a
+/// The value of the symbol `symbol` as a subject of the kind `kind`: what a
 /// check and a fix of it both read as `object`.
 pub(crate) fn subject_value(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Value> {
-    match kind {
-        FUNCTION => builder.function(symbol),
-        TEST => builder.test(symbol),
-        _ => Some(builder.symbol_value(symbol)),
+    if kind == SubjectKind::Function.name() {
+        builder.function(symbol)
+    } else if kind == SubjectKind::Test.name() {
+        builder.test(symbol)
+    } else {
+        Some(builder.symbol_value(symbol))
     }
 }
 

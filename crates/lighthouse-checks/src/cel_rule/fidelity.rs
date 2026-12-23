@@ -6,12 +6,12 @@ use std::collections::BTreeMap;
 
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
 use lighthouse_model::Options;
-use lighthouse_spec::Select;
+use lighthouse_spec::SubjectKind;
 use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
-use crate::{eval::cel_var, manifest::rule_options, native::Subject, views::Request};
+use crate::{eval::cel_var, manifest::rule_options, native::Selected, views::Request};
 
 const SAMPLES: usize = 300;
 /// The fewest samples of a rule that must run for it to count as compared.
@@ -428,7 +428,7 @@ fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
     let check: lighthouse_spec::CelCheck =
         serde_json::from_value(json!({"where": "object.a == request.file.b", "message": "m"}))
             .unwrap();
-    let ucq = lighthouse_logic::translate(comp.cel(), &check, Select::Symbol).unwrap();
+    let ucq = lighthouse_logic::translate(comp.cel(), &check, SubjectKind::Symbol).unwrap();
     let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
     let (mut equal, mut unequal) = (0, 0);
 
@@ -468,12 +468,12 @@ fn the_forms_production_parses_are_translated() {
     let bound = lighthouse_logic::translate(
         comp.cel(),
         &check("cel.bind(k, object.n, k > 2)"),
-        Select::Symbol,
+        SubjectKind::Symbol,
     );
     let regex = lighthouse_logic::translate(
         comp.cel(),
         &check("regex.matches(object.name, 'a')"),
-        Select::Symbol,
+        SubjectKind::Symbol,
     );
 
     assert!(holds(
@@ -490,7 +490,7 @@ fn the_forms_production_parses_are_translated() {
 fn judge(
     rule: &CelRule,
     id: &str,
-    select: Select,
+    select: SubjectKind,
     (value, file, module): (&Value, &Value, &Value),
     options: &Value,
 ) -> Option<bool> {
@@ -502,16 +502,20 @@ fn judge(
         rule.variables.held(true),
     );
     // A check that selects files reads the file it judges as `request.file`.
-    let file = if select == Select::File { value } else { file };
+    let file = if select == SubjectKind::File {
+        value
+    } else {
+        file
+    };
     shared.request().set_file(cel_var(file));
     // So does a check that selects modules read its module.
-    let module = if select == Select::Module {
+    let module = if select == SubjectKind::Module {
         value
     } else {
         module
     };
     let module = (!module.is_null()).then(|| cel_var(module));
-    let subject = Subject::from(cel_var(value));
+    let subject = Selected::from(cel_var(value));
     let judged = NodeScope::new(&shared, Some(subject.val())).in_module(module);
     let mut frame = Frame::new(id, &rule.variables.library);
     frame.share(&judged);

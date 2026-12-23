@@ -28,7 +28,7 @@ pub struct Local<'a> {
 }
 
 impl<'a> Local<'a> {
-    /// The queries of `model` for what is read of each sort of subject, by the
+    /// The queries of `model` for what is read of each kind of subject, by the
     /// class of what is read.
     pub fn new(
         model: &'a (dyn Model + Sync),

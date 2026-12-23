@@ -36,8 +36,7 @@ mod validate;
 mod walk;
 
 pub use attribute::{
-    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
-    CelValue,
+    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeValue, CelValue,
 };
 pub use block::{BLOCK_TYPES, Block, CheckBlock, FixBlock};
 pub use expression::{
@@ -61,7 +60,7 @@ use attribute::RESERVED_FIELDS;
 pub use attribute_use::{AttributeRef, AttributeUse};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
-pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
+pub use check::{At, CelCheck, Check, CheckKind, Identity, Variable};
 pub use command::CommandCheck;
 pub use env::{Env, SharedProgram, base};
 pub use error::Error;
@@ -84,7 +83,7 @@ pub use program::{
     Stream, file_attribute, request,
 };
 pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, RuleStatus, authored_severity};
-pub use scope::{Scope, Subject};
+pub use scope::{Scope, SubjectKind};
 use sources::SourceMapSpec;
 pub use sources::anchor;
 

@@ -14,7 +14,7 @@ use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Requirements};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{self as spec, Select};
+use lighthouse_spec::{self as spec, SubjectKind};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -260,10 +260,10 @@ impl Rule for Check {
 
     fn reads(&self) -> Option<(&'static str, Reads)> {
         let mut found: Option<(&'static str, Reads)> = None;
-        for (sort, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
+        for (kind, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
             match &mut found {
                 Some((_, all)) => all.merge(&reads),
-                None => found = Some((sort, reads)),
+                None => found = Some((kind, reads)),
             }
         }
         found
@@ -406,7 +406,7 @@ fn cel_rule(
     // review.
     if !kind.deterministic()
         && (rule_manifest(rule).is_none()
-            || cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File))
+            || cel.selects(rule.scope.subject).map(SubjectKind::scope) != Some(RunScope::File))
     {
         return Ok(None);
     }

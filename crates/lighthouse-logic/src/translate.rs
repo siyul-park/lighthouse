@@ -39,7 +39,7 @@ use cel::{
         },
     },
 };
-use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
+use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, SubjectKind, VARIABLES};
 
 use crate::ir::{Cmp, Const, Op, Operand, Path, Root, Ucq};
 use formula::F;
@@ -567,7 +567,7 @@ impl<'a> Translator {
 
 /// The query for `check`, whose selected value is the `object`; `select` is
 /// what the check selects.
-pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
+pub fn translate(env: &Env, check: &CelCheck, select: SubjectKind) -> R<Ucq> {
     let programs: Vec<Program> = check
         .variables
         .iter()
@@ -582,12 +582,12 @@ pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
         scope = bind(&scope, variable_key(&variable.name), value);
     }
     let translator = Translator {
-        file: if select == Select::File {
+        file: if select == SubjectKind::File {
             Root::Subject
         } else {
             Root::File
         },
-        module: if select == Select::Module {
+        module: if select == SubjectKind::Module {
             Root::Subject
         } else {
             Root::Module
