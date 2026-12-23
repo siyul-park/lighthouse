@@ -274,7 +274,7 @@ impl Eq for Explored {}
 /// Why a subject was left undecided: it is a candidate for agent review. A
 /// person reads it as its `Display`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "kebab-case")]
 pub enum Abstained {
     /// Every model of the route abstained or was unsure.
     Undecided,

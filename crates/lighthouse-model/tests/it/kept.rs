@@ -96,7 +96,7 @@ fn why_a_subject_is_left_to_review_is_kept_as_a_value() {
 
     let text = kept::to_string(&all).unwrap();
 
-    assert!(text.contains(r#""review":"overBudget""#), "{text}");
+    assert!(text.contains(r#""review":"over-budget""#), "{text}");
     assert!(text.contains(r#""review":{"failed":"x"}"#), "{text}");
     assert_eq!(kept::from_str(&text).unwrap(), all);
 }
