@@ -115,6 +115,7 @@ pub(crate) fn exchange(
         language: "rust".to_owned(),
         units: vec![unit],
         files,
+        tests: Vec::new(),
         context: wire::Context {
             options: serde_json::from_value(options).unwrap(),
             overlays: None,

@@ -711,7 +711,6 @@ fn stored_of(
         key: asked.key.clone(),
         clean,
         imports,
-        body: unit.body.clone(),
         api: unit.api.clone(),
         reads: unit.reads.iter().map(|path| Read::of(path)).collect(),
         at: std::time::SystemTime::now()

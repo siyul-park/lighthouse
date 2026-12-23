@@ -45,6 +45,12 @@ class AttributeTests(unittest.TestCase):
         self.assertEqual(found["m::Shown::_tuck#method"]["visibility"], "private")
         self.assertEqual(found["m::top#function"]["visibility"], "public")
 
+    def test_the_host_decides_what_is_a_test_file(self):
+        source = "def test_f():\n    pass\n"
+        result = index({"a.py": source, "test_b.py": source}, tests=["a.py"])
+        self.assertEqual(symbols(result, "a.py")["a::test_f#test"]["visibility"], "private")
+        self.assertEqual(symbols(result, "test_b.py")["test_b::test_f#function"]["visibility"], "public")
+
     def test_all_decides_what_is_public(self):
         result = index({"m.py": '__all__ = ["a"]\n\n\ndef a():\n    pass\n\n\ndef b():\n    pass\n'})
         found = symbols(result, "m.py")

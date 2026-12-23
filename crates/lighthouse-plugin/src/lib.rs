@@ -21,7 +21,7 @@ pub use cel::{
 pub use registry::{Language, Registry, plugin_of};
 use std::{
     borrow::Cow,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
     sync::Arc,
@@ -86,6 +86,7 @@ impl Workspace {
             source_globs: Vec::new(),
             test_naming: BTreeMap::new(),
             overlays: BTreeMap::new(),
+            tests: BTreeSet::new(),
             cel_libraries: Vec::new(),
             sandbox: Policy::default(),
             ignores: Vec::new(),
@@ -211,6 +212,9 @@ pub struct Workspace {
     /// what a provider must read instead of the disk. Empty for a normal run;
     /// a fix run checks candidate edits this way before anything is written.
     pub overlays: BTreeMap<PathBuf, String>,
+    /// The project's test files, by project-relative path: the one decision of
+    /// which files are tests, told to the providers.
+    pub tests: BTreeSet<String>,
     /// CEL libraries registered by the host, as manifests for language providers.
     pub cel_libraries: Vec<CelLibraryManifest>,
     /// How the programs the project names run: the project's `[sandbox]`.
@@ -318,8 +322,6 @@ pub struct Fragments {
     pub methods: Methods,
     /// Serialized ASTs and source mappings returned for common source selection.
     pub sources: Vec<lighthouse_protocol::Source>,
-    /// A hash of everything the unit's files hold.
-    pub body: String,
     /// A hash of what an importer can see of the unit, and of what it imports.
     pub api: String,
     /// The units of the project it imports, sorted.
@@ -333,18 +335,17 @@ pub struct Fragments {
 }
 
 impl Fragments {
-    /// The result of a unit that nothing imports: its `body` and `api` are a
-    /// hash of its fragments.
+    /// The result of a unit that nothing imports: its `api` is a hash of its
+    /// fragments.
     pub fn new(id: impl Into<String>, fragments: Vec<Fragment>) -> Self {
         let text = serde_json::to_string(&fragments).unwrap_or_default();
-        let hash = lighthouse_protocol::hash::sha256(text);
+        let api = lighthouse_protocol::hash::sha256(text);
         Self {
             id: id.into(),
             fragments,
             methods: Methods::default(),
             sources: Vec::new(),
-            body: hash.clone(),
-            api: hash,
+            api,
             imports: Vec::new(),
             reads: Vec::new(),
             notices: Vec::new(),

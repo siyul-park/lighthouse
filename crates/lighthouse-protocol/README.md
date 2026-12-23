@@ -22,7 +22,7 @@ The wire contract between the host and plugin processes: the language-provider p
 ## Invariants
 
 - Peers agree on `VERSION` exactly; a mismatch refuses the handshake.
-- A change to the wire bumps `VERSION` and changes `plugins/lang-go/sdk` in the same commit; the conformance suite is the only guard on the Go twin.
+- A change to the wire bumps `VERSION`, rewrites the schema and regenerates every SDK in the same commit; the schema states `VERSION`, and the generators take it from there. The conformance suite is the only guard on the Go twin.
 - The language wire mirrors the code model and is converted in `rpc::convert`, the only place wire types become model types; `Position` and `Span` are one type in both. The model API bodies are published bodies used verbatim, not mirrored.
 - The protocol is specified in [docs/plugin-protocol.md](../../docs/plugin-protocol.md); this crate holds no I/O beyond framing.
 

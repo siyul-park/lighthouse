@@ -1119,6 +1119,14 @@
         "project": {
           "$ref": "#/$defs/ProjectRef"
         },
+        "tests": {
+          "default": [],
+          "description": "Those of `files` that the host takes for test files, sorted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "units": {
           "description": "Sorted by id.",
           "items": {
@@ -2238,11 +2246,7 @@
       "description": "The result of one unit.",
       "properties": {
         "api": {
-          "description": "A hash of what an importer can see of the unit: its exported\ndeclarations and their types, and the `api` of what it imports, so\nthat it composes. A change of `body` that leaves it equal is cut off at\nthe host: the importers keep their results.",
-          "type": "string"
-        },
-        "body": {
-          "description": "A hash of everything the unit's files hold, bodies included: the\nprovider's own, opaque to the host.",
+          "description": "A hash of what an importer can see of the unit: its exported\ndeclarations and their types, and the `api` of what it imports, so\nthat it composes. An edit that leaves it equal is cut off at the host:\nthe importers keep their results.",
           "type": "string"
         },
         "fragments": {
@@ -2295,7 +2299,6 @@
       "required": [
         "id",
         "fragments",
-        "body",
         "api"
       ],
       "type": "object"
@@ -2420,5 +2423,6 @@
     "lighthouse/index"
   ],
   "title": "Methods",
-  "type": "object"
+  "type": "object",
+  "version": "0.18"
 }

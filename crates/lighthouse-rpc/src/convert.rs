@@ -142,7 +142,6 @@ fn unit_of(
         result.incomplete.into_iter().map(incomplete_of).collect();
     let mut out = Fragments {
         id: result.id,
-        body: result.body,
         api: result.api,
         imports: result.imports,
         reads: result.reads,

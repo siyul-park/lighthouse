@@ -233,8 +233,7 @@ impl<P: HostParser> Provider for HostProvider<P> {
                 .map(|file| file.hash.as_str())
                 .chain(unit.regions.iter().map(|file| file.hash.as_str()))
                 .collect();
-            out.body = hash::sha256(hashes.join("\n"));
-            out.api = out.body.clone();
+            out.api = hash::sha256(hashes.join("\n"));
             out.id = unit.id.clone();
             result.units.push(out);
         }

@@ -40,7 +40,7 @@ impl LanguageProvider for Any {
     fn manifest(&self) -> &LanguageManifest {
         &self.manifest
     }
-    fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
+    fn index(&self, ws: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
         let files: Vec<&Source> = units.iter().flat_map(|unit| unit.files).collect();
         self.batches.lock().unwrap().push(files.len());
         let ends = |s: &Source, suffix: &str| s.file.path.to_string_lossy().ends_with(suffix);
@@ -65,6 +65,9 @@ impl LanguageProvider for Any {
                 });
             }
             indexed.units.push(answer);
+        }
+        if !ws.tests.is_empty() {
+            indexed.notices.push(format!("test files: {:?}", ws.tests));
         }
         Ok(indexed)
     }
@@ -535,6 +538,19 @@ fn a_provider_with_an_execution_error_makes_its_whole_batch_incomplete_in_one_en
     );
     assert!(part.reason.contains("3 file(s)") && part.reason.contains("plugin crashed"));
     assert_eq!(*batches.lock().unwrap(), [3]);
+}
+
+#[test]
+fn a_provider_is_told_which_of_its_files_are_test_files() {
+    let dir = project(&[("a.txt", b"1"), ("tests/b.txt", b"2")]);
+
+    let out = engine(&dir, ALL).unwrap().check(&root(&dir), &[]).unwrap();
+
+    assert!(
+        out.notices.contains(r#"test files: {"tests/b.txt"}"#),
+        "{:?}",
+        out.notices
+    );
 }
 
 #[test]

@@ -42,11 +42,14 @@ class Project:
         overlays: dict[str, str],
         snippets: dict[str, str] | None = None,
         listed: Iterable[str] = (),
+        tests: Iterable[str] = (),
     ):
         self.root = root
         self.overlays = overlays
         self.snippets = snippets or {}
         self.files = frozenset(path for path in (*overlays, *listed) if path.endswith(SOURCE_SUFFIXES))
+        self.tests = frozenset(tests)
+        """The test files, as the host decided."""
         self.dirs = self._directories()
         self.roots = self._roots()
         self._located: dict[tuple[str, str], ModuleLoc | None] = {}

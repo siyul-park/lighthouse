@@ -66,6 +66,8 @@ export class Provider implements sdk.Provider {
       overlays,
       requested,
       listed: params.files ?? files,
+      // A fence is a test where the host takes the file that holds it for one.
+      tests: new Set([...(params.tests ?? []), ...snippets.filter((s) => s.host.test).map((s) => s.rel)]),
       snippets,
       result: found,
     });
@@ -145,8 +147,8 @@ class Indexing {
     const shapes = paths.flatMap((path) => this.found.shapes.get(path) ?? []);
     const notices = [...new Set(shapes.flatMap((shape) => shape.notices))];
     const hashes = [...files.map((file) => file.hash), ...(unit.regions ?? []).map((host) => host.hash)];
-    const body = digest(...hashes);
-    const result: UnitResult = { id: unit.id, fragments, body, api: body, imports: [], notices, incomplete };
+    const api = digest(...hashes);
+    const result: UnitResult = { id: unit.id, fragments, api, imports: [], notices, incomplete };
     if (regions.length > 0) {
       result.notices = [...notices, ...this.found.notices];
       result.imports = [...this.found.fenceImports].sort();

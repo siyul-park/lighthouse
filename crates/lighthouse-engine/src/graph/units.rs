@@ -91,7 +91,6 @@ pub(crate) struct Stored {
     pub clean: bool,
     /// The units it imports, each with the `api` they had when it was stored.
     pub imports: Vec<(String, String)>,
-    pub body: String,
     pub api: String,
     /// The files outside the project the answer read, as they were when it
     /// was stored.

@@ -3,9 +3,10 @@ import { PassThrough } from "node:stream";
 import { describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
 import { serve } from "../src/sdk/server.ts";
+import { PROTOCOL_VERSION } from "../src/sdk/wire.ts";
 
 const INITIALIZE = {
-  protocolVersion: "0.17",
+  protocolVersion: PROTOCOL_VERSION,
   clientInfo: { name: "test", version: "0" },
   workspaceFolders: [{ uri: "file:///workspace", name: "workspace" }],
 };

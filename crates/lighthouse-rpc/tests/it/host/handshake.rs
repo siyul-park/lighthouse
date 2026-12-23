@@ -73,6 +73,7 @@ fn handshake_declares_languages_and_index_converts_the_result() {
         "fake".to_owned(),
         serde_json::from_value(json!({ "tags": ["x"] })).unwrap(),
     );
+    ws.tests = ["b.fake".to_owned(), "other.txt".to_owned()].into();
     let indexed = index(provider.as_ref(), &ws, &["a.fake", "b.fake"]);
     assert_eq!(indexed.fragments.len(), 1);
     let kept = &indexed.fragments[0].files[0];
@@ -103,6 +104,11 @@ fn handshake_declares_languages_and_index_converts_the_result() {
         params["units"][0]["files"][0],
         json!({ "path": "a.fake", "hash": lighthouse_protocol::hash::sha256("") })
     );
+    assert_eq!(
+        params["tests"],
+        json!(["b.fake"]),
+        "those of the listed files"
+    );
     assert_eq!(params["context"]["options"]["fake"]["tags"][0], "x");
     assert!(params["context"].get("overlays").is_none());
 }
@@ -124,7 +130,10 @@ fn handshake_refuses_other_protocol_versions_and_identities() {
         Err(e) => e.to_string(),
         Ok(_) => panic!("{mode} connected"),
     };
-    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.17"));
+    assert!(message("version").contains(&format!(
+        "speaks protocol 9.9, lighthouse speaks {}",
+        lighthouse_protocol::VERSION
+    )));
     assert!(message("identity").contains("identifies itself as `other`"));
     let early = message("crash_at_init");
     assert!(early.contains("plugin `fake`"), "{early}");

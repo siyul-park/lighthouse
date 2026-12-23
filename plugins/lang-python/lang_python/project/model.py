@@ -4,7 +4,6 @@ import ast
 from dataclasses import dataclass, field
 
 from lang_python.symbols import Decl, FileDecls
-from lang_python.tests import is_test_file
 from lang_python.modules import module_path
 from lang_python.extent import Lines
 from lang_python.project.files import Project, is_stub
@@ -75,7 +74,7 @@ class Model:
         except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
             return ParsedFile(rel, text, lines, None, _syntax_problem(error), module)
         parsed = ParsedFile(rel, text, lines, tree, None, module)
-        parsed.decls = FileDecls(rel, module, tree, text, is_test_file(rel) and not is_stub(rel))
+        parsed.decls = FileDecls(rel, module, tree, text, rel in self.project.tests and not is_stub(rel))
         return parsed
 
     def decls(self, rel: str) -> FileDecls | None:

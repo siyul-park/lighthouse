@@ -309,6 +309,11 @@ impl Provider {
                 .map(|unit| unit_ref(unit, source_globs.as_ref()))
                 .collect(),
             files: files.to_vec(),
+            tests: files
+                .iter()
+                .filter(|file| ws.tests.contains(*file))
+                .cloned()
+                .collect(),
             context: wire::Context {
                 options: ws
                     .languages

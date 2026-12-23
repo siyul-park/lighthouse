@@ -5,7 +5,7 @@ import { docOf, extentOf } from "../extent.ts";
 import { FlowWalker, countTokens, statementCount } from "../flow.ts";
 import { forwardTarget } from "../references/forward.ts";
 import type { Model } from "../model.ts";
-import { isTestFile, testedModule } from "../project/paths.ts";
+import { testedModule } from "../project/paths.ts";
 import { Lines } from "../extent/lines.ts";
 import { Types } from "../functions/signature.ts";
 import { type ReferenceSink, Uses } from "../references.ts";
@@ -60,7 +60,7 @@ export class Unit implements ReferenceSink {
     this.types = services.types;
     this.lines = this.model.declsOf(file)!.lines;
     this.rel = rel;
-    this.test = isTestFile(rel);
+    this.test = this.model.isTest(rel);
   }
 
   reference(

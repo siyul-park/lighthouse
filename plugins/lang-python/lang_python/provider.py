@@ -9,7 +9,6 @@ from lang_python.sdk.wire import FileRef, UnitRef, UnitResult
 from lang_python.project import is_stub
 from lang_python.modules import module_path
 from lang_python.project import Project
-from lang_python.tests import is_test_file
 from lang_python.regions import Remap, Snippet, host_line, plan_snippets
 from lang_python.functions import Types
 from lang_python import api
@@ -95,8 +94,10 @@ class _Indexing:
         self.files = [file["path"] for unit in self.units for file in unit.get("files") or []]
         self.hosts: list[EmbeddedFile] = [host for unit in self.units for host in unit.get("regions") or []]
         self.snippets = plan_snippets(self.hosts)
+        # A fence is a test where the host takes the file that holds it for one.
+        tests = [*params.get("tests", []), *(s.rel for s in self.snippets if s.host.get("test"))]
         self.project = Project(
-            self.root, overlays, {s.rel: s.text.text for s in self.snippets}, params.get("files") or self.files
+            self.root, overlays, {s.rel: s.text.text for s in self.snippets}, params.get("files") or self.files, tests
         )
         self.model = Model(self.project)
         self.reach = Reach(self.model)
@@ -150,7 +151,7 @@ class _Indexing:
     def _api(self, files: list[FileRef]) -> str:
         parts = []
         for file in files:
-            if is_test_file(file["path"]):
+            if file["path"] in self.project.tests:
                 continue
             parsed = self.model.file(file["path"])
             parts.append(file["hash"] if parsed is None else api.digest(parsed.tree, parsed.text))

@@ -465,13 +465,11 @@ fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
         .map(|file| file.hash.as_str())
         .chain(unit.regions.iter().map(|file| file.hash.as_str()))
         .collect();
-    let body = api::digest(&hashes);
     UnitResult {
         id: unit.id.clone(),
         fragments: found.fragments,
         sources: found.sources,
-        api: api.unwrap_or_else(|| body.clone()),
-        body,
+        api: api.unwrap_or_else(|| api::digest(&hashes)),
         // A fragment reads what the other crates declare, as a module tree of
         // all of them resolves a path: every unit is imported.
         imports: match unit.regions.is_empty() {

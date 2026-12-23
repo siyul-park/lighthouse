@@ -23,6 +23,7 @@ function loads(text: string): string[] {
     language: "typescript",
     units: [{ id: "a.test.ts", key: "", files: [{ path: "a.test.ts", hash: "x" }], imports: {} }],
     files: ["a.test.ts"],
+    tests: ["a.test.ts"],
     context: { options: {} },
   });
   const name = (id: string) => id.split("::").slice(1).join("::").replace(/#.*/, "");

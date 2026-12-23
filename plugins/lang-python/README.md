@@ -8,7 +8,7 @@ The Python language provider: parses each file with the `ast` of the interpreter
 
 ## Modules
 
-- `sdk/`: the JSON-RPC loop and its framing (`server.py`, `serve(provider)`), and the wire types (`wire.py`, generated from the protocol schema by `scripts/wire.py` and checked in; `make lint` fails when it is stale). Nothing in it is about a language.
+- `sdk/`: the JSON-RPC loop and its framing (`server.py`, `serve(provider)`), and the wire types and protocol version (`wire.py`, generated from the protocol schema by `scripts/wire.py` and checked in; `make lint` fails when it is stale). Nothing in it is about a language.
 - `main.py`, `provider.py`: the entry, and the `Provider` with `manifest()` and `index(params)`; one request is one `Indexing`.
 - `index.py`: one parsed file to one `Fragment`.
 - `project/`: the files and import roots (`files.py`), parsed files (`model.py`), `symtable` scopes (`scopes.py`) and names resolved to declarations (`resolve.py`).

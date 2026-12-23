@@ -370,6 +370,9 @@ pub struct IndexParams {
     /// crates around it. Only the files of `units` are indexed.
     #[serde(default)]
     pub files: Vec<String>,
+    /// Those of `files` that the host takes for test files, sorted.
+    #[serde(default)]
+    pub tests: Vec<String>,
     #[serde(default)]
     pub context: Context,
 }
@@ -470,13 +473,10 @@ pub struct UnitResult {
     /// Serialized ASTs and independent source-map sidecars requested for selection.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<Source>,
-    /// A hash of everything the unit's files hold, bodies included: the
-    /// provider's own, opaque to the host.
-    pub body: String,
     /// A hash of what an importer can see of the unit: its exported
     /// declarations and their types, and the `api` of what it imports, so
-    /// that it composes. A change of `body` that leaves it equal is cut off at
-    /// the host: the importers keep their results.
+    /// that it composes. An edit that leaves it equal is cut off at the host:
+    /// the importers keep their results.
     pub api: String,
     /// The ids of the units of the project this one imports, sorted; `*`
     /// stands for every unit, when the analysis of this one reads what any

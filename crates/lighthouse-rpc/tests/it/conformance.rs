@@ -255,6 +255,7 @@ fn index_overlaid(
         language: language.to_owned(),
         units: vec![unit_of(files, "unused")],
         files: files.to_vec(),
+        tests: tests_of(language, files),
         context: wire::Context {
             options: options
                 .as_object()
@@ -273,6 +274,18 @@ fn index_overlaid(
     serde_json::from_value::<wire::IndexResult>(result.clone())
         .unwrap_or_else(|e| panic!("{language} did not answer an index result: {e}"));
     together(result)
+}
+
+/// Those of `files` that the host takes for tests: the ones the globs of the
+/// language match.
+fn tests_of(language: &str, files: &[String]) -> Vec<String> {
+    let lang = LANGS.iter().find(|lang| lang.id == language).unwrap();
+    let globs = lighthouse_spec::glob_set(lang.test_globs).unwrap();
+    files
+        .iter()
+        .filter(|file| globs.is_match(file.as_str()))
+        .cloned()
+        .collect()
 }
 
 /// One unit that holds `files`.
@@ -529,6 +542,7 @@ fn framing_survives_bodies_larger_than_one_read_and_mixed_case_headers() {
             language: lang.id.to_owned(),
             units: vec![unit_of(&files, "0")],
             files: files.clone(),
+            tests: Vec::new(),
             context: wire::Context {
                 options,
                 overlays: None,
