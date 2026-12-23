@@ -136,12 +136,9 @@ class _Indexing:
                     "%d Python fence(s) use names they do not define or import; those are matched by name (syntactic)"
                     % self.guessed
                 )
-        hashes = [file["hash"] for file in files] + [host["hash"] for host in hosts]
-        body = hashlib.sha256("\n".join(hashes).encode()).hexdigest()
         result: UnitResult = {
             "id": unit["id"],
             "fragments": fragments,
-            "body": body,
             "api": "" if hosts else self._api(files),
             "imports": [] if hosts else [EVERY],
             "notices": notices,

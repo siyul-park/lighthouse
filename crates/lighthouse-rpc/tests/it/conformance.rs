@@ -1,7 +1,7 @@
 //! Golden conformance of language plugins: every case under
 //! `tests/conformance/<language>/<case>` is a project plus the exact wire
-//! output the plugin must produce for it, per option variant. The Go plugin's
-//! own tests validate the same results against the JSON Schema. Regenerate with
+//! output the plugin must produce for it, per option variant. Every result read
+//! is held to the protocol schema (`support`). Regenerate with
 //! `UPDATE_GOLDEN=1 cargo test -p lighthouse-rpc --test conformance` and read
 //! the diff.
 //!
@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::support::Plugin;
+use crate::support::{Plugin, outside_schema};
 use lighthouse_protocol::{self as wire, IndexParams};
 use serde_json::{Value, json};
 
@@ -321,6 +321,18 @@ fn together(mut result: Value) -> Value {
         }
     }
     out
+}
+
+#[test]
+fn a_result_with_a_field_the_schema_lacks_is_outside_it() {
+    let unit = |extra: &str| {
+        let mut unit = json!({ "id": ".", "fragments": [] });
+        unit[extra] = json!("x");
+        json!({ "units": [unit] })
+    };
+
+    assert_eq!(outside_schema(wire::INDEX, &unit("api")), None);
+    assert!(outside_schema(wire::INDEX, &unit("body")).is_some());
 }
 
 /// The places of `actual` whose calls break the contract: a place states either

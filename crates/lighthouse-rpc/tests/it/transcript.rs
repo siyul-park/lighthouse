@@ -53,6 +53,21 @@ fn plugins() -> Vec<(&'static str, Kind, std::path::PathBuf)> {
             lighthouse_test_support::lang_python(),
         ),
         (
+            "lang-yaml",
+            Kind::Language,
+            Some(lighthouse_test_support::lang_yaml()),
+        ),
+        (
+            "lang-toml",
+            Kind::Language,
+            Some(lighthouse_test_support::lang_toml()),
+        ),
+        (
+            "lang-markdown",
+            Kind::Language,
+            Some(lighthouse_test_support::lang_markdown()),
+        ),
+        (
             "fake-model",
             Kind::Model,
             Some(lighthouse_test_support::fake_model()),

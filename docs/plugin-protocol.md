@@ -705,7 +705,8 @@ case is a project, option variants (`options[.variant].json`) and the exact
 `lighthouse/index` result expected for them (`expected[.variant].json`), covering symbols,
 references, visibility, ownership, spans, flow, tests, capabilities and a
 deterministic order. `cargo test -p lighthouse-rpc` runs the suite against the
-built plugin and validates every result against the schema.
+built plugin and holds every result a plugin sends, here and in the exchanges below, to the schema
+with no field the schema does not name; a host ignores such a field.
 
 The cases `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
 and `visibility` exist under the same name in every language, and `events` in every provider that
