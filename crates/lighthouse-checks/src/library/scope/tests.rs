@@ -143,3 +143,23 @@ fn a_variable_is_found_once_per_node_however_often_it_is_read() {
     assert!(first.variable("gone").is_err());
     assert_eq!(first.failure(), None);
 }
+
+#[test]
+fn a_variable_read_by_name_is_borrowed_not_copied() {
+    let (variables, root) = compiled(&[("v", "[1, 2]"), ("w", "variables.v.size()")]);
+    let file = file_scope(&variables, json!({}));
+    let node = NodeScope::new(&file, None);
+    let resolvers: [(&dyn VariableResolver, &str); 2] =
+        [(&file, "of a file"), (&node, "of a node")];
+
+    for (resolver, scope) in resolvers {
+        assert!(
+            matches!(resolver.resolve("variables.v"), Some(CowVal::Borrowed(_))),
+            "copied from the scope {scope}"
+        );
+        assert!(resolver.resolve("variables.none").is_none());
+    }
+    let mut context = variables.library.new_inner_scope();
+    context.set_variable_resolver(&node);
+    assert_eq!(root.execute(&context).unwrap(), cel::Value::Int(2));
+}
