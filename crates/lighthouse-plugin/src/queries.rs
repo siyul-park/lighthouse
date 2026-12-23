@@ -52,6 +52,7 @@ pub trait Pulling: Any + Send + Sync {
     fn measures(
         &self,
         graph: &Graph,
+        model: &dyn lighthouse_model::ucm::Model,
         file: &str,
         symbol: Option<&SymbolId>,
     ) -> Result<serde_json::Map<String, serde_json::Value>, lighthouse_graph::Error>;

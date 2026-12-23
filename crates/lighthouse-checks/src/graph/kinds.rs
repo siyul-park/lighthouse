@@ -240,6 +240,7 @@ impl Pulling for Pulls {
     fn measures(
         &self,
         graph: &Graph,
+        model: &dyn Model,
         file: &str,
         symbol: Option<&SymbolId>,
     ) -> Result<serde_json::Map<String, serde_json::Value>, Error> {
@@ -250,13 +251,10 @@ impl Pulling for Pulls {
                 .map(serde_json::to_value)
                 .transpose()
                 .map_err(|e| Error::Encode(e.to_string()))?,
-            None => {
-                let held = Held::default();
-                let view = View::new(graph, &held)?;
-                view.file(Path::new(file))
-                    .is_none()
-                    .then_some(serde_json::Value::Null)
-            }
+            None => model
+                .file(Path::new(file))
+                .is_none()
+                .then_some(serde_json::Value::Null),
         };
         Ok(found
             .map(|value| (MEASURES.to_owned(), value))

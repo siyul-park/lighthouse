@@ -114,7 +114,7 @@ impl<'a> FindingAttributes<'a> {
     fn measures(&self, file: &Path, symbol: Option<&SymbolId>) -> Result<Value, Error> {
         let measures = match self.measuring {
             Some(pulling) if self.lines.contains_key(file) => {
-                pulling.measures(self.graph, &file.to_string_lossy(), symbol)?
+                pulling.measures(self.graph, self.project, &file.to_string_lossy(), symbol)?
             }
             _ => Map::new(),
         };

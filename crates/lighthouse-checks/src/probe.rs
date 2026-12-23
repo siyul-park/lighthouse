@@ -71,7 +71,7 @@ pub fn needs(
     catalog: &lighthouse_spec::Catalog,
     id: &str,
 ) -> Result<Value, String> {
-    use lighthouse_plugin::{Reads, Rule};
+    use lighthouse_plugin::Reads;
     let entry = |reads: &Reads| {
         serde_json::json!({
             "class": crate::native::class_of(reads),
