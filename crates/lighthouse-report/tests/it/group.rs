@@ -432,16 +432,16 @@ fn a_descriptor_line_for_a_rule_without_a_fix_names_the_brief_of_the_finding() {
 }
 
 #[test]
-fn gap() {
+fn part() {
     let item = lighthouse_model::Incomplete {
         path: Some("a.rs".into()),
         provider: None,
         reason: "it did not parse".to_owned(),
     };
 
-    let gap = lighthouse_report::Gap::from(&item);
+    let part = lighthouse_report::Incomplete::from(&item);
 
-    assert_eq!(gap.kind, "incomplete");
-    assert_eq!(gap.path, item.path);
-    assert_eq!(gap.reason, item.reason);
+    assert_eq!(part.kind, "incomplete");
+    assert_eq!(part.path, item.path);
+    assert_eq!(part.reason, item.reason);
 }

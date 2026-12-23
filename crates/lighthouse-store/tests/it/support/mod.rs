@@ -37,6 +37,7 @@ pub fn run(observed: Vec<Observed>) -> Run {
         ran: vec!["design/a".to_owned(), "design/b".to_owned()],
         active: vec!["design/a".to_owned(), "design/b".to_owned()],
         unchecked: Unchecked::Nothing,
+        unasked: Vec::new(),
         commit: Some("abc123".to_owned()),
         dirty: true,
         catalog_version: Some("cat1".to_owned()),

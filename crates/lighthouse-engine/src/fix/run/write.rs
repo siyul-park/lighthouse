@@ -15,7 +15,7 @@ use lighthouse_protocol::hash;
 use super::{
     super::edits::{TextEdit, apply},
     super::lower::Sources,
-    super::model::{Class, Event},
+    super::model::{self, Class, Event},
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, EditUsage, FileChange, FixReport, FixedBy},
     Orchestrator,
@@ -98,7 +98,7 @@ impl Orchestrator<'_> {
             })
             .collect();
         for (path, why) in &skipped {
-            self.notes
+            self.notices
                 .push(format!("{} was not written: {why}", path.display()));
         }
         let (kept, undone): (Vec<AppliedFix>, Vec<AppliedFix>) = std::mem::take(&mut self.applied)
@@ -108,8 +108,13 @@ impl Orchestrator<'_> {
             self.proposer
                 .note_model(&fix.rule_id, Event::Declined(Class::RolledBack));
         }
-        let still: BTreeSet<&Fingerprint> =
-            outcome.diagnostics.iter().map(|d| &d.fingerprint).collect();
+        // A finding that could not be asked about is still there.
+        let still: BTreeSet<&Fingerprint> = outcome
+            .diagnostics
+            .iter()
+            .chain(model::unasked(&outcome))
+            .map(|d| &d.fingerprint)
+            .collect();
         self.declined
             .retain(|fingerprint, _| still.contains(fingerprint));
         // A follow-up is not for a finding of the user: nothing is left to decline.
@@ -131,8 +136,18 @@ impl Orchestrator<'_> {
                 },
             );
         }
-        let (models, usage, model_edits) = self.model_counts(&kept);
-        self.notes.extend(self.proposer.finish_kept());
+        self.note_unasked(&outcome, &changed);
+        let (models, edited, model_edits) = self.model_counts(&kept);
+        // The classification of every check of the run, and the agent.
+        let budget = self.proposer.engine.binding.budget;
+        self.notices.extend(self.tally.notices(budget));
+        let asked = self.tally.usage();
+        let usage = lighthouse_model::Usage {
+            calls: asked.calls + edited.calls,
+            cost: asked.cost + edited.cost,
+        };
+        self.notices.extend(self.proposer.finish_kept());
+        self.incomplete.extend(outcome.incomplete.iter().cloned());
         self.timings.write = started.elapsed();
         self.timings.command = self.proposer.command_time.get();
         Ok(FixReport {
@@ -140,7 +155,8 @@ impl Orchestrator<'_> {
             declined: self.declined.into_values().collect(),
             changes,
             rounds: self.rounds,
-            notes: self.notes,
+            notices: self.notices,
+            incomplete: self.incomplete.into_iter().collect(),
             previews: self.previews,
             models,
             usage,
@@ -148,6 +164,20 @@ impl Orchestrator<'_> {
             finished: outcome,
             timings: self.timings,
         })
+    }
+
+    /// Says how many subjects in the `changed` files no model could be asked
+    /// about, of those the first check had an answer for or did not have.
+    fn note_unasked(&mut self, outcome: &Outcome, changed: &[PathBuf]) {
+        let before = self.unasked.take().unwrap_or_default();
+        let new = model::unasked(outcome)
+            .filter(|d| changed.contains(&d.file) && !before.contains(&d.fingerprint))
+            .count();
+        if new > 0 {
+            self.notices.push(format!(
+                "{new} subject(s) in the files the fix changed could not be asked about and are left to review"
+            ));
+        }
     }
 
     /// What became of the findings given to a model, by rule, with the
@@ -161,7 +191,7 @@ impl Orchestrator<'_> {
         match &self.proposer.models {
             Some(models) => {
                 let (usage, took) = models.usage();
-                self.notes.extend(models.finish());
+                self.notices.extend(models.finish());
                 let edits = Some(EditUsage {
                     runs: usage.calls,
                     seconds: took.as_secs_f64(),

@@ -145,8 +145,8 @@ impl Proposer<'_> {
             return Ok(None);
         }
         let fail = |reason: String| (given.clone(), reason);
-        if let Some(gap) = self.overlay_gap(&language_of(world, file)) {
-            return Err(fail(gap));
+        if let Some(part) = self.overlay_gap(&language_of(world, file)) {
+            return Err(fail(part));
         }
         let edit = models
             .edit(
@@ -156,8 +156,8 @@ impl Proposer<'_> {
             .map_err(fail)?;
         let mut files = BTreeMap::new();
         for (path, after) in edit.texts {
-            if let Some(gap) = self.overlay_gap(&language_of(world, &path)) {
-                return Err(fail(gap));
+            if let Some(part) = self.overlay_gap(&language_of(world, &path)) {
+                return Err(fail(part));
             }
             let Some(before) = world.text(&path) else {
                 return Err(fail(format!("`{}` cannot be read", path.display())));

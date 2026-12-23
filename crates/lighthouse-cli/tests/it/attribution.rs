@@ -130,7 +130,7 @@ fn applied(fixed: &Value) -> Vec<String> {
         .unwrap()
         .iter()
         .map(|a| {
-            let follow = if a["follow_up"] == json!(true) {
+            let follow = if a["followUp"] == json!(true) {
                 " (follow-up)"
             } else {
                 ""
@@ -157,7 +157,7 @@ fn the_follow_up_of_a_file_several_fixes_edited_is_reported_as_a_fix_of_its_own(
         .as_array()
         .unwrap()
         .iter()
-        .find(|a| a["follow_up"] == json!(true))
+        .find(|a| a["followUp"] == json!(true))
         .unwrap();
     assert_eq!(follow["files"], json!(["a.txt"]), "{fixed}");
     assert_eq!(follow["safety"], "safe", "{fixed}");

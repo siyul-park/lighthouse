@@ -19,9 +19,9 @@ mod git;
 mod patch;
 mod permit;
 mod project;
+mod rule_set;
 mod rules;
 mod scope;
-mod selector;
 mod suppress;
 mod validate;
 mod warm;
@@ -51,12 +51,12 @@ pub use lighthouse_model::{AgentKind, Attribution, Judgment, schema_file};
 pub use lighthouse_report::docs::{AGENT_LOOP, DOCS_DIR, NOTICE, SKILL_MARKER};
 pub use lighthouse_spec::{FILE_NAME, local_dir};
 pub use project::{DEFAULT_CONFIG, Session, catalog_at, config_file, project_root};
+use rule_set::RuleSet;
 pub use rules::{
     RuleRow, RuleTest, TestTimings, active_rules, catalog_index, config_summary, explain,
     rule_rows, rule_text, test_rules,
 };
 pub use scope::{changed, since};
-use selector::Selector;
 pub use validate::{Problem, Validated, validate_paths};
 pub use warm::Warm;
 

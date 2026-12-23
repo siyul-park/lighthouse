@@ -5,7 +5,7 @@
 
 use std::{collections::BTreeSet, sync::Mutex, time::Duration};
 
-use lighthouse_engine::{Plant, Planted, RuleTester, Spent, Tested};
+use lighthouse_engine::{Conflict, Plant, Planted, RuleTester, Spent, Tested};
 
 use lighthouse_plugin::Registry;
 use lighthouse_rpc::Started;
@@ -135,11 +135,12 @@ fn merge(units: Vec<Unit>) -> Found {
         let total = unit.tested.spent.total();
         found.per_unit.push((unit.rule, language.clone(), total));
         found.failures.extend(prefixed(unit.tested.failures));
+        let lines = unit.tested.conflicts.iter().map(Conflict::line).collect();
+        found.conflicts.extend(prefixed(lines));
         found
             .analysis
             .declared
-            .push((language.clone(), unit.tested.interferences));
-        found.conflicts.extend(prefixed(unit.tested.conflicts));
+            .push((language.clone(), unit.tested.conflicts));
     }
     found
 }

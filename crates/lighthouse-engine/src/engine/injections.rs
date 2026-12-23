@@ -66,7 +66,7 @@ struct Pending {
 pub(crate) struct Injected {
     key: String,
     notices: BTreeSet<String>,
-    gaps: Vec<Incomplete>,
+    incomplete: Vec<Incomplete>,
     /// The hosts with a source tree, with the regions selected of each, as
     /// JSON: the regions hold values the store cannot decode.
     hosts: Vec<u8>,
@@ -205,7 +205,7 @@ impl<'a> Injecting<'a> {
 
     fn take(&mut self, made: &Injected, hosts: Hosts, run: &mut Run) {
         run.notices.extend(made.notices.iter().cloned());
-        run.incomplete.extend(made.gaps.iter().cloned());
+        run.incomplete.extend(made.incomplete.iter().cloned());
         self.chosen.extend(hosts);
     }
 
@@ -219,7 +219,7 @@ impl<'a> Injecting<'a> {
         let sources: Vec<Source> = match serde_json::from_slice(&unit.payload.sources) {
             Ok(sources) => sources,
             Err(e) => {
-                made.gaps.push(Incomplete {
+                made.incomplete.push(Incomplete {
                     path: None,
                     provider: None,
                     reason: format!("the source trees of {} cannot be read: {e}", unit.at.1),
@@ -232,23 +232,23 @@ impl<'a> Injecting<'a> {
         let outcomes: Vec<(PathBuf, Vec<EmbeddedRegion>, Vec<Incomplete>)> = asts
             .par_iter()
             .map(|(path, source_ast)| {
-                let (mut selected, mut gaps) = (Vec::new(), Vec::new());
+                let (mut selected, mut incomplete) = (Vec::new(), Vec::new());
                 for index in self.matching(path) {
                     let rule = &self.rules[index];
                     match select_rule(rule, source_ast, self.named) {
                         Ok(regions) => selected.extend(regions),
-                        Err(reason) => gaps.push(Incomplete {
+                        Err(reason) => incomplete.push(Incomplete {
                             path: Some(path.clone()),
                             provider: None,
                             reason: format!("injection {}: {reason}", rule.spec.id),
                         }),
                     }
                 }
-                (path.clone(), selected, gaps)
+                (path.clone(), selected, incomplete)
             })
             .collect();
-        for (path, regions, gaps) in outcomes {
-            made.gaps.extend(gaps);
+        for (path, regions, incomplete) in outcomes {
+            made.incomplete.extend(incomplete);
             hosts.push((path, regions));
         }
         made.hosts = serde_json::to_vec(&hosts).unwrap_or_default();
@@ -265,7 +265,7 @@ impl<'a> Injecting<'a> {
     }
 
     /// The hosts with their regions, in path order. A host no unit gave a
-    /// source tree for is incomplete, unless a gap says why already.
+    /// source tree for is incomplete, unless an incomplete part says why already.
     pub(super) fn finish(self, run: &mut Run) -> Vec<EmbeddedFile> {
         let mut output = Vec::new();
         for (&path, &input) in &self.files {
@@ -284,7 +284,7 @@ impl<'a> Injecting<'a> {
                     if run
                         .incomplete
                         .iter()
-                        .any(|gap| gap.path.as_deref() == Some(path))
+                        .any(|part| part.path.as_deref() == Some(path))
                     {
                         continue;
                     }
@@ -339,7 +339,7 @@ fn accepted(
         if !seen.insert(path.clone()) {
             asts.remove(&path);
             if duplicates.insert(path.clone()) {
-                made.gaps.push(Incomplete {
+                made.incomplete.push(Incomplete {
                     path: Some(path.clone()),
                     provider: None,
                     reason: "provider returned duplicate source AST records for one physical file"
@@ -349,7 +349,7 @@ fn accepted(
             continue;
         }
         if let Err(reason) = checked {
-            made.gaps.push(Incomplete {
+            made.incomplete.push(Incomplete {
                 path: Some(path),
                 provider: None,
                 reason: format!("invalid source AST: {reason}"),

@@ -52,6 +52,12 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "null"
         ]
       },
+      "notices": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "recorded": {
         "description": "A `Judgment` record with its `id`, its `label` and its `suppressions`.",
         "type": "object"
@@ -174,17 +180,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "object",
           "null"
         ]
-      },
-      "warnings": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
       }
     },
     "required": [
       "recorded",
-      "warnings",
+      "notices",
       "standing",
       "catalogError"
     ],

@@ -384,7 +384,7 @@ fn a_request_moves_to_the_next_model_of_a_route_when_a_model_fails_and_a_failing
 {
     let dir = routed(&[("bad", "fail"), ("good", "command")], "ordered", 4);
     let report = routed_check(dir.path());
-    let notices = report["messages"].to_string();
+    let notices = report["notices"].to_string();
     assert!(notices.contains("model bad/m failed"), "{notices}");
     assert!(notices.contains("bad/m failed 3 times"), "{notices}");
     // Three subjects asked and failed; the four others skip it.
@@ -435,7 +435,7 @@ fn a_missing_answer_is_an_abstention_not_a_model_failure() {
     assert!(marks(dir.path(), "missing") > 0);
     assert_eq!(marks(dir.path(), "unused"), 0);
     assert!(
-        !report["messages"]
+        !report["notices"]
             .to_string()
             .contains("model missing/m failed"),
         "{report}"

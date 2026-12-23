@@ -35,7 +35,7 @@ impl Units {
 impl Engine {
     /// What the providers' answers make of the project, as the graph holds
     /// it: the files as the model states them, and what merging them noticed.
-    /// What goes wrong is a gap, and the run goes on with no project.
+    /// What goes wrong is an incomplete part, and the run goes on with no project.
     pub(super) fn stated(
         &self,
         inputs: &[Input],
@@ -83,10 +83,14 @@ impl Engine {
     }
 
     /// The run with the project it read.
-    pub(super) fn outcome(&self, mut run: Run) -> Result<Outcome, Error> {
+    pub(super) fn outcome(&self, mut run: Run, tally: Arc<Tally>) -> Result<Outcome, Error> {
         let project = self.project()?;
         run.revision = self.lock_graph().as_ref().map(revision).unwrap_or_default();
-        Ok(Outcome { run, project })
+        Ok(Outcome {
+            run,
+            project,
+            tally,
+        })
     }
 
     /// Says what the host knows of each file, and which files there are.

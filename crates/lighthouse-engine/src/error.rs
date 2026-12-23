@@ -4,7 +4,7 @@ use lighthouse_spec::Error as SpecError;
 use thiserror::Error;
 
 /// Why a run could not start or finish: invalid configuration, unknown or
-/// unlisted plugin or rule, or an unreadable path. Analysis gaps are not
+/// unlisted plugin or rule, or an unreadable path. Analysis incomplete parts are not
 /// errors; they are [`crate::Run::incomplete`].
 #[derive(Debug, Error)]
 pub enum Error {

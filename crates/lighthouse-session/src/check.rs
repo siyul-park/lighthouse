@@ -20,7 +20,7 @@ use serde::Serialize;
 
 use crate::environment::User;
 use crate::{
-    Fixing, Remembered, Result, Selector, Session, findings, model::attached, review, scope,
+    Fixing, Remembered, Result, RuleSet, Session, findings, model::attached, review, scope,
 };
 
 /// The environment variable that sets the size limit of the cache, in MB.
@@ -107,7 +107,7 @@ pub enum RunStatus {
     Incomplete,
 }
 
-/// The `CheckReport` kind: the findings of a run for a program, with the gaps,
+/// The `CheckReport` kind: the findings of a run for a program, with the incomplete parts,
 /// the counts and what the run has to say.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
@@ -117,7 +117,7 @@ pub enum CheckReport {
         #[serde(flatten)]
         report: Compact,
         #[serde(skip_serializing_if = "Vec::is_empty")]
-        messages: Vec<String>,
+        notices: Vec<String>,
     },
     /// One self-contained record per finding.
     Full {
@@ -125,7 +125,7 @@ pub enum CheckReport {
         report: Full,
         status: RunStatus,
         summary: Summary,
-        messages: Vec<String>,
+        notices: Vec<String>,
     },
 }
 
@@ -138,7 +138,7 @@ pub struct Checked {
     /// the code declares and the ones recorded outside it.
     pub suppressions: Vec<Suppressed>,
     /// What the user should know, in the order it happened.
-    pub messages: Vec<String>,
+    pub notices: Vec<String>,
     /// The project root, to read the files SARIF columns are measured in.
     root: PathBuf,
     /// How the check and the fix of each rule with a finding run, by
@@ -266,16 +266,16 @@ impl Checked {
                 ..self.briefing(limit)
             },
         );
-        let messages = self.messages.clone();
+        let notices = self.notices.clone();
         match report {
-            Report::Compact(report) => CheckReport::Compact { report, messages },
+            Report::Compact(report) => CheckReport::Compact { report, notices },
             Report::Full(report) => {
                 let summary = self.summary();
                 CheckReport::Full {
                     report,
                     status: summary.status,
                     summary,
-                    messages,
+                    notices,
                 }
             }
         }
@@ -353,11 +353,11 @@ pub(crate) fn check_owning(session: &Session, request: &CheckRequest) -> Result<
 }
 
 /// Like [`check`] over an `engine` that has served runs before, with the
-/// `notices` its assembly left, and the store `kept` open by an earlier one.
+/// notices its `assembly` left, and the store `kept` open by an earlier one.
 /// Nothing of a request stays in the engine but what the graph keeps.
 pub(crate) fn check_with(
     session: &Session,
-    (engine, notices): (&mut Engine, &[String]),
+    (engine, assembly): (&mut Engine, &[String]),
     kept: &mut Option<Store>,
     request: &CheckRequest,
     started: Instant,
@@ -382,17 +382,17 @@ pub(crate) fn check_with(
         ..request.models.clone()
     });
     let setup = started.elapsed();
-    let mut messages = Vec::new();
+    let mut notices = Vec::new();
     let enabled = catalog.rules().map(Rule::id).filter(|id| engine.active(id));
-    let rules = Selector::new(&request.rules)?.expand(enabled)?;
-    let mut run = analyze(engine, &root, request, &rules, &mut messages)?;
+    let rules = RuleSet::new(&request.rules)?.expand(enabled)?;
+    let mut run = analyze(engine, &root, request, &rules, &mut notices)?;
     run.timings.setup = setup;
     run.timings.session = session
         .loading
         .iter()
         .map(|(part, spent)| ((*part).to_owned(), *spent))
         .collect();
-    messages.extend(notices.iter().chain(&run.notices).cloned());
+    notices.extend(assembly.iter().chain(&run.notices).cloned());
     let started = Instant::now();
     let remembered = if request.store {
         findings::remember(&root, &catalog, &mut run, kept)
@@ -400,12 +400,12 @@ pub(crate) fn check_with(
         Remembered::default()
     };
     if request.store && request.record_model_labels {
-        messages.extend(record_model_labels(&root, &session.user, &run));
+        notices.extend(record_model_labels(&root, &session.user, &run));
     }
     run.timings.store = started.elapsed();
-    messages.extend(remembered.messages.iter().cloned());
+    notices.extend(remembered.notices.iter().cloned());
     if !run.suppressed.is_empty() {
-        messages.push(format!(
+        notices.push(format!(
             "{} finding(s) allowed by source directives",
             run.suppressed.len()
         ));
@@ -429,7 +429,7 @@ pub(crate) fn check_with(
         catalog,
         remembered,
         suppressions,
-        messages,
+        notices,
         root,
         descriptors,
     })
@@ -494,7 +494,7 @@ fn analyze(
     root: &Path,
     request: &CheckRequest,
     rules: &[String],
-    messages: &mut Vec<String>,
+    notices: &mut Vec<String>,
 ) -> Result<Run> {
     let files = match (request.changed, request.diff.as_deref()) {
         (true, _) => Some(scope::changed(root)?),
@@ -503,7 +503,7 @@ fn analyze(
     };
     if let Some(files) = files {
         let files = within(root, &request.paths, files)?;
-        messages.push(format!(
+        notices.push(format!(
             "reporting {} changed file(s); the whole project is analyzed",
             files.len()
         ));

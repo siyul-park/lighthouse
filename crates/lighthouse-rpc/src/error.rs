@@ -25,7 +25,7 @@ pub enum Error {
     #[error("plugin `{id}`: {reason}")]
     Plugin { id: String, reason: String },
     /// The process started but its handshake did not complete. Not a
-    /// configuration error: the run goes on and reports the gap.
+    /// configuration error: the run goes on and reports the incomplete part.
     #[error("plugin `{id}` is unavailable: {reason}")]
     Unavailable {
         id: String,

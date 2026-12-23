@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use lighthouse_model::{Attribution, Fingerprint, Judgment, RunScope};
+use lighthouse_model::{Attribution, Fingerprint, Judgment, RunScope, SuppressionStatus};
 use lighthouse_spec::{Stage, Step};
 use lighthouse_store::{Filter, FindingRecord, Standing, StatusFilter, Store};
 use schemars::JsonSchema;
@@ -28,6 +28,10 @@ pub struct Hiding {
     /// The justification of the `external` suppression that goes with a `fail`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suppression: Option<String>,
+    /// Told when that suppression is not `accepted`: a proposed one hides
+    /// nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suppression_status: Option<SuppressionStatus>,
     pub standing: Standing,
     /// Why the judgment hides the finding or does not.
     pub note: String,
@@ -103,17 +107,18 @@ pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hidin
         return Ok(Vec::new());
     };
     let spec = ruling.record.spec;
+    let suppression = ruling.record.suppressions.first().map(|s| &s.spec);
+    let status = suppression
+        .map(|s| s.status)
+        .filter(|status| *status != SuppressionStatus::Accepted);
     Ok(vec![Hiding {
         judgment: spec.judgment,
-        note: note(standing, spec.judgment),
+        note: note(standing, spec.judgment, status),
         by: spec.was_attributed_to,
         at: spec.generated_at_time,
         reason: spec.reason,
-        suppression: ruling
-            .record
-            .suppressions
-            .first()
-            .map(|s| s.spec.justification.clone()),
+        suppression: suppression.map(|s| s.justification.clone()),
+        suppression_status: status,
         standing,
     }])
 }
@@ -161,8 +166,11 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
 }
 
 /// Why a judgment with this `standing` hides the finding or does not.
-fn note(standing: Standing, judgment: Judgment) -> String {
+fn note(standing: Standing, judgment: Judgment, status: Option<SuppressionStatus>) -> String {
     match standing {
+        Standing::Judged if status == Some(SuppressionStatus::UnderReview) => {
+            "reported: the suppression is proposed, awaiting review".to_owned()
+        }
         Standing::Suppressed => {
             "hidden: the judgment stands while its rule and evidence stay as they are".to_owned()
         }

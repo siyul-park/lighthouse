@@ -252,7 +252,7 @@ fn repo() {
 fn repo_parse() {
     let repo = Repo::parse("lh=/work/lighthouse").unwrap();
     assert_eq!(repo.name.as_deref(), Some("lh"));
-    assert_eq!(repo.dir, Path::new("/work/lighthouse"));
+    assert_eq!(repo.root, Path::new("/work/lighthouse"));
     let refused = Repo::parse("/work/lighthouse").err().unwrap();
     assert!(refused.to_string().contains("is not name=dir"), "{refused}");
 }

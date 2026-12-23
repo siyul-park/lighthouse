@@ -89,7 +89,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
             Format::Text => Reply::text(String::new()),
         };
         return Ok(
-            reply.with_messages(&["no findings recorded yet (run `lighthouse check`)".into()])
+            reply.with_notices(&["no findings recorded yet (run `lighthouse check`)".into()])
         );
     };
     let reply = match format {
@@ -137,7 +137,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
             })?
         }
     };
-    Ok(reply.with_messages(&tasks.notices))
+    Ok(reply.with_notices(&tasks.notices))
 }
 
 /// `review show`.
@@ -155,7 +155,7 @@ pub(crate) fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Resu
 /// `review history`.
 pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<Reply> {
     let events = review::history(&ctx.root()?, &args.fingerprint)?;
-    let notes = if events.is_empty() {
+    let notices = if events.is_empty() {
         vec![format!("no judgments recorded for {}", args.fingerprint)]
     } else {
         Vec::new()
@@ -170,7 +170,7 @@ pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> 
         rows.map(|(e, prefix)| event_row(e, prefix) + "\n")
             .collect()
     })?;
-    Ok(reply.with_messages(&notes))
+    Ok(reply.with_notices(&notices))
 }
 
 /// `review prune`.
@@ -232,15 +232,15 @@ fn converted_text(done: &Conversion) -> String {
 
 /// What recording a judgment says: the record, and what the user should know.
 fn reply_of(recorded: &Recorded, format: Format) -> Result<Reply> {
-    let mut notes = Vec::new();
+    let mut notices = Vec::new();
     if let Some(e) = &recorded.catalog_error {
-        notes.push(format!(
+        notices.push(format!(
             "the catalog cannot be read ({e}); rule and catalog versions are not recorded"
         ));
     }
-    notes.extend(recorded.warnings.iter().map(|w| format!("warning: {w}")));
+    notices.extend(recorded.notices.iter().map(|w| format!("warning: {w}")));
     let reply = Reply::data(format, recorded, || resolved_text(recorded))?;
-    Ok(reply.with_messages(&notes))
+    Ok(reply.with_notices(&notices))
 }
 
 fn resolved_text(recorded: &Recorded) -> String {
@@ -439,10 +439,15 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
         let who = hiding.by.id.as_deref().unwrap_or("-");
         let said = hiding.reason.as_deref().unwrap_or("-");
         let kept = hiding.suppression.as_deref().unwrap_or("-");
+        let suppression = match hiding.suppression_status {
+            Some(SuppressionStatus::UnderReview) => "suppression proposed",
+            Some(SuppressionStatus::Rejected) => "suppression rejected",
+            Some(SuppressionStatus::Accepted) | None => "suppression",
+        };
         field(
             "judged:",
             format!(
-                "{} by {who} at {}: {said} (suppression: {kept})",
+                "{} by {who} at {}: {said} ({suppression}: {kept})",
                 hiding.judgment, hiding.at
             ),
         );

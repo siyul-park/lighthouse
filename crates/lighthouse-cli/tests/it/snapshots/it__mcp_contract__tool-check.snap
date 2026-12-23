@@ -211,7 +211,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "null"
             ]
           },
-          "messages": {
+          "notices": {
             "items": {
               "type": "string"
             },
@@ -325,7 +325,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "null"
             ]
           },
-          "messages": {
+          "notices": {
             "items": {
               "type": "string"
             },
@@ -416,12 +416,12 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "omitted",
           "status",
           "summary",
-          "messages"
+          "notices"
         ],
         "type": "object"
       }
     ],
-    "description": "The `CheckReport` kind: the findings of a run for a program, with the gaps,\nthe counts and what the run has to say.",
+    "description": "The `CheckReport` kind: the findings of a run for a program, with the incomplete parts,\nthe counts and what the run has to say.",
     "title": "CheckReport",
     "type": "object"
   },

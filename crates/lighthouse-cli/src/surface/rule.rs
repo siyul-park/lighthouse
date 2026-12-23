@@ -125,7 +125,9 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
                     row.id,
                     row.status,
                     row.severity,
-                    row.tier.as_ref().map_or("-", |t| t.tier.as_str()),
+                    row.decidability
+                        .as_ref()
+                        .map_or("-", |t| t.decidability.as_str()),
                     row.title
                 )
             } else {
@@ -134,7 +136,7 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
         }
         out.push_str(&omitted_line(omitted));
         if args.all {
-            out.push_str(&tier_line(&list.rules));
+            out.push_str(&decidability_line(&list.rules));
         }
         out
     })
@@ -381,7 +383,7 @@ pub(crate) fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result
     })?;
     let mut reply = reply.with_code(code);
     if let (Some(timings), Format::Text) = (&report.timings, format) {
-        reply.notes.extend(timings.lines());
+        reply.notices.extend(timings.lines());
     }
     Ok(reply)
 }
@@ -403,8 +405,12 @@ fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "{}: {:?} ({:?} basis); tier {} ({})",
-        checked.rule, checked.verdict, checked.basis, checked.tier, checked.tier_reason
+        "{}: {:?} ({:?} basis); decidability {} ({})",
+        checked.rule,
+        checked.verdict,
+        checked.basis,
+        checked.decidability,
+        checked.decidability_reason
     );
     for c in &checked.contradicts {
         let _ = writeln!(out, "{}", c.told());
@@ -419,20 +425,20 @@ fn checked_text(checked: &RuleCheck) -> String {
             likely.by, likely.language, likely.cofire, likely.subjects
         );
     }
-    for i in &checked.interferes {
-        let how = if i.introduced {
+    for i in &checked.conflicts {
+        let how = if i.found.introduced {
             "its fix introduces"
         } else {
             "it also breaks"
         };
         let _ = writeln!(
             out,
-            "interferes [{}] example {}: {how} {} at {} ({})",
+            "conflicts [{}] example {}: {how} {} at {} ({})",
             i.language,
-            i.example,
-            i.with,
-            i.places.join(", "),
-            i.message
+            i.found.example,
+            i.found.with,
+            i.found.places.join(", "),
+            i.found.message
         );
     }
     for line in &checked.incomplete {
@@ -448,33 +454,34 @@ fn checked_text(checked: &RuleCheck) -> String {
     if !checked.independent_of.is_empty() {
         let _ = writeln!(out, "independent of: {}", checked.independent_of.join(", "));
     }
-    for gap in &checked.gaps {
+    for rule in &checked.undecided {
         let _ = writeln!(
             out,
-            "gap: {gap} bears on it and no formal analysis decides it"
+            "undecided: {rule} bears on it and no formal analysis decides it"
         );
     }
     out
 }
 
-/// How many of the listed rules are in each tier.
-fn tier_line(items: &[RuleItem]) -> String {
+/// How many of the listed rules have each decidability.
+fn decidability_line(items: &[RuleItem]) -> String {
     let count = |wanted: &str| {
-        items
+        let found = items
             .iter()
             .filter(|i| {
                 i.row
-                    .tier
+                    .decidability
                     .as_ref()
-                    .is_some_and(|t| t.tier.as_str() == wanted)
+                    .is_some_and(|c| c.decidability.as_str() == wanted)
             })
-            .count()
+            .count();
+        format!("{wanted} {found}")
     };
     format!(
-        "tiers: F {}, O {}, T {}\n",
-        count("F"),
-        count("O"),
-        count("T")
+        "decidability: {}, {}, {}\n",
+        count("formal"),
+        count("order"),
+        count("undecided")
     )
 }
 
@@ -496,19 +503,19 @@ fn answered(answer: &Answer) -> String {
         }
     }
     let _ = writeln!(out, "unchanged: {}", answer.unchanged);
-    if !answer.gaps.is_empty() {
+    if !answer.undecided.is_empty() {
         let _ = writeln!(
             out,
             "undecided: {} enabled rule(s) a model decides",
-            answer.gaps.len()
+            answer.undecided.len()
         );
     }
-    for gap in &answer.incomplete {
-        let path = gap
+    for part in &answer.incomplete {
+        let path = part
             .path
             .as_ref()
             .map_or("-".to_owned(), |p| p.display().to_string());
-        let _ = writeln!(out, "incomplete: {path}: {}", gap.reason);
+        let _ = writeln!(out, "incomplete: {path}: {}", part.reason);
     }
     out
 }

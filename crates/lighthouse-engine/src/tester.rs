@@ -8,8 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 pub use witness::{
-    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced, Incomplete,
-    Kind, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
+    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, DeclKind, Edge, Flagged, Forced,
+    Incomplete, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
 };
 
 use rayon::prelude::*;
@@ -19,6 +19,7 @@ use lighthouse_model::{
     Document, Format,
     ucm::{Requirement, Requirements},
 };
+use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
     AttributeParams, Catalog, Config, Example, ExampleKind, Files, Fix, Models, Rule,
@@ -34,15 +35,12 @@ mod cross;
 mod matched;
 mod witness;
 
-pub use cross::Interference;
+pub use cross::Conflict;
 use cross::{cross, hits_in, introduced, judge, model_only};
 pub use matched::{Hit, Matched, matched};
 
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
-
-/// Language of examples that need no language provider.
-const NEUTRAL: &str = "text";
 
 /// Runs the examples of catalog rules through the whole engine, the way
 /// `lighthouse check` would see them. The registry is built per example
@@ -187,8 +185,7 @@ impl<'a> RuleTester<'a> {
                 Ok(ran) => {
                     for mut conflict in ran.conflicts {
                         rule.id().clone_into(&mut conflict.rule);
-                        tested.conflicts.push(conflict.line());
-                        tested.interferences.push(conflict);
+                        tested.conflicts.push(conflict);
                     }
                     tested.review.extend(
                         ran.review
@@ -436,7 +433,7 @@ impl<'a> RuleTester<'a> {
         example: &Example,
         (engine, others, dir): (&Engine, &[&Rule], &Path),
         spent: &mut Spent,
-    ) -> Result<Vec<Interference>, String> {
+    ) -> Result<Vec<Conflict>, String> {
         let (crossing, before) = timed(&mut spent.crossing, || {
             let crossing = self.crossing(others, example, dir)?;
             let before = cross(&crossing, others, example)?;
@@ -552,11 +549,8 @@ impl<'a> RuleTester<'a> {
 pub struct Tested {
     /// One line for each example that does not hold.
     pub failures: Vec<String>,
-    /// One line for each conflict with another rule that an example
-    /// declares and still has.
-    pub conflicts: Vec<String>,
-    /// The same conflicts, as the records the lines tell.
-    pub interferences: Vec<Interference>,
+    /// Each conflict with another rule that an example declares and still has.
+    pub conflicts: Vec<Conflict>,
     /// Where the time of its examples went.
     pub spent: Spent,
     /// One line, `<rule> <example>: <reason>`, for each example that was not
@@ -659,7 +653,7 @@ impl ExampleRun<'_> {
 /// What an example came to: the conflicts it declares and still has, and the
 /// line of the review it is counted in when a model's verdict is left open.
 struct Ran {
-    conflicts: Vec<Interference>,
+    conflicts: Vec<Conflict>,
     review: Option<String>,
 }
 

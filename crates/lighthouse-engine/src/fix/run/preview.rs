@@ -30,7 +30,7 @@ struct Trial {
     mark: Mark,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     applied: usize,
-    notes: usize,
+    notices: usize,
 }
 
 impl Orchestrator<'_> {
@@ -140,7 +140,7 @@ impl Orchestrator<'_> {
             mark: self.mark(),
             declined: self.declined.clone(),
             applied: self.applied.len(),
-            notes: self.notes.len(),
+            notices: self.notices.len(),
         }
     }
 
@@ -159,7 +159,7 @@ impl Orchestrator<'_> {
         (self.overlays, self.original, self.rounds) =
             (trial.mark.overlays, trial.mark.original, trial.mark.rounds);
         self.applied.truncate(trial.applied);
-        self.notes.truncate(trial.notes);
+        self.notices.truncate(trial.notices);
         self.declined = trial.declined;
         self.previewable
             .retain(|fingerprint, _| !wanted.contains(fingerprint));

@@ -3,16 +3,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The `Answer` kind: what the rules say of an edit.",
   "properties": {
-    "basis": {
-      "description": "How the answer was reached.",
-      "oneOf": [
-        {
-          "const": "evaluated",
-          "description": "By checking the code as it is and as the edit would make it.",
-          "type": "string"
-        }
-      ]
-    },
     "cleared": {
       "anyOf": [
         {
@@ -741,13 +731,6 @@
       ],
       "description": "Findings the edit would add to the files it edits and to `paths`."
     },
-    "gaps": {
-      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
     "incomplete": {
       "description": "Parts of the project not analyzed, as `check` reports them.",
       "items": {
@@ -839,6 +822,13 @@
       "minimum": 0,
       "type": "integer"
     },
+    "undecided": {
+      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "verdict": {
       "description": "What the rules say of the edit. Open-world: `permitted` is that no\nenabled rule fires within what ran.",
       "oneOf": [
@@ -867,9 +857,8 @@
     "fired",
     "cleared",
     "unchanged",
-    "gaps",
-    "incomplete",
-    "basis"
+    "undecided",
+    "incomplete"
   ],
   "title": "Answer",
   "type": "object"

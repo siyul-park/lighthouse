@@ -14,14 +14,14 @@ use lighthouse_engine::{
 };
 use lighthouse_model::{Fingerprint, Preview, slashed};
 use lighthouse_protocol::ToolEvent;
-use lighthouse_report::{Aim, Apply};
+use lighthouse_report::{Aim, Apply, Incomplete};
 use lighthouse_spec::{Catalog, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::{
-    Result, Selector, Session, check::cache_limit, descriptor::fix_plan, findings,
-    selector::long_enough,
+    Result, RuleSet, Session, check::cache_limit, descriptor::fix_plan, findings,
+    rule_set::long_enough,
 };
 
 /// What to fix, and how.
@@ -77,12 +77,16 @@ pub struct Fixed {
     /// no model was asked.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub models: BTreeMap<String, ModelCounts>,
-    /// The requests that went to a model this run, and what they cost.
-    /// Absent when no model was asked.
+    /// The requests that went to a model this run, by every check of the fix
+    /// and by the agent, and what they cost. Absent when no model was asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
+    /// What the checks of the run could not analyze, so that nothing was
+    /// fixed there. Absent when they analyzed everything.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete: Vec<Incomplete>,
     /// What the user should know, in the order it happened.
-    pub messages: Vec<String>,
+    pub notices: Vec<String>,
     /// What every fix left as a preview changes, by fingerprint, and in a dry
     /// run every fix that would be applied: the SARIF `fixes` of a report. Each
     /// is relative to the original text, so that it applies alone; the one
@@ -173,6 +177,7 @@ impl From<&BatchTrace> for Batch {
 
 /// A fix that was applied.
 #[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Applied {
     pub fingerprint: String,
     pub rule: String,
@@ -198,11 +203,11 @@ impl Fixed {
             .unwrap_or_default()
     }
 
-    /// What a person is told about the run, a line each: the messages, every
+    /// What a person is told about the run, a line each: the notices, every
     /// fix applied (or that would be) and every finding left alone, and the
     /// count.
     pub fn lines(&self) -> Vec<String> {
-        let mut lines = self.messages.clone();
+        let mut lines = self.notices.clone();
         let verb = if self.dry_run { "would fix" } else { "fixed" };
         for fix in &self.applied {
             let follow = if fix.follow_up { " (follow-up)" } else { "" };
@@ -282,8 +287,14 @@ impl Fixed {
         } else {
             format!(" and {follow_ups} follow-up(s)")
         };
+        lines.extend(self.incomplete.iter().map(ToString::to_string));
+        let parts = if self.incomplete.is_empty() {
+            String::new()
+        } else {
+            format!(", {} incomplete", self.incomplete.len())
+        };
         lines.push(format!(
-            "{} fix(es){tidied} {}, {} left alone{waiting}",
+            "{} fix(es){tidied} {}, {} left alone{waiting}{parts}",
             self.applied.len() - follow_ups,
             if self.dry_run { "proposed" } else { "applied" },
             self.declined.len()
@@ -348,7 +359,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     }
     let catalog = &session.catalog;
     let root = &session.root;
-    let (engine, notices) = session.engine()?;
+    let (engine, mut notices) = session.engine()?;
     let plan = fix_plan(session, &|id| engine.active(id))?;
     let engine = engine.with_models(request.models.clone());
     // The answers of models and the previews a run leaves are kept in the
@@ -358,11 +369,10 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     } else {
         engine
     };
-    let mut messages = notices;
     let (skip, initial) = suppressed(&engine, root, catalog, request.store)?;
     let run = FixRun {
         paths: request.targets.paths.clone(),
-        rules: Selector::new(&request.targets.rules)?
+        rules: RuleSet::new(&request.targets.rules)?
             .expand(catalog.rules().map(Rule::id).filter(|id| engine.active(id)))?,
         fingerprints: request.targets.fingerprints.clone(),
         skip,
@@ -372,10 +382,10 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         initial: Some(initial),
     };
     let mut report = engine.fix(&plan, &run)?;
-    messages.extend(report.notes.iter().cloned());
+    notices.extend(report.notices.iter().cloned());
     if request.store && !request.dry_run {
         let remembered = findings::remember(root, catalog, &mut report.finished, &mut None);
-        messages.extend(remembered.messages);
+        notices.extend(remembered.notices);
     }
     let diff = report
         .changes
@@ -406,15 +416,21 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
             .map(|fix| Previewed::new(fix, &plan, &prefixes))
             .collect(),
         models: report.models.clone(),
-        usage: (!report.models.is_empty()).then_some(Usage {
+        incomplete: report.incomplete.iter().map(Incomplete::from).collect(),
+        usage: (report.usage.calls > 0 || !report.models.is_empty()).then_some(Usage {
             usage: report.usage,
-            agent: report.model_edits.as_ref().map(|agent| Runs {
-                runs: agent.runs,
-                seconds: agent.seconds,
-                batches: agent.batches.iter().map(Batch::from).collect(),
-            }),
+            // An agent that was given no finding is not told of.
+            agent: report
+                .model_edits
+                .as_ref()
+                .filter(|_| !report.models.is_empty())
+                .map(|agent| Runs {
+                    runs: agent.runs,
+                    seconds: agent.seconds,
+                    batches: agent.batches.iter().map(Batch::from).collect(),
+                }),
         }),
-        messages,
+        notices,
         shown,
         timings: report.timings,
     })

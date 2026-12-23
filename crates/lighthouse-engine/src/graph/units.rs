@@ -87,7 +87,7 @@ pub(crate) struct Unit {
 pub(crate) struct Stored {
     /// The key of the unit it was asked for.
     pub key: String,
-    /// The answer has no notice or gap: a later run may take it as it is.
+    /// The answer has no notice or incomplete part: a later run may take it as it is.
     pub clean: bool,
     /// The units it imports, each with the `api` they had when it was stored.
     pub imports: Vec<(String, String)>,
@@ -102,7 +102,7 @@ pub(crate) struct Stored {
     /// Messages about the unit that leave its analysis complete.
     pub notices: Vec<String>,
     /// The files that could not be analyzed, by path and reason.
-    pub gaps: Vec<(Option<std::path::PathBuf>, String)>,
+    pub incomplete: Vec<(Option<std::path::PathBuf>, String)>,
     /// The answer has source trees of host files.
     pub sources: bool,
     /// The hash of the `payload` that went with it, to find that payload

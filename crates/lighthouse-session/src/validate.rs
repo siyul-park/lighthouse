@@ -473,8 +473,8 @@ fn by_file_name(files: &BTreeMap<String, String>) -> BTreeMap<String, String> {
 /// purpose, or why that is not known.
 fn served_languages(session: &Session) -> Served {
     let (registry, registered) = session.registry().map_err(|e| e.to_string())?;
-    if let Some(gap) = registered.incomplete.first() {
-        return Err(format!("a language plugin did not start: {}", gap.reason));
+    if let Some(part) = registered.incomplete.first() {
+        return Err(format!("a language plugin did not start: {}", part.reason));
     }
     Ok(registry
         .languages()

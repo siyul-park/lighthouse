@@ -120,6 +120,16 @@ pub enum Abstained {
     Explored(Explored),
 }
 
+impl Abstained {
+    /// Whether `reason`, as a subject left to review says it, is that no model
+    /// could be asked: the budget was spent or a model failed. Such a subject
+    /// has no answer, so its absence from the findings says nothing of it.
+    pub fn refused(reason: &str) -> bool {
+        reason == Self::OverBudget.to_string()
+            || reason.starts_with(&Self::Failed(String::new()).to_string())
+    }
+}
+
 impl std::fmt::Display for Abstained {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

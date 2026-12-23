@@ -81,7 +81,7 @@ fn run_resolves_only_models_that_declare_classification() {
         .unwrap()
         .with_models(super::super::ModelOptions::default());
         let scopes = Scopes::default();
-        let models = RunModels::new(&engine, &scopes, Ok(None));
+        let models = RunModels::new(&engine, &scopes, Ok(None), Arc::default());
 
         assert_eq!(models.pool.model("work/echo").is_some(), supported);
         if !supported {
@@ -149,7 +149,7 @@ fn layers_is_empty_exactly_when_the_host_cannot_route_classification() {
             .unwrap()
             .with_models(super::super::ModelOptions::default());
             let scopes = Scopes::default();
-            let models = RunModels::new(&engine, &scopes, Ok(None));
+            let models = RunModels::new(&engine, &scopes, Ok(None), Arc::default());
             let needs = Requirements::default()
                 .with(Requirement::Model(lighthouse_model::Task::Classification));
             let place = Place {

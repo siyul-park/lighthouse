@@ -10,6 +10,7 @@ use lighthouse_engine as engine;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
 };
+use lighthouse_plugin::Abstained;
 use lighthouse_spec::{Catalog, Rule, authored_severity};
 use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
 use serde_json::{Value, json};
@@ -30,20 +31,20 @@ pub struct Remembered {
     /// Why a finding is reported although a judgment was recorded on it.
     pub notes: BTreeMap<Fingerprint, String>,
     /// What the user should know about how the store was used.
-    pub messages: Vec<String>,
+    pub notices: Vec<String>,
 }
 
 impl Remembered {
     /// Says what the judgments did to the report.
     fn announce(&mut self) {
         if self.suppressed > 0 {
-            self.messages.push(format!(
+            self.notices.push(format!(
                 "{} finding(s) kept out of the report by judgments (`lighthouse review list --status suppressed`)",
                 self.suppressed
             ));
         }
         let count = |text: &str| self.notes.values().filter(|n| n.contains(text)).count();
-        let mut messages = Vec::new();
+        let mut expired = Vec::new();
         for (text, what) in [
             ("rule changed", "judgment expired: rule changed"),
             ("evidence changed", "judgment expired: evidence changed"),
@@ -54,10 +55,10 @@ impl Remembered {
         ] {
             let found = count(text);
             if found > 0 {
-                messages.push(format!("{found} finding(s) reported again, {what}"));
+                expired.push(format!("{found} finding(s) reported again, {what}"));
             }
         }
-        self.messages.extend(messages);
+        self.notices.extend(expired);
     }
 }
 
@@ -108,20 +109,20 @@ pub(crate) fn remember(
     let mut remembered = Remembered::default();
     let rulings = match record(root, catalog, run, kept) {
         Ok((rulings, notices)) => {
-            remembered.messages.extend(notices);
+            remembered.notices.extend(notices);
             rulings
         }
         Err(e) => {
             remembered
-                .messages
+                .notices
                 .push(format!("findings not recorded: {e}"));
             match read_only(root, catalog, run) {
                 Ok((rulings, notices)) => {
-                    remembered.messages.extend(notices);
+                    remembered.notices.extend(notices);
                     rulings
                 }
                 Err(e) => {
-                    remembered.messages.push(format!(
+                    remembered.notices.push(format!(
                         "judgments not applied, so findings they hide are reported: {e}"
                     ));
                     BTreeMap::new()
@@ -262,6 +263,12 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
         ran: run.ran.clone(),
         active: run.active.clone(),
         unchecked: unchecked(&run.incomplete),
+        unasked: run
+            .reviews
+            .iter()
+            .filter(|d| d.review.as_deref().is_some_and(Abstained::refused))
+            .map(|d| d.fingerprint.as_str().to_owned())
+            .collect(),
         commit,
         dirty,
         catalog_version: Some(catalog.version().to_owned()),
@@ -324,11 +331,11 @@ fn options(
 }
 
 /// Where the run could not check: directories of the files that were not
-/// analyzed, or everything when a gap cannot be placed.
+/// analyzed, or everything when an incomplete part cannot be placed.
 fn unchecked(incomplete: &[Incomplete]) -> Unchecked {
     let mut dirs = Vec::new();
-    for gap in incomplete {
-        let Some(path) = &gap.path else {
+    for part in incomplete {
+        let Some(path) = &part.path else {
             return Unchecked::Everything;
         };
         let dir = path.parent().map(slashed);

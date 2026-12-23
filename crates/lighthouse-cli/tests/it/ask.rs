@@ -135,7 +135,6 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     assert_eq!(code, 1);
     assert_eq!(answer["kind"], "whatIf");
     assert_eq!(answer["verdict"], "forbidden");
-    assert_eq!(answer["basis"], "evaluated");
     assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
     assert_eq!(answer["fired"][0]["path"], "small.txt");
     assert_eq!(answer["fired"][0]["rule"], "core/max-lines");
@@ -493,9 +492,9 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
         "{answer}"
     );
     assert_eq!(answer["fired"][0]["rule"], "design/exported-doc");
-    let gaps = answer["incomplete"].as_array().unwrap();
+    let parts = answer["incomplete"].as_array().unwrap();
     assert!(
-        gaps.iter().any(|gap| gap["path"] == "src/broken.rs"),
+        parts.iter().any(|part| part["path"] == "src/broken.rs"),
         "{answer}"
     );
 }
@@ -559,7 +558,7 @@ fn gaps_name_the_enabled_rules_only_a_model_decides() {
     let patch = diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n");
     let (answer, _) = answered(dir.path(), &patch, &[]);
     assert_eq!(
-        answer["gaps"],
+        answer["undecided"],
         serde_json::json!(["design/predicate-names"]),
         "{answer}"
     );

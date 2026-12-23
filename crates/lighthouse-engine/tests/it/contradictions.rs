@@ -126,7 +126,7 @@ fn engine_language_of() {
 
     assert_eq!(engine.language_of(Path::new("src/lib.rs")), Some("rust"));
     assert_eq!(
-        engine.language_of(Path::new("notes.txt")),
+        engine.language_of(Path::new("notices.txt")),
         Some("text"),
         "the fallback claims what no language does"
     );

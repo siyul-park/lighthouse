@@ -28,7 +28,7 @@ pub(super) use account::{Account, Class, Event};
 pub(super) use extent::choose as choose_extent;
 pub(super) use reach::reach;
 pub use trace::{BatchTrace, ToolCounts};
-pub(super) use verify::{Verdict, judge};
+pub(super) use verify::{Verdict, judge, unasked};
 
 /// How many findings of one file an agent is given at most.
 pub(super) const MAX_FINDINGS: usize = 20;
@@ -41,7 +41,7 @@ pub(super) struct ModelFixer<'e> {
     took: Mutex<Duration>,
     fixes: &'e BTreeMap<String, AgentBrief>,
     pub(super) account: Account,
-    /// What the agents said, for the notes of the run.
+    /// What the agents said, for the notices of the run.
     said: Mutex<Vec<String>>,
     /// What the agents did, by run, for the report.
     traces: Mutex<Vec<BatchTrace>>,
@@ -83,7 +83,7 @@ impl<'e> ModelFixer<'e> {
     /// What the requests that went to a model this run took.
     pub(super) fn usage(&self) -> (lighthouse_model::Usage, Duration) {
         let took = *self.took.lock().unwrap_or_else(PoisonError::into_inner);
-        (self.agents.usage(), took)
+        (self.agents.tally().usage(), took)
     }
 
     /// What the agents did in the runs that were made now, in the order they

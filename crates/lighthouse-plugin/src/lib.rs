@@ -64,6 +64,10 @@ pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use text::Text;
 
+/// The language of the files no language provider reads, and of the examples
+/// that need none.
+pub const NEUTRAL: &str = "text";
+
 /// Identity of a plugin: `id` prefixes every analyzer, rule and fixer
 /// it contributes. Every plugin kind describes itself through a manifest, a
 /// static value separate from the behavior of the kind.

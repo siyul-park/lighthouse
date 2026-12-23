@@ -1,4 +1,6 @@
-pub use contradictions::{Contradicted, ContradictionSearch, Contradictions, Found, Gaps, Orders};
+pub use contradictions::{
+    Contradicted, ContradictionSearch, Contradictions, Found, Orders, Unsearched,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -57,7 +59,7 @@ use config::{io_error, load_languages, test_naming, validate_config};
 pub use host::{Host, Place};
 use models::RunModels;
 pub use models::is_unjudged_notice;
-pub(crate) use models::{Pool, Refusal, named};
+pub(crate) use models::{Pool, Refusal, Tally, named};
 pub(crate) use phases::in_pool;
 pub(crate) use scopes::Scopes;
 use stated::Stated;
@@ -70,6 +72,9 @@ pub(crate) use text::Text;
 pub struct Outcome {
     pub run: Run,
     pub project: Project,
+    /// What the run has spent on the models that classify, which a fix hands
+    /// on to its next check.
+    pub(crate) tally: Arc<Tally>,
 }
 
 impl Outcome {
@@ -109,8 +114,8 @@ pub struct Run {
     /// requested paths outside the root are incomplete. A non-UTF-8 file
     /// claimed only by a fallback provider (binary data) is a notice.
     pub incomplete: Vec<Incomplete>,
-    /// The gaps of `incomplete` that the key of the run decides: those of the
-    /// startup and those a clean answer of a unit gave. Any other gap (a crash,
+    /// The incomplete parts of `incomplete` that the key of the run decides: those of the
+    /// startup and those a clean answer of a unit gave. Any other incomplete part (a crash,
     /// a timeout, a file the model does not state) is not a function of the key.
     pub keyed: Vec<Incomplete>,
     /// The report scope: project-relative paths (a file, or a directory
@@ -157,9 +162,11 @@ pub struct Run {
 }
 
 impl Run {
-    /// Whether a gap is one that another run of the same key may not have.
+    /// Whether an incomplete part is one that another run of the same key may not have.
     pub(crate) fn has_unkeyed_gap(&self) -> bool {
-        self.incomplete.iter().any(|gap| !self.keyed.contains(gap))
+        self.incomplete
+            .iter()
+            .any(|part| !self.keyed.contains(part))
     }
 
     /// The findings of error or warn severity.
@@ -320,7 +327,7 @@ pub struct Engine {
     /// The projects `extends` can name.
     projects: Projects,
     /// The models the configuration binds to its rules.
-    binding: BoundModels,
+    pub(crate) binding: BoundModels,
     /// Compiled rules whose catalog rule is not in force (proposed, rejected,
     /// deprecated or superseded): they run only when a run selects them by id, such as
     /// `rule test`; configuration and projects never enable them.
@@ -344,7 +351,7 @@ pub struct Engine {
     languages: Vec<Language>,
     /// Rules enabled by the configuration for at least one file.
     active: BTreeSet<String>,
-    /// Gaps known before the run, such as a plugin that failed to start.
+    /// What is incomplete before the run starts, such as a plugin that failed to start.
     startup: Vec<Incomplete>,
     /// How a `command` model provider is run, when the host knows.
     commands: Option<CommandModels>,
@@ -564,9 +571,9 @@ impl Engine {
         self.models = models;
     }
 
-    /// Adds gaps found while assembling the plugins; every run reports them.
-    pub fn with_incomplete(mut self, gaps: Vec<Incomplete>) -> Self {
-        self.startup.extend(gaps);
+    /// Adds incomplete parts found while assembling the plugins; every run reports them.
+    pub fn with_incomplete(mut self, parts: Vec<Incomplete>) -> Self {
+        self.startup.extend(parts);
         self
     }
 
@@ -581,17 +588,21 @@ impl Engine {
     /// `only` restricts which rules run; empty means all enabled rules.
     pub fn check(&self, paths: &[PathBuf], only: &[String]) -> Result<Run, Error> {
         self.validate_only(only)?;
-        let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        self.finished(self.run(scopes, gaps, only, (&Overlays::new(), true)))
+        let (scopes, parts) = Scopes::new(paths, &self.ws.root)?;
+        self.finished(self.run(
+            scopes,
+            parts,
+            only,
+            (&Overlays::new(), true, Arc::default()),
+        ))
     }
 
     /// Like `check`, but the run is never answered from the last report, and
     /// the project that was read comes with it, as a fix needs it.
     pub fn check_project(&self, paths: &[PathBuf], only: &[String]) -> Result<Outcome, Error> {
         self.validate_only(only)?;
-        let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        let run = self.finished(self.run(scopes, gaps, only, (&Overlays::new(), false)))?;
-        self.outcome(run)
+        let (scopes, parts) = Scopes::new(paths, &self.ws.root)?;
+        self.outcome_of((scopes, parts), only, &Overlays::new(), Arc::default())
     }
 
     /// Like `check`, but the project is read with `overlays` standing in for
@@ -604,9 +615,28 @@ impl Engine {
         overlays: &Overlays,
     ) -> Result<Outcome, Error> {
         self.validate_only(only)?;
-        let (scopes, gaps) = Scopes::new(paths, &self.ws.root)?;
-        let run = self.finished(self.run(scopes, gaps, only, (overlays, false)))?;
-        self.outcome(run)
+        let (scopes, parts) = Scopes::new(paths, &self.ws.root)?;
+        self.outcome_of((scopes, parts), only, overlays, Arc::default())
+    }
+
+    /// The check of a fix run over the whole project with `overlays`: what its
+    /// earlier checks spent on models, `tally`, counts for this one too.
+    pub(crate) fn recheck(&self, overlays: &Overlays, tally: Arc<Tally>) -> Result<Outcome, Error> {
+        let (scopes, parts) = Scopes::new(&[], &self.ws.root)?;
+        self.outcome_of((scopes, parts), &[], overlays, tally)
+    }
+
+    /// A run that is never answered from the last report, with the project it
+    /// read.
+    fn outcome_of(
+        &self,
+        (scopes, parts): (Scopes, Vec<Incomplete>),
+        only: &[String],
+        overlays: &Overlays,
+        tally: Arc<Tally>,
+    ) -> Result<Outcome, Error> {
+        let run = self.run(scopes, parts, only, (overlays, false, tally.clone()));
+        self.outcome(self.finished(run)?, tally)
     }
 
     /// Checks the whole project, then reports only the diagnostics in `files`,
@@ -619,7 +649,7 @@ impl Engine {
             Scopes::files(files),
             Vec::new(),
             only,
-            (&Overlays::new(), true),
+            (&Overlays::new(), true, Arc::default()),
         ))
     }
 }

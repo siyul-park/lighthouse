@@ -1,9 +1,9 @@
 //! A conflict an example declares, as a record and as a line.
 
-use lighthouse_engine::Interference;
+use lighthouse_engine::Conflict;
 
-fn conflict(introduced: bool) -> Interference {
-    Interference {
+fn conflict(introduced: bool) -> Conflict {
+    Conflict {
         rule: "local/a".to_owned(),
         example: "ok".to_owned(),
         with: "local/b".to_owned(),
@@ -14,7 +14,7 @@ fn conflict(introduced: bool) -> Interference {
 }
 
 #[test]
-fn interference() {
+fn conflict_record() {
     let conflict = conflict(false);
 
     assert_eq!(
@@ -25,7 +25,7 @@ fn interference() {
 }
 
 #[test]
-fn interference_line() {
+fn conflict_line() {
     assert_eq!(
         conflict(false).line(),
         "local/a ok: it also breaks local/b at a.txt:1, b.txt:2 (too long)"

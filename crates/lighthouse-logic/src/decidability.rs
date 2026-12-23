@@ -1,7 +1,7 @@
-//! The tier of a rule: how far it can be reasoned about without running
-//! it. `F` is formal: a cel check the translator reads as a query. `O`
-//! orders code: its fix moves or reorders declarations. `T` is the rest, with
-//! the reason, so that what widening the fragment would buy can be counted.
+//! The decidability of a rule: how far it can be reasoned about without running
+//! it. `formal`: a cel check the translator reads as a query. `order`: its fix
+//! moves or reorders declarations. `undecided`: the rest, with the reason, so
+//! that what widening the fragment would buy can be counted.
 //!
 //! Known limit: a `move` to `before(x)` or `after(x)` is O even when `x` is in
 //! another file; only the `start` and `end` anchors, which name a file, are
@@ -26,37 +26,39 @@ const ORDERING: [&str; 2] = ["move", "reorder"];
 /// The anchors of `move` that name a file, so the declaration may leave its own.
 const FILE_ANCHORS: [&str; 2] = ["start", "end"];
 
-/// A tier and why.
+/// A decidability and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Classified {
-    pub tier: Tier,
-    /// `translated` for F; `fix:move` or `fix:reorder` for O; for T one of
+    pub decidability: Decidability,
+    /// `translated` for `formal`; `fix:move` or `fix:reorder` for `order`; for
+    /// `undecided` one of
     /// `no-check`, `no-select`, `model`, `command`, `abstain`, `no-condition`,
     /// `placement` or `outside-fragment:<construct>`, the construct a stable token
     /// such as `ternary`, `index`, `flatten`, `two-fields`.
-    pub tier_reason: String,
+    pub decidability_reason: String,
 }
 
 /// How far a rule can be reasoned about without running it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, JsonSchema)]
-pub enum Tier {
+#[serde(rename_all = "camelCase")]
+pub enum Decidability {
     /// A formal check: a union of conjunctive queries with comparisons.
-    F,
+    Formal,
     /// An order check: its fix moves or reorders declarations.
-    O,
+    Order,
     /// A check no formal engine reads: a model, a command, a move across
     /// files, or CEL outside the fragment.
-    T,
+    Undecided,
 }
 
-impl Tier {
-    /// The letter of the tier: `F`, `O` or `T`.
+impl Decidability {
+    /// The word as output writes it.
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::F => "F",
-            Self::O => "O",
-            Self::T => "T",
+            Self::Formal => "formal",
+            Self::Order => "order",
+            Self::Undecided => "undecided",
         }
     }
 }
@@ -69,58 +71,61 @@ enum Ordering {
     Across,
 }
 
-/// The tier of `rule`, read from its document alone.
-pub fn tier(env: &Env, rule: &Rule) -> Classified {
+/// The decidability of `rule`, read from its document alone.
+pub fn decidability(env: &Env, rule: &Rule) -> Classified {
     let mut checks = rule.checks();
     let Some(first) = checks.next() else {
-        return classified(Tier::T, "no-check");
+        return classified(Decidability::Undecided, "no-check");
     };
     // The rule is as hard to reason about as its hardest block.
-    let mut hardest = block_tier(env, rule, first);
+    let mut hardest = block_decidability(env, rule, first);
     for check in checks {
-        let other = block_tier(env, rule, check);
-        if other.tier > hardest.tier {
+        let other = block_decidability(env, rule, check);
+        if other.decidability > hardest.decidability {
             hardest = other;
         }
     }
     hardest
 }
 
-fn block_tier(env: &Env, rule: &Rule, check: &Check) -> Classified {
+fn block_decidability(env: &Env, rule: &Rule, check: &Check) -> Classified {
     let block = check.kind.block();
     // A model does not decide the same way twice, and a command is a program
     // of its own: neither is a CEL check to reason about.
     let cel = match block.as_cel(rule.scope.subject) {
         Some(cel) if block.deterministic() => cel,
-        _ => return classified(Tier::T, block.name()),
+        _ => return classified(Decidability::Undecided, block.name()),
     };
     let cel = cel.as_ref();
     let Some(select) = cel.selects(rule.scope.subject) else {
-        return classified(Tier::T, "no-select");
+        return classified(Decidability::Undecided, "no-select");
     };
     if cel.abstain.is_some() {
-        return classified(Tier::T, "abstain");
+        return classified(Decidability::Undecided, "abstain");
     }
     if never(env, cel) {
-        return classified(Tier::T, "no-condition");
+        return classified(Decidability::Undecided, "no-condition");
     }
     match orders(env, rule) {
-        Some(Ordering::Across) => return classified(Tier::T, "placement"),
+        Some(Ordering::Across) => return classified(Decidability::Undecided, "placement"),
         Some(Ordering::Within(operation)) => {
-            return classified(Tier::O, format!("fix:{operation}"));
+            return classified(Decidability::Order, format!("fix:{operation}"));
         }
         None => {}
     }
     match translate(env, cel, select) {
-        Ok(_) => classified(Tier::F, "translated"),
-        Err(reject) => classified(Tier::T, format!("outside-fragment:{}", reject.construct())),
+        Ok(_) => classified(Decidability::Formal, "translated"),
+        Err(reject) => classified(
+            Decidability::Undecided,
+            format!("outside-fragment:{}", reject.construct()),
+        ),
     }
 }
 
-fn classified(tier: Tier, reason: impl Into<String>) -> Classified {
+fn classified(decidability: Decidability, reason: impl Into<String>) -> Classified {
     Classified {
-        tier,
-        tier_reason: reason.into(),
+        decidability,
+        decidability_reason: reason.into(),
     }
 }
 

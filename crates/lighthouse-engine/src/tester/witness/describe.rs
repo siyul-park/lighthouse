@@ -1,7 +1,7 @@
 //! A shape in words: what a finding of a contradiction says the code looks
 //! like, as a reader names it, without the rendered files.
 
-use super::{Decl, Kind, Relation, Shape, Visibility};
+use super::{Decl, DeclKind, Relation, Shape, Visibility};
 
 impl Shape {
     /// The declarations by letter, with what each is and how it relates to
@@ -38,15 +38,15 @@ fn noun(decl: &Decl) -> String {
         Visibility::Private => "private",
     };
     let kind = match decl.kind {
-        Kind::Type => "type",
-        Kind::Func => "function",
-        Kind::Method => "method",
-        Kind::Constructor => "constructor",
-        Kind::Option => "option",
-        Kind::Hook => "hook",
-        Kind::Init => "init function",
-        Kind::Const => "constant",
-        Kind::Var => "variable",
+        DeclKind::Type => "type",
+        DeclKind::Func => "function",
+        DeclKind::Method => "method",
+        DeclKind::Constructor => "constructor",
+        DeclKind::Option => "option",
+        DeclKind::Hook => "hook",
+        DeclKind::Init => "init function",
+        DeclKind::Const => "constant",
+        DeclKind::Var => "variable",
     };
     let tested = if decl.tested { " with a test" } else { "" };
     format!("a {visibility} {kind}{tested}")

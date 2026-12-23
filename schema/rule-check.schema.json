@@ -80,6 +80,51 @@
       },
       "type": "array"
     },
+    "conflicts": {
+      "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
+      "items": {
+        "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
+        "properties": {
+          "example": {
+            "description": "The example that shows it.",
+            "type": "string"
+          },
+          "introduced": {
+            "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language of the example.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What the other rule says there.",
+            "type": "string"
+          },
+          "places": {
+            "description": "Where the other rule reports, as `file:line`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "with": {
+            "description": "The other rule.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "with",
+          "example",
+          "introduced",
+          "places",
+          "message"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "contradicts": {
       "description": "The sets of rules that cannot hold together with this one, each\nwith the smallest code that shows it.",
       "items": {
@@ -142,12 +187,13 @@
       },
       "type": "array"
     },
-    "gaps": {
-      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
+    "decidability": {
+      "description": "How far the rule can be reasoned about without running it: `formal`,\n`order` or `undecided`.",
+      "type": "string"
+    },
+    "decidabilityReason": {
+      "description": "Why it has that decidability.",
+      "type": "string"
     },
     "implied": {
       "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
@@ -221,51 +267,6 @@
       },
       "type": "array"
     },
-    "interferes": {
-      "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
-      "items": {
-        "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
-        "properties": {
-          "example": {
-            "description": "The example that shows it.",
-            "type": "string"
-          },
-          "introduced": {
-            "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
-            "type": "boolean"
-          },
-          "language": {
-            "description": "The language of the example.",
-            "type": "string"
-          },
-          "message": {
-            "description": "What the other rule says there.",
-            "type": "string"
-          },
-          "places": {
-            "description": "Where the other rule reports, as `file:line`.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "with": {
-            "description": "The other rule.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "language",
-          "with",
-          "example",
-          "introduced",
-          "places",
-          "message"
-        ],
-        "type": "object"
-      },
-      "type": "array"
-    },
     "likelyImpliedBy": {
       "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
       "items": {
@@ -328,16 +329,15 @@
     "rule": {
       "type": "string"
     },
-    "tier": {
-      "description": "How far the rule can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
-      "type": "string"
-    },
-    "tierReason": {
-      "description": "Why it is in that tier.",
-      "type": "string"
+    "undecided": {
+      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (`undecided`): they may bear on this one.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     },
     "verdict": {
-      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `interferes`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `conflicts`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
       "oneOf": [
         {
           "const": "contradicts",
@@ -355,7 +355,7 @@
           "type": "string"
         },
         {
-          "const": "interferes",
+          "const": "conflicts",
           "description": "Its examples declare conflicts with other rules.",
           "type": "string"
         },
@@ -370,14 +370,14 @@
   "required": [
     "rule",
     "verdict",
-    "tier",
-    "tierReason",
+    "decidability",
+    "decidabilityReason",
     "contradicts",
     "implied",
     "likelyImpliedBy",
-    "interferes",
+    "conflicts",
     "independentOf",
-    "gaps",
+    "undecided",
     "basis"
   ],
   "title": "RuleCheck",

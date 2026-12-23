@@ -2,7 +2,7 @@
 //! Rust files and each toy rule flags a file that puts one kind of
 //! declaration below another, read off the text.
 
-use lighthouse_engine::{Basis, Cell, Kind, Oracle, Searched, Verdict, Visibility};
+use lighthouse_engine::{Basis, Cell, DeclKind, Oracle, Searched, Verdict, Visibility};
 use lighthouse_graph::{Graph, Options};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Options as RuleOptions, Position, RunScope, Severity, Span,
@@ -260,7 +260,7 @@ fn opposite_orders_have_a_witness_of_two_declarations() {
     );
     let shape = &contradiction.witness.shape;
     assert_eq!(shape.decls.len(), 2);
-    assert!(shape.decls.iter().all(|d| d.kind == Kind::Func));
+    assert!(shape.decls.iter().all(|d| d.kind == DeclKind::Func));
     assert!(shape.edges.is_empty());
     assert!(
         shape

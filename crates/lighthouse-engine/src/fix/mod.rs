@@ -349,7 +349,10 @@ pub struct FixReport {
     /// Rounds that applied something.
     pub rounds: usize,
     /// What the user should know: files rolled back, rounds exhausted.
-    pub notes: Vec<String>,
+    pub notices: Vec<String>,
+    /// What the checks the fixes were drawn from, and the last one, could not
+    /// analyze: nothing was fixed there.
+    pub incomplete: Vec<lighthouse_model::Incomplete>,
     /// The `unsafe` fixes, by any provider, that the checks accepted and the
     /// run left for a hand to apply: no `[fix] unsafe` and no `unsafe_fixes`,
     /// or a failing `[fix] verify` program, withheld them. With `dry_run` they
@@ -358,8 +361,8 @@ pub struct FixReport {
     /// What became of the findings given to a model, by rule; empty when
     /// no model was asked.
     pub models: BTreeMap<String, ModelCounts>,
-    /// Requests that went to a model this run (kept answers are not counted),
-    /// and what they cost.
+    /// Requests that went to a model this run, classification and agent
+    /// (kept answers are not counted), and what they cost.
     pub usage: lighthouse_model::Usage,
     /// Present when the model is an agent that edits: its runs and the time
     /// they took.

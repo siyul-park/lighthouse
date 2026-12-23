@@ -72,7 +72,7 @@ untracked files included) and `--diff <base>` (since the merge base with `<base>
 and later hook file scopes, only filter which diagnostics are reported. Analysis always
 covers the whole project, because a rule about a function needs its callers, a
 provider needs the whole package and build context, and a finding in one file may
-depend on another. A gap anywhere in the analysis is reported whatever paths were
+depend on another. An incomplete part anywhere in the analysis is reported whatever paths were
 requested.
 
 A file-level filter is all there is for now: a finding in a changed file is
@@ -307,9 +307,11 @@ defaults in the rule realize a rule per language; the context says what each lan
 
 `lighthouse check` exits 3 when the analysis is incomplete, before findings are
 evaluated; `--allow-incomplete` exits by findings only (for hooks that must not
-block) and still prints the gaps. Text output prints `incomplete:` lines, JSON
+block) and still prints them. A fix says what its own checks, those the fixes were drawn
+from and the last one, could not analyze, in `incomplete` of the report and in the lines of the run;
+`check --fix --dry-run` in text, which no check follows, exits 3 for them. Text output prints `incomplete:` lines, JSON
 output `{"incomplete": …}` lines, and SARIF sets the run's invocation to
-`executionSuccessful: false` with one `toolExecutionNotification` per gap.
+`executionSuccessful: false` with one `toolExecutionNotification` per incomplete part.
 Text output ends with a `summary:` line of counts (errors, warnings, reviews,
 incomplete) whenever there is anything to report. A configured plugin that starts
 but crashes, times out or answers badly during `initialize` makes the run
@@ -458,8 +460,9 @@ A run updates `findings` like this:
   deleted file had is resolved;
 - nothing is resolved outside the report scope (`check src/a.rs`, `--changed`, `--diff`
   narrow it), for rules that did not run (`--rule`), or under a directory that holds a
-  file the run could not analyze. A gap that cannot be placed (a language provider that
-  failed) stops all resolving. "Not checked" never means "fixed";
+  file the run could not analyze. An incomplete part that cannot be placed (a language provider that
+  failed) stops all resolving. Nor is a finding resolved while its subject is one no model could
+  be asked about (the budget was spent, or a model failed). "Not checked" never means "fixed";
 - an open finding of a rule the configuration no longer enables becomes `inactive`: it
   is not open, not resolved, and listed with `review list --status inactive`. It is
   reactivated if the rule is enabled again.
@@ -530,7 +533,7 @@ record: it refuses one at read.
 | `pass` | | a false positive; hidden while valid |
 | `notApplicable` | | the rule does not apply; hidden while valid, flagged to narrow the rule |
 
-The reviewer is `--attributed-to person|agent[:<id>]`, else `LIGHTHOUSE_ATTRIBUTED_TO`,
+The attribution of a judgment is `--attributed-to person|agent[:<id>]`, else `LIGHTHOUSE_ATTRIBUTED_TO`,
 else a person and the name configured for the repository or `$USER`. `person` and `agent`
 are the PROV classes `Person` and `SoftwareAgent`; another word is refused. Tools that
 run reviews for an agent (hooks, an MCP server) set the variable, so `SoftwareAgent` is
@@ -766,12 +769,12 @@ the check groups, `review_show` and the hooks print it. `--fixer <id>`
 needs `--rule` or fingerprints.
 
 **The orchestrator** (`lighthouse-engine`, the only component that writes) runs rounds,
-at most five:
+at most 50:
 
 1. check the whole project with every enabled rule; a fix is refused (and reported as
-   declined, with the gap) when a file it edits, or a file its rule reads by reach
+   declined, with what is incomplete) when a file it edits, or a file its rule reads by reach
    (`local`, `neighbors`, `global`), lies in the incomplete scope, because a fix that
-   rests on a partial analysis is a guess; a gap with a path covers that file, one of a
+   rests on a partial analysis is a guess; an incomplete part with a path covers that file, one of a
    provider without a path covers that provider's files;
 2. select the findings (paths, rules, fingerprints; never those a judgment hides),
    ask each one's fixer for a proposal, lower it, and keep the proposals that do not
@@ -790,13 +793,13 @@ at most five:
    two passes, and check again. They become part of the fix, and so of its preview, when the
    fix is the only one that edits the file; in a file that several fixes of the round edit they
    cannot be told apart, and are reported as applied fixes of their own rule, marked
-   `follow_up`, so that every change written belongs to one fix reported. The fixes the run
+   `followUp`, so that every change written belongs to one fix reported. The fixes the run
    may not write are verified in rounds in which none shares a file with another, so that a
    preview carries the follow-ups of its own change.
    A changed file is dropped, back to its text
    before the round, when its check got worse: more findings of error or warn severity for
    some rule in the file (counted per file and rule, as a model fix's verdict is), or a new
-   gap in the analysis; so is every file of a fix that spans files, and every file whose
+   incomplete part of the analysis; so is every file of a fix that spans files, and every file whose
    follow-ups answered a dropped one. A finding new in a file the round did not change is
    charged by the reach of its rule: to nobody (`local`), to the changed files that hold the
    file's neighbours (`neighbors`), or to every changed file (`global`, or a rule that declares

@@ -1,14 +1,12 @@
 //! The models one task of a run asks: the clients by reference, the order a
 //! request tries them in, the budget, the models that failed, what was asked
 //! and what it cost, and the answers kept. Classification and the fix by an
-//! agent each have a pool of their own, so each has its own budget.
+//! agent each have a pool of their own, so each has its own budget. What a
+//! pool has spent is a [`Tally`], which the checks of one fix share.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{
-        Arc, Mutex, PoisonError,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use lighthouse_model::{ModelRef, Task, Usage};
@@ -37,27 +35,56 @@ pub(crate) struct Pool<'a> {
     clients: Clients<'a>,
     pub(crate) binding: &'a BoundModels,
     task: Task,
-    budget: AtomicUsize,
     /// Where answers are kept between runs.
     cache: Option<Cache>,
-    /// The answers of this run, which the cache gives back only to the next.
-    memo: Mutex<BTreeMap<Digest, Value>>,
     /// The models built so far, by reference; `None` for one that cannot
     /// serve the task.
     built: Mutex<BTreeMap<String, Option<Arc<dyn ModelClient + 'a>>>>,
+    tally: Arc<Tally>,
+}
+
+/// What a run has spent on the models of a task: the budget, the models that
+/// failed, the answers it got and what there is to say about them.
+#[derive(Debug, Default)]
+pub(crate) struct Tally {
+    /// The answers of this run, which the cache gives back only to the next.
+    memo: Mutex<BTreeMap<Digest, Value>>,
     /// Requests that went through each route, to rotate its models.
     turns: Mutex<BTreeMap<String, usize>>,
     /// How often each model failed, and the last reason, by id.
     failures: Mutex<BTreeMap<String, (usize, String)>>,
     spent: Mutex<Spent>,
-    notes: Mutex<BTreeSet<String>>,
+    notices: Mutex<BTreeSet<String>>,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Spent {
     usage: Usage,
-    /// Subjects left to review because the budget was spent.
-    over_budget: usize,
+    /// Requests that took from the budget.
+    billed: usize,
+    /// The questions left to review because the budget was spent, by rule and
+    /// subject.
+    over_budget: BTreeSet<(String, String)>,
+}
+
+impl Tally {
+    /// The requests that went to a model, and what they cost.
+    pub(crate) fn usage(&self) -> Usage {
+        lock(&self.spent).usage
+    }
+
+    /// What the user should know about the models, under `budget`: a failure
+    /// never makes the run incomplete, but it is not silent.
+    pub(crate) fn notices(&self, budget: usize) -> Vec<String> {
+        let mut notices: Vec<String> = lock(&self.notices).iter().cloned().collect();
+        let over = lock(&self.spent).over_budget.len();
+        if over > 0 {
+            notices.push(format!(
+                "the model budget ({budget}) was spent: {over} subject(s) are left to review"
+            ));
+        }
+        notices
+    }
 }
 
 impl Engine {
@@ -65,20 +92,30 @@ impl Engine {
     /// is bound or the run asks no model.
     pub(crate) fn agents(&self) -> Option<Pool<'_>> {
         let bound = self.binding.bindings().any(|(task, _)| task == Task::Agent);
-        (bound && !self.models.off)
-            .then(|| Pool::of(self, Task::Agent, self.open_cache().transpose()))
+        (bound && !self.models.off).then(|| {
+            Pool::of(
+                self,
+                Task::Agent,
+                self.open_cache().transpose(),
+                Arc::default(),
+            )
+        })
     }
 }
 
 impl<'a> Pool<'a> {
     /// The pool of `task` for a run of `engine` that keeps answers in
-    /// `cache`; a cache that did not open is noted.
+    /// `cache` and has spent `tally`; a cache that did not open is noted.
     pub(super) fn of(
         engine: &'a Engine,
         task: Task,
         cache: Result<Option<Cache>, CacheError>,
+        tally: Arc<Tally>,
     ) -> Self {
-        let pool = Self::new(engine.clients(), &engine.binding, task);
+        let pool = Self {
+            tally,
+            ..Self::new(engine.clients(), &engine.binding, task)
+        };
         match cache {
             Ok(cache) => Self { cache, ..pool },
             Err(e) => {
@@ -94,14 +131,9 @@ impl<'a> Pool<'a> {
             clients,
             binding,
             task,
-            budget: AtomicUsize::new(binding.budget),
             cache: None,
-            memo: Mutex::default(),
             built: Mutex::default(),
-            turns: Mutex::default(),
-            failures: Mutex::default(),
-            spent: Mutex::default(),
-            notes: Mutex::default(),
+            tally: Arc::default(),
         }
     }
 
@@ -151,7 +183,7 @@ impl<'a> Pool<'a> {
     ) -> impl Iterator<Item = &'m Arc<dyn ModelClient + 'a>> + use<'a, 'm> {
         let start = match self.binding.routing {
             Routing::RoundRobin if !models.is_empty() => {
-                let mut turns = lock(&self.turns);
+                let mut turns = lock(&self.tally.turns);
                 let turn = turns.entry(route.to_owned()).or_default();
                 *turn += 1;
                 (*turn - 1) % models.len()
@@ -193,7 +225,7 @@ impl<'a> Pool<'a> {
                 continue;
             }
             {
-                let usage = &mut lock(&self.spent).usage;
+                let usage = &mut lock(&self.tally.spent).usage;
                 usage.calls += 1;
                 usage.cost += manifest.cost;
             }
@@ -207,16 +239,15 @@ impl<'a> Pool<'a> {
 
     /// Takes one unit of the budget for a request to a model that costs.
     fn spend(&self) -> bool {
-        self.budget
-            .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
-                left.checked_sub(1)
-            })
-            .is_ok()
+        let mut spent = lock(&self.tally.spent);
+        let left = spent.billed < self.binding.budget;
+        spent.billed += usize::from(left);
+        left
     }
 
     /// Why a model is skipped, when it failed [`MAX_FAILURES`] times.
     fn skipped(&self, model: &str) -> Option<String> {
-        let failures = lock(&self.failures);
+        let failures = lock(&self.tally.failures);
         let (count, last) = failures.get(model)?;
         (*count >= MAX_FAILURES).then(|| last.clone())
     }
@@ -229,7 +260,7 @@ impl<'a> Pool<'a> {
             Task::Agent => ", its fixes are declined",
         };
         self.note(format!("model {model} failed{consequence}: {reason}"));
-        let mut failures = lock(&self.failures);
+        let mut failures = lock(&self.tally.failures);
         let (count, last) = failures.entry(model.to_owned()).or_default();
         *count += 1;
         last.clone_from(&reason);
@@ -243,7 +274,7 @@ impl<'a> Pool<'a> {
 
     /// The answer kept for `key`, this run or an earlier one.
     pub(crate) fn kept<T: DeserializeOwned>(&self, key: &Digest) -> Option<T> {
-        lock(&self.memo)
+        lock(&self.tally.memo)
             .get(key)
             .and_then(|kept| serde_json::from_value(kept.clone()).ok())
             .or_else(|| self.cache.as_ref()?.get(key))
@@ -254,44 +285,36 @@ impl<'a> Pool<'a> {
             cache.put(key, answer);
         }
         if let Ok(value) = serde_json::to_value(answer) {
-            lock(&self.memo).insert(key, value);
+            lock(&self.tally.memo).insert(key, value);
         }
     }
 
-    /// Counts subjects left to review for want of budget.
-    pub(super) fn count_over_budget(&self, subjects: usize) {
-        lock(&self.spent).over_budget += subjects;
+    /// Counts the question of `rule` on `subject` as left to review for want
+    /// of budget.
+    pub(super) fn count_over_budget(&self, rule: &str, subject: &str) {
+        lock(&self.tally.spent)
+            .over_budget
+            .insert((rule.to_owned(), subject.to_owned()));
     }
 
-    /// The requests that went to a model this run, and what they cost.
-    pub(crate) fn usage(&self) -> Usage {
-        lock(&self.spent).usage
+    /// What the run has spent on these models.
+    pub(crate) fn tally(&self) -> &Arc<Tally> {
+        &self.tally
     }
 
     pub(super) fn note(&self, note: String) {
-        lock(&self.notes).insert(note);
+        lock(&self.tally.notices).insert(note);
     }
 
     /// Writes the answers the cache is to keep and returns what the user
-    /// should know about the models: a failure never makes the run
-    /// incomplete, but it is not silent.
+    /// should know about the models, see [`Tally::notices`].
     pub(crate) fn finish(&self) -> Vec<String> {
         if let Some(cache) = &self.cache
             && let Err(e) = cache.finish()
         {
             self.note(format!("the answers of models were not saved: {e}"));
         }
-        let mut notes: Vec<String> = std::mem::take(&mut *lock(&self.notes))
-            .into_iter()
-            .collect();
-        let over = lock(&self.spent).over_budget;
-        if over > 0 {
-            notes.push(format!(
-                "the model budget ({}) was spent: {over} subject(s) are left to review",
-                self.binding.budget
-            ));
-        }
-        notes
+        self.tally.notices(self.binding.budget)
     }
 
     /// A pool of agents over `clients`, by the reference each answers to.

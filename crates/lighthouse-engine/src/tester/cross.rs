@@ -5,6 +5,8 @@
 //! that cannot be avoided is declared on the example (`conflicts`), so it
 //! stays tested.
 
+use schemars::JsonSchema;
+use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -76,22 +78,27 @@ impl RuleTester<'_> {
 }
 
 /// A conflict with another rule that an example declares and still has.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Interference {
-    /// The rule whose example it is; set by whoever ran the example.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Conflict {
+    /// The rule whose example it is; set by whoever ran the example, and known
+    /// to whoever asked about that rule.
+    #[serde(skip)]
     pub rule: String,
-    pub example: String,
-    /// The rule it conflicts with.
+    /// The other rule.
     pub with: String,
-    /// Whether the rule's fix introduces it, rather than the code
+    /// The example that shows it.
+    pub example: String,
+    /// Whether the fix of the rule introduces it, rather than the code
     /// having it anyway.
     pub introduced: bool,
     /// Where the other rule reports, as `file:line`.
     pub places: Vec<String>,
+    /// What the other rule says there.
     pub message: String,
 }
 
-impl Interference {
+impl Conflict {
     /// The conflict as a line.
     pub fn line(&self) -> String {
         let how = if self.introduced {
@@ -179,7 +186,7 @@ pub(super) fn introduced(
 /// Holds the `hits` to what `example` declares: a finding of a rule it does
 /// not list is a failure, and so is a listed rule that has none. The
 /// conflicts that are declared and still found.
-pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>, String> {
+pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Conflict>, String> {
     let mut found: BTreeMap<&str, Vec<&Hit>> = BTreeMap::new();
     for hit in hits {
         found.entry(&hit.rule).or_default().push(hit);
@@ -194,7 +201,7 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
             .map(|h| format!("{}:{}", h.file.display(), h.line))
             .collect();
         if declared.contains(rule) {
-            known.push(Interference {
+            known.push(Conflict {
                 rule: String::new(),
                 example: example.name.clone(),
                 with: (*rule).to_owned(),

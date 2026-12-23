@@ -16,7 +16,7 @@ type Decided<'a> = (&'a Rule, &'a Map<String, Value>);
 /// The packages each of `rules` flags, by rule id, from one run of
 /// the engine with only them, reading attributes with `attributes`, over a
 /// scratch project of all the shapes of up to `bound` declarations of
-/// `alphabet` in `language`. A gap of the analysis, or a rule that did not
+/// `alphabet` in `language`. An incomplete part of the analysis, or a rule that did not
 /// run, is an error: what was not read says nothing.
 pub(super) fn flags(
     catalog: &Catalog,
@@ -38,15 +38,15 @@ pub(super) fn flags(
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;
     let run = engine.check(&[], &ids).map_err(|why| why.to_string())?;
-    if let Some(gap) = run.incomplete.first() {
-        let at = gap
+    if let Some(part) = run.incomplete.first() {
+        let at = part
             .path
             .as_ref()
             .map_or(String::new(), |p| format!("{}: ", p.display()));
         return Err(format!(
-            "the engine could not analyze the shapes ({} gaps): {at}{}",
+            "the engine could not analyze the shapes ({} incomplete parts): {at}{}",
             run.incomplete.len(),
-            gap.reason
+            part.reason
         ));
     }
     if let Some(idle) = ids.iter().find(|id| !run.ran.contains(id)) {

@@ -13,25 +13,31 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     env,
     path::PathBuf,
+    sync::Arc,
     time::Instant,
 };
 
-use lighthouse_model::{Fingerprint, Preview, Safety};
+use lighthouse_model::{Fingerprint, Incomplete, Preview, Safety};
 use lighthouse_protocol::hash::Hasher;
 
 use super::{
-    AppliedFix, DeclinedFix, FixPlan, FixReport, FixRun, FixedBy, MAX_ROUNDS, PreviewedFix,
+    AppliedFix, DeclinedFix, FixPlan, FixReport, FixRun, FixedBy, MAX_ROUNDS, PreviewedFix, model,
     propose::{Phase, Proposal, Proposer, Taking},
     rewrite::run_verify,
 };
 use chain::{Links, Mark};
 use cycle::Trail;
 
-use crate::{Engine, Error, FixTimings, Outcome, Overlays};
+use crate::{Engine, Error, FixTimings, Outcome, Overlays, engine::Tally};
 
 /// The state of one fix run.
 pub(super) struct Orchestrator<'e> {
     proposer: Proposer<'e>,
+    /// What the checks of the run have spent on the models that classify:
+    /// one budget for them all, the first check's.
+    tally: Arc<Tally>,
+    /// The subjects the first check could not ask about.
+    unasked: Option<BTreeSet<Fingerprint>>,
     /// The text of every file that stands in for the disk: nothing is written
     /// until the last round has been verified.
     overlays: Overlays,
@@ -42,7 +48,9 @@ pub(super) struct Orchestrator<'e> {
     trail: Trail,
     applied: Vec<AppliedFix>,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
-    notes: Vec<String>,
+    notices: Vec<String>,
+    /// What the checks that fixes were drawn from could not analyze.
+    incomplete: BTreeSet<Incomplete>,
     rounds: usize,
     /// The fixes that stand applied in `texts`, by fingerprint, with what
     /// they change: those the run withholds are reported and kept.
@@ -69,7 +77,7 @@ impl Orchestrator<'_> {
         let run = self
             .proposer
             .engine
-            .check_overlaid(&[], &[], &self.overlays);
+            .recheck(&self.overlays, self.tally.clone());
         self.timings.checks.push((self.round, started.elapsed()));
         run
     }
@@ -81,6 +89,14 @@ impl Orchestrator<'_> {
         phase: Phase,
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
+        if matches!(taking, Taking::Selected) {
+            self.incomplete.extend(outcome.incomplete.iter().cloned());
+            self.unasked.get_or_insert_with(|| {
+                model::unasked(outcome)
+                    .map(|d| d.fingerprint.clone())
+                    .collect()
+            });
+        }
         let started = Instant::now();
         let proposed = self
             .proposer
@@ -137,7 +153,7 @@ impl Orchestrator<'_> {
             let outcome = self.watch(outcome, round)?;
             let start = self.state_hash();
             if !seen.insert(start.clone()) {
-                self.notes.push(format!(
+                self.notices.push(format!(
                     "stopped after {} rounds: the texts are as they were at the start of an earlier round",
                     round - 1
                 ));
@@ -161,7 +177,7 @@ impl Orchestrator<'_> {
                 return Ok((self.recheck()?, None));
             }
             if round == MAX_ROUNDS {
-                self.notes.push(format!(
+                self.notices.push(format!(
                     "stopped at the cap of {MAX_ROUNDS} rounds; run it again to continue"
                 ));
             }
@@ -349,12 +365,18 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
     let proposer = Proposer::new(engine, plan, run).keeping(engine.cache.is_some());
     let mut orchestrator = Orchestrator {
         proposer: proposer.asking_models(),
+        tally: run
+            .initial
+            .as_ref()
+            .map_or_else(Arc::default, |initial| initial.tally.clone()),
+        unasked: None,
         overlays: Overlays::new(),
         original: BTreeMap::new(),
         trail: Trail::default(),
         applied: Vec::new(),
         declined: BTreeMap::new(),
-        notes: Vec::new(),
+        notices: Vec::new(),
+        incomplete: BTreeSet::new(),
         rounds: 0,
         previewable: BTreeMap::new(),
         previews: Vec::new(),
@@ -367,7 +389,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
     let report = orchestrator.write(outcome);
     let trimmed = crate::cache::fit(engine.cache.as_ref(), engine.lock_graph().as_mut());
     report.map(|mut report| {
-        report.notes.extend(trimmed);
+        report.notices.extend(trimmed);
         report
     })
 }

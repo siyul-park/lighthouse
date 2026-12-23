@@ -4,9 +4,7 @@ use std::{
     path::PathBuf,
 };
 
-use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Preview, Severity, Suppressed, squash,
-};
+use lighthouse_model::{Diagnostic, Fingerprint, Preview, Severity, Suppressed, squash};
 use lighthouse_spec::{Catalog, authored_severity};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -165,7 +163,7 @@ pub enum Status {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Full {
     pub findings: Vec<Value>,
-    pub incomplete: Vec<Gap>,
+    pub incomplete: Vec<Incomplete>,
     /// Findings the limit left out.
     pub omitted: usize,
     /// What each judgment says; present when a shown finding asks for review.
@@ -175,7 +173,7 @@ pub struct Full {
 
 /// A part of the project that was not checked, and why.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-pub struct Gap {
+pub struct Incomplete {
     /// `incomplete`.
     #[serde(rename = "type")]
     pub kind: &'static str,
@@ -183,13 +181,22 @@ pub struct Gap {
     pub reason: String,
 }
 
-impl From<&Incomplete> for Gap {
-    fn from(item: &Incomplete) -> Self {
+impl From<&lighthouse_model::Incomplete> for Incomplete {
+    fn from(item: &lighthouse_model::Incomplete) -> Self {
         Self {
             kind: "incomplete",
             path: item.path.clone(),
             reason: item.reason.clone(),
         }
+    }
+}
+
+impl std::fmt::Display for Incomplete {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(path) = &self.path {
+            write!(f, "{}: ", path.display())?;
+        }
+        write!(f, "incomplete: {}", self.reason)
     }
 }
 
@@ -241,7 +248,7 @@ struct Location {
 /// The agent text: grouped by rule unless `briefing.detail` is full.
 pub(crate) fn text(
     diagnostics: &[Diagnostic],
-    incomplete: &[Incomplete],
+    incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
     match briefing.detail {
@@ -253,7 +260,7 @@ pub(crate) fn text(
 /// Builds the [`Report`]: the JSON report of a check.
 pub fn report(
     diagnostics: &[Diagnostic],
-    incomplete: &[Incomplete],
+    incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> Report {
     match briefing.detail {
@@ -279,20 +286,17 @@ pub(crate) fn select(
     (shown, diagnostics.len() - limit)
 }
 
-/// The line that states one gap of the analysis.
-pub(crate) fn incomplete_line(item: &Incomplete) -> String {
-    match &item.path {
-        Some(path) => format!("{}: incomplete: {}", path.display(), item.reason),
-        None => format!("incomplete: {}", item.reason),
-    }
+/// The line that states one incomplete part of the analysis.
+pub(crate) fn incomplete_line(item: &lighthouse_model::Incomplete) -> String {
+    Incomplete::from(item).to_string()
 }
 
 /// One header per rule with its requirement and expected structure, one
-/// line per finding under it, then the gaps, how to record a judgment and the
+/// line per finding under it, then the incomplete parts, how to record a judgment and the
 /// judgments it accepts when a shown finding asks for review, and the summary.
 fn compact_text(
     diagnostics: &[Diagnostic],
-    incomplete: &[Incomplete],
+    incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
     let grouped = Grouped::of(entries(diagnostics, briefing), &briefing.group_options());
@@ -352,9 +356,13 @@ fn note_of(diagnostic: &Diagnostic, briefing: &Briefing) -> Option<String> {
     })
 }
 
-/// One block per finding, then the gaps, a footer naming the judgments review
+/// One block per finding, then the incomplete parts, a footer naming the judgments review
 /// accepts when a finding asks for review, and the summary.
-fn full_text(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefing) -> String {
+fn full_text(
+    diagnostics: &[Diagnostic],
+    incomplete: &[lighthouse_model::Incomplete],
+    briefing: &Briefing,
+) -> String {
     let (shown, omitted) = select(diagnostics, briefing.limit);
     let prefixes = prefixes(diagnostics);
     let mut out = String::new();
@@ -380,8 +388,12 @@ fn full_text(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &B
 }
 
 /// The compact report: the grouped findings with the status and counts of the
-/// whole run, and the gaps.
-fn compact(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefing) -> Compact {
+/// whole run, and the incomplete parts.
+fn compact(
+    diagnostics: &[Diagnostic],
+    incomplete: &[lighthouse_model::Incomplete],
+    briefing: &Briefing,
+) -> Compact {
     let grouped = Grouped::of(entries(diagnostics, briefing), &briefing.group_options());
     let status = if !incomplete.is_empty() {
         Status::Incomplete
@@ -415,10 +427,14 @@ fn compact(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Bri
     }
 }
 
-/// The full report: the findings that fit `briefing.limit`, the gaps, how many
+/// The full report: the findings that fit `briefing.limit`, the incomplete parts, how many
 /// findings were left out, and the judgments table when a shown finding asks
 /// for review.
-fn full(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefing) -> Full {
+fn full(
+    diagnostics: &[Diagnostic],
+    incomplete: &[lighthouse_model::Incomplete],
+    briefing: &Briefing,
+) -> Full {
     let (shown, omitted) = select(diagnostics, briefing.limit);
     let prefixes = prefixes(diagnostics);
     let findings = shown
@@ -430,7 +446,7 @@ fn full(diagnostics: &[Diagnostic], incomplete: &[Incomplete], briefing: &Briefi
         .collect();
     Full {
         findings,
-        incomplete: incomplete.iter().map(Gap::from).collect(),
+        incomplete: incomplete.iter().map(Incomplete::from).collect(),
         omitted,
         judgments: shown
             .iter()
@@ -547,7 +563,7 @@ fn severity_count(diagnostics: &[Diagnostic], severity: Severity) -> usize {
 
 fn summary_line(
     diagnostics: &[Diagnostic],
-    incomplete: &[Incomplete],
+    incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
     let count = |s: Severity| severity_count(diagnostics, s);

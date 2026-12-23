@@ -9,7 +9,7 @@
 use std::path::Path;
 
 use lighthouse_engine::{Bounded, Contradicted, Overlays};
-use lighthouse_logic::Tier;
+use lighthouse_logic::Decidability;
 use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
@@ -95,14 +95,14 @@ impl std::error::Error for Refused {}
 pub struct RuleCheck {
     pub rule: String,
     /// The worst of what was found, in this order: `contradicts`,
-    /// `incomplete`, `implied`, `interferes`, `independent`. `implied` is
+    /// `incomplete`, `implied`, `conflicts`, `independent`. `implied` is
     /// never the verdict yet: proven implication is not computed.
-    pub verdict: Verdict,
-    /// How far the rule can be reasoned about without running it: `F`
-    /// formal, `O` ordering, `T` the rest.
-    pub tier: String,
-    /// Why it is in that tier.
-    pub tier_reason: String,
+    pub verdict: CheckVerdict,
+    /// How far the rule can be reasoned about without running it: `formal`,
+    /// `order` or `undecided`.
+    pub decidability: String,
+    /// Why it has that decidability.
+    pub decidability_reason: String,
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
@@ -115,17 +115,17 @@ pub struct RuleCheck {
     pub likely_implied_by: Vec<LikelyImplied>,
     /// The conflicts the examples of the rule declare and still have with
     /// other rules.
-    pub interferes: Vec<Interference>,
+    pub conflicts: Vec<Conflict>,
     /// The order rules it was held to, in each language searched in full,
     /// that it does not contradict.
     pub independent_of: Vec<String>,
     /// The enabled rules on the same subject and a shared language that
-    /// no formal analysis decides (tier `T`): they may bear on this one.
-    pub gaps: Vec<String>,
+    /// no formal analysis decides (`undecided`): they may bear on this one.
+    pub undecided: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub bounded: Vec<Scope>,
+    pub bounded: Vec<Bound>,
     /// Why an analysis involving this rule could not be done in full.
     /// A line about the run of the project behind `likelyImpliedBy` is told
     /// here too, and does not change the verdict or the exit code.
@@ -139,7 +139,7 @@ pub struct RuleCheck {
 /// What the check found, worst first.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub enum Verdict {
+pub enum CheckVerdict {
     /// A set of rules that includes this one cannot hold together.
     Contradicts,
     /// An analysis involving this rule did not finish.
@@ -147,7 +147,7 @@ pub enum Verdict {
     /// Other rules provably cover it.
     Implied,
     /// Its examples declare conflicts with other rules.
-    Interferes,
+    Conflicts,
     /// Nothing was found.
     #[default]
     Independent,
@@ -239,27 +239,17 @@ pub struct LikelyImplied {
 /// A conflict with another rule that an example of the rule declares
 /// and the code still has.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Interference {
+pub struct Conflict {
     /// The language of the example.
     pub language: String,
-    /// The other rule.
-    pub with: String,
-    /// The example that shows it.
-    pub example: String,
-    /// Whether the fix of the rule introduces it, rather than the code
-    /// having it anyway.
-    pub introduced: bool,
-    /// Where the other rule reports, as `file:line`.
-    pub places: Vec<String>,
-    /// What the other rule says there.
-    pub message: String,
+    #[serde(flatten)]
+    pub found: lighthouse_engine::Conflict,
 }
 
 /// What a search done in full covered, for one language.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct Scope {
+pub struct Bound {
     pub language: String,
     /// The most declarations of the shapes searched.
     pub declarations: usize,
@@ -277,7 +267,7 @@ pub struct Assumed {
     pub digest: String,
 }
 
-impl From<(&(String, Bounded), &Catalog)> for Scope {
+impl From<(&(String, Bounded), &Catalog)> for Bound {
     fn from(((language, bounded), catalog): (&(String, Bounded), &Catalog)) -> Self {
         let named = |uid: &str| {
             catalog
@@ -308,7 +298,7 @@ impl RuleCheck {
     pub fn code(&self) -> u8 {
         match (self.contradicted(), self.verdict) {
             (true, _) => exit::FOUND,
-            (false, Verdict::Incomplete) => exit::INCOMPLETE,
+            (false, CheckVerdict::Incomplete) => exit::INCOMPLETE,
             _ => exit::OK,
         }
     }
@@ -348,9 +338,9 @@ impl RuleCheck {
                 .map(Contradiction::told),
         );
         told.extend(
-            self.interferes
+            self.conflicts
                 .iter()
-                .map(|i| format!("interferes with {} ({})", i.with, i.example)),
+                .map(|i| format!("conflicts with {} ({})", i.found.with, i.found.example)),
         );
         told.extend(
             self.incomplete
@@ -363,18 +353,18 @@ impl RuleCheck {
 
     /// The worst of what was found: a contradiction no rule settles,
     /// then an analysis that did not finish, then proven implication, then
-    /// interference, then nothing.
-    pub fn worst_verdict(&self) -> Verdict {
+    /// a conflict, then nothing.
+    pub fn worst_verdict(&self) -> CheckVerdict {
         if self.contradicted() {
-            Verdict::Contradicts
+            CheckVerdict::Contradicts
         } else if !self.incomplete.is_empty() {
-            Verdict::Incomplete
+            CheckVerdict::Incomplete
         } else if !self.implied.is_empty() {
-            Verdict::Implied
-        } else if !self.interferes.is_empty() {
-            Verdict::Interferes
+            CheckVerdict::Implied
+        } else if !self.conflicts.is_empty() {
+            CheckVerdict::Conflicts
         } else {
-            Verdict::Independent
+            CheckVerdict::Independent
         }
     }
 
@@ -416,11 +406,11 @@ pub(crate) fn examine(
         .catalog
         .rule(id)
         .ok_or_else(|| format!("unknown rule `{id}`"))?;
-    let tier = lighthouse_logic::tier(candidate.comp.cel(), rule);
+    let classified = lighthouse_logic::decidability(candidate.comp.cel(), rule);
     let mut check = RuleCheck {
         rule: id.to_owned(),
-        tier: tier.tier.as_str().to_owned(),
-        tier_reason: tier.tier_reason,
+        decidability: classified.decidability.as_str().to_owned(),
+        decidability_reason: classified.decidability_reason,
         ..RuleCheck::default()
     };
     if !rule.automated() {
@@ -436,10 +426,15 @@ pub(crate) fn examine(
         .iter()
         .map(|c| contradiction(c, id, detail))
         .collect();
-    check.interferes = analysis
+    check.conflicts = analysis
         .declared
         .into_iter()
-        .flat_map(|(language, found)| found.into_iter().map(move |i| interference(&language, i)))
+        .flat_map(|(language, found)| {
+            found.into_iter().map(move |found| Conflict {
+                language: language.clone(),
+                found,
+            })
+        })
         .collect();
     check.incomplete = test
         .incomplete
@@ -450,7 +445,7 @@ pub(crate) fn examine(
     if check.incomplete.is_empty() && !check.contradicted() {
         let covered = analysis.bounded.iter();
         check.bounded = covered
-            .map(|b| Scope::from((b, &*candidate.catalog)))
+            .map(|b| Bound::from((b, &*candidate.catalog)))
             .collect();
     }
     let searched: Vec<&str> = check.bounded.iter().map(|s| s.language.as_str()).collect();
@@ -458,7 +453,7 @@ pub(crate) fn examine(
     check
         .independent_of
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
-    check.gaps = gaps(candidate, rule)?;
+    check.undecided = undecided(candidate, rule)?;
     let (likely, unfinished) = match cofire {
         true => likely_implied(candidate, id)?,
         false => (Vec::new(), None),
@@ -505,16 +500,19 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     Ok((candidate, id))
 }
 
-/// The enabled rules of tier `T` that select what `rule` selects, in
+/// The enabled rules that are `undecided` and select what `rule` selects, in
 /// a language both apply to: as co-firing compares rules.
-pub fn gaps(session: &Session, rule: &Rule) -> Result<Vec<String>> {
+pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
     let active = active_rules(session)?;
     let mut ids: Vec<String> = session
         .catalog
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
         .filter(|d| share_a_sort(rule, d))
-        .filter(|d| lighthouse_logic::tier(session.comp.cel(), d).tier == Tier::T)
+        .filter(|d| {
+            lighthouse_logic::decidability(session.comp.cel(), d).decidability
+                == Decidability::Undecided
+        })
         .map(|d| d.id().to_owned())
         .collect();
     ids.sort_unstable();
@@ -551,11 +549,11 @@ pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>
         .iter()
         .map(implier)
         .collect();
-    let unfinished = checked.run.incomplete.first().map(|gap| {
+    let unfinished = checked.run.incomplete.first().map(|part| {
         format!(
             "the run of the project behind `likelyImpliedBy` did not finish ({} part(s) not analyzed, e.g. {})",
             checked.run.incomplete.len(),
-            gap.reason
+            part.reason
         )
     });
     Ok((likely, unfinished))
@@ -591,16 +589,5 @@ fn implier(c: &Cofire) -> LikelyImplied {
         cofire: (c.percent() * 10.0).round() / 10.0,
         subjects: c.subjects,
         basis: Basis::Empirical,
-    }
-}
-
-fn interference(language: &str, found: lighthouse_engine::Interference) -> Interference {
-    Interference {
-        language: language.to_owned(),
-        with: found.with,
-        example: found.example,
-        introduced: found.introduced,
-        places: found.places,
-        message: found.message,
     }
 }

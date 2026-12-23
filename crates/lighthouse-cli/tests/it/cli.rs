@@ -299,9 +299,9 @@ fn rule_list_all_shows_status_of_every_rule() {
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     for line in [
-        "core/max-lines\timplemented\tinfo\tF\tFiles stay small and cohesive",
-        "design/declaration-groups\timplemented\terror\tO\tDeclarations follow ownership groups",
-        "design/no-duplication\tjudged\tinfo\tT\tBehavior has one implementation",
+        "core/max-lines\timplemented\tinfo\tformal\tFiles stay small and cohesive",
+        "design/declaration-groups\timplemented\terror\torder\tDeclarations follow ownership groups",
+        "design/no-duplication\tjudged\tinfo\tundecided\tBehavior has one implementation",
     ] {
         assert!(
             text.lines().any(|l| l == line || l.starts_with(line)),
@@ -309,11 +309,11 @@ fn rule_list_all_shows_status_of_every_rule() {
         );
     }
     let footer = text.lines().last().unwrap();
-    assert!(footer.starts_with("tiers: F "), "{footer}");
+    assert!(footer.starts_with("decidability: formal "), "{footer}");
 }
 
 #[test]
-fn rule_list_json_gives_the_tier_and_its_reason() {
+fn rule_list_json_gives_the_decidability_and_its_reason() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
         .args(["rule", "list", "--all", "--format", "json"])
@@ -330,11 +330,11 @@ fn rule_list_json_gives_the_tier_and_its_reason() {
             .clone()
     };
 
-    assert_eq!(item("core/max-lines")["tier"], "F");
-    assert_eq!(item("core/max-lines")["tierReason"], "translated");
-    assert_eq!(item("design/declaration-groups")["tier"], "O");
+    assert_eq!(item("core/max-lines")["decidability"], "formal");
+    assert_eq!(item("core/max-lines")["decidabilityReason"], "translated");
+    assert_eq!(item("design/declaration-groups")["decidability"], "order");
     assert_eq!(
-        item("design/owner-file")["tierReason"],
+        item("design/owner-file")["decidabilityReason"],
         "outside-fragment:computed-list"
     );
 }

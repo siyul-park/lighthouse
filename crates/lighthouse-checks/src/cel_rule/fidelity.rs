@@ -1,4 +1,4 @@
-//! The query a tier-F rule translates to agrees with the CEL it came
+//! The query a `formal` rule translates to agrees with the CEL it came
 //! from: both are run on random attribute values generated for the fields the query
 //! reads, and must give the same verdict.
 

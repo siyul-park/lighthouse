@@ -11,24 +11,24 @@ pub(crate) struct Scopes(pub(crate) Vec<PathBuf>);
 
 impl Scopes {
     /// The scopes of `paths`, relative to `root`, with the paths outside it as
-    /// gaps in the analysis; no paths is the whole project.
+    /// incomplete parts in the analysis; no paths is the whole project.
     pub(crate) fn new(paths: &[PathBuf], root: &Path) -> Result<(Self, Vec<Incomplete>), Error> {
         if paths.is_empty() {
             return Ok((Self(vec![PathBuf::new()]), Vec::new()));
         }
-        let (mut scopes, mut gaps) = (Vec::new(), Vec::new());
+        let (mut scopes, mut parts) = (Vec::new(), Vec::new());
         for path in paths {
             let abs = path.canonicalize().map_err(io_error(path))?;
             match abs.strip_prefix(root) {
                 Ok(rel) => scopes.push(rel.to_owned()),
-                Err(_) => gaps.push(Incomplete {
+                Err(_) => parts.push(Incomplete {
                     path: Some(path.clone()),
                     provider: None,
                     reason: format!("outside {}, not checked", root.display()),
                 }),
             }
         }
-        Ok((Self(scopes), gaps))
+        Ok((Self(scopes), parts))
     }
 
     /// Exactly these project-relative files; none means nothing is in scope.

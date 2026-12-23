@@ -524,7 +524,7 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
         report.rounds
     );
     let note = report
-        .notes
+        .notices
         .iter()
         .find(|n| n.contains("undo each other"))
         .expect("a note");

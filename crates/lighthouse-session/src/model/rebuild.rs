@@ -12,7 +12,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::{Labelling, attached, train::labelled};
-use crate::{Result, Selector, Session};
+use crate::{Result, RuleSet, Session};
 
 /// What to rebuild.
 pub struct RebuildRequest {
@@ -35,13 +35,13 @@ pub struct Rebuilt {
 /// Makes the missing artifact of every selected attached model again.
 pub fn rebuild(request: &RebuildRequest) -> Result<Vec<Rebuilt>> {
     let session = Session::load(request.labelling.config.as_deref(), &request.labelling.user)?;
-    let selector = Selector::new(&request.rules)?;
+    let named = RuleSet::new(&request.rules)?;
     let records = Records::read(&session.root)?;
     let store = request.labelling.sessions()?.remove(0).1.store;
     let session = session.stored_in(&store);
     let mut rows = Vec::new();
     for (id, model) in attached(&session.root, &session.catalog) {
-        let Some(rule) = session.catalog.rule(&id).filter(|_| selector.matches(&id)) else {
+        let Some(rule) = session.catalog.rule(&id).filter(|_| named.matches(&id)) else {
             continue;
         };
         let (status, detail) = restore(request, &session, &records, rule, &model)?;

@@ -145,7 +145,7 @@ impl Plugin for Fake {
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         vec![Box::new(Notes(LanguageManifest {
             capabilities: vec![Capability::Overlays],
-            ..LanguageManifest::new("notes", vec!["**/*.txt".to_owned()])
+            ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
         }))]
     }
 
@@ -244,7 +244,7 @@ spec:
 }
 
 const HOLDING: &str = "  - name: flagged
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -255,18 +255,18 @@ const HOLDING: &str = "  - name: flagged
       - line: 2
         message: found TODO
   - name: clean
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
         body: fine
   - name: custom-word
-    language: notes
+    language: notices
     kind: invalid
     params:
       word: FIXME
     files:
-      - path: docs/notes.txt
+      - path: docs/notices.txt
         body: |-
           TODO is fine here
           FIXME is not
@@ -274,7 +274,7 @@ const HOLDING: &str = "  - name: flagged
         body: FIXME too
     expect:
       - line: 2
-        path: docs/notes.txt
+        path: docs/notices.txt
       - line: 1
         path: other.txt
 ";
@@ -290,7 +290,7 @@ fn holding_examples_pass_through_the_engine() {
 fn broken_examples_report_the_rule_example_and_reason() {
     let catalog = catalog(
         "  - name: wrong-line
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -300,13 +300,13 @@ fn broken_examples_report_the_rule_example_and_reason() {
     expect:
       - line: 1
   - name: unexpected
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
         body: TODO
   - name: wrong-message
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -315,7 +315,7 @@ fn broken_examples_report_the_rule_example_and_reason() {
       - line: 1
         message: nope
   - name: silent
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -402,7 +402,7 @@ fn rule_tester_tested() {
 #[test]
 fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants() {
     let planting = "  - name: planted
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
@@ -449,7 +449,7 @@ spec:
   requirement: A file MUST satisfy the tool.
   severity: warn
   languages:
-    notes:
+    notices:
       check:
         type: command
         files: [\"**/*.txt\"]
@@ -457,12 +457,12 @@ spec:
         output: status
   examples:
     - name: bad
-      language: notes
+      language: notices
       kind: invalid
       files: [{ path: a.txt, body: bad }]
       expect: [{ line: 1 }]
     - name: good
-      language: notes
+      language: notices
       kind: valid
       files: [{ path: a.txt, body: good }]
 ";
@@ -500,14 +500,20 @@ fn rule_tester_skipped() {
 
 #[test]
 fn a_rule_has_nothing_to_show_in_a_language_it_does_not_apply_to() {
-    let catalog = catalog_with("languages:\n  notes: {}\n", HOLDING);
+    let catalog = catalog_with("languages:\n  notices: {}\n", HOLDING);
     let rule = catalog.rule("fake/marker").unwrap();
     let tester = || RuleTester::new(registry, &catalog);
 
     assert!(tester().language("go").tested(rule).failures.is_empty());
     assert!(!tester().language("go").applies(rule));
-    assert!(tester().language("notes").applies(rule));
-    assert!(tester().language("notes").tested(rule).failures.is_empty());
+    assert!(tester().language("notices").applies(rule));
+    assert!(
+        tester()
+            .language("notices")
+            .tested(rule)
+            .failures
+            .is_empty()
+    );
 }
 
 const FIX: &str = "fix:
@@ -521,7 +527,7 @@ fn fixing(fixed: &str, again: &str) -> Catalog {
         FIX,
         &format!(
             "  - name: todo
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -535,7 +541,7 @@ fn fixing(fixed: &str, again: &str) -> Catalog {
         body: |-
 {fixed}
   - name: ok
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
@@ -657,7 +663,7 @@ spec:
 }
 
 const WIP_CLEAN: &str = "  - name: clean
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
@@ -665,7 +671,7 @@ const WIP_CLEAN: &str = "  - name: clean
 ";
 
 const WIP_INVALID: &str = "  - name: flagged
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -677,7 +683,7 @@ const WIP_INVALID: &str = "  - name: flagged
 fn marker_valid(body: &str, conflicts: &str) -> String {
     format!(
         "  - name: clean
-    language: notes
+    language: notices
     kind: valid
 {conflicts}    files:
       - path: a.txt
@@ -692,7 +698,7 @@ fn marker_valid(body: &str, conflicts: &str) -> String {
 }
 
 const WIP_INVALID_FOR_MARKER: &str = "  - name: flagged
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -735,7 +741,11 @@ fn a_declared_conflict_is_reported_and_not_a_failure() {
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
     assert_eq!(tested.conflicts.len(), 1, "{:?}", tested.conflicts);
-    assert!(tested.conflicts[0].starts_with("fake/marker clean: it also breaks fake/wip"));
+    assert!(
+        tested.conflicts[0]
+            .line()
+            .starts_with("fake/marker clean: it also breaks fake/wip")
+    );
 }
 
 #[test]
@@ -762,7 +772,7 @@ fn fixing_pair(before: &str, after: &str) -> Catalog {
     );
     let fix_example = format!(
         "  - name: todo
-    language: notes
+    language: notices
     kind: invalid
     files:
       - path: a.txt
@@ -775,7 +785,7 @@ fn fixing_pair(before: &str, after: &str) -> Catalog {
         body: |-
           {after}
   - name: clean
-    language: notes
+    language: notices
     kind: valid
     files:
       - path: a.txt
@@ -837,7 +847,7 @@ fn rule_tester_runs_the_command_of_a_project_without_any_trust_step() {
     assert!(tester.tested(rule).skipped.is_empty());
 }
 
-/// A shareable project that says `notes` is written by injection and needs
+/// A shareable project that says `notices` is written by injection and needs
 /// the plugin `needs`.
 fn authoring(needs: &str) -> Catalog {
     let project = format!(
@@ -848,10 +858,10 @@ metadata:
 spec:
   plugins: [{needs}]
   injections:
-    - id: notes
+    - id: notices
       files: ['**/*.md']
       select: '$.text'
-      language: notes
+      language: notices
 "
     );
     let mut files = marker_files("", HOLDING);
@@ -902,13 +912,13 @@ fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
     assert!(skipped.is_empty(), "{skipped:?}");
     assert_eq!(not_applicable.len(), 3, "{not_applicable:?}");
     assert!(
-        not_applicable[0].contains("fake/size") && not_applicable[0].contains("notes"),
+        not_applicable[0].contains("fake/size") && not_applicable[0].contains("notices"),
         "{not_applicable:?}"
     );
 }
 
 /// The marker rule reading `fake/twice`, which reads `fake/size` (a rust
-/// block only) unless `twice_notes` gives it a block for `notes`.
+/// block only) unless `twice_notes` gives it a block for `notices`.
 fn twice_of_size(twice_notes: &str) -> Catalog {
     let mut files = marker_files("", HOLDING);
     let rule = files.get_mut("fake/s/marker.yaml").unwrap();
@@ -933,9 +943,9 @@ fn twice_of_size(twice_notes: &str) -> Catalog {
 
 #[test]
 fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
-    let notes =
-        "  languages:\n    notes:\n      value:\n        type: cel\n        expression: '4'\n";
-    let (reading, own) = (twice_of_size(""), twice_of_size(notes));
+    let notices =
+        "  languages:\n    notices:\n      value:\n        type: cel\n        expression: '4'\n";
+    let (reading, own) = (twice_of_size(""), twice_of_size(notices));
     let applicable = |catalog: &Catalog| {
         let tester = RuleTester::new(registry, catalog);
         let rule = catalog.rule("fake/marker").unwrap();

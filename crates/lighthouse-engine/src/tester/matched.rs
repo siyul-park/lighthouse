@@ -222,6 +222,7 @@ fn describe_in<'a>(
 #[cfg(test)]
 mod tests {
     use lighthouse_model::{Diagnostic, Fingerprint, Position, Severity, Span};
+    use lighthouse_plugin::NEUTRAL;
     use lighthouse_spec::{ExampleKind, Expect};
     use serde_json::Map;
 
@@ -248,7 +249,7 @@ mod tests {
     fn example(kind: ExampleKind, expect: &[(u32, Option<&str>)]) -> Example {
         Example {
             name: "e".to_owned(),
-            language: "text".to_owned(),
+            language: NEUTRAL.to_owned(),
             kind,
             files: Vec::new(),
             canonical: false,

@@ -76,6 +76,25 @@ fn an_agents_suppression_is_a_proposal_that_hides_nothing() {
 }
 
 #[test]
+fn a_proposed_suppression_is_shown_as_proposed() {
+    let dir = project();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    let args = ["review", "show", &fingerprint, "--detail", "full"];
+
+    let text = stdout(lighthouse(dir.path()).args(args));
+    let json = records(&stdout(
+        lighthouse(dir.path()).args(args).args(["--format", "json"]),
+    ))
+    .remove(0);
+
+    assert!(
+        text.contains("(suppression proposed: a wire name)"),
+        "{text}"
+    );
+    assert_eq!(json["suppressions"][0]["suppressionStatus"], "underReview");
+}
+
+#[test]
 fn the_proposer_and_an_agent_without_an_id_cannot_accept() {
     let dir = project();
     let (fingerprint, _) = propose(&dir, "agent:claude-code");

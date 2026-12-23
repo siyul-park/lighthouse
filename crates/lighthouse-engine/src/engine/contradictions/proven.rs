@@ -8,7 +8,7 @@ use lighthouse_model::Document;
 use lighthouse_spec::Rule;
 use serde_json::{Value, json};
 
-use super::{ContradictionSearch, Engine, Gaps, Input};
+use super::{ContradictionSearch, Engine, Input, Unsearched};
 
 /// What the search finds among the order rules in force, told to the
 /// project's own rules that are members of it, by document.
@@ -26,7 +26,7 @@ pub(super) fn of(
     let catalog = &search.catalog;
     let mut guard = engine.lock_graph();
     let graph = engine.graph_in(&mut guard, notices);
-    let mut gaps = Gaps::default();
+    let mut unsearched = Unsearched::default();
     for cell in search.cells(engine, inputs, notices) {
         let found = search.search_cell(engine, graph, &cell);
         let mut tell = |key: String, value: Value| {
@@ -41,7 +41,7 @@ pub(super) fn of(
             }
         }
         notices.extend(found.lost_notice(&cell.0));
-        gaps.add(&cell.0, &found);
+        unsearched.add(&cell.0, &found);
         if !found.incomplete.is_empty() {
             let members: Vec<&Rule> = cell.1.keys().filter_map(|id| catalog.rule(id)).collect();
             for (key, value) in incomplete_entries(&members, &own, &found.incomplete) {
@@ -49,7 +49,7 @@ pub(super) fn of(
             }
         }
     }
-    notices.extend(gaps.notice());
+    notices.extend(unsearched.notice());
     entries
 }
 

@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Check a rule against the rules in force.\n\nFILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `interferes` or `independent`, with the weakest basis behind it. Exits 0 independent or interferes, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).",
+  "description": "Check a rule against the rules in force.\n\nFILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `conflicts` or `independent`, with the weakest basis behind it. Exits 0 independent or conflicts, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule check`.",
@@ -126,6 +126,51 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
+      "conflicts": {
+        "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
+        "items": {
+          "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
+          "properties": {
+            "example": {
+              "description": "The example that shows it.",
+              "type": "string"
+            },
+            "introduced": {
+              "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
+              "type": "boolean"
+            },
+            "language": {
+              "description": "The language of the example.",
+              "type": "string"
+            },
+            "message": {
+              "description": "What the other rule says there.",
+              "type": "string"
+            },
+            "places": {
+              "description": "Where the other rule reports, as `file:line`.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "with": {
+              "description": "The other rule.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "language",
+            "with",
+            "example",
+            "introduced",
+            "places",
+            "message"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "contradicts": {
         "description": "The sets of rules that cannot hold together with this one, each\nwith the smallest code that shows it.",
         "items": {
@@ -188,12 +233,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
-      "gaps": {
-        "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
+      "decidability": {
+        "description": "How far the rule can be reasoned about without running it: `formal`,\n`order` or `undecided`.",
+        "type": "string"
+      },
+      "decidabilityReason": {
+        "description": "Why it has that decidability.",
+        "type": "string"
       },
       "implied": {
         "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
@@ -267,51 +313,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
-      "interferes": {
-        "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
-        "items": {
-          "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
-          "properties": {
-            "example": {
-              "description": "The example that shows it.",
-              "type": "string"
-            },
-            "introduced": {
-              "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
-              "type": "boolean"
-            },
-            "language": {
-              "description": "The language of the example.",
-              "type": "string"
-            },
-            "message": {
-              "description": "What the other rule says there.",
-              "type": "string"
-            },
-            "places": {
-              "description": "Where the other rule reports, as `file:line`.",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "with": {
-              "description": "The other rule.",
-              "type": "string"
-            }
-          },
-          "required": [
-            "language",
-            "with",
-            "example",
-            "introduced",
-            "places",
-            "message"
-          ],
-          "type": "object"
-        },
-        "type": "array"
-      },
       "likelyImpliedBy": {
         "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
         "items": {
@@ -374,16 +375,15 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "rule": {
         "type": "string"
       },
-      "tier": {
-        "description": "How far the rule can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
-        "type": "string"
-      },
-      "tierReason": {
-        "description": "Why it is in that tier.",
-        "type": "string"
+      "undecided": {
+        "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (`undecided`): they may bear on this one.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "verdict": {
-        "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `interferes`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+        "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `conflicts`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
         "oneOf": [
           {
             "const": "contradicts",
@@ -401,7 +401,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "string"
           },
           {
-            "const": "interferes",
+            "const": "conflicts",
             "description": "Its examples declare conflicts with other rules.",
             "type": "string"
           },
@@ -416,14 +416,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "required": [
       "rule",
       "verdict",
-      "tier",
-      "tierReason",
+      "decidability",
+      "decidabilityReason",
       "contradicts",
       "implied",
       "likelyImpliedBy",
-      "interferes",
+      "conflicts",
       "independentOf",
-      "gaps",
+      "undecided",
       "basis"
     ],
     "title": "RuleCheck",

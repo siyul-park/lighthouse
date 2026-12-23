@@ -361,7 +361,7 @@ impl LabelSource {
             .iter()
             .map(|spec| {
                 let mut repo = Repo::parse(spec)?;
-                repo.dir = ctx.paths(&root, &[repo.dir])?.remove(0);
+                repo.root = ctx.paths(&root, &[repo.root])?.remove(0);
                 Ok(repo)
             })
             .collect::<Result<_>>()?;

@@ -38,7 +38,7 @@ pub use plugin::{RpcPlugin, StartOptions};
 const PLUGIN_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// A listed plugin whose handshake failed: registered without languages so the
-/// configuration stays valid, while its gap is reported as incomplete.
+/// configuration stays valid, while its incomplete part is reported as incomplete.
 struct Unavailable(
     lighthouse_plugin::PluginManifest,
     Vec<String>,

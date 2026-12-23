@@ -6,7 +6,7 @@ use lighthouse_model::{
     ucm::{Capability, Fragment},
 };
 use lighthouse_plugin::{
-    Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Unit, Workspace,
+    Error, Fragments, Indexed, LanguageManifest, LanguageProvider, NEUTRAL, Unit, Workspace,
 };
 
 /// The manifest of the `core` plugin, which is catalog data: the markers it
@@ -24,7 +24,7 @@ impl Text {
             manifest: LanguageManifest {
                 fallback: true,
                 capabilities: vec![Capability::Overlays],
-                ..LanguageManifest::new("text", vec!["**".to_owned()])
+                ..LanguageManifest::new(NEUTRAL, vec!["**".to_owned()])
             },
         }
     }

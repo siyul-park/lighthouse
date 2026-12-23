@@ -624,6 +624,7 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
         .observed
         .iter()
         .map(|o| o.fingerprint.as_str())
+        .chain(run.unasked.iter().map(String::as_str))
         .collect();
     let mut stmt =
         tx.prepare("SELECT fingerprint, rule, path FROM findings WHERE resolved_at IS NULL")?;

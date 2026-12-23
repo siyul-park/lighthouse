@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Ask what a proposed edit would do: which rules fire or clear.\n\nThe edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `gaps` lists the enabled rules a model decides, which this answer cannot cover. Each fired finding carries the fix its rule declares. Exits 0 permitted, 1 forbidden, 3 unknown.\n\nExamples:\n  git diff | lighthouse rule ask --edit -\n  lighthouse rule ask --edit change.patch src/store --format json\n  lighthouse rule ask --edit change.patch --detail full --format json",
+  "description": "Ask what a proposed edit would do: which rules fire or clear.\n\nThe edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `undecided` lists the enabled rules a model decides, which this answer cannot cover. Each fired finding carries the fix its rule declares. Exits 0 permitted, 1 forbidden, 3 unknown.\n\nExamples:\n  git diff | lighthouse rule ask --edit -\n  lighthouse rule ask --edit change.patch src/store --format json\n  lighthouse rule ask --edit change.patch --detail full --format json",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule ask`.",
@@ -54,16 +54,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "The `Answer` kind: what the rules say of an edit.",
     "properties": {
-      "basis": {
-        "description": "How the answer was reached.",
-        "oneOf": [
-          {
-            "const": "evaluated",
-            "description": "By checking the code as it is and as the edit would make it.",
-            "type": "string"
-          }
-        ]
-      },
       "cleared": {
         "anyOf": [
           {
@@ -792,13 +782,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ],
         "description": "Findings the edit would add to the files it edits and to `paths`."
       },
-      "gaps": {
-        "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "incomplete": {
         "description": "Parts of the project not analyzed, as `check` reports them.",
         "items": {
@@ -890,6 +873,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "minimum": 0,
         "type": "integer"
       },
+      "undecided": {
+        "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "verdict": {
         "description": "What the rules say of the edit. Open-world: `permitted` is that no\nenabled rule fires within what ran.",
         "oneOf": [
@@ -918,9 +908,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "fired",
       "cleared",
       "unchanged",
-      "gaps",
-      "incomplete",
-      "basis"
+      "undecided",
+      "incomplete"
     ],
     "title": "Answer",
     "type": "object"

@@ -47,14 +47,14 @@ fn a_model_that_failed_too_often_is_asked_no_more_and_takes_no_budget() {
         assert_eq!(refused, Refusal::Failed("broken".to_owned()));
     }
 
-    assert_eq!(pool.usage().calls, MAX_FAILURES);
+    assert_eq!(pool.tally().usage().calls, MAX_FAILURES);
     // The one request the budget has left goes to another model, which the
     // skipped one took nothing of.
     let other = [model("b/m", 1.0)];
     assert!(pool.ask(&other, |_| None, |_| Ok(())).is_ok());
     let spent = pool.ask(&other, |_| None, |_| Ok(())).map(drop);
     assert_eq!(spent.unwrap_err(), Refusal::Budget);
-    assert_eq!(pool.usage().calls, MAX_FAILURES + 1);
+    assert_eq!(pool.tally().usage().calls, MAX_FAILURES + 1);
 }
 
 #[test]
@@ -65,9 +65,9 @@ fn a_reference_that_does_not_resolve_is_noted() {
 
     assert!(pool.model("nowhere/m").is_none());
 
-    let notes = pool.finish();
+    let notices = pool.finish();
     assert_eq!(
-        notes,
+        notices,
         ["model `nowhere/m` does not resolve to a declared provider; that binding is skipped"]
     );
 }

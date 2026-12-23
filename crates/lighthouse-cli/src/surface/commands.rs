@@ -224,9 +224,9 @@ pub enum RuleCommand {
     /// least 90% of the subjects this one reports on, when it has at least 20,
     /// over a run of the project with it enabled: empirical, a lead and not a
     /// finding. `implied` is always empty: proven implication is not computed
-    /// yet. The verdict is `contradicts`, `incomplete`, `interferes` or
+    /// yet. The verdict is `contradicts`, `incomplete`, `conflicts` or
     /// `independent`, with the weakest basis behind it. Exits 0 independent
-    /// or interferes, 1 a contradiction no rule settles, 2 a usage
+    /// or conflicts, 1 a contradiction no rule settles, 2 a usage
     /// error, 3 an analysis involving this rule that did not finish.
     ///
     /// It costs one check of the whole project (the run behind
@@ -288,7 +288,7 @@ pub enum RuleCommand {
     /// `forbidden` when a rule at `error` or `warn` fires, `permitted`
     /// when none does (or only at `info`), and `unknown` when the analysis was
     /// incomplete; it is open-world: `permitted` means no enabled rule
-    /// fires within what ran, and `gaps` lists the enabled rules a model
+    /// fires within what ran, and `undecided` lists the enabled rules a model
     /// decides, which this answer cannot cover. Each fired
     /// finding carries the fix its rule declares. Exits 0 permitted, 1
     /// forbidden, 3 unknown.

@@ -3,6 +3,7 @@
 
 use std::{collections::BTreeMap, env, time::Instant};
 
+use lighthouse_model::exit;
 use lighthouse_report::Format;
 use lighthouse_session::{
     CheckRequest, Checked, FailOn, ModelOptions, Session,
@@ -18,14 +19,14 @@ use crate::surface::{
 
 /// Checks the project, fixing first when asked, and reports. The exit code
 /// says whether the findings fail the run. With `--fix` the report is that of
-/// the project after the fix, and the fix run is told in its `messages`.
+/// the project after the fix, and the fix run is told in its `notices`.
 pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
     let started = Instant::now();
     let args = &command.args;
     if args.changed && args.diff.is_some() {
         return Err("`changed` and `diff` are alternatives".into());
     }
-    let mut messages = Vec::new();
+    let mut notices = Vec::new();
     let mut shown = BTreeMap::new();
     let mut properties = serde_json::Map::new();
     let mut fix_timings = Vec::new();
@@ -41,16 +42,21 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
         if command.process.timings {
             fix_timings = done.timings.lines(done.rounds);
         }
-        messages = done.lines();
+        notices = done.lines();
         shown = done.shown.clone();
         properties = done.properties();
         if command.options.dry_run && command.format == CheckFormat::Text {
-            return Ok(Reply::text(done.diff).with_messages(&messages));
+            let mut reply = Reply::text(done.diff).with_notices(&notices);
+            // No check follows to say that the run was incomplete.
+            if !done.incomplete.is_empty() && !args.allow_incomplete {
+                reply.code = exit::INCOMPLETE;
+            }
+            return Ok(reply);
         }
     }
     let mut checked = analyze(ctx, args)?;
-    messages.append(&mut checked.messages);
-    checked.messages = messages;
+    notices.append(&mut checked.notices);
+    checked.notices = notices;
     let reporting = Instant::now();
     let mut reply = match command.format {
         CheckFormat::Json => Reply::json(&checked.report(args.detail.into(), args.limit))?,
@@ -59,10 +65,10 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
         }
         CheckFormat::Text => Reply::text(checked.render(Format::Text, args.limit)),
     }
-    .with_messages(&checked.messages);
+    .with_notices(&checked.notices);
     if command.process.timings {
-        reply.notes.extend(fix_timings);
-        reply.notes.extend(
+        reply.notices.extend(fix_timings);
+        reply.notices.extend(
             checked
                 .run
                 .timings
@@ -83,7 +89,7 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
 pub(crate) fn fix(ctx: &Context, args: &FixArgs, format: reply::Format) -> Result<Reply> {
     let fixed = apply(ctx, args, true, true)?;
     let reply = Reply::data(format, &fixed, || fixed.diff.clone())?;
-    Ok(reply.with_messages(&fixed.lines()))
+    Ok(reply.with_notices(&fixed.lines()))
 }
 
 /// Analyzes the project and keeps what the arguments report.

@@ -95,15 +95,15 @@ fn an_owned_declaration_needs_a_type_and_a_type_has_one_of_each() {
             owners.sort_unstable();
             owners
         };
-        for kind in [Kind::Constructor, Kind::Option, Kind::Hook] {
+        for kind in [DeclKind::Constructor, DeclKind::Option, DeclKind::Hook] {
             let owners = owners_of(kind);
             let mut once = owners.clone();
             once.dedup();
             assert_eq!(owners, once, "{kind:?} twice on one type: {shape:?}");
         }
         for call in shape.edges.iter().filter(|e| e.relation == Relation::Calls) {
-            if shape.decls[call.from].kind == Kind::Method
-                && shape.decls[call.to].kind == Kind::Method
+            if shape.decls[call.from].kind == DeclKind::Method
+                && shape.decls[call.to].kind == DeclKind::Method
             {
                 let owner = |m: usize| {
                     shape
@@ -124,8 +124,8 @@ fn an_owned_declaration_needs_a_type_and_a_type_has_one_of_each() {
 
 #[test]
 fn the_kinds_of_a_language_are_its_own() {
-    let kinds = |language, alphabet| -> Vec<Kind> {
-        let mut kinds: Vec<Kind> = enumerate(language, alphabet, 2)
+    let kinds = |language, alphabet| -> Vec<DeclKind> {
+        let mut kinds: Vec<DeclKind> = enumerate(language, alphabet, 2)
             .unwrap()
             .iter()
             .flat_map(|s| s.decls.iter().map(|d| d.kind))
@@ -135,12 +135,12 @@ fn the_kinds_of_a_language_are_its_own() {
         kinds
     };
 
-    assert!(kinds(Language::Go, GO).contains(&Kind::Init));
-    assert!(kinds(Language::Go, GO).contains(&Kind::Option));
-    assert!(!kinds(Language::Rust, RUST).contains(&Kind::Init));
-    assert!(!kinds(Language::Rust, RUST).contains(&Kind::Option));
-    assert!(kinds(Language::Go, GO).contains(&Kind::Hook));
-    assert!(!kinds(Language::Go, NO_HOOK).contains(&Kind::Hook));
+    assert!(kinds(Language::Go, GO).contains(&DeclKind::Init));
+    assert!(kinds(Language::Go, GO).contains(&DeclKind::Option));
+    assert!(!kinds(Language::Rust, RUST).contains(&DeclKind::Init));
+    assert!(!kinds(Language::Rust, RUST).contains(&DeclKind::Option));
+    assert!(kinds(Language::Go, GO).contains(&DeclKind::Hook));
+    assert!(!kinds(Language::Go, NO_HOOK).contains(&DeclKind::Hook));
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn only_what_a_test_can_call_is_tested() {
     assert!(
         tested
             .iter()
-            .all(|d| matches!(d.kind, Kind::Func | Kind::Method))
+            .all(|d| matches!(d.kind, DeclKind::Func | DeclKind::Method))
     );
     assert!(
         !enumerate(Language::Go, GO, 3)
@@ -170,20 +170,20 @@ fn only_what_a_test_can_call_is_tested() {
 
 #[test]
 fn arrangements_are_the_orders_that_render_differently() {
-    let two = |a: Kind, b: Kind| Shape {
+    let two = |a: DeclKind, b: DeclKind| Shape {
         decls: vec![decl(a, Visibility::Public), decl(b, Visibility::Public)],
         edges: Vec::new(),
     };
 
-    assert_eq!(two(Kind::Func, Kind::Func).arrangements().len(), 1);
-    assert_eq!(two(Kind::Func, Kind::Const).arrangements().len(), 2);
+    assert_eq!(two(DeclKind::Func, DeclKind::Func).arrangements().len(), 1);
+    assert_eq!(two(DeclKind::Func, DeclKind::Const).arrangements().len(), 2);
 }
 
 #[test]
 fn tests_are_ordered_too() {
     let tested = Decl {
         tested: true,
-        ..decl(Kind::Func, Visibility::Public)
+        ..decl(DeclKind::Func, Visibility::Public)
     };
     let shape = Shape {
         decls: vec![tested, tested],
@@ -197,7 +197,7 @@ fn tests_are_ordered_too() {
         "tests in the order of the sources, or not"
     );
     let other = Shape {
-        decls: vec![tested, decl(Kind::Func, Visibility::Public)],
+        decls: vec![tested, decl(DeclKind::Func, Visibility::Public)],
         edges: Vec::new(),
     };
     assert_eq!(other.arrangements().len(), 2);
@@ -330,14 +330,14 @@ fn a_rule_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
 
 #[test]
 fn kind_owned() {
-    assert!(Kind::Constructor.owned() && Kind::Hook.owned() && Kind::Method.owned());
-    assert!(!Kind::Func.owned() && !Kind::Type.owned());
+    assert!(DeclKind::Constructor.owned() && DeclKind::Hook.owned() && DeclKind::Method.owned());
+    assert!(!DeclKind::Func.owned() && !DeclKind::Type.owned());
 }
 
 #[test]
 fn kind_acts() {
-    assert!(Kind::Func.acts() && Kind::Init.acts() && Kind::Constructor.acts());
-    assert!(!Kind::Hook.acts() && !Kind::Type.acts());
+    assert!(DeclKind::Func.acts() && DeclKind::Init.acts() && DeclKind::Constructor.acts());
+    assert!(!DeclKind::Hook.acts() && !DeclKind::Type.acts());
 }
 
 #[test]
@@ -486,9 +486,9 @@ fn constants_and_variables_are_always_separate_declarations() {
 fn a_constructor_and_an_option_builder_are_named_after_their_type() {
     let shape = Shape {
         decls: vec![
-            decl(Kind::Type, Visibility::Private),
-            decl(Kind::Constructor, Visibility::Public),
-            decl(Kind::Option, Visibility::Private),
+            decl(DeclKind::Type, Visibility::Private),
+            decl(DeclKind::Constructor, Visibility::Public),
+            decl(DeclKind::Option, Visibility::Private),
         ],
         edges: vec![
             Edge {
@@ -689,7 +689,7 @@ fn assumption(uid: &str) -> super::Assumption {
 }
 
 /// A declaration of this kind, not tested.
-fn decl(kind: Kind, visibility: Visibility) -> Decl {
+fn decl(kind: DeclKind, visibility: Visibility) -> Decl {
     Decl {
         kind,
         visibility,
@@ -757,7 +757,7 @@ fn shape_describe_names_each_declaration_and_how_it_relates_to_the_others() {
         tested: false,
     };
     let shape = Shape {
-        decls: vec![public(Kind::Type), public(Kind::Method)],
+        decls: vec![public(DeclKind::Type), public(DeclKind::Method)],
         edges: vec![Edge {
             from: 1,
             to: 0,

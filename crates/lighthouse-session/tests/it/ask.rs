@@ -4,7 +4,7 @@
 use lighthouse_report::Detail;
 use lighthouse_session::{
     CheckRequest, Checked,
-    ask::{self, Answer, Delta, Verdict, WhatIf},
+    ask::{self, Answer, AskVerdict, Delta, WhatIf},
     check,
 };
 
@@ -48,17 +48,17 @@ fn what_if() {
 fn answer() {
     let answer = asked("error", REWORD);
 
-    assert_eq!(answer.verdict, Verdict::Permitted);
+    assert_eq!(answer.verdict, AskVerdict::Permitted);
     assert!(matches!(&answer.fired, Delta::Full(items) if items.is_empty()));
     assert!(matches!(&answer.cleared, Delta::Full(items) if items.is_empty()));
 }
 
 #[test]
 fn verdict() {
-    assert_eq!(asked("error", LENGTHEN).verdict, Verdict::Forbidden);
-    assert_eq!(asked("warn", LENGTHEN).verdict, Verdict::Forbidden);
-    assert_eq!(asked("info", LENGTHEN).verdict, Verdict::Permitted);
-    assert_eq!(Verdict::Forbidden.to_string(), "forbidden");
+    assert_eq!(asked("error", LENGTHEN).verdict, AskVerdict::Forbidden);
+    assert_eq!(asked("warn", LENGTHEN).verdict, AskVerdict::Forbidden);
+    assert_eq!(asked("info", LENGTHEN).verdict, AskVerdict::Permitted);
+    assert_eq!(AskVerdict::Forbidden.to_string(), "forbidden");
 }
 
 #[test]

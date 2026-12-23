@@ -25,6 +25,9 @@ pub struct Run {
     /// other rule become inactive.
     pub active: Vec<String>,
     pub unchecked: Unchecked,
+    /// The fingerprints of the subjects no model could be asked about: what
+    /// is remembered of them is not resolved.
+    pub unasked: Vec<String>,
     /// The commit and whether the working tree differed from it.
     pub commit: Option<String>,
     pub dirty: bool,
@@ -39,7 +42,7 @@ pub enum Unchecked {
     /// Directories (project-relative, `/`-separated) holding files that could
     /// not be analyzed; findings under them are left as they are.
     Paths(Vec<String>),
-    /// A gap that cannot be placed, such as a language provider that failed.
+    /// An incomplete part that cannot be placed, such as a language provider that failed.
     Everything,
 }
 

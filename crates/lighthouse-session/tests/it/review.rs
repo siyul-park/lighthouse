@@ -263,7 +263,7 @@ fn resolve() {
         Some("3f2a9c1e-5b7d-4e8f-9a1b-2c3d4e5f6a7b")
     );
     assert!(recorded.standing.is_some_and(|s| s.stands()));
-    assert!(recorded.warnings.is_empty());
+    assert!(recorded.notices.is_empty());
     assert_eq!(waiting(dir.path()), 0, "a judged warning waits for no one");
 
     let short = review::resolve(
@@ -285,9 +285,9 @@ fn resolve() {
     )
     .unwrap();
     assert!(
-        late.warnings.iter().any(|w| w.contains("already resolved")),
+        late.notices.iter().any(|w| w.contains("already resolved")),
         "{:?}",
-        late.warnings
+        late.notices
     );
 }
 

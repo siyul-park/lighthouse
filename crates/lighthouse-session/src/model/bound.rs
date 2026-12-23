@@ -7,7 +7,7 @@ use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Selector, Session};
+use crate::{Result, RuleSet, Session};
 
 /// One model and what it is bound to.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -46,8 +46,8 @@ pub fn bound_models(session: &Session, rules: &[String]) -> Result<Vec<BoundMode
     let catalog = &session.catalog;
     let bound = session.config.models(catalog.projects())?;
     let known: Vec<&str> = catalog.rules().map(|d| d.id()).collect();
-    let selector = Selector::new(rules)?;
-    selector.expand(known.iter().copied())?;
+    let named = RuleSet::new(rules)?;
+    named.expand(known.iter().copied())?;
     let remote = |model: &str| {
         ModelRef::parse(model)
             .and_then(|model| bound.provider(model.provider))
@@ -62,7 +62,7 @@ pub fn bound_models(session: &Session, rules: &[String]) -> Result<Vec<BoundMode
             remote: remote(model),
         });
     };
-    if selector.is_empty() {
+    if named.is_empty() {
         for model in &bound.classification {
             bind(model, None, Binding::Classification);
         }
@@ -71,21 +71,21 @@ pub fn bound_models(session: &Session, rules: &[String]) -> Result<Vec<BoundMode
         }
     }
     for (rule, models) in bound.routes() {
-        if selector.matches(rule) {
+        if named.matches(rule) {
             for model in models {
                 bind(model, Some(rule), Binding::RuleClassification);
             }
         }
     }
     for (rule, models) in bound.agent_routes() {
-        if selector.matches(rule) {
+        if named.matches(rule) {
             for model in models {
                 bind(model, Some(rule), Binding::RuleAgent);
             }
         }
     }
     for (rule, model) in &attached(&session.root, catalog) {
-        if selector.matches(rule) {
+        if named.matches(rule) {
             bind(model, Some(rule.as_str()), Binding::Attached);
         }
     }

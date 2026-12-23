@@ -9,8 +9,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_engine::{Bounded, Contradicted, Interference};
+use lighthouse_engine::{Bounded, Conflict, Contradicted};
 use lighthouse_logic::Classified;
+use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
 use lighthouse_report::docs::rule_markdown;
 use lighthouse_rpc::{StartOptions, Started};
@@ -19,10 +20,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::{Result, Selector, Session, config_file, examples};
-
-/// The language examples without a provider run in.
-const NEUTRAL: &str = "text";
+use crate::{Result, RuleSet, Session, config_file, examples};
 
 /// How many of the slowest rules the timings name.
 const SLOWEST: usize = 10;
@@ -41,7 +39,7 @@ pub struct RuleRow {
     /// How far the rule can be reasoned about, and why; absent for a compiled
     /// rule with no catalog rule.
     #[serde(flatten)]
-    pub tier: Option<Classified>,
+    pub decidability: Option<Classified>,
 }
 
 /// How far a rule is carried out.
@@ -70,6 +68,7 @@ lighthouse_model::vocabulary!(Implementation, "implementation" {
 
 /// The outcome of running examples.
 #[derive(Debug, Default, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct RuleTest {
     pub rules: usize,
     pub languages: usize,
@@ -108,7 +107,7 @@ pub struct RuleTest {
 #[derive(Debug, Default)]
 pub(crate) struct Analysis {
     /// The conflicts the examples declare and still have, by language.
-    pub(crate) declared: Vec<(String, Vec<Interference>)>,
+    pub(crate) declared: Vec<(String, Vec<Conflict>)>,
     /// The contradictions found among the rules, settled or not.
     pub(crate) contradicted: Vec<Contradicted>,
     /// The failure lines among a rule test's that tell the contradictions
@@ -169,7 +168,7 @@ impl TestTimings {
 /// `all`, every catalog rule too, implemented or not.
 pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleRow> {
     let catalog = &session.catalog;
-    let tier = |rule: &Rule| Some(lighthouse_logic::tier(session.comp.cel(), rule));
+    let classify = |rule: &Rule| Some(lighthouse_logic::decidability(session.comp.cel(), rule));
     let mut rows = Vec::new();
     if all {
         for rule in catalog.rules() {
@@ -180,7 +179,7 @@ pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleR
                     .severity
                     .map_or_else(|| "-".to_owned(), |s| s.to_string()),
                 title: rule.title.clone(),
-                tier: tier(rule),
+                decidability: classify(rule),
             });
         }
     }
@@ -194,7 +193,7 @@ pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleR
             status: Implementation::Implemented,
             severity: meta.severity.to_string(),
             title: meta.description.clone(),
-            tier: catalog.rule(&meta.id).and_then(tier),
+            decidability: catalog.rule(&meta.id).and_then(classify),
         });
     }
     rows
@@ -326,8 +325,8 @@ pub(crate) fn test_catalog(
     let plugins = (0..jobs.min(MAX_STARTS))
         .map(|_| session.start_plugins(&options))
         .collect::<Result<Vec<_>>>()?;
-    if let Some(gap) = plugins.iter().find_map(|p| p.registered.incomplete.first()) {
-        return Err(format!("a language plugin did not start: {}", gap.reason).into());
+    if let Some(part) = plugins.iter().find_map(|p| p.registered.incomplete.first()) {
+        return Err(format!("a language plugin did not start: {}", part.reason).into());
     }
     let registered = registered_languages(session, &plugins)?;
     let start = started.elapsed();
@@ -487,7 +486,7 @@ fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Rule>> {
         return Ok(catalog.rules().filter(|d| d.has_check()).collect());
     }
     let named = ids;
-    let ids = Selector::new(ids)?.expand(catalog.rules().map(Rule::id))?;
+    let ids = RuleSet::new(ids)?.expand(catalog.rules().map(Rule::id))?;
     // A pattern (`design/*`) selects the matching rules that have a check.
     ids.iter()
         .map(|id| {

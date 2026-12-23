@@ -465,7 +465,7 @@ fn unreadable_and_unindexed_files_are_incomplete_not_notices() {
     let out = engine
         .check(&root(&dir), &["fake/each".to_owned()])
         .unwrap();
-    let gaps: Vec<_> = out
+    let parts: Vec<_> = out
         .incomplete
         .iter()
         .map(|i| {
@@ -476,7 +476,7 @@ fn unreadable_and_unindexed_files_are_incomplete_not_notices() {
         })
         .collect();
     assert_eq!(
-        gaps,
+        parts,
         [
             (Some("bad.skip"), "cannot index"),
             (Some("bin.dat"), "not valid UTF-8"),
@@ -525,14 +525,15 @@ fn a_provider_with_an_execution_error_makes_its_whole_batch_incomplete_in_one_en
         .unwrap();
     assert!(out.diagnostics.is_empty());
     assert_eq!(out.incomplete.len(), 1);
-    let gap = &out.incomplete[0];
-    assert_eq!(gap.path, None);
+    let part = &out.incomplete[0];
+    assert_eq!(part.path, None);
     assert!(
-        gap.reason.contains("language `any` had an execution error"),
+        part.reason
+            .contains("language `any` had an execution error"),
         "{}",
-        gap.reason
+        part.reason
     );
-    assert!(gap.reason.contains("3 file(s)") && gap.reason.contains("plugin crashed"));
+    assert!(part.reason.contains("3 file(s)") && part.reason.contains("plugin crashed"));
     assert_eq!(*batches.lock().unwrap(), [3]);
 }
 

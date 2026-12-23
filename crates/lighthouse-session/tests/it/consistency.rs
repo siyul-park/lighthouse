@@ -4,7 +4,7 @@
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Contradiction, Refused, RuleCheck, Scope, Target, Verdict,
+    self, Basis, Bound, CheckVerdict, Contradiction, Refused, RuleCheck, Target,
 };
 use serde_json::{Value, json};
 
@@ -54,7 +54,7 @@ fn a_rule_that_reports_on_the_same_subjects_is_likely_implied() {
     )
     .unwrap();
 
-    assert_eq!(checked.verdict, Verdict::Independent);
+    assert_eq!(checked.verdict, CheckVerdict::Independent);
     assert_eq!(checked.basis, Basis::Empirical);
     assert!(checked.implied.is_empty(), "no proof of implication");
     let told: Vec<_> = checked
@@ -97,8 +97,8 @@ fn a_rule_of_the_catalog_is_checked_as_it_is() {
     .unwrap();
 
     assert_eq!(checked.rule, "local/short");
-    assert_eq!(checked.verdict, Verdict::Independent);
-    assert_eq!(checked.tier, "F");
+    assert_eq!(checked.verdict, CheckVerdict::Independent);
+    assert_eq!(checked.decidability, "formal");
 }
 
 #[test]
@@ -257,24 +257,24 @@ fn rule_check_notice() {
     let mut check = blank();
     assert_eq!(check.notice(), None);
 
-    check.interferes = vec![interference()];
+    check.conflicts = vec![conflict()];
     check.incomplete = vec!["go: no renderer".to_owned()];
     let told = check.notice().unwrap();
 
-    assert!(told.contains("interferes with local/short (ok)"), "{told}");
+    assert!(told.contains("conflicts with local/short (ok)"), "{told}");
     assert!(told.contains("not searched: go: no renderer"), "{told}");
 }
 
 #[test]
 fn rule_check_worst_verdict() {
     let mut check = blank();
-    assert_eq!(check.worst_verdict(), Verdict::Independent);
+    assert_eq!(check.worst_verdict(), CheckVerdict::Independent);
 
-    check.interferes = vec![interference()];
-    assert_eq!(check.worst_verdict(), Verdict::Interferes);
+    check.conflicts = vec![conflict()];
+    assert_eq!(check.worst_verdict(), CheckVerdict::Conflicts);
 
     check.incomplete = vec!["go: no renderer".to_owned()];
-    assert_eq!(check.worst_verdict(), Verdict::Incomplete);
+    assert_eq!(check.worst_verdict(), CheckVerdict::Incomplete);
 }
 
 #[test]
@@ -373,13 +373,13 @@ fn overlay() {
 }
 
 #[test]
-fn gaps() {
+fn undecided() {
     let dir = project("warn");
     let (candidate, id) =
         consistency::overlay(&session(dir.path()), Target::Document(again())).unwrap();
     let rule = candidate.catalog.rule(&id).unwrap();
 
-    let told = consistency::gaps(&candidate, rule).unwrap();
+    let told = consistency::undecided(&candidate, rule).unwrap();
 
     assert!(told.is_empty(), "no enabled rule is beyond formal reach");
 }
@@ -421,14 +421,14 @@ fn likely_implied() {
 fn blank() -> RuleCheck {
     RuleCheck {
         rule: "local/x".to_owned(),
-        tier: "F".to_owned(),
-        tier_reason: "translated".to_owned(),
+        decidability: "formal".to_owned(),
+        decidability_reason: "translated".to_owned(),
         ..RuleCheck::default()
     }
 }
 
-fn scope_of(language: &str) -> Scope {
-    Scope {
+fn scope_of(language: &str) -> Bound {
+    Bound {
         language: language.to_owned(),
         declarations: 2,
         alphabet: "a".to_owned(),
@@ -437,14 +437,17 @@ fn scope_of(language: &str) -> Scope {
     }
 }
 
-fn interference() -> consistency::Interference {
-    consistency::Interference {
+fn conflict() -> consistency::Conflict {
+    consistency::Conflict {
         language: "text".to_owned(),
-        with: "local/short".to_owned(),
-        example: "ok".to_owned(),
-        introduced: false,
-        places: vec!["a.txt:1".to_owned()],
-        message: "too long".to_owned(),
+        found: lighthouse_engine::Conflict {
+            rule: "local/again".to_owned(),
+            with: "local/short".to_owned(),
+            example: "ok".to_owned(),
+            introduced: false,
+            places: vec!["a.txt:1".to_owned()],
+            message: "too long".to_owned(),
+        },
     }
 }
 
@@ -469,11 +472,11 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     )
     .unwrap();
 
-    let told = serde_json::to_value(&checked.interferes).unwrap();
+    let told = serde_json::to_value(&checked.conflicts).unwrap();
     assert_eq!(told[0]["with"], "local/short", "{told}");
     assert_eq!(told[0]["example"], "ok");
     assert_eq!(told[0]["introduced"], false);
-    assert_eq!(checked.verdict, Verdict::Interferes);
+    assert_eq!(checked.verdict, CheckVerdict::Conflicts);
     assert_eq!(checked.code(), 0);
 }
 
@@ -519,7 +522,7 @@ fn rules_are_compared_by_what_each_selects_in_a_language_they_share() {
     .unwrap();
     let rule = candidate.catalog.rule(&id).unwrap();
 
-    let told = consistency::gaps(&candidate, rule).unwrap();
+    let told = consistency::undecided(&candidate, rule).unwrap();
 
     assert_eq!(told, ["local/peer"]);
 }

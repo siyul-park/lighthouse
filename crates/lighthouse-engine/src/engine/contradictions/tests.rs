@@ -4,8 +4,8 @@ use lighthouse_spec::Catalog;
 use lighthouse_test_support::{bundled, cel};
 
 use super::{
-    Contradicted, ContradictionSearch, Found, Gaps, contradicted, declared::candidates, id_of,
-    proven::incomplete_entries, resolver,
+    Contradicted, ContradictionSearch, Found, Unsearched, contradicted, declared::candidates,
+    id_of, proven::incomplete_entries, resolver,
 };
 use crate::{Basis, Contradiction, Shape, Single, Verdict, Witness};
 
@@ -243,7 +243,7 @@ fn found_lost_notice() {
 
 #[test]
 fn gaps_add() {
-    let mut gaps = Gaps::default();
+    let mut unsearched = Unsearched::default();
     let found = |why: &str| Found {
         contradicted: Vec::new(),
         lost: Vec::new(),
@@ -251,10 +251,10 @@ fn gaps_add() {
         bounded: None,
     };
 
-    gaps.add("go", &found("too small"));
-    gaps.add("go", &found("too small"));
-    gaps.add("python", &found("no renderer"));
-    gaps.add(
+    unsearched.add("go", &found("too small"));
+    unsearched.add("go", &found("too small"));
+    unsearched.add("python", &found("no renderer"));
+    unsearched.add(
         "rust",
         &Found {
             incomplete: Vec::new(),
@@ -263,7 +263,7 @@ fn gaps_add() {
     );
 
     assert_eq!(
-        gaps.notice().unwrap(),
+        unsearched.notice().unwrap(),
         "the search for contradictions is incomplete: go: too small | python: no renderer"
     );
 }

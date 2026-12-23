@@ -42,7 +42,7 @@ pub(super) fn files(
     let name = file.to_string_lossy().into_owned();
     // Which modules and which ids several files declare is read by every
     // slice and symbol, from the declarations of the whole project: a file that
-    // is a gap declares nothing, so it is none of those.
+    // is an incomplete part declares nothing, so it is none of those.
     let except: &[&str] = if moved.is_some() {
         &[]
     } else {

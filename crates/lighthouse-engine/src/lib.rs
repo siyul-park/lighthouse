@@ -18,8 +18,8 @@ pub mod cache;
 
 pub use directives::first_code_line;
 pub use engine::{
-    CommandModels, Contradicted, ContradictionSearch, Contradictions, Engine, FailOn, Found, Gaps,
-    Host, ModelOptions, Orders, Outcome, Overlays, Place, Run, active, is_unjudged_notice,
+    CommandModels, Contradicted, ContradictionSearch, Contradictions, Engine, FailOn, Found, Host,
+    ModelOptions, Orders, Outcome, Overlays, Place, Run, Unsearched, active, is_unjudged_notice,
 };
 pub use error::Error;
 pub use fix::{
@@ -27,8 +27,8 @@ pub use fix::{
     FixRun, FixedBy, MAX_ROUNDS, ModelCounts, PreviewedFix, ToolCounts, brief, unified_diff,
 };
 pub use tester::{
-    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged, Forced, Hit,
-    Incomplete, Interference, Kind, Matched, Oracle, Plant, Planted, Relation, RuleTester,
+    Arrangement, Basis, Bounded, Cell, Conflict, Contradiction, Decl, DeclKind, Edge, ExampleRun,
+    Flagged, Forced, Hit, Incomplete, Matched, Oracle, Plant, Planted, Relation, RuleTester,
     Searched, Shape, Single, Spent, Tested, Verdict, Visibility, Witness, local_rules, matched,
 };
 pub use timings::{Detect, FixTimings, Timings};
