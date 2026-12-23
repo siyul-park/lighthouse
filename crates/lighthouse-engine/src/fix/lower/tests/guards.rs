@@ -156,3 +156,27 @@ fn a_comment_that_ends_inside_a_character_does_not_refuse_the_move() {
 
     assert_eq!(moved, "// 한\n\nfn b() {}\n\nfn a() {}\n");
 }
+
+#[test]
+fn a_move_leaves_code_that_a_comment_span_holds_in_place_of_its_text() {
+    // As a provider that follows a line directive may place a comment.
+    let text = "fn a() {}\n\nfn x() {}\nfn b() {}\n\nfn c() {}\n";
+    let mut case = case(text, &[("b", 4, 4), ("c", 6, 6)], vec![]);
+    let mut fragment = Fragment {
+        files: case.project.files.clone(),
+        symbols: case.project.symbols.clone(),
+        places: case.project.places.clone(),
+        ..Fragment::default()
+    };
+    fragment.comments = vec![Comment {
+        file: FILE.into(),
+        span: span((3, 1), (3, 10)),
+        text: "// note".to_owned(),
+        attached_to: None,
+    }];
+    case.project = Project::merge([fragment]);
+
+    let moved = case.run(&[after("b", "c")]).unwrap();
+
+    assert_eq!(moved, "fn a() {}\n\nfn x() {}\n\nfn c() {}\n\nfn b() {}\n");
+}

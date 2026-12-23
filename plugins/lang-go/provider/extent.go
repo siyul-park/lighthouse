@@ -54,7 +54,8 @@ func (u *unit) specExtent(d *ast.GenDecl, spec ast.Node) *sdk.Span {
 func (u *unit) commentRange(group *ast.CommentGroup) (found commentPlace, ok bool) {
 	for _, c := range group.List {
 		at, length, held := u.commentBytes(c)
-		if !held {
+		// A line directive can lead a later comment back before this one.
+		if !held || (ok && at < found.to) {
 			continue
 		}
 		if !ok {
