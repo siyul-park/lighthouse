@@ -89,7 +89,7 @@ class Project:
     def sources(self) -> dict[str, set[str]]:
         """The modules that are no test, by their last segment: where a test finds what it mirrors."""
         found: dict[str, set[str]] = {}
-        for module in self.modules - set(map(module_path, self.tests)):
+        for module in map(module_path, (rel for rel in self.files - self.tests if not rel.endswith(".pyi"))):
             found.setdefault(posixpath.basename(module), set()).add(module)
         return found
 

@@ -44,6 +44,11 @@ class ModulesTests(unittest.TestCase):
         self.assertIsNone(tested("tests/test_shape", known, known))
         self.assertIsNone(tested("pkg/tests/test_shape", known, frozenset({"pkg/shape"})))
 
+    def test_a_stub_that_is_a_test_leaves_its_implementation_a_source(self):
+        listed = ["pkg/shape.py", "pkg/shape.pyi"]
+        project = Project("/nonexistent", {}, listed=listed, tests=["pkg/shape.pyi"])
+        self.assertEqual(tested_module("tests/test_shape", project.modules, project.sources), "pkg/shape")
+
     def test_directory_of(self):
         self.assertEqual(directory_of("pkg/tests/test_a"), "pkg")
         self.assertEqual(directory_of("tests/test_a"), ".")
