@@ -187,6 +187,18 @@ fn unit_of(
         &mut incomplete,
         required_asts,
     );
+    // How a notice names a file: a region by its host and line, since no disk
+    // has the path it goes by.
+    let named = |path: &Path| {
+        hosts
+            .iter()
+            .flat_map(|host| host.regions.iter().map(move |region| (host, region)))
+            .find(|(_, (at, _))| Path::new(at) == path)
+            .map_or_else(
+                || path.display().to_string(),
+                |(host, (_, region))| host.label(region),
+            )
+    };
     let mut offered = BTreeMap::new();
     for fragment in result.fragments {
         let path = PathBuf::from(&fragment.file.path);
@@ -199,16 +211,13 @@ fn unit_of(
             match offered.entry(path) {
                 Entry::Occupied(entry) => notices.push(format!(
                     "{}: ignored, the plugin sent a second fragment",
-                    entry.key().display()
+                    named(entry.key())
                 )),
                 Entry::Vacant(entry) => {
                     let held =
                         belongs(&fragment).and_then(|()| checks.check(&fragment.file.attributes));
                     if let Err(why) = &held {
-                        notices.push(format!(
-                            "{}: fragment dropped, {why}",
-                            entry.key().display()
-                        ));
+                        notices.push(format!("{}: fragment dropped, {why}", named(entry.key())));
                     }
                     entry.insert(held.is_ok().then_some(fragment));
                 }

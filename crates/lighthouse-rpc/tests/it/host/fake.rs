@@ -68,6 +68,10 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
             badshape) send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":"x"}}';;
             badid) unit '"fragments":[{"file":{"path":"a.fake"},"symbols":[{"id":"nope","kind":"function","visibility":"public","file":"a.fake","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}},"name":"x"}]}]';;
             reject) send '{"jsonrpc":"2.0","id":'"$id"',"error":{"code":-32000,"message":"no thanks"}}';;
+            twice)
+              region() { printf '{"file":{"path":".lighthouse-snippets/doc.fake.%s"},"symbols":[{"id":"m::x#function","kind":"function","visibility":"public","name":"x","file":"%s","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":3}}}]}' "$1" "$2"; }
+              one="$(region 1 .lighthouse-snippets/doc.fake.1)"
+              unit '"fragments":['"$one"','"$one"','"$(region 2 b.fake)"']';;
             outside)
               region() { printf '{"file":{"path":".lighthouse-snippets/doc.fake.%s"},"symbols":[{"id":"m::%s#function","kind":"function","visibility":"public","name":"%s","file":".lighthouse-snippets/doc.fake.%s","span":{"start":{"line":%s,"col":1},"end":{"line":%s,"col":3}}}]}' "$1" "$2" "$2" "$1" "$3" "$3"; }
               unit '"fragments":['"$(region 1 kept 1)"','"$(region 2 lost 4)"']';;

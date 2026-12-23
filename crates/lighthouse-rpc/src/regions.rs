@@ -90,7 +90,7 @@ impl Host<'_> {
     }
 
     /// How a message names a region: the host file and the line it starts in.
-    fn label(&self, region: &Region) -> String {
+    pub(crate) fn label(&self, region: &Region) -> String {
         let line = self.lines.position(region.source_range[0] as usize).line;
         format!("{}:{line}", slashed(&self.source.file.path))
     }

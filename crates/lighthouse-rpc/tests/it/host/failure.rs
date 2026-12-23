@@ -289,9 +289,9 @@ fn started_revive() {
     assert_eq!(again.notices[0], "plugin `fake` stderr: boom");
 }
 
-#[test]
-fn a_span_outside_its_region_loses_that_region_only() {
-    let fake = Fake::new("outside");
+/// What the plugin in `mode` answers for the two regions of `doc.fake`.
+fn two_regions(mode: &str) -> Answer {
+    let fake = Fake::new(mode);
     let provider = fake.provider(T);
     let text = "a\nbb\ncc\n";
     let host = file("doc.fake");
@@ -319,10 +319,15 @@ fn a_span_outside_its_region_loses_that_region_only() {
         imports: &imports,
     };
 
-    let indexed: Answer = provider
+    provider
         .index(&Workspace::new(fake.path()), &[unit], &[])
         .unwrap()
-        .into();
+        .into()
+}
+
+#[test]
+fn a_span_outside_its_region_loses_that_region_only() {
+    let indexed = two_regions("outside");
 
     let gap = only_gap(&indexed);
     assert_eq!(gap.path.as_deref(), Some(Path::new("doc.fake")));
@@ -338,4 +343,17 @@ fn a_span_outside_its_region_loses_that_region_only() {
     };
     assert_eq!(symbol.name, "kept");
     assert_eq!(fragment.places[0].span.start.line, 2);
+}
+
+#[test]
+fn a_notice_about_a_region_names_its_host_and_line() {
+    let indexed = two_regions("twice");
+
+    assert_eq!(
+        indexed.notices,
+        [
+            "doc.fake:2: ignored, the plugin sent a second fragment",
+            "doc.fake:3: fragment dropped, symbol `m::x#function` is declared in `b.fake`",
+        ]
+    );
 }
