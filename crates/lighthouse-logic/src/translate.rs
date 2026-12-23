@@ -1,6 +1,6 @@
 //! A cel check's `where`, with its `variables` inlined, as a [`Ucq`].
 //!
-//! Accepted: literals and `options.*`, field paths of the subject, the file
+//! Accepted: literals and `params.*`, field paths of the subject, the file
 //! and the members of its child lists, comparisons of a field with a constant
 //! (`x + c` folded into the constant), `in`, `startsWith`, `endsWith`,
 //! `contains`, `&&`, `||`, `!`, `?:`, `cel.bind`, `exists` and `filter` read
@@ -39,7 +39,7 @@ use cel::{
         },
     },
 };
-use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
+use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, SubjectKind, VARIABLES};
 
 use crate::ir::{Cmp, Const, Op, Operand, Path, Root, Ucq};
 use formula::F;
@@ -123,7 +123,7 @@ impl<'a> Translator {
                     self.term(x, &inner)
                 }
                 Some(Binding::Root(root)) => Ok(Operand::Path(Path::of(root))),
-                None if name == PARAMS => Ok(Operand::Option(Vec::new())),
+                None if name == PARAMS => Ok(Operand::Param(Vec::new())),
                 None => Err(Construct::Undefined(name.to_owned()).into()),
             },
             Expr::Select(select) if !select.test => match self.term(&select.operand, scope)? {
@@ -132,9 +132,9 @@ impl<'a> Translator {
                     path.fields.push(select.field.clone());
                     Ok(Operand::Path(path))
                 }
-                Operand::Option(mut fields) => {
+                Operand::Param(mut fields) => {
                     fields.push(select.field.clone());
-                    Ok(Operand::Option(fields))
+                    Ok(Operand::Param(fields))
                 }
                 Operand::Const(_) => Err(Construct::ConstantField.into()),
             },
@@ -311,7 +311,7 @@ impl<'a> Translator {
         Ok(F::Present(path))
     }
 
-    /// A boolean field or option, as a comparison with `true`.
+    /// A boolean field or param, as a comparison with `true`.
     fn truth(&self, e: &'a IdedExpr, scope: &Scope<'a>) -> R<F> {
         let yes = Operand::Const(Const::Bool(true));
         compare(self.term(e, scope)?, Op::Eq, yes)
@@ -567,7 +567,7 @@ impl<'a> Translator {
 
 /// The query for `check`, whose selected value is the `object`; `select` is
 /// what the check selects.
-pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
+pub fn translate(env: &Env, check: &CelCheck, select: SubjectKind) -> R<Ucq> {
     let programs: Vec<Program> = check
         .variables
         .iter()
@@ -582,12 +582,12 @@ pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
         scope = bind(&scope, variable_key(&variable.name), value);
     }
     let translator = Translator {
-        file: if select == Select::File {
+        file: if select == SubjectKind::File {
             Root::Subject
         } else {
             Root::File
         },
-        module: if select == Select::Module {
+        module: if select == SubjectKind::Module {
             Root::Subject
         } else {
             Root::Module
@@ -734,7 +734,7 @@ fn compare(mut left: Operand, mut op: Op, mut right: Operand) -> R<F> {
                 *k = k.checked_sub(path.offset).ok_or_else(overflow)?;
                 path.offset = 0;
             }
-            Operand::Option(_) if !matches!(op, Op::In | Op::NotIn) => {}
+            Operand::Param(_) if !matches!(op, Op::In | Op::NotIn) => {}
             _ => {
                 return Err(Construct::Arithmetic.into());
             }

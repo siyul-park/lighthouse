@@ -24,9 +24,9 @@ fn modules(paths: &[&str], imports: &[(&str, &str)]) -> World {
 /// The importers the layers rule reports, by the name of their module: an
 /// import has no site here, so it is reported at the top of the file the
 /// module is declared in.
-fn importers(paths: &[&str], imports: &[(&str, &str)], options: Value) -> Vec<String> {
+fn importers(paths: &[&str], imports: &[(&str, &str)], params: Value) -> Vec<String> {
     let w = modules(paths, imports);
-    w.check(LAYERS, options)
+    w.check(LAYERS, params)
         .into_iter()
         .map(|(file, _)| {
             let module = file.strip_suffix("/a.ucm").unwrap();
@@ -111,11 +111,11 @@ fn layers_report_forbidden_imports_without_any_layer() {
 
 #[test]
 fn layers_skip_an_import_an_ignore_entry_names() {
-    let options = json!({
+    let params = json!({
         "layers": [["infra"], ["domain"]],
         "ignore": [{ "from": "domain", "to": "infra", "reason": "moves down next release" }],
     });
-    assert!(importers(&["infra", "domain"], &[("domain", "infra")], options).is_empty());
+    assert!(importers(&["infra", "domain"], &[("domain", "infra")], params).is_empty());
     let other = json!({
         "layers": [["infra"], ["domain"]],
         "ignore": [{ "from": "domain", "to": "db", "reason": "unrelated" }],

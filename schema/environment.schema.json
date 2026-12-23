@@ -2,7 +2,7 @@
   "$defs": {
     "EnvironmentRule": {
       "additionalProperties": false,
-      "description": "The bindings one rule has of its own. Its level, options and every\nother key are the project's.",
+      "description": "The bindings one rule has of its own. Its level, params and every\nother key are the project's.",
       "properties": {
         "agent": {
           "anyOf": [

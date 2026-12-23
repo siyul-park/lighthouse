@@ -1,14 +1,14 @@
 //! The projects every pack has: `<pack>/recommended` holds each enforced
-//! rule at its authored severity, and `<pack>/strict` also enables options
-//! marked `strictDefault` and every value of a partially enabled enum option.
-//! `strict` is present only when some rule of the pack has such an option.
+//! rule at its authored severity, and `<pack>/strict` also enables params
+//! marked `strictDefault` and every value of a partially enabled enum param.
+//! `strict` is present only when some rule of the pack has such a param.
 //! They derive from the rules, so a catalog never lists them.
 
-use lighthouse_model::Options;
+use lighthouse_model::Params;
 use serde_json::Value;
 
 use super::{Level, Metadata, ProjectSpec, Resource, RuleSetting, rules::RuleDetail};
-use crate::{Catalog, OptionType, Pack, Rule, options::KINDS};
+use crate::{Catalog, Pack, ParamType, Rule, params::KINDS};
 
 /// The standard projects of every pack of `catalog`, pack by pack.
 pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
@@ -21,7 +21,7 @@ pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
             .filter(|d| runs_as_rule(d) && d.enforced())
             .collect();
         projects.push(project(pack, &rules, false));
-        if rules.iter().any(|d| strict_options(d).is_some()) {
+        if rules.iter().any(|d| strict_params(d).is_some()) {
             projects.push(project(pack, &rules, true));
         }
     }
@@ -33,10 +33,10 @@ fn project(pack: &Pack, rules: &[&Rule], strict: bool) -> Resource<ProjectSpec> 
         .iter()
         .filter_map(|d| {
             let level = Level::from(Some(d.severity?));
-            let setting = match strict_options(d).filter(|_| strict) {
-                Some(options) => RuleSetting::Detailed(RuleDetail {
+            let setting = match strict_params(d).filter(|_| strict) {
+                Some(params) => RuleSetting::Detailed(RuleDetail {
                     level,
-                    params: options,
+                    params,
                     generated: None,
                     classification: None,
                     agent: None,
@@ -59,15 +59,15 @@ fn project(pack: &Pack, rules: &[&Rule], strict: bool) -> Resource<ProjectSpec> 
     )
 }
 
-/// Options that the strict preset enables beyond the recommended defaults.
-fn strict_options(rule: &Rule) -> Option<Options> {
+/// Params that the strict preset enables beyond the recommended defaults.
+fn strict_params(rule: &Rule) -> Option<Params> {
     let schema = rule.params.as_ref()?;
     let mut values = Vec::new();
     for (name, property) in &schema.properties {
         if property.strict_default {
             let value = match property.kind {
-                Some(OptionType::Boolean) => Value::Bool(true),
-                Some(OptionType::Array) => {
+                Some(ParamType::Boolean) => Value::Bool(true),
+                Some(ParamType::Array) => {
                     let items = property.items.as_deref()?;
                     if items.values.is_empty() {
                         return None;
@@ -79,7 +79,7 @@ fn strict_options(rule: &Rule) -> Option<Options> {
             values.push((name.clone(), value));
             continue;
         }
-        // Existing enum options may deliberately enable only a subset by
+        // Existing enum params may deliberately enable only a subset by
         // default. Strict enables the full enum without requiring each rule to
         // invent a kind for a single concern.
         if name == KINDS {
@@ -90,7 +90,7 @@ fn strict_options(rule: &Rule) -> Option<Options> {
             }
         }
     }
-    (!values.is_empty()).then(|| Options::from_iter(values))
+    (!values.is_empty()).then(|| Params::from_iter(values))
 }
 
 /// Whether the engine runs a rule for the rule: a check of it is a program.

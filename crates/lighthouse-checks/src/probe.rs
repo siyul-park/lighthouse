@@ -87,7 +87,7 @@ pub fn needs(
             "check".to_owned(),
             check.reads().map_or(
                 Value::Null,
-                |(sort, reads)| serde_json::json!({ "sort": sort, "read": entry(&reads) }),
+                |(kind, reads)| serde_json::json!({ "subject": kind, "read": entry(&reads) }),
             ),
         );
         let own = rule.fix.as_ref().map(|fix| (None, fix));

@@ -25,7 +25,7 @@ struct Body {
     reported: Vec<PathBuf>,
     ran: Vec<String>,
     attributes: Vec<(Fingerprint, Value)>,
-    options: Vec<(Fingerprint, Options)>,
+    params: Vec<(Fingerprint, Params)>,
     active: Vec<String>,
     #[serde(with = "lighthouse_model::kept")]
     reviews: Vec<Diagnostic>,
@@ -102,7 +102,7 @@ impl Engine {
         run.reported = kept.reported;
         run.ran = kept.ran;
         run.attributes = kept.attributes.into_iter().collect::<BTreeMap<_, _>>();
-        run.options = kept.options.into_iter().collect::<BTreeMap<_, _>>();
+        run.params = kept.params.into_iter().collect::<BTreeMap<_, _>>();
         run.active = kept.active;
         run.reviews = kept.reviews;
         run.suppressed = kept.suppressed;
@@ -125,7 +125,7 @@ impl Engine {
             reported: run.reported.clone(),
             ran: run.ran.clone(),
             attributes: run.attributes.clone().into_iter().collect(),
-            options: run.options.clone().into_iter().collect(),
+            params: run.params.clone().into_iter().collect(),
             active: run.active.clone(),
             reviews: run.reviews.clone(),
             suppressed: run.suppressed.clone(),

@@ -1,6 +1,6 @@
 //! The check a rule's `check` block compiles into: a CEL expression over the code
 //! model, or a program.
-//! The rule supplies id, severity, scope, options and the examples that
+//! The rule supplies id, severity, scope, params and the examples that
 //! `lighthouse rule test` runs.
 
 use std::{
@@ -10,11 +10,11 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Requirements};
+use lighthouse_model::{Diagnostic, Params, RunScope, ucm::Requirements};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{self as spec, Select};
+use lighthouse_spec::{self as spec, SubjectKind};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -22,7 +22,7 @@ use crate::{
     cel_rule::CelRule,
     command::{self, CommandRule},
     library::{self, Absent},
-    manifest::{rule_manifest, rule_options, validate_options},
+    manifest::{rule_manifest, rule_params, validate_params},
     native::class_of,
 };
 
@@ -153,10 +153,10 @@ impl Check {
     }
 
     /// The findings of the CEL block over a file: one run, or one for each
-    /// language of the code in it, under that language's block and options.
+    /// language of the code in it, under that language's block and params.
     /// Over the project, the rule's own block. A block that reads the
     /// directives runs once they are known, and the others before.
-    fn cel(&self, ctx: &Context, configured: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn cel(&self, ctx: &Context, configured: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let Some((file, _)) = ctx.file.filter(|_| self.meta.scope == RunScope::File) else {
             return match &self.kinds.default {
                 Some(rule) => rule.check(&self.meta, ctx, &self.resolved(configured, ctx)?, None),
@@ -184,25 +184,25 @@ impl Check {
             else {
                 continue;
             };
-            let options = rule_options(&self.rule, configured, Some(language))?;
-            found.extend(rule.check(&self.meta, ctx, &options, Some(language))?);
+            let params = rule_params(&self.rule, configured, Some(language))?;
+            found.extend(rule.check(&self.meta, ctx, &params, Some(language))?);
         }
         Ok(found)
     }
 
-    /// The options of the focused file's language over the rule's defaults.
+    /// The params of the focused file's language over the rule's defaults.
     fn resolved(
         &self,
-        configured: &Options,
+        configured: &Params,
         ctx: &Context,
     ) -> Result<Map<String, Value>, PluginError> {
         let language = ctx.file.map(|(file, _)| file.analysis_language());
-        rule_options(&self.rule, configured, language)
+        rule_params(&self.rule, configured, language)
     }
 
     /// The languages of the code in the focused file when it is in several, as
     /// a Markdown file with Go and Rust fences is: each is judged under the
-    /// options of its own language. Empty when it is in one.
+    /// params of its own language. Empty when it is in one.
     fn languages(&self, ctx: &Context) -> Vec<String> {
         let Some((file, _)) = ctx.file else {
             return Vec::new();
@@ -260,10 +260,10 @@ impl Rule for Check {
 
     fn reads(&self) -> Option<(&'static str, Reads)> {
         let mut found: Option<(&'static str, Reads)> = None;
-        for (sort, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
+        for (kind, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
             match &mut found {
                 Some((_, all)) => all.merge(&reads),
-                None => found = Some((sort, reads)),
+                None => found = Some((kind, reads)),
             }
         }
         found
@@ -287,32 +287,32 @@ impl Rule for Check {
     fn batch(
         &self,
         ctx: &Context,
-        options: &Options,
+        params: &Params,
         files: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, PluginError> {
         match &self.kinds.command {
-            Some(rule) => rule.batch(&self.meta, ctx, &self.resolved(options, ctx)?, files),
+            Some(rule) => rule.batch(&self.meta, ctx, &self.resolved(params, ctx)?, files),
             None => Ok(BTreeMap::new()),
         }
     }
 
-    /// Accepts the options when they resolve against the rule's declared
-    /// options: known keys of the declared types.
-    fn validate(&self, options: &Options) -> Result<(), PluginError> {
-        validate_options(&self.rule, options)
+    /// Accepts the params when they resolve against the rule's declared
+    /// params: known keys of the declared types.
+    fn validate(&self, params: &Params) -> Result<(), PluginError> {
+        validate_params(&self.rule, params)
     }
 
     /// Runs once per file or once over the project, following the rule's scope.
-    fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = match &self.kinds.command {
             Some(rule) if !judges_directives(ctx) => rule.check(&self.meta, ctx, &|language| {
-                rule_options(&self.rule, options, language)
+                rule_params(&self.rule, params, language)
             })?,
             _ => Vec::new(),
         };
         // What the model is asked is read only by a rule that has CEL to run.
         if self.kinds.cels().next().is_some() {
-            found.extend(self.cel(ctx, options)?);
+            found.extend(self.cel(ctx, params)?);
         }
         Ok(found)
     }
@@ -367,7 +367,7 @@ impl Kinds {
 }
 
 /// What the findings of `rule` depend on besides the code: the way it
-/// judges (check, scope, severity, options, language values) and the ids and
+/// judges (check, scope, severity, params, language values) and the ids and
 /// versions of the CEL libraries its expressions call.
 pub(crate) fn revision(
     rule: &spec::Rule,
@@ -406,7 +406,7 @@ fn cel_rule(
     // review.
     if !kind.deterministic()
         && (rule_manifest(rule).is_none()
-            || cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File))
+            || cel.selects(rule.scope.subject).map(SubjectKind::scope) != Some(RunScope::File))
     {
         return Ok(None);
     }

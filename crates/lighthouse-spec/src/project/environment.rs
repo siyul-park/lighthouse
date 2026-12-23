@@ -66,7 +66,7 @@ pub struct EnvironmentSpec {
     pub sandbox: SandboxSpec,
 }
 
-/// The bindings one rule has of its own. Its level, options and every
+/// The bindings one rule has of its own. Its level, params and every
 /// other key are the project's.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

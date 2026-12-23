@@ -47,7 +47,7 @@ enum Answer {
     Failed,
 }
 
-/// What a check needs to run a program: its rule, context and options.
+/// What a check needs to run a program: its rule, context and params.
 type Check<'a> = (&'a RuleManifest, &'a Context<'a>, &'a Map<String, Value>);
 
 impl CommandRule {

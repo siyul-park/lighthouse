@@ -3,7 +3,7 @@
 //! file.
 
 use lighthouse_model::{
-    Diagnostic, Options,
+    Diagnostic, Params,
     ucm::{Capability, FixOutcome, Model, Requirements},
 };
 use std::{path::Path, sync::Arc};
@@ -32,8 +32,8 @@ pub struct FixRequest<'a> {
     /// What the analysis knew about the finding's subject.
     pub attributes: &'a Value,
     pub rule: &'a FixRule,
-    /// The options the finding's rule ran with.
-    pub options: &'a Options,
+    /// The params the finding's rule ran with.
+    pub params: &'a Params,
     pub project: &'a dyn Model,
     pub queries: &'a dyn Queries,
     pub workspace: &'a Workspace,
@@ -48,8 +48,8 @@ pub struct FixRequest<'a> {
 /// read as a [`FixRequest`] is.
 pub struct ValuesRequest<'a> {
     pub file: &'a Path,
-    /// The options the rule ran with on the file.
-    pub options: &'a Options,
+    /// The params the rule ran with on the file.
+    pub params: &'a Params,
     pub project: &'a dyn Model,
     pub queries: &'a dyn Queries,
     pub workspace: &'a Workspace,

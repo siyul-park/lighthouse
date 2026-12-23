@@ -2,7 +2,7 @@
 //! a rule in a file, wherever in the file they are.
 
 use lighthouse_engine::{Engine, FixRun};
-use lighthouse_model::{Diagnostic, Options, Safety};
+use lighthouse_model::{Diagnostic, Params, Safety};
 use lighthouse_plugin::{
     Context, Error as PluginError, Fixer, Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
@@ -18,15 +18,15 @@ impl Rule for Owned {
         self.0.manifest()
     }
 
-    fn validate(&self, options: &Options) -> Result<(), PluginError> {
-        self.0.validate(options)
+    fn validate(&self, params: &Params) -> Result<(), PluginError> {
+        self.0.validate(params)
     }
 
-    fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let (_, text) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;
-        let mut found = self.0.check(ctx, options)?;
+        let mut found = self.0.check(ctx, params)?;
         for d in &mut found {
             let before = text.get().lines().take(d.span.start.line as usize);
             d.symbol = before

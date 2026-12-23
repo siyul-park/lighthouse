@@ -264,7 +264,7 @@ fn observed_all(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
 }
 
 /// What the store needs to know about a run: its findings with their attributes,
-/// options and rule versions, the paths and rules it covered, what it could not
+/// params and rule versions, the paths and rules it covered, what it could not
 /// check, and where and with which tools it ran.
 fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
     let (commit, dirty) = git::state(root);
@@ -305,7 +305,7 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     let rule = catalog.rule(&d.rule_id);
     let mut record = Observed::from_diagnostic(d, attributes.cloned().unwrap_or_else(|| json!({})));
     record.authored_severity = authored_severity(d.severity, rule);
-    record.params = options(rule, d, attributes, run);
+    record.params = params(rule, d, attributes, run);
     let language = attributes
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
@@ -318,19 +318,19 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     record
 }
 
-/// The options the rule ran with: the configured ones over the rule's
+/// The params the rule ran with: the configured ones over the rule's
 /// defaults for the file's language.
-fn options(
+fn params(
     rule: Option<&Rule>,
     d: &Diagnostic,
     attributes: Option<&Value>,
     run: &engine::Run,
 ) -> Value {
-    let configured = run.options.get(&d.fingerprint).cloned().unwrap_or_default();
+    let configured = run.params.get(&d.fingerprint).cloned().unwrap_or_default();
     let language = attributes
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
-    match rule.map(|d| d.resolve_options(&configured, language)) {
+    match rule.map(|d| d.resolve_params(&configured, language)) {
         Some(Ok(resolved)) => Value::Object(resolved),
         _ => Value::Object(configured),
     }

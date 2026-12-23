@@ -391,7 +391,7 @@ fn the_alphabet_follows_the_rules_of_the_cell() {
 fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
     let groups = bundled().rule("design/declaration-groups").unwrap();
     let attribute = bundled().attribute("design/layout").unwrap();
-    let options = |value: serde_json::Value| value.as_object().cloned().unwrap();
+    let params = |value: serde_json::Value| value.as_object().cloned().unwrap();
     let missing = |group: &str, language: &str| Incomplete::Alphabet {
         rule: "design/layout".to_owned(),
         language: language.to_owned(),
@@ -400,8 +400,8 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
     let none = Map::new();
     let of = |language: Language, configured: serde_json::Value| {
         let params = attribute
-            .resolve_params(&options(configured), Some(language.id()))
-            .map_err(|error| Incomplete::Options {
+            .resolve_params(&params(configured), Some(language.id()))
+            .map_err(|error| Incomplete::Params {
                 rule: attribute.id().to_owned(),
                 reason: error.to_string(),
             })?;
@@ -429,7 +429,7 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
     assert_eq!(of(Language::Go, json!({ "hooks": [] })).unwrap().hook, None);
     assert!(matches!(
         of(Language::Go, json!({ "nope": 1 })),
-        Err(Incomplete::Options { .. })
+        Err(Incomplete::Params { .. })
     ));
 }
 

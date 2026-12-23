@@ -1,13 +1,13 @@
 //! The rules a catalog holds its rules to, beyond what each kind says of
-//! itself: ids, uids, supersession, options, examples, sources.
+//! itself: ids, uids, supersession, params, examples, sources.
 
 use lighthouse_model::RunScope;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
-    RuleStatus, Select, catalog::LOCAL_PACK, is_relative, options::KINDS, sources::has_keyword,
+    Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, ParamType, Program, Rule,
+    RuleStatus, catalog::LOCAL_PACK, is_relative, params::KINDS, sources::has_keyword,
 };
 
 /// Everything a single layer must satisfy on its own. The rules and attributes
@@ -109,7 +109,7 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
     if rule.supersedes.iter().any(|r| r.trim().is_empty()) {
         return Err(Error::invalid(id, "`supersedes` entries are not empty"));
     }
-    options(rule)?;
+    params(rule)?;
     rule.examples.iter().try_for_each(|e| example(rule, e))?;
     canonical(rule)?;
     check(rule, cel)?;
@@ -299,11 +299,11 @@ fn fix(rule: &Rule, cel: &Env) -> Result<(), Error> {
     Ok(())
 }
 
-fn options(rule: &Rule) -> Result<(), Error> {
-    let empty = crate::OptionsSchema::default();
+fn params(rule: &Rule) -> Result<(), Error> {
+    let empty = crate::ParamsSchema::default();
     let schema = rule.params.as_ref().unwrap_or(&empty);
     let languages = rule.languages.iter().map(|(l, s)| (l.as_str(), &s.params));
-    option_schema(rule.id(), schema, languages)
+    param_schema(rule.id(), schema, languages)
 }
 
 /// What an attribute holds to on its own: its id, subject, field,
@@ -348,26 +348,26 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
     Ok(())
 }
 
-/// The params an attribute declares: the same rules as a rule's options.
+/// The params an attribute declares: the same rules as a rule's params.
 fn attribute_params(attribute: &crate::Attribute) -> Result<(), Error> {
-    let empty = crate::OptionsSchema::default();
+    let empty = crate::ParamsSchema::default();
     let schema = attribute.params.as_ref().unwrap_or(&empty);
     let languages = attribute
         .languages
         .iter()
         .map(|(l, s)| (l.as_str(), &s.params));
-    option_schema(attribute.id(), schema, languages)
+    param_schema(attribute.id(), schema, languages)
 }
 
-fn option_schema<'a>(
+fn param_schema<'a>(
     id: &str,
-    schema: &crate::OptionsSchema,
+    schema: &crate::ParamsSchema,
     languages: impl Iterator<Item = (&'a str, &'a serde_json::Map<String, serde_json::Value>)>,
 ) -> Result<(), Error> {
     if schema.additional_properties {
         return Err(Error::invalid(
             id,
-            "`options.additionalProperties` must be false: undeclared options are refused",
+            "`params.additionalProperties` must be false: undeclared params are refused",
         ));
     }
     for (key, property) in &schema.properties {
@@ -377,14 +377,14 @@ fn option_schema<'a>(
         if property.reference.is_some() && property.target().is_none() {
             return Err(Error::invalid(
                 id,
-                format!("option `{key}` refers to a shape the spec does not define"),
+                format!("param `{key}` refers to a shape the spec does not define"),
             ));
         }
         if property.check(&property.default, "default").is_err() {
             return Err(Error::invalid(
                 id,
                 format!(
-                    "option `{key}` has a default that is not {}",
+                    "param `{key}` has a default that is not {}",
                     property.describe()
                 ),
             ));
@@ -392,22 +392,22 @@ fn option_schema<'a>(
         if property.description.trim().is_empty() {
             return Err(Error::invalid(
                 id,
-                format!("option `{key}` needs a description"),
+                format!("param `{key}` needs a description"),
             ));
         }
         if property.strict_default
             && !matches!(
                 property.kind,
-                Some(crate::OptionType::Boolean | crate::OptionType::Array)
+                Some(crate::ParamType::Boolean | crate::ParamType::Array)
             )
         {
             return Err(Error::invalid(
                 id,
-                format!("option `{key}` uses `strictDefault` but is neither a boolean nor a list"),
+                format!("param `{key}` uses `strictDefault` but is neither a boolean nor a list"),
             ));
         }
         if property.strict_default
-            && property.kind == Some(crate::OptionType::Array)
+            && property.kind == Some(crate::ParamType::Array)
             && property
                 .items
                 .as_ref()
@@ -415,7 +415,7 @@ fn option_schema<'a>(
         {
             return Err(Error::invalid(
                 id,
-                format!("option `{key}` uses `strictDefault` but has no enumerated items"),
+                format!("param `{key}` uses `strictDefault` but has no enumerated items"),
             ));
         }
     }
@@ -427,14 +427,14 @@ fn option_schema<'a>(
             let property = schema.properties.get(key).ok_or_else(|| {
                 Error::invalid(
                     id,
-                    format!("`languages.{language}` sets unknown option `{key}`"),
+                    format!("`languages.{language}` sets unknown param `{key}`"),
                 )
             })?;
-            if let Err(problem) = property.check(value, &format!("option `{key}`")) {
+            if let Err(problem) = property.check(value, &format!("param `{key}`")) {
                 return Err(Error::invalid(
                     id,
                     format!(
-                        "`languages.{language}` sets option `{key}` to a value that is not {} ({problem})",
+                        "`languages.{language}` sets param `{key}` to a value that is not {} ({problem})",
                         property.describe()
                     ),
                 ));
@@ -444,14 +444,14 @@ fn option_schema<'a>(
     Ok(())
 }
 
-/// The `kinds` option lists kinds: `items.enum` names each one once, and the
+/// The `kinds` param lists kinds: `items.enum` names each one once, and the
 /// default (checked against the items with the other defaults) is some of them.
-fn kinds_shape(id: &str, kinds: &crate::OptionSchema) -> Result<(), Error> {
-    let fail = |reason: &str| Error::invalid(id, format!("option `{KINDS}` {reason}"));
+fn kinds_shape(id: &str, kinds: &crate::ParamSchema) -> Result<(), Error> {
+    let fail = |reason: &str| Error::invalid(id, format!("param `{KINDS}` {reason}"));
     let Some(items) = kinds
         .items
         .as_deref()
-        .filter(|_| kinds.kind == Some(OptionType::Array))
+        .filter(|_| kinds.kind == Some(ParamType::Array))
     else {
         return Err(fail("must be a list with `items`"));
     };
@@ -522,7 +522,7 @@ fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
             )));
         }
     }
-    rule.resolve_options(&example.params, Some(&example.language))
+    rule.resolve_params(&example.params, Some(&example.language))
         .map(drop)
 }
 
@@ -562,14 +562,14 @@ fn check(rule: &Rule, cel: &Env) -> Result<(), Error> {
 
 /// What a language gives holds to what a block of its type holds to at the
 /// rule, and to what the rule says: the same `scope.subject`, so the same
-/// meaning; a program that matches the options the rule has; and a check in
+/// meaning; a program that matches the params the rule has; and a check in
 /// every language the rule applies to when the rule has none of its own.
 fn languages(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
-    let empty = crate::OptionsSchema::default();
-    let options = rule.params.as_ref().unwrap_or(&empty);
+    let empty = crate::ParamsSchema::default();
+    let params = rule.params.as_ref().unwrap_or(&empty);
     let matrix = |place: String, program: Option<&Program>| match program
-        .and_then(|p| p.matrix_option_problem(options))
+        .and_then(|p| p.matrix_param_problem(params))
     {
         Some(why) => Err(Error::invalid(id, format!("{place}: {why}"))),
         None => Ok(()),
@@ -619,7 +619,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
         return Err(why.strip_prefix("check: ").unwrap_or(&why).to_owned());
     }
     let selects = check.kind.block().select(subject);
-    if selects.is_some_and(|select| Some(select) != Select::of(subject)) {
+    if selects.is_some_and(|select| Some(select) != subject.selectable()) {
         return Err(format!(
             "`select` is the rule's `scope.subject` (`{subject}`) or absent"
         ));
@@ -629,7 +629,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
         .as_ref()
         .is_none_or(|c| c.kind.block().judges_project());
     let command = check.kind.block().judges_project();
-    if subject.run_scope() == RunScope::Project && !(command && own_command) {
+    if subject.scope() == RunScope::Project && !(command && own_command) {
         return Err(
             "a rule judged over the project gives only `command` blocks, \
                     and only when its own check is a command"

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use lighthouse_plugin::Reads;
-use lighthouse_spec::{AttributeSubject, Select};
+use lighthouse_spec::SubjectKind;
 
 use crate::eval::Var;
 
@@ -22,16 +22,6 @@ mod table;
 /// The kind of the attributes of a subject, which [`lighthouse_plugin::Queries`]
 /// answers by name.
 pub const NATIVE: &str = "native";
-
-/// The sorts of subject an attribute is about besides a symbol, whose sort is
-/// `symbol`: see [`sort_of`]. The sort of a function.
-pub const FUNCTION: &str = "function";
-/// The sort of a test.
-pub const TEST: &str = "test";
-/// The sort of a comment: its id is the file and the place among the file's
-/// comments. The sort of file is not here: its attributes hold the directives, which
-/// the engine judges after the rules, so they are made for each run.
-pub const COMMENT: &str = "comment";
 
 /// The manifests of the language plugins this repository ships.
 const SHIPPED: [(&str, &str); 2] = [
@@ -49,7 +39,7 @@ const SHIPPED: [(&str, &str); 2] = [
 const NOTHING: CelNull = CelNull;
 
 /// The value of an attribute node: the tree, or none when the subject has no attribute
-/// of this sort, and the tree in the form the runtime holds it, made when
+/// of this kind, and the tree in the form the runtime holds it, made when
 /// first read.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Built {
@@ -156,7 +146,7 @@ impl Built {
     }
 }
 
-/// The attributes of the subjects of one sort in one file, by id, as one node of
+/// The attributes of the subjects of one kind in one file, by id, as one node of
 /// the graph holds them.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Natives(Vec<(String, Built)>);
@@ -192,12 +182,12 @@ impl Natives {
 
 /// What a judgment reads as its selected value: one it made, or the attributes of
 /// a subject a node of the graph holds.
-pub(crate) enum Subject {
+pub(crate) enum Selected {
     Made(Var),
     Held(Arc<Natives>, usize),
 }
 
-impl Subject {
+impl Selected {
     /// The value, as the runtime reads it.
     pub(crate) fn val(&self) -> &dyn Val {
         match self {
@@ -209,7 +199,7 @@ impl Subject {
     }
 }
 
-impl From<Var> for Subject {
+impl From<Var> for Selected {
     fn from(var: Var) -> Self {
         Self::Made(var)
     }
@@ -235,30 +225,24 @@ struct DeclaredProvides {
     languages: Vec<String>,
 }
 
-/// The sort of the attributes of the subjects a check that selects `select` judges,
-/// when they are symbols.
-pub(crate) fn sort_of(select: Select) -> Option<&'static str> {
-    AttributeSubject::of(select).and_then(AttributeSubject::sort)
-}
-
-/// The key of the attribute of the subject `id` of the sort `subject`.
+/// The key of the attribute of the subject `id` of the kind `subject`.
 pub fn subject_key(subject: &str, id: &str) -> String {
     format!("{subject}\0{id}")
 }
 
-/// The sort and the id a [`subject_key`] names; none when `key` is no such
+/// The kind and the id a [`subject_key`] names; none when `key` is no such
 /// key.
 pub fn subject_of(key: &str) -> Option<(&str, &str)> {
     key.split_once('\0')
 }
 
-/// The key of the attributes of the subjects of the sort `sort` in the file `file`
+/// The key of the attributes of the subjects of the kind `kind` in the file `file`
 /// for what the rules of the class `class` read: see [`class_of`].
-pub fn attribute_key(sort: &str, class: &str, file: &str) -> String {
-    subject_key(sort, &format!("{class}\0{file}"))
+pub fn attribute_key(kind: &str, class: &str, file: &str) -> String {
+    subject_key(kind, &format!("{class}\0{file}"))
 }
 
-/// The sort, the class and the file a [`attribute_key`] names.
+/// The kind, the class and the file a [`attribute_key`] names.
 pub fn attribute_of(key: &str) -> (&str, &str, &str) {
     let mut parts = key.splitn(3, '\0');
     (
@@ -268,7 +252,7 @@ pub fn attribute_of(key: &str) -> (&str, &str, &str) {
     )
 }
 
-/// The name of what rules read of a sort of subject: rules that read the same
+/// The name of what rules read of a kind of subject: rules that read the same
 /// are of one class and share the attributes they are made of, and a rule reads
 /// the same fields whatever the other rules read.
 pub fn class_of(reads: &Reads) -> String {
@@ -276,10 +260,14 @@ pub fn class_of(reads: &Reads) -> String {
     blake3::hash(&bytes).to_hex()[..16].to_owned()
 }
 
-/// The class the subjects of the sort `sort` are pulled under by a rule of the
+/// The class the subjects of the kind `kind` are pulled under by a rule of the
 /// class `class`: the comments of a file are the same for every rule.
-pub(crate) fn class_for<'a>(sort: &str, class: &'a str) -> &'a str {
-    if sort == COMMENT { "" } else { class }
+pub(crate) fn class_for<'a>(kind: &str, class: &'a str) -> &'a str {
+    if kind == SubjectKind::Comment.name() {
+        ""
+    } else {
+        class
+    }
 }
 
 /// The natives of the host and of the language plugins that ship with it: the

@@ -52,7 +52,7 @@ fn selecting(spec: &Value, id: &str, subject: &str) -> String {
         }
     }
     format!(
-        "{LOCAL_HEAD}{{\"title\":\"Select\",\"context\":\"A select.\",\"scope\":{},\"requirement\":\"A select MUST hold.\",\"severity\":\"warn\",\"check\":{select},\"examples\":{EXAMPLES_JSON}}}",
+        "{LOCAL_HEAD}{{\"title\":\"SubjectKind\",\"context\":\"A select.\",\"scope\":{},\"requirement\":\"A select MUST hold.\",\"severity\":\"warn\",\"check\":{select},\"examples\":{EXAMPLES_JSON}}}",
         spec["scope"]
     )
 }

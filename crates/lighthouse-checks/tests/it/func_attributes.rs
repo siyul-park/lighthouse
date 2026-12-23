@@ -28,9 +28,9 @@ pub(crate) fn flagged(
     world: &World,
     select: &str,
     condition: &str,
-    options: &Value,
+    params: &Value,
 ) -> BTreeSet<(String, u32)> {
-    flagged_in(world, select, "", condition, options)
+    flagged_in(world, select, "", condition, params)
 }
 
 /// Like [`flagged`], for a rule whose scope also says `extra`, such as
@@ -40,7 +40,7 @@ pub(crate) fn flagged_in(
     select: &str,
     extra: &str,
     condition: &str,
-    options: &Value,
+    params: &Value,
 ) -> BTreeSet<(String, u32)> {
     let subject = if select == "module" { "module" } else { "file" };
     let text = format!(
@@ -68,15 +68,15 @@ pub(crate) fn flagged_in(
                 id: "local",
             },
             "local/natives",
-            options.clone(),
+            params.clone(),
         )
         .into_iter()
         .map(|d| (d.file.to_string_lossy().into_owned(), d.span.start.line))
         .collect()
 }
 
-fn contiguity(world: &World, options: &Value) -> BTreeSet<(String, u32)> {
-    world.check(CLOSE, options.clone()).into_iter().collect()
+fn contiguity(world: &World, params: &Value) -> BTreeSet<(String, u32)> {
+    world.check(CLOSE, params.clone()).into_iter().collect()
 }
 
 /// A file with the shapes the contiguity examples and tests use, one module
@@ -112,9 +112,9 @@ fn symbol_func_is_the_function_attribute_of_a_function_and_null_of_a_type() {
     let small = w.func("m", "Small", "m/a.ucm");
     w.summarize(&big, 9, &[]);
     w.summarize(&small, 1, &[]);
-    let options = json!({});
+    let params = json!({});
     let lines = |condition| -> BTreeSet<u32> {
-        flagged(&w, "symbol", condition, &options)
+        flagged(&w, "symbol", condition, &params)
             .into_iter()
             .map(|(_, line)| line)
             .collect()
@@ -135,9 +135,9 @@ fn a_must_constructor_builds_what_its_new_form_builds() {
     let server = w.symbol("m", "Server", SymbolKind::Type, "m/a.ucm");
     let must = w.func("m", "MustNewServer", "m/a.ucm");
     let lower = w.func("m", "mustNewServer", "m/a.ucm");
-    let options = json!({});
+    let params = json!({});
     let lines = |condition| -> BTreeSet<u32> {
-        flagged(&w, "function", condition, &options)
+        flagged(&w, "function", condition, &params)
             .into_iter()
             .map(|(_, line)| line)
             .collect()

@@ -206,7 +206,7 @@ fn conflicts_search_once() {
     let conflicts = everything();
     let cell = crate::Cell {
         language: "text",
-        rules: vec![(first, lighthouse_model::Options::new())],
+        rules: vec![(first, lighthouse_model::Params::new())],
         attributes: Default::default(),
     };
     let found = conflicts.search_once(&registry, &cell);

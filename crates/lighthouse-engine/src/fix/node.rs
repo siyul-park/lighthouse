@@ -9,7 +9,7 @@
 //! the check of a command does.
 //!
 //! What the node is asked is its key: the finding with the attributes and the
-//! options it was judged with, and for a command the program. How the fix of
+//! params it was judged with, and for a command the program. How the fix of
 //! the rule is made is the input `fixing`, set by the host each round: it
 //! moves exactly the nodes of the rule.
 
@@ -20,7 +20,7 @@ use std::{
 
 use lighthouse_graph::{Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    Diagnostic, Options, Safety,
+    Diagnostic, Params, Safety,
     ucm::{Capability, EditOp, FixOutcome, Held, Model, View},
 };
 use lighthouse_plugin::{FixRequest, FixRule, Runtime, ValuesRequest};
@@ -47,16 +47,16 @@ pub(super) static FIX: Query<(String, String), Fixed> =
     Query::new("fix", fix).starting_program(runs_program);
 
 /// What the fixes of a rule share on one file, as its fixer builds it, by the
-/// rule and the file with the options it ran with as [`Where`] states them in
+/// rule and the file with the params it ran with as [`Where`] states them in
 /// JSON: built once, whatever the findings, and pulled by the node of each.
 /// `Null` when the fixer shares nothing.
 pub(super) static VALUES: Query<(String, String), Value> = Query::new("values", values).transient();
 
-/// The file the values of a rule are of, and the options the rule ran with.
+/// The file the values of a rule are of, and the params the rule ran with.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Where {
     pub(super) file: PathBuf,
-    pub(super) options: Options,
+    pub(super) params: Params,
 }
 
 impl Where {
@@ -91,8 +91,8 @@ pub(super) struct Ask {
     pub(super) finding: Diagnostic,
     /// What the analysis knew about the finding's subject.
     pub(super) attributes: Value,
-    /// The options the finding's rule ran with.
-    pub(super) options: Options,
+    /// The params the finding's rule ran with.
+    pub(super) params: Params,
     /// The program of a fix by a command, for the language of the file.
     pub(super) program: Option<Program>,
 }
@@ -166,7 +166,7 @@ fn values(graph: &Graph, (rule, at): &(String, String)) -> Result<Value, Error> 
     let queries = lighthouse_plugin::queries(graph).map_err(|e| Error::Encode(format!("{e}")))?;
     let made = fixer.values(&ValuesRequest {
         file: &at.file,
-        options: &at.options,
+        params: &at.params,
         project: &view,
         queries: &queries,
         workspace: runtime.workspace(),
@@ -231,7 +231,7 @@ fn proposed(
             &VALUES,
             &Where {
                 file: finding.file.clone(),
-                options: ask.options.clone(),
+                params: ask.params.clone(),
             }
             .key(&finding.rule_id),
         )
@@ -240,7 +240,7 @@ fn proposed(
         finding,
         attributes: &ask.attributes,
         rule: &rule,
-        options: &ask.options,
+        params: &ask.params,
         project: view,
         queries: &queries,
         workspace: runtime.workspace(),
@@ -287,7 +287,7 @@ fn commanded(
         program,
         finding,
         text: text.as_str(),
-        options: &ask.options,
+        params: &ask.params,
         attributes: view
             .file(&finding.file)
             .map_or(&NO_ATTRIBUTES, |f| &f.attributes),

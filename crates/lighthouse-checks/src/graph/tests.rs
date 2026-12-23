@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use super::kinds::{CONVENTIONS, Conventions, Pull, READS};
 use crate::{
     local::Local,
-    native::{COMMENT, Data, FUNCTION, NATIVE, Natives, TEST, attribute_key, class_of},
+    native::{Data, NATIVE, Natives, attribute_key, class_of},
 };
 use lighthouse_graph::{Durability, Graph, Options};
 use lighthouse_model::ucm::{Comment, Host};
@@ -18,15 +18,18 @@ use lighthouse_model::{
         ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Visibility,
     },
 };
-use lighthouse_spec::{Content, OVERLAY};
+use lighthouse_spec::{Content, OVERLAY, SubjectKind};
 use std::sync::Arc;
 
 use lighthouse_plugin::{ANALYSIS, Queries, Reads, Registry, Runtime, Workspace};
 
 use crate::metrics::{MEASURES, Metrics};
 
-/// The sort of a symbol.
-const SYMBOL: &str = "symbol";
+/// The kinds the attributes are keyed by.
+const SYMBOL: &str = SubjectKind::Symbol.name();
+const FUNCTION: &str = SubjectKind::Function.name();
+const TEST: &str = SubjectKind::Test.name();
+const COMMENT: &str = SubjectKind::Comment.name();
 
 struct Rng(u64);
 
@@ -252,7 +255,7 @@ fn random(rng: &mut Rng, specs: &mut Vec<Spec>) {
     }
 }
 
-/// Every field an attribute can carry, for every sort of subject.
+/// Every field an attribute can carry, for every kind of subject.
 fn everything() -> Reads {
     Reads {
         dynamic: true,
@@ -492,17 +495,17 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
     let file = specs_path(0);
     let pulls = [(SYMBOL, class_of(&everything())), (COMMENT, String::new())];
     let pull_all = |graph: &Graph| {
-        for (sort, class) in &pulls {
-            let key = attribute_key(sort, class, &file);
+        for (kind, class) in &pulls {
+            let key = attribute_key(kind, class, &file);
             Pull::new(graph).pull(NATIVE, &key).unwrap();
         }
     };
     pull_all(&graph);
     graph.take_executed();
 
-    for (sort, _) in &pulls {
+    for (kind, _) in &pulls {
         pulling
-            .release(&graph, (sort, &everything()), &file)
+            .release(&graph, (kind, &everything()), &file)
             .unwrap();
     }
     pull_all(&graph);
@@ -714,7 +717,7 @@ fn the_builder_emits_exactly_the_symbol_natives_of_the_table() {
     let table: BTreeSet<String> = crate::native::host()
         .into_iter()
         .filter(|n| {
-            use lighthouse_spec::AttributeSubject as S;
+            use lighthouse_spec::SubjectKind as S;
             matches!(n.subject, S::Symbol | S::Function | S::Test)
         })
         .map(|n| n.field)
@@ -737,7 +740,7 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
         Document,
         ucm::{Event, EventKind},
     };
-    use lighthouse_spec::AttributeSubject as S;
+    use lighthouse_spec::SubjectKind as S;
 
     let ws = Workspace::new(".");
     let mut specs = vec![spec("m0", &["x", "y"]), spec("m1", &["z"])];

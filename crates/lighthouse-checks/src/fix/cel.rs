@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{AttributeRef, Rule, Select, SharedProgram};
+use lighthouse_spec::{AttributeRef, Rule, SharedProgram};
 use serde_json::{Value, json};
 
 use super::{
@@ -18,7 +18,7 @@ use crate::{
     eval::{Var, cel_var, compile, to_json},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
-    manifest::rule_options,
+    manifest::rule_params,
     views::Request,
 };
 
@@ -72,7 +72,7 @@ impl EditsFixer {
             .reads_object
             .then(|| {
                 let identity = check.as_ref().is_some_and(|check| check.identity.is_some());
-                Object::of(select.or_else(|| Select::of(rule.scope.subject)), identity)
+                Object::of(select.or_else(|| rule.scope.subject.selectable()), identity)
                     .map_err(|why| Error::invalid(id, format!("fix: {why}")))
             })
             .transpose()?;
@@ -101,7 +101,7 @@ impl EditsFixer {
         let finding = request.finding;
         let project = request.project;
         let language = project.file(&finding.file).map(|f| f.analysis_language());
-        let options = rule_options(&self.rule, request.options, language)?;
+        let params = rule_params(&self.rule, request.params, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: project,
@@ -148,7 +148,7 @@ impl EditsFixer {
         }
         let file = FileScope::found(
             &self.variables,
-            cel_var(&Value::Object(options)),
+            cel_var(&Value::Object(params)),
             asked,
             found,
         )
@@ -204,7 +204,7 @@ impl EditsFixer {
             .file(request.file)
             .map(|f| f.analysis_language())
             .unwrap_or_default();
-        let options = rule_options(&self.rule, request.options, Some(language))?;
+        let params = rule_params(&self.rule, request.params, Some(language))?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: request.project,
@@ -237,7 +237,7 @@ impl EditsFixer {
         }
         let scope = FileScope::new(
             &self.variables,
-            cel_var(&Value::Object(options)),
+            cel_var(&Value::Object(params)),
             held,
             self.variables.shared.clone(),
         );

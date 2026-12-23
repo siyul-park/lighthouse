@@ -181,7 +181,7 @@ impl Sets {
         Ok(())
     }
 
-    /// The contradictions the options and overrides of each project make among
+    /// The contradictions the params and overrides of each project make among
     /// the rules in force for the files of the project, found by the
     /// search a run makes. A project that does not load is reported already.
     fn contradictions(

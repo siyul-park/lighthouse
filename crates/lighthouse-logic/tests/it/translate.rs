@@ -1,4 +1,4 @@
-use lighthouse_spec::{CelCheck, Env, Select};
+use lighthouse_spec::{CelCheck, Env, SubjectKind};
 use serde_json::{Value, json};
 
 use lighthouse_logic::{Reject, Ucq, translate};
@@ -16,9 +16,9 @@ fn check(variables: Value, condition: &str) -> CelCheck {
 fn query(selects: &str, variables: Value, condition: &str) -> Result<Ucq, Reject> {
     let env = Env::standard().unwrap();
     let select = if selects == "file" {
-        Select::File
+        SubjectKind::File
     } else {
-        Select::Symbol
+        SubjectKind::Symbol
     };
     translate(&env, &check(variables, condition), select)
 }
@@ -30,7 +30,7 @@ fn rejected(condition: &str) -> String {
 }
 
 #[test]
-fn a_field_compared_with_an_option_is_one_conjunction() {
+fn a_field_compared_with_an_param_is_one_conjunction() {
     let ucq = query("file", json!([]), "object.lines > params.max").unwrap();
 
     assert_eq!(ucq.cqs.len(), 1);
@@ -243,8 +243,8 @@ fn a_missing_field_is_no_violation() {
     ));
 }
 
-fn violates(ucq: &Ucq, subject: Value, options: Value) -> bool {
-    holds(ucq, &subject, (&json!(null), &Value::Null), &options)
+fn violates(ucq: &Ucq, subject: Value, params: Value) -> bool {
+    holds(ucq, &subject, (&json!(null), &Value::Null), &params)
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn not_exists_of_true_is_an_empty_container() {
 }
 
 #[test]
-fn membership_in_an_option_list_or_an_option_map() {
+fn membership_in_an_param_list_or_an_option_map() {
     let list = query("symbol", json!([]), "object.k in params.kinds").unwrap();
     let map = query("symbol", json!([]), "object.k in params.keys").unwrap();
 
@@ -455,14 +455,14 @@ fn a_module_selected_is_the_module_of_the_request() {
     let ucq = translate(
         &env,
         &check(json!([]), "request.module.path > object.path"),
-        Select::Module,
+        SubjectKind::Module,
     );
 
     assert!(ucq.is_err(), "two fields are only joined by equality");
     let one = translate(
         &env,
         &check(json!([]), "request.module.path == 'm'"),
-        Select::Module,
+        SubjectKind::Module,
     )
     .unwrap();
     assert!(holds(

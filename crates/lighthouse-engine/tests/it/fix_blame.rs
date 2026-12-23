@@ -6,7 +6,7 @@ use std::{fs, path::Path};
 use lighthouse_engine::{Engine, FixBinding, FixReport, FixRun, FixedBy};
 use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, LineIndex, Options, Safety, Severity, Span,
+    Diagnostic, Fingerprint, LineIndex, Params, Safety, Severity, Span,
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
@@ -58,11 +58,11 @@ impl Rule for Ghost {
         &self.manifest
     }
 
-    fn validate(&self, _: &Options) -> Result<(), PluginError> {
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
         Ok(())
     }
 
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let (file, text) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;
@@ -99,11 +99,11 @@ impl Rule for Murk {
         &self.manifest
     }
 
-    fn validate(&self, _: &Options) -> Result<(), PluginError> {
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
         Ok(())
     }
 
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let (file, _) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;

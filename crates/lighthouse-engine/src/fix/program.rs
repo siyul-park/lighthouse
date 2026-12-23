@@ -37,8 +37,8 @@ pub(super) struct Launch<'a> {
     pub(super) finding: &'a Diagnostic,
     /// The text of the finding's file as it stands.
     pub(super) text: &'a str,
-    /// The options the finding's rule ran with.
-    pub(super) options: &'a serde_json::Map<String, serde_json::Value>,
+    /// The params the finding's rule ran with.
+    pub(super) params: &'a serde_json::Map<String, serde_json::Value>,
     /// What the provider says of the finding's file, for `{{ request.file.<attribute> }}`.
     pub(super) attributes: &'a BTreeMap<String, serde_json::Value>,
 }
@@ -140,7 +140,7 @@ pub(super) fn run(
         &program.env,
         context(
             &rule.to_string(),
-            &serde_json::Value::Object(launch.options.clone()).to_string(),
+            &serde_json::Value::Object(launch.params.clone()).to_string(),
         ),
         Home::User,
         |name| env::var(name).ok(),

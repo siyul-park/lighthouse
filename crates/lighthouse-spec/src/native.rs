@@ -9,13 +9,13 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::AttributeSubject;
+use crate::SubjectKind;
 use crate::schema::{Shape, shape_of};
 
 /// One native: a field of the nodes of `subject`, with its value's shape.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Native {
-    pub subject: AttributeSubject,
+    pub subject: SubjectKind,
     /// snake_case, as a rule reads it.
     pub field: String,
     pub description: String,
@@ -70,7 +70,7 @@ pub enum Definition {
 
 impl Definition {
     /// The subject the field belongs to.
-    pub fn subject(&self) -> AttributeSubject {
+    pub fn subject(&self) -> SubjectKind {
         match self {
             Self::Native(n) => n.subject,
             Self::Cel(a) => a.subject,
@@ -129,7 +129,7 @@ impl Languages {
 #[serde(deny_unknown_fields)]
 pub struct NativeSpec {
     /// The kind of node the value is a field of.
-    pub subject: AttributeSubject,
+    pub subject: SubjectKind,
     /// snake_case, as a rule reads it.
     #[schemars(regex(pattern = crate::name::SNAKE_CASE))]
     pub field: String,
@@ -152,7 +152,7 @@ impl Native {
     /// The names under which the value holds a node, or the nodes, of
     /// `subject`, one of which may be null: the field, or the properties of the
     /// objects it holds.
-    pub fn relations(&self, subject: AttributeSubject) -> Vec<&str> {
+    pub fn relations(&self, subject: SubjectKind) -> Vec<&str> {
         let is_node = |shape: &Shape<'_>| matches!(shape, Shape::Node(found) if *found == subject);
         let shape = shape_of(&self.schema, String::new());
         if is_node(&shape) {

@@ -23,7 +23,7 @@ pub struct Oracle<'a> {
 }
 
 /// The rules that are in force together for one language, each with the
-/// options it is configured with: one effective configuration.
+/// params it is configured with: one effective configuration.
 pub struct Cell<'a> {
     pub language: &'a str,
     pub rules: Vec<(&'a Rule, Map<String, Value>)>,
@@ -44,7 +44,7 @@ pub struct Searched {
 struct Member<'d> {
     assumption: Assumption,
     rule: &'d Rule,
-    options: &'d Map<String, Value>,
+    params: &'d Map<String, Value>,
 }
 
 impl<'a> Oracle<'a> {
@@ -123,7 +123,7 @@ impl<'a> Oracle<'a> {
         let ran: Vec<String> = missing.iter().map(|m| m.assumption.uid.clone()).collect();
         if !missing.is_empty() {
             let rules: Vec<(&Rule, &Map<String, Value>)> =
-                missing.iter().map(|m| (m.rule, m.options)).collect();
+                missing.iter().map(|m| (m.rule, m.params)).collect();
             let configured: AttributeParams = attributes
                 .iter()
                 .map(|(attribute, params)| (attribute.id().to_owned(), (*params).clone()))
@@ -171,7 +171,7 @@ fn members<'d>(
     attributes: &AttributeParams,
 ) -> Result<Vec<Member<'d>>, String> {
     let mut members = Vec::new();
-    for &(rule, options) in pairs {
+    for &(rule, params) in pairs {
         let read: AttributeParams = rule
             .attribute_use()
             .in_block(language.id())
@@ -179,12 +179,12 @@ fn members<'d>(
             .iter()
             .filter_map(|id| Some((id.clone(), attributes.get(id)?.clone())))
             .collect();
-        let assumption = Assumption::of(rule, options, Some(language.id()), &read)
+        let assumption = Assumption::of(rule, params, Some(language.id()), &read)
             .map_err(|why| why.to_string())?;
         members.push(Member {
             assumption,
             rule,
-            options,
+            params,
         });
     }
     members.sort_by(|a, b| a.assumption.cmp(&b.assumption));
@@ -201,7 +201,7 @@ fn resolved(
         .map(|(attribute, configured)| {
             let params = attribute
                 .resolve_params(configured, Some(language.id()))
-                .map_err(|error| Incomplete::Options {
+                .map_err(|error| Incomplete::Params {
                     rule: attribute.id().to_owned(),
                     reason: error.to_string(),
                 })?;

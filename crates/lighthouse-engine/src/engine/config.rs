@@ -34,7 +34,7 @@ pub fn active(config: &Config, projects: &Projects) -> Result<BTreeSet<String>, 
 }
 
 /// Rejects a configuration that names plugins, projects or rules the registry
-/// lacks, lists them inconsistently, or gives a rule invalid options.
+/// lacks, lists them inconsistently, or gives a rule invalid params.
 pub(super) fn validate_config(
     registry: &Registry,
     config: &Config,

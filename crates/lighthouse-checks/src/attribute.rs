@@ -15,14 +15,13 @@ use cel::common::types::CelNull;
 use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    Options,
+    Params,
     ucm::{File, Held, Model, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{
-    Attribute, AttributeParams, AttributeRef, AttributeSubject, AttributeValue, Catalog,
-    SharedProgram,
+    Attribute, AttributeParams, AttributeRef, AttributeValue, Catalog, SharedProgram, SubjectKind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,7 +35,7 @@ use crate::{
     indexes::Queried,
     library::Needs,
     library::{self, FileScope, NodeScope, Role, Variables},
-    native::{Data, Natives, Subject, class_of, subject_key},
+    native::{Data, Natives, Selected, class_of, subject_key},
     views::Request,
 };
 
@@ -53,7 +52,7 @@ pub static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
 /// The params of an attribute at a file: what of the configuration there is
 /// its own, so that setting another's leaves its values as they are. A file
 /// without a configuration is an error.
-pub static ATTRIBUTE_PARAMS: Query<(String, String), Options> =
+pub static ATTRIBUTE_PARAMS: Query<(String, String), Params> =
     Query::new("attribute-params", configured);
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
@@ -67,7 +66,7 @@ pub static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-rev
 pub static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
 
 /// The values of the attributes a rule reads: field, subject and values.
-pub(crate) type Values = Vec<(String, AttributeSubject, Arc<Evaluated>)>;
+pub(crate) type Values = Vec<(String, SubjectKind, Arc<Evaluated>)>;
 
 /// The attributes of a catalog, compiled: what the queries of a graph evaluate.
 /// Made once for a catalog, with the composition its checks are made in.
@@ -117,7 +116,7 @@ impl Attributes {
         self.compiled
             .values()
             .map(|compiled| &compiled.attribute)
-            .filter(|a| fields.contains(&a.field) && a.subject != AttributeSubject::File)
+            .filter(|a| fields.contains(&a.field) && a.subject != SubjectKind::File)
             .map(|a| AttributeRef {
                 id: a.id().to_owned(),
                 field: a.field.clone(),
@@ -437,12 +436,12 @@ pub(crate) fn subject(
     place: usize,
     deps: &Values,
     id: &str,
-) -> Option<Subject> {
+) -> Option<Selected> {
     let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Subject::Made(overlaid(native, deps, id))
+        Selected::Made(overlaid(native, deps, id))
     } else {
-        Subject::Held(Arc::clone(natives), place)
+        Selected::Held(Arc::clone(natives), place)
     })
 }
 
@@ -505,7 +504,7 @@ fn walk<E>(
 /// file.
 fn reads_nodes(deps: &Values) -> bool {
     deps.iter()
-        .any(|(_, subject, _)| *subject != AttributeSubject::File)
+        .any(|(_, subject, _)| *subject != SubjectKind::File)
 }
 
 /// The node `native` with the values of the attributes of `deps` that are its
@@ -532,8 +531,8 @@ fn fields_of<'d>(
 ) -> impl Iterator<Item = (&'d str, &'d Data)> {
     deps.iter().filter_map(move |(field, subject, values)| {
         let at = match (subject, id) {
-            (AttributeSubject::File, None) => "",
-            (AttributeSubject::File, Some(_)) | (_, None) => return None,
+            (SubjectKind::File, None) => "",
+            (SubjectKind::File, Some(_)) | (_, None) => return None,
             (_, Some(id)) => id,
         };
         let Evaluated::Valued(values) = values.as_ref() else {
@@ -625,7 +624,7 @@ fn run(
         ws: &ws,
     };
     let request_file = if block.variables.needs.request_file()
-        || attribute.attribute.subject == AttributeSubject::File
+        || attribute.attribute.subject == SubjectKind::File
     {
         Some(file_value(graph, over, block, path, &language, &deps)?)
     } else {
@@ -668,21 +667,22 @@ fn run(
         }
         Ok(())
     };
-    // A supported attribute whose nodes have no sort is of the file.
-    match attribute.attribute.subject.sort() {
+    // A supported attribute whose nodes are no symbols is of the file.
+    let subject_kind = attribute.attribute.subject;
+    match subject_kind.is_symbol().then(|| subject_kind.name()) {
         None => {
             let value = request_file
                 .as_ref()
                 .ok_or_else(|| Stop::unprovided(format!("`{file}` as a value")))?;
             judge(value.as_ref(), String::new())?;
         }
-        Some(sort) => {
+        Some(kind) => {
             // Built here, not read as the node the rules read: a node would
             // keep the subjects for the whole run, and only this evaluation
             // reads them.
             let natives = Arc::new(native(
                 graph,
-                &(sort.to_owned(), block.class(), file.to_owned()),
+                &(kind.to_owned(), block.class(), file.to_owned()),
             )?);
             for (place, id) in natives.ids().enumerate() {
                 if let Some(node) = subject(&natives, place, &deps, id) {
@@ -694,7 +694,7 @@ fn run(
     Ok(Evaluated::Valued(values))
 }
 
-fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Options, Error> {
+fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Params, Error> {
     let unprovided = || Error::Unprovided(format!("the params of `{id}` in `{file}`"));
     let configuration = graph
         .input(&ATTRIBUTE_CONFIGURATION, file)?

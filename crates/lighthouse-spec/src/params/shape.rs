@@ -1,4 +1,4 @@
-//! The shape of a value inside an option, and the named shape the spec
+//! The shape of a value inside a param, and the named shape the spec
 //! defines once. It serves both the JSON Schema (`$defs`) and the checking of
 //! a value (`$ref`).
 
@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::OptionType;
+use super::ParamType;
 
 /// The roles a limit may name, besides `default`.
 pub const LIMIT_ROLES: [&str; 6] = [
@@ -26,7 +26,7 @@ const NO_LIMIT: i64 = -1;
 /// The `$ref` of the `limit` shape.
 const LIMIT_REF: &str = "#/$defs/limit";
 
-/// The shape of a value inside an option: its type and, for a list, the shape
+/// The shape of a value inside a param: its type and, for a list, the shape
 /// of its items, for an object, its properties and which of them are required.
 /// With `oneOf`, a value is accepted when exactly one of the shapes accepts it;
 /// with `$ref`, the shape is the named one.
@@ -34,7 +34,7 @@ const LIMIT_REF: &str = "#/$defs/limit";
 #[serde(deny_unknown_fields)]
 pub struct Shape {
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<OptionType>,
+    pub kind: Option<ParamType>,
     /// Alternatives, exactly one of which a value must match.
     #[serde(rename = "oneOf", default, skip_serializing_if = "Vec::is_empty")]
     pub one_of: Vec<Shape>,
@@ -60,7 +60,7 @@ pub struct Shape {
 
 impl Shape {
     /// A shape of one type.
-    pub fn of(kind: OptionType) -> Self {
+    pub fn of(kind: ParamType) -> Self {
         Self {
             kind: Some(kind),
             ..Self::default()
@@ -158,7 +158,7 @@ impl Shape {
 }
 
 /// `over` laid on `base`: two objects merge per key, anything else is `over`.
-/// An object-valued option (a limit per role) is thus refined, not replaced,
+/// An object-valued param (a limit per role) is thus refined, not replaced,
 /// by each layer that sets it.
 pub(crate) fn merge(base: &Value, over: &Value) -> Value {
     let (Value::Object(base), Value::Object(over)) = (base, over) else {
@@ -171,7 +171,7 @@ pub(crate) fn merge(base: &Value, over: &Value) -> Value {
     Value::Object(merged)
 }
 
-/// The `limit` shape every limit option shares, defined once under `$defs`:
+/// The `limit` shape every limit param shares, defined once under `$defs`:
 /// an integer for every role of a function, or an object that gives `default`
 /// and one per role. `-1` is no limit; a role left out takes `default`, and a
 /// `default` left out is no limit.
@@ -180,7 +180,7 @@ pub fn limit() -> &'static Shape {
     LIMIT.get_or_init(|| {
         let bound = Shape {
             minimum: Some(NO_LIMIT),
-            ..Shape::of(OptionType::Integer)
+            ..Shape::of(ParamType::Integer)
         };
         let roles = std::iter::once("default")
             .chain(LIMIT_ROLES)
@@ -190,7 +190,7 @@ pub fn limit() -> &'static Shape {
                 bound.clone(),
                 Shape {
                     properties: roles.collect(),
-                    ..Shape::of(OptionType::Object)
+                    ..Shape::of(ParamType::Object)
                 },
             ],
             ..Shape::default()

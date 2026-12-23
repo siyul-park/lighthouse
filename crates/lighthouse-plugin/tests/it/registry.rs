@@ -1,7 +1,7 @@
 use lighthouse_model::RunScope;
 use lighthouse_plugin::{
     Analyzer, AnalyzerContext, AnalyzerManifest, Error, Indexed, LanguageManifest,
-    LanguageProvider, Plugin, PluginManifest, Registry, Unit, Workspace, options,
+    LanguageProvider, Plugin, PluginManifest, Registry, Unit, Workspace, params,
 };
 use serde_json::Value;
 
@@ -214,17 +214,17 @@ fn higher_priority_providers_come_first_and_ties_keep_registration_order() {
 }
 
 #[test]
-fn options_deserializes_rule_options_and_names_the_rule_on_failure() {
+fn params_deserializes_rule_params_and_names_the_rule_on_failure() {
     #[derive(serde::Deserialize, Debug)]
     #[serde(deny_unknown_fields)]
     struct Max {
         max: u64,
     }
-    let ok: Max = options("p/a", &serde_json::from_str(r#"{"max": 3}"#).unwrap()).unwrap();
+    let ok: Max = params("p/a", &serde_json::from_str(r#"{"max": 3}"#).unwrap()).unwrap();
     assert_eq!(ok.max, 3);
 
-    let err = options::<Max>("p/a", &serde_json::from_str(r#"{"nope": 1}"#).unwrap()).unwrap_err();
-    assert!(matches!(&err, Error::Options { rule, .. } if rule == "p/a"));
+    let err = params::<Max>("p/a", &serde_json::from_str(r#"{"nope": 1}"#).unwrap()).unwrap_err();
+    assert!(matches!(&err, Error::Params { rule, .. } if rule == "p/a"));
 }
 
 #[test]

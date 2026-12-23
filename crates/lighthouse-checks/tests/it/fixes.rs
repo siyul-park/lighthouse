@@ -9,7 +9,7 @@ use std::{
 
 use lighthouse_checks::Checks;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Options, Position, Severity, Span,
+    Diagnostic, Fingerprint, Params, Position, Severity, Span,
     ucm::{
         Anchor, EditOp, File, FixOutcome, Fragment, Node, Owner, Place, Project, Symbol, SymbolId,
         SymbolKind, Visibility,
@@ -174,12 +174,12 @@ fn run(
     };
     let root = tempfile::tempdir().unwrap();
     let ws = Workspace::new(root.path());
-    let options = Options::new();
+    let params = Params::new();
     let natives = json!({});
     let queries = lighthouse_checks::probe::queries(project);
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
-        options: &options,
+        params: &params,
         project,
         queries: &queries,
         workspace: &ws,
@@ -189,7 +189,7 @@ fn run(
         finding,
         attributes: &natives,
         rule: &rule,
-        options: &options,
+        params: &params,
         project,
         queries: &queries,
         workspace: &ws,

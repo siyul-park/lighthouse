@@ -14,7 +14,7 @@ use std::{
 };
 
 use lighthouse_graph::{Graph, Options as GraphOptions};
-use lighthouse_model::{Document, Options};
+use lighthouse_model::{Document, Params};
 use lighthouse_plugin::{Documents, Registry, Rule};
 use lighthouse_spec::{self as spec, AttributeParams, Catalog, Rules};
 use serde_json::{Map, Value, json};
@@ -75,8 +75,8 @@ pub struct Contradicted {
     /// The member that supersedes another, when one does: the order of the
     /// rules settles the contradiction.
     pub resolved_by: Option<String>,
-    /// Whether the same rules run with their default options contradict
-    /// too: then the options and overrides of the project do not make it.
+    /// Whether the same rules run with their default params contradict
+    /// too: then the params and overrides of the project do not make it.
     pub at_defaults: bool,
 }
 
@@ -87,7 +87,7 @@ impl ContradictionSearch {
     }
 
     /// The distinct effective configurations of the languages of the files:
-    /// the order rules in force for each, with their options.
+    /// the order rules in force for each, with their params.
     fn cells(
         &self,
         engine: &Engine,
@@ -153,7 +153,7 @@ impl ContradictionSearch {
     }
 
     /// What the search finds in `cell`, the order rules of one language
-    /// with the options they run with, over the rules of `registry` and in
+    /// with the params they run with, over the rules of `registry` and in
     /// `graph`.
     fn search(&self, registry: &Arc<Registry>, graph: &mut Graph, cell: &Cell<'_>) -> Found {
         let oracle = Oracle::sharing(Arc::clone(registry), &self.catalog);
@@ -360,7 +360,7 @@ impl Engine {
     }
 
     /// The contradictions among the order rules in force for the files of
-    /// the project, under its configuration, packs, options and overrides:
+    /// the project, under its configuration, packs, params and overrides:
     /// the cells of the project, searched as a run reads them.
     pub fn contradictions(&self) -> Result<Contradictions, Error> {
         let mut found = Contradictions::default();
@@ -380,7 +380,7 @@ impl Engine {
             let effective = search.search_cell(self, graph, &cell);
             let defaults = rules
                 .keys()
-                .filter_map(|id| Some((search.catalog.rule(id)?, Options::new())))
+                .filter_map(|id| Some((search.catalog.rule(id)?, Params::new())))
                 .collect();
             let defaults = Cell {
                 language,
@@ -416,7 +416,7 @@ fn find<'c>(catalog: &'c Catalog, key: &str) -> Option<&'c spec::Rule> {
 }
 
 /// The contradictions a verdict of `language` holds, `at_defaults` until a
-/// run of the project's options tells otherwise. The keys of rules the
+/// run of the project's params tells otherwise. The keys of rules the
 /// catalog does not hold are told apart: a contradiction that names one
 /// cannot be told to a document.
 fn contradicted(

@@ -21,7 +21,7 @@ use ignore::gitignore::Gitignore;
 use lighthouse_graph::{Error as GraphError, Graph, Revision};
 use lighthouse_model::RunScope;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed, exit,
+    Diagnostic, Fingerprint, Incomplete, Params, Severity, Suppressed, exit,
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
@@ -31,7 +31,7 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
-    RuleConfig, Subject as RuleSubject,
+    RuleConfig, SubjectKind,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -128,9 +128,9 @@ pub struct Run {
     /// What the analysis knew about each finding's subject (language, symbol
     /// shape, function summary, measures), by fingerprint.
     pub attributes: BTreeMap<Fingerprint, Value>,
-    /// The options the configuration set for each finding's rule, by
-    /// fingerprint; options left to the rule's defaults are absent.
-    pub options: BTreeMap<Fingerprint, Options>,
+    /// The params the configuration set for each finding's rule, by
+    /// fingerprint; params left to the rule's defaults are absent.
+    pub params: BTreeMap<Fingerprint, Params>,
     /// Every rule the configuration enables for some file, whether or not it
     /// ran: a remembered finding of any other rule is no longer configured.
     pub active: Vec<String>,
@@ -493,7 +493,7 @@ impl Engine {
                 .collect(),
             documented: catalog
                 .rules()
-                .filter(|d| d.scope.subject == RuleSubject::Rule)
+                .filter(|d| d.scope.subject == SubjectKind::Rule)
                 .map(|d| d.id().to_owned())
                 .collect(),
             attributes: catalog

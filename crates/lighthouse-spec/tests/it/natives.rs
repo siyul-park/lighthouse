@@ -4,12 +4,12 @@
 use std::collections::BTreeSet;
 
 use lighthouse_spec::{
-    AttributeSubject, Definition, Env, Languages, Native, NativeKind, NativeSpec, Observer,
+    Definition, Env, Languages, Native, NativeKind, NativeSpec, Observer, SubjectKind,
 };
 
 fn native(field: &str) -> Native {
     Native {
-        subject: AttributeSubject::File,
+        subject: SubjectKind::File,
         field: field.to_owned(),
         description: "the size".to_owned(),
         schema: serde_json::json!({ "type": "integer" }),
@@ -56,7 +56,7 @@ fn an_environment_holds_the_natives_it_is_given_and_the_standard_one_none() {
 #[test]
 fn a_definition_names_the_field_of_its_subject_and_says_what_it_is() {
     let definition = Definition::Native(native("size"));
-    assert_eq!(definition.subject(), AttributeSubject::File);
+    assert_eq!(definition.subject(), SubjectKind::File);
     assert_eq!(definition.field(), "size");
     assert_eq!(definition.description(), "the size");
 }
@@ -95,7 +95,7 @@ fn the_version_of_a_native_a_rule_reads_moves_its_check_revision_and_not_its_mea
             .iter()
             .cloned()
             .map(|mut n| {
-                n.version += u32::from(n.subject == AttributeSubject::File && n.field == name);
+                n.version += u32::from(n.subject == SubjectKind::File && n.field == name);
                 n
             })
             .collect();
@@ -186,7 +186,7 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
         .iter()
         .cloned()
         .map(|mut n| {
-            if n.subject == AttributeSubject::File && n.field == "lines" {
+            if n.subject == SubjectKind::File && n.field == "lines" {
                 n.capability = Some(Capability::Extent);
             }
             n
@@ -252,7 +252,7 @@ spec:
         .iter()
         .cloned()
         .map(|mut n| {
-            if n.subject == AttributeSubject::File && n.field == "lines" {
+            if n.subject == SubjectKind::File && n.field == "lines" {
                 n.capability = Some(Capability::Extent);
             }
             n
@@ -311,7 +311,7 @@ fn fix_capabilities_follow_what_the_fix_reads_and_the_check_ones_what_the_check_
         .iter()
         .cloned()
         .map(|mut n| {
-            if n.subject == AttributeSubject::File && n.field == "lines" {
+            if n.subject == SubjectKind::File && n.field == "lines" {
                 n.capability = Some(Capability::Extent);
             }
             n
@@ -507,7 +507,7 @@ fn relations_are_the_names_a_value_holds_nodes_under() {
             ..native("near")
         };
         found
-            .relations(AttributeSubject::Symbol)
+            .relations(SubjectKind::Symbol)
             .into_iter()
             .map(str::to_owned)
             .collect::<Vec<_>>()

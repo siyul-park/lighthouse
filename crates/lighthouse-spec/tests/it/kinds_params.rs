@@ -49,7 +49,7 @@ fn rejected(kinds: &str, needle: &str) {
 }
 
 #[test]
-fn a_kinds_option_lists_unique_strings_and_defaults_to_some_of_them() {
+fn a_kinds_param_lists_unique_strings_and_defaults_to_some_of_them() {
     Catalog::from_files(
         rule_with(&with_kinds(NARROW)),
         &lighthouse_test_support::cel(),
@@ -60,7 +60,7 @@ fn a_kinds_option_lists_unique_strings_and_defaults_to_some_of_them() {
 }
 
 #[test]
-fn a_kinds_option_must_be_a_list_with_items() {
+fn a_kinds_param_must_be_a_list_with_items() {
     rejected(
         "        type: string\n        default: a\n",
         "must be a list",
@@ -72,7 +72,7 @@ fn a_kinds_option_must_be_a_list_with_items() {
 }
 
 #[test]
-fn the_items_of_a_kinds_option_enumerate_unique_non_empty_strings() {
+fn the_items_of_a_kinds_param_enumerate_unique_non_empty_strings() {
     for items in [
         "{ type: string }",
         "{ enum: [] }",
@@ -88,7 +88,7 @@ fn the_items_of_a_kinds_option_enumerate_unique_non_empty_strings() {
 }
 
 #[test]
-fn the_default_of_a_kinds_option_is_a_subset_of_its_items() {
+fn the_default_of_a_kinds_param_is_a_subset_of_its_items() {
     rejected(
         "        type: array\n        items: { enum: [a, b] }\n        default: [a, z]\n",
         "default that is not",
@@ -96,33 +96,30 @@ fn the_default_of_a_kinds_option_is_a_subset_of_its_items() {
 }
 
 #[test]
-fn a_value_of_a_kinds_option_is_one_of_the_declared_kinds() {
+fn a_value_of_a_kinds_param_is_one_of_the_declared_kinds() {
     let catalog = Catalog::from_files(
         rule_with(&with_kinds(NARROW)),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
     let rule = catalog.rule("p/a").unwrap();
-    let kinds = |value| lighthouse_model::Options::from_iter([("kinds".to_owned(), value)]);
-    assert!(
-        rule.resolve_options(&kinds(json!(["a", "c"])), None)
-            .is_ok()
-    );
+    let kinds = |value| lighthouse_model::Params::from_iter([("kinds".to_owned(), value)]);
+    assert!(rule.resolve_params(&kinds(json!(["a", "c"])), None).is_ok());
     let problem = rule
-        .resolve_options(&kinds(json!(["a", "z"])), None)
+        .resolve_params(&kinds(json!(["a", "z"])), None)
         .unwrap_err()
         .to_string();
     assert!(problem.contains("must be one of"), "{problem}");
 }
 
-/// Rules `p/<name>` with the options each is given.
+/// Rules `p/<name>` with the params each is given.
 fn catalog(rules: &[(&str, &str)]) -> Catalog {
     let names: Vec<&str> = rules.iter().map(|(name, _)| *name).collect();
     let mut all = files(&[("p/pack.yaml", pack("p", &[("s", &names)]))]);
-    for (name, options) in rules {
+    for (name, params) in rules {
         let text = rule(
             &format!("p/{name}"),
-            &format!("{SPEC}  severity: warn\n{options}"),
+            &format!("{SPEC}  severity: warn\n{params}"),
         );
         all.insert(format!("p/s/{name}.yaml"), text);
     }
@@ -184,9 +181,9 @@ fn a_pack_without_narrow_kinds_has_no_strict_project() {
 }
 
 #[test]
-fn strict_default_enables_a_boolean_option_only_in_the_strict_project() {
-    let options = "  params:\n    properties:\n      enabled:\n        type: boolean\n        default: false\n        strictDefault: true\n        description: Enable the check.\n    additionalProperties: false\n";
-    let catalog = catalog(&[("a", &format!("{options}{CHECK}")), ("b", &plain())]);
+fn strict_default_enables_a_boolean_param_only_in_the_strict_project() {
+    let params = "  params:\n    properties:\n      enabled:\n        type: boolean\n        default: false\n        strictDefault: true\n        description: Enable the check.\n    additionalProperties: false\n";
+    let catalog = catalog(&[("a", &format!("{params}{CHECK}")), ("b", &plain())]);
     assert!(resolve(&catalog, "recommended")["p/a"].params.is_empty());
     assert_eq!(
         resolve(&catalog, "strict")["p/a"].params["enabled"],
@@ -195,9 +192,9 @@ fn strict_default_enables_a_boolean_option_only_in_the_strict_project() {
 }
 
 #[test]
-fn strict_default_enables_all_enum_values_for_an_array_option() {
-    let options = "  params:\n    properties:\n      symbols:\n        type: array\n        items: { enum: [field, method, variant] }\n        default: [variant]\n        strictDefault: true\n        description: Member kinds to check.\n    additionalProperties: false\n";
-    let catalog = catalog(&[("a", &format!("{options}{CHECK}")), ("b", &plain())]);
+fn strict_default_enables_all_enum_values_for_an_array_param() {
+    let params = "  params:\n    properties:\n      symbols:\n        type: array\n        items: { enum: [field, method, variant] }\n        default: [variant]\n        strictDefault: true\n        description: Member kinds to check.\n    additionalProperties: false\n";
+    let catalog = catalog(&[("a", &format!("{params}{CHECK}")), ("b", &plain())]);
     assert_eq!(
         resolve(&catalog, "recommended")["p/a"]
             .params

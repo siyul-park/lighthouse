@@ -3,10 +3,10 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use lighthouse_model::{Duration, GeneratedSpec, Options, Spec};
+use lighthouse_model::{Duration, GeneratedSpec, Spec};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::{
     docs::DocSpec,
@@ -44,7 +44,7 @@ pub struct ProjectSpec {
     /// extended first; a later entry with the same `id` replaces the earlier.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub injections: Vec<InjectionSpec>,
-    /// Level and options per rule id.
+    /// Level and params per rule id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rules: BTreeMap<String, RuleSetting>,
     /// Rules that apply to some files or languages only, after `rules`.
@@ -179,7 +179,7 @@ pub struct ProjectLanguage {
     pub test_naming: Option<TestNamingSpec>,
     /// Everything else is handed to the language's provider.
     #[serde(flatten)]
-    pub options: Options,
+    pub options: Map<String, Value>,
 }
 
 /// The parts of a language's test naming convention a project replaces.

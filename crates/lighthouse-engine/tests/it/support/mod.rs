@@ -6,7 +6,7 @@ use std::{fs, sync::LazyLock};
 
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, LineIndex, Options, Position, Safety, Severity, Span,
+    Diagnostic, Fingerprint, Incomplete, LineIndex, Params, Position, Safety, Severity, Span,
     ucm::{
         Capability, EditOp, File, FixOutcome, Fragment, Node, Place, Reference, ReferenceKind,
         Requirements, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
@@ -194,11 +194,11 @@ impl Rule for Word {
         &self.manifest
     }
 
-    fn validate(&self, _: &Options) -> Result<(), PluginError> {
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
         Ok(())
     }
 
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let (file, text) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;

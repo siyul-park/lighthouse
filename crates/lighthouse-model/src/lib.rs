@@ -58,12 +58,12 @@ pub use time::{Duration, InvalidDuration, now};
 pub use usage::Usage;
 pub use vocabulary::UnknownTerm;
 
-/// Rule options as configured in `lighthouse.toml`.
-pub type Options = serde_json::Map<String, serde_json::Value>;
+/// The params of a rule, as configured in `lighthouse.toml`.
+pub type Params = serde_json::Map<String, serde_json::Value>;
 
 /// What a project or an example sets of the params of attributes, by
 /// attribute id.
-pub type AttributeParams = std::collections::BTreeMap<String, Options>;
+pub type AttributeParams = std::collections::BTreeMap<String, Params>;
 
 /// Errors cross threads: the MCP server runs operations on a blocking pool.
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

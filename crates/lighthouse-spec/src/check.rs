@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
-    Block, CheckBlock, CommandCheck, Env, ModelCheck, Program, Subject,
+    Block, CheckBlock, CommandCheck, Env, ModelCheck, Program, SubjectKind,
     block::capabilities,
     command,
     expression::{ROOTS, compile_problem, template_problem},
@@ -118,8 +118,13 @@ pub enum CheckKind {
 pub struct CelCheck {
     /// What the check looks at. Default: what the rule's `scope.subject`
     /// is about; a rule about the project says which it looks at.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub select: Option<Select>,
+    #[serde(
+        default,
+        deserialize_with = "crate::scope::selected",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[schemars(schema_with = "crate::scope::selected_schema")]
+    pub select: Option<SubjectKind>,
     /// Named intermediate values, evaluated in order before `where`; each
     /// expression sees the ones before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -152,72 +157,6 @@ pub struct CelCheck {
     /// rule's requirement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
-}
-
-/// What a CEL check looks at; each choice is what the check reads as `object`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum Select {
-    Symbol,
-    Function,
-    Reference,
-    Module,
-    File,
-    Test,
-    /// A comment of a file, with its text and position.
-    Comment,
-    /// A suppression directive of a comment (`lighthouse:disable ...`), one
-    /// per rule it names: its `rule`, `reason`, whether it suppressed a
-    /// finding (`used`) and the text and place of the directive. Judged after
-    /// the other rules, so that what a directive suppressed is known.
-    Directive,
-    /// A body event of a function (a panic, an `unwrap`, an error compared
-    /// with `==`, ...): one finding per event, at the event. The event has
-    /// its `kind`, `detail`, `line` and the function it is in (`event.func`).
-    Event,
-    /// A rule document of the project: its name, pack, labels and kind,
-    /// and where it is written.
-    Rule,
-}
-
-impl Select {
-    /// What a check looks at when it does not say: the subject of the
-    /// rule. A `project` rule has no such default.
-    pub fn of(subject: Subject) -> Option<Self> {
-        match subject {
-            Subject::Symbol => Some(Self::Symbol),
-            Subject::File => Some(Self::File),
-            Subject::Module => Some(Self::Module),
-            Subject::Reference => Some(Self::Reference),
-            Subject::Test => Some(Self::Test),
-            Subject::Rule => Some(Self::Rule),
-            Subject::Project => None,
-        }
-    }
-
-    /// Modules and rules are judged once over the project; the rest per file.
-    pub fn scope(self) -> RunScope {
-        match self {
-            Self::Module | Self::Rule => RunScope::Project,
-            _ => RunScope::File,
-        }
-    }
-
-    /// The spelling used in rule files and in messages.
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Symbol => "symbol",
-            Self::Function => "function",
-            Self::Reference => "reference",
-            Self::Module => "module",
-            Self::File => "file",
-            Self::Test => "test",
-            Self::Comment => "comment",
-            Self::Directive => "directive",
-            Self::Event => "event",
-            Self::Rule => "rule",
-        }
-    }
 }
 
 /// A named CEL value: an intermediate result the check, its message, its
@@ -275,8 +214,8 @@ pub struct Identity {
 impl CelCheck {
     /// What the check looks at for a rule about `subject`: its `select`,
     /// else the subject's own; `None` for a project rule that names none.
-    pub fn selects(&self, subject: Subject) -> Option<Select> {
-        self.select.or_else(|| Select::of(subject))
+    pub fn selects(&self, subject: SubjectKind) -> Option<SubjectKind> {
+        self.select.or_else(|| subject.selectable())
     }
 
     /// The expressions of the check besides its variables and its message,
@@ -369,11 +308,11 @@ impl Block for CelCheck {
 }
 
 impl CheckBlock for CelCheck {
-    fn select(&self, subject: Subject) -> Option<Select> {
+    fn select(&self, subject: SubjectKind) -> Option<SubjectKind> {
         self.selects(subject)
     }
 
-    fn as_cel(&self, _subject: Subject) -> Option<Cow<'_, CelCheck>> {
+    fn as_cel(&self, _subject: SubjectKind) -> Option<Cow<'_, CelCheck>> {
         Some(Cow::Borrowed(self))
     }
 
@@ -394,12 +333,12 @@ impl CheckBlock for CelCheck {
         true
     }
 
-    fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
+    fn problem(&self, cel: &Env, subject: SubjectKind) -> Option<String> {
         self.expression_problem(cel).or_else(|| {
             let Some(select) = self.selects(subject) else {
                 return Some(format!("a `{subject}` rule needs a `select`"));
             };
-            if select.scope() != subject.run_scope() {
+            if select.scope() != subject.scope() {
                 return Some(format!(
                     "selects `{}`, which a `{subject}` rule cannot run over",
                     select.name()

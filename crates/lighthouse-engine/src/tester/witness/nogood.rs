@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 const MAX_RULES: usize = 10;
 
 /// A rule as an assumption: its key and the `digest` of what it asks, so
-/// a rule that changed (or runs with other options) is another assumption.
+/// a rule that changed (or runs with other params) is another assumption.
 /// A rule that later gains a uid is another assumption too.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Assumption {
@@ -30,7 +30,7 @@ pub struct Assumption {
 
 impl Assumption {
     /// The assumption `rule` is when it runs with the `configured`
-    /// options for `language` and reads attributes with `attributes`; see
+    /// params for `language` and reads attributes with `attributes`; see
     /// `digest`.
     pub(super) fn of(
         rule: &Rule,
@@ -189,10 +189,10 @@ pub(super) fn hitting_sets(flagged: &[Env]) -> Result<Label, Unsolved> {
 
 /// Everything about a rule that changes which arrangements it flags, as
 /// one digest: how its check is written, what it means (requirement,
-/// severity, scope, option schema) and the effective options it runs with:
+/// severity, scope, param schema) and the effective params it runs with:
 /// the `configured` ones resolved for `language` (defaults applied), so a
 /// configuration that spells a default out is the same identity as one that
-/// leaves it out. Fails as [`Rule::resolve_options`] does, on an option
+/// leaves it out. Fails as [`Rule::resolve_params`] does, on a param
 /// the rule does not declare or a value of the wrong type. `attributes`
 /// are the resolved params of the attributes it reads, by id.
 /// The one definition of that identity: the cache of a witness search keys on
@@ -204,11 +204,11 @@ fn digest(
     language: Option<&str>,
     attributes: &lighthouse_spec::AttributeParams,
 ) -> Result<String, Error> {
-    let options = rule.resolve_options(configured, language)?;
+    let params = rule.resolve_params(configured, language)?;
     let mut identity = json!({
         "check": rule.check_revision(language),
         "meaning": rule.meaning_version(),
-        "options": options,
+        "params": params,
     });
     // The params of the attributes it reads are what it runs with too; a
     // rule that reads none keeps the identity it always had.

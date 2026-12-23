@@ -613,7 +613,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/RuleSetting"
           },
-          "description": "Level and options per rule id.",
+          "description": "Level and params per rule id.",
           "type": "object"
         },
         "sandbox": {
@@ -764,7 +764,7 @@
     },
     "RuleDetail": {
       "additionalProperties": false,
-      "description": "A level with options.",
+      "description": "A level with params.",
       "properties": {
         "agent": {
           "anyOf": [
@@ -1107,7 +1107,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of a param of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"

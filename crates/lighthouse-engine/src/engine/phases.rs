@@ -450,7 +450,7 @@ impl Engine {
     }
 
     /// How `rule` is to judge `file` as the configuration sets it: its
-    /// options, level and applicability; `None` when it is off, leaves the
+    /// params, level and applicability; `None` when it is off, leaves the
     /// file out or cannot read it (a provider without a capability it needs,
     /// which is noticed and left unsettled).
     pub(super) fn judged<'a>(
@@ -460,7 +460,7 @@ impl Engine {
         resolved: &'a lighthouse_spec::Rules,
         file: &File,
         gathered: &mut Gathered,
-    ) -> Option<(&'a Options, Severity, Applicability)> {
+    ) -> Option<(&'a Params, Severity, Applicability)> {
         let meta = rule.manifest();
         let config = resolved.get(&meta.id)?;
         let level = config.level?;

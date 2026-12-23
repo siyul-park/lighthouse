@@ -211,7 +211,7 @@ fn example_rules_are_enforced() {
         rule_with(&file(
             "      files: [{ path: a, body: x }]\n      params: { nope: 1 }\n",
         )),
-        "unknown option",
+        "unknown param",
     );
     rejected(
         rule_with(&file("      files: [{ path: a }]\n")),
@@ -245,7 +245,7 @@ fn example_sources_resolve_next_to_the_rule_file() {
     rejected(files, "plain relative path");
 }
 
-fn options(kind: &str, default: &str, per_language: &str) -> String {
+fn params(kind: &str, default: &str, per_language: &str) -> String {
     format!(
         "  params:\n    properties:\n      max:\n        type: {kind}\n        default: {default}\n        description: d\n    additionalProperties: false\n{per_language}"
     )
@@ -323,7 +323,7 @@ fn an_expect_of_a_multi_file_example_names_its_file() {
 
 #[test]
 fn a_param_key_is_snake_case_words() {
-    let keyed = |key: &str| options("integer", "1", "").replace("max:", &format!("{key}:"));
+    let keyed = |key: &str| params("integer", "1", "").replace("max:", &format!("{key}:"));
     for key in ["max_words", "utf8", "max"] {
         Catalog::from_files(rule_with(&keyed(key)), &lighthouse_test_support::cel()).unwrap();
     }
@@ -364,20 +364,20 @@ fn a_variable_name_is_snake_case_words() {
 }
 
 #[test]
-fn option_values_match_their_type() {
+fn param_values_match_their_type() {
     Catalog::from_files(
-        rule_with(&options("integer", "1", "")),
+        rule_with(&params("integer", "1", "")),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
     Catalog::from_files(
-        rule_with(&options("array", "[a]", "")),
+        rule_with(&params("array", "[a]", "")),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    rejected(rule_with(&options("integer", "one", "")), "not an integer");
+    rejected(rule_with(&params("integer", "one", "")), "not an integer");
     rejected(
-        rule_with(&options(
+        rule_with(&params(
             "integer",
             "1",
             "  languages:\n    go:\n      params: { max: true }\n",
@@ -385,27 +385,27 @@ fn option_values_match_their_type() {
         "not an integer",
     );
     rejected(
-        rule_with(&options(
+        rule_with(&params(
             "integer",
             "1",
             "  languages:\n    go:\n      params: { mx: 2 }\n",
         )),
-        "unknown option `mx`",
+        "unknown param `mx`",
     );
     rejected(
-        rule_with(&options("integer", "1", "").replace("false", "true")),
+        rule_with(&params("integer", "1", "").replace("false", "true")),
         "additionalProperties",
     );
     rejected(
-        rule_with(&options("integer", "1", "").replace("description: d", "description: ''")),
+        rule_with(&params("integer", "1", "").replace("description: d", "description: ''")),
         "needs a description",
     );
 }
 
-const LIMIT_OPTION: &str = "  params:\n    properties:\n      max:\n        $ref: '#/$defs/limit'\n        default: 3\n        description: d\n    additionalProperties: false\n";
+const LIMIT_PARAM: &str = "  params:\n    properties:\n      max:\n        $ref: '#/$defs/limit'\n        default: 3\n        description: d\n    additionalProperties: false\n";
 
 fn limit_rule() -> Rule {
-    Catalog::from_files(rule_with(LIMIT_OPTION), &lighthouse_test_support::cel())
+    Catalog::from_files(rule_with(LIMIT_PARAM), &lighthouse_test_support::cel())
         .unwrap()
         .rule("p/a")
         .unwrap()
@@ -424,7 +424,7 @@ fn a_limit_is_an_integer_or_an_object_of_integers() {
         json!({ "default": 6, "constructor": 7, "test": -1 }),
         json!({ "default": -1, "function": 3 }),
     ] {
-        assert!(rule.resolve_options(&max(ok.clone()), None).is_ok(), "{ok}");
+        assert!(rule.resolve_params(&max(ok.clone()), None).is_ok(), "{ok}");
     }
     for (bad, needle) in [
         (json!(-2), "at least -1"),
@@ -439,7 +439,7 @@ fn a_limit_is_an_integer_or_an_object_of_integers() {
         (json!({ "closure": 3 }), "unknown key `closure`"),
     ] {
         let problem = rule
-            .resolve_options(&max(bad.clone()), None)
+            .resolve_params(&max(bad.clone()), None)
             .unwrap_err()
             .to_string();
         assert!(problem.contains(needle), "{bad}: {problem}");
@@ -455,9 +455,9 @@ fn one_of_accepts_exactly_one_matching_shape() {
         .unwrap()
         .clone();
     let v = |x| Map::from_iter([("v".to_owned(), x)]);
-    assert!(rule.resolve_options(&v(json!(2.5)), None).is_ok());
+    assert!(rule.resolve_params(&v(json!(2.5)), None).is_ok());
     let problem = rule
-        .resolve_options(&v(json!(2)), None)
+        .resolve_params(&v(json!(2)), None)
         .unwrap_err()
         .to_string();
     assert!(problem.contains("more than one"), "{problem}");

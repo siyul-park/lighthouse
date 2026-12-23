@@ -133,7 +133,7 @@ pub(crate) struct Setting {
     pub provider: String,
     /// The build of Lighthouse: its attribute builders and built-in checks.
     pub tool: String,
-    /// The digest of the projects that inject the language, which the options
+    /// The digest of the projects that inject the language, which the params
     /// of a rule do not hold (they decide the attributes, not the rule), so
     /// they are part of the key and not of the assumption.
     pub injected: String,

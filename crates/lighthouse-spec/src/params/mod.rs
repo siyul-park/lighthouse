@@ -1,5 +1,5 @@
-//! The options of a rule, declared as a JSON Schema object: one property
-//! per option with its `type`, `default` and `description`. Rules read their
+//! The params of a rule, declared as a JSON Schema object: one property
+//! per param with its `type`, `default` and `description`. Rules read their
 //! defaults from here, not from code.
 
 use std::{collections::BTreeMap, fmt, ops::Deref};
@@ -10,18 +10,18 @@ use serde_json::{Map, Value};
 
 mod shape;
 
-/// The option of a rule that reports several kinds: a list whose items
+/// The param of a rule that reports several kinds: a list whose items
 /// are one of the declared kinds, of which the default switches some on.
 pub(crate) const KINDS: &str = "kinds";
 
 pub(crate) use shape::merge;
 pub use shape::{LIMIT_ROLES, Shape, limit};
 
-/// The JSON type the values of an option must have; `number` accepts any
+/// The JSON type the values of a param must have; `number` accepts any
 /// number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum OptionType {
+pub enum ParamType {
     Integer,
     Number,
     Boolean,
@@ -30,7 +30,7 @@ pub enum OptionType {
     Object,
 }
 
-impl OptionType {
+impl ParamType {
     pub(crate) fn accepts(self, value: &Value) -> bool {
         match self {
             Self::Integer => value.is_i64() || value.is_u64(),
@@ -43,7 +43,7 @@ impl OptionType {
     }
 }
 
-impl fmt::Display for OptionType {
+impl fmt::Display for ParamType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Integer => "an integer",
@@ -56,21 +56,21 @@ impl fmt::Display for OptionType {
     }
 }
 
-/// A JSON Schema object that declares the options of a rule. Keys not
+/// A JSON Schema object that declares the params of a rule. Keys not
 /// declared are refused: `additionalProperties` is `false`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OptionsSchema {
+pub struct ParamsSchema {
     #[serde(default)]
     #[schemars(extend("propertyNames" = {"pattern": crate::name::SNAKE_CASE}))]
-    pub properties: BTreeMap<String, OptionSchema>,
+    pub properties: BTreeMap<String, ParamSchema>,
     #[serde(default)]
     pub additional_properties: bool,
 }
 
-impl OptionsSchema {
+impl ParamsSchema {
     /// A schema over `properties` that refuses any other key.
-    pub fn new(properties: BTreeMap<String, OptionSchema>) -> Self {
+    pub fn new(properties: BTreeMap<String, ParamSchema>) -> Self {
         Self {
             properties,
             additional_properties: false,
@@ -83,7 +83,7 @@ impl OptionsSchema {
 /// refused.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "Map<String, Value>")]
-pub struct OptionSchema {
+pub struct ParamSchema {
     #[serde(flatten)]
     pub shape: Shape,
     pub default: Value,
@@ -92,9 +92,9 @@ pub struct OptionSchema {
     pub strict_default: bool,
 }
 
-impl OptionSchema {
-    /// An option of one type.
-    pub fn new(kind: OptionType, default: Value, description: impl Into<String>) -> Self {
+impl ParamSchema {
+    /// A param of one type.
+    pub fn new(kind: ParamType, default: Value, description: impl Into<String>) -> Self {
         Self {
             shape: Shape::of(kind),
             default,
@@ -104,7 +104,7 @@ impl OptionSchema {
     }
 }
 
-impl TryFrom<Map<String, Value>> for OptionSchema {
+impl TryFrom<Map<String, Value>> for ParamSchema {
     type Error = String;
 
     fn try_from(mut keys: Map<String, Value>) -> Result<Self, String> {
@@ -129,7 +129,7 @@ impl TryFrom<Map<String, Value>> for OptionSchema {
     }
 }
 
-impl Deref for OptionSchema {
+impl Deref for ParamSchema {
     type Target = Shape;
 
     fn deref(&self) -> &Shape {
@@ -142,7 +142,7 @@ impl Deref for OptionSchema {
 /// over both.
 pub(crate) fn resolve(
     id: &str,
-    schema: &OptionsSchema,
+    schema: &ParamsSchema,
     own: Option<&Map<String, Value>>,
     configured: &Map<String, Value>,
 ) -> Result<Map<String, Value>, crate::Error> {
@@ -150,17 +150,14 @@ pub(crate) fn resolve(
         let property = schema
             .properties
             .get(key)
-            .ok_or_else(|| crate::Error::invalid(id, format!("unknown option `{key}`")))?;
+            .ok_or_else(|| crate::Error::invalid(id, format!("unknown param `{key}`")))?;
         property
-            .check(value, &format!("option `{key}`"))
+            .check(value, &format!("param `{key}`"))
             .map_err(|problem| crate::Error::invalid(id, problem))?;
     }
     let mut resolved = Map::new();
     for (key, property) in &schema.properties {
-        let stack = [
-            own.and_then(|options| options.get(key)),
-            configured.get(key),
-        ];
+        let stack = [own.and_then(|params| params.get(key)), configured.get(key)];
         let value = stack
             .into_iter()
             .flatten()
@@ -171,10 +168,10 @@ pub(crate) fn resolve(
 }
 
 /// What `schema` and the values the `languages` set contribute to a meaning:
-/// each option's type and default, the alternatives or named shape a plain type
+/// each param's type and default, the alternatives or named shape a plain type
 /// does not say, and what each language sets.
 pub(crate) fn content<'a>(
-    schema: Option<&OptionsSchema>,
+    schema: Option<&ParamsSchema>,
     languages: impl IntoIterator<Item = (&'a String, &'a Map<String, Value>)>,
 ) -> Value {
     let properties: Map<String, Value> = schema

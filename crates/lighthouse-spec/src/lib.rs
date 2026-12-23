@@ -22,9 +22,9 @@ mod kinds;
 mod model_check;
 mod name;
 mod native;
-mod options;
 mod origin;
 mod pack;
+mod params;
 mod program;
 mod project;
 mod rule;
@@ -36,8 +36,7 @@ mod validate;
 mod walk;
 
 pub use attribute::{
-    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
-    CelValue,
+    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeValue, CelValue,
 };
 pub use block::{BLOCK_TYPES, Block, CheckBlock, FixBlock};
 pub use expression::{
@@ -61,7 +60,7 @@ use attribute::RESERVED_FIELDS;
 pub use attribute_use::{AttributeRef, AttributeUse};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
-pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
+pub use check::{At, CelCheck, Check, CheckKind, Identity, Variable};
 pub use command::CommandCheck;
 pub use env::{Env, SharedProgram, base};
 pub use error::Error;
@@ -77,21 +76,21 @@ pub use kinds::{
 };
 pub use model_check::ModelCheck;
 pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
-pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
 use pack::{PackSpec, SectionSpec};
+pub use params::{LIMIT_ROLES, ParamSchema, ParamType, ParamsSchema, Shape, limit};
 pub use program::{
     Batching, Cwd, Output, Point, Program, ProgramSpec, Sandbox, Sarif, SarifColumns, Stdin,
     Stream, file_attribute, request,
 };
 pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, RuleStatus, authored_severity};
-pub use scope::{Scope, Subject};
+pub use scope::{Scope, SubjectKind};
 use sources::SourceMapSpec;
 pub use sources::anchor;
 
 /// The JSON Schema of every kind this crate defines.
 pub fn descriptors() -> Vec<Schema> {
     let mut rule = Schema::new::<RuleSpec>();
-    // The named shape a `$ref` of an option may point to.
+    // The named shape a `$ref` of a param may point to.
     if let Some(defs) = rule
         .schema
         .get_mut("$defs")

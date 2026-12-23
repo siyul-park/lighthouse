@@ -45,7 +45,7 @@ Phases overlap slightly (rules run while later providers finish), so they do not
 What the result cache (host) and the provider unit caches (F2) save. `scripts/fastgate.sh <repo>...` measures
 it on a temporary copy of each repository and fails unless every warm run prints the same JSON and exit code
 as a `--no-cache` run of the same tree, after each of seven edits (a body-only edit, a rename of a called
-function, a new caller in another file, a new exported type with a homonym, a rule option, the check of a
+function, a new caller in another file, a new exported type with a homonym, a rule param, the check of a
 rule, a deleted file). Apple M4 Pro, 24 GiB, release build, Go build cache warm, `--no-store`, median of 3,
 total ms. The `lighthouse` row is this repository at the commit measured (Rust and Go, strict project), not the
 frozen `strict-root` copy.

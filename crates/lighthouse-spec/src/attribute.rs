@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    AttributeRef, Error, FieldRead, OBJECT, OptionsSchema, PARAMS, REQUEST, Select, VARIABLES,
+    AttributeRef, Error, FieldRead, OBJECT, PARAMS, ParamsSchema, REQUEST, SubjectKind, VARIABLES,
     Variable,
 };
 
@@ -27,8 +27,9 @@ pub use lighthouse_model::AttributeParams;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AttributeSpec {
-    /// The kind of node the attribute is a field of.
-    pub subject: AttributeSubject,
+    /// The kind of node the attribute is a field of: only `file`, `symbol`,
+    /// `function` and `test` are supported yet.
+    pub subject: SubjectKind,
     /// The name nodes of the subject read it by: snake_case, and no field of
     /// the node or of its ancestors kinds.
     #[schemars(regex(pattern = crate::name::SNAKE_CASE))]
@@ -36,7 +37,7 @@ pub struct AttributeSpec {
     pub description: String,
     /// What a project may tune, as a rule's `params`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub params: Option<OptionsSchema>,
+    pub params: Option<ParamsSchema>,
     /// How the value of a node is computed, for every language that has no
     /// `value` of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -49,134 +50,6 @@ pub struct AttributeSpec {
 
 impl Spec for AttributeSpec {
     const KIND: &'static str = "Attribute";
-}
-
-/// What an attribute is about: the kind of node it is a field of.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
-)]
-#[serde(rename_all = "kebab-case")]
-pub enum AttributeSubject {
-    File,
-    Symbol,
-    Function,
-    Test,
-    /// Not supported yet.
-    Comment,
-    /// Not supported yet.
-    Directive,
-    /// Not supported yet.
-    Module,
-    /// Not supported yet.
-    Project,
-    /// Not supported yet.
-    Reference,
-    /// Not supported yet.
-    Event,
-    /// Not supported yet.
-    Rule,
-}
-
-impl AttributeSubject {
-    /// The spelling used in files and in messages.
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::File => "file",
-            Self::Symbol => "symbol",
-            Self::Function => "function",
-            Self::Test => "test",
-            Self::Comment => "comment",
-            Self::Directive => "directive",
-            Self::Module => "module",
-            Self::Project => "project",
-            Self::Reference => "reference",
-            Self::Event => "event",
-            Self::Rule => "rule",
-        }
-    }
-
-    /// The subject spelled `name`, as `name` gives it.
-    pub fn from_name(name: &str) -> Option<Self> {
-        [
-            Self::File,
-            Self::Symbol,
-            Self::Function,
-            Self::Test,
-            Self::Comment,
-            Self::Directive,
-            Self::Module,
-            Self::Project,
-            Self::Reference,
-            Self::Event,
-            Self::Rule,
-        ]
-        .into_iter()
-        .find(|subject| subject.name() == name)
-    }
-
-    /// The subject whose nodes a check that selects `select` judges, when
-    /// attributes can be a field of them.
-    pub fn of(select: Select) -> Option<Self> {
-        match select {
-            Select::Symbol => Some(Self::Symbol),
-            Select::Function => Some(Self::Function),
-            Select::Test => Some(Self::Test),
-            Select::File => Some(Self::File),
-            Select::Comment => Some(Self::Comment),
-            Select::Directive => Some(Self::Directive),
-            Select::Reference | Select::Module | Select::Event | Select::Rule => None,
-        }
-    }
-
-    /// The subject of the nodes a check that selects `select` judges.
-    pub fn node_of(select: Select) -> Self {
-        match select {
-            Select::Symbol => Self::Symbol,
-            Select::Function => Self::Function,
-            Select::Test => Self::Test,
-            Select::File => Self::File,
-            Select::Comment => Self::Comment,
-            Select::Directive => Self::Directive,
-            Select::Reference => Self::Reference,
-            Select::Module => Self::Module,
-            Select::Event => Self::Event,
-            Select::Rule => Self::Rule,
-        }
-    }
-
-    /// The sort of the attributes of its nodes when they are symbols: `symbol`,
-    /// `function` or `test`.
-    pub fn sort(self) -> Option<&'static str> {
-        match self {
-            Self::Symbol | Self::Function | Self::Test => Some(self.name()),
-            Self::File
-            | Self::Comment
-            | Self::Directive
-            | Self::Module
-            | Self::Project
-            | Self::Reference
-            | Self::Event
-            | Self::Rule => None,
-        }
-    }
-
-    /// Whether attributes of this subject are supported: the file and the
-    /// symbols of one file, which attributes are built for.
-    pub fn supported(self) -> bool {
-        self == Self::File || self.sort().is_some()
-    }
-
-    /// Whether an attribute of this subject is a field of the nodes of `node`:
-    /// the kind itself, and the kinds that are also symbols (a symbol
-    /// attribute is a field of functions and tests, a function attribute of
-    /// tests).
-    pub(crate) fn covers(self, node: Self) -> bool {
-        self == node
-            || matches!(
-                (self, node),
-                (Self::Symbol, Self::Function | Self::Test) | (Self::Function, Self::Test)
-            )
-    }
 }
 
 /// What one language changes about an attribute.
@@ -356,12 +229,12 @@ impl Attribute {
         configured: &Map<String, Value>,
         language: Option<&str>,
     ) -> Result<Map<String, Value>, Error> {
-        let empty = OptionsSchema::default();
+        let empty = ParamsSchema::default();
         let schema = self.params.as_ref().unwrap_or(&empty);
         let own = language
             .and_then(|l| self.languages.get(l))
             .map(|l| &l.params);
-        crate::options::resolve(self.id(), schema, own, configured)
+        crate::params::resolve(self.id(), schema, own, configured)
     }
 
     /// What the attribute means to a reader: its subject and field, the types
@@ -370,7 +243,7 @@ impl Attribute {
     /// for an attribute without params: a value the code model could state
     /// as well changes nothing a judgment was about.
     pub(crate) fn meaning_content(&self) -> Option<Value> {
-        let params = crate::options::content(
+        let params = crate::params::content(
             self.params.as_ref(),
             self.languages.iter().map(|(id, l)| (id, &l.params)),
         );

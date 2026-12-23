@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::Value;
 
-use crate::{OptionType, OptionsSchema, Subject};
+use crate::{ParamType, ParamsSchema, SubjectKind};
 
 /// How long a program may run when it names no `timeout`.
 pub(crate) const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
@@ -118,7 +118,7 @@ pub struct Program {
     /// not set fails the run, naming it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<String, String>,
-    /// The name of an option of the rule, a list of objects that map
+    /// The name of a param of the rule, a list of objects that map
     /// variable names to strings, as `strategy.matrix.include` of GitHub
     /// Actions does. The program runs once for each item, with the item added
     /// to its `env` (a name `env` has is refused), and each finding's message
@@ -272,8 +272,8 @@ impl Program {
     /// The first problem with the program bound at `point`, described, for a
     /// rule about `subject`: a check of a `file` rule is run for one
     /// file, which `cwd: file` needs. A fix has the file of its finding.
-    pub fn problem_in(&self, point: Point, subject: Subject) -> Option<String> {
-        self.problem_for(point, point == Point::Check && subject == Subject::File)
+    pub fn problem_in(&self, point: Point, subject: SubjectKind) -> Option<String> {
+        self.problem_for(point, point == Point::Check && subject == SubjectKind::File)
     }
 
     fn problem_for(&self, point: Point, file_scope: bool) -> Option<String> {
@@ -416,15 +416,15 @@ impl Program {
             .then(|| "`matrix` needs `output: lines` or `status`".to_owned())
     }
 
-    /// What is wrong with `matrix` against the options the rule declares:
+    /// What is wrong with `matrix` against the params the rule declares:
     /// it names a list of objects whose values are strings.
-    pub fn matrix_option_problem(&self, options: &OptionsSchema) -> Option<String> {
+    pub fn matrix_param_problem(&self, params: &ParamsSchema) -> Option<String> {
         let name = self.matrix.as_deref()?;
-        let Some(option) = options.properties.get(name) else {
-            return Some(format!("`matrix` names `{name}`, which is not an option"));
+        let Some(param) = params.properties.get(name) else {
+            return Some(format!("`matrix` names `{name}`, which is not a param"));
         };
-        let items = option.items.as_deref().filter(|items| {
-            option.kind == Some(OptionType::Array) && items.kind == Some(OptionType::Object)
+        let items = param.items.as_deref().filter(|items| {
+            param.kind == Some(ParamType::Array) && items.kind == Some(ParamType::Object)
         });
         let Some(items) = items else {
             return Some(format!(
@@ -434,7 +434,7 @@ impl Program {
         items
             .properties
             .iter()
-            .any(|(_, value)| value.kind != Some(OptionType::String))
+            .any(|(_, value)| value.kind != Some(ParamType::String))
             .then(|| format!("`matrix` names `{name}`, whose items must have string values"))
     }
 

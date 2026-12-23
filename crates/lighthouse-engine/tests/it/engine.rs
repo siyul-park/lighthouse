@@ -10,7 +10,7 @@ use std::{
 
 use lighthouse_engine::{Engine, Error};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Incomplete, Options, Position, Severity, Span,
+    Diagnostic, Fingerprint, Incomplete, Params, Position, Severity, Span,
     ucm::{Capability, Fragment},
 };
 use lighthouse_model::{RunScope, TestScope, ucm::Applicability};
@@ -114,16 +114,16 @@ impl Rule for Fake {
     fn manifest(&self) -> &RuleManifest {
         &self.meta
     }
-    fn validate(&self, options: &Options) -> Result<(), PluginError> {
-        match options.keys().next() {
-            Some(k) if k != "ok" => Err(PluginError::Options {
+    fn validate(&self, params: &Params) -> Result<(), PluginError> {
+        match params.keys().next() {
+            Some(k) if k != "ok" => Err(PluginError::Params {
                 rule: self.meta.id.clone(),
                 message: k.clone(),
             }),
             _ => Ok(()),
         }
     }
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let at = Span {
             start: Position { line: 1, col: 1 },
             end: Position { line: 1, col: 1 },
@@ -679,7 +679,7 @@ fn outcome_exit_code() {
 }
 
 #[test]
-fn construction_validates_plugins_presets_rules_and_options() {
+fn construction_validates_plugins_presets_rules_and_params() {
     let dir = project(&[("x.txt", b"1")]);
     let err = |toml: &str| engine(&dir, toml).err().expect("config is invalid");
     assert!(matches!(
@@ -706,13 +706,13 @@ fn construction_validates_plugins_presets_rules_and_options() {
         err(
             "plugins = [\"fake\"]\n[rules]\n\"fake/each\" = { level = \"warn\", params = { bad = 1 } }"
         ),
-        Error::Plugin(PluginError::Options { .. })
+        Error::Plugin(PluginError::Params { .. })
     ));
     assert!(matches!(
         err(
             "plugins = [\"fake\"]\n[[overrides]]\nrules = { \"fake/each\" = { level = \"warn\", params = { bad = 1 } } }"
         ),
-        Error::Plugin(PluginError::Options { .. })
+        Error::Plugin(PluginError::Params { .. })
     ));
 }
 
@@ -777,7 +777,7 @@ fn engine_check_gives_the_same_outcome_on_every_run_however_the_rules_interleave
 
         assert_eq!(again.diagnostics, first.diagnostics);
         assert_eq!(again.attributes, first.attributes);
-        assert_eq!(again.options, first.options);
+        assert_eq!(again.params, first.params);
         assert_eq!(again.notices, first.notices);
         assert_eq!(again.incomplete, first.incomplete);
     }

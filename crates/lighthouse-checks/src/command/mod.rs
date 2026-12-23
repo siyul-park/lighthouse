@@ -61,9 +61,8 @@ pub(crate) struct CommandRule {
     absent: Absent,
 }
 
-/// The options of a language over the rule's own (`None`: the rule's).
-pub(crate) type OptionsIn<'a> =
-    dyn Fn(Option<&str>) -> Result<Map<String, Value>, PluginError> + 'a;
+/// The params of a language over the rule's own (`None`: the rule's).
+pub(crate) type ParamsIn<'a> = dyn Fn(Option<&str>) -> Result<Map<String, Value>, PluginError> + 'a;
 
 impl CommandRule {
     pub(crate) fn new(arms: Arms, title: &str, bundled: bool, absent: Absent) -> Self {
@@ -77,18 +76,18 @@ impl CommandRule {
     }
 
     /// The findings of the rule over the file in `ctx`, or over the project;
-    /// `options_in` gives the options of a language over the rule's own.
+    /// `params_in` gives the params of a language over the rule's own.
     pub(crate) fn check(
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options_in: &OptionsIn,
+        params_in: &ParamsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
         let unstated = !self.cacheable(meta.scope);
         if unstated {
             ctx.queries.pull(PROJECT_STATE.name(), "")?;
         }
-        let found = self.run_programs(meta, ctx, options_in)?;
+        let found = self.run_programs(meta, ctx, params_in)?;
         // What the program read is not known, so only a clean answer is kept:
         // one that finds something may be the doing of something outside the
         // project, which nothing here would see change.
@@ -103,7 +102,7 @@ impl CommandRule {
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options_in: &OptionsIn,
+        params_in: &ParamsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
         if meta.scope == RunScope::File {
             let Some((file, text)) = ctx.file else {
@@ -125,7 +124,7 @@ impl CommandRule {
                 ));
                 return Ok(Vec::new());
             }
-            let options = options_in(Some(language))?;
+            let params = params_in(Some(language))?;
             let held = self.root_for(ctx, Some(file.path.as_path()))?;
             let root = Self::root_of(ctx, &held);
             let program = &block.program;
@@ -133,11 +132,11 @@ impl CommandRule {
                 // What the file names may be any file of the project.
                 ctx.queries.pull(PATHS, "")?;
             }
-            if let Some(found) = self.answered((meta, ctx, &options), &file.path)? {
+            if let Some(found) = self.answered((meta, ctx, &params), &file.path)? {
                 return Ok(found);
             }
             let mut found = Vec::new();
-            for run in self.invocations(program, (meta, ctx, &options), &root)? {
+            for run in self.invocations(program, (meta, ctx, &params), &root)? {
                 found.extend(run.in_item(run.one(&file.path, Some(text.get())))?);
             }
             return Ok(found);
@@ -146,8 +145,8 @@ impl CommandRule {
         let root = Self::root_of(ctx, &held);
         let mut found = Vec::new();
         for (language, program, files) in self.assigned(ctx) {
-            let options = options_in(language.as_deref())?;
-            for run in self.invocations(program, (meta, ctx, &options), &root)? {
+            let params = params_in(language.as_deref())?;
+            for run in self.invocations(program, (meta, ctx, &params), &root)? {
                 found.extend(run.in_item(self.over(&run, program, &files, ctx))?);
             }
         }
@@ -201,10 +200,10 @@ impl CommandRule {
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options: &Map<String, Value>,
+        params: &Map<String, Value>,
         files: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, PluginError> {
-        self.answers((meta, ctx, options), files)
+        self.answers((meta, ctx, params), files)
     }
 
     /// The runs of `program` for the rule `meta` over `ctx`, in `root`: one,
@@ -218,12 +217,12 @@ impl CommandRule {
         let Some(name) = &program.matrix else {
             return Ok(vec![self.invocation(program, check, root, None)?]);
         };
-        let (meta, _, options) = check;
+        let (meta, _, params) = check;
         let incomplete = |reason: String| PluginError::Incomplete(format!("{}: {reason}", meta.id));
-        let items = match options.get(name) {
+        let items = match params.get(name) {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(items)) => items.clone(),
-            Some(_) => return Err(incomplete(format!("option `{name}` is not a list"))),
+            Some(_) => return Err(incomplete(format!("param `{name}` is not a list"))),
         };
         items
             .iter()
@@ -249,7 +248,7 @@ impl CommandRule {
     fn invocation<'a>(
         &'a self,
         program: &'a Program,
-        (meta, ctx, options): (&'a RuleManifest, &'a Context<'a>, &Map<String, Value>),
+        (meta, ctx, params): (&'a RuleManifest, &'a Context<'a>, &Map<String, Value>),
         root: &Path,
         item: Option<BTreeMap<String, String>>,
     ) -> Result<Invocation<'a>, PluginError> {
@@ -276,7 +275,7 @@ impl CommandRule {
             &declared,
             context(
                 &json!({ "id": meta.id }).to_string(),
-                &Value::Object(options.clone()).to_string(),
+                &Value::Object(params.clone()).to_string(),
             ),
             Home::User,
             |name| std::env::var(name).ok(),

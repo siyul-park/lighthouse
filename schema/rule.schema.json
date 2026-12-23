@@ -70,7 +70,7 @@
       ]
     },
     "CelFix": {
-      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `params` and the check's\n`variables`. An empty list proposes no edit.",
       "properties": {
         "edits": {
           "type": "string"
@@ -156,7 +156,19 @@
             "select": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Select"
+                  "$ref": "#/$defs/SubjectKind",
+                  "enum": [
+                    "symbol",
+                    "function",
+                    "reference",
+                    "module",
+                    "file",
+                    "test",
+                    "comment",
+                    "directive",
+                    "event",
+                    "rule"
+                  ]
                 },
                 {
                   "type": "null"
@@ -241,7 +253,19 @@
             "select": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Select"
+                  "$ref": "#/$defs/SubjectKind",
+                  "enum": [
+                    "symbol",
+                    "function",
+                    "reference",
+                    "module",
+                    "file",
+                    "test",
+                    "comment",
+                    "directive",
+                    "event",
+                    "rule"
+                  ]
                 },
                 {
                   "type": "null"
@@ -329,7 +353,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of a param of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"
@@ -437,7 +461,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of a param of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"
@@ -588,7 +612,7 @@
         },
         "params": {
           "additionalProperties": true,
-          "description": "Rule options the example runs with.",
+          "description": "Rule params the example runs with.",
           "type": "object"
         }
       },
@@ -941,32 +965,6 @@
       },
       "type": "object"
     },
-    "OptionSchema": {
-      "additionalProperties": true,
-      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
-      "type": "object"
-    },
-    "OptionsSchema": {
-      "additionalProperties": false,
-      "description": "A JSON Schema object that declares the options of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
-      "properties": {
-        "additionalProperties": {
-          "default": false,
-          "type": "boolean"
-        },
-        "properties": {
-          "additionalProperties": {
-            "$ref": "#/$defs/OptionSchema"
-          },
-          "default": {},
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"
-          },
-          "type": "object"
-        }
-      },
-      "type": "object"
-    },
     "Output": {
       "description": "What a program prints, which decides what its result is. A program has one\nof two results: findings (`lines`, `sarif`, `status`) or changes (`files`,\n`stdout`).",
       "oneOf": [
@@ -996,6 +994,32 @@
           "type": "string"
         }
       ]
+    },
+    "ParamSchema": {
+      "additionalProperties": true,
+      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
+      "type": "object"
+    },
+    "ParamsSchema": {
+      "additionalProperties": false,
+      "description": "A JSON Schema object that declares the params of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "properties": {
+        "additionalProperties": {
+          "default": false,
+          "type": "boolean"
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ParamSchema"
+          },
+          "default": {},
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
     },
     "Provenance": {
       "additionalProperties": false,
@@ -1057,13 +1081,13 @@
           "additionalProperties": {
             "$ref": "#/$defs/LanguageSpec"
           },
-          "description": "The languages the rule applies to, by language id, with what each\nchanges: option values and the `check` and `fix` that replace the\nrule's own. Absent or empty, it applies to every language; otherwise to\nexactly these, and `{}` lists a language that changes nothing.",
+          "description": "The languages the rule applies to, by language id, with what each\nchanges: param values and the `check` and `fix` that replace the\nrule's own. Absent or empty, it applies to every language; otherwise to\nexactly these, and `{}` lists a language that changes nothing.",
           "type": "object"
         },
         "params": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OptionsSchema"
+              "$ref": "#/$defs/ParamsSchema"
             },
             {
               "type": "null"
@@ -1248,7 +1272,16 @@
           "type": "boolean"
         },
         "subject": {
-          "$ref": "#/$defs/Subject"
+          "$ref": "#/$defs/SubjectKind",
+          "enum": [
+            "symbol",
+            "file",
+            "module",
+            "reference",
+            "project",
+            "test",
+            "rule"
+          ]
         },
         "tests": {
           "$ref": "#/$defs/TestScope",
@@ -1259,42 +1292,6 @@
         "subject"
       ],
       "type": "object"
-    },
-    "Select": {
-      "description": "What a CEL check looks at; each choice is what the check reads as `object`.",
-      "oneOf": [
-        {
-          "enum": [
-            "symbol",
-            "function",
-            "reference",
-            "module",
-            "file",
-            "test"
-          ],
-          "type": "string"
-        },
-        {
-          "const": "comment",
-          "description": "A comment of a file, with its text and position.",
-          "type": "string"
-        },
-        {
-          "const": "directive",
-          "description": "A suppression directive of a comment (`lighthouse:disable ...`), one\nper rule it names: its `rule`, `reason`, whether it suppressed a\nfinding (`used`) and the text and place of the directive. Judged after\nthe other rules, so that what a directive suppressed is known.",
-          "type": "string"
-        },
-        {
-          "const": "event",
-          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `line` and the function it is in (`event.func`).",
-          "type": "string"
-        },
-        {
-          "const": "rule",
-          "description": "A rule document of the project: its name, pack, labels and kind,\nand where it is written.",
-          "type": "string"
-        }
-      ]
     },
     "Severity": {
       "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
@@ -1347,17 +1344,28 @@
         }
       ]
     },
-    "Subject": {
-      "description": "What a rule talks about. Mapping to the run scope of a rule is\n`Subject::run_scope`.",
+    "SubjectKind": {
+      "description": "The kind of node something is about: what a rule's scope is over, what a\ncheck selects and what an attribute is a field of. Each document allows\nsome of them.",
       "oneOf": [
         {
           "enum": [
-            "symbol",
             "file",
+            "symbol",
+            "function",
+            "test",
             "module",
-            "project",
-            "test"
+            "project"
           ],
+          "type": "string"
+        },
+        {
+          "const": "comment",
+          "description": "A comment of a file, with its text and position.",
+          "type": "string"
+        },
+        {
+          "const": "directive",
+          "description": "A suppression directive of a comment (`lighthouse:disable ...`), one\nper rule it names: its `rule`, `reason`, whether it suppressed a\nfinding (`used`) and the text and place of the directive. Judged after\nthe other rules, so that what a directive suppressed is known.",
           "type": "string"
         },
         {
@@ -1366,8 +1374,13 @@
           "type": "string"
         },
         {
+          "const": "event",
+          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `line` and the function it is in (`event.func`).",
+          "type": "string"
+        },
+        {
           "const": "rule",
-          "description": "A rule document of the project.",
+          "description": "A rule document of the project: its name, pack, labels and kind,\nand where it is written.",
           "type": "string"
         }
       ]

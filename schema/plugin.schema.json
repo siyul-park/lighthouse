@@ -1,54 +1,5 @@
 {
   "$defs": {
-    "AttributeSubject": {
-      "description": "What an attribute is about: the kind of node it is a field of.",
-      "oneOf": [
-        {
-          "enum": [
-            "file",
-            "symbol",
-            "function",
-            "test"
-          ],
-          "type": "string"
-        },
-        {
-          "const": "comment",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "directive",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "module",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "project",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "reference",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "event",
-          "description": "Not supported yet.",
-          "type": "string"
-        },
-        {
-          "const": "rule",
-          "description": "Not supported yet.",
-          "type": "string"
-        }
-      ]
-    },
     "Capability": {
       "description": "Provider feature that rules may require.",
       "oneOf": [
@@ -200,7 +151,7 @@
           "description": "The JSON Schema of the value."
         },
         "subject": {
-          "$ref": "#/$defs/AttributeSubject",
+          "$ref": "#/$defs/SubjectKind",
           "description": "The kind of node the value is a field of."
         },
         "version": {
@@ -327,6 +278,47 @@
         "command"
       ],
       "type": "object"
+    },
+    "SubjectKind": {
+      "description": "The kind of node something is about: what a rule's scope is over, what a\ncheck selects and what an attribute is a field of. Each document allows\nsome of them.",
+      "oneOf": [
+        {
+          "enum": [
+            "file",
+            "symbol",
+            "function",
+            "test",
+            "module",
+            "project"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "comment",
+          "description": "A comment of a file, with its text and position.",
+          "type": "string"
+        },
+        {
+          "const": "directive",
+          "description": "A suppression directive of a comment (`lighthouse:disable ...`), one\nper rule it names: its `rule`, `reason`, whether it suppressed a\nfinding (`used`) and the text and place of the directive. Judged after\nthe other rules, so that what a directive suppressed is known.",
+          "type": "string"
+        },
+        {
+          "const": "reference",
+          "description": "A place where code names a declaration: a call, a read, a write, a\ntype or an import.",
+          "type": "string"
+        },
+        {
+          "const": "event",
+          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `line` and the function it is in (`event.func`).",
+          "type": "string"
+        },
+        {
+          "const": "rule",
+          "description": "A rule document of the project: its name, pack, labels and kind,\nand where it is written.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/plugin.schema.json",
