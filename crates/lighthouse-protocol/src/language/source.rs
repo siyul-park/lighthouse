@@ -1,8 +1,10 @@
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use super::{lines::LineIndex, wire::Span};
 
 /// A provider-specific AST and its independent source-map sidecar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -157,6 +159,100 @@ impl TextOffsets {
     }
 }
 
+/// Where the text of a region lies in its host file: the one mapping from what
+/// a provider reads to what the host writes.
+///
+/// A segment as long as its source is exact to the byte; one of another length
+/// (an escape, a fold) is taken whole. A range that ends in another segment
+/// than it starts in holds the host text between them.
+#[derive(Debug, Clone)]
+pub struct RegionMap<'a> {
+    text: LineIndex<'a>,
+    host: &'a LineIndex<'a>,
+    /// Ordered, covering the text; at least one.
+    segments: Cow<'a, [TextMapSegment]>,
+}
+
+impl<'a> RegionMap<'a> {
+    /// The map of `text`, the region `at` names in errors, which the host
+    /// writes within `source_range`: by `segments`, or without them as one
+    /// segment over that range. Refused when the host or the text does not
+    /// bear out the range or the segments.
+    pub fn new(
+        at: &str,
+        text: &'a str,
+        host: &'a LineIndex<'a>,
+        source_range: [u32; 2],
+        segments: Option<&'a [TextMapSegment]>,
+    ) -> Result<Self, String> {
+        let range = validate_source_range(source_range, host.text, at)?;
+        if let Some(segments) = segments {
+            validate_text_map(segments, text, host.text, Some(range), at)?;
+        }
+        let segments = match segments {
+            Some(segments) if !segments.is_empty() => Cow::Borrowed(segments),
+            _ => {
+                let len = u32::try_from(text.len())
+                    .map_err(|_| format!("the text at {at} is too long to map"))?;
+                Cow::Owned(vec![TextMapSegment {
+                    text_range: [0, len],
+                    source_range,
+                }])
+            }
+        };
+        Ok(Self {
+            text: LineIndex::new(text),
+            host,
+            segments,
+        })
+    }
+
+    /// The bytes of the host file of the bytes `start..end` of the text. An
+    /// empty range stays empty, where it starts.
+    pub fn range(&self, start: usize, end: usize) -> Result<[usize; 2], String> {
+        if start > end || end > self.text.text.len() {
+            return Err(format!(
+                "bytes {start}..{end} are no range of the {} bytes of the region",
+                self.text.text.len()
+            ));
+        }
+        let from = match self.segment(start) {
+            Some(segment) => host_byte(segment, start).unwrap_or(segment.source_range[0] as usize),
+            None => self.segments[self.segments.len() - 1].source_range[1] as usize,
+        };
+        let to = match end.checked_sub(1).and_then(|last| self.segment(last)) {
+            Some(segment) if start < end => {
+                host_byte(segment, end).unwrap_or(segment.source_range[1] as usize)
+            }
+            _ => from,
+        };
+        Ok([from, to.max(from)])
+    }
+
+    /// The span of the host file of a span of the text.
+    pub fn span(&self, span: Span) -> Result<Span, String> {
+        let range = self.text.range(span).ok_or_else(|| {
+            format!(
+                "{}:{}..{}:{} is no span of the region",
+                span.start.line, span.start.col, span.end.line, span.end.col
+            )
+        })?;
+        let [start, end] = self.range(range.start, range.end)?;
+        Ok(Span {
+            start: self.host.position(start),
+            end: self.host.position(end),
+        })
+    }
+
+    /// The segment that holds the byte at `at` of the text.
+    fn segment(&self, at: usize) -> Option<&TextMapSegment> {
+        let index = self
+            .segments
+            .partition_point(|segment| segment.text_range[1] as usize <= at);
+        self.segments.get(index)
+    }
+}
+
 /// Coalesces adjacent byte mappings when both extents are one-to-one.
 /// `starts` and `ends` contain one original-source offset per byte of `text`.
 pub fn coalesce_text_map(text: &str, starts: &[u32], ends: &[u32]) -> Option<Vec<TextMapSegment>> {
@@ -229,11 +325,7 @@ pub fn pointer_child(parent: &str, token: &str) -> String {
     format!("{parent}/{}", token.replace('~', "~0").replace('/', "~1"))
 }
 
-pub(super) fn validate_source_range(
-    range: [u32; 2],
-    host: &str,
-    pointer: &str,
-) -> Result<[usize; 2], String> {
+fn validate_source_range(range: [u32; 2], host: &str, pointer: &str) -> Result<[usize; 2], String> {
     let [start, end] = range.map(|value| value as usize);
     if start > end
         || end > host.len()
@@ -247,7 +339,7 @@ pub(super) fn validate_source_range(
     Ok([start, end])
 }
 
-pub(super) fn validate_text_map(
+fn validate_text_map(
     segments: &[TextMapSegment],
     text: &str,
     host: &str,
@@ -318,3 +410,12 @@ fn decode_pointer_token(token: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests;
+
+/// The host byte that stands for the byte `at` of the text, in a segment as
+/// long as its source.
+fn host_byte(segment: &TextMapSegment, at: usize) -> Option<usize> {
+    let [text_start, text_end] = segment.text_range;
+    let [source_start, source_end] = segment.source_range;
+    (text_end - text_start == source_end - source_start)
+        .then(|| source_start as usize + at - text_start as usize)
+}

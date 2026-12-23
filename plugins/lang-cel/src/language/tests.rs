@@ -597,3 +597,153 @@ fn a_variable_is_read_in_the_block_that_declares_it() {
     assert_eq!(rust.len(), 1, "{rust:?}");
     assert!(rust[0].contains("languages/rust/check"), "{rust:?}");
 }
+
+/// A document whose expressions reach the text the parser reads by an escape,
+/// a fold, a block and a template.
+const SCALARS: &str = r#"escaped: "a.name == \"x\" && size(a.tags) > 0"
+folded: >-
+  a.name != ""
+  && a.tags.exists(t, t == "y")
+literal: |-
+  a.name != "" &&
+    has(a.b.c)
+message: "{{ a.name }} has {{ size(a.tags) }}"
+"#;
+
+/// The region of the scalar of [`SCALARS`] that `key` holds: each piece is a
+/// part of its text and the source that stands for it.
+fn scalar(key: &str, pieces: &[(&str, &str)]) -> EmbeddedRegion {
+    let mut cursor = SCALARS.find(&format!("{key}:")).unwrap() + key.len() + 1;
+    let (mut text, mut text_map) = (String::new(), Vec::new());
+    for (piece, source) in pieces {
+        let at = SCALARS[cursor..].find(source).unwrap() + cursor;
+        cursor = at + source.len();
+        text_map.push(lighthouse_plugin::TextMapSegment {
+            text_range: [text.len() as u32, (text.len() + piece.len()) as u32],
+            source_range: [at as u32, cursor as u32],
+        });
+        text.push_str(piece);
+    }
+    EmbeddedRegion {
+        id: key.to_owned(),
+        injection_id: "rule".to_owned(),
+        node_pointer: format!("/{key}"),
+        source_pointer: format!("/{key}"),
+        provider: "cel".to_owned(),
+        syntax: (key == "message").then(|| "template".to_owned()),
+        context: json!({"identity": {"kind": "Rule", "name": "example/check"}, "declared": true}),
+        source_range: [text_map[0].source_range[0], cursor as u32],
+        text,
+        text_map: Some(text_map),
+    }
+}
+
+#[test]
+fn every_span_of_a_scalar_lies_where_the_document_writes_it() {
+    let file = File {
+        path: PathBuf::from("rules/example.yaml"),
+        lang: "yaml".to_owned(),
+        ..Default::default()
+    };
+    let same = |piece: &'static str| (piece, piece);
+    let regions = [
+        scalar(
+            "escaped",
+            &[
+                same("a.name == "),
+                ("\"", "\\\""),
+                same("x"),
+                ("\"", "\\\""),
+                same(" && size(a.tags) > 0"),
+            ],
+        ),
+        scalar(
+            "folded",
+            &[
+                same("a.name != \"\""),
+                (" ", "\n  "),
+                same("&& a.tags.exists(t, t == \"y\")"),
+            ],
+        ),
+        scalar(
+            "literal",
+            &[same("a.name != \"\" &&\n"), same("  has(a.b.c)")],
+        ),
+        scalar("message", &[same("{{ a.name }} has {{ size(a.tags) }}")]),
+    ];
+
+    let indexed = run(Source {
+        file: &file,
+        text: SCALARS,
+        regions: &regions,
+    });
+
+    assert!(indexed.incomplete.is_empty(), "{:?}", indexed.incomplete);
+    assert_eq!(
+        spans(&indexed.fragments),
+        [
+            "escaped::expression#function 1:11-1:46 extent 1:11-1:46 body 1:11-1:46",
+            "folded::expression#function 3:3-4:32 extent 3:3-4:32 body 3:3-4:32",
+            "literal::expression#function 6:3-7:15 extent 6:3-7:15 body 6:3-7:15",
+            "message::0::expression#function 8:14-8:20 extent 8:14-8:20 body 8:14-8:20",
+            "message::1::expression#function 8:31-8:43 extent 8:31-8:43 body 8:31-8:43",
+            "Read 1:11-1:12 cel/unresolved::a#var",
+            "Read 1:13-1:17 cel/fields::name#field",
+            "Call 1:30-1:34 cel/stdlib::size#function",
+            "Read 1:35-1:36 cel/unresolved::a#var",
+            "Read 1:37-1:41 cel/fields::tags#field",
+            "Read 3:3-3:4 cel/unresolved::a#var",
+            "Read 3:5-3:9 cel/fields::name#field",
+            "Read 4:6-4:7 cel/unresolved::a#var",
+            "Read 4:8-4:12 cel/fields::tags#field",
+            "Call 4:19-4:20 cel/unresolved::@not_strictly_false#function",
+            "Call 4:19-4:20 cel/unresolved::!_#function",
+            "Read 6:3-6:4 cel/unresolved::a#var",
+            "Read 6:5-6:9 cel/fields::name#field",
+            "Read 7:9-7:10 cel/unresolved::a#var",
+            "Read 7:11-7:12 cel/fields::b#field",
+            "Read 7:8-7:9 cel/fields::c#field",
+            "Read 8:14-8:15 cel/unresolved::a#var",
+            "Read 8:16-8:20 cel/fields::name#field",
+            "Call 8:31-8:35 cel/stdlib::size#function",
+            "Read 8:36-8:37 cel/unresolved::a#var",
+            "Read 8:38-8:42 cel/fields::tags#field",
+        ]
+    );
+}
+
+/// Every span of the symbols of the regions and of their references.
+fn spans(fragments: &[lighthouse_model::ucm::Fragment]) -> Vec<String> {
+    let at = |span: lighthouse_model::Span| {
+        let (start, end) = (span.start, span.end);
+        format!("{}:{}-{}:{}", start.line, start.col, end.line, end.col)
+    };
+    let mut found = Vec::new();
+    let host = &fragments[0];
+    for place in &host.places {
+        let id = place
+            .symbol
+            .as_str()
+            .trim_start_matches("cel::Rule:example/check::");
+        let body = place
+            .body
+            .map_or_else(String::new, |body| format!(" body {}", at(body)));
+        let extent = place
+            .extent
+            .map_or_else(String::new, |extent| format!(" extent {}", at(extent)));
+        found.push(format!("{id} {}{extent}{body}", at(place.span)));
+    }
+    for reference in &host.references {
+        let lighthouse_model::ucm::Target::Path(to) = &reference.to else {
+            found.push(format!(
+                "{:?} {} {:?}",
+                reference.kind,
+                at(reference.span),
+                reference.to
+            ));
+            continue;
+        };
+        found.push(format!("{:?} {} {to}", reference.kind, at(reference.span)));
+    }
+    found
+}

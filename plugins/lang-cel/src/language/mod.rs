@@ -1,20 +1,20 @@
-use std::{collections::BTreeSet, sync::Arc};
+use std::collections::BTreeSet;
 
 use cel::Env;
 use lighthouse_model::{
-    Incomplete,
+    Incomplete, LineIndex,
     ucm::{Fragment, Module, Place, Symbol, SymbolId},
 };
 use lighthouse_plugin::{
     CelLibraryManifest, EmbeddedFile, EmbeddedRegion, Error, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Source, Unit, Workspace,
+    LanguageProvider, RegionMap, Source, Unit, Workspace,
 };
 
 mod analysis;
 mod source;
 
 use analysis::{Analysis, external_module, function_catalog};
-use source::{FileDraft, Host, MappedText, Snippet, VariableDecl};
+use source::{FileDraft, Part, Snippet, VariableDecl, host_span};
 
 pub(crate) struct Language {
     manifest: LanguageManifest,
@@ -86,7 +86,11 @@ fn index_embedded_sources(
     output: &mut Output,
 ) {
     let env = Env::stdlib();
-    let drafts = drafts(files, output);
+    let hosts: Vec<LineIndex> = files
+        .iter()
+        .map(|file| LineIndex::new(&file.text))
+        .collect();
+    let drafts = drafts(files, &hosts, output);
     let mut external = function_catalog(libraries);
     for draft in &drafts {
         let mut fragment = draft.fragment.clone();
@@ -133,15 +137,19 @@ fn index_embedded_sources(
     });
 }
 
-fn drafts(files: &[EmbeddedFile], output: &mut Output) -> Vec<FileDraft> {
+fn drafts<'a>(
+    files: &'a [EmbeddedFile],
+    hosts: &'a [LineIndex<'a>],
+    output: &mut Output,
+) -> Vec<FileDraft<'a>> {
     let mut drafts = Vec::new();
-    for file in files {
+    for (file, host) in files.iter().zip(hosts) {
         let source = Source {
             file: &file.file,
             text: &file.text,
             regions: &[],
         };
-        let mut draft = FileDraft::empty(&source);
+        let mut draft = FileDraft::empty(&source, host);
         let mut indexed = false;
         for embedded in &file.regions {
             match add_source(&mut draft, file, embedded) {
@@ -160,10 +168,10 @@ fn drafts(files: &[EmbeddedFile], output: &mut Output) -> Vec<FileDraft> {
     drafts
 }
 
-fn add_source(
-    draft: &mut FileDraft,
+fn add_source<'a>(
+    draft: &mut FileDraft<'a>,
     file: &EmbeddedFile,
-    source: &EmbeddedRegion,
+    source: &'a EmbeddedRegion,
 ) -> Result<(), String> {
     let template = match source.syntax.as_deref() {
         None => None,
@@ -183,7 +191,19 @@ fn add_source(
     let scope = block_scope(&source.node_pointer);
     let is_variable = variable.is_some();
     let declared = metadata_bool(context, "declared") && !is_variable;
-    let mapped = mapped_source(source, &draft.host);
+    let map = RegionMap::new(
+        &source.source_pointer,
+        &source.text,
+        draft.host,
+        source.source_range,
+        source.text_map.as_deref(),
+    )?;
+    let part = Part {
+        map,
+        host: draft.host,
+        text: &source.text,
+        start: 0,
+    };
     let kind = if is_variable {
         lighthouse_model::ucm::SymbolKind::Var
     } else {
@@ -203,7 +223,11 @@ fn add_source(
                 doc_id: document.clone(),
                 scope: scope.clone(),
                 id,
-                source: mapped.slice(start, end),
+                source: Part {
+                    text: &source.text[start..end],
+                    start,
+                    ..part.clone()
+                },
                 name: name.clone(),
                 declared,
                 summarized: declared || is_variable,
@@ -214,52 +238,13 @@ fn add_source(
             doc_id: document,
             scope,
             id,
-            source: mapped,
+            source: part,
             name,
             declared,
             summarized: declared || is_variable,
         });
     }
     Ok(())
-}
-
-fn mapped_source(source: &EmbeddedRegion, host: &Arc<Host>) -> MappedText {
-    let [source_start, source_end] = source.source_range.map(|n| n as usize);
-    let mut starts = vec![source_start; source.text.len()];
-    let mut ends = vec![source_end; source.text.len()];
-    if let Some(segments) = &source.text_map {
-        for segment in segments {
-            let [text_start, text_end] = segment.text_range.map(|n| n as usize);
-            let [mapped_start, mapped_end] = segment.source_range.map(|n| n as usize);
-            let linear = text_end - text_start == mapped_end - mapped_start;
-            for (offset, ch) in source.text[text_start..text_end].char_indices() {
-                let from = text_start + offset;
-                let to = from + ch.len_utf8();
-                let source_from = if linear {
-                    mapped_start + offset
-                } else {
-                    mapped_start
-                };
-                let source_to = if linear {
-                    source_from + ch.len_utf8()
-                } else {
-                    mapped_end
-                };
-                for byte in from..to {
-                    starts[byte] = source_from;
-                    ends[byte] = source_to;
-                }
-            }
-        }
-    }
-    MappedText {
-        text: source.text.clone(),
-        starts,
-        ends,
-        source_start,
-        source_end,
-        host: host.clone(),
-    }
 }
 
 fn variable_decl(
@@ -288,8 +273,8 @@ fn variable_decl(
         name: name.to_owned(),
         kind: lighthouse_model::ucm::SymbolKind::Var,
         id: id.clone(),
-        span: draft.host.span(name_start, name_end),
-        extent: draft.host.span(extent_start, extent_end),
+        span: host_span(draft.host, name_start, name_end),
+        extent: host_span(draft.host, extent_start, extent_end),
     });
 }
 
@@ -334,8 +319,8 @@ fn declare_name(
         name,
         kind,
         id,
-        span: draft.host.span(name_start, name_end),
-        extent: draft.host.span(extent_start, extent_end),
+        span: host_span(draft.host, name_start, name_end),
+        extent: host_span(draft.host, extent_start, extent_end),
     });
     Ok(())
 }
@@ -455,33 +440,47 @@ fn index_snippets(
     output: &mut Output,
 ) {
     for snippet in &draft.snippets {
-        if snippet.declared {
-            declare(fragment, snippet.symbol(&draft.file));
+        if let Err(reason) = index_snippet(env, analysis, fragment, draft, snippet) {
+            output.incomplete.push(Incomplete {
+                path: Some(draft.file.path.clone()),
+                provider: None,
+                reason,
+            });
         }
-        match env.compile(&snippet.source.text) {
-            Ok(program) => {
-                let (summary, references) = analysis.run(
-                    &program,
-                    &snippet.source,
-                    &snippet.id,
-                    (&snippet.doc_id, &snippet.scope),
-                );
-                if snippet.summarized {
-                    fragment.functions.push(summary);
-                }
-                fragment.references.extend(references);
+    }
+}
+
+/// Adds what one expression declares and refers to; why it cannot otherwise.
+fn index_snippet(
+    env: &Env,
+    analysis: &mut Analysis<'_>,
+    fragment: &mut Fragment,
+    draft: &FileDraft,
+    snippet: &Snippet,
+) -> Result<(), String> {
+    if snippet.declared {
+        declare(fragment, snippet.symbol(&draft.file)?);
+    }
+    match env.compile(snippet.source.text) {
+        Ok(program) => {
+            let (summary, references) = analysis.run(
+                &program,
+                &snippet.source,
+                &snippet.id,
+                (&snippet.doc_id, &snippet.scope),
+            )?;
+            if snippet.summarized {
+                fragment.functions.push(summary);
             }
-            Err(error) => {
-                let at = snippet.source.span(0, snippet.source.text.len()).start;
-                output.incomplete.push(Incomplete {
-                    path: Some(draft.file.path.clone()),
-                    provider: None,
-                    reason: format!(
-                        "CEL expression at {}:{} does not parse: {error}",
-                        at.line, at.col
-                    ),
-                });
-            }
+            fragment.references.extend(references);
+            Ok(())
+        }
+        Err(error) => {
+            let at = snippet.source.span(0, snippet.source.text.len())?.start;
+            Err(format!(
+                "CEL expression at {}:{} does not parse: {error}",
+                at.line, at.col
+            ))
         }
     }
 }
