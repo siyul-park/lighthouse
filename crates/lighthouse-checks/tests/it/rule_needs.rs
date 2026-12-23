@@ -47,8 +47,8 @@ fn rewritten_rules_read_what_they_read() {
 
 /// The rules and attributes, of which some expression may read any field of a
 /// node, so every field is built: a key that is computed and whose syntax does
-/// not say it is a position in a list. An entry is approved here; a new one costs time on every
-/// subject.
+/// not say it is a position in a list. An entry is approved here; a new one
+/// costs time on every subject.
 const EVERY_FIELD: [&str; 0] = [];
 
 #[test]

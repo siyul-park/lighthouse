@@ -2,7 +2,8 @@ use std::fmt;
 
 use thiserror::Error;
 
-/// Why registering a plugin or running a rule failed. Messages name the offending id and are fit to show the user.
+/// Why registering a plugin or running a rule failed. Messages name the
+/// offending id and are fit to show the user.
 #[derive(Debug, Error)]
 pub enum Error {
     #[error("`{0}` is registered twice")]

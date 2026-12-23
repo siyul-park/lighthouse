@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_graph::Graph;
 use lighthouse_model::{Diagnostic, ucm::SymbolId};
-use lighthouse_plugin::{Pulling, Rule};
+use lighthouse_plugin::Pulling;
 use serde_json::{Map, Value, json};
 
 use crate::{Error, engine::Input};
@@ -13,7 +13,7 @@ use crate::{Error, engine::Input};
 pub(crate) struct FindingAttributes<'a> {
     project: &'a dyn Model,
     graph: &'a Graph,
-    /// What measures the code, when a selected rule reads `metrics`.
+    /// What measures the code.
     measuring: Option<&'a dyn Pulling>,
     lines: BTreeMap<&'a Path, usize>,
 }
@@ -21,13 +21,9 @@ pub(crate) struct FindingAttributes<'a> {
 impl<'a> FindingAttributes<'a> {
     pub(crate) fn new(
         (project, graph): (&'a dyn Model, &'a Graph),
-        (pulling, rules): (Option<&'a dyn Pulling>, &[&dyn Rule]),
+        measuring: Option<&'a dyn Pulling>,
         inputs: &'a [Input],
     ) -> Self {
-        let measured = rules.iter().any(|rule| {
-            rule.reads()
-                .is_some_and(|(_, reads)| reads.dynamic || reads.fields.contains("metrics"))
-        });
         let lines = inputs
             .iter()
             .map(|i| (i.file.path.as_path(), i.text.lines().count()))
@@ -35,15 +31,14 @@ impl<'a> FindingAttributes<'a> {
         Self {
             project,
             graph,
-            measuring: pulling.filter(|_| measured),
+            measuring,
             lines,
         }
     }
 
     /// The language of the file. For a finding about a symbol, its shape
     /// (kind, visibility, owner, callers split by module, callees), function
-    /// summary and measures; for any other finding, the file's size and the
-    /// measures of the file.
+    /// summary and measures; for any other finding, the file's size.
     pub(crate) fn of(&self, diagnostic: &Diagnostic) -> Result<Value, Error> {
         let mut attributes = Map::new();
         if let Some(file) = self.project.file(&diagnostic.file) {
@@ -73,7 +68,6 @@ impl<'a> FindingAttributes<'a> {
             "functions": functions,
             "test": record.map(|f| f.test),
             "generated": record.map(|f| f.generated),
-            "measures": self.measures(file, None)?,
         }))
     }
 
@@ -106,17 +100,14 @@ impl<'a> FindingAttributes<'a> {
                 }),
             );
         }
-        attributes.insert("measures".to_owned(), self.measures(file, Some(id))?);
+        attributes.insert("measures".to_owned(), self.measures(file, id)?);
         Ok(attributes)
     }
 
-    /// Only of a file that is checked: no other is measured for a record.
-    fn measures(&self, file: &Path, symbol: Option<&SymbolId>) -> Result<Value, Error> {
+    fn measures(&self, file: &Path, symbol: &SymbolId) -> Result<Value, Error> {
         let measures = match self.measuring {
-            Some(pulling) if self.lines.contains_key(file) => {
-                pulling.measures(self.graph, self.project, &file.to_string_lossy(), symbol)?
-            }
-            _ => Map::new(),
+            Some(pulling) => pulling.measures(self.graph, &file.to_string_lossy(), symbol)?,
+            None => Map::new(),
         };
         Ok(Value::Object(measures))
     }

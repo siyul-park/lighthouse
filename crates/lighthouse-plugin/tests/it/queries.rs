@@ -58,9 +58,8 @@ impl Pulling for Nothing {
     fn measures(
         &self,
         _: &Graph,
-        _: &dyn lighthouse_model::ucm::Model,
         _: &str,
-        _: Option<&lighthouse_model::ucm::SymbolId>,
+        _: &lighthouse_model::ucm::SymbolId,
     ) -> Result<serde_json::Map<String, serde_json::Value>, lighthouse_graph::Error> {
         Ok(Default::default())
     }

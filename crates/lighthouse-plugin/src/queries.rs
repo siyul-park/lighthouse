@@ -47,14 +47,13 @@ pub trait Pulling: Any + Send + Sync {
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
 
-    /// What the record of a finding about `file` holds of its measures, by
-    /// their names: those of `symbol`, or without one those of the file.
+    /// What the record of a finding about `symbol` of `file` holds of its
+    /// measures, by their names.
     fn measures(
         &self,
         graph: &Graph,
-        model: &dyn lighthouse_model::ucm::Model,
         file: &str,
-        symbol: Option<&SymbolId>,
+        symbol: &SymbolId,
     ) -> Result<serde_json::Map<String, serde_json::Value>, lighthouse_graph::Error>;
 }
 

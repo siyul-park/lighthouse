@@ -1,9 +1,9 @@
 //! Findings as queries: `findings(rule, file, variant)` runs the rule over the
 //! graph's view of the model for one file (the project when the file is empty)
 //! and gives what it found. What the rule reads of the model, of the text of
-//! its file and of the commands it runs is recorded as the
-//! dependencies of its query, so an edit that moves none of them runs it for no
-//! file, and the trace is the key.
+//! its file and of the commands it runs is recorded as the dependencies of its
+//! query, so an edit that moves none of them runs it for no file, and the trace
+//! is the key.
 //!
 //! What the rule was configured with (its params, the code it is to judge, and
 //! what its way of judging depends on besides the code) is the input `judged`

@@ -240,22 +240,15 @@ impl Pulling for Pulls {
     fn measures(
         &self,
         graph: &Graph,
-        model: &dyn Model,
         file: &str,
-        symbol: Option<&SymbolId>,
+        symbol: &SymbolId,
     ) -> Result<serde_json::Map<String, serde_json::Value>, Error> {
-        let found = match symbol {
-            Some(id) => graph
-                .query(&MEASURED, &file.to_owned())?
-                .get(id)
-                .map(serde_json::to_value)
-                .transpose()
-                .map_err(|e| Error::Encode(e.to_string()))?,
-            None => model
-                .file(Path::new(file))
-                .is_none()
-                .then_some(serde_json::Value::Null),
-        };
+        let measured = graph.query(&MEASURED, &file.to_owned())?;
+        let found = measured
+            .get(symbol)
+            .map(serde_json::to_value)
+            .transpose()
+            .map_err(|e| Error::Encode(e.to_string()))?;
         Ok(found
             .map(|value| (MEASURES.to_owned(), value))
             .into_iter()

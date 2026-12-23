@@ -302,11 +302,8 @@ impl Engine {
         run: &mut Run,
     ) -> Result<(), Error> {
         ordinal.extend(distinguish(&mut found, model));
-        let attributes = FindingAttributes::new(
-            (model, scene.graph),
-            (self.registry.pulling(), scene.rules),
-            scene.inputs,
-        );
+        let attributes =
+            FindingAttributes::new((model, scene.graph), self.registry.pulling(), scene.inputs);
         run.attributes = found
             .iter()
             .map(|d| {

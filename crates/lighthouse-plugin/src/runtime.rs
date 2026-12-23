@@ -13,9 +13,8 @@ use lighthouse_graph::{Error, Graph};
 
 use crate::{Registry, Workspace};
 
-/// What a graph runs its rules with: the registry that holds
-/// them, how the text of a file is read, and the workspace the rules run in.
-/// It is the data a graph that runs them is opened with.
+/// The registry that holds the rules, how the text of a file is read, and the
+/// workspace the rules run in: the data a graph that runs them is opened with.
 pub struct Runtime {
     pub(crate) registry: Arc<Registry>,
     pub(crate) text: TextOf,
@@ -48,9 +47,8 @@ impl AttributeCounter {
 }
 
 impl Runtime {
-    /// The rules of `registry`, whose files' text is read with
-    /// `text`, run in `workspace` (without the texts a run stands in place of
-    /// files: those are the graph's overlays).
+    /// `workspace` is without the texts a run stands in place of files: those
+    /// are the graph's overlays.
     pub fn new(
         registry: Arc<Registry>,
         (text, overlaid): (TextOf, OverlaidOf),

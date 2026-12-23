@@ -1,8 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// What a rule looks at in one run; a rule's subject maps
-/// onto it.
+/// What a rule looks at in one run; a rule's subject maps onto it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RunScope {
     /// Once per file; the focused file is set.
