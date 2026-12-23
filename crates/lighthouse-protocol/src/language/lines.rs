@@ -7,7 +7,7 @@ use super::wire::{Position, Span};
 /// column positions spans use.
 #[derive(Debug, Clone)]
 pub struct LineIndex<'a> {
-    text: &'a str,
+    pub(super) text: &'a str,
     starts: std::borrow::Cow<'a, [usize]>,
 }
 

@@ -5,7 +5,7 @@ import { docOf, extentOf } from "../extent.ts";
 import { FlowWalker, countTokens, statementCount } from "../flow.ts";
 import { forwardTarget } from "../references/forward.ts";
 import type { Model } from "../model.ts";
-import { testedModule } from "../project/paths.ts";
+import { subjectFiles, testedModule } from "../project/paths.ts";
 import { Lines } from "../extent/lines.ts";
 import { Types } from "../functions/signature.ts";
 import { type ReferenceSink, Uses } from "../references.ts";
@@ -122,8 +122,8 @@ export class Unit implements ReferenceSink {
 
   private moduleRecord(module: string): { path: string; test_of?: string } {
     if (!this.test) return { path: module };
-    const named = testedModule(module);
-    const testOf = named !== undefined && this.model.hasModule(named) ? named : directoryOf(module);
+    const held = subjectFiles(module).some((file) => this.model.isSubject(file));
+    const testOf = held ? testedModule(module) : directoryOf(module);
     return { path: module, test_of: testOf };
   }
 

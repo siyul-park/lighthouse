@@ -8,7 +8,7 @@ mod provider;
 pub mod selector;
 pub(crate) mod server;
 mod source;
-pub use source::{TextOffsets, coalesce_text_map};
+pub use source::{RegionMap, TextOffsets, coalesce_text_map};
 pub(crate) mod wire;
 
 pub use host::{HostError, HostLanguage, HostParser, HostProvider, HostTree};

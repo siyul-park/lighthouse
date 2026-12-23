@@ -1,0 +1,21 @@
+[
+  {
+    "path": "docs/broken.md"
+  },
+  {
+    "path": "docs/crlf.md"
+  },
+  {
+    "path": "docs/guide.md"
+  },
+  {
+    "path": "docs/package.md",
+    "context": {
+      "package": "."
+    }
+  },
+  {
+    "path": "tests/guide.md",
+    "test": true
+  }
+]

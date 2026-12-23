@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 use lighthouse_model::ucm::{Capability, Unmet};
-use lighthouse_protocol::Comments;
+use lighthouse_protocol::{Comments, LineIndex};
 
 use rayon::ThreadPool;
 
@@ -299,6 +299,7 @@ impl Engine {
                 continue;
             }
             let path = file.file.path.clone();
+            let lines = LineIndex::new(&file.text);
             let mut ids = BTreeSet::new();
             let mut by_provider: BTreeMap<usize, Vec<lighthouse_plugin::EmbeddedRegion>> =
                 BTreeMap::new();
@@ -315,7 +316,7 @@ impl Engine {
                     });
                     continue;
                 }
-                if let Err(reason) = source.validate(&file.text) {
+                if let Err(reason) = source.validate(&lines) {
                     run.incomplete.push(Incomplete {
                         path: Some(path.clone()),
                         provider: None,

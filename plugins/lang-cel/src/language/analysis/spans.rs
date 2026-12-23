@@ -5,14 +5,18 @@
 use cel::common::ast::{CallExpr, IdedExpr};
 use lighthouse_model::Span;
 
-use crate::language::source::MappedText;
+use crate::language::source::Part;
 
 /// The last segment of a possibly qualified function name.
 pub(super) fn base_name(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }
 
-pub(super) fn expr_span(program: &cel::Program, expr: &IdedExpr, mapped: &MappedText) -> Span {
+pub(super) fn expr_span(
+    program: &cel::Program,
+    expr: &IdedExpr,
+    mapped: &Part,
+) -> Result<Span, String> {
     let (start, end) = expr_bounds(program, expr, mapped);
     mapped.span(start, end)
 }
@@ -23,8 +27,8 @@ pub(super) fn call_span(
     program: &cel::Program,
     expr: &IdedExpr,
     call: &CallExpr,
-    mapped: &MappedText,
-) -> Span {
+    mapped: &Part,
+) -> Result<Span, String> {
     let name = base_name(&call.func_name);
     if let Some((start, _)) = program.source_info().offset_for(expr.id) {
         let end = (start as usize).min(mapped.text.len());
@@ -52,8 +56,8 @@ pub(super) fn field_span(
     program: &cel::Program,
     expr: &IdedExpr,
     field: &str,
-    mapped: &MappedText,
-) -> Span {
+    mapped: &Part,
+) -> Result<Span, String> {
     let (start, end) = expr_bounds(program, expr, mapped);
     let after = mapped.text.get(start..).unwrap_or("");
     let dot = if after.starts_with(".?") || after.starts_with("?.") {
@@ -81,7 +85,7 @@ pub(super) fn field_span(
 
 /// The half-open byte range of the text that `expr` covers, clamped to it; the
 /// whole text where the parser reports none.
-fn expr_bounds(program: &cel::Program, expr: &IdedExpr, mapped: &MappedText) -> (usize, usize) {
+fn expr_bounds(program: &cel::Program, expr: &IdedExpr, mapped: &Part) -> (usize, usize) {
     let len = mapped.text.len();
     let (start, end) = program
         .source_info()

@@ -1,2 +1,3 @@
 .lighthouse/judgments.jsonl merge=union
 docs/rules/*.md linguist-generated=true
+crates/lighthouse-rpc/tests/conformance/regions/*/project/docs/crlf.md -text

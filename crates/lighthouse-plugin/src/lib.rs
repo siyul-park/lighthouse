@@ -45,7 +45,7 @@ pub use findings::{
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 use lighthouse_protocol::Units;
 pub use lighthouse_protocol::{
-    Comments, Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, UnitsBy,
+    Comments, Conventions, EmbeddedRegion, Mapping, RegionMap, TestNaming, TextMapSegment, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,

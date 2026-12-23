@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import ts from "typescript";
 import type { Model } from "./model.ts";
+import { modulePath, subjectFiles } from "./project/paths.ts";
 
 /** What an importer of a file sees of it, and which files of the project it imports. */
 export interface Shape {
   /** A hash of the file's declarations, and of those of every file it imports, directly or not. */
   api: string;
-  /** The project-relative files it imports, sorted. */
+  /** The project-relative files it imports, and those its resolutions asked for, sorted. */
   imports: string[];
 }
 
@@ -96,12 +97,15 @@ function bodyOf(node: ts.Node): ts.Block | undefined {
   return undefined;
 }
 
-/** The project files a file imports, as the program resolved them. */
-export function importsOf(model: Model, file: ts.SourceFile): ts.SourceFile[] {
+/**
+ * The project files a file imports, as the program resolved them. The files its
+ * resolutions ask for, found or not, go to `looked`.
+ */
+export function importsOf(model: Model, file: ts.SourceFile, looked?: Set<string>): ts.SourceFile[] {
   const specifiers = ts.preProcessFile(file.text, true, true).importedFiles.map((imported) => imported.fileName);
   const found = new Map<string, ts.SourceFile>();
   for (const specifier of specifiers) {
-    const resolved = model.resolveFile(specifier, file);
+    const resolved = model.resolveFile(specifier, file, looked);
     const source = resolved === undefined ? undefined : model.program.getSourceFile(resolved);
     if (source !== undefined && model.relOf(source) !== undefined) found.set(source.fileName, source);
   }
@@ -116,7 +120,8 @@ export class Shapes {
 
   of(file: ts.SourceFile): Shape {
     const seen = new Map<string, ts.SourceFile>([[file.fileName, file]]);
-    const direct = importsOf(this.model, file);
+    const looked = new Set<string>();
+    const direct = importsOf(this.model, file, looked);
     const stack = [...direct];
     while (stack.length > 0) {
       const next = stack.pop()!;
@@ -126,11 +131,17 @@ export class Shapes {
     }
     const names = [...seen.keys()].sort();
     const parts = names.flatMap((name) => [name, this.skeletonOf(seen.get(name)!)]);
-    const imports = direct
-      .map((source) => this.model.relOf(source)!)
-      .filter((rel) => rel !== this.model.relOf(file))
-      .sort();
-    return { api: digest(...parts), imports: [...new Set(imports)] };
+    const own = this.model.relOf(file);
+    const imports = [...direct.map((source) => this.model.relOf(source)!), ...looked, ...this.tested(own)];
+    return { api: digest(...parts), imports: [...new Set(imports)].filter((rel) => rel !== own).sort() };
+  }
+
+  /** The subject a test file is named after, or where one was looked for. */
+  private tested(rel: string | undefined): string[] {
+    if (rel === undefined || !this.model.isTest(rel)) return [];
+    const named = subjectFiles(modulePath(rel));
+    const held = named.filter((file) => this.model.isSubject(file));
+    return held.length > 0 ? held : named;
   }
 
   private skeletonOf(file: ts.SourceFile): string {

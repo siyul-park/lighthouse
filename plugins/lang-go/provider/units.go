@@ -47,6 +47,9 @@ type directory struct {
 	api       string
 	imports   []string
 	deps      []*directory
+	// missing are the project-relative directories of the modules' packages
+	// it imports that hold none.
+	missing []string
 }
 
 // moduleRoot is a module that holds project code: its import path and the
@@ -77,9 +80,6 @@ type fileSummary struct {
 // declSpan is where a top-level declaration lies in the source: from its doc
 // comment to its end, and the braces of its body, -1 when it has none.
 type declSpan struct{ start, end, bodyStart, bodyEnd int }
-
-// everyUnit is the import that stands for every unit of the language.
-const everyUnit = "*"
 
 // goEnvVars are the settings of the go command that decide which files make a
 // package and what they mean: the toolchain, the target, the flags and the
@@ -193,7 +193,12 @@ func (pl *planner) link(u *directory) {
 		if !ok {
 			continue
 		}
-		if dep := pl.unit(dir); dep != nil && dep != u {
+		switch dep := pl.unit(dir); {
+		case dep == nil:
+			if rel, inside := pl.r.rel(dir); inside {
+				u.missing = append(u.missing, rel)
+			}
+		case dep != u:
 			u.deps = append(u.deps, dep)
 		}
 	}
@@ -307,8 +312,7 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 	return res
 }
 
-// regionsResult is the answer for the fences of the host files: it reads the
-// project's packages as an importer does, so it imports every unit.
+// regionsResult is the answer for the fences of the host files.
 func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 	found := r.regionResult(answer{}, snippets)
 	hashes := make([]string, 0, len(u.Regions))
@@ -321,7 +325,7 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		Notices:    found.Notices,
 		Incomplete: found.Incomplete,
 		Api:        digest(hashes...),
-		Imports:    []string{everyUnit},
+		Imports:    []string{},
 	}
 	if res.Fragments == nil {
 		res.Fragments = []sdk.Fragment{}
@@ -337,16 +341,18 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 
 // importedUnits are the directories d imports, directly or not, sorted: the ones
 // whose `api` the `api` of d covers, so that a unit is asked again in the round
-// after one of them moved and not one round per level of imports.
+// after one of them moved and not one round per level of imports, and those
+// looked for that hold no package yet.
 func importedUnits(d *directory) []string {
-	out := []string{}
+	out := append([]string{}, d.missing...)
 	for _, dep := range closure(d) {
 		if !filepath.IsAbs(dep.rel) {
 			out = append(out, dep.rel)
 		}
+		out = append(out, dep.missing...)
 	}
-	sort.Strings(out)
-	return out
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func joinRel(dir, name string) string {

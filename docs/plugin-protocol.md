@@ -258,7 +258,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   project (see `ignores`), and `testdata`, `vendor`, the directories a language ignores and the like
   are left out there.
 - `api`: a hash of what an importer can see of the unit, and of the `api` of what it imports, so that it composes: exported declarations and their types, not bodies. An edit that leaves `api` as it was is cut off: the importers keep their results. It is better to move `api` too often than once too seldom; a provider that cannot tell what an importer reads of a unit gives its whole text.
-- `imports`: the ids of the units the analysis of this one read, sorted; `*` stands for every unit, when what any other declares is read (a name looked up in the whole project). The host asks the unit again when the `api` of one of them is not what it was.
+- `imports`: the ids of the units the analysis of this one read, and of those it looked for and did not find, sorted; `*` stands for every unit, when what any other declares is read (a name looked up in the whole project). The host asks the unit again when the `api` of one of them is not what it was; a unit the project does not hold has the `api` `""`, so a file that appears or goes moves it. A unit of regions is read against the whole project: the host takes `*` for it, whatever is answered.
 - `notices`: messages about the unit that leave the analysis complete (for example files
   excluded by build constraints); the host shows them again when it takes the unit as it is.
 - `sources`: provider-defined `Source` records for file inputs with `source_ast = true`.
@@ -743,7 +743,8 @@ its text without function and method bodies and the `api` of every project direc
 directly or not, so a body edit leaves every other unit's results alone (early cutoff, as in rustc's
 incremental compilation and Go's build action IDs, which hash the export data of dependencies rather
 than their sources), and the unit lists every one of them as imported, so an edit of an `api` is
-settled in one round. Only the directories asked for are loaded. A type that satisfies an interface
+settled in one round. So is each directory of a module's package that is imported and holds none,
+so that the unit is asked again when the package appears. Only the directories asked for are loaded. A type that satisfies an interface
 of a package its unit does not import is settled by the host from the method sets the unit states
 (see "Method sets"). `go.mod`, `go.sum`, `go.work`, `go.work.sum` and the `go env` values that
 decide a build are the settings of every unit. Edits of a module outside the project (a `replace` to
@@ -955,7 +956,9 @@ and `node` (Linguist's names). It is a Node (24 or newer) process that loads
 TypeScript 6.0.3 from its own `node_modules`, never the one of the project it reads,
 and executes nothing of the project. It does not return `source-ast`. Its units are files; the
 `api` of a unit is its declarations without the bodies of functions that state a return type,
-and the `api` of the project files it imports, so that a body edit analyzes one file. `tsconfig.json`,
+and the `api` of the project files it imports, so that a body edit analyzes one file. A unit also
+lists the files that would satisfy a relative import that resolves to none, and a test file the
+subject it is named after or the files that would be it. `tsconfig.json`,
 `jsconfig.json` and `package.json` are the settings of every unit.
 
 - Context: no keys; any key is an `incomplete` entry.

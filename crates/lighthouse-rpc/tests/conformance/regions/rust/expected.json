@@ -1,0 +1,2277 @@
+{
+  "fragments": [
+    {
+      "comments": [
+        {
+          "attached_to": null,
+          "file": "docs/broken.md",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 11
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "text": "// only a comment"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2021\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/broken.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/broken.md#4::b#function",
+          "tokens": 2,
+          "top_level": 0
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/broken.md#2",
+          "path": "docs/broken.md#2",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/broken.md#3",
+          "path": "docs/broken.md#3",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/broken.md#4",
+          "path": "docs/broken.md#4",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 1,
+              "line": 16
+            },
+            "start": {
+              "col": 10,
+              "line": 15
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 1,
+              "line": 16
+            },
+            "start": {
+              "col": 3,
+              "line": 15
+            }
+          },
+          "span": {
+            "end": {
+              "col": 1,
+              "line": 16
+            },
+            "start": {
+              "col": 3,
+              "line": 15
+            }
+          },
+          "symbol": "docs/broken.md#4::b#function"
+        }
+      ],
+      "references": [],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/broken.md",
+          "id": "docs/broken.md#4::b#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "b",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2021\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/crate.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "demo/__docs_crate_md_2::z#function",
+          "tokens": 6,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "__docs_crate_md_1",
+          "path": "demo/__docs_crate_md_1",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "__docs_crate_md_2",
+          "path": "demo/__docs_crate_md_2",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 20,
+              "line": 9
+            },
+            "start": {
+              "col": 8,
+              "line": 9
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 20,
+              "line": 9
+            },
+            "start": {
+              "col": 1,
+              "line": 9
+            }
+          },
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 9
+            },
+            "start": {
+              "col": 1,
+              "line": 9
+            }
+          },
+          "symbol": "demo/__docs_crate_md_2::z#function"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "demo/__docs_crate_md_1"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 4
+            },
+            "start": {
+              "col": 8,
+              "line": 4
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "demo/__docs_crate_md_2"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 8
+            },
+            "start": {
+              "col": 3,
+              "line": 8
+            }
+          },
+          "to": {
+            "path": "demo"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "demo/__docs_crate_md_2::z#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 9
+            },
+            "start": {
+              "col": 10,
+              "line": 9
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/crate.md",
+          "id": "demo/__docs_crate_md_2::z#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "z",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [
+        {
+          "attached_to": null,
+          "file": "docs/crlf.md",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "text": "// 안녕"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2021\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/crlf.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/crlf.md#2::run#function",
+          "tokens": 6,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/crlf.md#1",
+          "path": "docs/crlf.md#1",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/crlf.md#2",
+          "path": "docs/crlf.md#2",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 26,
+              "line": 13
+            },
+            "start": {
+              "col": 14,
+              "line": 13
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 26,
+              "line": 13
+            },
+            "start": {
+              "col": 1,
+              "line": 13
+            }
+          },
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 13
+            },
+            "start": {
+              "col": 1,
+              "line": 13
+            }
+          },
+          "symbol": "docs/crlf.md#2::run#function"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/crlf.md#1"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 6
+            },
+            "start": {
+              "col": 9,
+              "line": 6
+            }
+          },
+          "to": {
+            "path": "demo::S#type"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/crlf.md#1"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 7
+            },
+            "start": {
+              "col": 7,
+              "line": 7
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/crlf.md#2"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 11
+            },
+            "start": {
+              "col": 3,
+              "line": 11
+            }
+          },
+          "to": {
+            "path": "demo"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/crlf.md#2::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 13
+            },
+            "start": {
+              "col": 16,
+              "line": 13
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/crlf.md",
+          "id": "docs/crlf.md#2::run#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "run",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2018\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/edition.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/edition.md#1::a#function",
+          "tokens": 2,
+          "top_level": 0
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/edition.md#2::b#function",
+          "tokens": 2,
+          "top_level": 0
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/edition.md#1",
+          "path": "docs/edition.md#1",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/edition.md#2",
+          "path": "docs/edition.md#2",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 12,
+              "line": 4
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "symbol": "docs/edition.md#1::a#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 12,
+              "line": 8
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 8
+            }
+          },
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 8
+            }
+          },
+          "symbol": "docs/edition.md#2::b#function"
+        }
+      ],
+      "references": [],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/edition.md",
+          "id": "docs/edition.md#1::a#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "a",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/edition.md",
+          "id": "docs/edition.md#2::b#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "b",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {},
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/editions.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/editions.md#1::a#function",
+          "tokens": 2,
+          "top_level": 0
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/editions.md#2::b#function",
+          "tokens": 2,
+          "top_level": 0
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/editions.md#1",
+          "path": "docs/editions.md#1",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/editions.md#2",
+          "path": "docs/editions.md#2",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 12,
+              "line": 4
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "symbol": "docs/editions.md#1::a#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 12,
+              "line": 8
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 8
+            }
+          },
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 8
+            }
+          },
+          "symbol": "docs/editions.md#2::b#function"
+        }
+      ],
+      "references": [],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/editions.md",
+          "id": "docs/editions.md#1::a#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "a",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/editions.md",
+          "id": "docs/editions.md#2::b#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "b",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [
+        {
+          "attached_to": "docs/guide.md#5::b#function",
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 29
+            },
+            "start": {
+              "col": 1,
+              "line": 29
+            }
+          },
+          "text": "// shown"
+        }
+      ],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2021\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "docs/guide.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": false
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#1::main#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#2::main::inner#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#4::run#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": null,
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 0,
+          "symbol": "docs/guide.md#5::a#function",
+          "tokens": 2,
+          "top_level": 0
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#5::b#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#7::a#function",
+          "tokens": 8,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#12::run#function",
+          "tokens": 6,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#13::run#function",
+          "tokens": 6,
+          "top_level": 1
+        },
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "docs/guide.md#14::main::inner#function",
+          "tokens": 8,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#1",
+          "path": "docs/guide.md#1",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#2",
+          "path": "docs/guide.md#2",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#3",
+          "path": "docs/guide.md#3",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#4",
+          "path": "docs/guide.md#4",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#5",
+          "path": "docs/guide.md#5",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#6",
+          "path": "docs/guide.md#6",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#7",
+          "path": "docs/guide.md#7",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#8",
+          "path": "docs/guide.md#8",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#9",
+          "path": "docs/guide.md#9",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#10",
+          "path": "docs/guide.md#10",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#11",
+          "path": "docs/guide.md#11",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#12",
+          "path": "docs/guide.md#12",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#13",
+          "path": "docs/guide.md#13",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#14",
+          "path": "docs/guide.md#14",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#15",
+          "path": "docs/guide.md#15",
+          "test_of": null
+        },
+        {
+          "example": false,
+          "language": null,
+          "name": "docs/guide.md#16",
+          "path": "docs/guide.md#16",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 6
+            },
+            "start": {
+              "col": 11,
+              "line": 4
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "symbol": "docs/guide.md#1::main#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 30,
+              "line": 12
+            },
+            "start": {
+              "col": 12,
+              "line": 12
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 30,
+              "line": 12
+            },
+            "start": {
+              "col": 1,
+              "line": 12
+            }
+          },
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 12
+            },
+            "start": {
+              "col": 1,
+              "line": 12
+            }
+          },
+          "symbol": "docs/guide.md#2::main::inner#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 32,
+              "line": 23
+            },
+            "start": {
+              "col": 14,
+              "line": 23
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 32,
+              "line": 23
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 23
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "symbol": "docs/guide.md#4::run#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 14,
+              "line": 28
+            },
+            "start": {
+              "col": 12,
+              "line": 28
+            }
+          },
+          "doc": null,
+          "extent": null,
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 28
+            },
+            "start": {
+              "col": 1,
+              "line": 28
+            }
+          },
+          "symbol": "docs/guide.md#5::a#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 30,
+              "line": 30
+            },
+            "start": {
+              "col": 12,
+              "line": 30
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 30,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 29
+            }
+          },
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 30
+            }
+          },
+          "symbol": "docs/guide.md#5::b#function"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": null,
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 35
+            },
+            "start": {
+              "col": 1,
+              "line": 35
+            }
+          },
+          "symbol": "docs/guide.md#6::A#type"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 1,
+              "line": 41
+            },
+            "start": {
+              "col": 12,
+              "line": 39
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 1,
+              "line": 41
+            },
+            "start": {
+              "col": 1,
+              "line": 39
+            }
+          },
+          "span": {
+            "end": {
+              "col": 1,
+              "line": 41
+            },
+            "start": {
+              "col": 1,
+              "line": 39
+            }
+          },
+          "symbol": "docs/guide.md#7::a#function"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 23,
+              "line": 52
+            },
+            "start": {
+              "col": 2,
+              "line": 51
+            }
+          },
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 52
+            },
+            "start": {
+              "col": 1,
+              "line": 52
+            }
+          },
+          "symbol": "docs/guide.md#9::B#type"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 21,
+              "line": 52
+            },
+            "start": {
+              "col": 16,
+              "line": 52
+            }
+          },
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 52
+            },
+            "start": {
+              "col": 16,
+              "line": 52
+            }
+          },
+          "symbol": "docs/guide.md#9::B::a#field"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 26,
+              "line": 72
+            },
+            "start": {
+              "col": 14,
+              "line": 72
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 26,
+              "line": 72
+            },
+            "start": {
+              "col": 1,
+              "line": 72
+            }
+          },
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 72
+            },
+            "start": {
+              "col": 1,
+              "line": 72
+            }
+          },
+          "symbol": "docs/guide.md#12::run#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 26,
+              "line": 78
+            },
+            "start": {
+              "col": 14,
+              "line": 78
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 26,
+              "line": 78
+            },
+            "start": {
+              "col": 1,
+              "line": 78
+            }
+          },
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 78
+            },
+            "start": {
+              "col": 1,
+              "line": 78
+            }
+          },
+          "symbol": "docs/guide.md#13::run#function"
+        },
+        {
+          "body": {
+            "end": {
+              "col": 32,
+              "line": 86
+            },
+            "start": {
+              "col": 14,
+              "line": 86
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 32,
+              "line": 86
+            },
+            "start": {
+              "col": 3,
+              "line": 86
+            }
+          },
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 86
+            },
+            "start": {
+              "col": 3,
+              "line": 86
+            }
+          },
+          "symbol": "docs/guide.md#14::main::inner#function"
+        },
+        {
+          "body": null,
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 19,
+              "line": 90
+            },
+            "start": {
+              "col": 1,
+              "line": 90
+            }
+          },
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 90
+            },
+            "start": {
+              "col": 1,
+              "line": 90
+            }
+          },
+          "symbol": "docs/guide.md#15::Shared#type"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#1::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 5
+            },
+            "start": {
+              "col": 11,
+              "line": 5
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#2"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 11
+            },
+            "start": {
+              "col": 7,
+              "line": 11
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#2::main::inner#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 12
+            },
+            "start": {
+              "col": 20,
+              "line": 12
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#3"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 18
+            },
+            "start": {
+              "col": 10,
+              "line": 18
+            }
+          },
+          "to": {
+            "path": "demo::Missing::new"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#4"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 22
+            },
+            "start": {
+              "col": 22,
+              "line": 22
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#4::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 23
+            },
+            "start": {
+              "col": 22,
+              "line": 23
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#5::b#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 30
+            },
+            "start": {
+              "col": 20,
+              "line": 30
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#7::a#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 40
+            },
+            "start": {
+              "col": 11,
+              "line": 40
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#8"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 47
+            },
+            "start": {
+              "col": 7,
+              "line": 47
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#10"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 4,
+              "line": 60
+            },
+            "start": {
+              "col": 3,
+              "line": 60
+            }
+          },
+          "to": {
+            "path": "m"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#11"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 65
+            },
+            "start": {
+              "col": 18,
+              "line": 65
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#12"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 70
+            },
+            "start": {
+              "col": 3,
+              "line": 70
+            }
+          },
+          "to": {
+            "path": "demo"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#12::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 72
+            },
+            "start": {
+              "col": 16,
+              "line": 72
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#13"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 76
+            },
+            "start": {
+              "col": 3,
+              "line": 76
+            }
+          },
+          "to": {
+            "path": "demo"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#13::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 78
+            },
+            "start": {
+              "col": 16,
+              "line": 78
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "module": "docs/guide.md#14"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 85
+            },
+            "start": {
+              "col": 9,
+              "line": 85
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        },
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "docs/guide.md#14::main::inner#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 86
+            },
+            "start": {
+              "col": 22,
+              "line": 86
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#1::main#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "main",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#2::main::inner#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "inner",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#4::run#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "run",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#5::a#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "a",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#5::b#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "b",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#6::A#type",
+          "implementation": false,
+          "implements": [],
+          "kind": "type",
+          "name": "A",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#7::a#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "a",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#9::B#type",
+          "implementation": false,
+          "implements": [],
+          "kind": "type",
+          "name": "B",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#9::B::a#field",
+          "implementation": false,
+          "implements": [],
+          "kind": "field",
+          "name": "a",
+          "optional": false,
+          "owner": "docs/guide.md#9::B#type",
+          "type_ref": {
+            "exported": null,
+            "symbol": null,
+            "text": "u8"
+          },
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#12::run#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "run",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#13::run#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "run",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#14::main::inner#function",
+          "implementation": false,
+          "implements": [],
+          "kind": "function",
+          "name": "inner",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        },
+        {
+          "embedded": false,
+          "file": "docs/guide.md",
+          "id": "docs/guide.md#15::Shared#type",
+          "implementation": false,
+          "implements": [],
+          "kind": "type",
+          "name": "Shared",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "comments": [],
+      "files": [
+        {
+          "analysis_language": null,
+          "attributes": {
+            "edition": "\"2021\""
+          },
+          "generated": false,
+          "lang": "markdown",
+          "ordered": false,
+          "path": "tests/guide.md",
+          "regions": [],
+          "stem": null,
+          "syntactic": false,
+          "test": true
+        }
+      ],
+      "functions": [
+        {
+          "constructs": false,
+          "events": [],
+          "flow": [],
+          "forwards_to": {
+            "path": "demo::greet#function"
+          },
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "signature": {
+            "params": [],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "tests/guide.md#1::greets#test",
+          "tokens": 8,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "example": false,
+          "language": null,
+          "name": "tests/guide.md#1",
+          "path": "tests/guide.md#1",
+          "test_of": null
+        }
+      ],
+      "places": [
+        {
+          "body": {
+            "end": {
+              "col": 2,
+              "line": 7
+            },
+            "start": {
+              "col": 13,
+              "line": 5
+            }
+          },
+          "doc": null,
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 7
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 7
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "symbol": "tests/guide.md#1::greets#test"
+        }
+      ],
+      "references": [
+        {
+          "arguments": [],
+          "external": false,
+          "from": {
+            "symbol": "tests/guide.md#1::greets#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 6
+            },
+            "start": {
+              "col": 11,
+              "line": 6
+            }
+          },
+          "to": {
+            "path": "demo::greet#function"
+          },
+          "when": "call"
+        }
+      ],
+      "symbols": [
+        {
+          "embedded": false,
+          "file": "tests/guide.md",
+          "id": "tests/guide.md#1::greets#test",
+          "implementation": false,
+          "implements": [],
+          "kind": "test",
+          "name": "greets",
+          "optional": false,
+          "owner": null,
+          "type_ref": null,
+          "visibility": "private"
+        }
+      ]
+    }
+  ],
+  "incomplete": [],
+  "notices": [
+    "docs/broken.md:4: the Rust fence is not valid Rust and is not analysed: cannot parse string into token stream",
+    "docs/broken.md:19: the Rust fence is not valid Rust and is not analysed: cannot parse string into token stream",
+    "docs/broken.md:23: the Rust fence is not valid Rust and is not analysed: cannot parse string into token stream",
+    "docs/broken.md:27: the Rust fence is not valid Rust and is not analysed: cannot parse string into token stream",
+    "docs/editions.md: the Rust fences ask for different editions; the file has none of its own"
+  ]
+}

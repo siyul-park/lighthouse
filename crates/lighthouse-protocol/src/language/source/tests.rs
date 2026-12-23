@@ -1,4 +1,5 @@
 use super::*;
+use crate::Position;
 
 #[test]
 fn coalescing_text_maps_keeps_non_linear_ranges_separate() {
@@ -230,4 +231,166 @@ fn source_ast_rejects_bad_pointer_escapes_and_missing_scalar_ranges() {
         ]),
     };
     assert!(ast.validate("x").unwrap_err().contains("no source range"));
+}
+
+/// The region `a "b" c` + `d` of a host that writes its quotes as escapes and
+/// its second line behind an indent: `"a \"b\" c\n  d"`.
+const HOST: &str = "\"a \\\"b\\\" c\n  d\"";
+const TEXT: &str = "a \"b\" c\nd";
+
+fn segments() -> Vec<TextMapSegment> {
+    [
+        ([0, 2], [1, 3]),
+        ([2, 3], [3, 5]),
+        ([3, 4], [5, 6]),
+        ([4, 5], [6, 8]),
+        ([5, 8], [8, 11]),
+        ([8, 9], [13, 14]),
+    ]
+    .map(|(text_range, source_range)| TextMapSegment {
+        text_range,
+        source_range,
+    })
+    .to_vec()
+}
+
+#[test]
+fn a_range_of_the_text_of_a_region_lies_where_the_host_writes_it() {
+    let host = LineIndex::new(HOST);
+    let segments = segments();
+    let map = RegionMap::new("/a", TEXT, &host, [1, 14], Some(&segments)).unwrap();
+    let cases = [
+        ("an equal segment is exact", (0, 1), [1, 2]),
+        ("a changed segment is taken whole", (2, 3), [3, 5]),
+        ("from a changed segment on", (2, 4), [3, 6]),
+        ("up to a changed segment", (3, 5), [5, 8]),
+        ("across segments takes the text between", (6, 9), [9, 14]),
+        ("an empty range stays empty", (3, 3), [5, 5]),
+        ("an empty range of a changed segment", (4, 4), [6, 6]),
+        ("the end of the text", (9, 9), [14, 14]),
+    ];
+
+    for (case, (start, end), expected) in cases {
+        assert_eq!(map.range(start, end), Ok(expected), "{case}");
+    }
+    assert!(map.range(2, 1).is_err(), "an end before the start");
+    assert!(map.range(9, 10).is_err(), "past the end of the text");
+}
+
+#[test]
+fn a_region_is_exact_to_the_byte_only_where_its_text_is_the_hosts() {
+    let host = "key: value é";
+    let lines = LineIndex::new(host);
+    let segment = |text_range, source_range| {
+        [TextMapSegment {
+            text_range,
+            source_range,
+        }]
+    };
+    let same_length = segment([0, 2], [11, 13]);
+    let empty: [TextMapSegment; 0] = [];
+    type Case<'a> = (
+        &'a str,
+        &'a str,
+        [u32; 2],
+        Option<&'a [TextMapSegment]>,
+        (usize, usize),
+        [usize; 2],
+    );
+    let cases: [Case; 9] = [
+        ("the host's text", "value", [5, 10], None, (1, 3), [6, 8]),
+        (
+            "empty in the host's text",
+            "value",
+            [5, 10],
+            None,
+            (2, 2),
+            [7, 7],
+        ),
+        ("a shorter text", "val", [5, 10], None, (1, 2), [5, 10]),
+        (
+            "the end of a shorter text",
+            "val",
+            [5, 10],
+            None,
+            (3, 3),
+            [10, 10],
+        ),
+        (
+            "other text as long",
+            "VALUE",
+            [5, 10],
+            None,
+            (1, 3),
+            [5, 10],
+        ),
+        (
+            "empty in other text as long",
+            "VALUE",
+            [5, 10],
+            None,
+            (2, 2),
+            [5, 5],
+        ),
+        ("no text", "", [5, 5], Some(&empty), (0, 0), [5, 5]),
+        (
+            "a segment of other text as long",
+            "ab",
+            [11, 13],
+            Some(&same_length),
+            (1, 2),
+            [11, 13],
+        ),
+        (
+            "no byte inside a host character",
+            "ab",
+            [11, 13],
+            Some(&same_length),
+            (1, 1),
+            [11, 11],
+        ),
+    ];
+
+    for (case, text, source_range, segments, (start, end), expected) in cases {
+        let map = RegionMap::new("/key", text, &lines, source_range, segments).unwrap();
+
+        assert_eq!(map.range(start, end), Ok(expected), "{case}");
+    }
+}
+
+#[test]
+fn a_span_of_the_text_of_a_region_is_a_span_of_the_host() {
+    let host = LineIndex::new(HOST);
+    let segments = segments();
+    let map = RegionMap::new("/a", TEXT, &host, [1, 14], Some(&segments)).unwrap();
+    let span = |from: (u32, u32), to: (u32, u32)| Span {
+        start: Position {
+            line: from.0,
+            col: from.1,
+        },
+        end: Position {
+            line: to.0,
+            col: to.1,
+        },
+    };
+
+    assert_eq!(map.span(span((1, 7), (2, 2))), Ok(span((1, 10), (2, 4))));
+    assert!(map.span(span((3, 2), (3, 2))).is_err(), "no such line");
+    assert!(map.span(span((1, 20), (1, 20))).is_err(), "no such column");
+    assert!(map.span(span((2, 1), (1, 1))).is_err(), "reversed");
+}
+
+#[test]
+fn a_map_the_host_or_the_text_does_not_bear_out_is_refused() {
+    let host = LineIndex::new("key: value");
+    let short = [TextMapSegment {
+        text_range: [0, 3],
+        source_range: [5, 8],
+    }];
+
+    let outside = RegionMap::new("/key", "value", &host, [5, 11], None);
+    let gap = RegionMap::new("/key", "value", &host, [5, 10], Some(&short));
+
+    assert!(outside.unwrap_err().contains("range at /key"));
+    assert!(gap.unwrap_err().contains("text_map at /key"));
 }
