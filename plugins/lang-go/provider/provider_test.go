@@ -37,7 +37,7 @@ type held struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.17.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 
@@ -377,7 +377,7 @@ func TestSchemaRejectsWhatTheWireForbids(t *testing.T) {
 		{name: "null lists", result: sdk.IndexResult{}},
 		{name: "unknown symbol kind", result: sdk.IndexResult{
 			Units: []sdk.UnitResult{{
-				ID: "u", Body: "b", Api: "a", Notices: []string{}, Incomplete: []sdk.Incomplete{},
+				ID: "u", Api: "a", Notices: []string{}, Incomplete: []sdk.Incomplete{},
 				Fragments: []sdk.Fragment{{Symbols: []sdk.Symbol{{ID: "m::x#function", Kind: "bogus", Visibility: "public"}}}},
 			}},
 			Notices: []string{}, Incomplete: []sdk.Incomplete{},

@@ -1,13 +1,14 @@
-# Plugin protocol 0.17
+# Plugin protocol 0.18
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.17.json`](../protocol/schema/lighthouse-protocol-0.17.json),
+[`protocol/schema/lighthouse-protocol.json`](../protocol/schema/lighthouse-protocol.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
-host's internal model: internal changes are not protocol changes.
+host's internal model (positions and spans excepted, which are one type in both):
+internal changes are not protocol changes.
 
 Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
@@ -27,16 +28,16 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.17"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.18"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
 `clientInfo`, `workspaceFolders`); fields of the code model keep the model's snake_case names
 (`test_of`, `max_nesting`).
 
-`extent` on symbols and the capability `extent` were added to 0.1 before 1.0, as
-optional fields: a plugin that sends none of them remains valid, and hosts ignore
-what they do not know. They make fixes possible (see "Fixing" in [architecture.md](architecture.md)).
+`extent` on symbols and the capability `extent` are optional: a plugin that sends
+none of them remains valid, and hosts ignore what they do not know. They make
+fixes possible (see "Fixing" in [architecture.md](architecture.md)).
 
 `context.overlays` is real: a list of `{ path, text }` that stand in for requested
 files. A provider MUST analyze the overlay text instead of the file on disk for those
@@ -73,7 +74,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.17",
+{ "protocolVersion": "0.18",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,7 +84,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.17",
+{ "protocolVersion": "0.18",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -103,7 +104,9 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   claim although its `globs` match (Go: `_*/`, `.*/`). They are the plugin manifest's `ignores`
   scoped to this language; another language still sees those files.
 - `conventions.test_globs` mark test files for the whole host: rules skip or
-  target them by this flag.
+  target them by this flag. The host alone reads them: an index request names the
+  test files (`tests`), and a provider MUST NOT decide it from a name of its own
+  (a test file that its language defines, as Go's `_test.go`, is that language's).
 - `conventions.test_naming` is how a top-level test is named after the public symbol it
   owns, for `testing/no-missing-owner` and `testing/no-duplicate-owner`: `prefix` (`Test` in Go, none in Rust; a test without it is
   no owner), `snake_case` (names compared in snake case, as Rust tests are written),
@@ -215,17 +218,18 @@ Params:
               "files": [{ "path": "pkg/a.go", "hash": "<sha256 hex>" }],
               "imports": { "util": "<api>" } }],
   "files": ["pkg/a.go", "util/u.go"],
+  "tests": [],
   "context": { "options": { "go": { "tags": ["integration"] } } } }
 ```
 
-`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `source_ast` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` and the host files in `regions`. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
+`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `source_ast` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` and the host files in `regions`. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds those of `files` that are test files; of a fence, the `test` of its host file in `regions` says it. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
 `context.options` holds the `spec.languages.<id>` tables of `lighthouse.toml`
 for every language, as JSON; a provider reads its own entry and MUST reject
 unknown keys in it (as an `incomplete` entry, see below).
 
 A provider keeps nothing between requests and writes nothing to the project or to a directory of its own: what the host keeps of an answer is the unit result below. A provider answers the same whether it was sent every unit or one.
 
-Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, body, api, imports, notices, incomplete }`:
+Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, api, imports, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
   `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, comments }`;
@@ -253,8 +257,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   that end before the file's first symbol; see [architecture](architecture.md#generated-code). It never filters paths: the host sends the files of the
   project (see `ignores`), and `testdata`, `vendor`, the directories a language ignores and the like
   are left out there.
-- `body`: a hash of everything the unit holds, bodies included. It is the provider's own, opaque to the host.
-- `api`: a hash of what an importer can see of the unit, and of the `api` of what it imports, so that it composes: exported declarations and their types, not bodies. A body edit that leaves `api` as it was is cut off: the importers keep their results. It is better to move `api` too often than once too seldom; a provider that cannot tell what an importer reads of a unit gives its whole text.
+- `api`: a hash of what an importer can see of the unit, and of the `api` of what it imports, so that it composes: exported declarations and their types, not bodies. An edit that leaves `api` as it was is cut off: the importers keep their results. It is better to move `api` too often than once too seldom; a provider that cannot tell what an importer reads of a unit gives its whole text.
 - `imports`: the ids of the units the analysis of this one read, sorted; `*` stands for every unit, when what any other declares is read (a name looked up in the whole project). The host asks the unit again when the `api` of one of them is not what it was.
 - `notices`: messages about the unit that leave the analysis complete (for example files
   excluded by build constraints); the host shows them again when it takes the unit as it is.
@@ -624,9 +627,8 @@ carries (section banners, commented-out code). Adjacent line comments with nothi
 form one comment. Each entry is `{ span, text, attached_to? }`: `text` is the source text with its
 comment markers, the lines of one comment joined by `\n`; `attached_to` is the id of the symbol the
 comment documents, set when the comment stands alone on the lines directly above that symbol's
-declaration (attributes may sit between). Doc comments appear here too, as written. The field was
-added to 0.1 before 1.0 and may be omitted by a plugin that does not report comments; hosts then see
-none.
+declaration (attributes may sit between). Doc comments appear here too, as written. The field may
+be omitted by a plugin that does not report comments; hosts then see none.
 
 ### Tests
 
@@ -703,7 +705,8 @@ case is a project, option variants (`options[.variant].json`) and the exact
 `lighthouse/index` result expected for them (`expected[.variant].json`), covering symbols,
 references, visibility, ownership, spans, flow, tests, capabilities and a
 deterministic order. `cargo test -p lighthouse-rpc` runs the suite against the
-built plugin and validates every result against the schema.
+built plugin and holds every result a plugin sends, here and in the exchanges below, to the schema
+with no field the schema does not name; a host ignores such a field.
 
 The cases `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
 and `visibility` exist under the same name in every language, and `events` in every provider that

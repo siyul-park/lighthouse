@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use lighthouse_protocol::{
     Context, EmbeddedFile, EmbeddedRegion, FileRef, IndexParams, IndexResult, Overlay, ProjectRef,
     TextOffsets, UnitRef,
-    language::{HostError, HostLanguage, HostParser, HostProvider, HostTree, Provider},
+    language::{HostError, HostLanguage, HostParser, HostProvider, HostTree, LanguageProvider},
 };
 use serde_json::json;
 
@@ -44,6 +44,7 @@ const LANGUAGE: HostLanguage = HostLanguage {
 fn params(overlays: &[(&str, &str)]) -> IndexParams {
     let inputs = [("a.lines", true), ("b.lines", false)];
     IndexParams {
+        tests: Vec::new(),
         project: ProjectRef {
             root: "/nonexistent-lighthouse-project".to_owned(),
         },
@@ -224,7 +225,7 @@ fn serve_answers_the_handshake_and_an_index_request_until_exit() {
             1,
             INITIALIZE,
             json!({
-                "protocolVersion": "0.17",
+                "protocolVersion": lighthouse_protocol::VERSION,
                 "clientInfo": { "name": "t", "version": "0" },
                 "workspaceFolders": [{ "uri": "file:///p/", "name": "p" }],
             }),

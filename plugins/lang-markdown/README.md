@@ -4,7 +4,7 @@ The Markdown host-file provider: parses Markdown files with `comrak` (pinned, Gi
 
 ## Role
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `Provider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-markdown`.
+**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `LanguageProvider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-markdown`.
 
 **Pack.** The plugin also provides the rule pack `markdown` (`rules/markdown/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-markdown` in `plugins` makes `markdown/recommended` available to `extends`; `make plugins` copies `rules/` next to the binary.
 

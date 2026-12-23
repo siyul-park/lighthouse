@@ -1,7 +1,7 @@
 //! Golden conformance of language plugins: every case under
 //! `tests/conformance/<language>/<case>` is a project plus the exact wire
-//! output the plugin must produce for it, per option variant. The Go plugin's
-//! own tests validate the same results against the JSON Schema. Regenerate with
+//! output the plugin must produce for it, per option variant. Every result read
+//! is held to the protocol schema (`support`). Regenerate with
 //! `UPDATE_GOLDEN=1 cargo test -p lighthouse-rpc --test conformance` and read
 //! the diff.
 //!
@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::support::Plugin;
+use crate::support::{Plugin, outside_schema};
 use lighthouse_protocol::{self as wire, IndexParams};
 use serde_json::{Value, json};
 
@@ -255,6 +255,7 @@ fn index_overlaid(
         language: language.to_owned(),
         units: vec![unit_of(files, "unused")],
         files: files.to_vec(),
+        tests: tests_of(language, files),
         context: wire::Context {
             options: options
                 .as_object()
@@ -273,6 +274,18 @@ fn index_overlaid(
     serde_json::from_value::<wire::IndexResult>(result.clone())
         .unwrap_or_else(|e| panic!("{language} did not answer an index result: {e}"));
     together(result)
+}
+
+/// Those of `files` that the host takes for tests: the ones the globs of the
+/// language match.
+fn tests_of(language: &str, files: &[String]) -> Vec<String> {
+    let lang = LANGS.iter().find(|lang| lang.id == language).unwrap();
+    let globs = lighthouse_spec::glob_set(lang.test_globs).unwrap();
+    files
+        .iter()
+        .filter(|file| globs.is_match(file.as_str()))
+        .cloned()
+        .collect()
 }
 
 /// One unit that holds `files`.
@@ -308,6 +321,18 @@ fn together(mut result: Value) -> Value {
         }
     }
     out
+}
+
+#[test]
+fn a_result_with_a_field_the_schema_lacks_is_outside_it() {
+    let unit = |extra: &str| {
+        let mut unit = json!({ "id": ".", "fragments": [] });
+        unit[extra] = json!("x");
+        json!({ "units": [unit] })
+    };
+
+    assert_eq!(outside_schema(wire::INDEX, &unit("api")), None);
+    assert!(outside_schema(wire::INDEX, &unit("body")).is_some());
 }
 
 /// The places of `actual` whose calls break the contract: a place states either
@@ -529,6 +554,7 @@ fn framing_survives_bodies_larger_than_one_read_and_mixed_case_headers() {
             language: lang.id.to_owned(),
             units: vec![unit_of(&files, "0")],
             files: files.clone(),
+            tests: Vec::new(),
             context: wire::Context {
                 options,
                 overlays: None,

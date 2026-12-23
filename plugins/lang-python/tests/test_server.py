@@ -4,7 +4,8 @@ import unittest
 from typing import Any
 
 from lang_python.provider import Provider
-from lang_python.sdk.server import PROTOCOL_VERSION, hold, read_message, serve, write_message
+from lang_python.sdk.server import hold, read_message, serve, write_message
+from lang_python.sdk.wire import PROTOCOL_VERSION
 
 
 def frame(message: dict[str, Any]) -> bytes:

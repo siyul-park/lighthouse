@@ -185,7 +185,7 @@ fn invalid_documents_and_non_string_keys_are_not_trees() {
 fn the_language_declares_its_comment_syntax() {
     use lighthouse_protocol::{
         Comments,
-        language::{HostProvider, Provider},
+        language::{HostProvider, LanguageProvider},
     };
 
     let manifest = HostProvider::new(provider::Yaml).manifest();

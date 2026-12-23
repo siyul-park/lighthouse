@@ -13,7 +13,7 @@ after(() => {
 });
 
 /** The visibility of every symbol of one file of a project made of the given files. */
-function visibilities(files: Record<string, string>, target: string): Record<string, Visibility> {
+function visibilities(files: Record<string, string>, target: string, tests: string[] = []): Record<string, Visibility> {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-exports-")));
   roots.push(root);
   fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
@@ -23,6 +23,7 @@ function visibilities(files: Record<string, string>, target: string): Record<str
     language: "typescript",
     units: [{ id: target, key: "", files: [{ path: target, hash: "x" }], imports: {} }],
     files: [target],
+    tests,
     context: { options: {} },
   });
   const fragment: Fragment = result.units[0]!.fragments[0]!;
@@ -30,6 +31,13 @@ function visibilities(files: Record<string, string>, target: string): Record<str
 }
 
 describe("what a file exports", () => {
+  it("is nothing where the host takes the file for a test, whatever its name", () => {
+    const text = "export const shown = 1;\n";
+
+    assert.deepEqual(visibilities({ "lib.ts": text }, "lib.ts", ["lib.ts"]), { shown: "private" });
+    assert.deepEqual(visibilities({ "lib.test.ts": text }, "lib.test.ts"), { shown: "public" });
+  });
+
   it("is what the checker reports for an ES module", () => {
     const seen = visibilities(
       { "lib.ts": "export const shown = 1;\nconst hidden = 2;\nexport { hidden as renamed };\n" },

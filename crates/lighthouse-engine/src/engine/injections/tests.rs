@@ -507,6 +507,7 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
         source_globs: globs.to_vec(),
         test_naming: BTreeMap::new(),
         overlays: BTreeMap::new(),
+        tests: Default::default(),
         cel_libraries: Vec::new(),
         sandbox: lighthouse_process::Policy::default(),
         ignores: Vec::new(),

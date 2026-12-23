@@ -1,5 +1,7 @@
 //! A bare protocol client: drives a plugin process without the host adapter,
-//! so tests see exactly what the plugin put on the wire.
+//! so tests see exactly what the plugin put on the wire. Every result a test
+//! reads is held to the protocol schema with no other fields allowed: the host
+//! ignores a field it does not know, a plugin of this repository sends none.
 
 use std::{
     io::BufReader,
@@ -9,12 +11,38 @@ use std::{
 
 use lighthouse_protocol::{self as wire, Message, read_message, write_message};
 use serde::{Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
+
+/// Why `result` is not what the schema lets `method` answer, fields it does
+/// not name included; a method the schema does not list is not checked.
+pub fn outside_schema(method: &str, result: &Value) -> Option<String> {
+    let mut schema = lighthouse_protocol::schema();
+    let call = schema["properties"][method]["$ref"].as_str()?.to_owned();
+    for definition in schema["$defs"].as_object_mut()?.values_mut() {
+        if definition.get("properties").is_some() {
+            definition["unevaluatedProperties"] = json!(false);
+        }
+    }
+    let answer = json!({
+        "$schema": schema["$schema"],
+        "$ref": format!("{call}/properties/result"),
+        "$defs": schema["$defs"],
+    });
+    let validator = jsonschema::validator_for(&answer).expect("the protocol schema compiles");
+    let errors: Vec<String> = validator
+        .iter_errors(result)
+        .map(|e| format!("{}: {e}", e.instance_path()))
+        .collect();
+    (!errors.is_empty()).then(|| errors.join("\n"))
+}
 
 pub struct Plugin {
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
     next: i64,
+    /// The method of the request that waits for its reply.
+    asked: Option<String>,
 }
 
 impl Plugin {
@@ -39,6 +67,7 @@ impl Plugin {
             stdout: BufReader::new(child.stdout.take().unwrap()),
             child,
             next: 1,
+            asked: None,
         }
     }
 
@@ -50,22 +79,31 @@ impl Plugin {
 
     /// Sends one message as it is, whatever the plugin makes of it.
     pub fn send(&mut self, message: &Message) {
+        if message.id.is_some() {
+            self.asked.clone_from(&message.method);
+        }
         write_message(&mut self.stdin, message).unwrap();
     }
 
     pub fn read(&mut self) -> Option<Message> {
-        read_message(&mut self.stdout).unwrap()
+        let reply = read_message(&mut self.stdout).unwrap()?;
+        let asked = self.asked.take();
+        if let (Some(method), Some(result)) = (asked, &reply.result) {
+            let outside = outside_schema(&method, result);
+            assert!(
+                outside.is_none(),
+                "{method} answered outside the protocol schema:\n{}",
+                outside.unwrap_or_default()
+            );
+        }
+        Some(reply)
     }
 
     /// Sends a request and returns the whole response.
     pub fn request(&mut self, method: &str, params: impl Serialize) -> Message {
         let id = self.next;
         self.next += 1;
-        write_message(
-            &mut self.stdin,
-            &Message::request(id, method, params).unwrap(),
-        )
-        .unwrap();
+        self.send(&Message::request(id, method, params).unwrap());
         self.read().expect("a response")
     }
 

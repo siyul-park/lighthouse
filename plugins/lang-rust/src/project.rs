@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_protocol::Visibility;
+use lighthouse_protocol::{LineIndex, Visibility};
 use proc_macro2::{TokenStream, TokenTree};
 use syn::{
     Attribute, Expr, ExprLit, Item, Lit, Meta, Token, parse::Parser, punctuated::Punctuated,
@@ -190,7 +190,7 @@ impl Tree {
         let at = self.files.len();
         self.by_abs.insert(abs, at);
         self.files.push(SourceFile {
-            line_starts: line_starts(&text),
+            line_starts: LineIndex::starts_of(&text),
             rel,
             text,
             ast,
@@ -492,12 +492,6 @@ fn empty_file() -> syn::File {
         attrs: Vec::new(),
         items: Vec::new(),
     }
-}
-
-pub(crate) fn line_starts(text: &str) -> Vec<usize> {
-    let mut starts = vec![0];
-    starts.extend(text.match_indices('\n').map(|(at, _)| at + 1));
-    starts
 }
 
 /// `#[path = "x.rs"]`, or the first `path` inside `#[cfg_attr(cond, path = ..)]`:

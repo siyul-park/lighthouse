@@ -73,6 +73,7 @@ fn handshake_declares_languages_and_index_converts_the_result() {
         "fake".to_owned(),
         serde_json::from_value(json!({ "tags": ["x"] })).unwrap(),
     );
+    ws.tests = ["b.fake".to_owned(), "other.txt".to_owned()].into();
     let indexed = index(provider.as_ref(), &ws, &["a.fake", "b.fake"]);
     assert_eq!(indexed.fragments.len(), 1);
     let kept = &indexed.fragments[0].files[0];
@@ -103,8 +104,32 @@ fn handshake_declares_languages_and_index_converts_the_result() {
         params["units"][0]["files"][0],
         json!({ "path": "a.fake", "hash": lighthouse_protocol::hash::sha256("") })
     );
+    assert_eq!(
+        params["tests"],
+        json!(["b.fake"]),
+        "those of the listed files"
+    );
     assert_eq!(params["context"]["options"]["fake"]["tags"][0], "x");
     assert!(params["context"].get("overlays").is_none());
+}
+
+/// A native path of another system is spelled alike in every place of a request.
+#[test]
+fn a_request_spells_its_listed_files_and_tests_as_its_units_do() {
+    let fake = Fake::new("empty");
+    let provider = fake.provider(T);
+    let mut ws = ws(&fake);
+    ws.tests = [r"sub\b.fake".to_owned()].into();
+
+    index(provider.as_ref(), &ws, &[r"sub\b.fake"]);
+
+    let request: Value =
+        serde_json::from_str(&fs::read_to_string(fake.logs().join("log.request")).unwrap())
+            .unwrap();
+    let params = &request["params"];
+    assert_eq!(params["units"][0]["files"][0]["path"], "sub/b.fake");
+    assert_eq!(params["files"], json!(["sub/b.fake"]));
+    assert_eq!(params["tests"], json!(["sub/b.fake"]));
 }
 
 #[test]
@@ -124,7 +149,10 @@ fn handshake_refuses_other_protocol_versions_and_identities() {
         Err(e) => e.to_string(),
         Ok(_) => panic!("{mode} connected"),
     };
-    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.17"));
+    assert!(message("version").contains(&format!(
+        "speaks protocol 9.9, lighthouse speaks {}",
+        lighthouse_protocol::VERSION
+    )));
     assert!(message("identity").contains("identifies itself as `other`"));
     let early = message("crash_at_init");
     assert!(early.contains("plugin `fake`"), "{early}");

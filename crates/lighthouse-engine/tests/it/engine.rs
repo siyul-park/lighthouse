@@ -40,7 +40,7 @@ impl LanguageProvider for Any {
     fn manifest(&self) -> &LanguageManifest {
         &self.manifest
     }
-    fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
+    fn index(&self, ws: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
         let files: Vec<&Source> = units.iter().flat_map(|unit| unit.files).collect();
         self.batches.lock().unwrap().push(files.len());
         let ends = |s: &Source, suffix: &str| s.file.path.to_string_lossy().ends_with(suffix);
@@ -65,6 +65,9 @@ impl LanguageProvider for Any {
                 });
             }
             indexed.units.push(answer);
+        }
+        if !ws.tests.is_empty() {
+            indexed.notices.push(format!("test files: {:?}", ws.tests));
         }
         Ok(indexed)
     }
@@ -143,6 +146,7 @@ impl Rule for Fake {
 
 struct FakePlugin {
     manifest: PluginManifest,
+    language: LanguageManifest,
     fail_on: &'static str,
     crash_on: &'static str,
     batches: Batches,
@@ -154,13 +158,7 @@ impl Plugin for FakePlugin {
     }
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         vec![Box::new(Any {
-            manifest: LanguageManifest {
-                conventions: Conventions {
-                    test_globs: vec!["tests/**".to_owned()],
-                    ..Conventions::default()
-                },
-                ..LanguageManifest::new("any", vec!["**".to_owned()])
-            },
+            manifest: self.language.clone(),
             fail_on: self.fail_on,
             crash_on: self.crash_on,
             batches: Arc::clone(&self.batches),
@@ -210,11 +208,31 @@ fn registry(fail_on: &'static str) -> Registry {
 }
 
 fn batched(fail_on: &'static str, crash_on: &'static str) -> (Registry, Batches) {
+    batched_as(any_language(), fail_on, crash_on)
+}
+
+/// The one language of the fake plugin: every file, tests under `tests/`.
+fn any_language() -> LanguageManifest {
+    LanguageManifest {
+        conventions: Conventions {
+            test_globs: vec!["tests/**".to_owned()],
+            ..Conventions::default()
+        },
+        ..LanguageManifest::new("any", vec!["**".to_owned()])
+    }
+}
+
+fn batched_as(
+    language: LanguageManifest,
+    fail_on: &'static str,
+    crash_on: &'static str,
+) -> (Registry, Batches) {
     let batches = Batches::default();
     let mut registry = Registry::default();
     registry
         .register(&FakePlugin {
             manifest: plugin_manifest("fake"),
+            language,
             fail_on,
             crash_on,
             batches: Arc::clone(&batches),
@@ -538,6 +556,19 @@ fn a_provider_with_an_execution_error_makes_its_whole_batch_incomplete_in_one_en
 }
 
 #[test]
+fn a_provider_is_told_which_of_its_files_are_test_files() {
+    let dir = project(&[("a.txt", b"1"), ("tests/b.txt", b"2")]);
+
+    let out = engine(&dir, ALL).unwrap().check(&root(&dir), &[]).unwrap();
+
+    assert!(
+        out.notices.contains(r#"test files: {"tests/b.txt"}"#),
+        "{:?}",
+        out.notices
+    );
+}
+
+#[test]
 fn each_provider_is_called_once_with_all_its_files() {
     let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2"), ("z.txt", b"3")]);
     let (registry, batches) = batched("!", "!");
@@ -768,6 +799,33 @@ fn an_edit_sends_the_unit_it_changed_and_no_other() {
     engine.check(&root(&dir), &[]).unwrap();
     engine.check(&root(&dir), &[]).unwrap();
     assert_eq!(*batches.lock().unwrap(), [3, 1]);
+}
+
+#[test]
+fn a_manifest_that_changes_the_request_has_a_warm_graph_ask_again() {
+    // No file is under `tests/`: the fake's answer is clean, so it is kept.
+    let dir = project(&[("a.txt", b"1"), ("b.txt", b"2")]);
+    let cache = TempDir::new().unwrap();
+    let asked = |language: LanguageManifest| {
+        let (registry, batches) = batched_as(language, "!", "!");
+        let config = Config::parse_inline(ALL).unwrap();
+        let catalog = lighthouse_test_support::bundled();
+        Engine::new(registry, config, catalog, dir.path())
+            .unwrap()
+            .with_cache(cache.path().join("cache"), u64::MAX)
+            .check(&root(&dir), &[])
+            .unwrap();
+        std::mem::take(&mut *batches.lock().unwrap())
+    };
+    let mut other_tests = any_language();
+    other_tests.conventions.test_globs = vec!["a.txt".to_owned()];
+    let mut other_capabilities = any_language();
+    other_capabilities.capabilities = vec![Capability::Calls];
+
+    assert_eq!(asked(any_language()), [2]);
+    assert_eq!(asked(any_language()), [0_usize; 0]);
+    assert_eq!(asked(other_tests), [2]);
+    assert_eq!(asked(other_capabilities), [2]);
 }
 
 #[test]

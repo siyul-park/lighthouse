@@ -370,6 +370,9 @@ pub struct IndexParams {
     /// crates around it. Only the files of `units` are indexed.
     #[serde(default)]
     pub files: Vec<String>,
+    /// Those of `files` that the host takes for test files, sorted.
+    #[serde(default)]
+    pub tests: Vec<String>,
     #[serde(default)]
     pub context: Context,
 }
@@ -470,13 +473,10 @@ pub struct UnitResult {
     /// Serialized ASTs and independent source-map sidecars requested for selection.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<Source>,
-    /// A hash of everything the unit's files hold, bodies included: the
-    /// provider's own, opaque to the host.
-    pub body: String,
     /// A hash of what an importer can see of the unit: its exported
     /// declarations and their types, and the `api` of what it imports, so
-    /// that it composes. A change of `body` that leaves it equal is cut off at
-    /// the host: the importers keep their results.
+    /// that it composes. An edit that leaves it equal is cut off at the host:
+    /// the importers keep their results.
     pub api: String,
     /// The ids of the units of the project this one imports, sorted; `*`
     /// stands for every unit, when the analysis of this one reads what any
@@ -590,8 +590,8 @@ pub struct Fragment {
     pub references: Vec<Holder>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
-    /// Comments of the file in source order. Added in 0.1 before 1.0; a
-    /// plugin that does not know comments omits the field.
+    /// Comments of the file in source order; a plugin that does not know
+    /// comments omits the field.
     #[serde(default)]
     pub comments: Vec<Comment>,
 }
@@ -646,16 +646,16 @@ pub struct Symbol {
     /// The whole declaration, from its first leading doc comment, attribute
     /// or annotation to its last token (capability `extent`). A spec of a
     /// grouped declaration, such as one constant of a Go `const (...)` block,
-    /// has the spec's own lines. Added in 0.1 before 1.0.
+    /// has the spec's own lines.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extent: Option<Span>,
     /// Where the body of a function, method or test starts, delimiters
     /// included, as the parser states it: the `{` of a block, else the first
-    /// statement or the expression. Absent without a body. Added in 0.17.
+    /// statement or the expression. Absent without a body.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<Position>,
     /// Where the body ends, exclusive: only for a body that does not end where
-    /// `span` does. Added in 0.17.
+    /// `span` does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body_end: Option<Position>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -663,16 +663,16 @@ pub struct Symbol {
     pub name: String,
     /// A field a caller may leave out: a pointer, slice, map, function,
     /// channel or interface in Go; an `Option`, a collection or a
-    /// `#[serde(default)]` field in Rust. Added in 0.1 before 1.0.
+    /// `#[serde(default)]` field in Rust.
     #[serde(default, skip_serializing_if = "is_false")]
     pub optional: bool,
-    /// The type of a field, and since 0.17 the type a type declaration is
-    /// written with when it is no struct, class, interface or enum body (a
+    /// The type of a field, and the type a type declaration is written with
+    /// when it is no struct, class, interface or enum body (a
     /// defined type or an alias).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub type_ref: Option<TypeRef>,
     /// A field that embeds its type (a Go field written without a name), whose
-    /// methods the struct gets as its own. Added in 0.9.
+    /// methods the struct gets as its own.
     #[serde(default, skip_serializing_if = "is_false")]
     pub embedded: bool,
     /// A type of a language that satisfies interfaces by structure: the
@@ -697,20 +697,35 @@ pub struct Symbol {
     /// clause, a Python base class that is a contract), and for a method the
     /// method of a project trait it implements. A language that satisfies
     /// interfaces by structure states none: the host settles them from
-    /// `provides` and `requires`. Added in 0.13.
+    /// `provides` and `requires`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub implements: Vec<String>,
 }
 
 /// `end` is exclusive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct Span {
     pub start: Position,
     pub end: Position,
 }
 
+impl Span {
+    /// The empty span at `line` and `col`.
+    pub fn at(line: u32, col: u32) -> Self {
+        let position = Position { line, col };
+        Self {
+            start: position,
+            end: position,
+        }
+    }
+}
+
 /// 1-based line and column; the column counts bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct Position {
     pub line: u32,
     pub col: u32,
@@ -897,22 +912,20 @@ pub struct FunctionSummary {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flow: Vec<Flow>,
     /// The types of the parameters and results, receiver excluded, one entry
-    /// per occurrence in order. Added in 0.1 before 1.0; empty when the plugin
-    /// does not report types.
+    /// per occurrence in order; empty when the plugin does not report types.
     #[serde(default, skip_serializing_if = "no_types")]
     pub signature: Signature,
     /// What the body does that a rule may flag, in source order; only a
-    /// function with a body has any. Added in 0.1 before 1.0; empty when the
-    /// plugin reports none.
+    /// function with a body has any; empty when the plugin reports none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Event>,
     /// The function implements a method that a trait or interface declares
-    /// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
+    /// elsewhere (a method of a trait impl in Rust).
     #[serde(default, skip_serializing_if = "is_false")]
     pub implementation: bool,
     /// The function builds a value of its owner type without taking one: an
     /// associated function without a receiver that returns `Self` or the
-    /// owner. Added in 0.1 before 1.0.
+    /// owner.
     #[serde(default, skip_serializing_if = "is_false")]
     pub constructs: bool,
     /// Target of the call the body consists of when it passes the receiver and
@@ -955,17 +968,17 @@ pub struct Flow {
     #[serde(default, skip_serializing_if = "is_false")]
     pub returning: bool,
     /// `if`, `else-if`: without an `else` and with a body of one statement,
-    /// what that statement is, when it is one of these. Added in 0.17.
+    /// what that statement is, when it is one of these.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub then: Option<Then>,
     /// With `then`: what a `call` calls, or what a `throw` throws or
     /// constructs, spelled as the `to` of a reference; absent when it is no
-    /// name. Added in 0.17.
+    /// name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
     /// `if`, `else-if`: `value` when some operand of the condition's `and` and
     /// `or` is a value tested as it stands. Absent when every operand compares
-    /// or negates, and for other constructs. Added in 0.17.
+    /// or negates, and for other constructs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<Condition>,
 }
@@ -1047,11 +1060,10 @@ pub struct Event {
     /// `error-compare`: the qualified names of the operands in source order,
     /// for a switch its tag and then its cases other than `nil`; `''` for one
     /// that names no package-level variable. Left out when every one is `''`.
-    /// Added in 0.17.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub operands: Vec<String>,
     /// `error-assert`: whether the one asserted type implements `error`;
-    /// absent where no one type is asserted. Added in 0.17.
+    /// absent where no one type is asserted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub asserts_error: Option<bool>,
 }

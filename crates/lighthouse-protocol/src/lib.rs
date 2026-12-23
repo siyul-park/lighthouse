@@ -11,7 +11,7 @@ pub mod stats;
 
 pub use canonical::canonical;
 pub use language::{
-    TextOffsets, coalesce_text_map,
+    LineIndex, TextOffsets, coalesce_text_map,
     frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
     server::{Handler, ServeError, respond, serve},
     wire::{
@@ -42,7 +42,7 @@ pub use model::{
 pub use route::{FINE_TUNING_JOBS, Http, ROUTES, Route, SYSTEM_ONE};
 
 /// Protocol version spoken by this crate. Peers must agree on it exactly.
-pub const VERSION: &str = "0.17";
+pub const VERSION: &str = "0.18";
 
 /// Request: handshake; the first message of a session.
 pub const INITIALIZE: &str = "initialize";
@@ -60,13 +60,15 @@ pub const SHUTDOWN: &str = "shutdown";
 pub const EXIT: &str = "exit";
 
 /// JSON Schema of every method's params and result, with the wire types under
-/// `$defs`.
+/// `$defs` and [`VERSION`] as `version`, where the generators of the other
+/// SDKs read it.
 pub fn schema() -> serde_json::Value {
     let mut schema =
         serde_json::to_value(schemars::schema_for!(Methods)).expect("schema serializes");
     let models =
         serde_json::to_value(schemars::schema_for!(ModelMethods)).expect("schema serializes");
     merge_models(&mut schema, &models);
+    schema["version"] = VERSION.into();
     schema
 }
 

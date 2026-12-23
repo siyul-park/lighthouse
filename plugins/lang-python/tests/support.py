@@ -16,12 +16,26 @@ def write_project(root: str, files: dict[str, str]) -> None:
             handle.write(text)
 
 
-def request(root: str, paths: list[str], regions: list[Any] | None = None, options: Any = None) -> dict[str, Any]:
+def host_tests(paths: list[str]) -> list[str]:
+    """What the host takes for tests among the paths the fixtures use."""
+    return [p for p in paths if p.rsplit("/", 1)[-1].startswith("test_") or "tests" in p.split("/")[:-1]]
+
+
+def request(
+    root: str, paths: list[str], regions: list[Any] | None = None, options: Any = None, tests: list[str] | None = None
+) -> dict[str, Any]:
     units: list[Any] = [{"id": p, "key": "0", "files": [{"path": p, "hash": "0"}]} for p in paths]
     if regions:
         units.append({"id": "#regions", "key": "0", "regions": regions})
     context: dict[str, Any] = {"options": {} if options is None else {"python": options}}
-    return {"project": {"root": root}, "language": "python", "units": units, "files": paths, "context": context}
+    return {
+        "project": {"root": root},
+        "language": "python",
+        "units": units,
+        "files": paths,
+        "tests": host_tests(paths) if tests is None else tests,
+        "context": context,
+    }
 
 
 def whole(result: dict[str, Any]) -> dict[str, Any]:
@@ -35,12 +49,19 @@ def whole(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def index(files: dict[str, str], paths: list[str] | None = None, regions: list[Any] | None = None, options: Any = None):
+def index(
+    files: dict[str, str],
+    paths: list[str] | None = None,
+    regions: list[Any] | None = None,
+    options: Any = None,
+    tests: list[str] | None = None,
+):
     """Indexes a project of in-memory files; the requested paths default to all of them."""
     with tempfile.TemporaryDirectory() as root:
         write_project(root, files)
         wanted = sorted(files) if paths is None else paths
-        return whole(Provider("lang-python", "0").index(request(root, wanted, regions, options)))  # type: ignore[arg-type]
+        asked = request(root, wanted, regions, options, tests)
+        return whole(Provider("lang-python", "0").index(asked))  # type: ignore[arg-type]
 
 
 def fragment(result: dict[str, Any], path: str) -> dict[str, Any]:
@@ -73,4 +94,4 @@ def references(result: dict[str, Any], path: str, kind: str | None = None) -> li
 def model_of(files: dict[str, str]) -> Model:
     """The model of a project of in-memory files: nothing is read from the disk."""
     with tempfile.TemporaryDirectory() as root:
-        return Model(Project(root, files))
+        return Model(Project(root, files, tests=host_tests(list(files))))

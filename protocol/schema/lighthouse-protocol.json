@@ -498,7 +498,7 @@
       "description": "One body event and where it is.",
       "properties": {
         "asserts_error": {
-          "description": "`error-assert`: whether the one asserted type implements `error`;\nabsent where no one type is asserted. Added in 0.17.",
+          "description": "`error-assert`: whether the one asserted type implements `error`;\nabsent where no one type is asserted.",
           "type": [
             "boolean",
             "null"
@@ -514,7 +514,7 @@
           "$ref": "#/$defs/EventKind"
         },
         "operands": {
-          "description": "`error-compare`: the qualified names of the operands in source order,\nfor a switch its tag and then its cases other than `nil`; `''` for one\nthat names no package-level variable. Left out when every one is `''`.\nAdded in 0.17.",
+          "description": "`error-compare`: the qualified names of the operands in source order,\nfor a switch its tag and then its cases other than `nil`; `''` for one\nthat names no package-level variable. Left out when every one is `''`.",
           "items": {
             "type": "string"
           },
@@ -840,7 +840,7 @@
               "type": "null"
             }
           ],
-          "description": "`if`, `else-if`: `value` when some operand of the condition's `and` and\n`or` is a value tested as it stands. Absent when every operand compares\nor negates, and for other constructs. Added in 0.17."
+          "description": "`if`, `else-if`: `value` when some operand of the condition's `and` and\n`or` is a value tested as it stands. Absent when every operand compares\nor negates, and for other constructs."
         },
         "kind": {
           "$ref": "#/$defs/FlowKind"
@@ -869,10 +869,10 @@
               "type": "null"
             }
           ],
-          "description": "`if`, `else-if`: without an `else` and with a body of one statement,\nwhat that statement is, when it is one of these. Added in 0.17."
+          "description": "`if`, `else-if`: without an `else` and with a body of one statement,\nwhat that statement is, when it is one of these."
         },
         "to": {
-          "description": "With `then`: what a `call` calls, or what a `throw` throws or\nconstructs, spelled as the `to` of a reference; absent when it is no\nname. Added in 0.17.",
+          "description": "With `then`: what a `call` calls, or what a `throw` throws or\nconstructs, spelled as the `to` of a reference; absent when it is no\nname.",
           "type": [
             "string",
             "null"
@@ -905,7 +905,7 @@
       "properties": {
         "comments": {
           "default": [],
-          "description": "Comments of the file in source order. Added in 0.1 before 1.0; a\nplugin that does not know comments omits the field.",
+          "description": "Comments of the file in source order; a plugin that does not know\ncomments omits the field.",
           "items": {
             "$ref": "#/$defs/Comment"
           },
@@ -953,11 +953,11 @@
       "description": "Size and shape measures of one function or method, keyed by its symbol id.",
       "properties": {
         "constructs": {
-          "description": "The function builds a value of its owner type without taking one: an\nassociated function without a receiver that returns `Self` or the\nowner. Added in 0.1 before 1.0.",
+          "description": "The function builds a value of its owner type without taking one: an\nassociated function without a receiver that returns `Self` or the\nowner.",
           "type": "boolean"
         },
         "events": {
-          "description": "What the body does that a rule may flag, in source order; only a\nfunction with a body has any. Added in 0.1 before 1.0; empty when the\nplugin reports none.",
+          "description": "What the body does that a rule may flag, in source order; only a\nfunction with a body has any; empty when the plugin reports none.",
           "items": {
             "$ref": "#/$defs/Event"
           },
@@ -978,7 +978,7 @@
           ]
         },
         "implementation": {
-          "description": "The function implements a method that a trait or interface declares\nelsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.",
+          "description": "The function implements a method that a trait or interface declares\nelsewhere (a method of a trait impl in Rust).",
           "type": "boolean"
         },
         "max_nesting": {
@@ -1010,7 +1010,7 @@
         },
         "signature": {
           "$ref": "#/$defs/Signature",
-          "description": "The types of the parameters and results, receiver excluded, one entry\nper occurrence in order. Added in 0.1 before 1.0; empty when the plugin\ndoes not report types."
+          "description": "The types of the parameters and results, receiver excluded, one entry\nper occurrence in order; empty when the plugin does not report types."
         },
         "statements": {
           "format": "uint32",
@@ -1118,6 +1118,14 @@
         },
         "project": {
           "$ref": "#/$defs/ProjectRef"
+        },
+        "tests": {
+          "default": [],
+          "description": "Those of `files` that the host takes for test files, sorted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "units": {
           "description": "Sorted by id.",
@@ -1842,7 +1850,7 @@
               "type": "null"
             }
           ],
-          "description": "Where the body of a function, method or test starts, delimiters\nincluded, as the parser states it: the `{` of a block, else the first\nstatement or the expression. Absent without a body. Added in 0.17."
+          "description": "Where the body of a function, method or test starts, delimiters\nincluded, as the parser states it: the `{` of a block, else the first\nstatement or the expression. Absent without a body."
         },
         "body_end": {
           "anyOf": [
@@ -1853,7 +1861,7 @@
               "type": "null"
             }
           ],
-          "description": "Where the body ends, exclusive: only for a body that does not end where\n`span` does. Added in 0.17."
+          "description": "Where the body ends, exclusive: only for a body that does not end where\n`span` does."
         },
         "doc": {
           "type": [
@@ -1862,7 +1870,7 @@
           ]
         },
         "embedded": {
-          "description": "A field that embeds its type (a Go field written without a name), whose\nmethods the struct gets as its own. Added in 0.9.",
+          "description": "A field that embeds its type (a Go field written without a name), whose\nmethods the struct gets as its own.",
           "type": "boolean"
         },
         "extent": {
@@ -1874,7 +1882,7 @@
               "type": "null"
             }
           ],
-          "description": "The whole declaration, from its first leading doc comment, attribute\nor annotation to its last token (capability `extent`). A spec of a\ngrouped declaration, such as one constant of a Go `const (...)` block,\nhas the spec's own lines. Added in 0.1 before 1.0."
+          "description": "The whole declaration, from its first leading doc comment, attribute\nor annotation to its last token (capability `extent`). A spec of a\ngrouped declaration, such as one constant of a Go `const (...)` block,\nhas the spec's own lines."
         },
         "file": {
           "description": "Project-relative path of the declaring file.",
@@ -1889,7 +1897,7 @@
           "type": "boolean"
         },
         "implements": {
-          "description": "The declarations this one implements, as symbol ids or kind-less symbol\nids (`module::owner::name`): the interfaces a type declares it\nimplements (a Rust `impl Trait for T`, a TypeScript `implements`\nclause, a Python base class that is a contract), and for a method the\nmethod of a project trait it implements. A language that satisfies\ninterfaces by structure states none: the host settles them from\n`provides` and `requires`. Added in 0.13.",
+          "description": "The declarations this one implements, as symbol ids or kind-less symbol\nids (`module::owner::name`): the interfaces a type declares it\nimplements (a Rust `impl Trait for T`, a TypeScript `implements`\nclause, a Python base class that is a contract), and for a method the\nmethod of a project trait it implements. A language that satisfies\ninterfaces by structure states none: the host settles them from\n`provides` and `requires`.",
           "items": {
             "type": "string"
           },
@@ -1902,7 +1910,7 @@
           "type": "string"
         },
         "optional": {
-          "description": "A field a caller may leave out: a pointer, slice, map, function,\nchannel or interface in Go; an `Option`, a collection or a\n`#[serde(default)]` field in Rust. Added in 0.1 before 1.0.",
+          "description": "A field a caller may leave out: a pointer, slice, map, function,\nchannel or interface in Go; an `Option`, a collection or a\n`#[serde(default)]` field in Rust.",
           "type": "boolean"
         },
         "owner": {
@@ -1938,7 +1946,7 @@
               "type": "null"
             }
           ],
-          "description": "The type of a field, and since 0.17 the type a type declaration is\nwritten with when it is no struct, class, interface or enum body (a\ndefined type or an alias)."
+          "description": "The type of a field, and the type a type declaration is written with\nwhen it is no struct, class, interface or enum body (a\ndefined type or an alias)."
         },
         "visibility": {
           "$ref": "#/$defs/Visibility"
@@ -2238,11 +2246,7 @@
       "description": "The result of one unit.",
       "properties": {
         "api": {
-          "description": "A hash of what an importer can see of the unit: its exported\ndeclarations and their types, and the `api` of what it imports, so\nthat it composes. A change of `body` that leaves it equal is cut off at\nthe host: the importers keep their results.",
-          "type": "string"
-        },
-        "body": {
-          "description": "A hash of everything the unit's files hold, bodies included: the\nprovider's own, opaque to the host.",
+          "description": "A hash of what an importer can see of the unit: its exported\ndeclarations and their types, and the `api` of what it imports, so\nthat it composes. An edit that leaves it equal is cut off at the host:\nthe importers keep their results.",
           "type": "string"
         },
         "fragments": {
@@ -2295,7 +2299,6 @@
       "required": [
         "id",
         "fragments",
-        "body",
         "api"
       ],
       "type": "object"
@@ -2420,5 +2423,6 @@
     "lighthouse/index"
   ],
   "title": "Methods",
-  "type": "object"
+  "type": "object",
+  "version": "0.18"
 }

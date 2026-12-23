@@ -4,7 +4,7 @@ The YAML host-file provider: parses YAML files with `saphyr` and returns each do
 
 ## Role
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `Provider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-yaml`.
+**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `LanguageProvider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-yaml`.
 
 ## Modules
 

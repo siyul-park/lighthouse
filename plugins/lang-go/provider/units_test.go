@@ -54,7 +54,6 @@ func TestProviderUnits(t *testing.T) {
 		require.Equal(t, []string{"a"}, units["b"].Imports)
 		require.Empty(t, units["d"].Imports)
 		require.NotEmpty(t, units["a"].Api)
-		require.NotEmpty(t, units["a"].Body)
 	})
 
 	t.Run("a unit imports the directories its imports import", func(t *testing.T) {
@@ -67,7 +66,7 @@ func TestProviderUnits(t *testing.T) {
 		require.Equal(t, []string{"a", "b"}, units["c"].Imports, "a is covered by the api of b")
 	})
 
-	t.Run("a body edit moves the body of its unit and no api", func(t *testing.T) {
+	t.Run("a body edit moves no api", func(t *testing.T) {
 		root := t.TempDir()
 		writeTree(t, root, unitFixture)
 		before := byID(unitsAt(t, root))
@@ -75,13 +74,12 @@ func TestProviderUnits(t *testing.T) {
 		writeFile(t, root, "a/a.go", "package a\n\ntype T struct{ N int }\n\nfunc A() int { return 2 }\n")
 		after := byID(unitsAt(t, root))
 
-		require.NotEqual(t, before["a"].Body, after["a"].Body)
 		for id := range before {
 			require.Equal(t, before[id].Api, after[id].Api, id)
 		}
 	})
 
-	t.Run("a comment or a change of layout moves the body of its unit and no api", func(t *testing.T) {
+	t.Run("a comment or a change of layout moves no api", func(t *testing.T) {
 		root := t.TempDir()
 		writeTree(t, root, unitFixture)
 		before := byID(unitsAt(t, root))
@@ -89,7 +87,7 @@ func TestProviderUnits(t *testing.T) {
 		writeFile(t, root, "a/a.go", "// Package a.\npackage a\n\n// T is a type.\ntype T struct{ N int } // the field\n\n\n// A answers.\nfunc A() int {\n\treturn 1 // one\n}\n")
 		after := byID(unitsAt(t, root))
 
-		require.NotEqual(t, before["a"].Body, after["a"].Body)
+		require.NotEqual(t, before["a"].Fragments, after["a"].Fragments)
 		for id := range before {
 			require.Equal(t, before[id].Api, after[id].Api, id)
 		}
@@ -238,7 +236,7 @@ func TestProviderUnitsApi(t *testing.T) {
 		return before.Api, after.Api
 	}
 
-	t.Run("a test file edit moves the body and no api", func(t *testing.T) {
+	t.Run("a test file edit moves the fragments and no api", func(t *testing.T) {
 		root := t.TempDir()
 		writeTree(t, root, apiFixture)
 		writeFile(t, root, "p/a_test.go", "package p\n\nfunc TestA() {}\n")
@@ -247,7 +245,7 @@ func TestProviderUnitsApi(t *testing.T) {
 		writeFile(t, root, "p/a_test.go", "package p\n\nfunc TestA() {}\n\nfunc TestB() {}\n")
 		after := byID(unitsAt(t, root))["p"]
 
-		require.NotEqual(t, before.Body, after.Body)
+		require.NotEqual(t, before.Fragments, after.Fragments)
 		require.Equal(t, before.Api, after.Api)
 	})
 

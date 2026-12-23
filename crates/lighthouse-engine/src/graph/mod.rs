@@ -14,5 +14,10 @@ pub(crate) use units::{
     API, CLAIMED, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS,
 };
 
+/// A digest of the graph as text: lowercase hex.
+pub(crate) fn hex(digest: lighthouse_graph::Digest) -> String {
+    blake3::Hash::from(digest).to_hex().to_string()
+}
+
 #[cfg(test)]
 mod tests;

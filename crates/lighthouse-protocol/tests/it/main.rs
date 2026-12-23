@@ -6,6 +6,7 @@ mod embedded;
 mod frame;
 mod hash;
 mod host;
+mod lines;
 mod model;
 mod openai;
 mod route;

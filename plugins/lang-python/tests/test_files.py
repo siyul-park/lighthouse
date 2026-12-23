@@ -30,7 +30,7 @@ class ProjectTests(unittest.TestCase):
 
     def test_project_modules(self):
         found = project({"pkg/__init__.py": "", "pkg/a.py": "", "pkg/a.pyi": "", "b.py": ""})
-        self.assertEqual(found.modules(), {"pkg", "pkg/a", "b"})
+        self.assertEqual(found.modules, {"pkg", "pkg/a", "b"})
 
     def test_project_find(self):
         found = project(

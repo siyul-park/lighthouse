@@ -159,6 +159,9 @@ impl Engine {
         let options = self.ws.languages.get(&manifest.id);
         part(&serde_json::to_string(&options).unwrap_or_default());
         part(&self.ws.source_globs.join("\n"));
+        part(&manifest.conventions.test_globs.join("\n"));
+        // `source-ast` decides which files are asked for their syntax tree.
+        part(&format!("{:?}", manifest.capabilities));
         for name in &manifest.units.env {
             part(&std::env::var(name).unwrap_or_default());
         }
@@ -451,7 +454,7 @@ impl Engine {
             return Ok(lane.regions.clone().unwrap_or_default());
         }
         let key = graph.query(&UNIT, &lane.at(id))?;
-        Ok(blake3::Hash::from(*key).to_hex().to_string())
+        Ok(crate::graph::hex(*key))
     }
 
     /// What the provider is given of a unit: its files, or the host files of
@@ -711,7 +714,6 @@ fn stored_of(
         key: asked.key.clone(),
         clean,
         imports,
-        body: unit.body.clone(),
         api: unit.api.clone(),
         reads: unit.reads.iter().map(|path| Read::of(path)).collect(),
         at: std::time::SystemTime::now()

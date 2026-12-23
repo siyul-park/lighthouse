@@ -29,7 +29,7 @@ use crate::{
 
 /// Bumped whenever a table or what a value means changes: a database of
 /// another version is replaced.
-const SCHEMA: i64 = 9;
+const SCHEMA: i64 = 10;
 
 /// Free pages a commit returns to the system: the cost of a commit stays
 /// bounded, the rest goes with the next ones.

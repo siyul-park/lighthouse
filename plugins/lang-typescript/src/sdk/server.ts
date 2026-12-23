@@ -10,8 +10,7 @@ import type {
   Node,
   Reference,
 } from "./wire.ts";
-
-export const PROTOCOL_VERSION = "0.17";
+import { PROTOCOL_VERSION } from "./wire.ts";
 
 /** Adds a reference held by `from`: to the last group when that is the holder's, to a new group otherwise. */
 export function hold(groups: Holder[], from: Node, reference: Reference): void {

@@ -194,6 +194,11 @@ impl Engine {
     ) -> Option<(Vec<Input>, Stated)> {
         let ws = Workspace {
             overlays: overlays.clone(),
+            tests: inputs
+                .iter()
+                .filter(|input| input.file.test)
+                .map(|input| lighthouse_spec::key(&input.file.path))
+                .collect(),
             ..self.ws.clone()
         };
         let hosts = self.hosts();

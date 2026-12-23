@@ -32,9 +32,9 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
       comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"line_comment":"//"}}]';;
       comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
     esac
-    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.17}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
+    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-__VERSION__}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
     fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[]}'
-    unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","body":"b","api":"a",'"$1"'}]}}'; }
+    unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","api":"a",'"$1"'}]}}'; }
     recv
     case "$mode" in
       crash_at_init) echo "dying early" >&2; exit 3;;
@@ -84,7 +84,11 @@ impl Fake {
     pub(super) fn new(mode: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("plugin.sh");
-        fs::write(&script, SCRIPT).unwrap();
+        fs::write(
+            &script,
+            SCRIPT.replace("__VERSION__", lighthouse_protocol::VERSION),
+        )
+        .unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
         let logs = tempfile::tempdir().unwrap();
         let log = logs.path().join("log");

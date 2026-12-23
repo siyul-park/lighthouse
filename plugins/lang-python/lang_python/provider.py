@@ -9,7 +9,6 @@ from lang_python.sdk.wire import FileRef, UnitRef, UnitResult
 from lang_python.project import is_stub
 from lang_python.modules import module_path
 from lang_python.project import Project
-from lang_python.tests import is_test_file
 from lang_python.regions import Remap, Snippet, host_line, plan_snippets
 from lang_python.functions import Types
 from lang_python import api
@@ -95,8 +94,10 @@ class _Indexing:
         self.files = [file["path"] for unit in self.units for file in unit.get("files") or []]
         self.hosts: list[EmbeddedFile] = [host for unit in self.units for host in unit.get("regions") or []]
         self.snippets = plan_snippets(self.hosts)
+        # A fence is a test where the host takes the file that holds it for one.
+        tests = [*params.get("tests", []), *(s.rel for s in self.snippets if s.host.get("test"))]
         self.project = Project(
-            self.root, overlays, {s.rel: s.text.text for s in self.snippets}, params.get("files") or self.files
+            self.root, overlays, {s.rel: s.text.text for s in self.snippets}, params.get("files") or self.files, tests
         )
         self.model = Model(self.project)
         self.reach = Reach(self.model)
@@ -123,9 +124,10 @@ class _Indexing:
         fragments.extend(fenced[host["path"]] for host in hosts)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
-            "%s: %d relative import(s) resolve to no file; their references are syntactic" % (path, count)
-            for path, count in sorted(self.unresolved.items())
-            if path in {f["path"] for f in files}
+            "%s: %d relative import(s) resolve to no file; their references are syntactic"
+            % (path, self.unresolved[path])
+            for path in sorted({file["path"] for file in files})
+            if path in self.unresolved
         ]
         if hosts:
             notices.extend(self.notices)
@@ -134,12 +136,9 @@ class _Indexing:
                     "%d Python fence(s) use names they do not define or import; those are matched by name (syntactic)"
                     % self.guessed
                 )
-        hashes = [file["hash"] for file in files] + [host["hash"] for host in hosts]
-        body = hashlib.sha256("\n".join(hashes).encode()).hexdigest()
         result: UnitResult = {
             "id": unit["id"],
             "fragments": fragments,
-            "body": body,
             "api": "" if hosts else self._api(files),
             "imports": [] if hosts else [EVERY],
             "notices": notices,
@@ -150,7 +149,7 @@ class _Indexing:
     def _api(self, files: list[FileRef]) -> str:
         parts = []
         for file in files:
-            if is_test_file(file["path"]):
+            if file["path"] in self.project.tests:
                 continue
             parsed = self.model.file(file["path"])
             parts.append(file["hash"] if parsed is None else api.digest(parsed.tree, parsed.text))

@@ -464,6 +464,7 @@ impl Engine {
                 .collect(),
             test_naming: test_naming(&registry, &config),
             overlays: BTreeMap::new(),
+            tests: Default::default(),
             cel_libraries: registry
                 .cel()
                 .libraries()

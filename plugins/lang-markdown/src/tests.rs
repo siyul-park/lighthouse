@@ -229,7 +229,7 @@ fn every_range_is_inside_the_document_on_a_unicode_text() {
 fn the_language_declares_its_comment_syntax() {
     use lighthouse_protocol::{
         Comments,
-        language::{HostProvider, Provider},
+        language::{HostProvider, LanguageProvider},
     };
 
     let manifest = HostProvider::new(provider::Markdown).manifest();

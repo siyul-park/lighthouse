@@ -31,7 +31,7 @@ Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`
 ## Project model
 
 - Edges come from `go/types`, not from names; the fragment cache in `provider/cache_*.go` is keyed by file text and package context.
-- `sdk` is the Go twin of `lighthouse-protocol`: `ProtocolVersion` equals protocol `VERSION`, and a change to either is a change to both in the same commit. The wire types in `sdk/wire.go` are generated from `protocol/schema` by `sdk/gen` (`go generate ./sdk`); `make lint` fails when the file is stale.
+- `sdk` is the Go twin of `lighthouse-protocol`. The wire types and `ProtocolVersion` in `sdk/wire.go` are generated from `protocol/schema` by `sdk/gen` (`go generate ./sdk`); `make lint` fails when the file is stale.
 - The tests of `sdk` and `provider` validate results against the protocol JSON Schema; the transcripts in `protocol/conformance` are replayed against the serve loop.
 
 ### Fences of host files

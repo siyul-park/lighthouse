@@ -8,7 +8,6 @@ from lang_python.extent import body_of, doc_of, extent_of, span_for
 from lang_python.project import Model, ParsedFile
 from lang_python.project import SNIPPETS_DIR
 from lang_python.modules import directory_of, tested_module
-from lang_python.tests import is_test_file
 from lang_python.extent import span_of
 from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
@@ -58,7 +57,7 @@ class Unit:
         self.parsed = parsed
         self.decls = parsed.decls
         self.rel = parsed.rel
-        self.test = is_test_file(parsed.rel)
+        self.test = parsed.rel in model.project.tests
         self.fence = SNIPPETS_DIR in parsed.rel.split("/")
         self.resolver: Resolver = resolver_of(model, parsed)
         self.module_scope = parsed.scopes().module(parsed.tree)
@@ -127,7 +126,8 @@ class Unit:
     def _module_record(self, module: str) -> Module:
         if not self.test:
             return {"path": module}
-        named = tested_module(module, self.model.project.modules())
+        project = self.model.project
+        named = tested_module(module, project.modules, project.sources)
         return {"path": module, "test_of": named if named is not None else directory_of(module)}
 
     # symbols

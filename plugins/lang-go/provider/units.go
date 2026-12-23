@@ -44,7 +44,6 @@ type directory struct {
 	rel, abs string
 	// requested are the project-relative files the host asked for, sorted.
 	requested []string
-	content   string
 	api       string
 	imports   []string
 	deps      []*directory
@@ -56,7 +55,9 @@ type moduleRoot struct{ path, dir string }
 
 // dirDigest collects what the files of one directory contribute to its unit.
 type dirDigest struct {
-	content, api, imports []string
+	// holds is whether a Go file was found.
+	holds        bool
+	api, imports []string
 }
 
 // fileSummary are what the host needs to know about one Go source file, derived
@@ -131,7 +132,7 @@ func (pl *planner) read(abs string) *directory {
 			return nil
 		}
 	}
-	if len(d.content) == 0 {
+	if !d.holds {
 		return nil
 	}
 	d.seal(u)
@@ -153,14 +154,14 @@ func (pl *planner) entry(u *directory, d *dirDigest, e os.DirEntry) bool {
 
 func (pl *planner) goFile(u *directory, d *dirDigest, name string) bool {
 	rel := joinRel(u.rel, name)
-	summary, hash, ok := pl.summaryOfFile(u.abs, rel)
+	summary, ok := pl.summaryOfFile(u.abs, rel)
 	if !ok {
 		return false
 	}
 	if _, requested := pl.r.requested[rel]; requested {
 		u.requested = append(u.requested, rel)
 	}
-	d.content = append(d.content, name, hash)
+	d.holds = true
 	if !strings.HasSuffix(name, "_test.go") {
 		d.api = append(d.api, summary.API...)
 		if summary.Directives != "" {
@@ -171,18 +172,18 @@ func (pl *planner) goFile(u *directory, d *dirDigest, name string) bool {
 	return true
 }
 
-// summaryOfFile returns the summary and content hash of a file, read from its
-// overlay when it has one.
-func (pl *planner) summaryOfFile(abs, rel string) (fileSummary, string, bool) {
+// summaryOfFile returns the summary of a file, read from its overlay when it
+// has one.
+func (pl *planner) summaryOfFile(abs, rel string) (fileSummary, bool) {
 	path := filepath.Join(abs, filepath.Base(rel))
 	src, edited := pl.r.overlays[path]
 	if !edited {
 		var err error
 		if src, err = os.ReadFile(path); err != nil {
-			return fileSummary{}, "", false
+			return fileSummary{}, false
 		}
 	}
-	return summaryOf(src), contentHash(src), true
+	return summaryOf(src), true
 }
 
 // link resolves the imports of u into units.
@@ -219,7 +220,6 @@ func (d *dirDigest) seal(u *directory) {
 	sort.Strings(u.requested)
 	slices.Sort(d.imports)
 	u.imports = slices.Compact(d.imports)
-	u.content = digest(d.content...)
 	slices.Sort(d.api)
 	u.api = digest(d.api...)
 }
@@ -298,10 +298,9 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 			"%d file(s) excluded by build constraints, e.g. %s; select another context with [languages.go] tags or env",
 			excluded, example))
 	}
-	res.Body = digest(hashes...)
-	res.Api = res.Body
+	res.Api = digest(hashes...)
 	if d := s.asked[u.ID]; d != nil {
-		res.Body, res.Api = d.content, apiOf(d)
+		res.Api = apiOf(d)
 		res.Imports = importedUnits(d)
 		res.Reads = s.pl.reads
 	}
@@ -321,10 +320,9 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		Fragments:  found.Fragments,
 		Notices:    found.Notices,
 		Incomplete: found.Incomplete,
-		Body:       digest(hashes...),
+		Api:        digest(hashes...),
 		Imports:    []string{everyUnit},
 	}
-	res.Api = res.Body
 	if res.Fragments == nil {
 		res.Fragments = []sdk.Fragment{}
 	}
@@ -369,12 +367,6 @@ func digest(parts ...string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// contentHash is the SHA-256 the host sends for a file, in lowercase hex.
-func contentHash(src []byte) string {
-	sum := sha256.Sum256(src)
-	return hex.EncodeToString(sum[:])
-}
-
 // summaryOf reads the summary out of source text. A file that does not parse is
 // treated as all API: any change to it changes every dependent.
 func summaryOf(src []byte) fileSummary {
@@ -394,6 +386,12 @@ func summaryOf(src []byte) fileSummary {
 	offset := func(p token.Pos) int { return tf.Offset(p) }
 	summary.API, summary.Directives = apiDigest(src, file, offset)
 	return summary
+}
+
+// contentHash is the SHA-256 the host sends for a file, in lowercase hex.
+func contentHash(src []byte) string {
+	sum := sha256.Sum256(src)
+	return hex.EncodeToString(sum[:])
 }
 
 func importsOf(file *ast.File) []string {

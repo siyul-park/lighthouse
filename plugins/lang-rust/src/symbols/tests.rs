@@ -6,7 +6,7 @@ fn file(text: &str) -> SourceFile {
         rel: "src/lib.rs".to_owned(),
         text: text.to_owned(),
         ast: parse_file(text).unwrap(),
-        line_starts: crate::project::line_starts(text),
+        line_starts: lighthouse_protocol::LineIndex::starts_of(text),
     }
 }
 

@@ -66,11 +66,13 @@ export class Provider implements sdk.Provider {
       overlays,
       requested,
       listed: params.files ?? files,
+      // A fence is a test where the host takes the file that holds it for one.
+      tests: new Set([...(params.tests ?? []), ...snippets.filter((s) => s.host.test).map((s) => s.rel)]),
       snippets,
       result: found,
     });
     const fenced = run.merge(hosts, snippets, regionFragments);
-    return { units: params.units.map((unit) => run.unit(unit, fenced)), notices: [], incomplete: [] };
+    return { units: run.units(params.units, fenced), notices: [], incomplete: [] };
   }
 }
 
@@ -111,10 +113,11 @@ class Indexing {
     snippets: readonly Snippet[],
     regionFragments: ReadonlyMap<Snippet, Fragment>,
   ): Fragment[] {
+    const byHost = Map.groupBy(snippets, (snippet) => snippet.host);
     return hosts.map((host) => {
       const merged = emptyFragment(host.path);
-      for (const snippet of snippets) {
-        const fragment = snippet.host === host ? regionFragments.get(snippet) : undefined;
+      for (const snippet of byHost.get(host) ?? []) {
+        const fragment = regionFragments.get(snippet);
         if (fragment === undefined) continue;
         merged.modules!.push(...(fragment.modules ?? []));
         merged.symbols!.push(...(fragment.symbols ?? []));
@@ -126,27 +129,32 @@ class Indexing {
     });
   }
 
+  /** The answers for the units: what was found is grouped by path once, for all of them. */
+  units(units: readonly UnitRef[], fenced: readonly Fragment[]): UnitResult[] {
+    const fragments = Map.groupBy([...this.found.fragments, ...this.bare, ...fenced], (f) => f.file.path);
+    const gaps = Map.groupBy([...this.found.incomplete, ...this.gaps], (gap) => gap.path);
+    return units.map((unit) => this.unit(unit, fragments, gaps));
+  }
+
   /** The answer for one unit: its files, or the fences of its host files. */
-  unit(unit: UnitRef, fenced: readonly Fragment[]): UnitResult {
+  private unit(
+    unit: UnitRef,
+    fragmentsAt: ReadonlyMap<string, Fragment[]>,
+    gapsAt: ReadonlyMap<Incomplete["path"], Incomplete[]>,
+  ): UnitResult {
     const files = unit.files ?? [];
-    const own = new Set(files.map((file) => file.path));
-    const paths = [...own];
+    const paths = [...new Set(files.map((file) => file.path))];
     const byPath = (a: { file: { path: string } }, b: { file: { path: string } }) =>
       a.file.path < b.file.path ? -1 : a.file.path > b.file.path ? 1 : 0;
     const regions = (unit.regions ?? []).map((host) => host.path);
-    const fragments = [
-      ...this.found.fragments.filter((fragment) => own.has(fragment.file.path)),
-      ...this.bare.filter((fragment) => own.has(fragment.file.path)),
-      ...fenced.filter((fragment) => regions.includes(fragment.file.path)),
-    ].sort(byPath);
-    const incomplete = [...this.found.incomplete, ...this.gaps].filter(
-      (gap) => gap.path != null && (own.has(gap.path) || regions.includes(gap.path)),
-    );
+    const asked = [...new Set([...paths, ...regions])];
+    const fragments = asked.flatMap((path) => fragmentsAt.get(path) ?? []).sort(byPath);
+    const incomplete = asked.flatMap((path) => gapsAt.get(path) ?? []);
     const shapes = paths.flatMap((path) => this.found.shapes.get(path) ?? []);
     const notices = [...new Set(shapes.flatMap((shape) => shape.notices))];
     const hashes = [...files.map((file) => file.hash), ...(unit.regions ?? []).map((host) => host.hash)];
-    const body = digest(...hashes);
-    const result: UnitResult = { id: unit.id, fragments, body, api: body, imports: [], notices, incomplete };
+    const api = digest(...hashes);
+    const result: UnitResult = { id: unit.id, fragments, api, imports: [], notices, incomplete };
     if (regions.length > 0) {
       result.notices = [...notices, ...this.found.notices];
       result.imports = [...this.found.fenceImports].sort();

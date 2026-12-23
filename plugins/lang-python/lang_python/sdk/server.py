@@ -4,9 +4,8 @@ import json
 import sys
 from typing import Any, BinaryIO, Protocol
 
-from lang_python.sdk.wire import Holder, Node, Reference
+from lang_python.sdk.wire import PROTOCOL_VERSION, Holder, Node, Reference
 
-PROTOCOL_VERSION = "0.17"
 
 PARSE_ERROR = -32700
 METHOD_NOT_FOUND = -32601

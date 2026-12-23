@@ -30,6 +30,8 @@ export interface Request {
   requested: readonly string[];
   /** Every file the host sent, analysed or not: the files of the project. */
   listed: readonly string[];
+  /** Those of the listed files and fences that are tests, as the host decided. */
+  tests: ReadonlySet<string>;
   snippets: readonly Snippet[];
   result: Found;
 }
@@ -100,7 +102,11 @@ class Analysis {
       for (const rel of members.files.values()) result.incomplete.push({ path: rel, reason });
       return;
     }
-    const model = new Model(built.program, built.host, { root: this.request.root, subjects: this.subjects });
+    const model = new Model(built.program, built.host, {
+      root: this.request.root,
+      subjects: this.subjects,
+      tests: this.request.tests,
+    });
     this.shapes = new Shapes(model);
     const reach = new Reach(model, this.request.root);
     const services: Services = { model, reach, types: new Types(model, reach) };

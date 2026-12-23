@@ -5,7 +5,6 @@ import posixpath
 from lang_python.symbols import Decl, is_dunder
 from lang_python.project import Model
 from lang_python.modules import is_private_module, module_path
-from lang_python.tests import is_test_file
 from lang_python.project import SNIPPETS_DIR, DeclVal, Resolver, resolver_of, static_all
 from lang_python.sdk.wire import Visibility
 
@@ -31,7 +30,7 @@ class Reach:
 
     def visibility(self, decl: Decl, rel: str) -> Visibility:
         """How far the name a declaration binds reaches: public, internal to the project, or private."""
-        if is_test_file(rel):
+        if rel in self.model.project.tests:
             return "private"
         owner = decl.owner
         if owner is None:

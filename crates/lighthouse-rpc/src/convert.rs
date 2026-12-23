@@ -5,7 +5,7 @@ use std::{
     path::PathBuf,
 };
 
-use lighthouse_model::{Incomplete, Position, Span, ucm as core};
+use lighthouse_model::{Incomplete, Span, ucm as core};
 use lighthouse_plugin::{Comments, Fragments, Indexed, LanguageManifest, Source, Unit};
 use lighthouse_protocol as wire;
 use lighthouse_spec::NativeSpec;
@@ -142,7 +142,6 @@ fn unit_of(
         result.incomplete.into_iter().map(incomplete_of).collect();
     let mut out = Fragments {
         id: result.id,
-        body: result.body,
         api: result.api,
         imports: result.imports,
         reads: result.reads,
@@ -393,13 +392,11 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
     let symbol_id = id(s.id)?;
     let place = core::Place {
         symbol: symbol_id.clone(),
-        span: span(s.span),
-        extent: s.extent.map(span),
-        body: s.body.map(|start| {
-            span(wire::Span {
-                start,
-                end: s.body_end.unwrap_or(s.span.end),
-            })
+        span: s.span,
+        extent: s.extent,
+        body: s.body.map(|start| Span {
+            start,
+            end: s.body_end.unwrap_or(s.span.end),
         }),
         doc: s.doc,
     };
@@ -417,17 +414,6 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
         implements: s.implements.into_iter().map(core::Target::Path).collect(),
     };
     Ok((symbol, place))
-}
-
-fn span(s: wire::Span) -> Span {
-    let at = |p: wire::Position| Position {
-        line: p.line,
-        col: p.col,
-    };
-    Span {
-        start: at(s.start),
-        end: at(s.end),
-    }
 }
 
 fn references(holder: wire::Holder) -> Result<Vec<core::Reference>, String> {
@@ -448,7 +434,7 @@ fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
         from: from.clone(),
         to: core::Target::Path(e.to),
         resolution: resolution(e.resolution),
-        span: span(e.span),
+        span: e.span,
         when: match e.when {
             wire::When::Call => core::When::Call,
             wire::When::Load => core::When::Load,
@@ -459,7 +445,7 @@ fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
             .into_iter()
             .map(|a| core::Argument {
                 constant: a.constant,
-                function: a.function.map(span),
+                function: a.function,
                 parameter: a.parameter,
             })
             .collect(),
@@ -514,7 +500,7 @@ fn type_ref(t: wire::TypeRef) -> core::TypeRef {
 fn event(e: wire::Event) -> core::Event {
     core::Event {
         kind: event_kind(e.kind),
-        span: span(e.span),
+        span: e.span,
         detail: e.detail,
         operands: e.operands,
         asserts_error: e.asserts_error,
@@ -524,7 +510,7 @@ fn event(e: wire::Event) -> core::Event {
 fn comment(file: &std::path::Path, c: wire::Comment) -> Result<core::Comment, String> {
     Ok(core::Comment {
         file: file.to_owned(),
-        span: span(c.span),
+        span: c.span,
         text: c.text,
         attached_to: c.attached_to.map(id).transpose()?,
     })

@@ -1,5 +1,6 @@
 """The project on disk: its files, its import roots and how a dotted module name resolves to a file."""
 
+import functools
 import os
 import posixpath
 import sys
@@ -42,11 +43,14 @@ class Project:
         overlays: dict[str, str],
         snippets: dict[str, str] | None = None,
         listed: Iterable[str] = (),
+        tests: Iterable[str] = (),
     ):
         self.root = root
         self.overlays = overlays
         self.snippets = snippets or {}
         self.files = frozenset(path for path in (*overlays, *listed) if path.endswith(SOURCE_SUFFIXES))
+        self.tests = frozenset(tests)
+        """The test files, as the host decided."""
         self.dirs = self._directories()
         self.roots = self._roots()
         self._located: dict[tuple[str, str], ModuleLoc | None] = {}
@@ -76,9 +80,18 @@ class Project:
     def _exists(self, rel: str) -> bool:
         return rel in self.files
 
+    @functools.cached_property
     def modules(self) -> frozenset[str]:
         """The module paths of the project's source files (stubs are not modules of their own)."""
         return frozenset(module_path(rel) for rel in self.files if not rel.endswith(".pyi"))
+
+    @functools.cached_property
+    def sources(self) -> dict[str, set[str]]:
+        """The modules that are no test, by their last segment: where a test finds what it mirrors."""
+        found: dict[str, set[str]] = {}
+        for module in map(module_path, (rel for rel in self.files - self.tests if not rel.endswith(".pyi"))):
+            found.setdefault(posixpath.basename(module), set()).add(module)
+        return found
 
     def _roots(self) -> tuple[str, ...]:
         """The import roots: the project root, `src` where the layout says so, and declared package dirs."""

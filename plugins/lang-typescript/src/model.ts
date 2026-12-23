@@ -2,7 +2,7 @@ import ts from "typescript";
 import { exportedNames } from "./commonjs.ts";
 import { type Decl, FileDecls } from "./symbols.ts";
 import { declareModuleBody } from "./functions.ts";
-import { isDeclarationFile, isTestFile, modulePath, relative, slashed } from "./project/paths.ts";
+import { isDeclarationFile, modulePath, relative, slashed } from "./project/paths.ts";
 import { selfReference } from "./project/selfref.ts";
 import { declareTests, importsRunner } from "./tests.ts";
 
@@ -17,8 +17,15 @@ export class Model {
   constructor(
     readonly program: ts.Program,
     private readonly host: ts.ModuleResolutionHost,
-    /** The project root, and the project-relative files of the request: the host lists the project, so only these are subjects. */
-    private readonly project: { readonly root: string; readonly subjects: ReadonlySet<string> },
+    /**
+     * The project root, and the project-relative files of the request: the host lists the project, so only these are
+     * subjects, and it says which of them are tests.
+     */
+    private readonly project: {
+      readonly root: string;
+      readonly subjects: ReadonlySet<string>;
+      readonly tests: ReadonlySet<string>;
+    },
   ) {
     this.checker = program.getTypeChecker();
   }
@@ -30,6 +37,11 @@ export class Model {
   /** Whether a project-relative file is a subject of the project. */
   isSubject(rel: string): boolean {
     return this.project.subjects.has(rel);
+  }
+
+  /** Whether a project-relative file is a test file. */
+  isTest(rel: string): boolean {
+    return this.project.tests.has(rel);
   }
 
   /** The project-relative path of a source file, when it is a subject of the project. */
@@ -53,7 +65,7 @@ export class Model {
 
   private collect(file: ts.SourceFile, rel: string): FileDecls {
     const decls = new FileDecls(file, modulePath(rel));
-    if (isTestFile(rel) || importsRunner(file)) declareTests(decls);
+    if (this.isTest(rel) || importsRunner(file)) declareTests(decls);
     declareModuleBody(decls);
     return decls;
   }

@@ -45,11 +45,6 @@ export function testedModule(module: string): string | undefined {
   return joined === module ? undefined : joined;
 }
 
-/** Whether a project-relative file is a test by the conventions the manifest declares. */
-export function isTestFile(rel: string): boolean {
-  return /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel) || rel.split("/").includes("__tests__");
-}
-
 /** A part of a symbol id, with the characters the id format reserves escaped. */
 export function idPart(name: string): string {
   return name.replaceAll("#", "%23").replaceAll("::", ":%3A");

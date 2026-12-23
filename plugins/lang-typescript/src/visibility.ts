@@ -4,7 +4,7 @@ import ts from "typescript";
 import type { Decl } from "./symbols.ts";
 import { MODULE_BODY } from "./functions.ts";
 import type { Model } from "./model.ts";
-import { isTestFile, relative, slashed } from "./project/paths.ts";
+import { relative, slashed } from "./project/paths.ts";
 import type { Visibility } from "./sdk/wire.ts";
 
 const RANK: Record<Visibility, number> = { private: 0, internal: 1, public: 2 };
@@ -51,7 +51,7 @@ export class Reach {
 
   private isTest(file: ts.SourceFile): boolean {
     const rel = relative(this.root, slashed(file.fileName));
-    return rel !== undefined && isTestFile(rel);
+    return rel !== undefined && this.model.isTest(rel);
   }
 
   /** Whether the nearest package.json describes a package that is published, or none is found. */

@@ -299,6 +299,9 @@ impl Provider {
                 text: text.clone(),
             })
             .collect();
+        // `ws.tests` and `files` are native paths; the wire has them as
+        // `FileRef.path` does.
+        let spelled = |file: &String| slashed(Path::new(file));
         wire::IndexParams {
             project: wire::ProjectRef {
                 root: ws.root.to_string_lossy().into_owned(),
@@ -308,7 +311,12 @@ impl Provider {
                 .iter()
                 .map(|unit| unit_ref(unit, source_globs.as_ref()))
                 .collect(),
-            files: files.to_vec(),
+            files: files.iter().map(spelled).collect(),
+            tests: files
+                .iter()
+                .filter(|file| ws.tests.contains(*file))
+                .map(spelled)
+                .collect(),
             context: wire::Context {
                 options: ws
                     .languages
