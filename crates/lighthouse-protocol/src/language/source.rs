@@ -408,9 +408,6 @@ fn decode_pointer_token(token: &str) -> Option<String> {
     (canonical == token).then_some(decoded)
 }
 
-#[cfg(test)]
-mod tests;
-
 /// The host byte that stands for the byte `at` of the text, in a segment as
 /// long as its source.
 fn host_byte(segment: &TextMapSegment, at: usize) -> Option<usize> {
@@ -419,3 +416,6 @@ fn host_byte(segment: &TextMapSegment, at: usize) -> Option<usize> {
     (text_end - text_start == source_end - source_start)
         .then(|| source_start as usize + at - text_start as usize)
 }
+
+#[cfg(test)]
+mod tests;

@@ -11,10 +11,12 @@ use std::{
     time::Duration,
 };
 
+use crate::support;
 use lighthouse_model::ucm::File;
 use lighthouse_plugin::{
     EmbeddedRegion, Indexed, LanguageProvider, Plugin, Source, Unit, Workspace,
 };
+use lighthouse_protocol::{self as wire, hash};
 use lighthouse_rpc::RpcPlugin;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -143,6 +145,47 @@ fn index(
     provider.index(workspace, &[unit], files).unwrap()
 }
 
+/// Asks the plugin itself for the regions, as the adapter does: what a reply
+/// says outside the protocol schema is lost in the adapter, and fails here.
+fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted], files: &[String]) {
+    let regions = hosted
+        .iter()
+        .filter(|host| !host.regions.is_empty())
+        .map(|host| wire::EmbeddedFile {
+            path: host.file.path.to_string_lossy().into_owned(),
+            hash: hash::sha256(&host.text),
+            text: host.text.clone(),
+            test: host.file.test,
+            analysis_language: None,
+            ordered: false,
+            attributes: BTreeMap::new(),
+            regions: host.regions.clone(),
+        })
+        .collect();
+    let mut process = support::Plugin::start(plugin, root);
+    process.initialize(root);
+    process.call::<Value>(
+        wire::INDEX,
+        wire::IndexParams {
+            project: wire::ProjectRef {
+                root: root.to_string_lossy().into_owned(),
+            },
+            language: language.to_owned(),
+            units: vec![wire::UnitRef {
+                id: "#regions".to_owned(),
+                key: String::new(),
+                files: Vec::new(),
+                regions,
+                imports: BTreeMap::new(),
+            }],
+            files: files.to_vec(),
+            tests: Vec::new(),
+            context: wire::Context::default(),
+        },
+    );
+    assert_eq!(process.finish(), Some(0));
+}
+
 /// The files of the project the provider claims, sorted.
 fn claimed(root: &Path, dir: &Path, globs: &globset::GlobSet, out: &mut Vec<String>) {
     for entry in fs::read_dir(dir).unwrap() {
@@ -180,6 +223,7 @@ fn modelled(case: &Path, plugin: &Path) -> Value {
     // A page is no file of the project's code, also for the provider of its
     // own language.
     files.retain(|file| !pages.iter().any(|page| page.path == *file));
+    hold_to_schema(plugin, &root, &provider.manifest().id, &hosted, &files);
     let workspace = Workspace::new(&root);
     let mut indexed = index(&*provider, &workspace, "#regions", &sources, &files);
     let unit = indexed.units.remove(0);

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, rc::Rc};
 
 use cel::Env;
 use lighthouse_model::{
@@ -199,7 +199,7 @@ fn add_source<'a>(
         source.text_map.as_deref(),
     )?;
     let part = Part {
-        map,
+        map: Rc::new(map),
         host: draft.host,
         text: &source.text,
         start: 0,

@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use lighthouse_model::{
     LineIndex, Span,
     ucm::{File, Fragment, Module, Place, Symbol, SymbolId, SymbolKind, Visibility},
@@ -108,7 +110,8 @@ impl Snippet<'_> {
 /// on, and where the host writes it.
 #[derive(Clone)]
 pub(super) struct Part<'a> {
-    pub(super) map: RegionMap<'a>,
+    /// The region's, which every part of a template shares.
+    pub(super) map: Rc<RegionMap<'a>>,
     pub(super) host: &'a LineIndex<'a>,
     pub(super) text: &'a str,
     pub(super) start: usize,

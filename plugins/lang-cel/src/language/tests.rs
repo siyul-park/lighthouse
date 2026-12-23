@@ -757,3 +757,32 @@ fn an_offset_past_the_end_of_the_document_stands_at_its_end() {
     assert_eq!((span.start.line, span.start.col), (1, 7));
     assert_eq!((span.end.line, span.end.col), (2, 1));
 }
+
+#[test]
+fn the_expressions_of_a_template_share_the_map_of_its_region() {
+    let file = File {
+        path: PathBuf::from("rules/example.yaml"),
+        lang: "yaml".to_owned(),
+        ..Default::default()
+    };
+    let region = scalar(
+        "message",
+        &[(
+            "{{ a.name }} has {{ size(a.tags) }}",
+            "{{ a.name }} has {{ size(a.tags) }}",
+        )],
+    );
+    let files = [EmbeddedFile {
+        file,
+        text: SCALARS.to_owned(),
+        regions: vec![region],
+    }];
+    let hosts = [lighthouse_model::LineIndex::new(SCALARS)];
+
+    let drafts = drafts(&files, &hosts, &mut Output::default());
+
+    let [first, second] = drafts[0].snippets.as_slice() else {
+        panic!("a template of two expressions");
+    };
+    assert!(std::ptr::eq(&*first.source.map, &*second.source.map));
+}

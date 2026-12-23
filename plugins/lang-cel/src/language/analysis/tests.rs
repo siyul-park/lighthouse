@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, rc::Rc};
 
 use lighthouse_model::{
     LineIndex, Span,
@@ -18,7 +18,7 @@ fn references_of(text: &str) -> Vec<Reference> {
     let host = LineIndex::new(text);
     let range = [0, u32::try_from(text.len()).unwrap()];
     let part = Part {
-        map: RegionMap::new("/doc", text, &host, range, None).unwrap(),
+        map: Rc::new(RegionMap::new("/doc", text, &host, range, None).unwrap()),
         host: &host,
         text,
         start: 0,
