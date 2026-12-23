@@ -283,3 +283,29 @@ fn a_conversion_whose_cache_cannot_be_written_still_retires_the_log() {
         "the log still holds what the code now says: {log:?}"
     );
 }
+
+#[test]
+fn a_file_with_a_finding_only_its_file_directive_reaches_converts_with_the_rest() {
+    let lib = format!("// TODO: later\n{HELPER}");
+    let dir = rust_project_with(AT_LIMIT, &[("src/lib.rs", &lib)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    resolve(&dir, "src/lib.rs", "person:kim");
+    resolve_rule(&dir, "design/no-todo", "src/lib.rs", "person:kim");
+    assert_eq!(listing(&dir, "suppressed").len(), 2);
+    lift_the_limit(&dir);
+
+    let ran = convert(&dir);
+    let out = String::from_utf8_lossy(&ran.stdout).into_owned();
+
+    let done = records(&out).remove(0);
+    assert_eq!(done["kept"].as_array().unwrap().len(), 0, "{done}");
+    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    assert!(
+        source.contains("lighthouse:disable-next-line design/no-panic"),
+        "{source}"
+    );
+    assert!(
+        source.contains("lighthouse:disable design/no-todo"),
+        "{source}"
+    );
+}

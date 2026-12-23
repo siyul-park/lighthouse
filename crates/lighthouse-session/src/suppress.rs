@@ -12,7 +12,7 @@
 //! instead, and says why.
 
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -24,7 +24,7 @@ use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session, findings::allowance};
+use crate::{Result, Session, cofiring, findings::allowance};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -94,11 +94,10 @@ impl Form {
     /// selects the file.
     fn of(catalog: &Catalog, finding: &FindingRecord, language: &str) -> &'static [Self] {
         let file_subject = finding.symbol.is_none()
-            && catalog.rule(&finding.rule).is_some_and(|rule| {
-                rule.check_in(language)
-                    .and_then(|check| check.kind.block().select(rule.scope.subject))
-                    == Some(SubjectKind::File)
-            });
+            && catalog
+                .rule(&finding.rule)
+                .and_then(|rule| cofiring::selected(rule, Some(language)))
+                == Some(SubjectKind::File);
         if file_subject {
             &[Self::File]
         } else {
@@ -286,9 +285,10 @@ pub(crate) fn place(
 }
 
 /// The directives of `findings`, all in one file, written on top of `overlays`
-/// (whose check is `before`) in the narrowest form that verifies: each finding
-/// at its first form, and once more in the file form when that cannot be
-/// written or does not verify. Else why the first did not.
+/// (whose check is `before`), each in the narrowest form that verifies: at its
+/// first form that can be written, and once more with the file form for those
+/// that were not reached (all, when every one was). Else why the first trial
+/// did not verify.
 pub(crate) fn narrowest(
     (engine, catalog, root): (&Engine, &Catalog, &Path),
     (before, overlays): (&Outcome, &Overlays),
@@ -296,32 +296,31 @@ pub(crate) fn narrowest(
 ) -> std::result::Result<std::result::Result<Trial, String>, lighthouse_engine::Error> {
     let file = findings.first().map_or("", |(f, _)| f.path.as_str());
     let language = before.file(Path::new(file)).map_or("", |f| f.lang.as_str());
-    let forms: Vec<_> = findings
-        .iter()
-        .map(|(finding, _)| Form::of(catalog, finding, language))
-        .collect();
+    let build = |at: usize, form| Target::build(engine, before, root, findings[at], form);
+    let mut targets = Vec::with_capacity(findings.len());
+    let mut wider = Vec::new();
+    for (at, (finding, _)) in findings.iter().enumerate() {
+        let forms = Form::of(catalog, finding, language);
+        match build(at, forms[0]) {
+            Ok(target) => {
+                targets.push(target);
+                wider.extend(forms.get(1).map(|form| (at, *form)));
+            }
+            Err(why) => match forms.get(1).map(|form| build(at, *form)) {
+                Some(Ok(target)) => targets.push(target),
+                _ => return Ok(Err(why)),
+            },
+        }
+    }
+    let held: Vec<&FindingRecord> = findings.iter().map(|(f, _)| *f).collect();
     let mut refused = None;
-    let attempts = if forms.iter().any(|f| f.len() > 1) {
-        2
-    } else {
-        1
-    };
-    for attempt in 0..attempts {
-        let written = findings
-            .iter()
-            .zip(&forms)
-            .map(|(finding, forms)| {
-                let form = forms[attempt.min(forms.len() - 1)];
-                Target::build(engine, before, root, *finding, form)
-            })
-            .collect::<std::result::Result<Vec<_>, _>>()
-            .and_then(|targets| write(&targets));
-        let why = match written {
+    loop {
+        let mut reached = BTreeSet::new();
+        let why = match write(&targets) {
             Ok(written) => {
                 let mut overlays = overlays.clone();
                 overlays.insert(file.into(), written.text.clone());
                 let after = engine.check_overlaid(&[], &[], &overlays)?;
-                let held: Vec<_> = findings.iter().map(|(f, _)| *f).collect();
                 match verdict((before, &after), &held, (file, &written.moves)) {
                     Ok(also) => {
                         return Ok(Ok(Trial {
@@ -330,14 +329,33 @@ pub(crate) fn narrowest(
                             also,
                         }));
                     }
-                    Err(why) => why,
+                    Err(why) => {
+                        let allowed = after.suppressed.iter();
+                        reached
+                            .extend(allowed.map(|s| s.diagnostic.fingerprint.as_str().to_owned()));
+                        why
+                    }
                 }
             }
             Err(why) => why,
         };
-        refused.get_or_insert(why);
+        let refused = refused.get_or_insert(why);
+        let all = wider
+            .iter()
+            .all(|(at, _)| reached.contains(&held[*at].fingerprint));
+        let mut changed = false;
+        for (at, form) in wider.drain(..) {
+            if (all || !reached.contains(&held[at].fingerprint))
+                && let Ok(target) = build(at, form)
+            {
+                targets[at] = target;
+                changed = true;
+            }
+        }
+        if !changed {
+            return Ok(Err(std::mem::take(refused)));
+        }
     }
-    Ok(Err(refused.unwrap_or_default()))
 }
 
 /// Remembers the findings the directives in the code allow, once one has been
