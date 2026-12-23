@@ -6,12 +6,12 @@ usage: scripts/changed.py [base-ref]   (default: main)
 The files changed since the merge base (committed, staged, unstaged and
 untracked) are mapped to what reads them. Nothing here lists crates or
 plugins: `cargo metadata` states who depends on whom, the paths that sources
-name outside their own directory (`../../docs/x.md`) state who reads what, and
-the plugin manifests state which plugins are processes. Prints:
+name outside their own directory (`../../docs/x.md`) state who reads what. A path
+built from parts (`join("..").join("docs")`) is not seen. Prints:
   crates=<names>   crates to test and lint: those a file is built into with
                    every crate that depends on them, the dependents of their
-                   tests (dev-dependencies, one level) and those whose tests
-                   read the file or start the plugin it belongs to
+                   tests (dev-dependencies, one level), those whose tests
+                   read the file and, for a plugin, those that can start one
   go=1 typescript=1 python=1   the checks of that language plugin
   rules=<ids>      the rules whose files changed, or `pack/*`
   all_rules=1      something that judges every rule changed
@@ -28,11 +28,13 @@ import sys
 WORKSPACE = {"Cargo.toml", "Cargo.lock", ".cargo/config.toml"}
 # How the plugins are built and which tools the examples run.
 TOOLCHAIN = ("Makefile", "scripts/tools/")
+# The plugins, whose processes and rules the tests and the examples run.
+PLUGINS = "plugins/"
 # The wire, which every plugin and every example goes through.
 WIRE = "protocol/"
 LANGUAGES = ("go", "typescript", "python")
-# A path that leaves the directory of the file that names it.
-OUTSIDE = re.compile(r'"(?:\$CARGO_MANIFEST_DIR/)?(?:\.\./)+([\w./-]*[\w-])')
+# A path that leaves the directory of the source or of its package.
+OUTSIDE = re.compile(r'"(?:\$CARGO_MANIFEST_DIR/)?((?:\.\./)+[\w./-]*[\w-])')
 
 
 def git(*args):
@@ -95,12 +97,16 @@ def sources(directory, suffix):
 
 def outside(directory, suffix):
     """The paths outside `directory` that its sources name, each with the
-    source that names it."""
+    source that names it. A name is relative to the source (`include_str!`,
+    Go) or to the package (`CARGO_MANIFEST_DIR`): both are taken where they
+    exist."""
     for source in sources(directory, suffix):
         with open(source, encoding="utf-8") as f:
-            for path in OUTSIDE.findall(f.read()):
-                if os.path.exists(path):
-                    yield path, source
+            for name in OUTSIDE.findall(f.read()):
+                for base in (os.path.dirname(source), directory):
+                    path = os.path.normpath(os.path.join(base, name))
+                    if os.path.exists(path) and not path.startswith((directory, "..")):
+                        yield path, source
 
 
 def reads(path, file):
@@ -111,16 +117,6 @@ def reads(path, file):
             "/rules/" in file or file.endswith("lighthouse-plugin.toml")
         )
     return file == path or file.startswith(path + "/")
-
-
-def runtime_plugins():
-    """The directories of the plugins that run as a process."""
-    found = []
-    for manifest in glob.glob("plugins/*/lighthouse-plugin.toml"):
-        with open(manifest, encoding="utf-8") as f:
-            if "[spec.runtime]" in f.read():
-                found.append(os.path.dirname(manifest) + "/")
-    return found
 
 
 def closure(hit, users):
@@ -150,11 +146,14 @@ def owners(files, dirs):
     """The crates `files` are built into, the crates whose tests alone read
     them, and `files` without the documents nothing reads."""
     built, tested, read = readers(files, dirs)
-    # A document is read only where something names it, or as an example.
+    # A document is read only where something names it, among the sources
+    # (which embed their neighbours) or as an example.
     files = {
         f
         for f in files
-        if not f.endswith(".md") or f in read or "/rules/" in f or "/tests/" in f
+        if not f.endswith(".md")
+        or f in read
+        or any(part in f for part in ("/src/", "/rules/", "/tests/"))
     }
     for name, directory in dirs.items():
         for f in files:
@@ -169,7 +168,7 @@ def judges(files, dirs, normal):
     """Whether one of `files` can change what any rule example sees: it is the
     toolchain, the wire, a plugin, or built into the composition root."""
     root = {name for name in dirs if "lighthouse-session" in closure({name}, normal)}
-    product = (*runtime_plugins(), *TOOLCHAIN, WIRE, *(dirs[n] for n in root))
+    product = (PLUGINS, *TOOLCHAIN, WIRE, *(dirs[n] for n in root))
     return any(
         "/rules/" not in f
         and not is_test(f)
@@ -184,9 +183,8 @@ def select(files):
     built, tested, files = owners(files, dirs)
     run = closure(built, normal)
     tested |= {user for name in run for user in dev[name]}
-    plugins = runtime_plugins()
-    if any(dirs[name] in plugins for name in run) or any(
-        f.startswith(tuple(plugins)) and not is_test(f) for f in files
+    if any(dirs[name].startswith(PLUGINS) for name in run) or any(
+        f.startswith(PLUGINS) and not is_test(f) for f in files
     ):
         # The tests that start a plugin do so through the test support.
         tested |= dev["lighthouse-test-support"]

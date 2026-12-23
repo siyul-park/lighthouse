@@ -2,7 +2,6 @@ package provider_test
 
 import (
 	"encoding/json"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -84,7 +83,6 @@ func TestProviderGenericImplementations(t *testing.T) {
 }
 
 func TestProviderCgo(t *testing.T) {
-	requireCC(t)
 	for name, goflags := range map[string]string{
 		"a second directory that shares the build cache":     "",
 		"a second directory when the project sets -trimpath": "-trimpath",
@@ -97,22 +95,11 @@ func TestProviderCgo(t *testing.T) {
 
 			first, second := indexCopy(t, cgoModule, options), indexCopy(t, cgoModule, options)
 
-			require.Contains(t, first, `"incomplete":[]`)
-			require.Contains(t, first, `"name":"Twice"`)
+			require.Contains(t, first, `"incomplete":[]`, "cgo needs a working C compiler (`go env CC`)")
+			require.Contains(t, first, `"name":"Twice"`, "the file that imports C was left out")
 			require.Equal(t, first, second)
 		})
 	}
-}
-
-// requireCC fails where cgo has no C compiler: without one the go command
-// leaves out the files that import "C".
-func requireCC(t *testing.T) {
-	t.Helper()
-	out, err := exec.Command("go", "env", "CC").Output()
-	require.NoError(t, err)
-	cc := strings.Fields(string(out))[0]
-	_, err = exec.LookPath(cc)
-	require.NoError(t, err, "this test needs a C compiler: `go env CC` names %q", cc)
 }
 
 // indexCopy writes files to a new directory and indexes all of it.
