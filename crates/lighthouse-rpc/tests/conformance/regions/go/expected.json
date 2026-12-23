@@ -1507,29 +1507,6 @@
           "resolution": "semantic",
           "span": {
             "end": {
-              "col": 1,
-              "line": 25
-            },
-            "start": {
-              "col": 1,
-              "line": 25
-            }
-          },
-          "to": {
-            "path": "fmt"
-          },
-          "when": "call"
-        },
-        {
-          "arguments": [],
-          "external": true,
-          "from": {
-            "module": "docs/.lighthouse-snippets/guide.md.4"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
               "col": 13,
               "line": 25
             },
@@ -2447,6 +2424,6 @@
     "docs/broken.md:20: the Go fence is not valid Go and is not analysed",
     "docs/broken.md:24: the Go fence is not valid Go and is not analysed",
     "docs/broken.md:28: the Go fence is not valid Go and is not analysed",
-    "2 Go fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported, e.g. docs/guide.md:25: 7:8: fmt redeclared in this block (+2 more error(s))"
+    "1 Go fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported, e.g. docs/guide.md:78: 4:7: undefined: Shared"
   ]
 }
