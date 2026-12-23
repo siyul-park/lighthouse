@@ -98,6 +98,24 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
 	})
 
+	t.Run("a fence gets no import for a package its import names otherwise", func(t *testing.T) {
+		root := regionProject(t)
+		require.NoError(t, os.Mkdir(filepath.Join(root, "go-text"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go-text", "text.go"), []byte("package text\n\nfunc Upper() {}\n"), 0o644))
+
+		result, _ := indexFences(t, root, []fence{{body: "import \"example.com/m/go-text\"\n\nfunc f() { text.Upper() }\n"}})
+
+		require.Empty(t, result.Incomplete)
+		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
+		var imports []string
+		for _, reference := range placed(onlyFragment(t, result)) {
+			if reference.Kind == "import" {
+				imports = append(imports, reference.To)
+			}
+		}
+		require.Equal(t, []string{"go-text"}, imports)
+	})
+
 	t.Run("the comments of a fence are the region's, at their place", func(t *testing.T) {
 		root := regionProject(t)
 

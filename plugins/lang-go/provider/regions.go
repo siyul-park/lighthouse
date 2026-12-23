@@ -169,7 +169,7 @@ func (r *run) compile(s *snippet, pkg, wrapper, moduleDir string) {
 	s.text = s.form("")
 	s.dir = moduleDir
 	if file, err := parser.ParseFile(token.NewFileSet(), "", s.text, 0); err == nil {
-		s.uses = qualifiers(file)
+		s.uses = qualifiers(file, func(importPath string) string { return r.importedName(moduleDir, importPath) })
 	}
 }
 
@@ -390,15 +390,10 @@ func (r *run) toolchain() toolchain {
 // further down are the ones it returns as plausible: only goimports knows.
 func (r *run) required(dir string, names map[string]bool) (settled map[string]importSpec, plausible map[string]bool) {
 	settled, plausible = map[string]importSpec{}, map[string]bool{}
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
+	file := goMod(dir)
+	if file == nil {
 		return settled, plausible
 	}
-	file, err := modfile.ParseLax("go.mod", data, nil)
-	if err != nil {
-		return settled, plausible
-	}
-	cache := r.toolchain().GOMODCACHE
 	for _, req := range file.Require {
 		name := importName(req.Mod.Path)
 		if !names[name] {
@@ -409,15 +404,54 @@ func (r *run) required(dir string, names map[string]bool) (settled map[string]im
 			plausible[name] = true
 			continue
 		}
-		escapedPath, pathErr := module.EscapePath(req.Mod.Path)
-		escapedVersion, versionErr := module.EscapeVersion(req.Mod.Version)
-		if pathErr != nil || versionErr != nil || cache == "" || packageClause(filepath.Join(cache, escapedPath+"@"+escapedVersion)) != name {
+		if packageClause(r.cached(req.Mod)) != name {
 			plausible[name] = true
 			continue
 		}
 		settled[name] = importSpec{path: req.Mod.Path}
 	}
 	return settled, plausible
+}
+
+// cached is the directory of a module version in the module cache, "" when
+// there is none to name.
+func (r *run) cached(mod module.Version) string {
+	cache := r.toolchain().GOMODCACHE
+	escapedPath, pathErr := module.EscapePath(mod.Path)
+	escapedVersion, versionErr := module.EscapeVersion(mod.Version)
+	if pathErr != nil || versionErr != nil || cache == "" {
+		return ""
+	}
+	return filepath.Join(cache, escapedPath+"@"+escapedVersion)
+}
+
+// importedName is the name the package of an import path declares, where the
+// module in dir or a requirement of it holds the package; else the name the
+// path shows.
+func (r *run) importedName(dir, importPath string) string {
+	if file := goMod(dir); file != nil && file.Module != nil {
+		roots := []module.Version{{Path: file.Module.Mod.Path}}
+		for _, req := range file.Require {
+			roots = append(roots, req.Mod)
+		}
+		for at, root := range roots {
+			rel, under := strings.CutPrefix(importPath+"/", root.Path+"/")
+			if !under {
+				continue
+			}
+			home := dir
+			if at > 0 {
+				home = r.cached(root)
+			}
+			if home == "" {
+				continue
+			}
+			if name := packageClause(filepath.Join(home, filepath.FromSlash(rel))); name != "" {
+				return name
+			}
+		}
+	}
+	return importName(importPath)
 }
 
 // unwrap gives f without the function the plugin put around the statements of a
@@ -461,6 +495,19 @@ func unwrap(f *sdk.Fragment, wrapper string) *sdk.Fragment {
 	return f
 }
 
+// goMod is the go.mod in dir, nil when it holds none that reads.
+func goMod(dir string) *modfile.File {
+	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	if err != nil {
+		return nil
+	}
+	file, err := modfile.ParseLax("go.mod", data, nil)
+	if err != nil {
+		return nil
+	}
+	return file
+}
+
 // ask has goimports settle the uses in one file; false when the names of its
 // answer are not the ones the uses make.
 func ask(dir string, pending, pendingNames map[string]bool) (map[string]importSpec, bool) {
@@ -496,15 +543,17 @@ func declaration(specs []importSpec) string {
 
 // qualifiers are the uses of packages the file makes without importing, as
 // `name.Selected`: what is selected from an identifier that no declaration and
-// no import binds.
-func qualifiers(file *ast.File) []string {
+// no import binds. An import without a name binds the one nameOf gives.
+func qualifiers(file *ast.File, nameOf func(importPath string) string) []string {
 	// The parser resolves declarations, not the names of imports.
 	imported := map[string]bool{}
 	for _, spec := range file.Imports {
 		if path, err := strconv.Unquote(spec.Path.Value); err == nil {
-			name := importName(path)
+			name := ""
 			if spec.Name != nil {
 				name = spec.Name.Name
+			} else {
+				name = nameOf(path)
 			}
 			imported[name] = true
 		}
@@ -662,12 +711,8 @@ func goimports(dir string, text []byte) []importSpec {
 // modulePackages are the packages of the module whose go.mod is in dir, under
 // the module path.
 func modulePackages(dir string) []packageSpec {
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
-		return nil
-	}
-	file, err := modfile.ParseLax("go.mod", data, nil)
-	if err != nil || file.Module == nil {
+	file := goMod(dir)
+	if file == nil || file.Module == nil {
 		return nil
 	}
 	return packagesUnder(dir, file.Module.Mod.Path, func(string) bool { return false })
