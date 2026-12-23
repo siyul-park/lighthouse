@@ -10,6 +10,7 @@ The wire contract between the host and plugin processes: the language-provider p
 
 - `VERSION`, `INITIALIZE`, `INDEX`, `CLASSIFY`, `TRAIN`, `SHUTDOWN`, `EXIT`: version and method names, plus the capability constants.
 - `ROUTES`: every method with its HTTP twin; model-http posts to its paths and docs/plugin-protocol.md lists the same table.
+- `LineIndex`: the lines of a text, between byte offsets and the `Position`s of spans.
 - `read_message`, `write_message`, `Message`: the frames.
 - `serve`, `Handler`: the loop a plugin process runs.
 - `respond`, `Message::handle`, `ErrorObject`: the JSON-RPC loop beneath it, which `lighthouse serve` answers its clients with.
@@ -22,7 +23,7 @@ The wire contract between the host and plugin processes: the language-provider p
 
 - Peers agree on `VERSION` exactly; a mismatch refuses the handshake.
 - A change to the wire bumps `VERSION` and changes `plugins/lang-go/sdk` in the same commit; the conformance suite is the only guard on the Go twin.
-- The language wire mirrors the code model and is converted in `rpc::convert`, the only place wire types become model types. The model API bodies are published bodies used verbatim, not mirrored.
+- The language wire mirrors the code model and is converted in `rpc::convert`, the only place wire types become model types; `Position` and `Span` are one type in both. The model API bodies are published bodies used verbatim, not mirrored.
 - The protocol is specified in [docs/plugin-protocol.md](../../docs/plugin-protocol.md); this crate holds no I/O beyond framing.
 
 ## Tests

@@ -3,6 +3,7 @@
 
 pub(crate) mod frame;
 mod host;
+mod lines;
 mod provider;
 pub mod selector;
 pub(crate) mod server;
@@ -11,4 +12,5 @@ pub use source::{TextOffsets, coalesce_text_map};
 pub(crate) mod wire;
 
 pub use host::{HostError, HostLanguage, HostParser, HostProvider, HostTree};
+pub use lines::LineIndex;
 pub use provider::{Provider, serve};

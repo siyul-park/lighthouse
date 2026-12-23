@@ -17,7 +17,8 @@ use std::{
 };
 
 use lighthouse_protocol::{
-    EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams, ReferenceKind,
+    EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams, LineIndex,
+    ReferenceKind,
 };
 
 use crate::{
@@ -27,7 +28,7 @@ use crate::{
     project::{Root, Tree},
     provider::{Found, Governor, Options, governor, normalize, overlays, roots},
 };
-use remap::{Lines, Remap};
+use remap::Remap;
 use text::Text;
 
 /// Where the units are, beside their Markdown file.
@@ -101,7 +102,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
             result.notices.push(format!(
                 "{}:{}: the Rust fence is not valid Rust and is not analysed: {}",
                 snippet.host.path,
-                Lines::of(&snippet.host.text)
+                LineIndex::new(&snippet.host.text)
                     .position(snippet.source.source_range[0] as usize)
                     .line,
                 reason
@@ -114,7 +115,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         if imports_unknown(&fragment, &tree) {
             unresolved.push(snippet.host.path.as_str());
         }
-        let lines = Lines::of(&snippet.host.text);
+        let lines = LineIndex::new(&snippet.host.text);
         let remap = Remap {
             text: &snippet.text,
             source,

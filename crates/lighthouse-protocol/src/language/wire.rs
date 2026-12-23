@@ -703,14 +703,29 @@ pub struct Symbol {
 }
 
 /// `end` is exclusive.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct Span {
     pub start: Position,
     pub end: Position,
 }
 
+impl Span {
+    /// The empty span at `line` and `col`.
+    pub fn at(line: u32, col: u32) -> Self {
+        let position = Position { line, col };
+        Self {
+            start: position,
+            end: position,
+        }
+    }
+}
+
 /// 1-based line and column; the column counts bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 pub struct Position {
     pub line: u32,
     pub col: u32,

@@ -11,7 +11,7 @@ pub mod stats;
 
 pub use canonical::canonical;
 pub use language::{
-    TextOffsets, coalesce_text_map,
+    LineIndex, TextOffsets, coalesce_text_map,
     frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
     server::{Handler, ServeError, respond, serve},
     wire::{

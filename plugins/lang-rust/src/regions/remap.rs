@@ -4,7 +4,9 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_protocol::{Argument, FileInfo, Fragment, Node, Position, ReferenceKind, Span};
+use lighthouse_protocol::{
+    Argument, FileInfo, Fragment, LineIndex, Node, Position, ReferenceKind, Span,
+};
 
 use super::text::Text;
 use crate::project::SourceFile;
@@ -13,7 +15,7 @@ use crate::project::SourceFile;
 pub(super) struct Remap<'a> {
     pub(super) text: &'a Text,
     pub(super) source: &'a SourceFile,
-    pub(super) lines: &'a Lines,
+    pub(super) lines: &'a LineIndex<'a>,
 }
 
 impl Remap<'_> {
@@ -172,29 +174,5 @@ impl Remap<'_> {
             start: self.lines.position(start),
             end: self.lines.position(end),
         })
-    }
-}
-
-/// The lines of a host file, to turn the byte offsets of a mapping into
-/// positions.
-pub(super) struct Lines {
-    starts: Vec<usize>,
-}
-
-impl Lines {
-    pub(super) fn of(text: &str) -> Self {
-        let starts = std::iter::once(0)
-            .chain(text.match_indices('\n').map(|(at, _)| at + 1))
-            .collect();
-        Self { starts }
-    }
-
-    pub(super) fn position(&self, offset: usize) -> Position {
-        let line = self.starts.partition_point(|start| *start <= offset);
-        let start = self.starts.get(line.wrapping_sub(1)).copied().unwrap_or(0);
-        Position {
-            line: u32::try_from(line).unwrap_or(u32::MAX),
-            col: u32::try_from(offset - start + 1).unwrap_or(u32::MAX),
-        }
     }
 }

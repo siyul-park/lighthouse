@@ -3,7 +3,7 @@
 
 use std::{collections::BTreeSet, ops::Range};
 
-use lighthouse_protocol::{Comment, Position, Span};
+use lighthouse_protocol::{Comment, LineIndex, Span};
 use toml_edit::{Decor, Document, Item, RawString, TableLike, Value as TomlValue};
 
 /// The comments TOML's parser retains in the decorations of keys and values.
@@ -25,12 +25,13 @@ pub(crate) fn of(text: &str, document: &Document<&str>) -> Vec<Comment> {
         }
         grouped.push(span);
     }
+    let lines = LineIndex::new(text);
     grouped
         .into_iter()
         .map(|span| Comment {
             span: Span {
-                start: position(text, span.start),
-                end: position(text, span.end),
+                start: lines.position(span.start),
+                end: lines.position(span.end),
             },
             text: text[span].to_owned(),
             attached_to: None,
@@ -100,14 +101,4 @@ fn raw_comments(raw: &RawString, text: &str, spans: &mut BTreeSet<(usize, usize)
         }
         offset += line.len();
     }
-}
-
-fn position(text: &str, offset: usize) -> Position {
-    let before = &text[..offset];
-    let line = before.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1;
-    let column = before
-        .rfind('\n')
-        .map_or(before.len(), |start| before.len() - start - 1) as u32
-        + 1;
-    Position { line, col: column }
 }

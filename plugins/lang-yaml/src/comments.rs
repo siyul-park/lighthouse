@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use lighthouse_protocol::{Comment, Position, Span};
+use lighthouse_protocol::{Comment, LineIndex, Span};
 use saphyr::{MarkedYaml, YamlData};
 
 use crate::provider::Walk;
@@ -38,12 +38,13 @@ pub(crate) fn of(
         }
         at += line.len();
     }
+    let lines = LineIndex::new(text);
     Ok(found
         .into_iter()
         .map(|range| Comment {
             span: Span {
-                start: position(text, range.start),
-                end: position(text, range.end),
+                start: lines.position(range.start),
+                end: lines.position(range.end),
             },
             text: text[range].to_owned(),
             attached_to: None,
@@ -107,14 +108,4 @@ fn collect(
         }
     }
     Ok(())
-}
-
-fn position(text: &str, offset: usize) -> Position {
-    let before = &text[..offset];
-    let line = before.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1;
-    let column = before
-        .rfind('\n')
-        .map_or(before.len(), |start| before.len() - start - 1) as u32
-        + 1;
-    Position { line, col: column }
 }

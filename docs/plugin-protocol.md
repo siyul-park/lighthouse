@@ -7,7 +7,8 @@ the code model. The wire types are defined by
 [`protocol/schema/lighthouse-protocol-0.17.json`](../protocol/schema/lighthouse-protocol-0.17.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
-host's internal model: internal changes are not protocol changes.
+host's internal model (positions and spans excepted, which are one type in both):
+internal changes are not protocol changes.
 
 Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
