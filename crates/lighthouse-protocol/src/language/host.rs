@@ -172,8 +172,6 @@ impl<P: HostParser> HostProvider<P> {
     }
 }
 
-impl<P: HostParser> HostProvider<P> {}
-
 impl<P: HostParser> LanguageProvider for HostProvider<P> {
     fn name(&self) -> &str {
         self.language.name

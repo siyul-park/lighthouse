@@ -371,7 +371,7 @@ type FileInfo struct {
 // Event: One body event and where it is.
 type Event struct {
 	// `error-assert`: whether the one asserted type implements `error`;
-	// absent where no one type is asserted. Added in 0.17.
+	// absent where no one type is asserted.
 	AssertsError *bool  `json:"asserts_error,omitempty"`
 	Detail       string `json:"detail,omitempty"`
 	// What a function body does that a rule may flag; the same kinds for every
@@ -380,7 +380,6 @@ type Event struct {
 	// `error-compare`: the qualified names of the operands in source order,
 	// for a switch its tag and then its cases other than `nil`; `''` for one
 	// that names no package-level variable. Left out when every one is `''`.
-	// Added in 0.17.
 	Operands []string `json:"operands,omitempty"`
 	// `end` is exclusive.
 	Span Span `json:"span"`
@@ -393,7 +392,7 @@ type Flow struct {
 	Arms int `json:"arms,omitempty"`
 	// `if`, `else-if`: `value` when some operand of the condition's `and` and
 	// `or` is a value tested as it stands. Absent when every operand compares
-	// or negates, and for other constructs. Added in 0.17.
+	// or negates, and for other constructs.
 	Condition string `json:"condition,omitempty"`
 	// Normalized control-flow construct, the same for every language; `assert` is
 	// a statement and no branch. One of "if", "else-if", "else", "switch", "loop", "catch", "jump", "logic", "recursion", "assert".
@@ -404,11 +403,11 @@ type Flow struct {
 	// `switch`: every arm, default included, is a single return.
 	Returning bool `json:"returning,omitempty"`
 	// `if`, `else-if`: without an `else` and with a body of one statement,
-	// what that statement is, when it is one of these. Added in 0.17.
+	// what that statement is, when it is one of these.
 	Then string `json:"then,omitempty"`
 	// With `then`: what a `call` calls, or what a `throw` throws or
 	// constructs, spelled as the `to` of a reference; absent when it is no
-	// name. Added in 0.17.
+	// name.
 	To string `json:"to,omitempty"`
 }
 
@@ -449,11 +448,10 @@ type Signature struct {
 type FunctionSummary struct {
 	// The function builds a value of its owner type without taking one: an
 	// associated function without a receiver that returns `Self` or the
-	// owner. Added in 0.1 before 1.0.
+	// owner.
 	Constructs bool `json:"constructs,omitempty"`
 	// What the body does that a rule may flag, in source order; only a
-	// function with a body has any. Added in 0.1 before 1.0; empty when the
-	// plugin reports none.
+	// function with a body has any; empty when the plugin reports none.
 	Events []Event `json:"events,omitempty"`
 	// Control-flow constructs in source order.
 	Flow []Flow `json:"flow,omitempty"`
@@ -461,7 +459,7 @@ type FunctionSummary struct {
 	// every parameter on, in order.
 	ForwardsTo string `json:"forwards_to,omitempty"`
 	// The function implements a method that a trait or interface declares
-	// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
+	// elsewhere (a method of a trait impl in Rust).
 	Implementation bool `json:"implementation,omitempty"`
 	// Deepest level of nested constructs; a flat body is 0.
 	MaxNesting int `json:"max_nesting,omitempty"`
@@ -472,8 +470,7 @@ type FunctionSummary struct {
 	Pending *Pending `json:"pending,omitempty"`
 	Returns int      `json:"returns,omitempty"`
 	// The types of the parameters and results, receiver excluded, one entry
-	// per occurrence in order. Added in 0.1 before 1.0; empty when the plugin
-	// does not report types.
+	// per occurrence in order; empty when the plugin does not report types.
 	Signature  *Signature `json:"signature,omitempty"`
 	Statements int        `json:"statements"`
 	Symbol     string     `json:"symbol"`
@@ -556,19 +553,19 @@ type Holder struct {
 type Symbol struct {
 	// Where the body of a function, method or test starts, delimiters
 	// included, as the parser states it: the `{` of a block, else the first
-	// statement or the expression. Absent without a body. Added in 0.17.
+	// statement or the expression. Absent without a body.
 	Body *Position `json:"body,omitempty"`
 	// Where the body ends, exclusive: only for a body that does not end where
-	// `span` does. Added in 0.17.
+	// `span` does.
 	BodyEnd *Position `json:"body_end,omitempty"`
 	Doc     string    `json:"doc,omitempty"`
 	// A field that embeds its type (a Go field written without a name), whose
-	// methods the struct gets as its own. Added in 0.9.
+	// methods the struct gets as its own.
 	Embedded bool `json:"embedded,omitempty"`
 	// The whole declaration, from its first leading doc comment, attribute
 	// or annotation to its last token (capability `extent`). A spec of a
 	// grouped declaration, such as one constant of a Go `const (...)` block,
-	// has the spec's own lines. Added in 0.1 before 1.0.
+	// has the spec's own lines.
 	Extent *Span `json:"extent,omitempty"`
 	// Project-relative path of the declaring file.
 	File string `json:"file"`
@@ -583,14 +580,14 @@ type Symbol struct {
 	// clause, a Python base class that is a contract), and for a method the
 	// method of a project trait it implements. A language that satisfies
 	// interfaces by structure states none: the host settles them from
-	// `provides` and `requires`. Added in 0.13.
+	// `provides` and `requires`.
 	Implements []string `json:"implements,omitempty"`
 	// What a symbol declares; the kebab-case name is the `#kind` suffix of its id. One of "function", "method", "type", "field", "variant", "const", "var", "interface", "test".
 	Kind string `json:"kind"`
 	Name string `json:"name"`
 	// A field a caller may leave out: a pointer, slice, map, function,
 	// channel or interface in Go; an `Option`, a collection or a
-	// `#[serde(default)]` field in Rust. Added in 0.1 before 1.0.
+	// `#[serde(default)]` field in Rust.
 	Optional bool `json:"optional,omitempty"`
 	// Id of the enclosing type or interface.
 	Owner string `json:"owner,omitempty"`
@@ -606,8 +603,8 @@ type Symbol struct {
 	Requires []string `json:"requires,omitempty"`
 	// `end` is exclusive.
 	Span Span `json:"span"`
-	// The type of a field, and since 0.17 the type a type declaration is
-	// written with when it is no struct, class, interface or enum body (a
+	// The type of a field, and the type a type declaration is written with
+	// when it is no struct, class, interface or enum body (a
 	// defined type or an alias).
 	TypeRef *TypeRef `json:"type_ref,omitempty"`
 	// Who may use a symbol, as its language defines it; `internal` means visible
@@ -617,8 +614,8 @@ type Symbol struct {
 
 // Fragment: Code-model contribution of one file.
 type Fragment struct {
-	// Comments of the file in source order. Added in 0.1 before 1.0; a
-	// plugin that does not know comments omits the field.
+	// Comments of the file in source order; a plugin that does not know
+	// comments omits the field.
 	Comments []Comment `json:"comments"`
 	// Identity and classification of an indexed file.
 	File      FileInfo          `json:"file"`

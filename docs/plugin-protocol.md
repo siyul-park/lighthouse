@@ -35,9 +35,9 @@ fields. Fields of protocol messages are camelCase (`protocolVersion`,
 `clientInfo`, `workspaceFolders`); fields of the code model keep the model's snake_case names
 (`test_of`, `max_nesting`).
 
-`extent` on symbols and the capability `extent` were added to 0.1 before 1.0, as
-optional fields: a plugin that sends none of them remains valid, and hosts ignore
-what they do not know. They make fixes possible (see "Fixing" in [architecture.md](architecture.md)).
+`extent` on symbols and the capability `extent` are optional: a plugin that sends
+none of them remains valid, and hosts ignore what they do not know. They make
+fixes possible (see "Fixing" in [architecture.md](architecture.md)).
 
 `context.overlays` is real: a list of `{ path, text }` that stand in for requested
 files. A provider MUST analyze the overlay text instead of the file on disk for those
@@ -627,9 +627,8 @@ carries (section banners, commented-out code). Adjacent line comments with nothi
 form one comment. Each entry is `{ span, text, attached_to? }`: `text` is the source text with its
 comment markers, the lines of one comment joined by `\n`; `attached_to` is the id of the symbol the
 comment documents, set when the comment stands alone on the lines directly above that symbol's
-declaration (attributes may sit between). Doc comments appear here too, as written. The field was
-added to 0.1 before 1.0 and may be omitted by a plugin that does not report comments; hosts then see
-none.
+declaration (attributes may sit between). Doc comments appear here too, as written. The field may
+be omitted by a plugin that does not report comments; hosts then see none.
 
 ### Tests
 
