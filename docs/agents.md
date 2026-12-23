@@ -363,7 +363,7 @@ outside the project, is under `.git`, `.lighthouse` or `node_modules`, or is
 binary. Analysis always covers the whole project, so the scope only narrows the
 report. The loop guard: when `stop_hook_active` is true the stop is never blocked
 again; the user gets a `systemMessage` instead. The hook records the run in the
-store like `check` does and records no judgments, so the reviewer kind does not
+store like `check` does and records no judgments, so attribution does not
 come into play.
 
 ### Signals

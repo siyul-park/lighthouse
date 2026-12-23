@@ -313,7 +313,7 @@ fn rule_list_all_shows_status_of_every_rule() {
 }
 
 #[test]
-fn rule_list_json_gives_the_tier_and_its_reason() {
+fn rule_list_json_gives_the_decidability_and_its_reason() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
         .args(["rule", "list", "--all", "--format", "json"])

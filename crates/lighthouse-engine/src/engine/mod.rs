@@ -351,7 +351,7 @@ pub struct Engine {
     languages: Vec<Language>,
     /// Rules enabled by the configuration for at least one file.
     active: BTreeSet<String>,
-    /// Unsearched known before the run, such as a plugin that failed to start.
+    /// What is incomplete before the run starts, such as a plugin that failed to start.
     startup: Vec<Incomplete>,
     /// How a `command` model provider is run, when the host knows.
     commands: Option<CommandModels>,
