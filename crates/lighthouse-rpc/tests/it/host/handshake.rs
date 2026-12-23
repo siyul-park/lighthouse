@@ -113,6 +113,25 @@ fn handshake_declares_languages_and_index_converts_the_result() {
     assert!(params["context"].get("overlays").is_none());
 }
 
+/// A native path of another system is spelled alike in every place of a request.
+#[test]
+fn a_request_spells_its_listed_files_and_tests_as_its_units_do() {
+    let fake = Fake::new("empty");
+    let provider = fake.provider(T);
+    let mut ws = ws(&fake);
+    ws.tests = [r"sub\b.fake".to_owned()].into();
+
+    index(provider.as_ref(), &ws, &[r"sub\b.fake"]);
+
+    let request: Value =
+        serde_json::from_str(&fs::read_to_string(fake.logs().join("log.request")).unwrap())
+            .unwrap();
+    let params = &request["params"];
+    assert_eq!(params["units"][0]["files"][0]["path"], "sub/b.fake");
+    assert_eq!(params["files"], json!(["sub/b.fake"]));
+    assert_eq!(params["tests"], json!(["sub/b.fake"]));
+}
+
 #[test]
 fn dropping_the_plugin_sends_shutdown_then_exit() {
     let fake = Fake::new("ok");
