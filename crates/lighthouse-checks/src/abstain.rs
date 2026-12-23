@@ -188,7 +188,7 @@ fn outcome(answered: Answered, candidate: Candidate, rule: &RuleRef) -> Diagnost
                 diagnostic.evidence["explored"] = json!({ "confidence": explored.confidence });
             }
         }
-        Answered::Abstained(abstained) => diagnostic.review = Some(abstained.to_string()),
+        Answered::Abstained(abstained) => diagnostic.review = Some(abstained),
     }
     diagnostic
 }

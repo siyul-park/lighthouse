@@ -311,11 +311,7 @@ impl LanguageProvider for UsesLanguage {
         match self.1 {
             Some(Down::Incomplete) => {
                 return Ok(Indexed {
-                    incomplete: vec![Incomplete {
-                        path: None,
-                        provider: None,
-                        reason: "the provider is down".to_owned(),
-                    }],
+                    incomplete: vec![Incomplete::new(None, "the provider is down")],
                     ..Indexed::default()
                 });
             }

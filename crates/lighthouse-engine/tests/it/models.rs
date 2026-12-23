@@ -3,9 +3,8 @@
 
 use lighthouse_engine::{Engine, ModelOptions};
 use lighthouse_plugin::{
-    Abstained, Answer, Capabilities, CreateFineTuningJobRequest, Error, Explored, FineTuningJob,
-    Model, ModelClient, Plugin, PluginManifest, Registry, RuleRef, State, SystemOneRequest,
-    SystemOneResponse,
+    Answer, Capabilities, CreateFineTuningJobRequest, Error, FineTuningJob, Model, ModelClient,
+    Plugin, PluginManifest, Registry, RuleRef, State, SystemOneRequest, SystemOneResponse,
 };
 use lighthouse_spec::Config;
 
@@ -139,24 +138,6 @@ fn a_reference_names_a_provider_and_the_model_it_is_asked_for() {
 }
 
 #[test]
-fn a_subject_nothing_decided_says_why() {
-    assert_eq!(Abstained::Unbound.to_string(), "no model is bound");
-    assert_eq!(
-        Abstained::OverBudget.to_string(),
-        "the model budget was spent"
-    );
-    assert!(Abstained::Failed("x".to_owned()).to_string().contains('x'));
-    let explored = Abstained::Explored(Explored {
-        model: "local/m@1".to_owned(),
-        confidence: 0.951,
-    });
-    assert_eq!(
-        explored.to_string(),
-        "explored: local/m@1 said fail at 0.95"
-    );
-}
-
-#[test]
 fn a_probability_fails_a_subject_only_at_or_above_the_fail_threshold() {
     use lighthouse_plugin::{FAIL_AT, fails};
 
@@ -266,17 +247,4 @@ fn candidates_only_asks_no_model_and_keeps_every_subject_a_rule_suspects() {
 
     assert!(only.off && only.collect);
     assert!(!only.all && only.fingerprints.is_none() && only.attached.is_empty());
-}
-
-#[test]
-fn the_notice_of_rules_whose_model_check_did_not_run_is_told_from_the_rest() {
-    let listed = "no model is bound: the model check of 1 rule(s) did not run, their subjects are left to review (a/b)";
-    assert!(lighthouse_engine::is_unjudged_notice(listed));
-    assert!(lighthouse_engine::is_unjudged_notice(
-        &listed.replace("no model is bound", "models are off")
-    ));
-    assert!(!lighthouse_engine::is_unjudged_notice(
-        "go/cross-build: analysis incomplete"
-    ));
-    assert!(!lighthouse_engine::is_unjudged_notice("no model is bound"));
 }

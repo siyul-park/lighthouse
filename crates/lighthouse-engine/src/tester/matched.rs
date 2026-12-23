@@ -221,7 +221,7 @@ fn describe_in<'a>(
 
 #[cfg(test)]
 mod tests {
-    use lighthouse_model::{Diagnostic, Fingerprint, Position, Severity, Span};
+    use lighthouse_model::{Abstained, Diagnostic, Fingerprint, Position, Severity, Span};
     use lighthouse_plugin::NEUTRAL;
     use lighthouse_spec::{ExampleKind, Expect};
     use serde_json::Map;
@@ -242,7 +242,7 @@ mod tests {
             Span { start: at, end: at },
             Fingerprint::new("p/a", "a.txt", &format!("{line}{message}")),
         );
-        found.review = review.then(|| "no model is bound".to_owned());
+        found.review = review.then_some(Abstained::Unbound);
         found
     }
 

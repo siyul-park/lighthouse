@@ -11,7 +11,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
 };
 
 use lighthouse_engine::{Engine, Outcome, Overlays};
@@ -116,7 +115,7 @@ pub fn convert(
         moves: BTreeMap::new(),
     };
     for (file, findings) in by_file {
-        match convert_file(&engine, &mut state, &before, root, (file, &findings)) {
+        match convert_file(&engine, &mut state, &before, session, (file, &findings)) {
             Ok(directives) => {
                 done.converted.push(Converted {
                     file: file.to_owned(),
@@ -200,14 +199,14 @@ fn convert_file(
     engine: &Engine,
     state: &mut Accepted,
     first: &Outcome,
-    root: &Path,
+    session: &Session,
     (file, findings): (&str, &[&FindingRecord]),
 ) -> std::result::Result<usize, String> {
     let before = state.outcome.as_ref().unwrap_or(first);
     let mut targets = Vec::with_capacity(findings.len());
     for finding in findings {
         let why = finding.justification.as_deref().unwrap_or_default();
-        targets.push(Target::build(engine, before, root, (finding, why))?);
+        targets.push(Target::build(engine, before, session, (finding, why))?);
     }
     let written = write(&targets)?;
     let mut overlays = state.overlays.clone();

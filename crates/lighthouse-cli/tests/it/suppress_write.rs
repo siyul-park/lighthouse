@@ -396,3 +396,38 @@ fn a_document_with_a_fence_keeps_the_directive_of_a_finding_outside_it() {
         read(&dir, "a.md")
     );
 }
+
+const NO_TODO: &str = "design/no-todo";
+
+#[test]
+fn one_of_two_equal_comments_is_accepted_and_the_other_stays_reported() {
+    let dir = rust(
+        "",
+        &[(
+            "src/lib.rs",
+            "pub fn a() -> u8 {\n    1 // TODO: later\n}\n\npub fn b() -> u8 {\n    1 // TODO: later\n}\n",
+        )],
+    );
+
+    let said = suppress(&dir, NO_TODO, "src/lib.rs", "tracked");
+
+    assert_eq!(said["suppression"]["kind"], "inSource", "{said}");
+    assert_eq!(said["suppression"]["alsoAllowed"], Value::Null, "{said}");
+    assert!(
+        read(&dir, "src/lib.rs").contains("lighthouse:disable-next-line design/no-todo -- tracked"),
+    );
+    assert_eq!(reported(&dir, NO_TODO), (1, 1));
+}
+
+#[test]
+fn a_comment_a_next_line_directive_would_join_is_suppressed_in_the_log() {
+    let source = "// TODO: first\npub fn a() {}\n\n// TODO: second\npub fn b() {}\n";
+    let dir = rust("", &[("src/lib.rs", source)]);
+
+    let said = suppress(&dir, NO_TODO, "src/lib.rs", "tracked");
+
+    assert_eq!(said["suppression"]["kind"], "external", "{said}");
+    assert!(said["suppression"]["refused"].is_string(), "{said}");
+    assert_eq!(read(&dir, "src/lib.rs"), source);
+    assert_eq!(reported(&dir, NO_TODO), (1, 0));
+}

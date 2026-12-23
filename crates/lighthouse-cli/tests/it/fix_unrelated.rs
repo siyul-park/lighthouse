@@ -7,9 +7,13 @@
 use std::{fs, path::Path, process::Command};
 
 use predicates::prelude::*;
+use serde_json::json;
 use tempfile::TempDir;
 
-use crate::fix::{lighthouse, read, write};
+use crate::{
+    fix::{UPPERCASE, lighthouse, read, text_project, write},
+    mcp::Client,
+};
 
 const UNFORMATTED: &str = "func   Helper() int {\nreturn 1\n}\n";
 const FORMATTED: &str = "func Helper() int {\n\treturn 1\n}\n";
@@ -176,4 +180,133 @@ fn the_changed_files_are_fixed_though_one_of_them_does_not_parse() {
         assert!(text.contains(FORMATTED), "p{n}: {text}");
     }
     assert_eq!(read(&dir, "p4/a.go"), broken);
+}
+
+/// A rule that cannot be evaluated over the files that end in `suffix`.
+fn failing(name: &str, suffix: &str) -> String {
+    format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: Fails\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: Nothing MUST be found.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: 'object.path.endsWith(\"{suffix}\") && [1][object.lines] > 0'\n    message: found\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: x{suffix}, body: hello }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: good.none, body: bye }}]\n"
+    )
+}
+
+/// The upper-case project with a file `b.md` and, beside `local/shout`, the
+/// rules `others`, each a name and its text.
+fn partial(others: &[(&str, &str)]) -> TempDir {
+    let dir = text_project(UPPERCASE);
+    let enabled: String = others
+        .iter()
+        .map(|(name, _)| format!("\"local/{name}\" = \"warn\"\n"))
+        .collect();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(&format!(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n\"core/no-unused-allow\" = \"warn\"\n{enabled}"
+        )),
+    );
+    for (name, text) in others {
+        write(dir.path(), &format!(".lighthouse/rules/{name}.yaml"), text);
+    }
+    write(dir.path(), "b.md", "body\n");
+    dir
+}
+
+/// Runs `check --fix --dry-run` for `rules` and gives the exit code and what
+/// is told of the fix.
+fn dry_run(dir: &TempDir, rules: &[&str]) -> (i32, String) {
+    let mut command = lighthouse(dir.path());
+    command.args(["check", "--fix", "--dry-run"]);
+    for rule in rules {
+        command.args(["--rule", rule]);
+    }
+    let out = command.output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    (out.status.code().unwrap(), said)
+}
+
+#[test]
+fn a_fix_that_changes_nothing_lists_what_is_incomplete_about_the_rules_it_was_asked_about() {
+    let prose = failing("prose", ".md");
+    let dir = partial(&[("prose", &prose)]);
+    write(dir.path(), "a.txt", "HELLO\n");
+
+    let (code, said) = dry_run(&dir, &["local/shout"]);
+    assert_eq!(code, 0, "{said}");
+    assert!(!said.contains("incomplete"), "{said}");
+
+    let (code, said) = dry_run(&dir, &["local/shout", "local/prose"]);
+    assert_eq!(code, 3, "{said}");
+    assert!(
+        said.contains("b.md: incomplete: local/prose: execution error"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_fix_that_changes_something_lists_every_gap() {
+    let prose = failing("prose", ".md");
+    let dir = partial(&[("prose", &prose)]);
+
+    let (code, said) = dry_run(&dir, &["local/shout"]);
+
+    assert_eq!(code, 3, "{said}");
+    assert!(said.contains("b.md: incomplete: local/prose"), "{said}");
+}
+
+/// Whether the directive is stale is for `local/prose` to say, and it did not.
+#[test]
+fn a_fix_of_directives_lists_the_gaps_of_the_rules_they_name() {
+    let prose = failing("prose", ".md");
+    let dir = partial(&[("prose", &prose)]);
+    write(dir.path(), "a.txt", "HELLO\n");
+    let directive = "<!-- lighthouse:disable local/prose -- kept -->\nbody\n";
+    write(dir.path(), "b.md", directive);
+    let markdown = format!(
+        "{{ id = \"lang-markdown\", path = {:?} }}",
+        lighthouse_test_support::lang_markdown()
+    );
+    let config = lighthouse_test_support::listing(&read(&dir, "lighthouse.toml"), &markdown);
+    write(dir.path(), "lighthouse.toml", &config);
+
+    let (code, said) = dry_run(&dir, &["core/no-unused-allow"]);
+
+    assert_eq!(code, 3, "{said}");
+    assert!(said.contains("0 fix(es) proposed"), "{said}");
+    assert!(said.contains("b.md: incomplete: local/prose"), "{said}");
+}
+
+#[test]
+fn a_fix_refused_for_a_gap_of_another_rule_lists_it() {
+    let note = failing("note", ".txt");
+    let dir = partial(&[("note", &note)]);
+
+    let (code, said) = dry_run(&dir, &["local/shout"]);
+
+    assert_eq!(code, 3, "{said}");
+    assert!(said.contains("not fixed a.txt:1 local/shout"), "{said}");
+    assert!(said.contains("a.txt: incomplete: local/note"), "{said}");
+}
+
+/// No write succeeds in a directory that takes no new file, so nothing is
+/// proved by the run and the gap of a rule nobody asked about is left out.
+#[cfg(unix)]
+#[test]
+fn a_fix_whose_writes_all_fail_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let prose = failing("prose", ".md");
+    let dir = partial(&[("prose", &prose)]);
+    fs::remove_file(dir.path().join("a.txt")).unwrap();
+    write(dir.path(), "locked/a.txt", "hello\n");
+    let locked = dir.path().join("locked");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let report = Client::start(dir.path())
+        .tool("fix", json!({"rule": ["local/shout"]}))
+        .unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let report = report.to_string();
+    assert!(report.contains("was not written"), "{report}");
+    assert!(!report.contains("local/prose"), "{report}");
 }

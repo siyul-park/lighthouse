@@ -17,11 +17,12 @@ use std::{
 
 use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
 use lighthouse_model::{Diagnostic, Suppressed, SuppressionKind, SuppressionStatus};
+use lighthouse_spec::SubjectKind;
 use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session, findings::allowance};
+use crate::{Result, Session, cofiring, findings::allowance};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -98,7 +99,7 @@ impl Target {
     pub(crate) fn build(
         engine: &Engine,
         before: &Outcome,
-        root: &Path,
+        session: &Session,
         (finding, why): (&FindingRecord, &str),
     ) -> std::result::Result<Self, String> {
         if why.contains('\n') || why.contains('\r') {
@@ -116,8 +117,15 @@ impl Target {
             .comments(language)
             .filter(|syntax| !syntax.is_empty())
             .ok_or_else(|| format!("{language} declares no comment syntax"))?;
-        let text = fs::read_to_string(root.join(file)).map_err(|e| format!("{file}: {e}"))?;
-        let file_form = finding.symbol.is_none();
+        let text =
+            fs::read_to_string(session.root.join(file)).map_err(|e| format!("{file}: {e}"))?;
+        // A finding about its file has no line of its own.
+        let file_form = finding.symbol.is_none()
+            && session
+                .catalog
+                .rule(&finding.rule)
+                .and_then(|rule| cofiring::selected(rule, Some(language)))
+                == Some(SubjectKind::File);
         let verb = if file_form {
             "disable"
         } else {
@@ -136,7 +144,7 @@ impl Target {
         }
         let lines: Vec<&str> = text.split_inclusive('\n').collect();
         let line = finding.line() as usize;
-        if finding.symbol.is_some()
+        if !file_form
             && known.regions.iter().any(|r| r.language != language)
             && in_fence(&lines, line)
         {
@@ -233,7 +241,7 @@ pub(crate) fn place(
         )
         .into());
     }
-    let target = match Target::build(&engine, &before, session.root.as_path(), (finding, why)) {
+    let target = match Target::build(&engine, &before, session, (finding, why)) {
         Ok(target) => target,
         Err(refused) => return refuse(refused),
     };

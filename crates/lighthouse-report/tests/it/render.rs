@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
 use lighthouse_report::{Briefing, Format, render};
 
@@ -56,16 +58,11 @@ fn empty_input_renders_valid_documents() {
 
 fn parts() -> Vec<Incomplete> {
     vec![
-        Incomplete {
-            path: None,
-            provider: None,
-            reason: "language `go` failed, 3 file(s) not analyzed: timed out".to_owned(),
-        },
-        Incomplete {
-            path: Some("src/b c/é#1.go".into()),
-            provider: None,
-            reason: "type error".to_owned(),
-        },
+        Incomplete::new(
+            None,
+            "language `go` failed, 3 file(s) not analyzed: timed out",
+        ),
+        Incomplete::new(PathBuf::from("src/b c/é#1.go"), "type error"),
     ]
 }
 

@@ -36,7 +36,30 @@ pub struct Incomplete {
     /// The plugin that reported it; none for an incomplete part of the host's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
+    /// The rule that could not finish; none for a part that is no rule's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
     pub reason: String,
+}
+
+impl Incomplete {
+    /// A part of no provider and no rule; set those fields directly.
+    pub fn new(path: impl Into<Option<PathBuf>>, reason: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            provider: None,
+            rule: None,
+            reason: reason.into(),
+        }
+    }
+
+    /// The reason as a person reads it: after the rule whose it is.
+    pub fn message(&self) -> String {
+        self.rule.as_ref().map_or_else(
+            || self.reason.clone(),
+            |rule| format!("{rule}: {}", self.reason),
+        )
+    }
 }
 
 vocabulary!(SuppressionKind, "suppression kind" {
@@ -170,7 +193,7 @@ pub struct Diagnostic {
     /// review, not a finding, and the engine reports it apart. The exit code
     /// does not count it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub review: Option<String>,
+    pub review: Option<Abstained>,
     /// A suppression the tool that reported the finding already carries, such
     /// as its own `//nolint`: the engine reports the finding as suppressed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -255,6 +278,59 @@ impl Diagnostic {
             }
         }
         ordinal
+    }
+}
+
+/// A fail of an attached model that was treated as an abstention, to find out
+/// what the layers below would say.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Explored {
+    /// The model, `<provider>/<model>@<version>`.
+    pub model: String,
+    /// max(p, 1 - p) of the probability it gave.
+    pub confidence: f64,
+}
+
+/// A probability, which is never NaN.
+impl Eq for Explored {}
+
+/// Why a subject was left undecided: it is a candidate for agent review. A
+/// person reads it as its `Display`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Abstained {
+    /// Every model of the route abstained or was unsure.
+    Undecided,
+    /// No model is bound to the rule, or models are off.
+    Unbound,
+    /// The run's budget was spent.
+    OverBudget,
+    /// A model failed; the reason.
+    Failed(String),
+    /// The attached model failed it and no layer below decided otherwise.
+    Explored(Explored),
+}
+
+impl Abstained {
+    /// Whether no model could be asked: the budget was spent or a model
+    /// failed. Such a subject has no answer, so its absence from the findings
+    /// says nothing of it.
+    pub fn refused(&self) -> bool {
+        matches!(self, Self::OverBudget | Self::Failed(_))
+    }
+}
+
+impl std::fmt::Display for Abstained {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Undecided => f.write_str("no model decided"),
+            Self::Unbound => f.write_str("no model is bound"),
+            Self::OverBudget => f.write_str("the model budget was spent"),
+            Self::Failed(reason) => write!(f, "a model failed: {reason}"),
+            Self::Explored(Explored { model, confidence }) => {
+                write!(f, "explored: {model} said fail at {confidence:.2}")
+            }
+        }
     }
 }
 

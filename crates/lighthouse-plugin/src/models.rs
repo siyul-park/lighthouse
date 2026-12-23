@@ -13,6 +13,7 @@ pub use lighthouse_protocol::{
 use std::path::Path;
 
 use lighthouse_model::Diagnostic;
+pub use lighthouse_model::{Abstained, Explored};
 
 use crate::Error;
 
@@ -93,55 +94,6 @@ pub struct Decided {
     /// The attached model that failed it too and was set aside for the sake of
     /// exploring.
     pub explored: Option<Explored>,
-}
-
-/// A fail of an attached model that was treated as an abstention, to find out
-/// what the layers below would say.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Explored {
-    /// The model, `<provider>/<model>@<version>`.
-    pub model: String,
-    /// max(p, 1 - p) of the probability it gave.
-    pub confidence: f64,
-}
-
-/// Why a subject was left undecided: it is a candidate for agent review.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Abstained {
-    /// Every model of the route abstained or was unsure.
-    Undecided,
-    /// No model is bound to the rule, or models are off.
-    Unbound,
-    /// The run's budget was spent.
-    OverBudget,
-    /// A model failed; the reason.
-    Failed(String),
-    /// The attached model failed it and no layer below decided otherwise.
-    Explored(Explored),
-}
-
-impl Abstained {
-    /// Whether `reason`, as a subject left to review says it, is that no model
-    /// could be asked: the budget was spent or a model failed. Such a subject
-    /// has no answer, so its absence from the findings says nothing of it.
-    pub fn refused(reason: &str) -> bool {
-        reason == Self::OverBudget.to_string()
-            || reason.starts_with(&Self::Failed(String::new()).to_string())
-    }
-}
-
-impl std::fmt::Display for Abstained {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Undecided => f.write_str("no model decided"),
-            Self::Unbound => f.write_str("no model is bound"),
-            Self::OverBudget => f.write_str("the model budget was spent"),
-            Self::Failed(reason) => write!(f, "a model failed: {reason}"),
-            Self::Explored(Explored { model, confidence }) => {
-                write!(f, "explored: {model} said fail at {confidence:.2}")
-            }
-        }
-    }
 }
 
 /// The models' answer for one subject.

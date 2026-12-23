@@ -426,7 +426,7 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
         match &part.path {
             Some(path) if changed.contains(path) => {
                 bad.entry(path.clone()).or_insert_with(|| {
-                    format!("the file is no longer fully analyzed: {}", part.reason)
+                    format!("the file is no longer fully analyzed: {}", part.message())
                 });
             }
             // A file nobody changed is no one's doing but that of the changed
@@ -437,14 +437,14 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
                         format!(
                             "the analysis became incomplete: {}: {}",
                             path.display(),
-                            part.reason
+                            part.message()
                         )
                     });
                 }
             }
             None => {
                 everyone.get_or_insert_with(|| {
-                    format!("the analysis became incomplete: {}", part.reason)
+                    format!("the analysis became incomplete: {}", part.message())
                 });
             }
         }

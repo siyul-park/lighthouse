@@ -127,18 +127,14 @@ impl LanguageProvider for Toy {
                     }
                 }
                 if source.text.contains("BROKEN") {
-                    indexed.incomplete.push(Incomplete {
-                        path: Some(source.file.path.clone()),
-                        provider: None,
-                        reason: "cannot parse".to_owned(),
-                    });
+                    indexed
+                        .incomplete
+                        .push(Incomplete::new(source.file.path.clone(), "cannot parse"));
                 }
                 if source.text.contains("PARTIAL") {
-                    indexed.incomplete.push(Incomplete {
-                        path: None,
-                        provider: None,
-                        reason: "the provider stopped".to_owned(),
-                    });
+                    indexed
+                        .incomplete
+                        .push(Incomplete::new(None, "the provider stopped"));
                 }
                 indexed.fragments.push(Fragment {
                     files: vec![File {

@@ -15,8 +15,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{Diagnostic, Fingerprint};
-use lighthouse_plugin::Abstained;
+use lighthouse_model::{Abstained, Diagnostic, Fingerprint};
 
 use super::{Class, reach::reach};
 use crate::{
@@ -76,7 +75,7 @@ pub(in crate::fix) fn judge(
 pub(in crate::fix) fn unasked(run: &Outcome) -> impl Iterator<Item = &Diagnostic> {
     run.reviews
         .iter()
-        .filter(|d| d.review.as_deref().is_some_and(Abstained::refused))
+        .filter(|d| d.review.as_ref().is_some_and(Abstained::refused))
 }
 
 /// Rejects the fix of a finding a model decided when the check `after` it could
@@ -104,7 +103,7 @@ fn reject_unasked(
                 && !open.contains(&d.fingerprint)
                 && (d.file == proposal.file || proposal.files.contains(&d.file))
         });
-        if let Some(why) = refused.and_then(|d| d.review.as_deref()) {
+        if let Some(why) = refused.and_then(|d| d.review.as_ref()) {
             let reason = format!("the finding could not be asked about again: {why}");
             reject(verdict, &[proposal], Class::Incomplete, reason);
         }
@@ -242,7 +241,7 @@ fn regression(
         .map(|part| {
             (
                 Class::Incomplete,
-                format!("analysis incomplete: {}", part.reason),
+                format!("analysis incomplete: {}", part.message()),
             )
         })
 }

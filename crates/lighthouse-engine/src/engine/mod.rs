@@ -57,7 +57,6 @@ pub use config::active;
 use config::{io_error, load_languages, test_naming, validate_config};
 pub use host::{Host, Place};
 use models::RunModels;
-pub use models::is_unjudged_notice;
 pub(crate) use models::{Pool, Refusal, Tally, named};
 pub(crate) use phases::in_pool;
 pub(crate) use scopes::Scopes;
@@ -299,9 +298,8 @@ impl Gathered {
                 self.unsettled
                     .insert((id.to_owned(), file.map(Path::to_owned)));
                 self.incomplete.push(Incomplete {
-                    path: file.map(Path::to_owned),
-                    provider: None,
-                    reason: format!("{id}: {reason}"),
+                    rule: Some(id.to_owned()),
+                    ..Incomplete::new(file.map(Path::to_owned), reason)
                 });
                 Ok(())
             }

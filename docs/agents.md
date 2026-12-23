@@ -42,8 +42,10 @@ the prompt and session hooks).
 working directory. Config, local rules and the catalog are read on every call,
 so a rule just created is live at once. Tool failures are MCP tool errors
 (`isError`) with a message to act on. `check` never calls an incomplete run
-clean: `status` is `incomplete` whenever something was not analyzed. `paths` are
-canonicalized and must lie under the project root; `diff` must be a git ref (a
+clean: `status` is `incomplete` whenever something was not analyzed. A fix that changed
+nothing leaves out the incomplete parts of rules it was not asked about, unless one refused a
+fix or an asked rule judges directives; fingerprints name no rule, so they ask about all.
+`paths` are canonicalized and must lie under the project root; `diff` must be a git ref (a
 value starting with `-` is refused).
 
 A tool is named by the path of its command joined by `_`, takes the command's long

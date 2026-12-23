@@ -32,8 +32,8 @@ pub mod kept;
 pub mod ucm;
 
 pub use diagnostic::{
-    Diagnostic, Fingerprint, Incomplete, Severity, Suppressed, Suppression, SuppressionKind,
-    SuppressionStatus, evidence_digest,
+    Abstained, Diagnostic, Explored, Fingerprint, Incomplete, Severity, Suppressed, Suppression,
+    SuppressionKind, SuppressionStatus, evidence_digest,
 };
 pub use document::Document;
 pub use error::Error;

@@ -73,11 +73,10 @@ impl LanguageProvider for Files {
                             .collect(),
                     );
                     if self.4.load(Ordering::SeqCst) {
-                        answer.incomplete.push(Incomplete {
-                            path: Some(unit.id.into()),
-                            provider: None,
-                            reason: "cannot be loaded".to_owned(),
-                        });
+                        answer.incomplete.push(Incomplete::new(
+                            std::path::PathBuf::from(unit.id),
+                            "cannot be loaded",
+                        ));
                     }
                     answer
                 })
