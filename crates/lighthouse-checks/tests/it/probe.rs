@@ -23,14 +23,12 @@ fn file_native() {
         .unwrap()
         .clone();
     let ws = Workspace::new(".");
-    let natives = Default::default();
     let notices = Notices::default();
     let given = Text::given("");
     let ctx = Context {
         workspace: &ws,
         model: &project,
         file: Some((&file, &given)),
-        analyses: &natives,
         directives: &Directives::default(),
         notices: &notices,
         applies: Applicability::default(),

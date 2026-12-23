@@ -115,8 +115,8 @@ pub struct Over<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// A builder of the attributes the run of a check reads: what the analyzers
-    /// measured and the directives the engine judged are the run's own.
+    /// A builder of the attributes the run of a check reads: the directives the
+    /// engine judged are the run's own.
     pub(crate) fn new(
         ctx: &'a Context<'a>,
         indexes: &'a dyn Indexes,
@@ -136,9 +136,8 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// A builder over a model, with no analyzer attributes (`metrics` reads as not
-    /// measured) and no directives: for a fix, and for the attributes a graph
-    /// holds.
+    /// A builder over a model, with no directives: for a fix, and for the
+    /// attributes a graph holds.
     pub(crate) fn over(over: Over<'a>, needs: &'a Needs, language: &str) -> Self {
         let Over {
             model: project,
@@ -705,7 +704,7 @@ impl<'a> Builder<'a> {
     }
 
     /// What is measured of a function, the numbers of its signature among them;
-    /// `measured` says whether the analyzer measured it.
+    /// `measured` says whether it was measured.
     fn metrics(&self, symbol: &Symbol, summary: Summary<'_>) -> Value {
         let summary = summary.get();
         let found = self.indexes.measured(symbol);

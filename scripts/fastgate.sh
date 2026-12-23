@@ -83,7 +83,7 @@ def run(path, cfg, cache):
     times = {"index": 0.0}
     for line in done.stderr.decode().splitlines():
         m = re.match(r"timings: (.+?) ([0-9.]+)ms(?: \(.*\))?$", line)
-        if not m or m.group(1).startswith(("rule ", "analyzer ")):
+        if not m or m.group(1).startswith("rule "):
             continue
         if m.group(1).startswith("index "):
             times["index"] += float(m.group(2))

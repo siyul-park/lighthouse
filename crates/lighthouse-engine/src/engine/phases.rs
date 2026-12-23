@@ -10,7 +10,6 @@ use rayon::ThreadPool;
 
 use super::{project::Units, regions::Views, *};
 use crate::graph::Detected;
-use lighthouse_plugin::ANALYSIS;
 use lighthouse_spec::{Content, GitAttributes, Readable};
 
 /// Why a file the languages claim is not an input: a notice for binary data a
@@ -372,49 +371,6 @@ impl Engine {
             }
         }
         views
-    }
-
-    /// Computes the analyses the rules read, analyzer by analyzer in dependency
-    /// order, as the queries of `graph`: an analyzer is run again only for
-    /// the files whose model, text or required analyses changed. The files of a
-    /// file-scope analyzer are pulled side by side.
-    pub(super) fn analyze(
-        &self,
-        graph: &Graph,
-        (rules, inputs): (&[&dyn Rule], &[Input]),
-        timings: &mut Timings,
-    ) -> Result<Analyses, Error> {
-        let wanted = rules
-            .iter()
-            .flat_map(|r| r.manifest().analyzers.iter().map(String::as_str));
-        let pull = |id: &str, key: String| -> Result<Value, Error> {
-            let json = graph.query(&ANALYSIS, &(id.to_owned(), key))?;
-            serde_json::from_str(&json)
-                .map_err(|e| Error::Graph(lighthouse_graph::Error::Encode(e.to_string())))
-        };
-        let mut analyses = Analyses::new();
-        for analyzer in self.registry.order(wanted)? {
-            let started = Instant::now();
-            let id = &analyzer.manifest().id;
-            match analyzer.manifest().scope {
-                RunScope::Project => {
-                    analyses.insert(id, String::new(), pull(id, String::new())?);
-                }
-                RunScope::File => {
-                    let keys: Vec<String> = inputs
-                        .iter()
-                        .map(|input| input.file.path.to_string_lossy().into_owned())
-                        .collect();
-                    let found: Vec<_> =
-                        in_pool(|| keys.par_iter().map(|key| pull(id, key.clone())).collect());
-                    for (key, analysis) in keys.into_iter().zip(found) {
-                        analyses.insert(id, key, analysis?);
-                    }
-                }
-            }
-            timings.analyzers.push((id.clone(), started.elapsed()));
-        }
-        Ok(analyses)
     }
 
     /// Judges the directives (`said`), which the rules that read them

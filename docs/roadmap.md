@@ -34,7 +34,7 @@ languages and editors are added.
 | --- | --- |
 | Foundation | Rust workspace, plugin contract, config, engine, reporters |
 | Rule catalog | one spec per rule, generated docs, executable valid/invalid examples |
-| Analysis | metrics analyzers (complexity, nesting, coupling), first design rules |
+| Analysis | metrics (complexity, nesting, coupling), first design rules |
 | Language providers | JSON-RPC protocol; Go provider in Go (`go/packages`, `go/types`); Rust provider; conformance suite |
 | Self-enforcement | layout, test and declarative (CEL) rules; Lighthouse lints itself in `make lint` |
 | Rule memory | SQLite history, committed `judgments.jsonl`, `lighthouse:disable-next-line` directives, expiring judgments, evidence snapshots, `--format json` |

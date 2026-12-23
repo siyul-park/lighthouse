@@ -93,13 +93,6 @@ impl Check {
         }
         let mut meta = rule_manifest(rule)
             .ok_or_else(|| Error::invalid(id, "the rule has no severity or check"))?;
-        for rule in kinds.cels() {
-            for analyzer in rule.analyzers() {
-                if !meta.analyzers.contains(&analyzer) {
-                    meta.analyzers.push(analyzer);
-                }
-            }
-        }
         for check in rule.checks() {
             for capability in &check.requires {
                 if !meta.capabilities.contains(capability) {

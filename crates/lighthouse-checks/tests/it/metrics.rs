@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
+use std::path::Path;
 
-use lighthouse_checks::metrics::{MEASURES, Measures, Metrics};
+use lighthouse_checks::metrics::{Measures, measures as measured_in};
 use lighthouse_model::{
     Position, Span,
     ucm::{
@@ -8,7 +8,6 @@ use lighthouse_model::{
         ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
-use lighthouse_plugin::{Analyses, AnalyzerContext, Plugin};
 
 const FILE: &str = "m/m.go";
 
@@ -69,22 +68,6 @@ fn call(from: &Symbol, to: &Symbol) -> Reference {
     }
 }
 
-fn run(project: &Project, path: &str) -> BTreeMap<SymbolId, Measures> {
-    let metrics = Metrics.analyzers();
-    let analyzer = metrics
-        .iter()
-        .find(|a| a.manifest().id == MEASURES)
-        .unwrap();
-    let file = file(path, false);
-    let natives = Analyses::new();
-    let ctx = AnalyzerContext {
-        model: project,
-        file: Some((&file, "")),
-        analyses: &natives,
-    };
-    serde_json::from_value(analyzer.run(&ctx).unwrap()).unwrap()
-}
-
 fn with_summary(f: Symbol, summary: FunctionSummary) -> Project {
     Project::merge([Fragment {
         files: vec![file(FILE, false)],
@@ -105,7 +88,8 @@ fn at(kind: FlowKind, nesting: u32) -> Flow {
 }
 
 fn measures(project: &Project) -> Measures {
-    run(project, FILE).into_values().next().unwrap()
+    let found = measured_in(project, Path::new(FILE));
+    found.into_values().next().unwrap()
 }
 
 fn cognitive(flow: &[Flow]) -> u32 {
@@ -197,7 +181,7 @@ fn metrics_cover_only_functions_of_the_focused_file() {
         symbols: vec![a.clone(), b, t],
         ..Fragment::default()
     }]);
-    let found = run(&project, FILE);
+    let found = measured_in(&project, Path::new(FILE));
     assert_eq!(found.keys().collect::<Vec<_>>(), [&a.id]);
 }
 

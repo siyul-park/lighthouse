@@ -3,6 +3,7 @@ use std::{any::Any, collections::BTreeSet, sync::Arc};
 use serde::{Deserialize, Serialize};
 
 use lighthouse_graph::Graph;
+use lighthouse_model::ucm::SymbolId;
 
 use crate::{Error, Rule, Workspace};
 
@@ -45,6 +46,15 @@ pub trait Pulling: Any + Send + Sync {
 
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
+
+    /// What the record of a finding about `file` holds of its measures, by
+    /// their names: those of `symbol`, or without one those of the file.
+    fn measures(
+        &self,
+        graph: &Graph,
+        file: &str,
+        symbol: Option<&SymbolId>,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, lighthouse_graph::Error>;
 }
 
 /// The queries of a run that has no graph: every pull fails.

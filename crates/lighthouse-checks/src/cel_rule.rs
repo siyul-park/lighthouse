@@ -24,7 +24,6 @@ use crate::{
     eval::{Frame, Template, Var, cel_var, compile, compile_all},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
-    metrics::MEASURES,
     modules::{self, Declared},
     native::{NATIVE, Natives, Selected, attribute_key, class_for, class_of, subject_key},
     views::Request,
@@ -155,15 +154,6 @@ impl CelRule {
             .filter(|field| self.variables.needs.field(field))
             .map(|field| (*field).to_owned())
             .collect()
-    }
-
-    /// The analyzers whose attributes the expressions read.
-    pub(crate) fn analyzers(&self) -> Vec<String> {
-        if self.variables.needs.field("metrics") {
-            vec![MEASURES.to_owned()]
-        } else {
-            Vec::new()
-        }
     }
 
     pub(crate) fn check(

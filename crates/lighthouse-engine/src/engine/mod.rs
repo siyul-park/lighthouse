@@ -25,8 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
-    Analyses, Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source,
-    Workspace,
+    Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -229,7 +228,6 @@ struct Scene<'a> {
     inputs: &'a [Input],
     /// What the files state, and the documents.
     stated: &'a Stated,
-    analyses: &'a Analyses,
     directives: &'a Directives,
     /// The models the rules may ask.
     models: &'a dyn lighthouse_plugin::Models,

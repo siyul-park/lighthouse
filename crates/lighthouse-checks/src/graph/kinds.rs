@@ -16,7 +16,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::ucm::{Held, Model, SymbolId, View};
-use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Workspace};
+use lighthouse_plugin::{Pulling, Queries, Reads, Rule, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -37,7 +37,7 @@ use crate::{
         CALL_CYCLES, CREDITED, IMPORTS, MODULE, NAMES, Queried, TESTS, USERS, credit_of, of_file,
         tests_of,
     },
-    metrics::{MEASURES, Measures},
+    metrics::{MEASURES, Measures, measures},
     naming::{Credited, credited},
     native::{Built, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of},
 };
@@ -55,6 +55,8 @@ pub static AGGREGATE: Query<Sort, Aggregate> = Query::new("aggregate", aggregate
 pub static INDEX: Query<(String, String), Entry> = Query::new("index", index);
 pub static SUBJECT: Query<(String, String, String), Natives> =
     Query::new("native", native).transient();
+/// What is measured of the functions of a file.
+pub static MEASURED: Query<String, BTreeMap<SymbolId, Measures>> = Query::new("measures", measured);
 
 /// The conventions of the languages the attributes follow.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -151,16 +153,10 @@ impl Queries for Pull<'_> {
             return Ok(values);
         }
         if kind == MEASURES {
-            let (_, file) = subject_of(key).ok_or_else(|| {
-                lighthouse_plugin::Error::Failed(format!("`{key}` is no key of `{MEASURES}`"))
-            })?;
-            let json = self
+            return Ok(self
                 .graph
-                .query(&ANALYSIS, &(MEASURES.to_owned(), file.to_owned()))
-                .map_err(broken)?;
-            let measures: BTreeMap<SymbolId, Measures> = serde_json::from_str(&json)
-                .map_err(|e| lighthouse_plugin::Error::Failed(e.to_string()))?;
-            return Ok(Arc::new(measures));
+                .query(&MEASURED, &key.to_owned())
+                .map_err(broken)?);
         }
         let entry = self
             .graph
@@ -216,6 +212,7 @@ impl Pulling for Pulls {
         SUBJECT.register(graph)?;
         INDEX.register(graph)?;
         AGGREGATE.register(graph)?;
+        MEASURED.register(graph)?;
         for (class, reads) in classes {
             graph.set_input(&READS, &class, reads, Durability::Stable)?;
         }
@@ -242,6 +239,33 @@ impl Pulling for Pulls {
 
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
+    }
+
+    fn measures(
+        &self,
+        graph: &Graph,
+        file: &str,
+        symbol: Option<&SymbolId>,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, Error> {
+        let found = match symbol {
+            Some(id) => graph
+                .query(&MEASURED, &file.to_owned())?
+                .get(id)
+                .map(serde_json::to_value)
+                .transpose()
+                .map_err(|e| Error::Encode(e.to_string()))?,
+            None => {
+                let held = Held::default();
+                let view = View::new(graph, &held)?;
+                view.file(Path::new(file))
+                    .is_none()
+                    .then_some(serde_json::Value::Null)
+            }
+        };
+        Ok(found
+            .map(|value| (MEASURES.to_owned(), value))
+            .into_iter()
+            .collect())
     }
 }
 
@@ -303,6 +327,14 @@ pub(crate) fn native(
             .collect()
     };
     view.failure().map_or(Ok(Natives::of(natives)), Err)
+}
+
+fn measured(graph: &Graph, file: &String) -> Result<BTreeMap<SymbolId, Measures>, Error> {
+    graph.input(&VERSION, &"binary".to_owned())?;
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    let found = measures(&view, Path::new(file));
+    view.failure().map_or(Ok(found), Err)
 }
 
 fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {

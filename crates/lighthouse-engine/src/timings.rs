@@ -41,8 +41,6 @@ pub struct Timings {
     pub settle: Duration,
     /// Merging what the providers indexed into one project.
     pub merge: Duration,
-    /// Each analyzer, over all files, in the order they ran.
-    pub analyzers: Vec<(String, Duration)>,
     /// The findings nodes the rules were pulled through, those that ran and
     /// those that were green.
     pub findings_run: usize,
@@ -115,11 +113,6 @@ impl Timings {
             "findings: {} run, {} green",
             self.findings_run, self.findings_green
         ));
-        out.extend(
-            self.analyzers
-                .iter()
-                .map(|(analyzer, spent)| line(&format!("analyzer {analyzer}"), *spent)),
-        );
         out.push(line("commands", self.commands));
         out.push(format!("{} (wall clock)", line("rules", self.rules)));
         out.extend(self.rule.iter().take(TOP_RULES).map(|(rule, spent)| {

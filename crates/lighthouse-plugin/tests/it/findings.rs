@@ -15,12 +15,10 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, ucm::Applicability,
 };
 use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, CheckConfig, Context, Directives, Error,
-    FINDINGS, Findings, Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Rule,
-    RuleManifest, Runtime, THIS_RUN, Workspace, judge, quiet_report, run_batches, set_check_config,
-    set_run, state_report,
+    COMMAND, CheckConfig, Context, Directives, Error, FINDINGS, Findings, Judging, NoModels,
+    Plugin, PluginManifest, Queries, Registry, Rule, RuleManifest, Runtime, THIS_RUN, Workspace,
+    judge, quiet_report, run_batches, set_check_config, set_run, state_report,
 };
-use serde_json::Value;
 
 const RULE: &str = "t/found";
 
@@ -35,7 +33,6 @@ impl Found {
             scope: RunScope::Project,
             description: String::new(),
             docs: String::new(),
-            analyzers: Vec::new(),
             capabilities: Vec::new(),
             applicability: Applicability::default(),
             revision: Some("1".to_owned()),
@@ -93,29 +90,11 @@ impl Rule for Batching {
     }
 }
 
-struct Counting(AnalyzerManifest);
-
-impl Analyzer for Counting {
-    fn manifest(&self) -> &AnalyzerManifest {
-        &self.0
-    }
-    fn run(&self, _: &AnalyzerContext) -> Result<Value, Error> {
-        Ok(Value::Null)
-    }
-}
-
 struct Bundle(PluginManifest);
 
 impl Plugin for Bundle {
     fn manifest(&self) -> &PluginManifest {
         &self.0
-    }
-    fn analyzers(&self) -> Vec<Box<dyn Analyzer>> {
-        vec![Box::new(Counting(AnalyzerManifest {
-            id: "t/count".to_owned(),
-            requires: Vec::new(),
-            scope: RunScope::Project,
-        }))]
     }
     fn rules(&self) -> Vec<Box<dyn Rule>> {
         vec![Box::new(Found::new())]
@@ -193,14 +172,6 @@ fn annotations_of() {
 }
 
 #[test]
-fn registry_analyzer() {
-    let registry = registry();
-
-    assert!(registry.analyzer("t/count").is_some());
-    assert!(registry.analyzer("t/none").is_none());
-}
-
-#[test]
 fn attribute_counter_hits() {
     let counter = lighthouse_plugin::AttributeCounter {
         evaluations: 2,
@@ -246,7 +217,7 @@ fn runtime_registry() {
     let graph = graph();
     let runtime = Runtime::of(&graph).unwrap();
 
-    assert!(runtime.registry().analyzer("t/count").is_some());
+    assert!(runtime.registry().rule(RULE).is_some());
 }
 
 #[test]

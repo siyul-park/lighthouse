@@ -71,7 +71,6 @@ impl Engine {
         if let Some(pulling) = self.registry.pulling() {
             pulling.inputs(graph, &selected, &workspace)?;
         }
-        let analyses = self.analyze(graph, (&selected, &inputs), &mut run.timings)?;
         let refs: Vec<&Input> = inputs.iter().collect();
         let judgment = Judgment {
             rules: &selected,
@@ -110,7 +109,6 @@ impl Engine {
                 rules: &selected,
                 inputs: &inputs,
                 stated: &stated,
-                analyses: &analyses,
                 directives: &directives,
                 models: &models,
                 graph,
@@ -304,17 +302,21 @@ impl Engine {
         run: &mut Run,
     ) -> Result<(), Error> {
         ordinal.extend(distinguish(&mut found, model));
-        let attributes = FindingAttributes::new(model, scene.analyses, scene.inputs);
+        let attributes = FindingAttributes::new(
+            (model, scene.graph),
+            (self.registry.pulling(), scene.rules),
+            scene.inputs,
+        );
         run.attributes = found
             .iter()
             .map(|d| {
-                let mut attributes = attributes.of(d);
+                let mut attributes = attributes.of(d)?;
                 if ordinal.contains(&d.fingerprint) {
                     attributes["ordinal"] = Value::Bool(true);
                 }
-                (d.fingerprint.clone(), attributes)
+                Ok((d.fingerprint.clone(), attributes))
             })
-            .collect();
+            .collect::<Result<_, Error>>()?;
         run.params = self.params_of(&found, scene.stated)?;
         run.diagnostics = found;
         Ok(())

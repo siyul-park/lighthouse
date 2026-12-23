@@ -163,7 +163,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `load_before`: the declarations and the top-level code of its file that need it bound as the file loads, by the same relation as `load_after`, each with its `id` (empty for top-level code) and `pos`; empty in a language that does not order its declarations
 - `members`: the members of a type
 - `method_homes`: How many methods a type has outside tests, `all`, and how many of them are declared in the file of the type, `home`. `design/owner-file` reads it off the owner of a method, so that the methods of a type are counted once and not for each of them.
-- `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
+- `metrics`: size and complexity measures of the body, with `measured` telling whether the body is one that is measured; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
 - `module`: the module the declaration belongs to
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
 - `name`: the declared name

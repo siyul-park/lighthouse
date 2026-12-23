@@ -31,12 +31,12 @@ All four run with the strict project (`scripts/baseline/strict-root.toml` for th
 Median of 3 runs, in milliseconds, release build, Go build cache warm, `--no-store`. `index` sums the language
 providers (Go type-checks through `go list`, so it is the largest phase on Go repositories); `rules` is wall clock.
 
-| repo | setup | read | index | merge | analyzers | rules | fingerprints | report | total |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| strict-root | 10 | 16 | 503 | 25 | 6 | 264 | 6 | 1 | 734 |
-| cel | 8 | 37 | 619 | 60 | 13 | 608 | 24 | 3 | 1421 |
-| qlbridge | 8 | 18 | 384 | 30 | 6 | 338 | 18 | 2 | 832 |
-| minivm | 8 | 18 | 1143 | 117 | 7 | 361 | 10 | 1 | 1699 |
+| repo | setup | read | index | merge | rules | fingerprints | report | total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| strict-root | 10 | 16 | 503 | 25 | 264 | 6 | 1 | 734 |
+| cel | 8 | 37 | 619 | 60 | 608 | 24 | 3 | 1421 |
+| qlbridge | 8 | 18 | 384 | 30 | 338 | 18 | 2 | 832 |
+| minivm | 8 | 18 | 1143 | 117 | 361 | 10 | 1 | 1699 |
 
 Phases overlap slightly (rules run while later providers finish), so they do not sum to the total.
 

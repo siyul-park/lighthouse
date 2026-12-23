@@ -4,7 +4,7 @@
 
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
-use lighthouse_checks::{Checks, metrics::Metrics};
+use lighthouse_checks::Checks;
 use lighthouse_engine::{Engine, Planted, RuleTester};
 use lighthouse_model::{
     Position, Span,
@@ -606,7 +606,7 @@ impl World {
         for (_, rule) in rules {
             table.insert((*rule).to_owned(), level.clone().into());
         }
-        let mut plugins = vec!["fixture", "metrics"];
+        let mut plugins = vec!["fixture"];
         plugins.extend(rules.iter().map(|(subject, _)| subject.id));
         plugins.dedup();
         let mut root = toml::Table::new();
@@ -637,7 +637,6 @@ impl World {
         let config = Config::parse_inline(&root.to_string()).unwrap();
         let mut registry = Registry::default();
         registry.register(&Fixture::new()).unwrap();
-        registry.register(&Metrics).unwrap();
         let mut seen = Vec::new();
         for (subject, _) in rules {
             if !seen.contains(&subject.id) {

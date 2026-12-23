@@ -5,8 +5,7 @@ use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::Graph;
 use lighthouse_plugin::{
-    Error, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule,
-    Workspace,
+    Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule, Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
@@ -54,6 +53,15 @@ impl Pulling for Nothing {
     }
     fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(NoQueries)
+    }
+
+    fn measures(
+        &self,
+        _: &Graph,
+        _: &str,
+        _: Option<&lighthouse_model::ucm::SymbolId>,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, lighthouse_graph::Error> {
+        Ok(Default::default())
     }
 }
 
@@ -125,24 +133,6 @@ fn registry_replace_pulling() {
 
     assert!(registry.register(&named("second", &other)).is_ok());
     assert!(registry.register(&named("third", &one)).is_err());
-}
-
-#[test]
-fn analyzer_context_analysis() {
-    let mut analyses = lighthouse_plugin::Analyses::new();
-    analyses.insert("a/count", String::new(), serde_json::json!(3));
-    let model = lighthouse_model::ucm::Project::default();
-    let ctx = lighthouse_plugin::AnalyzerContext {
-        model: &model,
-        file: None,
-        analyses: &analyses,
-    };
-
-    assert_eq!(ctx.analysis::<u32>("a/count").unwrap(), 3);
-    assert!(matches!(
-        ctx.analysis::<u32>("a/missing"),
-        Err(Error::MissingAnalysis(_))
-    ));
 }
 
 #[test]

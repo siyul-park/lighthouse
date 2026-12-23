@@ -1,21 +1,12 @@
 pub mod propagation;
 
-use std::{collections::BTreeMap, sync::LazyLock};
+use std::{collections::BTreeMap, path::Path};
 
-use lighthouse_model::{
-    RunScope,
-    ucm::{FlowKind, FunctionSummary, Model, Symbol, SymbolId, SymbolKind},
-};
-use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, Error, Plugin, PluginManifest,
-};
+use lighthouse_model::ucm::{FlowKind, FunctionSummary, Model, Symbol, SymbolId, SymbolKind};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-/// Plugin id.
-const ID: &str = "metrics";
-/// Analyzer id of the per-function [`Measures`] attribute: a map from the functions
-/// and methods declared in the focused file to what is measured of each.
+/// The name of the [`Measures`] of a function: the query that pulls those of a
+/// file, and their key in the record of a finding.
 pub const MEASURES: &str = "metrics/function";
 
 /// What is measured of one function.
@@ -89,46 +80,12 @@ impl Measures {
     }
 }
 
-/// The plugin providing the `metrics/function` analyzer; stateless.
-pub struct Metrics;
-
-impl Plugin for Metrics {
-    /// Identifies the plugin as `metrics` at this crate's version.
-    fn manifest(&self) -> &PluginManifest {
-        static MANIFEST: LazyLock<PluginManifest> = LazyLock::new(|| PluginManifest {
-            id: ID.to_owned(),
-            version: env!("CARGO_PKG_VERSION").to_owned(),
-        });
-        &MANIFEST
-    }
-
-    fn analyzers(&self) -> Vec<Box<dyn Analyzer>> {
-        vec![Box::new(Self)]
-    }
-}
-
-/// Measures every function and method declared in the focused file.
-impl Analyzer for Metrics {
-    fn manifest(&self) -> &AnalyzerManifest {
-        static MANIFEST: LazyLock<AnalyzerManifest> = LazyLock::new(|| AnalyzerManifest {
-            id: MEASURES.to_owned(),
-            requires: Vec::new(),
-            scope: RunScope::File,
-        });
-        &MANIFEST
-    }
-
-    fn run(&self, ctx: &AnalyzerContext) -> Result<Value, Error> {
-        let (file, _) = ctx
-            .file
-            .ok_or_else(|| Error::Failed(format!("{MEASURES} needs a file")))?;
-        let measures: BTreeMap<&SymbolId, Measures> = ctx
-            .model
-            .symbols_in(&file.path)
-            .filter_map(|symbol| Some((&symbol.id, measure(ctx.model, symbol)?)))
-            .collect();
-        serde_json::to_value(measures).map_err(|e| Error::Failed(e.to_string()))
-    }
+/// What is measured of the code declared in `file`, by symbol.
+pub fn measures(model: &dyn Model, file: &Path) -> BTreeMap<SymbolId, Measures> {
+    model
+        .symbols_in(file)
+        .filter_map(|symbol| Some((symbol.id.clone(), measure(model, symbol)?)))
+        .collect()
 }
 
 /// What is measured of `symbol`: a function, method or variable that has a

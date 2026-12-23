@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use super::kinds::{CONVENTIONS, Conventions, Pull, READS};
+use super::kinds::{CONVENTIONS, Conventions, MEASURED, Pull, READS};
 use crate::{
     local::Local,
     native::{Data, NATIVE, Natives, attribute_key, class_of},
@@ -21,9 +21,7 @@ use lighthouse_model::{
 use lighthouse_spec::{Content, OVERLAY, SubjectKind};
 use std::sync::Arc;
 
-use lighthouse_plugin::{ANALYSIS, Queries, Reads, Registry, Runtime, Workspace};
-
-use crate::metrics::{MEASURES, Metrics};
+use lighthouse_plugin::{Queries, Reads, Registry, Runtime, Workspace};
 
 /// The kinds the attributes are keyed by.
 const SYMBOL: &str = SubjectKind::Symbol.name();
@@ -267,12 +265,10 @@ fn everything() -> Reads {
     }
 }
 
-/// What the graph runs: the metrics, over files that have no text.
-fn analyzers() -> Arc<Runtime> {
-    let mut registry = Registry::default();
-    registry.register(&Metrics).unwrap();
+/// What the graph runs: no rule, over files that have no text.
+fn runtime() -> Arc<Runtime> {
     Arc::new(Runtime::new(
-        Arc::new(registry),
+        Arc::new(Registry::default()),
         (|_, _| Ok(Arc::new(None)), |_, _| Ok(None)),
         Workspace::new(""),
     ))
@@ -302,7 +298,7 @@ fn the_attribute_of_a_subject_is_what_the_builder_makes_of_a_merge_after_every_e
             .collect();
         specs[0].calls.push(("x".to_owned(), "m1::y".to_owned()));
         specs[2].calls.push(("y".to_owned(), "x".to_owned()));
-        let mut graph = Graph::in_memory(Options::default().data(analyzers())).unwrap();
+        let mut graph = Graph::in_memory(Options::default().data(runtime())).unwrap();
         graph
             .set_input(
                 &READS,
@@ -410,16 +406,13 @@ fn a_rule_sees_the_same_fields_when_another_rule_asks_for_more() {
 }
 
 #[test]
-fn an_edit_runs_the_analysis_of_the_file_it_changed_and_of_no_other() {
+fn an_edit_measures_the_file_it_changed_and_no_other() {
     let mut specs = vec![spec("m0", &["x"]), spec("m1", &["y"])];
-    let mut graph = Graph::in_memory(Options::default().data(analyzers())).unwrap();
-    let pull = |graph: &Graph| -> Vec<String> {
+    let mut graph = Graph::in_memory(Options::default().data(runtime())).unwrap();
+    let pull = |graph: &Graph| {
         (0..2)
-            .map(|at| {
-                let key = (MEASURES.to_owned(), specs_path(at));
-                (*graph.query(&ANALYSIS, &key).unwrap()).clone()
-            })
-            .collect()
+            .map(|at| graph.query(&MEASURED, &specs_path(at)).unwrap())
+            .collect::<Vec<_>>()
     };
     Host::set_units(&mut graph, &fragments(&specs)).unwrap();
     let before = pull(&graph);
@@ -434,7 +427,7 @@ fn an_edit_runs_the_analysis_of_the_file_it_changed_and_of_no_other() {
     assert!(ran.iter().any(|label| label.contains("p1.rs")), "{ran:?}");
     assert!(
         !ran.iter()
-            .any(|label| label.contains("analysis") && label.contains("p0.rs")),
+            .any(|label| label.contains("measures") && label.contains("p0.rs")),
         "{ran:?}"
     );
 }
@@ -490,7 +483,7 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
     let checks = crate::Checks::new(&comp, "local", &local).unwrap();
     let pulling = lighthouse_plugin::Plugin::pulling(&checks).unwrap();
     let specs = [spec("m0", &["x"])];
-    let options = Options::default().data(analyzers());
+    let options = Options::default().data(runtime());
     let graph = primed(Graph::in_memory(options).unwrap(), &specs);
     let file = specs_path(0);
     let pulls = [(SYMBOL, class_of(&everything())), (COMMENT, String::new())];
@@ -525,7 +518,7 @@ fn a_body_edit_runs_the_attributes_of_the_files_it_reaches_and_of_no_other() {
         })
         .collect();
     specs[0].calls.push(("x".to_owned(), "m1::y".to_owned()));
-    let mut graph = Graph::in_memory(Options::default().data(analyzers())).unwrap();
+    let mut graph = Graph::in_memory(Options::default().data(runtime())).unwrap();
     let class = class_of(&everything());
     graph
         .set_input(&READS, &class, everything(), Durability::Stable)
@@ -621,7 +614,7 @@ fn a_new_process_reads_the_indexes_from_the_store_and_runs_no_aggregate() {
         // count as an aggregate that ran.
         let options = Options {
             verify: 0,
-            ..Options::default().data(analyzers())
+            ..Options::default().data(runtime())
         };
         primed(Graph::open(&path, options).unwrap(), &specs)
     };
@@ -650,7 +643,7 @@ fn a_revert_of_a_comment_edit_runs_no_attribute_and_no_index() {
         // count as an attribute or an index that ran.
         Graph::in_memory(Options {
             verify: 0,
-            ..Options::default().data(analyzers())
+            ..Options::default().data(runtime())
         })
         .unwrap(),
         &specs,

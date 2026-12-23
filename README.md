@@ -168,7 +168,7 @@ incomplete. "Not checked" never counts as "passed".
 ## Built from plugins
 
 The core only coordinates. Every capability is a plugin kind with one interface and
-any number of providers: languages, analyzers, rules, fixers and models. Bundled capabilities use the same contracts as third-party ones. A plugin is a
+any number of providers: languages, rules, fixers and models. Bundled capabilities use the same contracts as third-party ones. A plugin is a
 contract boundary, not necessarily a process: language plugins run as separate
 processes written in their own language (the Go plugin uses `go/packages` and
 `go/types`) and speak a small [JSON-RPC protocol](docs/plugin-protocol.md), so supporting

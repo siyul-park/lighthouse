@@ -167,7 +167,7 @@ impl Flow {
 }
 
 /// Normalized control-flow construct, shared by every language. Providers map
-/// their syntax onto these kinds; analyzers never see language syntax.
+/// their syntax onto these kinds; rules never see language syntax.
 ///
 /// Mapping guidance for providers:
 /// - conditional expression (`?:`, `x if c else y`): `If`; `elif`/`else if`:

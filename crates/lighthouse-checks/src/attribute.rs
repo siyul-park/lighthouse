@@ -739,6 +739,3 @@ fn file_value(
     inject_file(&mut value, deps);
     Ok(cel_var(&value))
 }
-
-#[cfg(test)]
-mod tests;
