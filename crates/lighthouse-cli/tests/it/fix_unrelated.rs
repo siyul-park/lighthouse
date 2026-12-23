@@ -289,6 +289,11 @@ fn the_report_after_a_fix_says_what_is_incomplete_about_it() {
         .assert()
         .code(3);
 
-    let report = String::from_utf8_lossy(&out.get_output().stdout).into_owned();
-    assert!(report.contains("local/program"), "{report}");
+    let report: serde_json::Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(report["status"], "incomplete", "{report}");
+    let parts = report["incomplete"].as_array().unwrap();
+    assert!(
+        parts.iter().any(|part| part.to_string().contains("b.md")),
+        "{report}"
+    );
 }
