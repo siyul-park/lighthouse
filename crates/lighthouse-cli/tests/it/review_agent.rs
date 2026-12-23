@@ -93,7 +93,7 @@ fn the_resolve_command_of_a_full_finding_runs_as_given() {
     let history = records(&stdout(
         lighthouse(dir.path()).args(["review", "history", &prefix, "--format", "json"]),
     ));
-    let event = &history[0]["events"][0];
+    let event = &history[0]["records"][0];
     assert_eq!(event["wasAttributedTo"]["type"], "SoftwareAgent");
     assert_eq!(event["wasAttributedTo"]["id"], "tester");
     assert_eq!(event["judgment"], "fail");

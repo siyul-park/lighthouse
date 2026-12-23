@@ -186,8 +186,8 @@ fn a_suppressed_judgment_keeps_the_finding_out_of_later_reports() {
         "--format",
         "json",
     ])));
-    assert_eq!(history[0]["events"].as_array().unwrap().len(), 1);
-    let event = &history[0]["events"][0];
+    assert_eq!(history[0]["records"].as_array().unwrap().len(), 1);
+    let event = &history[0]["records"][0];
     assert_eq!(event["judgment"], "fail");
     assert_eq!(event["reason"], "named policy");
     assert_eq!(event["suppressions"][0]["kind"], "external");
@@ -229,6 +229,24 @@ fn a_suppressed_error_no_longer_fails_the_run() {
         .assert()
         .success();
     strict(&dir).success();
+}
+
+#[test]
+fn a_list_of_nothing_recorded_says_so_in_one_wording() {
+    let dir = rust_project(&[("src/lib.rs", HELPER)]);
+
+    let out = lighthouse(dir.path())
+        .args(["review", "list", "--format", "json"])
+        .output()
+        .unwrap();
+
+    let said = "no findings recorded yet (run `lighthouse check`)";
+    let list = records(&String::from_utf8(out.stdout).unwrap()).remove(0);
+    assert_eq!(list["note"], said);
+    assert_eq!(
+        String::from_utf8(out.stderr).unwrap(),
+        format!("lighthouse: {said}\n")
+    );
 }
 
 #[test]
@@ -277,7 +295,7 @@ fn resolve_rejects_inconsistent_judgments_and_unknown_findings() {
         "--format",
         "json",
     ])));
-    assert!(history[0]["events"].as_array().unwrap().is_empty());
+    assert!(history[0]["records"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -571,7 +589,7 @@ fn the_reviewer_comes_from_flags_then_the_environment_then_a_human() {
         "--format",
         "json",
     ])));
-    let who: Vec<_> = history[0]["events"]
+    let who: Vec<_> = history[0]["records"]
         .as_array()
         .unwrap()
         .iter()
@@ -632,7 +650,7 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
         "--format",
         "json",
     ])));
-    assert_eq!(history[0]["events"][0]["reason"], "project-allowed");
+    assert_eq!(history[0]["records"][0]["reason"], "project-allowed");
 }
 
 #[test]

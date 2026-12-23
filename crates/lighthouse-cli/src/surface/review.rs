@@ -26,7 +26,7 @@ use crate::surface::{
 /// Findings of a JSON listing when `--limit` is not given.
 const JSON_LIMIT: usize = 50;
 /// Said when no check has recorded anything yet.
-const NOTHING_RECORDED: &str = "no findings recorded yet: run `check` first";
+const NOTHING_RECORDED: &str = "no findings recorded yet (run `lighthouse check`)";
 
 /// The `ReviewList` kind: the findings that ask for review.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -58,7 +58,7 @@ pub(super) enum ReviewList {
 #[derive(Debug, Serialize, JsonSchema)]
 pub(super) struct JudgmentHistory {
     fingerprint: String,
-    events: Vec<JudgmentRecord>,
+    records: Vec<JudgmentRecord>,
 }
 
 /// `review list`.
@@ -127,9 +127,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
         }
     };
     Ok(match note {
-        Some(_) => {
-            reply.with_notices(&["no findings recorded yet (run `lighthouse check`)".into()])
-        }
+        Some(said) => reply.with_notices(&[said.into()]),
         None => reply.with_notices(&tasks.notices),
     })
 }
@@ -148,19 +146,19 @@ pub(crate) fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Resu
 
 /// `review history`.
 pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<Reply> {
-    let events = review::history(&ctx.root()?, &args.fingerprint)?;
-    let notices = if events.is_empty() {
+    let records = review::history(&ctx.root()?, &args.fingerprint)?;
+    let notices = if records.is_empty() {
         vec![format!("no judgments recorded for {}", args.fingerprint)]
     } else {
         Vec::new()
     };
     let history = JudgmentHistory {
         fingerprint: args.fingerprint.clone(),
-        events,
+        records,
     };
     let reply = Reply::data(format, &history, || {
-        let ids: Vec<&str> = history.events.iter().map(|e| e.id.as_str()).collect();
-        let rows = history.events.iter().zip(Fingerprint::prefixes(&ids));
+        let ids: Vec<&str> = history.records.iter().map(|r| r.id.as_str()).collect();
+        let rows = history.records.iter().zip(Fingerprint::prefixes(&ids));
         rows.map(|(record, prefix)| record_row(record, prefix) + "\n")
             .collect()
     })?;
