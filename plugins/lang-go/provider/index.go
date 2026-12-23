@@ -291,7 +291,7 @@ func (r *run) loadPackages(b *batch) ([]*packages.Package, error) {
 		Mode:       loadMode,
 		Dir:        b.dir,
 		Env:        r.opts.environ(),
-		BuildFlags: r.opts.buildFlags(),
+		BuildFlags: r.opts.buildFlags(true),
 		Tests:      true,
 		Fset:       token.NewFileSet(),
 	}
@@ -304,7 +304,16 @@ func (r *run) loadPackages(b *batch) ([]*packages.Package, error) {
 	}
 	var pkgs []*packages.Package
 	var err error
-	r.opts.load(func() { pkgs, err = packages.Load(cfg, b.patterns(r.root)...) })
+	r.opts.load(func() {
+		pkgs, err = packages.Load(cfg, b.patterns(r.root)...)
+		if err == nil && slices.ContainsFunc(pkgs, usesCgo) {
+			// What cgo writes names the directory it was written in, which
+			// -trimpath leaves out of the cache key: another checkout would be
+			// given the files of this one.
+			cfg.BuildFlags, cfg.Fset = r.opts.buildFlags(false), token.NewFileSet()
+			pkgs, err = packages.Load(cfg, b.patterns(r.root)...)
+		}
+	})
 	if err == nil && len(pkgs) == 0 && len(b.files) > 0 {
 		// An environment the go command rejects, such as an unsupported
 		// GOOS/GOARCH pair, lists nothing and says nothing to go/packages.
@@ -482,6 +491,12 @@ func (l *loader) next() loaded {
 	default: // loaded up front, no slot was taken
 	}
 	return got
+}
+
+// usesCgo reports whether the go command compiles a file of p that is not one
+// of p's own.
+func usesCgo(p *packages.Package) bool {
+	return slices.ContainsFunc(p.CompiledGoFiles, func(f string) bool { return !slices.Contains(p.GoFiles, f) })
 }
 
 // positionFile strips the trailing :line:col of a position.

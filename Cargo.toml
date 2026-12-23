@@ -71,3 +71,9 @@ lighthouse-rpc = { path = "crates/lighthouse-rpc" }
 lighthouse-session = { path = "crates/lighthouse-session" }
 lighthouse-spec = { path = "crates/lighthouse-spec" }
 lighthouse-store = { path = "crates/lighthouse-store" }
+
+# Tests spend their time in dependencies (CEL, YAML, syn, SQLite): optimised
+# once per target directory, they cost nothing per edit. Members stay
+# unoptimised, so a rebuild after an edit is as fast as before.
+[profile.dev.package."*"]
+opt-level = 1

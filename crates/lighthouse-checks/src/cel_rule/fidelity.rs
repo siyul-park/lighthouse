@@ -424,11 +424,11 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
 
 #[test]
 fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
-    let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
+    let cel = lighthouse_test_support::cel();
     let check: lighthouse_spec::CelCheck =
         serde_json::from_value(json!({"where": "object.a == request.file.b", "message": "m"}))
             .unwrap();
-    let ucq = lighthouse_logic::translate(comp.cel(), &check, SubjectKind::Symbol).unwrap();
+    let ucq = lighthouse_logic::translate(&cel, &check, SubjectKind::Symbol).unwrap();
     let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
     let (mut equal, mut unequal) = (0, 0);
 
@@ -454,8 +454,8 @@ fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
 
 #[test]
 fn the_forms_production_parses_are_translated() {
-    let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
-    let program = comp.cel().compile("cel.bind(k, object.n, k > 2)").unwrap();
+    let cel = lighthouse_test_support::cel();
+    let program = cel.compile("cel.bind(k, object.n, k > 2)").unwrap();
     // `cel.bind` is a macro in the composed environment, not a call.
     assert!(matches!(
         program.expression().expr,
@@ -466,12 +466,12 @@ fn the_forms_production_parses_are_translated() {
     };
 
     let bound = lighthouse_logic::translate(
-        comp.cel(),
+        &cel,
         &check("cel.bind(k, object.n, k > 2)"),
         SubjectKind::Symbol,
     );
     let regex = lighthouse_logic::translate(
-        comp.cel(),
+        &cel,
         &check("regex.matches(object.name, 'a')"),
         SubjectKind::Symbol,
     );

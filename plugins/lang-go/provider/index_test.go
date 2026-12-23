@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -19,6 +20,15 @@ var frameShaped = map[string]string{
 	"sdk/internal_test.go": "package sdk\n\nimport \"testing\"\n\nfunc TestMessage(t *testing.T) { _ = ReadMessage(1) }\n",
 	"other/read.go":        "package other\n\nfunc ReadMessage() int { return 1 }\n",
 	"other/read_test.go":   "package other\n\nimport \"testing\"\n\nfunc TestReadMessage(t *testing.T) { _ = ReadMessage() }\n",
+}
+
+// cgoModule has a file that calls C, a plain file beside it and a package that
+// imports them.
+var cgoModule = map[string]string{
+	"go.mod":       testModule,
+	"c.go":         "package m\n\n// static int twice(int x) { return 2 * x; }\nimport \"C\"\n\nfunc Twice(v int) int { return int(C.twice(C.int(v))) }\n",
+	"plain.go":     "package m\n\nfunc Use() int { return Twice(3) }\n",
+	"user/user.go": "package user\n\nimport \"example.com/m\"\n\nfunc Use() int { return m.Twice(4) }\n",
 }
 
 func TestProviderDeterminism(t *testing.T) {
@@ -70,4 +80,33 @@ func TestProviderGenericImplementations(t *testing.T) {
 		require.Contains(t, got, `"id":"d::I#interface","implementable":true,"kind":"interface","name":"I","requires":["M:func()(int)","N:func()(int)"]`)
 		require.NotContains(t, got, `"kind":"implements"`)
 	})
+}
+
+func TestProviderCgo(t *testing.T) {
+	for name, goflags := range map[string]string{
+		"a second directory that shares the build cache":     "",
+		"a second directory when the project sets -trimpath": "-trimpath",
+	} {
+		t.Run("indexes a cgo package the same in "+name, func(t *testing.T) {
+			env := map[string]string{"CGO_ENABLED": "1", "GOCACHE": t.TempDir(), "GOFLAGS": goflags}
+			data, err := json.Marshal(map[string]any{"env": env})
+			require.NoError(t, err)
+			options := map[string]json.RawMessage{"go": data}
+
+			first, second := indexCopy(t, cgoModule, options), indexCopy(t, cgoModule, options)
+
+			require.Contains(t, first, `"incomplete":[]`, "cgo needs a working C compiler (`go env CC`)")
+			require.Contains(t, first, `"name":"Twice"`, "the file that imports C was left out")
+			require.Equal(t, first, second)
+		})
+	}
+}
+
+// indexCopy writes files to a new directory and indexes all of it.
+func indexCopy(t *testing.T, files map[string]string, options map[string]json.RawMessage) string {
+	t.Helper()
+	root := t.TempDir()
+	writeTree(t, root, files)
+	got, _ := indexWith(t, provider.New("lang-go", "test"), root, options)
+	return got
 }

@@ -19,16 +19,15 @@ pub fn libraries() -> Registry {
 /// The composition of the bundled CEL libraries, built the way every entry
 /// point of the tool builds it before it reads a rule.
 pub fn composition() -> Composition {
-    lighthouse_checks::compose(&libraries()).expect("the bundled CEL libraries compose")
+    shared().clone()
 }
 
 /// The CEL environment of [`composition`].
 pub fn cel() -> Env {
-    composition().cel().clone()
+    shared().cel().clone()
 }
 
-/// The bundled catalog, validated in one composition shared by the tests of a
-/// process, so that they do not validate it again each.
+/// The bundled catalog of the shared composition.
 pub fn bundled() -> &'static Catalog {
     shared().bundled().expect("the bundled catalog is valid")
 }
@@ -111,9 +110,13 @@ pub fn full_registry() -> Registry {
         .expect("the plugins of the packs build")
 }
 
+/// One composition for the tests of a process: composing validates the whole
+/// bundled catalog.
 fn shared() -> &'static Composition {
     static SHARED: OnceLock<Composition> = OnceLock::new();
-    SHARED.get_or_init(composition)
+    SHARED.get_or_init(|| {
+        lighthouse_checks::compose(&libraries()).expect("the bundled CEL libraries compose")
+    })
 }
 
 use std::{
