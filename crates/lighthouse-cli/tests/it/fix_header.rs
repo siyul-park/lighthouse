@@ -3,10 +3,11 @@
 //! put above the imports. Python, whose scopes are indentation, TypeScript and
 //! Rust, over the real language plugins.
 
+use crate::support::{lighthouse, read};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
-use crate::fix::{lighthouse, read, rust_project, write};
+use crate::fix::rust_project;
 
 /// A project of `files` with the testing rules, in the language of `plugin`
 /// (`lang_python()`, say) as the plugin id `id`; `None` after a skip message
@@ -17,18 +18,13 @@ pub(crate) fn project(
     files: &[(&str, &str)],
 ) -> Option<TempDir> {
     let plugin = plugin?;
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+    let dir = crate::support::project(
+        &format!(
             "plugins = [\"{id}\"]\nextends = [\"design/recommended\", \"testing/recommended\"]\n[rules]\n\"core/formatted\" = \"off\"\n"
-        )),
+        ),
+        files,
     );
-    for (name, text) in files {
-        write(dir.path(), name, text);
-    }
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     Some(dir)
 }
 

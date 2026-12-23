@@ -1,35 +1,11 @@
 //! `command` checks and rules that are not in force, through the binary,
 //! over a text project with project-local rules.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use crate::support::{lighthouse, read, write};
+use std::path::Path;
 
-use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::TempDir;
-
-/// The user-level directories of a process run in `dir`: kept inside the
-/// project's own scratch space, so that a test never reads or writes the real
-/// home (the user's `config.toml`, plugins and caches).
-pub(crate) fn home(dir: &Path) -> [(&'static str, PathBuf); 3] {
-    ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"].map(|name| (name, dir.join(".home")))
-}
-
-/// The binary in `dir`, with the user-level directories inside it:
-/// nothing leaks between tests.
-pub(crate) fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
-}
-
-pub(crate) fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
 
 /// A local rule `local/probe` with `extra` after its spec lines.
 pub(crate) fn rule(extra: &str) -> String {
@@ -39,16 +15,14 @@ pub(crate) fn rule(extra: &str) -> String {
 }
 
 pub(crate) fn project(rule: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/probe\" = \"error\"\n"),
-    );
-    write(dir.path(), ".lighthouse/rules/probe.yaml", rule);
-    write(dir.path(), "a.txt", "hello\n");
-    write(dir.path(), "bad.txt", "hello\n");
-    dir
+    crate::support::project(
+        "plugins = []\n[rules]\n\"local/probe\" = \"error\"\n",
+        &[
+            (".lighthouse/rules/probe.yaml", rule),
+            ("a.txt", "hello\n"),
+            ("bad.txt", "hello\n"),
+        ],
+    )
 }
 
 const LINT: &str = "if grep -q hello \"$1\"; then echo \"$1:1: says hello\"; exit 1; fi\n";
@@ -64,7 +38,7 @@ fn scripted() -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
         ),
     );
@@ -270,16 +244,16 @@ fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them
     write(
         dir.path(),
         ".lighthouse/plugins/fake-model/lighthouse-plugin.toml",
-        &format!(
+        format!(
             "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"fake-model\"\n[spec]\nversion = \"0\"\nenv = {{ PLUGIN_SEEN = \"yes\", PLUGIN_OTHER = \"plugin\" }}\n[spec.runtime]\ncommand = {:?}\n[spec.provides]\nmodels = [\"fake-model\"]\n",
             lighthouse_test_support::fake_model().join("fake-model")
         ),
     );
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let config = read(&dir, "lighthouse.toml");
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::listing(&config, "\"fake-model\""),
+        lighthouse_test_support::listing(&config, "\"fake-model\""),
     );
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     let report = String::from_utf8_lossy(&out.stdout);
@@ -430,7 +404,7 @@ fn matrix_checked(platforms: &str, extra: &str) -> (i32, String) {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = []\n[rules]\n\"local/probe\" = {{ level = \"error\", params = {{ platforms = {platforms} }} }}\n"
         )),
     );
@@ -505,7 +479,7 @@ fn overridden(own: &str, block: &str) -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
         ),
     );
@@ -579,7 +553,7 @@ fn gated(own: &str, block: &str) -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
         ),
     );

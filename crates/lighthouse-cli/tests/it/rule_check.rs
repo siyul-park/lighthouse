@@ -2,6 +2,7 @@
 //! binary and the tool. A document is laid over the project in memory; no
 //! file is written and nothing is recorded.
 
+use crate::support::{lighthouse, write};
 use std::{fs, path::Path};
 
 use assert_cmd::Command;
@@ -9,8 +10,8 @@ use predicates::prelude::*;
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{rule, write},
-    contradictions::{FUNCTIONS_FIRST, TYPES_FIRST, lighthouse, project},
+    checks::rule,
+    contradictions::{FUNCTIONS_FIRST, TYPES_FIRST, project},
     mcp::{Client, text_project},
 };
 
@@ -18,7 +19,7 @@ const LONG: &str = "  check:\n    type: cel\n    select: file\n    where: \"obje
 
 /// A local rule about long files, in the project's own rules.
 fn with_probe(dir: &Path) {
-    write(dir, ".lighthouse/rules/probe.yaml", &rule(LONG));
+    write(dir, ".lighthouse/rules/probe.yaml", rule(LONG));
 }
 
 fn json_of(cmd: &mut Command) -> Value {
@@ -81,7 +82,7 @@ fn full_detail_adds_the_arrangements_of_the_witness() {
 #[test]
 fn a_rule_that_orders_nothing_is_independent_and_the_basis_is_stated() {
     let dir = text_project();
-    write(dir.path(), "probe.yaml", &rule(LONG));
+    write(dir.path(), "probe.yaml", rule(LONG));
 
     let checked =
         json_of(lighthouse(dir.path()).args(["rule", "check", "probe.yaml", "--format", "json"]));
@@ -127,7 +128,7 @@ fn a_document_on_stdin_is_checked() {
 fn a_name_that_is_a_file_and_a_rule_is_a_usage_error() {
     let dir = text_project();
     with_probe(dir.path());
-    write(dir.path(), "local/probe", &rule(LONG));
+    write(dir.path(), "local/probe", rule(LONG));
 
     lighthouse(dir.path())
         .args(["rule", "check", "local/probe"])
@@ -174,7 +175,7 @@ fn a_bundled_rule_is_independent_or_names_what_was_not_searched() {
 #[test]
 fn the_tool_answers_as_the_command_does_and_records_nothing() {
     let dir = text_project();
-    write(dir.path(), "probe.yaml", &rule(LONG));
+    write(dir.path(), "probe.yaml", rule(LONG));
     let before = listing(dir.path());
     let mut client = Client::start(dir.path());
 

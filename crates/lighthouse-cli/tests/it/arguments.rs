@@ -1,35 +1,30 @@
 //! `reference.arguments` names the parameter of the callee each argument is
 //! bound to, where the provider of the language resolves the callee.
 
+use crate::support::{lighthouse, write};
+use lighthouse_test_support::entry;
 use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-use super::checks::{lighthouse, rule, write};
+use super::checks::rule;
 
 /// One finding for each call with arguments: the name of what it calls and,
 /// for each argument, the parameter it is bound to or `-`.
 const CHECK: &str = "  check:\n    type: cel\n    select: reference\n    where: object.kind == \"call\" && size(object.arguments) > 0\n    message: \"{{ object.to.name }}({{ object.arguments.map(a, has(a.parameter) ? a.parameter : '-').join(' ') }})\"\n";
 
 /// A project of `files` checked with the rule above by the plugin `id`.
-fn project(id: &str, plugin: &Path, files: &[(&str, &str)]) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"{id}\", path = {:?} }}]\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
-            plugin.to_str().unwrap()
-        )),
+fn project(plugin: &Path, files: &[(&str, &str)]) -> TempDir {
+    let config = format!(
+        "plugins = [{}]\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
+        entry(plugin)
     );
+    let dir = crate::support::project(&config, files);
     write(
-        dir.path(),
+        &dir,
         ".lighthouse/rules/probe.yaml",
-        &rule(CHECK).replace("subject: file", "subject: reference"),
+        rule(CHECK).replace("subject: file", "subject: reference"),
     );
-    for (name, text) in files {
-        write(dir.path(), name, text);
-    }
     dir
 }
 
@@ -48,11 +43,11 @@ fn bound(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-fn checked(id: &str, plugin: Option<PathBuf>, files: &[(&str, &str)], expected: &[&str]) {
+fn checked(plugin: Option<PathBuf>, files: &[(&str, &str)], expected: &[&str]) {
     let Some(plugin) = plugin else {
         return;
     };
-    let dir = project(id, &plugin, files);
+    let dir = project(&plugin, files);
     assert_eq!(bound(dir.path()), expected);
 }
 
@@ -97,7 +92,6 @@ func A(p putter, f func(x int), xs []string, b box) {
 #[test]
 fn go_names_the_parameter_each_argument_is_bound_to() {
     checked(
-        "lang-go",
         lighthouse_test_support::lang_go(),
         &[("go.mod", "module demo\n\ngo 1.22\n"), ("a.go", GO)],
         &[
@@ -123,7 +117,6 @@ fn a_renamed_parameter_is_read_again_by_the_packages_that_call_it() {
     };
     let lib = "package lib\n\n// Put puts.\nfunc Put(before int) {}\n";
     let dir = project(
-        "lang-go",
         &plugin,
         &[
             ("go.mod", "module demo\n\ngo 1.22\n"),
@@ -136,7 +129,7 @@ fn a_renamed_parameter_is_read_again_by_the_packages_that_call_it() {
     );
     assert_eq!(bound(dir.path()), ["6 Put(before)"]);
 
-    write(dir.path(), "lib/lib.go", &lib.replace("before", "after"));
+    write(dir.path(), "lib/lib.go", lib.replace("before", "after"));
 
     assert_eq!(bound(dir.path()), ["6 Put(after)"]);
 }
@@ -165,7 +158,6 @@ export function a(xs: string[], other: any, box: Box) {
 #[test]
 fn typescript_names_the_parameter_each_argument_is_bound_to() {
     checked(
-        "lang-typescript",
         lighthouse_test_support::lang_typescript(),
         &[("a.ts", TYPESCRIPT)],
         &[
@@ -222,7 +214,6 @@ def use(xs, kw, box: Box):
 #[test]
 fn python_names_the_parameter_each_argument_is_bound_to() {
     checked(
-        "lang-python",
         lighthouse_test_support::lang_python(),
         &[("a.py", PYTHON)],
         &[
@@ -268,7 +259,6 @@ fn use_them(holder: Holder) {
 #[test]
 fn rust_names_the_parameter_each_argument_is_bound_to() {
     checked(
-        "lang-rust",
         Some(lighthouse_test_support::lang_rust()),
         &[
             (

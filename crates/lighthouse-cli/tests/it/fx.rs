@@ -4,17 +4,13 @@
 //! the same way to apply what was previewed. This file holds the project all
 //! of them share and the outcome each provider gives under a policy.
 
+use crate::support::{lighthouse, read, write};
 use std::path::Path;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::{
-    cache_fixtures::write,
-    fix::{lighthouse, read},
-    mcp::Client,
-    models::UNSANDBOXED,
-};
+use crate::{mcp::Client, models::UNSANDBOXED};
 
 /// A text rule on `<name>.txt` files of more than three lines, with the
 /// fix `fix`.
@@ -140,7 +136,7 @@ pub(crate) fn project(approval: &str) -> (TempDir, TempDir) {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = []\n[rules]\n{rules}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n[fix]\nrules = [\"local/model\"]\n{approval}{UNSANDBOXED}",
             scripts.path().join("agent.sh").to_str().unwrap()
         )),
@@ -176,10 +172,10 @@ pub(crate) fn project(approval: &str) -> (TempDir, TempDir) {
         let fixed = fixed.replace("ops.txt", &format!("{name}.txt"));
         write(
             dir.path(),
-            &format!(".lighthouse/rules/{name}.yaml"),
-            &rule(name, severity, &fix, &fixed),
+            format!(".lighthouse/rules/{name}.yaml"),
+            rule(name, severity, &fix, &fixed),
         );
-        write(dir.path(), &format!("{name}.txt"), LONG);
+        write(dir.path(), format!("{name}.txt"), LONG);
     }
     (dir, scripts)
 }

@@ -2,13 +2,12 @@
 //! run in projects of their own, so the project that runs them and the plugins
 //! it lists decide only what can run, never what fails.
 
+use crate::support::{lighthouse, read, write};
 use lighthouse_test_support::executable;
 use std::{fs, path::PathBuf, sync::LazyLock};
 
 use assert_cmd::assert::Assert;
 use tempfile::TempDir;
-
-use crate::{cache_fixtures::write, fix::lighthouse};
 
 /// A project outside this repository's layout: the plugins installed as a
 /// user installs them and listed, `extends` and whatever else `extra` sets.
@@ -22,7 +21,7 @@ fn project(plugins: &[(&str, PathBuf)], extends: &[&str], extra: &str) -> TempDi
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = [{}]\nextends = [{}]\n{extra}",
             listed.join(", "),
             extends.join(", ")
@@ -301,8 +300,8 @@ fn init_makes_a_project_with_rules_extend_core_authoring() {
     lighthouse(dir.path()).arg("init").assert().success();
     lighthouse(bare.path()).arg("init").assert().success();
 
-    let written = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let written = read(&dir, "lighthouse.toml");
     assert!(written.contains("\"core/authoring\""), "{written}");
-    let plain = fs::read_to_string(bare.path().join("lighthouse.toml")).unwrap();
+    let plain = read(&bare, "lighthouse.toml");
     assert!(!plain.contains("core/authoring"), "{plain}");
 }

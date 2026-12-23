@@ -3,14 +3,15 @@
 //! project applied to what an agent leaves before it is judged. The agent is a
 //! small shell script that edits the files of its working directory.
 
+use crate::support::{CARGO, read, write};
+use lighthouse_test_support::entry;
 use std::{fs, path::PathBuf};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
-    fix_scope::{ALLOW, BAN, FIX_OWN_FILE, WIDE, agent_project, fix, listed, read, with_agent},
+    fix_scope::{ALLOW, BAN, FIX_OWN_FILE, WIDE, agent_project, fix, listed, with_agent},
     mcp::Client,
     models::UNSANDBOXED,
 };
@@ -189,19 +190,15 @@ fn reorder_project(approval: &str, rules: &str) -> (TempDir, TempDir, PathBuf) {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\n[rules]\n\"local/naming-ban\" = \"warn\"\n\"design/declaration-groups\" = \"error\"\n{rules}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{}{}",
-            plugin.to_str().unwrap(),
+        lighthouse_test_support::project(&format!(
+            "plugins = [{}]\n[rules]\n\"local/naming-ban\" = \"warn\"\n\"design/declaration-groups\" = \"error\"\n{rules}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{}{}",
+            entry(&plugin),
             script.to_str().unwrap(),
             listed("", approval),
             UNSANDBOXED
         )),
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
+    write(dir.path(), "Cargo.toml", CARGO);
     write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
     (dir, scripts, told)

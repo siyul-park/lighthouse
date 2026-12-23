@@ -2,29 +2,23 @@
 //! in: a Rust fence of a Markdown document holds Rust comments, and a Markdown
 //! document holds HTML comments.
 
+use crate::support::{lighthouse, read, write};
+use lighthouse_test_support::entry;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 const INJECTION: &str = "injections = [{ id = \"markdown-code\", files = [\"**/*.md\"], select = \"$..?(@.kind == 'code_block')\", languageFrom = \"$.lang\", context = { example = true, info = { select = \"$.info\" } } }]\n";
 
 fn project(files: &[(&str, &str)]) -> Option<TempDir> {
-    let go = lighthouse_test_support::lang_go()?;
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}, {{ id = \"lang-markdown\", path = {:?} }}]\nextends = [\"core/recommended\"]\n{INJECTION}[rules]\n\"design/exported-doc\" = \"warn\"\n",
-            go.to_str().unwrap(),
-            lighthouse_test_support::lang_markdown().to_str().unwrap(),
-        )),
+    let config = format!(
+        "plugins = [{}, {}]\nextends = [\"core/recommended\"]\n{INJECTION}[rules]\n\"design/exported-doc\" = \"warn\"\n",
+        entry(&lighthouse_test_support::lang_go()?),
+        entry(&lighthouse_test_support::lang_markdown()),
     );
-    write(dir.path(), "go.mod", "module example.com/demo\n\ngo 1.22\n");
-    for (name, text) in files {
-        write(dir.path(), name, text);
-    }
+    let dir = crate::support::project(&config, files);
+    write(&dir, "go.mod", "module example.com/demo\n\ngo 1.22\n");
     Some(dir)
 }
 
@@ -102,20 +96,12 @@ fn a_rule_of_the_pack_of_a_listed_plugin_is_a_rule_of_the_catalog() {
 
 /// A project of Markdown and YAML files whose limit is three lines.
 fn documents(files: &[(&str, &str)]) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-markdown\", path = {:?} }}, {{ id = \"lang-yaml\", path = {:?} }}]\nextends = [\"core/recommended\"]\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = 3 }} }}\n",
-            lighthouse_test_support::lang_markdown().to_str().unwrap(),
-            lighthouse_test_support::lang_yaml().to_str().unwrap(),
-        )),
+    let config = format!(
+        "plugins = [{}, {}]\nextends = [\"core/recommended\"]\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = 3 }} }}\n",
+        entry(&lighthouse_test_support::lang_markdown()),
+        entry(&lighthouse_test_support::lang_yaml()),
     );
-    for (name, text) in files {
-        write(dir.path(), name, text);
-    }
-    dir
+    crate::support::project(&config, files)
 }
 
 #[test]
@@ -202,7 +188,7 @@ fn an_id_the_catalog_does_not_know_is_not_removed_by_a_fix_and_a_known_one_is() 
     assert!(known.contains(&("typo.yaml", &json!(false))), "{found}");
     assert!(known.contains(&("stale.yaml", &json!(true))), "{found}");
 
-    crate::review::lighthouse(dir.path())
+    lighthouse(dir.path())
         .args([
             "check",
             "--fix",
@@ -215,14 +201,13 @@ fn an_id_the_catalog_does_not_know_is_not_removed_by_a_fix_and_a_known_one_is() 
         .output()
         .unwrap();
 
-    let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
     assert_eq!(
-        read("typo.yaml"),
+        read(&dir, "typo.yaml"),
         typo,
         "no edit says what the id should be"
     );
     assert_eq!(
-        read("stale.yaml"),
+        read(&dir, "stale.yaml"),
         "key: value\n",
         "the stale directive is removed"
     );

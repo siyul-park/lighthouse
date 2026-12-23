@@ -1,6 +1,7 @@
 //! The MCP server through the binary: the handshake, the tool list, a check of
 //! a Rust project, the review round trip and rule authoring with its gate.
 
+use crate::support::{CARGO, project, read, write};
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
@@ -123,36 +124,17 @@ impl Drop for Client {
 }
 
 pub(crate) fn rust_project() -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(
-        &dir.path().join(".home"),
-        &lighthouse_test_support::lang_rust(),
+    let dir = project(
+        "plugins = [\"lang-rust\"]\nextends = [\"design/recommended\", \"design/strict\"]\n",
+        &[("Cargo.toml", CARGO), ("src/lib.rs", HELPER)],
     );
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(
-            "plugins = [\"lang-rust\"]\nextends = [\"design/recommended\", \"design/strict\"]\n",
-        ),
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("Cargo.toml"),
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    )
-    .unwrap();
-    fs::create_dir(dir.path().join("src")).unwrap();
-    fs::write(dir.path().join("src/lib.rs"), HELPER).unwrap();
+    let plugin = lighthouse_test_support::lang_rust();
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     dir
 }
 
 pub(crate) fn text_project() -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = []\nextends = [\"core/recommended\"]\n"),
-    )
-    .unwrap();
-    dir
+    project("plugins = []\nextends = [\"core/recommended\"]\n", &[])
 }
 
 /// A `Rule` document: files over three lines are an error, with the
@@ -311,7 +293,7 @@ fn check_reports_findings_and_never_calls_an_incomplete_run_clean() {
             .is_err()
     );
 
-    fs::write(dir.path().join("src/lib.rs"), "fn (((\n").unwrap();
+    write(&dir, "src/lib.rs", "fn (((\n");
     let broken = client.tool("check", json!({})).unwrap();
     assert_eq!(broken["status"], "incomplete", "{broken}");
 
@@ -623,7 +605,7 @@ fn fix_needs_a_selector_and_stays_inside_the_project() {
 #[test]
 fn fix_previews_with_dry_run_then_applies_and_reports_both_lists() {
     let dir = rust_project();
-    fs::write(dir.path().join("src/lib.rs"), MISORDERED).unwrap();
+    write(&dir, "src/lib.rs", MISORDERED);
     let mut client = Client::start(dir.path());
 
     let preview = client
@@ -638,10 +620,7 @@ fn fix_previews_with_dry_run_then_applies_and_reports_both_lists() {
     );
     assert_eq!(preview["applied"][0]["rule"], "design/declaration-groups");
     assert_eq!(preview["applied"][0]["safety"], "safe");
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        MISORDERED
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), MISORDERED);
 
     let applied = client.tool("fix", json!({ "paths": ["src"] })).unwrap();
 
@@ -649,10 +628,7 @@ fn fix_previews_with_dry_run_then_applies_and_reports_both_lists() {
     assert_eq!(applied["applied"].as_array().unwrap().len(), 1);
     assert_eq!(applied["applied"][0]["files"][0], "src/lib.rs");
     assert!(applied["declined"].is_array());
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        ORDERED
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), ORDERED);
     let after = client.tool("check", json!({})).unwrap();
     let rules = rules_of(&after);
     assert!(!rules.contains(&"design/declaration-groups"), "{rules:?}");
@@ -662,7 +638,7 @@ fn fix_previews_with_dry_run_then_applies_and_reports_both_lists() {
 fn fix_selects_by_fingerprint_and_previews_unsafe_fixes_until_asked() {
     let dir = rust_project();
     let banner = "// ===== Types =====\n\npub struct Store;\n";
-    fs::write(dir.path().join("src/lib.rs"), banner).unwrap();
+    write(&dir, "src/lib.rs", banner);
     let mut client = Client::start(dir.path());
     let found = client.tool("check", json!({})).unwrap();
     let banners = found["groups"]
@@ -688,17 +664,11 @@ fn fix_selects_by_fingerprint_and_previews_unsafe_fixes_until_asked() {
     );
     assert_eq!(preview["tool"]["name"], "fix");
     assert_eq!(preview["tool"]["arguments"]["unsafeFixes"], true);
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        banner
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), banner);
 
     let done = client
         .tool("fix", preview["tool"]["arguments"].clone())
         .unwrap();
     assert_eq!(done["applied"][0]["safety"], "unsafe");
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        "pub struct Store;\n"
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), "pub struct Store;\n");
 }

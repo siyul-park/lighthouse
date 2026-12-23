@@ -2,14 +2,10 @@
 //! the same bytes and exits the same as a run that does not, through an edit
 //! script over a Rust and a Go project, and the cache is cleaned on request.
 
+use crate::support::{lighthouse, write};
 use std::path::{Path, PathBuf};
 
-use assert_cmd::Command;
-
-use crate::{
-    cache_fixtures::{Fixture, go, project, python, rust, typescript, write},
-    checks::home,
-};
+use crate::cache_fixtures::{Fixture, go, project, python, rust, typescript};
 
 const CACHE: &str = ".lighthouse/cache";
 
@@ -25,12 +21,6 @@ struct Timed {
     run: Run,
     hits: usize,
     misses: usize,
-}
-
-fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
 }
 
 fn check(dir: &Path, args: &[&str]) -> (Run, String) {

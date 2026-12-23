@@ -3,6 +3,7 @@
 //! rule binds for its own fixes. Every test points the user's directory at
 //! the temporary project, never at the real home.
 
+use crate::support::{git, lighthouse, read, write};
 use std::fs;
 
 use predicates::prelude::*;
@@ -10,9 +11,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    checks::{lighthouse, write},
     fix::{UPPERCASE, text_project},
-    fix_scope::{ALLOW, BAN, WIDE, agent_project, listed, read},
+    fix_scope::{ALLOW, BAN, WIDE, agent_project, listed},
     mcp::Client,
     models::{UNSANDBOXED, project},
 };
@@ -187,7 +187,7 @@ fn a_personal_file_does_not_stop_a_fix() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
         ),
     );
@@ -276,24 +276,14 @@ fn a_rule_is_fixed_by_the_project_agent_without_a_binding_of_its_own() {
     );
 }
 
-/// Runs `git` in `dir`, and panics when it fails.
-fn run_git(dir: &TempDir, args: &[&str]) {
-    let status = std::process::Command::new("git")
-        .current_dir(dir.path())
-        .args(args)
-        .status()
-        .unwrap();
-    assert!(status.success(), "git {args:?}");
-}
-
 #[test]
 fn a_committed_local_file_is_a_load_error_until_it_is_untracked() {
     let (dir, _agent) = agent_dir();
-    run_git(&dir, &["init", "-q"]);
+    git(&dir, &["init", "-q"]);
     local(&dir, "[models]\nbudget = 3\n");
     lighthouse(dir.path()).arg("check").assert().success();
 
-    run_git(&dir, &["add", LOCAL_FILE]);
+    git(&dir, &["add", LOCAL_FILE]);
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -302,7 +292,7 @@ fn a_committed_local_file_is_a_load_error_until_it_is_untracked() {
         .stderr(predicate::str::contains("git rm --cached"))
         .stderr(predicate::str::contains(LOCAL_FILE));
 
-    run_git(&dir, &["rm", "-q", "--cached", LOCAL_FILE]);
+    git(&dir, &["rm", "-q", "--cached", LOCAL_FILE]);
     lighthouse(dir.path()).arg("check").assert().success();
 }
 
@@ -325,7 +315,7 @@ fn init_ignores_the_local_file_in_a_project_that_has_its_config_and_adds_it_once
             .success();
     }
 
-    let ignore = fs::read_to_string(dir.path().join(".gitignore")).unwrap();
+    let ignore = read(&dir, ".gitignore");
     assert_eq!(
         ignore.lines().filter(|line| *line == LOCAL_FILE).count(),
         1,
@@ -459,7 +449,7 @@ fn a_personal_file_never_stops_a_fix() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
         ),
     );

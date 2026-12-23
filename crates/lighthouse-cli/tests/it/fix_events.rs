@@ -2,13 +2,14 @@
 //! stdout mapped by the provider's own `events`, and the events an `rpc`
 //! agent plugin returns with its edit.
 
+use crate::support::{output, write};
 use serde_json::{Value, json};
 
 use crate::{
     fix_edit::{ALLOWED, edited, lib},
     mcp::Client,
     models::project,
-    models_plugin::{lighthouse, with_plugin},
+    models_plugin::with_plugin,
 };
 
 /// An agent that renames the banned function, and prints what it did as JSON
@@ -42,10 +43,10 @@ fn rpc_agent() -> tempfile::TempDir {
         "[models]\nagent = \"fake/m\"\n[models.providers.fake]\nplugin = \"fake-model\"\n{ALLOWED}"
     ));
     with_plugin(dir.path());
-    crate::cache_fixtures::write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
+    write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
     // The file the fake agent says it read beyond the brief: a path that
     // names nothing in the directory is not reported.
-    crate::cache_fixtures::write(dir.path(), "other.go", "package other\n");
+    write(dir.path(), "other.go", "package other\n");
     dir
 }
 
@@ -82,7 +83,7 @@ fn what_a_command_agent_did_is_in_the_report_from_the_mapping_its_provider_decla
 fn the_events_are_a_property_of_the_sarif_run_and_never_a_reason_to_decline() {
     let (dir, _agent) = edited(AGENT, "", &format!("{EVENTS}{ALLOWED}"));
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &["check", "--fix", "--format", "sarif", "--no-store"],
     );

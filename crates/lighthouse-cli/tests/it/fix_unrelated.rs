@@ -4,14 +4,16 @@
 //! and declines nothing but what reads it. Over Go and Python projects with the
 //! real plugins and their standard formatters.
 
-use std::{fs, path::Path, process::Command};
+use crate::support::{git, lighthouse, read, write};
+use lighthouse_test_support::entry;
+use std::fs;
 
 use predicates::prelude::*;
 use serde_json::json;
 use tempfile::TempDir;
 
 use crate::{
-    fix::{UPPERCASE, lighthouse, read, text_project, write},
+    fix::{UPPERCASE, text_project},
     mcp::Client,
 };
 
@@ -25,26 +27,21 @@ const BROKEN: &str = "func broken( {\n";
 fn project(extra: &[(&str, &str)]) -> Option<TempDir> {
     let go = lighthouse_test_support::lang_go()?;
     let python = lighthouse_test_support::lang_python()?;
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::support::project(
+        "plugins = [\"lang-go\", \"lang-python\"]\nextends = [\"core/recommended\"]\n",
+        &[("go.mod", "module example.com/demo\n\ngo 1.26\n")],
+    );
     lighthouse_test_support::installed(&dir.path().join(".home"), &go);
     lighthouse_test_support::installed(&dir.path().join(".home"), &python);
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = [\"lang-go\", \"lang-python\"]\nextends = [\"core/recommended\"]\n",
-        ),
-    );
-    write(dir.path(), "go.mod", "module example.com/demo\n\ngo 1.26\n");
     for n in 1..=3 {
         write(
-            dir.path(),
-            &format!("p{n}/a.go"),
-            &format!("package p{n}\n\n{UNFORMATTED}"),
+            &dir,
+            format!("p{n}/a.go"),
+            format!("package p{n}\n\n{UNFORMATTED}"),
         );
     }
     for (name, text) in extra {
-        write(dir.path(), name, text);
+        write(&dir, name, text);
     }
     Some(dir)
 }
@@ -136,19 +133,6 @@ fn a_generated_file_among_the_paths_changes_nothing_and_holds_nothing_back() {
     assert_eq!(read(&dir, "p5/gen.go"), generated);
 }
 
-/// `git` in `dir`, quietly.
-fn git(dir: &Path, args: &[&str]) {
-    let status = Command::new("git")
-        .current_dir(dir)
-        .args(["-c", "user.email=t@example.com", "-c", "user.name=t"])
-        .args(args)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .output()
-        .expect("git runs")
-        .status;
-    assert!(status.success(), "git {args:?}");
-}
-
 #[test]
 fn the_changed_files_are_fixed_though_one_of_them_does_not_parse() {
     let broken = format!("package p4\n\n{BROKEN}");
@@ -200,12 +184,12 @@ fn partial(others: &[(&str, &str)]) -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n\"core/no-unused-allow\" = \"warn\"\n{enabled}"
         )),
     );
     for (name, text) in others {
-        write(dir.path(), &format!(".lighthouse/rules/{name}.yaml"), text);
+        write(dir.path(), format!(".lighthouse/rules/{name}.yaml"), text);
     }
     write(dir.path(), "b.md", "body\n");
     dir
@@ -261,10 +245,7 @@ fn a_fix_of_directives_lists_the_gaps_of_the_rules_they_name() {
     write(dir.path(), "a.txt", "HELLO\n");
     let directive = "<!-- lighthouse:disable local/prose -- kept -->\nbody\n";
     write(dir.path(), "b.md", directive);
-    let markdown = format!(
-        "{{ id = \"lang-markdown\", path = {:?} }}",
-        lighthouse_test_support::lang_markdown()
-    );
+    let markdown = entry(&lighthouse_test_support::lang_markdown());
     let config = lighthouse_test_support::listing(&read(&dir, "lighthouse.toml"), &markdown);
     write(dir.path(), "lighthouse.toml", &config);
 

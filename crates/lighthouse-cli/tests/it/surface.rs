@@ -2,12 +2,13 @@
 //! output schemas are the ones `schema` prints, and each exit code has a
 //! case.
 
+use crate::support::{lighthouse, write};
 use std::path::Path;
 
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{lighthouse, project, write},
+    checks::project,
     command_sarif::wrapping,
     mcp::{Client, text_project},
 };
@@ -16,6 +17,8 @@ use crate::{
 fn printed(dir: &Path, args: &[&str]) -> String {
     let out = lighthouse(dir)
         .env("NO_COLOR", "1")
+        // The help says whether the variable is set.
+        .env_remove("LIGHTHOUSE_NO_SERVE")
         .args(args)
         .output()
         .unwrap();

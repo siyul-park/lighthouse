@@ -1,6 +1,8 @@
 //! The projects and the edit script of the cache differential tests: a Rust
 //! and a Go project, and the edits that change one thing each.
 
+use crate::support::{CARGO, write};
+use lighthouse_test_support::entry;
 use std::{fs, path::Path};
 
 use tempfile::TempDir;
@@ -23,12 +25,6 @@ pub(crate) struct Fixture {
     pub(crate) toml: String,
     pub(crate) files: &'static [(&'static str, &'static str)],
     pub(crate) edits: Vec<Edit>,
-}
-
-pub(crate) fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
 }
 
 pub(crate) fn replace(dir: &Path, name: &str, from: &str, to: &str) {
@@ -68,10 +64,10 @@ pub(crate) fn probe(prefix: &str, language: &str) -> String {
     )
 }
 
-pub(crate) fn toml(language: &str, plugin: &Path) -> String {
+pub(crate) fn toml(plugin: &Path) -> String {
     lighthouse_test_support::project(&format!(
-        "plugins = [{{ id = \"{language}\", path = {:?} }}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fan_in = 2, fan_out = 0, statements = 1, coordinator_fan_out = 12, coordinator_max_fan_in = 1, coordinator_statements = 15 }} }} }}\n",
-        plugin.to_str().unwrap()
+        "plugins = [{}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fan_in = 2, fan_out = 0, statements = 1, coordinator_fan_out = 12, coordinator_max_fan_in = 1, coordinator_statements = 15 }} }} }}\n",
+        entry(plugin)
     ))
 }
 
@@ -84,12 +80,9 @@ pub(crate) fn rust() -> Fixture {
     Fixture {
         name: "rust",
         language: "rust",
-        toml: toml("lang-rust", &plugin),
+        toml: toml(&plugin),
         files: &[
-            (
-                "Cargo.toml",
-                "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-            ),
+            ("Cargo.toml", CARGO),
             (
                 "src/lib.rs",
                 "pub mod server;\npub mod store;\nmod util;\n\n/// Runs it all.\npub fn run() -> usize {\n    server::serve() + util::total()\n}\n",
@@ -175,7 +168,7 @@ pub(crate) fn rust() -> Fixture {
             },
             Edit {
                 name: "the rule's check edited",
-                apply: |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "rust")),
+                apply: |d| write(d, ".lighthouse/rules/probe.yaml", probe("d", "rust")),
                 mostly_warm: false,
             },
             Edit {
@@ -304,7 +297,7 @@ pub(crate) fn go() -> Option<Fixture> {
     Some(Fixture {
         name: "go",
         language: "go",
-        toml: toml("lang-go", &plugin),
+        toml: toml(&plugin),
         files: &[
             ("go.mod", "module example.com/app\n\ngo 1.26\n"),
             (
@@ -393,7 +386,7 @@ pub(crate) fn go() -> Option<Fixture> {
             },
             Edit {
                 name: "the rule's check edited",
-                apply: |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "go")),
+                apply: |d| write(d, ".lighthouse/rules/probe.yaml", probe("d", "go")),
                 mostly_warm: false,
             },
             Edit {
@@ -573,7 +566,7 @@ pub(crate) fn project(fixture: &Fixture) -> TempDir {
     write(
         dir.path(),
         ".lighthouse/rules/probe.yaml",
-        &probe("s", fixture.language),
+        probe("s", fixture.language),
     );
     dir
 }
@@ -584,8 +577,8 @@ fn common(language: &'static str) -> [Edit; 1] {
     [Edit {
         name: "the rule's check edited",
         apply: match language {
-            "typescript" => |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "typescript")),
-            _ => |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "python")),
+            "typescript" => |d| write(d, ".lighthouse/rules/probe.yaml", probe("d", "typescript")),
+            _ => |d| write(d, ".lighthouse/rules/probe.yaml", probe("d", "python")),
         },
         mostly_warm: false,
     }]
@@ -597,7 +590,7 @@ pub(crate) fn typescript() -> Option<Fixture> {
     Some(Fixture {
         name: "typescript",
         language: "typescript",
-        toml: toml("lang-typescript", &plugin),
+        toml: toml(&plugin),
         files: &[
             (
                 "tsconfig.json",
@@ -693,7 +686,7 @@ pub(crate) fn python() -> Option<Fixture> {
     Some(Fixture {
         name: "python",
         language: "python",
-        toml: toml("lang-python", &plugin),
+        toml: toml(&plugin),
         files: &[
             ("pkg/__init__.py", ""),
             (

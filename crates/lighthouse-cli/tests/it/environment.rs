@@ -1,9 +1,8 @@
 //! What the process environment decides: colour, the XDG directories, and the
 //! generated reference docs.
 
+use crate::support::{lighthouse, read, write};
 use std::{fs, path::Path};
-
-use crate::checks::{lighthouse, write};
 
 /// The ANSI escape that starts a style.
 const ESCAPE: &str = "\u{1b}[";
@@ -61,9 +60,9 @@ fn docs_check_covers_the_command_and_tool_references() {
         .args(["docs", "check", "--reference"])
         .assert()
         .success();
-    let cli = fs::read_to_string(dir.path().join("docs/cli.md")).unwrap();
+    let cli = read(&dir, "docs/cli.md");
     assert!(cli.contains("lighthouse rule show"), "{cli}");
-    let mcp = fs::read_to_string(dir.path().join("docs/mcp.md")).unwrap();
+    let mcp = read(&dir, "docs/mcp.md");
     assert!(mcp.contains("review_resolve"), "{mcp}");
 
     for page in ["docs/cli.md", "docs/mcp.md"] {

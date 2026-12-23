@@ -1,36 +1,17 @@
 //! `lighthouse spec validate` and `schema` through the binary,
 //! and the schemas checked in under `schema/`.
 
+use crate::support::{lighthouse, project};
 use std::{fs, path::Path};
 
-use assert_cmd::Command;
 use predicates::prelude::*;
-
-use crate::checks::home;
-
-fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
-}
-
-fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
 
 #[test]
 fn validate_names_what_is_wrong_across_documents() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = []\nextends = [\"core/nope\"]\n[rules]\n\"core/nonesuch\" = \"warn\"\n",
-        ),
+    let dir = project(
+        "plugins = []\nextends = [\"core/nope\"]\n[rules]\n\"core/nonesuch\" = \"warn\"\n",
+        &[(".lighthouse/rules/old.yaml", "id: local/old\n")],
     );
-    write(dir.path(), ".lighthouse/rules/old.yaml", "id: local/old\n");
 
     lighthouse(dir.path())
         .args(["spec", "validate"])
@@ -47,16 +28,12 @@ fn validate_names_what_is_wrong_across_documents() {
 
 #[test]
 fn validate_finds_a_function_that_does_not_exist_in_a_branch_nothing_takes() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n"),
-    );
-    write(
-        dir.path(),
-        ".lighthouse/rules/typo.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"object.path == 'x' ? false : object.lines.startsWithh('a')\"\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: x }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+    let dir = project(
+        "plugins = []\n",
+        &[(
+            ".lighthouse/rules/typo.yaml",
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"object.path == 'x' ? false : object.lines.startsWithh('a')\"\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: x }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+        )],
     );
 
     lighthouse(dir.path())
@@ -68,16 +45,12 @@ fn validate_finds_a_function_that_does_not_exist_in_a_branch_nothing_takes() {
 
 #[test]
 fn validate_refuses_a_rule_that_lists_a_language_no_plugin_provides() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n"),
-    );
-    write(
-        dir.path(),
-        ".lighthouse/rules/typo.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\n  uid: 6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  languages: { gol: {} }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: object.lines > 1\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: \"x\\ny\" }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+    let dir = project(
+        "plugins = []\n",
+        &[(
+            ".lighthouse/rules/typo.yaml",
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\n  uid: 6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  languages: { gol: {} }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: object.lines > 1\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: \"x\\ny\" }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+        )],
     );
 
     lighthouse(dir.path())
@@ -186,15 +159,10 @@ fn the_fix_schema_allows_only_the_fields_of_its_type() {
 
 #[test]
 fn max_warnings_fails_a_run_with_more_warnings_than_allowed() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 2 } }\n",
-        ),
+    let dir = project(
+        "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 2 } }\n",
+        &[("a.txt", "1\n2\n3\n")],
     );
-    write(dir.path(), "a.txt", "1\n2\n3\n");
     lighthouse(dir.path()).arg("check").assert().code(0);
     lighthouse(dir.path())
         .args(["check", "--max-warnings", "1"])
@@ -212,15 +180,10 @@ fn max_warnings_fails_a_run_with_more_warnings_than_allowed() {
 
 #[test]
 fn sarif_links_a_rule_to_its_rule_page() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 2 } }\n",
-        ),
+    let dir = project(
+        "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 2 } }\n",
+        &[("a.txt", "1\n2\n3\n")],
     );
-    write(dir.path(), "a.txt", "1\n2\n3\n");
     let out = lighthouse(dir.path())
         .args(["check", "--format", "sarif"])
         .output()

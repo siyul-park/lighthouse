@@ -179,6 +179,17 @@ pub fn project(spec: &str) -> String {
     )
 }
 
+/// The entry of a project's `plugins` that lists the plugin in the directory
+/// `dir` by its path, under the id the directory is named after.
+pub fn entry(dir: &Path) -> String {
+    let id = dir.file_name().expect("a plugin directory name");
+    format!(
+        "{{ id = {}, path = {} }}",
+        quoted(&id.to_string_lossy()),
+        quoted(&dir.to_string_lossy())
+    )
+}
+
 /// `config`, a `lighthouse.toml` written by [`project`], with `plugin` (a TOML
 /// string or inline table) added to its `plugins`.
 pub fn listing(config: &str, plugin: &str) -> String {

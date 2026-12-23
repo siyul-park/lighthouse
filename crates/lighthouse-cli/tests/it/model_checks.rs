@@ -1,9 +1,10 @@
 //! What `rule test` and `check` say of a check whose verdict a model gives,
 //! when no model is asked: counted and named, never passed.
 
+use crate::support::{lighthouse, write};
 use predicates::prelude::*;
 
-use crate::checks::{lighthouse, project, rule, write};
+use crate::checks::{project, rule};
 
 /// A check that decides nothing and suspects the files named `bad*`.
 const SUSPECTS: &str = "  check:\n    type: cel\n    select: file\n    where: 'false'\n    abstain: \"object.path.startsWith('bad')\"\n    message: m\n";
@@ -67,7 +68,7 @@ fn rule_create_lists_the_examples_left_to_review_and_still_writes() {
     write(
         dir.path(),
         "other.yaml",
-        &rule(SUSPECTS).replace("local/probe", "local/other"),
+        rule(SUSPECTS).replace("local/probe", "local/other"),
     );
 
     lighthouse(dir.path())

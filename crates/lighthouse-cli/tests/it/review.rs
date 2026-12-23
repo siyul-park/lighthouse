@@ -1,25 +1,18 @@
 //! The remembering loop through the binary: `check` records findings, `review`
 //! judges them, and later checks honor the judgments.
 
-use std::{fs, path::Path};
+use crate::support::{CARGO, git, lighthouse, project, read, records, stdout, write};
+use lighthouse_test_support::entry;
+use std::fs;
 
-use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
-
-use crate::checks::home;
 
 pub(crate) const HELPER: &str = "pub fn run(x: Option<u8>) -> u8 {\n    x.unwrap()\n}\n";
 /// A type with more public methods than a type may have.
 const CROWDED: &str = "pub struct Big {\n    n: u8,\n}\nimpl Big {\n    pub fn a(&self) -> u8 {\n        self.n\n    }\n    pub fn b(&self) -> u8 {\n        self.n\n    }\n    pub fn c(&self) -> u8 {\n        self.n\n    }\n    pub fn d(&self) -> u8 {\n        self.n\n    }\n    pub fn e(&self) -> u8 {\n        self.n\n    }\n    pub fn f(&self) -> u8 {\n        self.n\n    }\n    pub fn g(&self) -> u8 {\n        self.n\n    }\n    pub fn h(&self) -> u8 {\n        self.n\n    }\n    pub fn i(&self) -> u8 {\n        self.n\n    }\n    pub fn j(&self) -> u8 {\n        self.n\n    }\n    pub fn k(&self) -> u8 {\n        self.n\n    }\n}\n";
 const LONG_NAME: &str = "/// Runs.\npub fn run_the_whole_thing_now() {}\n";
 const DOCUMENTED: &str = "/// Runs.\npub fn run(x: u8) -> u8 {\n    x + 1\n}\n";
-
-pub(crate) fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
-}
 
 /// A one-crate Rust project whose config enables the design rules, review
 /// advice included.
@@ -29,40 +22,15 @@ pub(crate) fn rust_project(files: &[(&str, &str)]) -> TempDir {
 
 /// `rust_project`, with `rules` more lines of rule configuration.
 pub(crate) fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n{rules}",
-            plugin.to_str().unwrap()
-        )),
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("Cargo.toml"),
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    )
-    .unwrap();
-    fs::create_dir(dir.path().join("src")).unwrap();
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n{rules}",
+        entry(&lighthouse_test_support::lang_rust()),
+    );
+    let dir = project(&config, &[("Cargo.toml", CARGO)]);
     for (path, text) in files {
-        fs::write(dir.path().join(path), text).unwrap();
+        write(&dir, path, text);
     }
     dir
-}
-
-fn write(dir: &TempDir, path: &str, text: &str) {
-    fs::write(dir.path().join(path), text).unwrap();
-}
-
-pub(crate) fn stdout(command: &mut Command) -> String {
-    String::from_utf8(command.output().unwrap().stdout).unwrap()
-}
-
-pub(crate) fn records(text: &str) -> Vec<Value> {
-    text.lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
 }
 
 pub(crate) fn listing(dir: &TempDir, status: &str) -> Vec<Value> {
@@ -302,7 +270,7 @@ fn resolve_rejects_inconsistent_judgments_and_unknown_findings() {
 fn an_incomplete_run_never_resolves_findings() {
     let dir = rust_project(&[("src/lib.rs", HELPER)]);
     lighthouse(dir.path()).arg("check").assert().success();
-    write(&dir, "src/lib.rs", &format!("{DOCUMENTED}pub mod bad;\n"));
+    write(&dir, "src/lib.rs", format!("{DOCUMENTED}pub mod bad;\n"));
     write(&dir, "src/bad.rs", "pub fn broken( {\n");
     lighthouse(dir.path())
         .args(["check", "--allow-incomplete"])
@@ -371,17 +339,16 @@ fn go_findings_are_remembered_and_resolved_like_any_other() {
     let Some(plugin) = lighthouse_test_support::lang_go() else {
         return;
     };
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("go.mod"), "module example.com/app\n").unwrap();
-    fs::write(dir.path().join("api.go"), "package app\n\nfunc Open() {}\n").unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}]\nextends = [\"design/recommended\"]\n",
-            plugin.to_str().unwrap()
-        )),
-    )
-    .unwrap();
+    let dir = project(
+        &format!(
+            "plugins = [{}]\nextends = [\"design/recommended\"]\n",
+            entry(&plugin)
+        ),
+        &[
+            ("go.mod", "module example.com/app\n"),
+            ("api.go", "package app\n\nfunc Open() {}\n"),
+        ],
+    );
     lighthouse(dir.path()).arg("check").assert().success();
     let open = listing(&dir, "open");
     assert_eq!(open.len(), 1);
@@ -389,11 +356,11 @@ fn go_findings_are_remembered_and_resolved_like_any_other() {
     assert_eq!(record["attributes"]["language"], "go");
     assert_eq!(open[0]["symbol"], ".::Open#function");
 
-    fs::write(
-        dir.path().join("api.go"),
+    write(
+        &dir,
+        "api.go",
         "package app\n\n// Open opens.\nfunc Open() {}\n",
-    )
-    .unwrap();
+    );
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -403,33 +370,16 @@ fn go_findings_are_remembered_and_resolved_like_any_other() {
     assert_eq!(all[0]["state"], "resolved");
 }
 
-fn git_in(dir: &TempDir, args: &[&str]) {
-    let status = std::process::Command::new("git")
-        .args([
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@t",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .current_dir(dir.path())
-        .status()
-        .unwrap();
-    assert!(status.success(), "git {args:?}");
-}
-
 fn error_level(dir: &TempDir) {
-    let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/exported-doc\" = \"error\"\n",
-            plugin.to_str().unwrap()
-        )),
-    )
-    .unwrap();
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/exported-doc\" = \"error\"\n",
+        entry(&lighthouse_test_support::lang_rust()),
+    );
+    write(
+        dir,
+        "lighthouse.toml",
+        lighthouse_test_support::project(&config),
+    );
 }
 
 /// The findings of any tier, mechanical included, in a status.
@@ -448,14 +398,14 @@ fn an_error_stays_reported_whatever_the_judgment() {
     let source = "// lighthouse:disable-next-line design/exported-doc\npub fn run() {}\n";
     let dir = rust_project(&[("src/lib.rs", source)]);
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"core/recommended\"]\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\", \"core/recommended\"]\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     lighthouse(dir.path()).arg("check").assert().code(1);
     let fingerprint = every(&dir, "all")
         .iter()
@@ -532,14 +482,14 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
 
     // A looser limit changes the evidence of the same finding.
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, max_words = 4 }} }}\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, max_words = 4 }} }}\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     let out = lighthouse(dir.path())
         .args(["check", "--format", "json", "--detail", "full"])
         .output()
@@ -629,12 +579,12 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
         ])
         .assert()
         .success();
-    let log = fs::read_to_string(author.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    let log = read(&author, ".lighthouse/judgments.jsonl");
     assert_eq!(log.lines().count(), 1, "one judgment");
 
     let clone = rust_project(&[("src/lib.rs", HELPER)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
-    fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
+    write(&clone, ".lighthouse/judgments.jsonl", &log);
     let out = lighthouse(clone.path()).arg("check").output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(!text.contains("design/no-panic"), "{text}");
@@ -699,11 +649,7 @@ fn history_says_when_nothing_was_reviewed_and_resolve_survives_a_broken_catalog(
         .stderr(predicates::str::contains("no judgments recorded"));
 
     fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
-    fs::write(
-        dir.path().join(".lighthouse/rules/broken.yaml"),
-        "id: [not, a, rule\n",
-    )
-    .unwrap();
+    write(&dir, ".lighthouse/rules/broken.yaml", "id: [not, a, rule\n");
     let out = lighthouse(dir.path())
         .args(["review", "resolve", &fingerprint, "--judgment", "fail"])
         .output()
@@ -734,14 +680,14 @@ fn findings_of_a_rule_taken_out_of_the_config_are_inactive_and_can_be_pruned() {
     lighthouse(dir.path()).arg("check").assert().success();
     assert_eq!(listing(&dir, "open").len(), 2);
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\"]\n[rules]\n\"design/no-panic\" = \"off\"\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\"]\n[rules]\n\"design/no-panic\" = \"off\"\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     lighthouse(dir.path()).arg("check").assert().success();
     let inactive = listing(&dir, "inactive");
     assert_eq!(rules(&inactive), ["design/no-panic"]);
@@ -758,17 +704,16 @@ fn findings_of_a_rule_taken_out_of_the_config_are_inactive_and_can_be_pruned() {
 
 #[test]
 fn changed_resolves_the_findings_of_a_deleted_file() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 5 } }\n"),
-    )
-    .unwrap();
-    fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\n").unwrap();
-    fs::write(dir.path().join(".gitignore"), ".lighthouse/*.db*\n").unwrap();
-    git_in(&dir, &["init", "-q", "-b", "main"]);
-    git_in(&dir, &["add", "."]);
-    git_in(&dir, &["commit", "-q", "-m", "base"]);
+    let dir = project(
+        "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 5 } }\n",
+        &[
+            ("big.txt", "a\nb\nc\nd\ne\nf\n"),
+            (".gitignore", ".lighthouse/*.db*\n"),
+        ],
+    );
+    git(&dir, &["init", "-q", "-b", "main"]);
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-q", "-m", "base"]);
     lighthouse(dir.path()).arg("check").assert().success();
     assert_eq!(listing(&dir, "open").len(), 1);
 
@@ -803,14 +748,14 @@ fn source_annotations_allow_findings_and_are_counted() {
     assert!(report["counts"].get("suppressed").is_none(), "{report}");
 
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\"]\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\"]\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     let stale = "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
     write(&dir, "src/lib.rs", stale);
     let text = stdout(lighthouse(dir.path()).arg("check"));
@@ -854,14 +799,14 @@ fn show_in_full_tells_how_the_severity_was_reached_and_compact_does_not() {
 fn a_rule_judged_over_the_project_is_resolved_at_no_path() {
     let dir = rust_project(&[("src/lib.rs", CROWDED)]);
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[[overrides]]\nfiles = [\"src/**\"]\nrules = {{ \"design/single-responsibility\" = \"error\" }}\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[[overrides]]\nfiles = [\"src/**\"]\nrules = {{ \"design/single-responsibility\" = \"error\" }}\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     lighthouse(dir.path()).arg("check").assert().success();
     let fingerprint = fingerprint_of(&dir, "design/single-responsibility");
 

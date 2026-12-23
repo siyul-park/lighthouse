@@ -2,12 +2,13 @@
 //! never in git; with surfacing on they tell the agent; and a rule an
 //! agent creates is proposed, checked for duplicates and tied to its signals.
 
+use crate::support::{lighthouse, read, write};
 use std::{fs, path::Path, thread, time::Duration};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use super::agent::{BIG, hook, lighthouse, pre, stop, text_project};
+use super::agent::{BIG, hook, pre, stop, text_project};
 
 const DIRECTIVE: &str = "From now on, never use unwrap() in library code.";
 
@@ -17,17 +18,12 @@ fn fake_key() -> String {
 }
 
 fn project(signals: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!(
+    crate::support::project(
+        &format!(
             "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"error\", params = {{ max = 3 }} }}\n[signals]\n{signals}\n"
-        )),
+        ),
+        &[("big.txt", BIG), ("small.txt", "a\n")],
     )
-    .unwrap();
-    fs::write(dir.path().join("big.txt"), BIG).unwrap();
-    fs::write(dir.path().join("small.txt"), "a\n").unwrap();
-    dir
 }
 
 fn prompt_payload(dir: &Path, session: &str, prompt: &str) -> Value {
@@ -301,8 +297,8 @@ fn the_findings_a_session_introduces_and_resolves_become_signals() {
     let dir = text_project();
     pre(dir.path(), "small.txt");
     pre(dir.path(), "big.txt");
-    fs::write(dir.path().join("small.txt"), BIG).unwrap();
-    fs::write(dir.path().join("big.txt"), "a\n").unwrap();
+    write(&dir, "small.txt", BIG);
+    write(&dir, "big.txt", "a\n");
     for file in ["small.txt", "big.txt"] {
         let payload = super::agent::edit(dir.path(), file);
         hook(dir.path(), &["post-tool-use"], &payload);
@@ -378,7 +374,7 @@ fn a_created_rule_is_proposed_tied_to_its_signals_and_checked_for_duplicates() {
     assert_eq!(first["id"], "local/no-unwrap");
     assert_eq!(first["signals"], json!([id]));
     assert!(first.get("duplicates").is_none(), "{first}");
-    let written = fs::read_to_string(dir.path().join(".lighthouse/rules/no-unwrap.yaml")).unwrap();
+    let written = read(&dir, ".lighthouse/rules/no-unwrap.yaml");
     assert!(written.contains("status: proposed"), "{written}");
 
     let after = signals(dir.path());
@@ -494,10 +490,7 @@ fn init_installs_the_prompt_and_session_hooks() {
         .args(["init", "--agent", "claude-code"])
         .assert()
         .success();
-    let settings: Value = serde_json::from_str(
-        &fs::read_to_string(dir.path().join(".claude/settings.json")).unwrap(),
-    )
-    .unwrap();
+    let settings: Value = serde_json::from_str(&read(&dir, ".claude/settings.json")).unwrap();
     for (event, command) in [
         (
             "UserPromptSubmit",

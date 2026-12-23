@@ -1,9 +1,10 @@
 //! The JSON shapes of `check` over remembered findings: the compact and the
 //! full detail, the resolve command each finding carries, and `--limit`.
 
+use crate::support::{lighthouse, records, stdout};
 use serde_json::Value;
 
-use crate::review::{HELPER, lighthouse, records, rust_project, stdout};
+use crate::review::{HELPER, rust_project};
 
 #[test]
 fn text_lists_one_line_per_finding_and_json_compact_groups_them() {

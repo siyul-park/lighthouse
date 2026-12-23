@@ -3,16 +3,16 @@
 //! shell script that edits the files of its working directory, so no real
 //! agent is run and no network is used.
 
+use crate::support::{output, read, write};
+use lighthouse_test_support::entry;
 use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
     mcp::Client,
     models::{UNSANDBOXED, project},
-    models_plugin::lighthouse,
 };
 
 pub(crate) const LIB: &str = "pub fn bad_one() {}\npub fn fine() {}\n";
@@ -42,13 +42,13 @@ pub(crate) fn edited(agent: &str, provider: &str, extra: &str) -> (TempDir, Temp
         "[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{provider}{extra}",
         script.to_str().unwrap()
     ));
-    write(dir.path(), "src/lib.rs", &format!("mod other;\n{LIB}"));
+    write(dir.path(), "src/lib.rs", format!("mod other;\n{LIB}"));
     write(dir.path(), "src/other.rs", OTHER);
     (dir, scripts)
 }
 
 pub(crate) fn lib(dir: &TempDir) -> String {
-    fs::read_to_string(dir.path().join("src/lib.rs")).unwrap()
+    read(dir, "src/lib.rs")
 }
 
 fn fix(dir: &Path, arguments: Value) -> Value {
@@ -141,10 +141,7 @@ fn an_edit_outside_the_file_of_the_findings_is_rejected_whole_under_the_scope_fi
     let fixed = fix(dir.path(), json!({"paths": ["src/lib.rs"]}));
 
     assert_eq!(lib(&dir), format!("mod other;\n{LIB}"));
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/other.rs")).unwrap(),
-        OTHER
-    );
+    assert_eq!(read(&dir, "src/other.rs"), OTHER);
     let reason = fixed["declined"][0]["reason"].as_str().unwrap();
     assert!(
         reason.contains("src/other.rs") && reason.contains("scope `file`"),
@@ -221,7 +218,7 @@ fn a_failing_agent_leaves_no_scratch_copy_either() {
 fn a_partial_fix_keeps_what_was_fixed_and_declines_what_is_left() {
     let agent = "awk '!done && /bad_one/ { sub(/bad_one/, \"fixed_one\"); done = 1 } { print }' src/lib.rs > src/lib.rs.new && mv src/lib.rs.new src/lib.rs\n";
     let (dir, _agent) = edited(agent, "", ALLOWED);
-    write(dir.path(), "src/lib.rs", &format!("mod other;\n{PAIR}"));
+    write(dir.path(), "src/lib.rs", format!("mod other;\n{PAIR}"));
 
     let fixed = fix(dir.path(), json!({}));
 
@@ -295,19 +292,16 @@ fn only_a_command_without_a_protocol_can_be_bound_to_edit() {
         let dir = project(&format!(
             "[models]\nagent = \"fake/any\"\n[models.providers.fake]\n{provider}"
         ));
-        let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+        let config = read(&dir, "lighthouse.toml");
         let plugin = lighthouse_test_support::model_http();
-        let listed = format!(
-            "{{ id = \"model-http\", path = {:?} }}",
-            plugin.to_str().unwrap()
-        );
-        fs::write(
-            dir.path().join("lighthouse.toml"),
+        let listed = entry(&plugin);
+        write(
+            &dir,
+            "lighthouse.toml",
             lighthouse_test_support::listing(&config, &listed),
-        )
-        .unwrap();
+        );
 
-        let out = lighthouse(dir.path(), &["check", "--no-store", "--no-cache"]);
+        let out = output(dir.path(), &["check", "--no-store", "--no-cache"]);
 
         assert!(!out.status.success(), "{provider}");
         let stderr = String::from_utf8_lossy(&out.stderr);

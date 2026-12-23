@@ -2,13 +2,12 @@
 //! (an `internal/` package is API for the rest of the module), Rust does not (there `Internal`
 //! includes `pub(crate)`).
 
-use std::{fs, path::Path};
+use crate::support::{CARGO, lighthouse, project, write};
+use lighthouse_test_support::entry;
+use std::path::Path;
 
-use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
-
-use crate::checks::home;
 
 const DOC: &str = "design/exported-doc";
 const MISSING: &str = "testing/no-missing-owner";
@@ -16,18 +15,9 @@ const DUPLICATE: &str = "testing/no-duplicate-owner";
 
 const PRESETS: &str = "[\"core/recommended\", \"design/recommended\", \"testing/recommended\"]";
 
-fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
-
 /// `(rule, message)` of every finding the project reports.
 fn findings(dir: &Path) -> Vec<(String, String)> {
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
+    let out = lighthouse(dir)
         .args(["check", "--no-store", "--format", "json"])
         .output()
         .unwrap();
@@ -55,18 +45,14 @@ fn messages<'a>(found: &'a [(String, String)], rule: &str) -> Vec<&'a str> {
 }
 
 fn go_project() -> Option<TempDir> {
-    let plugin = lighthouse_test_support::lang_go()?;
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}]\nextends = {PRESETS}\n",
-            plugin.to_str().unwrap()
-        )),
+    let config = format!(
+        "plugins = [{}]\nextends = {PRESETS}\n",
+        entry(&lighthouse_test_support::lang_go()?),
     );
-    write(dir.path(), "go.mod", "module example.com/app\n\ngo 1.26\n");
-    Some(dir)
+    Some(project(
+        &config,
+        &[("go.mod", "module example.com/app\n\ngo 1.26\n")],
+    ))
 }
 
 #[test]
@@ -109,16 +95,12 @@ fn rust_does_not_judge_crate_visible_items() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = {PRESETS}\n",
-            plugin.to_str().unwrap()
+        lighthouse_test_support::project(&format!(
+            "plugins = [{}]\nextends = {PRESETS}\n",
+            entry(&plugin)
         )),
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
+    write(dir.path(), "Cargo.toml", CARGO);
     write(
         dir.path(),
         "src/lib.rs",

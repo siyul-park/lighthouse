@@ -1,10 +1,11 @@
 //! What rules read of a declaration off what the real providers say of it:
 //! `configures`, `test_role`, `flat_dispatch` and `body`.
 
+use crate::support::{project, write};
+use lighthouse_test_support::entry;
 use serde_json::json;
-use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 /// A language, the files of a project in it and the values expected.
 type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a [&'a str]);
@@ -34,14 +35,12 @@ fn values(
         "rust" => lighthouse_test_support::lang_rust(),
         _ => lighthouse_test_support::lang_typescript()?,
     };
-    let dir: TempDir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-{language}\", path = {:?} }}]\n[rules]\n\"local/probe\" = \"error\"\n",
-            plugin.to_str().unwrap(),
-        )),
+    let dir = project(
+        &format!(
+            "plugins = [{}]\n[rules]\n\"local/probe\" = \"error\"\n",
+            entry(&plugin),
+        ),
+        &[],
     );
     let probe = PROBE
         .replace("SUBJECT", subject)

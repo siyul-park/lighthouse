@@ -2,14 +2,13 @@
 //! reviewer accepts it with `review accept`, and the guards that keep an
 //! agent from judging as a person or accepting its own proposal.
 
-use std::fs;
-
+use crate::support::{lighthouse, read, records, stdout, write};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
     mcp::Client,
-    review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, shown, stdout},
+    review::{HELPER, fingerprint_of, listing, rust_project, shown},
 };
 
 fn project() -> TempDir {
@@ -57,7 +56,7 @@ fn an_agents_suppression_is_a_proposal_that_hides_nothing() {
     );
     assert_eq!(proposed["suppression"]["kind"], "external");
     assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
+        read(&dir, "src/lib.rs"),
         HELPER,
         "nothing touches the source"
     );
@@ -138,7 +137,7 @@ fn another_reviewers_acceptance_writes_the_directive() {
     );
     let accepted = records(&String::from_utf8(out.stdout).unwrap()).remove(0);
     assert_eq!(accepted["suppression"]["kind"], "inSource", "{accepted}");
-    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    let source = read(&dir, "src/lib.rs");
     assert!(
         source.contains("lighthouse:disable-next-line design/no-panic -- a wire name"),
         "{source}"
@@ -234,7 +233,7 @@ fn a_directive_deleted_before_the_next_check_allows_nothing() {
             .status
             .success()
     );
-    fs::write(dir.path().join("src/lib.rs"), HELPER).unwrap();
+    write(&dir, "src/lib.rs", HELPER);
 
     let report = stdout(lighthouse(dir.path()).args(["check", "--format", "json"]));
 
@@ -319,7 +318,7 @@ fn a_directive_for_one_of_two_equal_findings_leaves_the_other_its_identity() {
             line,
             "    // lighthouse:disable-next-line design/no-todo -- tracked elsewhere",
         );
-        fs::write(dir.path().join("src/lib.rs"), lines.join("\n") + "\n").unwrap();
+        write(&dir, "src/lib.rs", lines.join("\n") + "\n");
 
         lighthouse(dir.path()).arg("check").assert().success();
 
@@ -347,9 +346,9 @@ fn a_cache_that_cannot_be_written_loses_no_judgment() {
     let out = accept(&dir, &fingerprint, Some("agent:opus-review"));
 
     assert!(!out.status.success(), "the failure is told");
-    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    let source = read(&dir, "src/lib.rs");
     assert!(source.contains("lighthouse:"), "{source}");
-    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    let log = read(&dir, ".lighthouse/judgments.jsonl");
     assert!(
         log.contains("agent:opus-review") || log.contains("opus-review"),
         "{log}"

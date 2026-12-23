@@ -1,27 +1,20 @@
-use std::{fs, path::Path};
+use crate::support::{git, lighthouse, read, write};
+use lighthouse_test_support::entry;
+use std::fs;
 
-use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::TempDir;
 
-use crate::checks::home;
-
-fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
-}
-
 fn project(max: usize) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!("plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = {max} }} }}\n")),
+    crate::support::project(
+        &format!(
+            "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = {max} }} }}\n"
+        ),
+        &[
+            ("big.txt", "a\nb\nc\nd\ne\nf\ng\nh\n"),
+            ("small.txt", "a\n"),
+        ],
     )
-    .unwrap();
-    fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\ng\nh\n").unwrap();
-    fs::write(dir.path().join("small.txt"), "a\n").unwrap();
-    dir
 }
 
 #[test]
@@ -58,8 +51,7 @@ fn check_twice_prints_identical_findings_and_exit_codes() {
     let dir = project(2);
     for i in 0..40 {
         let name = format!("d{}/f{i}.txt", i % 5);
-        fs::create_dir_all(dir.path().join(&name).parent().unwrap()).unwrap();
-        fs::write(dir.path().join(name), "a\n".repeat(3 + i % 4)).unwrap();
+        write(&dir, name, "a\n".repeat(3 + i % 4));
     }
     let run = || {
         lighthouse(dir.path())
@@ -140,7 +132,7 @@ fn json_and_sarif_formats() {
 #[test]
 fn gitignored_files_are_skipped_and_rules_filter_applies() {
     let dir = project(6);
-    fs::write(dir.path().join(".gitignore"), "big.txt\n").unwrap();
+    write(&dir, ".gitignore", "big.txt\n");
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -217,25 +209,25 @@ fn init_writes_config_that_checks_clean_and_refuses_overwrite() {
 fn init_keeps_the_store_out_of_version_control() {
     let fresh = tempfile::tempdir().unwrap();
     lighthouse(fresh.path()).arg("init").assert().success();
-    let ignore = |dir: &TempDir| fs::read_to_string(dir.path().join(".gitignore")).unwrap();
+    let ignore = |dir: &TempDir| read(dir, ".gitignore");
     assert_eq!(
         ignore(&fresh),
         ".lighthouse/*.db*\n.lighthouse/local.toml\n"
     );
 
     let existing = tempfile::tempdir().unwrap();
-    fs::write(existing.path().join(".gitignore"), "target").unwrap();
+    write(&existing, ".gitignore", "target");
     lighthouse(existing.path()).arg("init").assert().success();
     assert_eq!(
         ignore(&existing),
         "target\n.lighthouse/*.db*\n.lighthouse/local.toml\n"
     );
 
-    let attributes = fs::read_to_string(fresh.path().join(".gitattributes")).unwrap();
+    let attributes = read(&fresh, ".gitattributes");
     assert_eq!(attributes, ".lighthouse/judgments.jsonl merge=union\n");
 
     let ignoring = tempfile::tempdir().unwrap();
-    fs::write(ignoring.path().join(".gitignore"), ".lighthouse/*.db*\n").unwrap();
+    write(&ignoring, ".gitignore", ".lighthouse/*.db*\n");
     lighthouse(ignoring.path()).arg("init").assert().success();
     assert_eq!(
         ignore(&ignoring),
@@ -386,15 +378,13 @@ fn docs_without_a_configured_document_or_the_reference_says_there_is_nothing_to_
 /// A project that configures `docs/coding.md` from `docs/coding.md.j2`, and
 /// keeps a file of its own where Lighthouse's rule pages would go.
 fn documented(template: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    let config = lighthouse_test_support::project(
+    crate::support::project(
         "[[docs]]\npath = \"docs/coding.md\"\ntemplate = \"docs/coding.md.j2\"\npacks = [\"core\"]\n",
-    );
-    fs::create_dir_all(dir.path().join("docs/rules")).unwrap();
-    fs::write(dir.path().join("lighthouse.toml"), config).unwrap();
-    fs::write(dir.path().join("docs/coding.md.j2"), template).unwrap();
-    fs::write(dir.path().join("docs/rules/mine.md"), "mine\n").unwrap();
-    dir
+        &[
+            ("docs/coding.md.j2", template),
+            ("docs/rules/mine.md", "mine\n"),
+        ],
+    )
 }
 
 #[test]
@@ -411,12 +401,9 @@ fn docs_generate_writes_the_configured_documents_and_nothing_else() {
         .assert()
         .success();
 
+    assert_eq!(read(&dir, "docs/coding.md"), "# Core Rules\n");
     assert_eq!(
-        fs::read_to_string(dir.path().join("docs/coding.md")).unwrap(),
-        "# Core Rules\n"
-    );
-    assert_eq!(
-        fs::read_to_string(dir.path().join("docs/rules/mine.md")).unwrap(),
+        read(&dir, "docs/rules/mine.md"),
         "mine\n",
         "nothing outside the configured list is touched"
     );
@@ -428,7 +415,7 @@ fn docs_generate_writes_the_configured_documents_and_nothing_else() {
         .success();
 
     // A document edited by hand, and a changed template, are stale.
-    fs::write(dir.path().join("docs/coding.md"), "edited\n").unwrap();
+    write(&dir, "docs/coding.md", "edited\n");
     lighthouse(dir.path())
         .args(["docs", "check"])
         .assert()
@@ -438,7 +425,7 @@ fn docs_generate_writes_the_configured_documents_and_nothing_else() {
         .args(["docs", "generate"])
         .assert()
         .success();
-    fs::write(dir.path().join("docs/coding.md.j2"), "changed\n").unwrap();
+    write(&dir, "docs/coding.md.j2", "changed\n");
     lighthouse(dir.path())
         .args(["docs", "check"])
         .assert()
@@ -508,20 +495,16 @@ fn docs_check_reports_unreadable_output_as_an_error() {
 /// A Go project and a config listing the Go plugin built from source; `None`
 /// after a skip message when no Go toolchain is available.
 fn go_project(source: &str) -> Option<(TempDir, std::path::PathBuf)> {
-    let plugin = lighthouse_test_support::lang_go()?;
-    let project = tempfile::tempdir().unwrap();
-    fs::write(project.path().join("go.mod"), "module example.com/app\n").unwrap();
-    fs::write(project.path().join("api.go"), source).unwrap();
-    let config = project.path().join("lighthouse.toml");
-    fs::write(
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\"]\n",
+        entry(&lighthouse_test_support::lang_go()?),
+    );
+    let dir = crate::support::project(
         &config,
-        lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}]\nextends = [\"design/recommended\"]\n",
-            plugin.to_str().unwrap()
-        )),
-    )
-    .unwrap();
-    Some((project, config))
+        &[("go.mod", "module example.com/app\n"), ("api.go", source)],
+    );
+    let config = dir.path().join("lighthouse.toml");
+    Some((dir, config))
 }
 
 #[test]
@@ -575,7 +558,7 @@ fn reporting_paths_do_not_narrow_the_analysis_of_incomplete_files() {
         return;
     };
     fs::create_dir(project.path().join("sub")).unwrap();
-    fs::write(project.path().join("sub/ok.go"), "package sub\n").unwrap();
+    write(&project, "sub/ok.go", "package sub\n");
     lighthouse(project.path())
         .args(["check", "sub"])
         .assert()
@@ -584,12 +567,7 @@ fn reporting_paths_do_not_narrow_the_analysis_of_incomplete_files() {
 
 #[test]
 fn a_plugin_listed_but_missing_is_a_usage_error() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = [\"nowhere\"]\n"),
-    )
-    .unwrap();
+    let dir = crate::support::project("plugins = [\"nowhere\"]\n", &[]);
     lighthouse(dir.path()).arg("check").assert().code(2);
 }
 
@@ -604,8 +582,8 @@ fn config_flag_checks_the_current_directory_with_another_config_file() {
     fs::write(
         &config,
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}]\nextends = [\"design/recommended\"]\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\"]\n",
+            entry(&plugin)
         )),
     )
     .unwrap();
@@ -622,29 +600,12 @@ fn config_flag_checks_the_current_directory_with_another_config_file() {
         .code(2);
 }
 
-fn git(dir: &Path, args: &[&str]) {
-    let status = std::process::Command::new("git")
-        .args([
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@t",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .current_dir(dir)
-        .status()
-        .unwrap();
-    assert!(status.success(), "git {args:?}");
-}
-
 fn repository() -> TempDir {
     let dir = project(6);
-    fs::write(dir.path().join(".gitignore"), "target\n").unwrap();
-    git(dir.path(), &["init", "-q", "-b", "main"]);
-    git(dir.path(), &["add", "."]);
-    git(dir.path(), &["commit", "-q", "-m", "base"]);
+    write(&dir, ".gitignore", "target\n");
+    git(&dir, &["init", "-q", "-b", "main"]);
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-q", "-m", "base"]);
     dir
 }
 
@@ -656,14 +617,14 @@ fn changed_reports_only_modified_and_untracked_files_but_analyzes_everything() {
         .assert()
         .success()
         .stdout("");
-    fs::write(dir.path().join("new.txt"), "a\nb\nc\nd\ne\nf\ng\nh\n").unwrap();
+    write(&dir, "new.txt", "a\nb\nc\nd\ne\nf\ng\nh\n");
     lighthouse(dir.path())
         .args(["check", "--changed"])
         .assert()
         .success()
         .stdout(predicates_contains("new.txt:7:1: warn core/max-lines"))
         .stdout(predicates_lacks("big.txt"));
-    fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\ng\nh\ni\n").unwrap();
+    write(&dir, "big.txt", "a\nb\nc\nd\ne\nf\ng\nh\ni\n");
     let out = lighthouse(dir.path())
         .args(["check", "--changed"])
         .output()
@@ -679,7 +640,7 @@ fn changed_reports_only_modified_and_untracked_files_but_analyzes_everything() {
 fn diff_reports_files_changed_since_the_merge_base() {
     let dir = repository();
     git(dir.path(), &["checkout", "-q", "-b", "work"]);
-    fs::write(dir.path().join("small.txt"), "a\nb\nc\nd\ne\nf\ng\nh\n").unwrap();
+    write(&dir, "small.txt", "a\nb\nc\nd\ne\nf\ng\nh\n");
     git(dir.path(), &["commit", "-q", "-am", "grow"]);
     let out = lighthouse(dir.path())
         .args(["check", "--diff", "main"])
@@ -743,19 +704,14 @@ spec:
 ";
 
 fn local_project(rule: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(
-            "plugins = []\n[rules]\n\"local/long-file\" = \"error\"\n",
-        ),
+    crate::support::project(
+        "plugins = []\n[rules]\n\"local/long-file\" = \"error\"\n",
+        &[
+            (".lighthouse/rules/long-file.yaml", rule),
+            ("big.txt", "1\n2\n3\n4\n5\n"),
+            ("small.txt", "1\n"),
+        ],
     )
-    .unwrap();
-    fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
-    fs::write(dir.path().join(".lighthouse/rules/long-file.yaml"), rule).unwrap();
-    fs::write(dir.path().join("big.txt"), "1\n2\n3\n4\n5\n").unwrap();
-    fs::write(dir.path().join("small.txt"), "1\n").unwrap();
-    dir
 }
 
 #[test]

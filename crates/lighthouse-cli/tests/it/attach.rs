@@ -2,15 +2,15 @@
 //! the command line. The model is the `command` provider of the fake plugin:
 //! it fails `maybe_bad`, passes `maybe_good` and is unsure of the rest.
 
+use crate::support::{json, output, write};
 use std::path::Path;
 
 use lighthouse_store::{Change, Records};
 use serde_json::Value;
 
 use crate::{
-    cache_fixtures::write,
     models::{count, project, results},
-    models_plugin::{declared, fingerprints, json, label_table, lighthouse},
+    models_plugin::{declared, fingerprints, label_table},
 };
 
 pub(crate) const RULE: &str = "local/naming-ban";
@@ -31,16 +31,16 @@ pub(crate) fn attach(dir: &Path, extra: &[&str]) -> std::process::Output {
         "json",
     ];
     args.extend_from_slice(extra);
-    lighthouse(dir, &args)
+    output(dir, &args)
 }
 
 fn detach(dir: &Path) -> std::process::Output {
-    lighthouse(dir, &["model", "detach", RULE, "--format", "json"])
+    output(dir, &["model", "detach", RULE, "--format", "json"])
 }
 
 /// How many of the rule's results a check reports as failures.
 pub(crate) fn failures(dir: &Path) -> usize {
-    let out = lighthouse(
+    let out = output(
         dir,
         &["check", "--no-store", "--no-cache", "--format", "sarif"],
     );
@@ -53,7 +53,7 @@ pub(crate) fn mislabelled(dir: &Path) {
     write(
         dir,
         "labels.tsv",
-        &format!(
+        format!(
             "fingerprint\trepo\tlocation\tverdict\treason\n{}\tr\tx\tTP\t\n{}\tr\ty\tFP\t\n{}\tr\tz\tFP\t\n",
             fp["bad_one"], fp["maybe_bad"], fp["maybe_unsure"]
         ),
@@ -100,7 +100,7 @@ fn a_model_that_passes_the_gate_is_attached_by_a_revision_and_checks_ask_it_firs
 
     // The check asks the attached model first: it fails `maybe_bad` too.
     assert_eq!(failures(dir.path()), 2);
-    let listed = lighthouse(dir.path(), &["model", "list", "--format", "json"]);
+    let listed = output(dir.path(), &["model", "list", "--format", "json"]);
     assert!(json(&listed).to_string().contains("attached"));
 }
 
@@ -131,7 +131,7 @@ fn a_model_that_misses_the_policy_is_refused_and_nothing_is_written() {
     assert!(Records::read(dir.path()).unwrap().revisions.is_empty());
     assert_eq!(failures(dir.path()), 1);
 
-    let text = lighthouse(
+    let text = output(
         dir.path(),
         &[
             "model",
@@ -157,7 +157,7 @@ fn detaching_unbinds_the_model_by_a_revision_that_follows_the_attaching_one() {
         .unwrap()
         .to_owned();
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "model",
@@ -214,7 +214,7 @@ fn eval_proposes_detaching_an_attached_model_that_misses_the_policy_and_only_the
     label_table(dir.path());
     assert_eq!(attach(dir.path(), &[]).status.code(), Some(0));
     let eval = |dir: &Path| -> Value {
-        json(&lighthouse(
+        json(&output(
             dir,
             &[
                 "rule",

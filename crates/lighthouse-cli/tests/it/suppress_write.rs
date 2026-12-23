@@ -2,44 +2,30 @@
 //! finding is, in the form each language declares, and routes the suppression
 //! to the judgment log when the target cannot hold one.
 
-use std::{fs, path::PathBuf};
+use crate::support::{CARGO, lighthouse, read, records, stdout, write};
+use lighthouse_test_support::entry;
+use std::path::PathBuf;
 
 use serde_json::Value;
 use tempfile::TempDir;
-
-use crate::{
-    cache_fixtures::write,
-    review::{lighthouse, records, stdout},
-};
 
 const NAME_WORDS: &str = "design/max-name-words";
 const INJECTION: &str = "injections = [{ id = \"markdown-code\", files = [\"**/*.md\"], select = \"$..?(@.kind == 'code_block')\", languageFrom = \"$.lang\", context = { example = true, info = { select = \"$.info\" } } }]\n";
 
 /// A project of the languages in `plugins`, with `top` lines of project
 /// configuration and `rules` of rule configuration.
-fn project(
-    plugins: &[(&str, PathBuf)],
-    (top, rules): (&str, &str),
-    files: &[(&str, &str)],
-) -> TempDir {
+fn project(plugins: &[PathBuf], (top, rules): (&str, &str), files: &[(&str, &str)]) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let listed: Vec<String> = plugins
-        .iter()
-        .map(|(id, path)| format!("{{ id = \"{id}\", path = {:?} }}", path.to_str().unwrap()))
-        .collect();
+    let listed: Vec<String> = plugins.iter().map(|dir| entry(dir)).collect();
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n{top}[rules]\n{rules}",
             listed.join(", ")
         )),
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
+    write(dir.path(), "Cargo.toml", CARGO);
     write(dir.path(), "go.mod", "module example.com/demo\n\ngo 1.22\n");
     for (name, text) in files {
         write(dir.path(), name, text);
@@ -48,11 +34,7 @@ fn project(
 }
 
 fn rust(rules: &str, files: &[(&str, &str)]) -> TempDir {
-    project(
-        &[("lang-rust", lighthouse_test_support::lang_rust())],
-        ("", rules),
-        files,
-    )
+    project(&[lighthouse_test_support::lang_rust()], ("", rules), files)
 }
 
 /// The fingerprint of the finding of `rule` in `file`, after a check.
@@ -94,10 +76,6 @@ fn suppress(dir: &TempDir, rule: &str, file: &str, why: &str) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     records(&out).remove(0)
-}
-
-fn read(dir: &TempDir, file: &str) -> String {
-    fs::read_to_string(dir.path().join(file)).unwrap()
 }
 
 /// How many findings of `rule` a later check still reports, and how many a
@@ -165,8 +143,8 @@ fn a_finding_in_a_file_at_its_line_limit_is_suppressed_in_the_log_and_says_why()
 fn a_toml_or_yaml_file_gets_a_file_directive_before_its_first_line_of_content() {
     let dir = project(
         &[
-            ("lang-toml", lighthouse_test_support::lang_toml()),
-            ("lang-yaml", lighthouse_test_support::lang_yaml()),
+            lighthouse_test_support::lang_toml(),
+            lighthouse_test_support::lang_yaml(),
         ],
         (
             "",
@@ -196,7 +174,7 @@ fn a_toml_or_yaml_file_gets_a_file_directive_before_its_first_line_of_content() 
 #[test]
 fn a_markdown_file_gets_an_own_line_comment_after_its_front_matter() {
     let dir = project(
-        &[("lang-markdown", lighthouse_test_support::lang_markdown())],
+        &[lighthouse_test_support::lang_markdown()],
         (
             "",
             "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n",
@@ -216,7 +194,7 @@ fn a_markdown_file_gets_an_own_line_comment_after_its_front_matter() {
 #[test]
 fn a_disable_after_the_front_matter_of_a_document_covers_the_whole_file() {
     let dir = project(
-        &[("lang-markdown", lighthouse_test_support::lang_markdown())],
+        &[lighthouse_test_support::lang_markdown()],
         (
             "",
             "\"core/max-lines\" = { level = \"warn\", params = { max = 1 } }\n",
@@ -240,7 +218,7 @@ fn a_go_finding_gets_a_blank_comment_line_between_its_doc_and_the_directive() {
         return;
     };
     let dir = project(
-        &[("lang-go", go)],
+        &[go],
         ("", ""),
         &[(
             "a.go",
@@ -271,7 +249,7 @@ fn a_go_directive_goes_after_the_directives_the_doc_already_ends_in() {
         return;
     };
     let dir = project(
-        &[("lang-go", go)],
+        &[go],
         ("", ""),
         &[(
             "a.go",
@@ -293,10 +271,7 @@ fn a_finding_in_code_embedded_in_a_document_is_suppressed_in_the_log() {
         return;
     };
     let dir = project(
-        &[
-            ("lang-go", go),
-            ("lang-markdown", lighthouse_test_support::lang_markdown()),
-        ],
+        &[go, lighthouse_test_support::lang_markdown()],
         (INJECTION, ""),
         &[(
             "README.md",
@@ -317,7 +292,7 @@ fn a_python_finding_gets_a_comment_line_with_the_indentation_of_its_declaration(
         return;
     };
     let dir = project(
-        &[("lang-python", python)],
+        &[python],
         ("", ""),
         &[(
             "a.py",
@@ -359,7 +334,7 @@ fn a_json_file_declares_no_comment_syntax_so_its_suppression_is_external() {
 fn a_generated_file_would_lose_a_directive_so_its_suppression_is_external() {
     let source = format!("fn wide() {{ let _ = {}1; }}\n", "1 + ".repeat(40));
     let dir = project(
-        &[("lang-rust", lighthouse_test_support::lang_rust())],
+        &[lighthouse_test_support::lang_rust()],
         (
             "generated = { files = [\"src/lib.rs\"] }\n",
             "\"core/max-len\" = { level = \"warn\", params = { enabled = true } }\n",
@@ -379,7 +354,7 @@ fn a_generated_file_would_lose_a_directive_so_its_suppression_is_external() {
 fn a_document_with_a_fence_keeps_the_directive_of_a_finding_outside_it() {
     let source = "# Title\n\nline\nline\n\n```text\nx\n```\n";
     let dir = project(
-        &[("lang-markdown", lighthouse_test_support::lang_markdown())],
+        &[lighthouse_test_support::lang_markdown()],
         (
             "",
             "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n",

@@ -1,9 +1,10 @@
 //! The safe reorder of `design/declaration-groups` over Go files with
 //! parenthesized declarations, which it moves as one unit or declines to move.
 
+use crate::support::{lighthouse, read};
 use predicates::prelude::*;
 
-use crate::fix::{go_project, lighthouse, read, rust_project};
+use crate::fix::{go_project, rust_project};
 
 const ISLAND: &str = "package demo\n\nconst (\n\tModeA = \"a\"\n\tModeB = \"b\"\n)\n\nfunc Public() int { return 1 }\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n";
 const ISLAND_ORDERED: &str = "package demo\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n\nconst (\n\tModeA = \"a\"\n\tModeB = \"b\"\n)\n\nfunc Public() int { return 1 }\n";

@@ -3,11 +3,12 @@
 //! travel with their declaration, the file ends as it did, and a second fix
 //! changes nothing. Over the real language plugins.
 
+use crate::support::{lighthouse, read};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::{
-    fix::{go_project, lighthouse, read, rust_project},
+    fix::{go_project, rust_project},
     fix_header::{project, python},
 };
 

@@ -2,51 +2,25 @@
 //! the real language plugins and over a text project with project-local rules
 //! that fix by operation and by command.
 
-use std::{fs, path::Path};
-
-use assert_cmd::Command;
+use crate::support::{CARGO, lighthouse, project, read, write};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::mcp::Client;
 
-/// The binary in `dir`, with the user-level directories kept inside the
-/// project's own scratch space: nothing leaks between tests.
-pub(crate) fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir)
-        .env("XDG_CONFIG_HOME", dir.join(".home"))
-        .env("XDG_DATA_HOME", dir.join(".home"))
-        .env("XDG_CACHE_HOME", dir.join(".home"));
-    cmd
-}
-
-pub(crate) fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
-
-pub(crate) fn read(dir: &TempDir, name: &str) -> String {
-    fs::read_to_string(dir.path().join(name)).unwrap()
-}
-
 /// A Go project with the design and testing rules; `None` after a skip
 /// message when there is no Go toolchain.
 pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> Option<TempDir> {
     let plugin = lighthouse_test_support::lang_go()?;
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+    let dir = project(
+        &format!(
             "plugins = [\"lang-go\"]\nextends = [\"core/recommended\", \"design/recommended\", \"testing/recommended\"]\n{extra}"
-        )),
+        ),
+        &[("go.mod", "module example.com/demo\n\ngo 1.26\n")],
     );
-    write(dir.path(), "go.mod", "module example.com/demo\n\ngo 1.26\n");
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     for (name, text) in files {
-        write(dir.path(), name, text);
+        write(&dir, name, text);
     }
     Some(dir)
 }
@@ -67,24 +41,14 @@ fn rust_project_in(source: &str, extra: &str, pack: &str) -> TempDir {
     } else {
         format!(", \"{pack}/recommended\"")
     };
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(
-        &dir.path().join(".home"),
-        &lighthouse_test_support::lang_rust(),
-    );
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+    let dir = project(
+        &format!(
             "plugins = [\"lang-rust\"]\nextends = [\"design/recommended\"{extends_of}]\n{extra}"
-        )),
+        ),
+        &[("Cargo.toml", CARGO), ("src/lib.rs", source)],
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
-    write(dir.path(), "src/lib.rs", source);
+    let plugin = lighthouse_test_support::lang_rust();
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     dir
 }
 
@@ -262,12 +226,7 @@ fn a_reorder_whose_output_is_unformatted_is_applied_with_the_formatting_follow_u
 
 #[test]
 fn flags_that_only_make_sense_with_fix_are_refused_without_it() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n"),
-    );
+    let dir = project("plugins = []\n", &[]);
 
     for flag in ["--dry-run", "--unsafe-fixes"] {
         lighthouse(dir.path())
@@ -305,7 +264,7 @@ fn a_rename_is_declined_in_rust_too() {
     write(
         dir.path(),
         ".lighthouse/rules/old.yaml",
-        &RENAME_RULE.replace("endsWith(\\\"Old\\\")", "endsWith(\\\"_old\\\")"),
+        RENAME_RULE.replace("endsWith(\\\"Old\\\")", "endsWith(\\\"_old\\\")"),
     );
 
     lighthouse(dir.path())
@@ -427,15 +386,10 @@ spec:
 "#;
 
 pub(crate) fn text_project(rule: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/shout\" = \"error\"\n"),
-    );
-    write(dir.path(), ".lighthouse/rules/shout.yaml", rule);
-    write(dir.path(), "a.txt", "hello\n");
-    dir
+    project(
+        "plugins = []\n[rules]\n\"local/shout\" = \"error\"\n",
+        &[(".lighthouse/rules/shout.yaml", rule), ("a.txt", "hello\n")],
+    )
 }
 
 #[test]
@@ -447,7 +401,7 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/plain\" = \"error\"\n"),
+        lighthouse_test_support::project("plugins = []\n[rules]\n\"local/plain\" = \"error\"\n"),
     );
     let named = [
         "check",
@@ -642,7 +596,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
     write(
         dir.path(),
         ".lighthouse/rules/doc.yaml",
-        &DOCUMENT_RULE.replace("'// '", "'/// '"),
+        DOCUMENT_RULE.replace("'// '", "'/// '"),
     );
 
     lighthouse(dir.path())
