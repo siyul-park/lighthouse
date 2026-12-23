@@ -706,7 +706,7 @@ impl World {
         let notices: std::collections::BTreeSet<&String> = outcome
             .notices
             .iter()
-            .filter(|notice| !lighthouse_engine::is_unjudged_notice(notice))
+            .filter(|notice| !notice.contains("left to review"))
             .collect();
         if !notices.is_empty() {
             return Err(format!("{notices:?}"));

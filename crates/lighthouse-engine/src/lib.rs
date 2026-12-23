@@ -19,7 +19,7 @@ pub mod cache;
 pub use directives::first_code_line;
 pub use engine::{
     CommandModels, Contradicted, ContradictionSearch, Contradictions, Engine, FailOn, Found, Host,
-    ModelOptions, Orders, Outcome, Overlays, Place, Run, Unsearched, active, is_unjudged_notice,
+    ModelOptions, Orders, Outcome, Overlays, Place, Run, Unsearched, active,
 };
 pub use error::Error;
 pub use fix::{

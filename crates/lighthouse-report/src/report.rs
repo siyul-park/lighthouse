@@ -348,7 +348,8 @@ fn entries(diagnostics: &[Diagnostic], briefing: &Briefing<'_>) -> Vec<Entry> {
 /// Why the finding is reported although a judgment was recorded on it: its
 /// own review note, else the briefing's.
 fn note_of(diagnostic: &Diagnostic, briefing: &Briefing) -> Option<String> {
-    diagnostic.review.clone().or_else(|| {
+    let review = diagnostic.review.as_ref().map(ToString::to_string);
+    review.or_else(|| {
         briefing
             .notes
             .and_then(|notes| notes.get(&diagnostic.fingerprint))

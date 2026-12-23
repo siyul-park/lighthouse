@@ -57,7 +57,6 @@ pub use config::active;
 use config::{io_error, load_languages, test_naming, validate_config};
 pub use host::{Host, Place};
 use models::RunModels;
-pub use models::is_unjudged_notice;
 pub(crate) use models::{Pool, Refusal, Tally, named};
 pub(crate) use phases::in_pool;
 pub(crate) use scopes::Scopes;
