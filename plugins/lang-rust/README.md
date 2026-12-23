@@ -15,7 +15,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 - `project.rs`, `project/cargo.rs`: the module tree of every crate target of the packages a request asks for and of those they depend on, and the packages from `Cargo.toml`.
 - `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution; `symbols.rs`, `symbols/`: the syntax tree handed to the host (`source-ast`).
 - `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs` and `functions/signature.rs`.
-- `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs` (with `regions/`): the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
+- `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs`: the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
 
 ## Attributes and capabilities
 
@@ -42,10 +42,10 @@ Capabilities: `calls`, `extent`, `overlays`, `source-ast`.
 
 A Rust fence of a Markdown file is a unit of its own, as rustdoc reads a doctest: a crate that uses the crate around the file from outside, so `use <crate>::` paths are references to that crate's public symbols. The crate is the library of the nearest `Cargo.toml` with a `[package]`; without one only the standard library resolves.
 
-- A fence that parses as items stays as it is; statements are the body of a `fn main`. Wrapper lines and `#` lines are analyzed and never placed: rustdoc's hidden lines (`##` shows a `#`), outside the host mapping, so what only they declare is dropped and what they call is the module's.
+- A fence that parses as items stays as it is; statements are the body of a `fn main`. The added `fn main` and rustdoc's hidden lines (a `#` alone or followed by a space; `##` shows a `#`) are compiled and declare nothing on the page: a symbol starting on one is left out with what names it, and what it or the added `fn main` calls is the module's. A reference on a hidden line stays.
 - `context.crate = "<module file>"` makes the fence code inside that module, where `crate::` and `super::` resolve; its symbols live in a module of their own.
 - A fence that is not valid Rust is a notice; one that uses names the project does not hold is counted in one notice and its references stay syntactic. Neither is a gap.
-- `edition20xx` of the info string (`context.info`) is the `edition` attribute of the host file when its fences agree; else the crate's edition around the file, else none, and fences that disagree are a notice. The attributes of a region's file are merged over its host's; syn reads every edition the same.
+- `edition20xx` of the info string (`context.info`) is the `edition` attribute of the host file else the crate's edition around the fence, else none; the page keeps the one its fences agree on, and fences that disagree are a notice. syn reads every edition the same.
 
 ## Conformance
 

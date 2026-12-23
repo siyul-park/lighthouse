@@ -10,7 +10,7 @@ The wire contract between the host and plugin processes: the language-provider p
 
 - `VERSION`, `INITIALIZE`, `INDEX`, `CLASSIFY`, `TRAIN`, `SHUTDOWN`, `EXIT`: version and method names, plus the capability constants.
 - `ROUTES`: every method with its HTTP twin; model-http posts to its paths and docs/plugin-protocol.md lists the same table.
-- `LineIndex`: the lines of a text, between byte offsets and the `Position`s of spans.
+- `LineIndex`: the lines of a text, between byte offsets and the `Position`s of spans; `RegionMap`: where the text of a region lies in its host file.
 - `read_message`, `write_message`, `Message`: the frames.
 - `serve`, `Handler`: the loop a plugin process runs.
 - `respond`, `Message::handle`, `ErrorObject`: the JSON-RPC loop beneath it, which `lighthouse serve` answers its clients with.

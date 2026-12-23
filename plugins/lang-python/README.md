@@ -41,7 +41,7 @@ Capabilities: `semantic-references` (partial: annotations, imports and local inf
 
 ### Fences of host files
 
-A `python`, `py`, `py3`, `python3` or `rusthon` fence of a Markdown file is a module of its own, analysed as `<dir>/.lighthouse-snippets/<file>.<n>/snippet.py`, that consumes the project from outside through the same import roots. A fence that is not valid Python is a notice. Names the prose defines are `syntactic` references to the project declarations that bear them, counted in one notice. Spans and comments are mapped to the host through `text_map`.
+A `python`, `py`, `py3`, `python3` or `rusthon` fence of a Markdown file is a module of its own, analysed as `<dir>/.lighthouse-snippets/<file>.<n>/snippet.py`, that consumes the project from outside through the same import roots. A fence that is not valid Python is a notice. Names the prose defines are `syntactic` references to the project declarations that bear them, counted in one notice. The answer is in the coordinates of the fence; the host places it.
 
 ## Conformance
 

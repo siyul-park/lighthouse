@@ -46,7 +46,7 @@ run verifies candidate edits this way, and writes only after they pass. `lang-go
 passes them to `go/packages` as its `Overlay`, `lang-rust` reads them in place of the
 files.
 
-The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or the host files whose selected regions the core sends (`regions`). The provider answers one result per unit it was sent, the regions' facts merged into the fragment of their host file, in the unit with the id `#regions`. A provider MUST reject unsupported region inputs as incomplete rather than silently dropping them.
+The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or, in the unit with the id `#regions`, the regions the core selected in host files, each a file with a `region` (see "Regions of host files"). A provider MUST reject a region it cannot analyze as incomplete rather than silently dropping it.
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
@@ -200,13 +200,25 @@ manifest's aliases are the names GitHub Linguist lists); a candidate whose name 
 unknown to the enabled providers is text, and nothing is said of it. The core resolves `context`
 projections and declaration context before it creates source-region inputs.
 
-A selected region carries a stable id, the `injection_id` of the injection that selected it, `node_pointer`, and `source_pointer`,
-the opaque destination provider key, optional syntax and resolved context, source text,
-optional `text_map`, and original host `source_range`. The destination receives these records inside an IndexInput with
-kind regions; it uses the same index method as for files. The host file path and original
-coordinates are retained so diagnostics point back to the physical host document. Each
-provider implements one interface; the host/target distinction is input data, not a separate
-provider API.
+#### Regions of host files
+
+A region is a text an injection selected in a host file: a fence, a scalar. On the wire it is a
+file of its own, `{ path, hash, region: { label, text, context } }`:
+
+- `path` is `<dir>/.lighthouse-snippets/<file>.<n>`, which no disk has: `n` counts, from 1 and in
+  source order, the regions of that host file sent to that language. An answer names the region by
+  it (`fragment.file.path`, `symbol.file`, `incomplete.path`).
+- `label` is how a message to a person names it: the host file and the line the region starts in
+  (`docs/guide.md:39`).
+- `hash` is that of `text`, and `context` is what the injection says of the region.
+
+A provider answers exactly one fragment per region, also for one that is empty or not valid, with
+every span in the coordinates of `text`. It leaves out what it added to read the text (a wrapper)
+and what its language hides: code a page hides declares nothing on the page. The test regions'
+paths are listed in `tests`; `files` lists no region. The host maps each span back to the host
+file, merges the fragments of one host file and keeps the attributes its regions agree on. A span
+that lies outside the region's text is the provider's defect: that region is incomplete, the others
+are kept. The same `index` method serves files and regions.
 
 ### `lighthouse/index` (request)
 
@@ -222,7 +234,7 @@ Params:
   "context": { "options": { "go": { "tags": ["integration"] } } } }
 ```
 
-`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `source_ast` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` and the host files in `regions`. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds those of `files` that are test files; of a fence, the `test` of its host file in `regions` says it. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
+`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `source_ast` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` whose `files` are the regions. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds the paths of `files`, and of the regions of host files, that are tests. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
 `context.options` holds the `spec.languages.<id>` tables of `lighthouse.toml`
 for every language, as JSON; a provider reads its own entry and MUST reject
 unknown keys in it (as an `incomplete` entry, see below).
@@ -471,11 +483,7 @@ is left out. A call of a function value (a parameter, a local variable) names no
 and is left out. An `import` is kept for external packages, naming them by import path,
 because the dependency itself is the fact, and says `external: true`: the host does not look
 up an external target among the modules of the project, so an import of a package whose
-path equals a project module by accident stays a package. A reference
-in a fence stands where the host holds the written code: a Rust line the page hides (it starts
-with `#`) stands at its host bytes. A reference that stands in text the fence only wraps
-(the host holds none of it) is left out, except an import, which stands at the start of
-the fence; the plugin counts the references left out in one notice per host file.
+path equals a project module by accident stays a package.
 
 A type's relation to what it implements is not a reference: it is the `implements` of its
 symbol (see [Method sets](#method-sets)).
@@ -788,9 +796,9 @@ keeps them; YAML: the parser drops them, so none) and, for each file whose
 `source_ast` is true, its `Source`. The core selects the regions other providers analyze (the CEL
 expressions of a rule, for `lang-cel`) from the tree, so the provider only
 parses and maps; the answers to `initialize` and `index` are the same for all
-(`HostProvider::new(parser)` served by `lighthouse_protocol::language::serve`). A selected-regions input has the provider read each
-region as a document of its language: a region that is not one is a notice, and one it
-cannot map is an `incomplete` entry; the answer is a fragment of the host file alone.
+(`HostProvider::new(parser)` served by `lighthouse_protocol::language::serve`). Of a region (see "Regions of host files") the provider reads
+the text as a document of its language: one that is not is a notice, and one it cannot
+expose is an `incomplete` entry; its fragment says nothing else.
 
 - The tree is JSON: a YAML stream is `{"kind": "Stream", "documents": [...]}` and
   a TOML document is its root table. Each mapping entry has the `range` of the
@@ -1016,7 +1024,7 @@ subject it is named after or the files that would be it. `tsconfig.json`,
   `<dir>/.lighthouse-snippets/<file>.<n>/snippet.<ext>` (extension from the first
   word of `context.info`, default `.ts`) that uses the package around the file from
   outside: a bare import of the nearest `package.json` name resolves to the package
-  entry. A fence that is not a module is analyzed with an unmapped `export {};`
+  entry. A fence that is not a module is analyzed with an added `export {};`
   tail. A fence with invalid syntax is a notice; fences that do not type-check are
   counted in one notice and keep the references that resolve. Neither is a gap.
 
