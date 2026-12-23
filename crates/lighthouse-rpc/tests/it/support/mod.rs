@@ -3,6 +3,8 @@
 //! reads is held to the protocol schema with no other fields allowed: the host
 //! ignores a field it does not know, a plugin of this repository sends none.
 
+pub mod model;
+
 use std::{
     io::BufReader,
     path::Path,

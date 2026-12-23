@@ -93,3 +93,19 @@ pub struct Shared;
 ```rust
 let s = Shared;
 ```
+
+- comments
+
+  ```rust
+  // one
+  // two
+  /// doc
+  fn li() {} // t
+  ```
+
+```rust
+# // hidden
+// shown
+# #[inline]
+fn hid() {}
+```

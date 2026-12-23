@@ -78,3 +78,11 @@ type Shared struct{}
 var s Shared
 s.Missing()
 ```
+
+> ```go
+> package p
+>
+> // Line one
+> // line two
+> func Quoted() {} // trails
+> ```

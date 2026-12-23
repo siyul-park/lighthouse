@@ -1,0 +1,11 @@
+a: 1 # trails
+# next
+b:
+  # in
+  - 1 # x
+  # y
+
+# far
+# lighthouse:disable-next-line x/y -- z
+# prose
+c: 2

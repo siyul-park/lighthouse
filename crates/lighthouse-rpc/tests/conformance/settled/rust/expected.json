@@ -1,0 +1,394 @@
+{
+  "files": {
+    "src/crlf.rs": {
+      "comments": [
+        {
+          "attached_to": "x/crlf::first#function",
+          "span": "1:1-1:11",
+          "text": "//! inner"
+        },
+        {
+          "attached_to": "x/crlf::banner#function",
+          "span": "4:1-4:21",
+          "text": "// ---- banner ----"
+        },
+        {
+          "attached_to": null,
+          "span": "7:1-7:10",
+          "text": "// plain"
+        },
+        {
+          "attached_to": null,
+          "span": "8:1-8:9",
+          "text": "/// doc"
+        },
+        {
+          "attached_to": null,
+          "span": "9:1-9:12",
+          "text": "// between"
+        },
+        {
+          "attached_to": "x/crlf::S#type",
+          "span": "13:1-13:11",
+          "text": "// inside"
+        },
+        {
+          "attached_to": null,
+          "span": "14:24-14:36",
+          "text": "// trails S"
+        },
+        {
+          "attached_to": null,
+          "span": "16:1-16:8",
+          "text": "/* a */"
+        },
+        {
+          "attached_to": null,
+          "span": "16:9-16:16",
+          "text": "/* b */"
+        },
+        {
+          "attached_to": null,
+          "span": "16:30-16:36",
+          "text": "// t1"
+        },
+        {
+          "attached_to": null,
+          "span": "18:25-18:39",
+          "text": "// trails two"
+        },
+        {
+          "attached_to": "x/crlf::E::A#variant",
+          "span": "21:5-21:13",
+          "text": "/// doc"
+        },
+        {
+          "attached_to": "x/crlf::E::B#variant",
+          "span": "22:8-22:20",
+          "text": "// trails A"
+        },
+        {
+          "attached_to": null,
+          "span": "23:8-23:20",
+          "text": "// trails B"
+        },
+        {
+          "attached_to": null,
+          "span": "24:5-24:13",
+          "text": "// last"
+        },
+        {
+          "attached_to": null,
+          "span": "27:1-27:49",
+          "text": "// lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": "x/crlf::directed#function",
+          "span": "28:1-28:16",
+          "text": "/// documented"
+        },
+        {
+          "attached_to": "x/crlf::four#function",
+          "span": "32:1-32:19",
+          "text": "//// four slashes"
+        },
+        {
+          "attached_to": "x/crlf::S::m#method",
+          "span": "36:5-36:23",
+          "text": "//! inner of impl"
+        },
+        {
+          "attached_to": null,
+          "span": "37:20-37:32",
+          "text": "// trails m"
+        },
+        {
+          "attached_to": null,
+          "span": "40:18-41:9",
+          "text": "/* multi\r\n line */"
+        }
+      ],
+      "extents": [
+        [
+          "x/crlf::first#function",
+          "2:1-2:14"
+        ],
+        [
+          "x/crlf::banner#function",
+          "4:1-5:15"
+        ],
+        [
+          "x/crlf::S#type",
+          "7:1-14:23"
+        ],
+        [
+          "x/crlf::S::x#field",
+          "13:1-14:21"
+        ],
+        [
+          "x/crlf::same#function",
+          "16:17-16:29"
+        ],
+        [
+          "x/crlf::one#function",
+          "18:1-18:12"
+        ],
+        [
+          "x/crlf::two#function",
+          "18:13-18:24"
+        ],
+        [
+          "x/crlf::E#type",
+          "20:1-25:2"
+        ],
+        [
+          "x/crlf::E::A#variant",
+          "21:5-22:6"
+        ],
+        [
+          "x/crlf::E::B#variant",
+          "23:5-23:6"
+        ],
+        [
+          "x/crlf::directed#function",
+          "27:1-30:17"
+        ],
+        [
+          "x/crlf::four#function",
+          "32:1-33:13"
+        ],
+        [
+          "x/crlf::S::m#method",
+          "37:5-37:19"
+        ],
+        [
+          "x/crlf::M#const",
+          "40:1-40:17"
+        ]
+      ]
+    },
+    "src/lib.rs": {
+      "comments": [
+        {
+          "attached_to": "x::first#function",
+          "span": "1:1-1:10",
+          "text": "//! inner"
+        },
+        {
+          "attached_to": "x::banner#function",
+          "span": "4:1-4:20",
+          "text": "// ---- banner ----"
+        },
+        {
+          "attached_to": null,
+          "span": "7:1-7:9",
+          "text": "// plain"
+        },
+        {
+          "attached_to": null,
+          "span": "8:1-8:8",
+          "text": "/// doc"
+        },
+        {
+          "attached_to": null,
+          "span": "9:1-9:11",
+          "text": "// between"
+        },
+        {
+          "attached_to": "x::S#type",
+          "span": "13:1-13:10",
+          "text": "// inside"
+        },
+        {
+          "attached_to": null,
+          "span": "14:24-14:35",
+          "text": "// trails S"
+        },
+        {
+          "attached_to": null,
+          "span": "16:1-16:8",
+          "text": "/* a */"
+        },
+        {
+          "attached_to": null,
+          "span": "16:9-16:16",
+          "text": "/* b */"
+        },
+        {
+          "attached_to": null,
+          "span": "16:30-16:35",
+          "text": "// t1"
+        },
+        {
+          "attached_to": null,
+          "span": "18:25-18:38",
+          "text": "// trails two"
+        },
+        {
+          "attached_to": "x::E::A#variant",
+          "span": "21:5-21:12",
+          "text": "/// doc"
+        },
+        {
+          "attached_to": "x::E::B#variant",
+          "span": "22:8-22:19",
+          "text": "// trails A"
+        },
+        {
+          "attached_to": null,
+          "span": "23:8-23:19",
+          "text": "// trails B"
+        },
+        {
+          "attached_to": null,
+          "span": "24:5-24:12",
+          "text": "// last"
+        },
+        {
+          "attached_to": null,
+          "span": "27:1-27:48",
+          "text": "// lighthouse:disable-next-line design/x -- why"
+        },
+        {
+          "attached_to": "x::directed#function",
+          "span": "28:1-28:15",
+          "text": "/// documented"
+        },
+        {
+          "attached_to": "x::four#function",
+          "span": "32:1-32:18",
+          "text": "//// four slashes"
+        },
+        {
+          "attached_to": "x::S::m#method",
+          "span": "36:5-36:22",
+          "text": "//! inner of impl"
+        },
+        {
+          "attached_to": null,
+          "span": "37:20-37:31",
+          "text": "// trails m"
+        },
+        {
+          "attached_to": null,
+          "span": "40:18-41:9",
+          "text": "/* multi\n line */"
+        },
+        {
+          "attached_to": "x::block_banner#function",
+          "span": "44:1-44:25",
+          "text": "/* ===== banner ===== */"
+        },
+        {
+          "attached_to": null,
+          "span": "47:1-47:8",
+          "text": "// line"
+        },
+        {
+          "attached_to": "x::beside#function",
+          "span": "48:1-48:19",
+          "text": "/* block beside */"
+        },
+        {
+          "attached_to": null,
+          "span": "51:1-51:34",
+          "text": "/// documented, then a blank line"
+        },
+        {
+          "attached_to": "x::attributed#function",
+          "span": "56:1-56:30",
+          "text": "// after a one-line attribute"
+        },
+        {
+          "attached_to": "x::F#type",
+          "span": "59:1-59:20",
+          "text": "// above the struct"
+        }
+      ],
+      "extents": [
+        [
+          "x::first#function",
+          "2:1-2:14"
+        ],
+        [
+          "x::banner#function",
+          "4:1-5:15"
+        ],
+        [
+          "x::S#type",
+          "7:1-14:23"
+        ],
+        [
+          "x::S::x#field",
+          "13:1-14:21"
+        ],
+        [
+          "x::same#function",
+          "16:17-16:29"
+        ],
+        [
+          "x::one#function",
+          "18:1-18:12"
+        ],
+        [
+          "x::two#function",
+          "18:13-18:24"
+        ],
+        [
+          "x::E#type",
+          "20:1-25:2"
+        ],
+        [
+          "x::E::A#variant",
+          "21:5-22:6"
+        ],
+        [
+          "x::E::B#variant",
+          "23:5-23:6"
+        ],
+        [
+          "x::directed#function",
+          "27:1-30:17"
+        ],
+        [
+          "x::four#function",
+          "32:1-33:13"
+        ],
+        [
+          "x::S::m#method",
+          "37:5-37:19"
+        ],
+        [
+          "x::M#const",
+          "40:1-40:17"
+        ],
+        [
+          "x::block_banner#function",
+          "45:1-45:21"
+        ],
+        [
+          "x::beside#function",
+          "47:1-49:15"
+        ],
+        [
+          "x::gapped#function",
+          "51:1-53:15"
+        ],
+        [
+          "x::attributed#function",
+          "55:1-57:19"
+        ],
+        [
+          "x::F#type",
+          "59:1-62:2"
+        ],
+        [
+          "x::F::f#field",
+          "61:5-61:10"
+        ]
+      ]
+    }
+  },
+  "incomplete": [],
+  "notices": []
+}
