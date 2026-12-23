@@ -105,7 +105,7 @@ spec:
           size(variables.owned) > 0 && object.file.endsWith('_test.go')
           && variables.owned.file.split('/').slice(0, size(variables.owned.file.split('/')) - 1) == variables.parts.slice(0, size(variables.parts) - 1)
           && object.file_stem != variables.owned.file_stem + '_test'
-          && object.file != variables.owned.file.replace('.go', '_test.go')
+          && variables.tested + '.go' != variables.owned.file
     where: variables.unpaired || variables.misplaced
     message: >-
       {{ variables.unpaired
@@ -163,6 +163,37 @@ spec:
             func TestGet(t *testing.T) {
             	if Get() != 1 {
             		t.Fatal("get")
+            	}
+            }
+    - name: variant-test-file-in-a-directory-named-like-a-file
+      language: go
+      kind: valid
+      files:
+        - path: lib.go/enter_loong64.go
+          body: |-
+            //go:build loong64
+
+            package sample
+
+            // Enter is part of the example.
+            func Enter() int { return 2 }
+        - path: lib.go/enter_other.go
+          body: |-
+            //go:build !loong64
+
+            package sample
+
+            // Enter is part of the example.
+            func Enter() int { return 1 }
+        - path: lib.go/enter_other_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestEnter(t *testing.T) {
+            	if Enter() != 1 {
+            		t.Fatal("enter")
             	}
             }
     - name: example-and-benchmark-files
