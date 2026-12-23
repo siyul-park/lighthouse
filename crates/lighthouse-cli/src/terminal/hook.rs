@@ -101,8 +101,10 @@ pub(crate) struct Hook<'a> {
 
 impl Hook<'_> {
     /// The check of `files` after `event`, its findings cut to those the
-    /// session introduced against its baselines `before`; what it introduced
-    /// and resolved is recorded.
+    /// session introduced against its baselines `before`. What it introduced
+    /// and resolved is recorded as signals: a signal that cannot be recorded
+    /// is said on stderr and never costs the agent the answer of the hook, and
+    /// what an incomplete analysis did not check is not said to be resolved.
     fn introduced(
         &mut self,
         (session, here, id): (&Session, &Path, Option<&str>),
@@ -113,8 +115,21 @@ impl Hook<'_> {
         let mut checked = self.checked(here, request(files, true))?;
         let now = checked.run.diagnostics.clone();
         baseline::introduced(&mut checked.run.diagnostics, before);
-        let gone = baseline::gone(before, &now);
-        record_findings(session, id, event, &checked, &gone, &mut *self.err);
+        let resolved = if checked.summary().status == RunStatus::Incomplete {
+            Vec::new()
+        } else {
+            baseline::gone(before, &now)
+        };
+        if let Err(e) = signal::capture_findings(
+            session,
+            id.unwrap_or(NO_SESSION),
+            event.name(),
+            &checked.run.diagnostics,
+            &resolved,
+            &Attribution::new(AgentKind::SoftwareAgent, Some("claude-code".to_owned())),
+        ) {
+            let _ = writeln!(self.err, "lighthouse hook: signals: {e}");
+        }
         Ok(checked)
     }
 
@@ -265,35 +280,6 @@ pub(crate) fn hook_dir(payload: &Value) -> Result<PathBuf> {
 fn found(hook: &Hook<'_>, payload: &Value) -> Result<Option<(PathBuf, Session)>> {
     let here = hook_dir(payload)?;
     Ok(hook.kept().find(&here)?.map(|session| (here, session)))
-}
-
-/// Records the findings the session introduced and resolved as signals. A
-/// signal that cannot be recorded is said on stderr and never costs the agent
-/// the answer of the hook. What an incomplete analysis did not check is not
-/// said to be resolved.
-fn record_findings(
-    session: &Session,
-    id: Option<&str>,
-    event: Event,
-    checked: &Checked,
-    gone: &[String],
-    err: &mut dyn Write,
-) {
-    let resolved = if checked.summary().status == RunStatus::Incomplete {
-        &[]
-    } else {
-        gone
-    };
-    if let Err(e) = signal::capture_findings(
-        session,
-        id.unwrap_or(NO_SESSION),
-        event.name(),
-        &checked.run.diagnostics,
-        resolved,
-        &Attribution::new(AgentKind::SoftwareAgent, Some("claude-code".to_owned())),
-    ) {
-        let _ = writeln!(err, "lighthouse hook: signals: {e}");
-    }
 }
 
 /// `stopped` with the review task of the session's open signals, when the
@@ -483,10 +469,10 @@ fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) ->
             parts.push(format!("{n} {what}"));
         }
     }
-    let message = if parts.is_empty() {
-        String::new()
-    } else {
-        format!("Lighthouse: {} introduced this session.", parts.join(", "))
-    };
-    (!message.is_empty()).then(|| notice(message))
+    (!parts.is_empty()).then(|| {
+        notice(format!(
+            "Lighthouse: {} introduced this session.",
+            parts.join(", ")
+        ))
+    })
 }

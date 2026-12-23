@@ -74,20 +74,17 @@ fn signals(dir: &Path) -> usize {
 }
 
 #[test]
-fn a_contradicting_create_is_refused_and_writes_nothing() {
+fn a_contradicting_create_is_refused_and_writes_nothing_by_command_and_tool() {
     let Some(dir) = project(&[("types-first", &order("types-first", "T", "type"))]) else {
         return;
     };
-    write(
-        dir.path(),
-        "functions-first.yaml",
-        &order("functions-first", "F", "function"),
-    );
+    let document = order("functions-first", "F", "function");
+    write(dir.path(), "functions-first.yaml", &document);
     let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
     let before = files_of(dir.path());
     let recorded = signals(dir.path());
 
-    lighthouse(dir.path())
+    let on_the_command_line = lighthouse(dir.path())
         .args(["rule", "create", "functions-first.yaml"])
         .assert()
         .code(1)
@@ -97,6 +94,13 @@ fn a_contradicting_create_is_refused_and_writes_nothing() {
         .stdout(predicate::str::contains(
             "contradicts [go] with local/types-first: on code shaped like a public type A, a public function B",
         ));
+    let mut client = Client::start(dir.path());
+    let refused = client.tool("rule_create", json!({ "document": document }));
+    assert_eq!(
+        format!("{}\n", refused.unwrap_err()),
+        String::from_utf8_lossy(&on_the_command_line.get_output().stdout),
+        "the tool refuses as the command does"
+    );
 
     assert_eq!(files_of(dir.path()), before, "no file");
     assert_eq!(signals(dir.path()), recorded, "no store record");
@@ -209,28 +213,4 @@ fn an_update_that_reopens_a_settled_contradiction_is_refused() {
         ));
 
     assert_eq!(fs::read_to_string(&path).unwrap(), before);
-}
-
-#[test]
-fn the_tool_refuses_as_the_command_does() {
-    let Some(dir) = project(&[("types-first", &order("types-first", "T", "type"))]) else {
-        return;
-    };
-    let document = order("functions-first", "F", "function");
-    write(dir.path(), "functions-first.yaml", &document);
-    let before = files_of(dir.path());
-    let on_the_command_line = lighthouse(dir.path())
-        .args(["rule", "create", "functions-first.yaml"])
-        .output()
-        .unwrap();
-    let mut client = Client::start(dir.path());
-
-    let refused = client.tool("rule_create", json!({ "document": document }));
-
-    let message = refused.unwrap_err();
-    assert_eq!(
-        format!("{message}\n"),
-        String::from_utf8_lossy(&on_the_command_line.stdout)
-    );
-    assert_eq!(files_of(dir.path()), before);
 }

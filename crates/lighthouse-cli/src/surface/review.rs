@@ -71,29 +71,9 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
         status: args.status.into(),
         all_tiers: args.all,
     };
-    let Some(tasks) = review::list(&root, &query)? else {
-        let nothing = Some(NOTHING_RECORDED);
-        let list = match args.detail {
-            Detail::Compact => ReviewList::Compact {
-                groups: Grouped::of(Vec::new(), &GroupOptions::default()).data(),
-                notices: Vec::new(),
-                note: nothing,
-            },
-            Detail::Full => ReviewList::Full {
-                tasks: Vec::new(),
-                omitted: 0,
-                notices: Vec::new(),
-                note: nothing,
-            },
-        };
-        let reply = match format {
-            Format::Json => Reply::json(&list)?,
-            Format::Text => Reply::text(String::new()),
-        };
-        return Ok(
-            reply.with_notices(&["no findings recorded yet (run `lighthouse check`)".into()])
-        );
-    };
+    let recorded = review::list(&root, &query)?;
+    let note = recorded.is_none().then_some(NOTHING_RECORDED);
+    let tasks = recorded.unwrap_or_default();
     let reply = match format {
         Format::Text => {
             let shown = page(tasks.findings, args.limit);
@@ -109,13 +89,19 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
             let notices = tasks.notices.clone();
             Reply::json(&match args.detail {
                 Detail::Compact => {
-                    let catalog = catalog_at(&root, &ctx.user).ok();
-                    let descriptors = match ctx.session() {
-                        Ok(session) => Some(Fixing::of(&session)?.all(
-                            &session.catalog,
-                            tasks.findings.iter().map(|f| f.rule.as_str()),
-                        )),
-                        Err(_) => None,
+                    // What only the rows of findings need is not loaded
+                    // without one.
+                    let (catalog, descriptors) = if tasks.findings.is_empty() {
+                        (None, None)
+                    } else {
+                        let descriptors = match ctx.session() {
+                            Ok(session) => Some(Fixing::of(&session)?.all(
+                                &session.catalog,
+                                tasks.findings.iter().map(|f| f.rule.as_str()),
+                            )),
+                            Err(_) => None,
+                        };
+                        (catalog_at(&root, &ctx.user).ok(), descriptors)
                     };
                     let options = GroupOptions {
                         catalog: catalog.as_ref(),
@@ -127,19 +113,27 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
                     ReviewList::Compact {
                         groups: Grouped::of(entries, &options).data(),
                         notices,
-                        note: None,
+                        note,
                     }
                 }
-                Detail::Full => ReviewList::Full {
-                    omitted: tasks.findings.len().saturating_sub(limit),
-                    tasks: tasks.findings.into_iter().take(limit).collect(),
-                    notices,
-                    note: None,
-                },
+                Detail::Full => {
+                    let shown = page(tasks.findings, Some(limit));
+                    ReviewList::Full {
+                        tasks: shown.items,
+                        omitted: shown.omitted,
+                        notices,
+                        note,
+                    }
+                }
             })?
         }
     };
-    Ok(reply.with_notices(&tasks.notices))
+    Ok(match note {
+        Some(_) => {
+            reply.with_notices(&["no findings recorded yet (run `lighthouse check`)".into()])
+        }
+        None => reply.with_notices(&tasks.notices),
+    })
 }
 
 /// `review show`.

@@ -62,6 +62,7 @@ pub struct Query {
 }
 
 /// The remembered findings that wait for review.
+#[derive(Default)]
 pub struct Listed {
     pub findings: Vec<FindingRecord>,
     /// What opening the store skipped in the log, such as a last line an
