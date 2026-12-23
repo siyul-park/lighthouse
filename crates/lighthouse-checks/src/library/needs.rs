@@ -23,17 +23,6 @@ pub(crate) const MAX_HOPS: usize = 8;
 /// further hop of it: the function view of the node is the node itself.
 const SAME_HOP: &str = "func";
 
-/// What a bound name holds, as far as a key made of it goes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Bound {
-    /// A position in a list, which names no field.
-    Position,
-    /// A list of positions (what `sortBy` binds its input to): a
-    /// comprehension over it runs over positions.
-    Positions,
-    Other,
-}
-
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -66,6 +55,17 @@ pub(crate) struct Needs {
     /// The fields whose value is a node, or the nodes, of a symbol: reading a
     /// field of one is a hop away from the node it is read of.
     relations: BTreeSet<String>,
+}
+
+/// What a bound name holds, as far as a key made of it goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Bound {
+    /// A position in a list, which names no field.
+    Position,
+    /// A list of positions (what `sortBy` binds its input to): a
+    /// comprehension over it runs over positions.
+    Positions,
+    Other,
 }
 
 impl Needs {
@@ -302,12 +302,6 @@ impl Needs {
         self.bound.truncate(depth);
     }
 
-    /// What the name holds that is bound last by `name`.
-    fn holds(&self, name: &str) -> Option<Bound> {
-        let found = self.bound.iter().rev().find(|(bound, _)| bound == name);
-        found.map(|(_, holds)| *holds)
-    }
-
     /// The field `name` of `operand` is read. What `variables` and `request`
     /// hold by name is no field of the model: `request.file` is the file the
     /// check reads, and what is read of it, of a variable or of the params is
@@ -419,6 +413,12 @@ impl Needs {
             },
             _ => false,
         }
+    }
+
+    /// What the name holds that is bound last by `name`.
+    fn holds(&self, name: &str) -> Option<Bound> {
+        let found = self.bound.iter().rev().find(|(bound, _)| bound == name);
+        found.map(|(_, holds)| *holds)
     }
 }
 

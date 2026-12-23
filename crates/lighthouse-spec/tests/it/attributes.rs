@@ -425,6 +425,21 @@ fn what_a_comprehension_runs_over_is_read_outside_its_scope() {
 }
 
 #[test]
+fn scopes() {
+    let program = lighthouse_test_support::cel()
+        .compile("object.list.map(x, x.name)")
+        .unwrap();
+    let cel::common::ast::Expr::Comprehension(map) = &program.expression().expr else {
+        panic!("no comprehension");
+    };
+
+    let (outside, inside) = lighthouse_spec::Origins::scopes(map);
+
+    assert_eq!(outside, [&map.iter_range, &map.accu_init]);
+    assert_eq!(inside, [&map.loop_cond, &map.loop_step, &map.result]);
+}
+
+#[test]
 fn an_element_of_params_named_like_an_attribute_field_is_not_a_dependency() {
     let check = "  params:\n    properties:\n      groups: { type: array, items: { type: string }, default: [], description: d }\n  check:\n    type: cel\n    where: 'params.groups.exists(g, g.layout == 1)'\n    message: m\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{ path: a.go, body: 'package a' }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: go\n      kind: valid\n      files: [{ path: a.go, body: 'package a' }]\n";
     let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], check).unwrap();
