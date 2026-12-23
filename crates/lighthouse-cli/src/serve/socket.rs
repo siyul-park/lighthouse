@@ -24,7 +24,7 @@ const NAME: usize = 16;
 
 /// A server's claim on a socket: the lock that makes it the only one, and the
 /// listening socket.
-pub struct Socket {
+pub(crate) struct Socket {
     path: PathBuf,
     listener: UnixListener,
     /// Holds the lock for as long as the server lives.
@@ -34,7 +34,7 @@ pub struct Socket {
 impl Socket {
     /// Claims the socket at `path`. `None` when another server holds it. A
     /// socket file nobody listens on is replaced.
-    pub fn claim(path: &Path) -> io::Result<Option<Self>> {
+    pub(crate) fn claim(path: &Path) -> io::Result<Option<Self>> {
         let dir = path
             .parent()
             .ok_or_else(|| io::Error::other("no directory"))?;

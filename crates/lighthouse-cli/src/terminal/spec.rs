@@ -71,26 +71,26 @@ pub(crate) fn schema(kind: Option<&str>, write: Option<&Path>) -> Result<u8> {
         }
         return Ok(0);
     }
-    match kind {
-        Some(name) => {
-            let found = all_schemas()
-                .into_iter()
-                .find(|(kind, _)| kind.eq_ignore_ascii_case(name) || schema_file(kind) == name);
-            let (_, schema) = found.ok_or_else(|| {
-                let kinds: Vec<String> = all_schemas().into_keys().collect();
-                format!(
-                    "unknown kind `{name}` (expected one of {})",
-                    kinds.join(", ")
-                )
-            })?;
-            println!("{}", serde_json::to_string_pretty(&schema)?);
+    let mut all = all_schemas();
+    let Some(name) = kind else {
+        for kind in all.keys() {
+            println!("{kind}\t{}", schema_file(kind));
         }
-        None => {
-            for kind in all_schemas().into_keys() {
-                println!("{kind}\t{}", schema_file(&kind));
-            }
-        }
-    }
+        return Ok(0);
+    };
+    let found = all
+        .keys()
+        .find(|kind| kind.eq_ignore_ascii_case(name) || schema_file(kind) == name)
+        .cloned();
+    let Some(schema) = found.and_then(|kind| all.remove(&kind)) else {
+        let kinds: Vec<String> = all.into_keys().collect();
+        return Err(format!(
+            "unknown kind `{name}` (expected one of {})",
+            kinds.join(", ")
+        )
+        .into());
+    };
+    println!("{}", serde_json::to_string_pretty(&schema)?);
     Ok(0)
 }
 

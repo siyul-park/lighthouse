@@ -23,7 +23,7 @@ use serde::Serialize;
 use crate::{
     Result, Session,
     review::{named, resolve},
-    suppress::{Target, appeared, verdict, write},
+    suppress::{Target, appeared, remember_allowed, verdict, write},
 };
 
 /// What the conversion did.
@@ -151,6 +151,7 @@ pub fn convert(
         - i64::try_from(before.suppressed.len()).unwrap_or(0);
     (done.retired, done.reattributed) =
         leave_the_log(session, store, &converted, (acceptor, commit))?;
+    remember_allowed(root, &after.suppressed)?;
     Ok(done)
 }
 

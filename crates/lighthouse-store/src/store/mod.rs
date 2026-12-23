@@ -15,8 +15,9 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
+    Allowance, Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved,
+    Ruling, Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema,
+    standings::Standings,
 };
 
 mod lexical;
@@ -307,6 +308,21 @@ impl Store {
         self.notices.clear();
         self.sync()?;
         Ok(dropped)
+    }
+
+    /// Remembers the directives just written that allow findings, as the next
+    /// run would find them. The digest of the last run is forgotten, so that
+    /// the next one says which of them still stand even when it equals it.
+    pub fn allow(&mut self, allowed: &[(&str, Allowance)]) -> Result<(), Error> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for (fingerprint, allowance) in allowed {
+            put_allowance(&tx, fingerprint, allowance)?;
+        }
+        LastRun::forget(&tx)?;
+        tx.commit()?;
+        Ok(())
     }
 
     /// Deletes findings that are resolved or inactive, were never judged and
@@ -654,25 +670,31 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
     Ok(gone.len())
 }
 
+/// Writes that `allowance` allows the finding `fingerprint`.
+fn put_allowance(tx: &Transaction, fingerprint: &str, allowance: &Allowance) -> Result<(), Error> {
+    tx.prepare_cached(
+        "INSERT OR REPLACE INTO allowances (fingerprint, kind, file, line, justification) \
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+    )?
+    .execute(params![
+        fingerprint,
+        allowance.kind.as_str(),
+        allowance.file,
+        allowance.line,
+        allowance.justification
+    ])?;
+    Ok(())
+}
+
 /// Makes the allowances hold what the run saw: those of the findings it saw
 /// are replaced by the directives it found, and a finding no longer open has
 /// none.
 fn reconcile_allowances(tx: &Transaction, run: &Run) -> Result<(), Error> {
     let mut clear = tx.prepare_cached("DELETE FROM allowances WHERE fingerprint = ?1")?;
-    let mut put = tx.prepare_cached(
-        "INSERT OR REPLACE INTO allowances (fingerprint, kind, file, line, justification) \
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-    )?;
     for observed in &run.observed {
         clear.execute(params![observed.fingerprint])?;
-        if let Some(a) = &observed.allowance {
-            put.execute(params![
-                observed.fingerprint,
-                a.kind.as_str(),
-                a.file,
-                a.line,
-                a.justification
-            ])?;
+        if let Some(allowance) = &observed.allowance {
+            put_allowance(tx, &observed.fingerprint, allowance)?;
         }
     }
     tx.execute(

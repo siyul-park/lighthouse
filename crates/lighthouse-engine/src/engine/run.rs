@@ -115,10 +115,13 @@ impl Engine {
                 models: &models,
                 graph,
             };
-            let (found, unsettled) = self.collect(&scene, plan, &mut run)?;
+            let (mut found, unsettled) = self.collect(&scene, plan, &mut run)?;
             let started = Instant::now();
             let held = Held::default();
             let view = View::new(graph, &held)?;
+            // A finding's identity is given before any directive takes it out, so
+            // that it is the same whether or not one allows it or its equals.
+            let ordinal = distinguish(&mut found, &view);
             let found = self.suppress(
                 found,
                 (&scene, &view),
@@ -126,7 +129,7 @@ impl Engine {
                 &scopes,
                 &mut run,
             )?;
-            self.identify(found, (&scene, &view), &mut run)?;
+            self.describe((found, ordinal), (&scene, &view), &mut run)?;
             if let Some(failed) = view.failure() {
                 return Err(failed.into());
             }
@@ -291,16 +294,16 @@ impl Engine {
         Ok(kept)
     }
 
-    /// Orders the findings, gives each its identity and the attributes and options
-    /// it was judged with, and puts them in the run.
-    fn identify(
+    /// Gives the findings made after suppression their identity, and each
+    /// finding the attributes and options it was judged with, and puts them in
+    /// the run.
+    fn describe(
         &self,
-        mut found: Vec<Diagnostic>,
+        (mut found, mut ordinal): (Vec<Diagnostic>, BTreeSet<Fingerprint>),
         (scene, model): (&Scene, &dyn Model),
         run: &mut Run,
     ) -> Result<(), Error> {
-        in_order(&mut found);
-        let ordinal = Diagnostic::disambiguate(&mut found, |d| model.discriminator(d));
+        ordinal.extend(distinguish(&mut found, model));
         let attributes = FindingAttributes::new(model, scene.analyses, scene.inputs);
         run.attributes = found
             .iter()
@@ -347,4 +350,11 @@ fn in_order(found: &mut [Diagnostic]) {
     found.sort_by(|a, b| {
         (&a.file, a.span.start, &a.rule_id).cmp(&(&b.file, b.span.start, &b.rule_id))
     });
+}
+
+/// Orders the findings and makes their fingerprints unique, returning those
+/// that rest on an ordinal. A finding that is unique already keeps its own.
+fn distinguish(found: &mut [Diagnostic], model: &dyn Model) -> BTreeSet<Fingerprint> {
+    in_order(found);
+    Diagnostic::disambiguate(found, |d| model.discriminator(d))
 }

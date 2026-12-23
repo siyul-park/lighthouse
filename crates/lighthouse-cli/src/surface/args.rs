@@ -15,7 +15,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use crate::surface::{Context, Result};
+use crate::surface::{Context, Result, reply::ATTRIBUTED_TO};
 
 impl From<JudgmentArg> for Judgment {
     fn from(judgment: JudgmentArg) -> Self {
@@ -306,7 +306,7 @@ pub struct Attributed {
     /// Who this is attributed to: `person` or `agent`, with an id after a
     /// colon (`agent:claude`). Default: the person from `git config
     /// user.name` on the command line, the client's name through MCP.
-    #[arg(long, value_name = "WHO", env = "LIGHTHOUSE_ATTRIBUTED_TO")]
+    #[arg(long, value_name = "WHO", env = ATTRIBUTED_TO)]
     pub attributed_to: Option<String>,
 }
 
@@ -476,19 +476,18 @@ pub struct ReviewResolveArgs {
 }
 
 impl ReviewResolveArgs {
-    /// The judgment these arguments record, attributed by `ctx` and made at
-    /// the project's current commit.
+    /// The judgment these arguments record.
     pub(crate) fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
+        let recorded = new_judgment(
+            ctx,
+            (&self.finding, self.judgment.into()),
+            &self.reason,
+            &self.attributed,
+        )?;
         Ok(NewJudgment {
-            fingerprint: self.finding.fingerprint.clone(),
-            judgment: self.judgment.into(),
-            reason: self.reason.clone(),
             suppress: self.suppress.clone(),
-            proposed: false,
-            attribution: ctx.attribution(self.attributed.attributed_to.as_deref())?,
-            commit: head(&ctx.root()?),
             expect_seen: self.seen.clone(),
-            lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
+            ..recorded
         })
     }
 }
@@ -509,20 +508,14 @@ pub struct ReviewAcceptArgs {
 }
 
 impl ReviewAcceptArgs {
-    /// The judgment that accepts, attributed by `ctx` and made at the
-    /// project's current commit. The suppression is the proposed one.
+    /// The judgment that accepts. The suppression is the proposed one.
     pub(crate) fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
-        Ok(NewJudgment {
-            fingerprint: self.finding.fingerprint.clone(),
-            judgment: Judgment::Fail,
-            reason: self.reason.clone(),
-            suppress: None,
-            proposed: false,
-            attribution: ctx.attribution(self.attributed.attributed_to.as_deref())?,
-            commit: head(&ctx.root()?),
-            expect_seen: None,
-            lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
-        })
+        new_judgment(
+            ctx,
+            (&self.finding, Judgment::Fail),
+            &self.reason,
+            &self.attributed,
+        )
     }
 }
 
@@ -664,6 +657,27 @@ pub struct ModelDetachArgs {
     #[command(flatten)]
     #[serde(flatten)]
     pub attributed: Attributed,
+}
+
+/// A judgment on a finding with nothing else said, attributed by `ctx` and
+/// made at the project's current commit.
+fn new_judgment(
+    ctx: &Context,
+    (finding, judgment): (&FingerprintArgs, Judgment),
+    reason: &Option<String>,
+    attributed: &Attributed,
+) -> Result<NewJudgment> {
+    Ok(NewJudgment {
+        fingerprint: finding.fingerprint.clone(),
+        judgment,
+        reason: reason.clone(),
+        suppress: None,
+        proposed: false,
+        attribution: ctx.attribution(attributed.attributed_to.as_deref())?,
+        commit: head(&ctx.root()?),
+        expect_seen: None,
+        lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
+    })
 }
 
 /// The text of a document given as text, or an object given as JSON.

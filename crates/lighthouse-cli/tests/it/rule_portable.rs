@@ -2,7 +2,7 @@
 //! run in projects of their own, so the project that runs them and the plugins
 //! it lists decide only what can run, never what fails.
 
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::LazyLock};
 
 use assert_cmd::assert::Assert;
 use tempfile::TempDir;
@@ -30,17 +30,6 @@ fn project(plugins: &[(&str, PathBuf)], extends: &[&str], extra: &str) -> TempDi
     dir
 }
 
-/// A project that lists only `lang-go`, `None` after a skip message when no
-/// Go toolchain runs.
-fn go_only(extra: &str) -> Option<TempDir> {
-    let go = lighthouse_test_support::lang_go()?;
-    Some(project(
-        &[("lang-go", go)],
-        &["design/recommended", "go/recommended"],
-        extra,
-    ))
-}
-
 fn stdout(assert: &Assert) -> String {
     String::from_utf8_lossy(&assert.get_output().stdout).into_owned()
 }
@@ -52,13 +41,31 @@ fn rule_test(dir: &TempDir, args: &[&str]) -> Assert {
         .assert()
 }
 
+/// What `rule test` says in a project that lists only `lang-go`, and whether
+/// it succeeds; `None` after a skip message when no Go toolchain runs. It runs
+/// every example of the catalog, so the tests of that run share one.
+static GO_ONLY: LazyLock<Option<(String, bool)>> = LazyLock::new(|| {
+    let go = lighthouse_test_support::lang_go()?;
+    let dir = project(
+        &[("lang-go", go)],
+        &["design/recommended", "go/recommended"],
+        "",
+    );
+    let out = lighthouse(dir.path())
+        .args(["rule", "test"])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    Some((said, out.status.success()))
+});
+
 #[test]
 fn a_project_with_only_the_go_plugin_has_no_failing_example() {
-    let Some(dir) = go_only("") else { return };
-    let ran = rule_test(&dir, &[]);
-    let out = stdout(&ran);
+    let Some((out, succeeded)) = GO_ONLY.as_ref() else {
+        return;
+    };
     assert!(out.contains(" 0 failure(s)"), "{out}");
-    ran.success();
+    assert!(succeeded, "{out}");
 }
 
 #[test]
@@ -114,9 +121,9 @@ fn summary(out: &str) -> &str {
 
 #[test]
 fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
-    let Some(dir) = go_only("") else { return };
-    let ran = rule_test(&dir, &[]);
-    let out = stdout(&ran);
+    let Some((out, _)) = GO_ONLY.as_ref() else {
+        return;
+    };
     assert!(
         out.contains("SKIP plugin `lang-yaml` is not available: "),
         "the CEL of rules needs the plugins of core/authoring: {out}"
@@ -130,12 +137,12 @@ fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
         1,
         "a missing plugin is told once, not once per example: {out}"
     );
-    ran.code(0);
 }
 
 #[test]
 fn what_a_project_extends_or_sets_does_not_change_what_its_examples_do() {
-    let (Some(bare), Some(go)) = (go_only(""), lighthouse_test_support::lang_go()) else {
+    let (Some((plain, _)), Some(go)) = (GO_ONLY.as_ref(), lighthouse_test_support::lang_go())
+    else {
         return;
     };
     let busy = project(
@@ -144,11 +151,10 @@ fn what_a_project_extends_or_sets_does_not_change_what_its_examples_do() {
         "generated = { files = [\"nothing/\"] }\n[rules]\n\"core/max-lines\" = \"off\"\n\"design/complexity\" = \"off\"\n[[overrides]]\nfiles = [\"**/*.yaml\"]\nrules = { \"core/max-len\" = \"off\" }\n",
     );
 
-    let plain = stdout(&rule_test(&bare, &[]));
     let set = stdout(&rule_test(&busy, &[]));
 
     assert!(plain.contains(" 0 failure(s)"), "{plain}");
-    assert_eq!(summary(&plain), summary(&set), "{set}");
+    assert_eq!(summary(plain), summary(&set), "{set}");
 }
 
 /// A rule of the project's own layer (`.lighthouse/rules`) with a variable its `where` never reads.

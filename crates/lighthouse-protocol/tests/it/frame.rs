@@ -117,3 +117,26 @@ fn a_failure_carries_the_error_body_as_data() {
         .unwrap_err();
     assert_eq!(error.data, Some(body));
 }
+
+#[test]
+fn handle_gives_the_params_and_refuses_those_of_another_shape() {
+    let doubled = Message::request(1, "double", 21)
+        .unwrap()
+        .handle(|n: i64| Ok(n * 2));
+    let refused = Message::request(2, "double", "no number")
+        .unwrap()
+        .handle(|n: i64| Ok(n * 2));
+
+    assert_eq!(doubled.unwrap(), 42);
+    assert_eq!(refused.unwrap_err().code, -32602);
+}
+
+#[test]
+fn method_not_found_is_the_json_rpc_error_of_an_unknown_method() {
+    let error = ErrorObject::method_not_found("no such method");
+
+    assert_eq!(
+        (error.code, error.message.as_str()),
+        (-32601, "no such method")
+    );
+}

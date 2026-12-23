@@ -3,20 +3,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The `JudgmentHistory` kind: every judgment recorded on a finding, oldest\nfirst.",
   "properties": {
-    "events": {
+    "fingerprint": {
+      "type": "string"
+    },
+    "records": {
       "items": {
         "description": "A `Judgment` record with its `id`, its `label` and its `suppressions`.",
         "type": "object"
       },
       "type": "array"
-    },
-    "fingerprint": {
-      "type": "string"
     }
   },
   "required": [
     "fingerprint",
-    "events"
+    "records"
   ],
   "title": "JudgmentHistory",
   "type": "object"

@@ -16,12 +16,12 @@ use std::{
 };
 
 use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
-use lighthouse_model::{Diagnostic, SuppressionKind, SuppressionStatus};
-use lighthouse_store::FindingRecord;
+use lighthouse_model::{Diagnostic, Suppressed, SuppressionKind, SuppressionStatus};
+use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session};
+use crate::{Result, Session, findings::allowance};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -211,8 +211,15 @@ struct Mark {
 /// Suppresses `finding` in the code when its target can hold a directive and
 /// the directive verifies; the file is written then. The answer says where
 /// the suppression is. A finding the project no longer reports is an error:
-/// a directive for it cannot be verified.
-pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Result<Placed> {
+/// a directive for it cannot be verified. With the answer come the findings
+/// the directives allow once one is written, for [`remember_allowed`] after
+/// the judgment is recorded.
+pub(crate) fn place(
+    session: &Session,
+    finding: &FindingRecord,
+    why: &str,
+) -> Result<(Placed, Vec<Suppressed>)> {
+    let refuse = |why| Ok((Placed::external(Some(why)), Vec::new()));
     let (engine, _) = session.engine()?;
     let before = engine.check_project(&[], &[])?;
     if !before
@@ -228,11 +235,11 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
     }
     let target = match Target::build(&engine, &before, session.root.as_path(), (finding, why)) {
         Ok(target) => target,
-        Err(refused) => return Ok(Placed::external(Some(refused))),
+        Err(refused) => return refuse(refused),
     };
     let written = match write(std::slice::from_ref(&target)) {
         Ok(written) => written,
-        Err(refused) => return Ok(Placed::external(Some(refused))),
+        Err(refused) => return refuse(refused),
     };
     let overlays = Overlays::from([(target.file.clone().into(), written.text.clone())]);
     let after = engine.check_overlaid(&[], &[], &overlays)?;
@@ -241,12 +248,26 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
         &[finding],
         (&target.file, &written.moves),
     ) {
-        Err(refused) => Ok(Placed::external(Some(refused))),
+        Err(refused) => refuse(refused),
         Ok(also) => {
             fs::write(session.root.join(&target.file), &written.text)?;
-            Ok(Placed::written(&target.file, written.line, also))
+            let placed = Placed::written(&target.file, written.line, also);
+            Ok((placed, after.suppressed.clone()))
         }
     }
+}
+
+/// Remembers the findings the directives in the code allow, once one has been
+/// written, so that they are shown as allowed before a check records them.
+pub(crate) fn remember_allowed(root: &Path, suppressed: &[Suppressed]) -> Result<()> {
+    let Some(mut store) = Store::open_existing(root)? else {
+        return Ok(());
+    };
+    let allowed: Vec<_> = suppressed
+        .iter()
+        .map(|s| (s.diagnostic.fingerprint.as_str(), allowance(s)))
+        .collect();
+    Ok(store.allow(&allowed)?)
 }
 
 /// `targets`, all in the same file, written into its text. Two directives

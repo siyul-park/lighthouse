@@ -49,8 +49,9 @@ fn log(dir: &tempfile::TempDir) -> Vec<Value> {
         .collect()
 }
 
-#[test]
-fn external_suppressions_move_into_the_code_and_leave_the_log() {
+/// A project with two suppressions recorded in the log, one by a person and
+/// one an agent proposed.
+fn recorded_in_the_log() -> tempfile::TempDir {
     let lib = format!("mod b;\n{HELPER}");
     let module = format!("{HELPER}\n");
     // Both files are at their line limit, so each suppression is recorded in
@@ -61,24 +62,21 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
     resolve(&dir, "src/b.rs", "agent:claude-code");
     accept(&dir, "src/b.rs", "agent:opus-review");
     assert_eq!(listing(&dir, "suppressed").len(), 2);
-    // A later judgment of an agent does not stand over the person's.
-    resolve(&dir, "src/lib.rs", "agent:claude-code");
-    assert!(
-        log(&dir)
-            .iter()
-            .filter(|r| r["kind"] == "Suppression")
-            .count()
-            >= 2
-    );
-    // The limit is lifted: a directive no longer costs a finding.
+    dir
+}
+
+/// Lifts the line limit: a directive no longer costs a finding.
+fn lift_the_limit(dir: &tempfile::TempDir) {
     let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
     fs::write(
         dir.path().join("lighthouse.toml"),
         config.replace("\"max\" = 4", "\"max\" = 100"),
     )
     .unwrap();
+}
 
-    let ran = lighthouse(dir.path())
+fn convert(dir: &tempfile::TempDir) -> std::process::Output {
+    lighthouse(dir.path())
         .args([
             "review",
             "convert",
@@ -88,7 +86,24 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
             "json",
         ])
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+#[test]
+fn external_suppressions_move_into_the_code_and_leave_the_log() {
+    let dir = recorded_in_the_log();
+    // A later judgment of an agent does not stand over the person's.
+    resolve(&dir, "src/lib.rs", "agent:claude-code");
+    assert!(
+        log(&dir)
+            .iter()
+            .filter(|r| r["kind"] == "Suppression")
+            .count()
+            >= 2
+    );
+    lift_the_limit(&dir);
+
+    let ran = convert(&dir);
     let out = String::from_utf8_lossy(&ran.stdout).into_owned();
     assert!(
         ran.status.success(),
@@ -125,6 +140,13 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
                 && r["spec"]["wasAttributedTo"]["id"] == "kim"
         ),
         "{log:?}"
+    );
+    let fingerprint = fingerprint_of_in(&dir, "design/no-panic", "src/b.rs");
+    let shown =
+        stdout(lighthouse(dir.path()).args(["review", "show", &fingerprint, "--detail", "full"]));
+    assert!(
+        shown.contains("allowed:     inSource directive at src/b.rs:"),
+        "shown as allowed before a check: {shown}"
     );
     let after =
         stdout(lighthouse(dir.path()).args(["check", "--format", "json", "--detail", "full"]));
@@ -235,4 +257,29 @@ fn an_agent_must_name_itself_to_convert() {
     assert!(!ran.status.success());
     let said = String::from_utf8_lossy(&ran.stderr).into_owned();
     assert!(said.contains("an agent must name itself"), "{said}");
+}
+
+#[test]
+fn a_conversion_whose_cache_cannot_be_written_still_retires_the_log() {
+    let dir = recorded_in_the_log();
+    lift_the_limit(&dir);
+    rusqlite::Connection::open(dir.path().join(".lighthouse/lighthouse.db"))
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER no_allowance BEFORE INSERT ON allowances \
+             BEGIN SELECT RAISE(ABORT, 'the cache is full'); END;",
+        )
+        .unwrap();
+
+    let ran = convert(&dir);
+
+    assert!(!ran.status.success(), "the failure is told");
+    let source = fs::read_to_string(dir.path().join("src/b.rs")).unwrap();
+    assert!(source.contains("lighthouse:"), "{source}");
+    let log = log(&dir);
+    assert!(
+        log.iter()
+            .any(|r| r["spec"]["reason"] == "converted to a directive in the code"),
+        "the log still holds what the code now says: {log:?}"
+    );
 }

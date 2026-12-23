@@ -100,6 +100,45 @@ pub(crate) struct Hook<'a> {
 }
 
 impl Hook<'_> {
+    /// The check of `files` after `event`, its findings cut to those the
+    /// session introduced against its baselines `before`. What it introduced
+    /// and resolved is recorded as signals: a signal that cannot be recorded
+    /// is said on stderr and never costs the agent the answer of the hook, and
+    /// what an incomplete analysis did not check is not said to be resolved.
+    fn introduced(
+        &mut self,
+        (session, here, id): (&Session, &Path, Option<&str>),
+        event: Event,
+        files: Vec<PathBuf>,
+        before: &[baseline::Baseline],
+    ) -> Result<Checked> {
+        let mut checked = self.checked(here, request(files, true))?;
+        let now = checked.run.diagnostics.clone();
+        baseline::introduced(&mut checked.run.diagnostics, before);
+        let resolved = if checked.summary().status == RunStatus::Incomplete {
+            Vec::new()
+        } else {
+            baseline::gone(before, &now)
+        };
+        if let Err(e) = signal::capture_findings(
+            session,
+            id.unwrap_or(NO_SESSION),
+            event.name(),
+            &checked.run.diagnostics,
+            &resolved,
+            &Attribution::new(AgentKind::SoftwareAgent, Some("claude-code".to_owned())),
+        ) {
+            let _ = writeln!(self.err, "lighthouse hook: signals: {e}");
+        }
+        Ok(checked)
+    }
+
+    /// A check of the project that `here` belongs to, over the project the
+    /// hook keeps loaded.
+    fn checked(&self, here: &Path, request: CheckRequest) -> Result<Checked> {
+        self.kept().check((here, None), |_| Ok(request))
+    }
+
     fn kept(&self) -> MutexGuard<'_, Warm> {
         self.warm.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -180,7 +219,7 @@ fn answer_event(
                 return Ok(None);
             }
             let found = if root.join(&file).exists() {
-                checked(hook, &here, request(vec![root.join(&file)], false))?
+                hook.checked(&here, request(vec![root.join(&file)], false))?
                     .run
                     .diagnostics
             } else {
@@ -194,17 +233,13 @@ fn answer_event(
             else {
                 return Ok(None);
             };
-            let mut checked = checked(hook, &here, request(vec![root.join(&file)], true))?;
             let before = id.and_then(|id| baseline::load(&root, id, &file));
-            let now = checked.run.diagnostics.clone();
-            if let Some(before) = &before {
-                baseline::introduced(&mut checked.run.diagnostics, std::slice::from_ref(before));
-            }
-            let gone = before
-                .as_ref()
-                .map(|b| baseline::gone(std::slice::from_ref(b), &now))
-                .unwrap_or_default();
-            record_findings(&session, id, event, &checked, &gone, hook.err);
+            let checked = hook.introduced(
+                (&session, &here, id),
+                event,
+                vec![root.join(&file)],
+                before.as_slice(),
+            )?;
             Ok(after_edit(&checked, allow_incomplete, before.is_none()))
         }
         Event::Stop => {
@@ -218,11 +253,7 @@ fn answer_event(
                 .collect();
             let mut stopped = None;
             if !files.is_empty() {
-                let mut checked = checked(hook, &here, request(files, true))?;
-                let now = checked.run.diagnostics.clone();
-                baseline::introduced(&mut checked.run.diagnostics, &before);
-                let gone = baseline::gone(&before, &now);
-                record_findings(&session, id, event, &checked, &gone, hook.err);
+                let checked = hook.introduced((&session, &here, id), event, files, &before)?;
                 stopped = at_stop(&checked, allow_incomplete, stop_hook_active);
             }
             Ok(with_open_signals(
@@ -249,41 +280,6 @@ pub(crate) fn hook_dir(payload: &Value) -> Result<PathBuf> {
 fn found(hook: &Hook<'_>, payload: &Value) -> Result<Option<(PathBuf, Session)>> {
     let here = hook_dir(payload)?;
     Ok(hook.kept().find(&here)?.map(|session| (here, session)))
-}
-
-/// A check of the project that `here` belongs to, over the project the hook
-/// keeps loaded.
-fn checked(hook: &Hook<'_>, here: &Path, request: CheckRequest) -> Result<Checked> {
-    hook.kept().check((here, None), |_| Ok(request))
-}
-
-/// Records the findings the session introduced and resolved as signals. A
-/// signal that cannot be recorded is said on stderr and never costs the agent
-/// the answer of the hook. What an incomplete analysis did not check is not
-/// said to be resolved.
-fn record_findings(
-    session: &Session,
-    id: Option<&str>,
-    event: Event,
-    checked: &Checked,
-    gone: &[String],
-    err: &mut dyn Write,
-) {
-    let resolved = if checked.summary().status == RunStatus::Incomplete {
-        &[]
-    } else {
-        gone
-    };
-    if let Err(e) = signal::capture_findings(
-        session,
-        id.unwrap_or(NO_SESSION),
-        event.name(),
-        &checked.run.diagnostics,
-        resolved,
-        &Attribution::new(AgentKind::SoftwareAgent, Some("claude-code".to_owned())),
-    ) {
-        let _ = writeln!(err, "lighthouse hook: signals: {e}");
-    }
 }
 
 /// `stopped` with the review task of the session's open signals, when the
@@ -473,10 +469,10 @@ fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) ->
             parts.push(format!("{n} {what}"));
         }
     }
-    let message = if parts.is_empty() {
-        String::new()
-    } else {
-        format!("Lighthouse: {} introduced this session.", parts.join(", "))
-    };
-    (!message.is_empty()).then(|| notice(message))
+    (!parts.is_empty()).then(|| {
+        notice(format!(
+            "Lighthouse: {} introduced this session.",
+            parts.join(", ")
+        ))
+    })
 }

@@ -15,6 +15,6 @@ mod wire;
 
 pub use client::{Connection, connect, ensure, status, stop};
 pub use peer::permits;
-pub use server::{Ended, Runner, serve};
-pub use socket::{Socket, socket_for, socket_in};
-pub use wire::{Hello, Output, Refusal, Run, identity};
+pub use server::{Ended, serve};
+pub use socket::{socket_for, socket_in};
+pub use wire::{Hello, Output, Run, identity};

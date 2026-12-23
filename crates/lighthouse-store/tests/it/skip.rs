@@ -3,7 +3,8 @@
 use std::{thread, time::Duration};
 
 use crate::support::*;
-use lighthouse_store::{Run, RunSummary, Status, Store, Unchecked};
+use lighthouse_model::SuppressionKind;
+use lighthouse_store::{Allowance, Run, RunSummary, Standing, Status, Store, Unchecked};
 use rusqlite::Connection;
 
 /// A store on disk with a run recorded, and a connection that can tamper with
@@ -132,4 +133,24 @@ fn prune_deletes_the_sightings_of_the_findings_it_deletes() {
         .unwrap();
     assert_eq!(store.prune(None).unwrap(), 1);
     assert_eq!(count(), 1);
+}
+
+#[test]
+fn allow() {
+    let first = base();
+    let (_dir, mut store, _raw) = recorded(&first);
+    let allowance = Allowance {
+        kind: SuppressionKind::InSource,
+        file: Some("a.go".to_owned()),
+        line: Some(1),
+        justification: "kept".to_owned(),
+    };
+
+    store.allow(&[("f1", allowance.clone())]).unwrap();
+    assert_eq!(store.finding("f1").unwrap().allowance, Some(allowance));
+    assert_eq!(standing_of(&store, "f1"), Some(Standing::Allowed));
+
+    // The run that equals the last one says the directive is gone.
+    store.record(&first).unwrap();
+    assert_eq!(store.finding("f1").unwrap().allowance, None);
 }

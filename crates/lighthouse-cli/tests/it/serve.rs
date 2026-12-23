@@ -3,18 +3,20 @@
 
 use std::{
     fs,
-    os::unix::net::UnixListener,
+    io::BufReader,
+    os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     process::{Child, Command, Output as Process, Stdio},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
 
-use lighthouse_cli::serve::{
-    self, Hello, Output, Refusal, Run, Runner, Socket, permits, socket_in,
-};
-use lighthouse_protocol::{ErrorObject, Message, read_message, write_message};
+use lighthouse_cli::serve::{self, Ended, Hello, Output, Run, permits, socket_in};
+use lighthouse_protocol::{Message, read_message, write_message};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -216,20 +218,16 @@ impl Drop for Stop<'_> {
 
 /// A server that answers every command with a fixed output, and keeps what it
 /// was asked.
-struct Canned(Mutex<Vec<Run>>);
-
-impl Runner for Canned {
-    fn run(&self, run: &Run) -> Result<Output, Refusal> {
-        self.0.lock().unwrap().push(run.clone());
-        if run.argv.iter().any(|arg| arg == "--strict") {
-            return Err(Refusal("not run here".to_owned()));
-        }
-        Ok(Output {
-            stdout: "from the server\n".to_owned(),
-            stderr: "a note\n".to_owned(),
-            exit: 7,
-        })
+fn canned(asked: &Mutex<Vec<Run>>, run: &Run) -> Result<Output, String> {
+    asked.lock().unwrap().push(run.clone());
+    if run.argv.iter().any(|arg| arg == "--strict") {
+        return Err("not run here".to_owned());
     }
+    Ok(Output {
+        stdout: "from the server\n".to_owned(),
+        stderr: "a note\n".to_owned(),
+        exit: 7,
+    })
 }
 
 #[test]
@@ -237,11 +235,12 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
     let dir = text_project();
     let runtime = runtime();
     let path = socket(dir.path(), runtime.path());
-    let canned = Canned(Mutex::new(Vec::new()));
+    let asked = Mutex::new(Vec::new());
+    let answering = |run: &Run| canned(&asked, run);
     let hello = build_of_the_program();
     thread::scope(|scope| {
         let _stop = Stop(&path);
-        scope.spawn(|| serve::serve(&path, Duration::from_secs(30), (&hello, &canned)).unwrap());
+        scope.spawn(|| serve::serve(&path, Duration::from_secs(30), (&hello, &answering)).unwrap());
         let until = Instant::now() + Duration::from_secs(5);
         while !path.exists() {
             assert!(Instant::now() < until);
@@ -271,7 +270,7 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
             "a command the server does not run is left to the client"
         );
     });
-    let asked = canned.0.lock().unwrap();
+    let asked = asked.lock().unwrap();
     assert_eq!(asked[0].env["LIGHTHOUSE_ATTRIBUTED_TO"], "me");
     assert!(asked[0].env.keys().all(|name| Run::decides(name)));
     assert!(asked[0].argv.contains(&"check".to_owned()));
@@ -281,7 +280,9 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
 fn a_socket_nobody_listens_on_is_not_a_server() {
     let (stale, alone) = (text_project(), text_project());
     let runtime = runtime();
-    drop(Socket::claim(&socket(stale.path(), runtime.path())).unwrap());
+    let left = socket(stale.path(), runtime.path());
+    fs::create_dir_all(left.parent().unwrap()).unwrap();
+    drop(UnixListener::bind(&left).unwrap());
 
     let check = |dir: &Path, flag: &[&str]| {
         seen(
@@ -345,11 +346,100 @@ fn a_server_of_another_build_is_told_to_shut_down_and_the_command_runs_here() {
         .unwrap();
     assert_eq!(seen(&out), seen(&local));
     assert_eq!(other.join().unwrap(), ["initialize", "shutdown"]);
-    let _ = ErrorObject {
-        code: 0,
-        message: String::new(),
-        data: None,
+}
+
+#[test]
+fn a_command_that_panics_is_answered_as_an_error_and_does_not_keep_the_server() {
+    let dir = text_project();
+    let runtime = runtime();
+    let path = socket(dir.path(), runtime.path());
+    let hello = serve::identity();
+    let panics = |_: &Run| -> Result<Output, String> { panic!("boom") };
+    thread::scope(|scope| {
+        let server = scope
+            .spawn(|| serve::serve(&path, Duration::from_millis(500), (&hello, &panics)).unwrap());
+        let until = Instant::now() + Duration::from_secs(5);
+        let stream = loop {
+            if let Ok(stream) = std::os::unix::net::UnixStream::connect(&path) {
+                break stream;
+            }
+            assert!(Instant::now() < until);
+            thread::sleep(Duration::from_millis(10));
+        };
+        let mut reader = std::io::BufReader::new(stream.try_clone().unwrap());
+        let mut writer = stream;
+        let request = Message::request(1, "lighthouse/run", asked_in(&[])).unwrap();
+        write_message(&mut writer, &request).unwrap();
+        let reply = read_message(&mut reader).unwrap().unwrap();
+        assert_eq!(reply.error.unwrap().code, -32603);
+        drop((reader, writer));
+
+        assert_eq!(server.join().unwrap(), Ended::Done);
+    });
+}
+
+#[test]
+fn a_server_told_to_shut_down_ends_that_connection_and_runs_nothing_more() {
+    let dir = text_project();
+    let runtime = runtime();
+    let path = socket(dir.path(), runtime.path());
+    let hello = serve::identity();
+    let ran = AtomicUsize::new(0);
+    let counts = |_: &Run| -> Result<Output, String> {
+        ran.fetch_add(1, Ordering::SeqCst);
+        Err("counted".to_owned())
     };
+    thread::scope(|scope| {
+        let server = scope
+            .spawn(|| serve::serve(&path, Duration::from_secs(60), (&hello, &counts)).unwrap());
+        let connect = || {
+            let until = Instant::now() + Duration::from_secs(5);
+            loop {
+                if let Ok(stream) = UnixStream::connect(&path) {
+                    let wait = Some(Duration::from_secs(5));
+                    stream.set_read_timeout(wait).unwrap();
+                    return (BufReader::new(stream.try_clone().unwrap()), stream);
+                }
+                assert!(Instant::now() < until);
+                thread::sleep(Duration::from_millis(10));
+            }
+        };
+        let (mut other_reader, mut other) = connect();
+        let (mut reader, mut writer) = connect();
+        let run = |id| Message::request(id, "lighthouse/run", asked_in(&[])).unwrap();
+        // The other connection is being served before the server is told to stop.
+        write_message(&mut other, &run(1)).unwrap();
+        read_message(&mut other_reader).unwrap().unwrap();
+        let shutdown = Message::request(1, "shutdown", ()).unwrap();
+        write_message(&mut writer, &shutdown).unwrap();
+        assert!(read_message(&mut reader).unwrap().unwrap().error.is_none());
+
+        // Whether the write is taken depends on how far the server got.
+        let _ = write_message(&mut writer, &run(2));
+        let ended = read_message(&mut reader);
+        write_message(&mut other, &run(2)).unwrap();
+        let refused = read_message(&mut other_reader).unwrap().unwrap();
+        drop((other_reader, other));
+        let until = Instant::now() + Duration::from_secs(5);
+        while !server.is_finished() && Instant::now() < until {
+            thread::sleep(Duration::from_millis(10));
+        }
+        let returned = server.is_finished();
+        drop((reader, writer));
+
+        assert!(
+            matches!(ended, Ok(None)),
+            "the connection stayed: {ended:?}"
+        );
+        assert!(refused.error.is_some());
+        assert!(returned, "`serve` did not return");
+        assert_eq!(server.join().unwrap(), Ended::Done);
+    });
+    assert_eq!(
+        ran.load(Ordering::SeqCst),
+        1,
+        "only the run before the shutdown"
+    );
 }
 
 #[test]

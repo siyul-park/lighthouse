@@ -9,7 +9,7 @@ use tempfile::TempDir;
 
 use crate::{
     mcp::Client,
-    review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, stdout},
+    review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, shown, stdout},
 };
 
 fn project() -> TempDir {
@@ -175,4 +175,183 @@ fn a_person_may_accept_and_the_mcp_never_records_a_person() {
 
     let accepted = accept(&dir, &fingerprint, Some("person:kim"));
     assert!(accepted.status.success());
+}
+
+#[test]
+fn an_accepted_suppression_is_shown_by_its_directive_before_and_after_a_check() {
+    let dir = project();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    assert!(
+        accept(&dir, &fingerprint, Some("agent:opus-review"))
+            .status
+            .success()
+    );
+    let show = |detail: &str, format: &str| {
+        stdout(lighthouse(dir.path()).args([
+            "review",
+            "show",
+            &fingerprint,
+            "--detail",
+            detail,
+            "--format",
+            format,
+        ]))
+    };
+    let shown = || {
+        (
+            [show("compact", "text"), show("full", "text")],
+            records(&show("full", "json")).remove(0),
+        )
+    };
+
+    let before = shown();
+    lighthouse(dir.path()).arg("check").assert().success();
+    let after = shown();
+
+    for (texts, json) in [before, after] {
+        for text in texts {
+            assert!(
+                text.contains("allowed:     inSource directive at src/lib.rs:"),
+                "{text}"
+            );
+            assert!(!text.contains("(suppression"), "{text}");
+        }
+        assert_eq!(json["allowance"]["file"], "src/lib.rs", "{json}");
+        // What the log says, which has no suppression of an accepted one.
+        assert!(json["suppressions"][0]["suppression"].is_null(), "{json}");
+        assert_eq!(json["suppressions"][0]["standing"], "allowed");
+    }
+}
+
+#[test]
+fn a_directive_deleted_before_the_next_check_allows_nothing() {
+    let dir = project();
+    lighthouse(dir.path()).arg("check").assert().success();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    lighthouse(dir.path()).arg("check").assert().success();
+    assert!(
+        accept(&dir, &fingerprint, Some("agent:opus-review"))
+            .status
+            .success()
+    );
+    fs::write(dir.path().join("src/lib.rs"), HELPER).unwrap();
+
+    let report = stdout(lighthouse(dir.path()).args(["check", "--format", "json"]));
+
+    assert!(report.contains("design/no-panic"), "{report}");
+    let all = listing(&dir, "all");
+    let finding = all
+        .iter()
+        .find(|f| f["fingerprint"] == fingerprint.as_str());
+    assert!(
+        finding.is_some_and(|f| f.get("allowance").is_none() && f["state"] == "open"),
+        "{all:?}"
+    );
+}
+
+/// Two findings nothing but their order tells apart.
+const TWICE: &str = "pub fn run(x: u8) -> u8 {\n    let y = x + 1; // TODO: handle overflow\n    let z = y + 1; // TODO: handle overflow\n    z\n}\n";
+
+/// A project with `TWICE`, both of its findings judged: the one `suppressed`
+/// names by an agent's proposal, the other by a person.
+fn judged_twice(suppressed: usize) -> (TempDir, [String; 2], Value) {
+    let dir = rust_project(&[("src/lib.rs", TWICE)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    let both = fingerprints(&dir);
+    assert_eq!(both.len(), 2);
+    let pair = [both[suppressed].clone(), both[1 - suppressed].clone()];
+    let judge = |fingerprint: &str, extra: &[&str]| {
+        lighthouse(dir.path())
+            .args(["review", "resolve", fingerprint, "--judgment", "fail"])
+            .args(extra)
+            .assert()
+            .success();
+    };
+    judge(&pair[1], &["--attributed-to", "person:kim"]);
+    let proposal = ["--suppress", "a wire name", "--attributed-to", "agent:one"];
+    judge(&pair[0], &proposal);
+    let judgment = shown(&dir, &pair[1])["judgment"].clone();
+    assert!(!judgment.is_null());
+    (dir, pair, judgment)
+}
+
+/// Both findings, by line.
+fn fingerprints(dir: &TempDir) -> Vec<String> {
+    let mut found = listing(dir, "all");
+    found.retain(|f| f["rule"] == "design/no-todo" && f["state"] != "resolved");
+    found.sort_by_key(|f| f["locator"]["span"]["start"]["line"].as_u64());
+    found
+        .iter()
+        .map(|f| f["fingerprint"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// A comment's directive is written for the whole file, so accepting the
+/// suppression of one of the two allows both.
+#[test]
+fn accepting_one_of_two_equal_findings_allows_them_under_their_own_identity() {
+    for suppressed in [0, 1] {
+        let (dir, [one, other], judgment) = judged_twice(suppressed);
+
+        let accepted = accept(&dir, &one, Some("agent:opus-review"));
+
+        assert!(accepted.status.success());
+        let stands = |when: &str| {
+            for fingerprint in [&one, &other] {
+                let finding = shown(&dir, fingerprint);
+                assert_eq!(finding["standing"], "allowed", "{when}: {finding}");
+            }
+            assert_eq!(shown(&dir, &other)["judgment"], judgment, "{when}");
+        };
+        stands("at once");
+        lighthouse(dir.path()).arg("check").assert().success();
+        stands("after check");
+    }
+}
+
+#[test]
+fn a_directive_for_one_of_two_equal_findings_leaves_the_other_its_identity() {
+    for suppressed in [0, 1] {
+        let (dir, [one, other], judgment) = judged_twice(suppressed);
+        let line = suppressed + 1;
+        let mut lines: Vec<&str> = TWICE.lines().collect();
+        lines.insert(
+            line,
+            "    // lighthouse:disable-next-line design/no-todo -- tracked elsewhere",
+        );
+        fs::write(dir.path().join("src/lib.rs"), lines.join("\n") + "\n").unwrap();
+
+        lighthouse(dir.path()).arg("check").assert().success();
+
+        let allowed = shown(&dir, &one);
+        assert_eq!(allowed["allowance"]["kind"], "inSource", "{allowed}");
+        let kept = shown(&dir, &other);
+        assert_eq!(kept["state"], "open", "{suppressed}: {kept}");
+        assert_eq!(kept["judgment"], judgment, "{suppressed}: {kept}");
+        assert!(kept["allowance"].is_null(), "{suppressed}: {kept}");
+    }
+}
+
+#[test]
+fn a_cache_that_cannot_be_written_loses_no_judgment() {
+    let dir = project();
+    let (fingerprint, _) = propose(&dir, "agent:claude-code");
+    rusqlite::Connection::open(dir.path().join(".lighthouse/lighthouse.db"))
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER no_allowance BEFORE INSERT ON allowances \
+             BEGIN SELECT RAISE(ABORT, 'the cache is full'); END;",
+        )
+        .unwrap();
+
+    let out = accept(&dir, &fingerprint, Some("agent:opus-review"));
+
+    assert!(!out.status.success(), "the failure is told");
+    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    assert!(source.contains("lighthouse:"), "{source}");
+    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    assert!(
+        log.contains("agent:opus-review") || log.contains("opus-review"),
+        "{log}"
+    );
 }

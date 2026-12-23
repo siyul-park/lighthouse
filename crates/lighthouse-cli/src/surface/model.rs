@@ -14,6 +14,7 @@ use crate::surface::{
     args::{ModelAttachArgs, ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs},
     list::{omitted_line, page},
     reply::{Context, Format, Reply},
+    rule::rate_lines,
 };
 use lighthouse_model::exit;
 
@@ -188,17 +189,14 @@ fn attached_text(attachment: &Attachment) -> String {
         attachment.report.labelled, attachment.report.decided
     );
     if let Some(metrics) = metrics {
-        for (name, rate) in [
-            ("precision", metrics.precision),
-            ("recall", metrics.recall),
-            ("coverage", metrics.coverage),
-        ] {
-            let _ = writeln!(
-                out,
-                "  {name}: {}",
-                rate.map_or("-".to_owned(), |r| r.to_string())
-            );
-        }
+        rate_lines(
+            &mut out,
+            &[
+                ("precision", metrics.precision),
+                ("recall", metrics.recall),
+                ("coverage", metrics.coverage),
+            ],
+        );
     }
     out
 }

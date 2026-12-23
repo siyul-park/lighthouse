@@ -2,18 +2,18 @@
 //! leaves the command to the caller when it cannot.
 
 use std::{
-    io::{BufReader, Write},
+    io::BufReader,
     os::unix::net::UnixStream,
     path::Path,
     process::{Command, Stdio},
     time::Duration,
 };
 
-use lighthouse_protocol::{Id, Message, read_message, write_message};
+use lighthouse_protocol::{INITIALIZE, Id, Message, SHUTDOWN, read_message, write_message};
 
 use crate::serve::{
     socket::socket_for,
-    wire::{Hello, INITIALIZE, Output, RUN, Run, SHUTDOWN, identity},
+    wire::{Hello, Output, RUN, Run, identity},
 };
 
 /// The most the log of a server holds before it is started afresh.
@@ -52,7 +52,6 @@ impl Connection {
         let id = self.next;
         let request = Message::request(id, method, params).map_err(|e| e.to_string())?;
         write_message(&mut self.writer, &request).map_err(|e| e.to_string())?;
-        self.writer.flush().map_err(|e| e.to_string())?;
         loop {
             let message = read_message(&mut self.reader)
                 .map_err(|e| e.to_string())?

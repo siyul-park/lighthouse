@@ -61,6 +61,7 @@ pub struct Query {
 }
 
 /// The remembered findings that wait for review.
+#[derive(Default)]
 pub struct Listed {
     pub findings: Vec<FindingRecord>,
     /// What opening the store skipped in the log, such as a last line an
@@ -369,18 +370,24 @@ fn settle(
 ) -> Result<Recorded> {
     let why = review.suppress.as_deref().unwrap_or_default();
     long_enough(&review.fingerprint)?;
-    let placed = if review.judgment == Judgment::Fail {
+    let (placed, allowed) = if review.judgment == Judgment::Fail {
         let session = session.ok_or("placing a suppression needs the project's session")?;
         let finding = show(root, &review.fingerprint)?;
         suppress::place(session, &finding, why)?
     } else {
-        Placed::external(None)
+        (Placed::external(None), Vec::new())
     };
     let recorded = NewJudgment {
         suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
         ..review.clone()
     };
     let mut recorded = resolve(root, user, &recorded)?;
+    // Last: what the store remembers of the directive is a cache, and writing
+    // it may fail without the code and the log disagreeing.
+    if placed.kind == SuppressionKind::InSource {
+        suppress::remember_allowed(root, &allowed)?;
+        recorded.standing = show(root, &recorded.record.spec.fingerprint)?.standing;
+    }
     recorded.suppression = Some(placed);
     Ok(recorded)
 }

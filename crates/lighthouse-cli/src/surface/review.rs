@@ -26,7 +26,7 @@ use crate::surface::{
 /// Findings of a JSON listing when `--limit` is not given.
 const JSON_LIMIT: usize = 50;
 /// Said when no check has recorded anything yet.
-const NOTHING_RECORDED: &str = "no findings recorded yet: run `check` first";
+const NOTHING_RECORDED: &str = "no findings recorded yet (run `lighthouse check`)";
 
 /// The `ReviewList` kind: the findings that ask for review.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -58,7 +58,7 @@ pub(super) enum ReviewList {
 #[derive(Debug, Serialize, JsonSchema)]
 pub(super) struct JudgmentHistory {
     fingerprint: String,
-    events: Vec<JudgmentRecord>,
+    records: Vec<JudgmentRecord>,
 }
 
 /// `review list`.
@@ -69,29 +69,9 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
         status: args.status.into(),
         all_tiers: args.all,
     };
-    let Some(tasks) = review::list(&root, &query)? else {
-        let nothing = Some(NOTHING_RECORDED);
-        let list = match args.detail {
-            Detail::Compact => ReviewList::Compact {
-                groups: Grouped::of(Vec::new(), &GroupOptions::default()).data(),
-                notices: Vec::new(),
-                note: nothing,
-            },
-            Detail::Full => ReviewList::Full {
-                tasks: Vec::new(),
-                omitted: 0,
-                notices: Vec::new(),
-                note: nothing,
-            },
-        };
-        let reply = match format {
-            Format::Json => Reply::json(&list)?,
-            Format::Text => Reply::text(String::new()),
-        };
-        return Ok(
-            reply.with_notices(&["no findings recorded yet (run `lighthouse check`)".into()])
-        );
-    };
+    let recorded = review::list(&root, &query)?;
+    let note = recorded.is_none().then_some(NOTHING_RECORDED);
+    let tasks = recorded.unwrap_or_default();
     let reply = match format {
         Format::Text => {
             let shown = page(tasks.findings, args.limit);
@@ -107,13 +87,19 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
             let notices = tasks.notices.clone();
             Reply::json(&match args.detail {
                 Detail::Compact => {
-                    let catalog = catalog_at(&root, &ctx.user).ok();
-                    let descriptors = match ctx.session() {
-                        Ok(session) => Some(Fixing::of(&session)?.all(
-                            &session.catalog,
-                            tasks.findings.iter().map(|f| f.rule.as_str()),
-                        )),
-                        Err(_) => None,
+                    // What only the rows of findings need is not loaded
+                    // without one.
+                    let (catalog, descriptors) = if tasks.findings.is_empty() {
+                        (None, None)
+                    } else {
+                        let descriptors = match ctx.session() {
+                            Ok(session) => Some(Fixing::of(&session)?.all(
+                                &session.catalog,
+                                tasks.findings.iter().map(|f| f.rule.as_str()),
+                            )),
+                            Err(_) => None,
+                        };
+                        (catalog_at(&root, &ctx.user).ok(), descriptors)
                     };
                     let options = GroupOptions {
                         catalog: catalog.as_ref(),
@@ -125,19 +111,25 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
                     ReviewList::Compact {
                         groups: Grouped::of(entries, &options).data(),
                         notices,
-                        note: None,
+                        note,
                     }
                 }
-                Detail::Full => ReviewList::Full {
-                    omitted: tasks.findings.len().saturating_sub(limit),
-                    tasks: tasks.findings.into_iter().take(limit).collect(),
-                    notices,
-                    note: None,
-                },
+                Detail::Full => {
+                    let shown = page(tasks.findings, Some(limit));
+                    ReviewList::Full {
+                        tasks: shown.items,
+                        omitted: shown.omitted,
+                        notices,
+                        note,
+                    }
+                }
             })?
         }
     };
-    Ok(reply.with_notices(&tasks.notices))
+    Ok(match note {
+        Some(said) => reply.with_notices(&[said.into()]),
+        None => reply.with_notices(&tasks.notices),
+    })
 }
 
 /// `review show`.
@@ -154,20 +146,20 @@ pub(crate) fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Resu
 
 /// `review history`.
 pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<Reply> {
-    let events = review::history(&ctx.root()?, &args.fingerprint)?;
-    let notices = if events.is_empty() {
+    let records = review::history(&ctx.root()?, &args.fingerprint)?;
+    let notices = if records.is_empty() {
         vec![format!("no judgments recorded for {}", args.fingerprint)]
     } else {
         Vec::new()
     };
     let history = JudgmentHistory {
         fingerprint: args.fingerprint.clone(),
-        events,
+        records,
     };
     let reply = Reply::data(format, &history, || {
-        let ids: Vec<&str> = history.events.iter().map(|e| e.id.as_str()).collect();
-        let rows = history.events.iter().zip(Fingerprint::prefixes(&ids));
-        rows.map(|(e, prefix)| event_row(e, prefix) + "\n")
+        let ids: Vec<&str> = history.records.iter().map(|r| r.id.as_str()).collect();
+        let rows = history.records.iter().zip(Fingerprint::prefixes(&ids));
+        rows.map(|(record, prefix)| record_row(record, prefix) + "\n")
             .collect()
     })?;
     Ok(reply.with_notices(&notices))
@@ -381,10 +373,10 @@ fn detail(shown: &Shown) -> String {
         let _ = writeln!(out, "{label:<13}{value}");
     };
     field("fingerprint:", finding.fingerprint.clone());
-    let tier = finding.authored_severity;
+    let authored = finding.authored_severity;
     field(
         "rule:",
-        format!("{} ({}, {tier})", finding.rule, finding.severity),
+        format!("{} ({}, {authored})", finding.rule, finding.severity),
     );
     field("location:", format!("{}:{}", finding.path, finding.line()));
     if let Some(symbol) = &finding.symbol {
@@ -438,16 +430,19 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     for hiding in shown.suppressions.iter().flatten() {
         let who = hiding.by.id.as_deref().unwrap_or("-");
         let said = hiding.reason.as_deref().unwrap_or("-");
-        let kept = hiding.suppression.as_deref().unwrap_or("-");
         let suppression = match hiding.suppression_status {
             Some(SuppressionStatus::UnderReview) => "suppression proposed",
             Some(SuppressionStatus::Rejected) => "suppression rejected",
             Some(SuppressionStatus::Accepted) | None => "suppression",
         };
+        let kept = hiding
+            .suppression
+            .as_ref()
+            .map_or_else(String::new, |why| format!(" ({suppression}: {why})"));
         field(
             "judged:",
             format!(
-                "{} by {who} at {}: {said} ({suppression}: {kept})",
+                "{} by {who} at {}: {said}{kept}",
                 hiding.judgment, hiding.at
             ),
         );
@@ -474,7 +469,7 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     }
 }
 
-fn event_row(record: &JudgmentRecord, id: &str) -> String {
+fn record_row(record: &JudgmentRecord, id: &str) -> String {
     let suppression = record.suppressions.first().map_or("-".to_owned(), |s| {
         format!("{}:{}", s.spec.kind, s.spec.justification)
     });

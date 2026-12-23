@@ -1,15 +1,12 @@
 use std::{
+    any::Any,
     io::{BufRead, Write},
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
-use serde::Serialize;
 use serde_json::Value;
 use thiserror::Error;
 
-use super::frame::{
-    INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, PARSE_ERROR, SERVER_NOT_INITIALIZED,
-};
 use crate::{
     CLASSIFY, CreateFineTuningJobRequest, EDIT, EXIT, EditParams, EditResult, ErrorObject,
     FineTuningJob, FrameError, INDEX, INITIALIZE, IndexParams, IndexResult, InitializeParams,
@@ -57,34 +54,57 @@ pub enum ServeError {
     Frame(#[from] FrameError),
 }
 
-/// What the loop knows of the conversation.
-#[derive(Default)]
-struct Session {
-    initialized: bool,
-    shutdown: bool,
-}
-
-/// Answers requests from `reader` on `writer` until the host sends `exit`.
-/// Returns `Ok` after a `shutdown` followed by `exit`, or by the input closing
-/// once `shutdown` was answered (a host that went away after asking the plugin
-/// to stop). Input that closes before `shutdown` is [`ServeError::Closed`]; a
-/// malformed message is answered with a parse error and ends the loop. A
-/// request other than `initialize` before a successful one is refused. The
-/// loop knows framing and method names only, nothing about the code model.
+/// Answers requests from `reader` on `writer` until the host sends `exit`,
+/// each with what `handler` gives for its method. A request other than
+/// `initialize` before a successful one is refused; see [`respond`] for how a
+/// session ends.
 pub fn serve(
-    mut reader: impl BufRead,
-    mut writer: impl Write,
+    reader: impl BufRead,
+    writer: impl Write,
     handler: &mut impl Handler,
 ) -> Result<(), ServeError> {
-    let mut session = Session::default();
+    let mut initialized = false;
+    respond(reader, writer, |method, request| match method {
+        INITIALIZE => {
+            let result = request.handle(|p| initialize(handler, p));
+            initialized |= result.is_ok();
+            result
+        }
+        _ if !initialized => Err(ErrorObject::not_initialized(format!(
+            "`{method}` before `initialize`"
+        ))),
+        INDEX => request.handle(|p| handler.index(p)),
+        CLASSIFY => request.handle(|p| handler.classify(p)),
+        TRAIN => request.handle(|p| handler.train(p)),
+        EDIT => request.handle(|p| handler.edit(p)),
+        SHUTDOWN => Ok(Value::Null),
+        other => Err(ErrorObject::method_not_found(format!(
+            "unknown method {other}"
+        ))),
+    })
+}
+
+/// The loop of one JSON-RPC connection: answers each request from `reader` on
+/// `writer` with what `answer` gives for its method, until the peer sends
+/// `exit`. Returns `Ok` after an answered `shutdown` followed by `exit`, or by
+/// the input closing (a peer that went away after asking to stop). Input that
+/// closes before `shutdown` is [`ServeError::Closed`]; a malformed message is
+/// answered with a parse error and ends the loop; an `answer` that panics is
+/// answered with an internal error and the loop carries on. The loop knows
+/// framing and `shutdown` and `exit` only.
+pub fn respond(
+    mut reader: impl BufRead,
+    mut writer: impl Write,
+    mut answer: impl FnMut(&str, Message) -> Result<Value, ErrorObject>,
+) -> Result<(), ServeError> {
+    let mut shutdown = false;
     loop {
         let mut message = match read_message(&mut reader) {
             Ok(Some(message)) => message,
-            Ok(None) if session.shutdown => return Ok(()),
+            Ok(None) if shutdown => return Ok(()),
             Ok(None) => return Err(ServeError::Closed),
             Err(error) => {
-                let failure =
-                    Message::failure(None, ErrorObject::new(PARSE_ERROR, error.to_string()));
+                let failure = Message::failure(None, ErrorObject::parse_error(error.to_string()));
                 write_message(&mut writer, &failure)?;
                 return Err(error.into());
             }
@@ -93,14 +113,16 @@ pub fn serve(
             continue;
         };
         if method == EXIT {
-            return if session.shutdown {
+            return if shutdown {
                 Ok(())
             } else {
                 Err(ServeError::ExitWithoutShutdown)
             };
         }
         let id = message.id.take();
-        let outcome = dispatch(handler, &method, message, &mut session);
+        let outcome = catch_unwind(AssertUnwindSafe(|| answer(&method, message)))
+            .unwrap_or_else(|panic| Err(panicked(panic.as_ref())));
+        shutdown |= method == SHUTDOWN && outcome.is_ok();
         if let Some(id) = id {
             let reply = match outcome {
                 Ok(value) => Message::response(id, value).expect("a value serializes"),
@@ -111,43 +133,13 @@ pub fn serve(
     }
 }
 
-fn dispatch(
-    handler: &mut impl Handler,
-    method: &str,
-    message: Message,
-    session: &mut Session,
-) -> Result<Value, ErrorObject> {
-    catch_unwind(AssertUnwindSafe(|| match method {
-        INITIALIZE => {
-            let result = call(message, |p| initialize(handler, p));
-            session.initialized |= result.is_ok();
-            result
-        }
-        _ if !session.initialized => Err(ErrorObject::new(
-            SERVER_NOT_INITIALIZED,
-            format!("`{method}` before `initialize`"),
-        )),
-        INDEX => call(message, |p| handler.index(p)),
-        CLASSIFY => call(message, |p| handler.classify(p)),
-        TRAIN => call(message, |p| handler.train(p)),
-        EDIT => call(message, |p| handler.edit(p)),
-        SHUTDOWN => {
-            session.shutdown = true;
-            Ok(Value::Null)
-        }
-        other => Err(ErrorObject::new(
-            METHOD_NOT_FOUND,
-            format!("unknown method {other}"),
-        )),
-    }))
-    .unwrap_or_else(|panic| {
-        let text = panic
-            .downcast_ref::<&str>()
-            .map(|s| (*s).to_owned())
-            .or_else(|| panic.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "unknown".to_owned());
-        Err(ErrorObject::new(INTERNAL_ERROR, format!("panic: {text}")))
-    })
+fn panicked(panic: &(dyn Any + Send)) -> ErrorObject {
+    let text = panic
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_owned())
+        .or_else(|| panic.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "unknown".to_owned());
+    ErrorObject::internal(format!("panic: {text}"))
 }
 
 /// The handshake: peers must speak the same protocol version exactly.
@@ -163,14 +155,4 @@ fn initialize(
         .into());
     }
     handler.initialize(params)
-}
-
-fn call<P: serde::de::DeserializeOwned, R: Serialize>(
-    message: Message,
-    run: impl FnOnce(P) -> Result<R, ErrorObject>,
-) -> Result<Value, ErrorObject> {
-    let params = message
-        .into_params::<P>()
-        .map_err(|e| ErrorObject::new(INVALID_PARAMS, e.to_string()))?;
-    serde_json::to_value(run(params)?).map_err(|e| ErrorObject::new(INTERNAL_ERROR, e.to_string()))
 }

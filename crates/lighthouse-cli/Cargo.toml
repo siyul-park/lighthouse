@@ -38,6 +38,7 @@ lighthouse-plugin.workspace = true
 lighthouse-rpc.workspace = true
 lighthouse-spec.workspace = true
 lighthouse-store.workspace = true
+rusqlite.workspace = true
 serde_norway.workspace = true
 assert_cmd.workspace = true
 predicates.workspace = true

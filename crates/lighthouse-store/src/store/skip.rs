@@ -1,6 +1,8 @@
 //! A run that equals the last recorded run changes no finding but the
 //! sighting: findings rows change only in [`Store::record`](super::Store::record),
 //! so the same run on the same rows is idempotent and need not be read back.
+//! What else changes what a run would write ([`Store::allow`](super::Store::allow))
+//! forgets the last run.
 
 use std::collections::BTreeSet;
 
@@ -40,6 +42,12 @@ impl LastRun {
                 params![key, value],
             )?;
         }
+        Ok(())
+    }
+
+    /// Forgets which run was recorded last: the next one is written in full.
+    pub(crate) fn forget(tx: &Transaction) -> Result<(), Error> {
+        tx.execute("DELETE FROM meta WHERE key = ?1", params![DIGEST_KEY])?;
         Ok(())
     }
 

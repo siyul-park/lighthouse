@@ -454,7 +454,7 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
     let history = client
         .tool("review_history", json!({ "fingerprint": prefix }))
         .unwrap();
-    let events = history["events"].as_array().unwrap();
+    let events = history["records"].as_array().unwrap();
     assert_eq!(events.len(), 2, "the proposal and its acceptance");
     assert_eq!(events[0]["wasAttributedTo"]["type"], "SoftwareAgent");
     assert_eq!(events[0]["reason"], "named policy");

@@ -2,7 +2,7 @@
 
 use std::{
     env,
-    fmt::Write,
+    fmt::{Display, Write},
     fs,
     io::{Read, stdin},
     path::Path,
@@ -23,7 +23,7 @@ use lighthouse_session::{
     test_rules,
 };
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
 use crate::surface::{
@@ -320,9 +320,7 @@ pub(crate) fn target(ctx: &Context, source: &str) -> Result<Target> {
 
 /// The document of `text`, YAML or JSON.
 pub(crate) fn document(text: &str) -> Result<Target> {
-    serde_norway::from_str(text)
-        .map(Target::Document)
-        .map_err(|e| format!("the document is not valid YAML or JSON: {e}").into())
+    parsed(text).map(Target::Document)
 }
 
 /// `rule check`.
@@ -398,6 +396,17 @@ pub(crate) fn eval(ctx: &Context, args: &RuleEvalArgs, format: Format) -> Result
         audit: args.audit,
     })?;
     Reply::data(format, &report, || eval_text(&report))
+}
+
+/// A line for each rate by its name, `-` for one that was not measured.
+pub(super) fn rate_lines<R: Display>(out: &mut String, rates: &[(&str, Option<R>)]) {
+    for (name, rate) in rates {
+        let _ = writeln!(
+            out,
+            "  {name}: {}",
+            rate.as_ref().map_or("-".to_owned(), ToString::to_string)
+        );
+    }
 }
 
 /// The lines of a check, worst first.
@@ -538,8 +547,7 @@ fn write(
     format: Format,
     make: fn(&Session, Value, &Attribution) -> Result<Authored>,
 ) -> Result<Reply> {
-    let document: Value = serde_norway::from_str(text)
-        .map_err(|e| format!("the document is not valid YAML or JSON: {e}"))?;
+    let document: Value = parsed(text)?;
     let done = make(
         &Session::load(ctx.config.as_deref(), &ctx.user)?,
         document,
@@ -560,6 +568,12 @@ fn write(
             done.note
         )
     })
+}
+
+/// What `text`, YAML or JSON, says.
+fn parsed<T: DeserializeOwned>(text: &str) -> Result<T> {
+    serde_norway::from_str(text)
+        .map_err(|e| format!("the document is not valid YAML or JSON: {e}").into())
 }
 
 fn eval_text(report: &EvalReport) -> String {
@@ -626,20 +640,17 @@ fn side(out: &mut String, label: &str, side: &Side) {
             }
         );
     }
-    for (name, rate) in [
-        ("precision", m.precision),
-        ("FPR", m.fpr),
-        ("recall", m.recall),
-        ("FNR", m.fnr),
-        ("selector precision", m.selector_precision),
-        ("coverage", m.coverage),
-    ] {
-        let _ = writeln!(
-            out,
-            "  {name}: {}",
-            rate.map_or("-".to_owned(), |r| r.to_string())
-        );
-    }
+    rate_lines(
+        out,
+        &[
+            ("precision", m.precision),
+            ("FPR", m.fpr),
+            ("recall", m.recall),
+            ("FNR", m.fnr),
+            ("selector precision", m.selector_precision),
+            ("coverage", m.coverage),
+        ],
+    );
     let score = |value: Option<f64>| value.map_or_else(|| "-".to_owned(), |v| format!("{v:.3}"));
     let _ = writeln!(
         out,
