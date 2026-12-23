@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -72,11 +73,15 @@ func (o options) environ() []string {
 	return env
 }
 
-func (o options) buildFlags() []string {
-	if len(o.Tags) == 0 {
-		return nil
+// buildFlags are the flags of a load. With trimpath, what the go command
+// compiles is the same in every checkout, so its build cache holds it once. The
+// flag is always written: GOFLAGS must not decide it.
+func (o options) buildFlags(trimpath bool) []string {
+	flags := []string{"-trimpath=" + strconv.FormatBool(trimpath)}
+	if len(o.Tags) > 0 {
+		flags = append(flags, "-tags="+strings.Join(o.Tags, ","))
 	}
-	return []string{"-tags=" + strings.Join(o.Tags, ",")}
+	return flags
 }
 
 // load runs fn with the chosen go binary first on this process's PATH:
