@@ -156,7 +156,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "boolean"
       },
       "incomplete": {
-        "description": "What the checks of the run could not analyze, so that nothing was\nfixed there. Absent when they analyzed everything.",
+        "description": "What the checks of the run could not analyze of what it was asked\nabout, or that leaves it open what a fix brings. Absent when there is\nnothing of that.",
         "items": {
           "description": "A part of the project that was not checked, and why.",
           "properties": {
