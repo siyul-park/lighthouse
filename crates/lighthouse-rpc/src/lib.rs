@@ -13,6 +13,7 @@ mod kept;
 mod manifest;
 mod model;
 mod plugin;
+mod regions;
 mod shell;
 
 use std::{

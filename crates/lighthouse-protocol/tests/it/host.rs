@@ -4,8 +4,7 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Context, EmbeddedFile, EmbeddedRegion, FileRef, IndexParams, IndexResult, Overlay, ProjectRef,
-    TextOffsets, UnitRef,
+    Context, FileRef, IndexParams, IndexResult, Overlay, ProjectRef, Region, TextOffsets, UnitRef,
     language::{HostError, HostLanguage, HostParser, HostProvider, HostTree, LanguageProvider},
 };
 use serde_json::json;
@@ -57,8 +56,8 @@ fn params(overlays: &[(&str, &str)]) -> IndexParams {
                     path: (*path).to_owned(),
                     hash: String::new(),
                     source_ast: *source_ast,
+                    region: None,
                 }],
-                regions: Vec::new(),
                 key: String::new(),
                 imports: BTreeMap::new(),
             })
@@ -150,18 +149,16 @@ fn a_file_that_cannot_be_read_or_parsed_is_a_gap() {
     );
 }
 
-fn region(pointer: &str, text: &str) -> EmbeddedRegion {
-    EmbeddedRegion {
-        id: pointer.to_owned(),
-        injection_id: "fence".to_owned(),
-        node_pointer: pointer.to_owned(),
-        source_pointer: format!("{pointer}/text"),
-        provider: "lines".to_owned(),
-        syntax: None,
-        context: json!({}),
-        text: text.to_owned(),
-        source_range: [0, text.len() as u32],
-        text_map: None,
+fn region(at: u32, text: &str) -> FileRef {
+    FileRef {
+        path: format!(".lighthouse-snippets/doc.md.{at}"),
+        hash: String::new(),
+        source_ast: false,
+        region: Some(Region {
+            label: format!("doc.md:{at}"),
+            text: text.to_owned(),
+            context: json!({}),
+        }),
     }
 }
 
@@ -171,29 +168,25 @@ fn regions_that_are_documents_are_read_and_the_others_are_a_notice() {
     let mut request = params(&[]);
     request.units = vec![UnitRef {
         id: "#regions".to_owned(),
-        files: Vec::new(),
-        regions: vec![EmbeddedFile {
-            path: "doc.md".to_owned(),
-            hash: String::new(),
-            text: String::new(),
-            test: false,
-            analysis_language: None,
-            ordered: false,
-            attributes: BTreeMap::new(),
-            regions: vec![region("/children/0", "x=1"), region("/children/1", "x!")],
-        }],
+        files: vec![region(1, "x=1"), region(2, "x!")],
         key: String::new(),
         imports: BTreeMap::new(),
     }];
     let result = handler.index(request).unwrap();
     assert!(gaps(&result).is_empty(), "{:?}", gaps(&result));
     let (_, fragments) = flat(&result);
-    assert_eq!(fragments.len(), 1);
-    assert_eq!(fragments[0].file.path, "doc.md");
-    assert!(fragments[0].symbols.is_empty());
+    let paths: Vec<&str> = fragments.iter().map(|f| f.file.path.as_str()).collect();
+    assert_eq!(
+        paths,
+        [
+            ".lighthouse-snippets/doc.md.1",
+            ".lighthouse-snippets/doc.md.2"
+        ]
+    );
+    assert!(fragments.iter().all(|f| f.symbols.is_empty()));
     assert_eq!(
         result.units[0].notices,
-        ["doc.md: the lines at /children/1 is not a valid Lines document: a bang"]
+        ["doc.md:2: the lines region is not a valid Lines document: a bang"]
     );
 }
 

@@ -299,9 +299,9 @@ fn unit_of(files: &[String], hash: &str) -> wire::UnitRef {
                 path: path.clone(),
                 hash: hash.to_owned(),
                 source_ast: false,
+                region: None,
             })
             .collect(),
-        regions: Vec::new(),
         imports: Default::default(),
     }
 }

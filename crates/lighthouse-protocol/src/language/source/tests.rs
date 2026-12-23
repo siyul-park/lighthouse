@@ -390,7 +390,17 @@ fn a_map_the_host_or_the_text_does_not_bear_out_is_refused() {
 
     let outside = RegionMap::new("/key", "value", &host, [5, 11], None);
     let gap = RegionMap::new("/key", "value", &host, [5, 10], Some(&short));
+    let wide = LineIndex::new("a: '雪'");
+    let split = RegionMap::new("/a", "x", &wide, [5, 6], None);
+    let segment = |text_range, source_range| TextMapSegment {
+        text_range,
+        source_range,
+    };
+    let backwards = [segment([0, 2], [6, 8]), segment([2, 5], [5, 8])];
+    let backwards = RegionMap::new("/key", "value", &host, [5, 10], Some(&backwards));
 
     assert!(outside.unwrap_err().contains("range at /key"));
+    assert!(split.unwrap_err().contains("range at /a"));
     assert!(gap.unwrap_err().contains("text_map at /key"));
+    assert!(backwards.unwrap_err().contains("text_map at /key"));
 }

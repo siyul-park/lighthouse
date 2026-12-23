@@ -240,7 +240,7 @@ func (r *run) plan(params sdk.IndexParams) *shape {
 	}
 	pl.outside(batches)
 	for _, u := range params.Units {
-		if len(u.Files) > 0 {
+		if !regional(u) {
 			s.asked[u.ID] = pl.unit(filepath.Join(r.root, filepath.FromSlash(u.ID)))
 		}
 	}
@@ -252,12 +252,12 @@ func (r *run) plan(params sdk.IndexParams) *shape {
 func (r *run) unitResults(s *shape, params sdk.IndexParams, snippets []*snippet, found answer) []sdk.UnitResult {
 	var out []sdk.UnitResult
 	for _, u := range params.Units {
-		if len(u.Files) > 0 {
+		if !regional(u) {
 			out = append(out, r.directoryResult(s, u, found))
 		}
 	}
 	for _, u := range params.Units {
-		if len(u.Regions) > 0 {
+		if regional(u) {
 			out = append(out, r.regionsResult(u, snippets))
 		}
 	}
@@ -314,10 +314,10 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 
 // regionsResult is the answer for the fences of the host files.
 func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
-	found := r.regionResult(answer{}, snippets)
-	hashes := make([]string, 0, len(u.Regions))
-	for _, host := range u.Regions {
-		hashes = append(hashes, host.Path, host.Hash)
+	found := r.regionResult(snippets)
+	hashes := make([]string, 0, len(u.Files))
+	for _, f := range u.Files {
+		hashes = append(hashes, f.Path, f.Hash)
 	}
 	res := sdk.UnitResult{
 		ID:         u.ID,
@@ -337,6 +337,11 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		res.Incomplete = []sdk.Incomplete{}
 	}
 	return res
+}
+
+// regional says that u is the unit of regions.
+func regional(u sdk.UnitRef) bool {
+	return len(u.Files) > 0 && u.Files[0].Region != nil
 }
 
 // importedUnits are the directories d imports, directly or not, sorted: the ones

@@ -13,9 +13,7 @@ use std::{
 
 use crate::support;
 use lighthouse_model::ucm::File;
-use lighthouse_plugin::{
-    EmbeddedRegion, Indexed, LanguageProvider, Plugin, Source, Unit, Workspace,
-};
+use lighthouse_plugin::{Indexed, LanguageProvider, Plugin, Region, Source, Unit, Workspace};
 use lighthouse_protocol::{self as wire, hash};
 use lighthouse_rpc::RpcPlugin;
 use serde::Deserialize;
@@ -36,7 +34,7 @@ struct Page {
 struct Hosted {
     file: File,
     text: String,
-    regions: Vec<EmbeddedRegion>,
+    regions: Vec<Region>,
 }
 
 fn connect(plugin: &Path, root: &Path) -> Box<dyn LanguageProvider> {
@@ -83,11 +81,9 @@ fn hosted(root: &Path, pages: &[Page], provider: &dyn LanguageProvider) -> Vec<H
                         page.context.clone().into_iter().collect();
                     context.insert("example".to_owned(), true.into());
                     context.insert("info".to_owned(), info.into());
-                    EmbeddedRegion {
+                    Region {
                         id: format!("{}:{pointer}", page.path),
-                        injection_id: "markdown-code".to_owned(),
                         node_pointer: pointer.clone(),
-                        source_pointer: scalar.clone(),
                         provider: manifest.id.clone(),
                         syntax: None,
                         context: context.into(),
@@ -150,16 +146,25 @@ fn index(
 fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted], files: &[String]) {
     let regions = hosted
         .iter()
-        .filter(|host| !host.regions.is_empty())
-        .map(|host| wire::EmbeddedFile {
-            path: host.file.path.to_string_lossy().into_owned(),
-            hash: hash::sha256(&host.text),
-            text: host.text.clone(),
-            test: host.file.test,
-            analysis_language: None,
-            ordered: false,
-            attributes: BTreeMap::new(),
-            regions: host.regions.clone(),
+        .flat_map(|host| {
+            host.regions.iter().enumerate().map(move |(at, region)| {
+                let page = &host.file.path;
+                let name = page.file_name().unwrap().to_string_lossy();
+                let path = page.with_file_name(".lighthouse-snippets");
+                wire::FileRef {
+                    path: path
+                        .join(format!("{name}.{}", at + 1))
+                        .to_string_lossy()
+                        .into_owned(),
+                    hash: hash::sha256(&region.text),
+                    source_ast: false,
+                    region: Some(wire::Region {
+                        label: format!("{}:1", page.display()),
+                        text: region.text.clone(),
+                        context: region.context.clone(),
+                    }),
+                }
+            })
         })
         .collect();
     let mut process = support::Plugin::start(plugin, root);
@@ -174,8 +179,7 @@ fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted],
             units: vec![wire::UnitRef {
                 id: "#regions".to_owned(),
                 key: String::new(),
-                files: Vec::new(),
-                regions,
+                files: regions,
                 imports: BTreeMap::new(),
             }],
             files: files.to_vec(),

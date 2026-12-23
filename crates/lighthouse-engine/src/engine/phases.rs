@@ -15,7 +15,7 @@ use lighthouse_spec::{Content, GitAttributes, Readable};
 
 /// Why a file the languages claim is not an input: a notice for binary data a
 /// fallback provider claims, otherwise an incomplete part in the analysis.
-type EmbeddedTargets = BTreeMap<usize, BTreeMap<PathBuf, EmbeddedFile>>;
+type EmbeddedTargets = BTreeMap<usize, BTreeMap<PathBuf, HostFile>>;
 
 enum Skipped {
     Notice(String),
@@ -288,7 +288,7 @@ impl Engine {
         )
     }
 
-    fn route_embedded(&self, embedded: Vec<EmbeddedFile>, run: &mut Run) -> EmbeddedTargets {
+    fn route_embedded(&self, embedded: Vec<HostFile>, run: &mut Run) -> EmbeddedTargets {
         let providers: BTreeMap<_, _> = self
             .providers
             .iter()
@@ -302,11 +302,9 @@ impl Engine {
             let path = file.file.path.clone();
             let lines = LineIndex::new(&file.text);
             let mut ids = BTreeSet::new();
-            let mut by_provider: BTreeMap<usize, Vec<lighthouse_plugin::EmbeddedRegion>> =
-                BTreeMap::new();
+            let mut by_provider: BTreeMap<usize, Vec<lighthouse_plugin::Region>> = BTreeMap::new();
             for source in file.regions {
                 if source.id.is_empty()
-                    || source.injection_id.is_empty()
                     || source.provider.is_empty()
                     || !ids.insert(source.id.clone())
                 {
@@ -317,7 +315,7 @@ impl Engine {
                     });
                     continue;
                 }
-                if let Err(reason) = source.validate(&lines) {
+                if let Err(reason) = source.map(&lines) {
                     run.incomplete.push(Incomplete {
                         path: Some(path.clone()),
                         provider: None,
@@ -351,7 +349,7 @@ impl Engine {
                 }
                 entries.insert(
                     path.clone(),
-                    EmbeddedFile {
+                    HostFile {
                         file: file.file.clone(),
                         text: file.text.clone(),
                         regions: sources,

@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.18"
+const ProtocolVersion = "0.19"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -217,63 +217,37 @@ type ProjectRef struct {
 	Root string `json:"root"`
 }
 
-// FileRef: A file to index; the plugin reads its content from disk.
+// Region: A region that an injection selected in a host file, to analyze as a file of
+// its own. Every span the answer gives is one of `text`.
+type Region struct {
+	// The injection's context.
+	Context json.RawMessage `json:"context,omitempty"`
+	// How a message names the region: the host file and the line where it
+	// starts.
+	Label string `json:"label"`
+	// The text to analyze.
+	Text string `json:"text"`
+}
+
+// FileRef: A file to index; the plugin reads its content from disk, or from `region`.
 type FileRef struct {
 	// SHA-256 of the file content, lowercase hex.
 	Hash string `json:"hash"`
 	// Project-relative, `/`-separated.
 	Path string `json:"path"`
+	// The region the file is, when it is one of a host file: `path` is then on
+	// no disk.
+	Region *Region `json:"region,omitempty"`
 	// Return the parsed tree of this file to the common source selector.
 	SourceAST bool `json:"source_ast,omitempty"`
 }
 
-// TextMapSegment: One half-open UTF-8 byte range in the extracted source and its original text.
-type TextMapSegment struct {
-	SourceRange [2]uint32 `json:"source_range"`
-	TextRange   [2]uint32 `json:"text_range"`
-}
-
-// EmbeddedRegion: A region an injection selected, routed to the provider of its language.
-type EmbeddedRegion struct {
-	Context json.RawMessage `json:"context,omitempty"`
-	ID      string          `json:"id"`
-	// The injection that selected the region.
-	InjectionID string `json:"injection_id"`
-	// JSON Pointer of the selected candidate in the host AST.
-	NodePointer string `json:"node_pointer"`
-	// The exact registered destination provider key.
-	Provider string `json:"provider"`
-	// JSON Pointer of the exact scalar whose text is analyzed.
-	SourcePointer string `json:"source_pointer"`
-	// Whole source-scalar range, used when text_map is absent.
-	SourceRange [2]uint32 `json:"source_range"`
-	Syntax      string    `json:"syntax,omitempty"`
-	Text        string    `json:"text"`
-	// Fine-grained mapping from text bytes to the physical host file.
-	TextMap []TextMapSegment `json:"text_map,omitempty"`
-}
-
-// EmbeddedFile: One physical host document and regions selected for destination-provider analysis.
-type EmbeddedFile struct {
-	// The language of the file's code when it is no code of the language of
-	// the file itself; the language of the file otherwise.
-	AnalysisLanguage string `json:"analysis_language,omitempty"`
-	// What the provider of the file says of it besides that, by name, as the
-	// natives its manifest declares (`[[spec.attributes]]`).
-	Attributes map[string]json.RawMessage `json:"attributes,omitempty"`
-	Hash       string                     `json:"hash"`
-	// The language of the file evaluates its declarations in the order they
-	// are written.
-	Ordered bool             `json:"ordered,omitempty"`
-	Path    string           `json:"path"`
-	Regions []EmbeddedRegion `json:"regions"`
-	Test    bool             `json:"test"`
-	Text    string           `json:"text"`
-}
-
 // UnitRef: A unit to index: its files, or the regions selected in the host files.
 type UnitRef struct {
-	// The files of the unit, sorted by path; empty for the unit of regions.
+	// The files of the unit, sorted by path. Those of the unit of regions are
+	// the regions themselves, by host file and source order: all the regions
+	// of the language make one unit, as the analysis of one may read the
+	// others.
 	Files []FileRef `json:"files"`
 	// The unit's identity in the language: its directory, file or manifest
 	// directory, project-relative and `/`-separated (`.` for the root);
@@ -286,10 +260,6 @@ type UnitRef struct {
 	// The host's key of the unit: BLAKE3 of what its result depends on at
 	// the host's end. A provider may use it as a name and need not read it.
 	Key string `json:"key"`
-	// Regions already selected by the common source engine, by host file,
-	// sorted by path: all the regions of the language make one unit, as the
-	// analysis of one may read the others.
-	Regions []EmbeddedFile `json:"regions,omitempty"`
 }
 
 // IndexParams: Index request: the units whose result the host does not have.
@@ -624,6 +594,12 @@ type Fragment struct {
 	// The references of the file, grouped by the declaration that holds them.
 	References []Holder `json:"references"`
 	Symbols    []Symbol `json:"symbols"`
+}
+
+// TextMapSegment: One half-open UTF-8 byte range in the extracted source and its original text.
+type TextMapSegment struct {
+	SourceRange [2]uint32 `json:"source_range"`
+	TextRange   [2]uint32 `json:"text_range"`
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for

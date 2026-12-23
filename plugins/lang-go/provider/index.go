@@ -44,14 +44,11 @@ type run struct {
 	loads, packages int
 	// chain is where the go command keeps its libraries, once read.
 	chain *toolchain
-	// fenceFiles are the files that stand for the fences of host files: they
-	// are analysed with the rest but are no files of the request.
-	fenceFiles map[string]bool
+	// snippetFiles are the units of the regions, by the file that stands for
+	// each: they are analysed with the rest but are no files of the request.
+	snippetFiles map[string]*snippet
 	// times is where the request's time goes.
 	times *timings
-	// regionModules gives the module path of the unit of a fence by its file,
-	// where the unit's directory is not its own.
-	regionModules map[string]string
 }
 
 // batch is the set of files that one go.mod governs. Files with no go.mod form
@@ -106,13 +103,15 @@ func newRun(params sdk.IndexParams, opts options) *run {
 		excludedFiles:   map[string]bool{},
 		failed:          map[string]int{},
 		excludedClaimed: map[string]bool{},
-		regionModules:   map[string]string{},
-		fenceFiles:      map[string]bool{},
+		snippetFiles:    map[string]*snippet{},
 		result:          answer{},
 		times:           &timings{},
 	}
 	for _, u := range params.Units {
 		for _, f := range u.Files {
+			if f.Region != nil {
+				continue
+			}
 			r.requested[f.Path] = f
 			r.emit[f.Path] = true
 			if f.SourceAST {
@@ -162,7 +161,7 @@ func (r *run) finish() answer {
 	defer r.times.measure(phaseSerialise)()
 	paths := make([]string, 0, len(r.fragments))
 	for path := range r.fragments {
-		if r.emit[path] && !r.fenceFiles[path] {
+		if r.emit[path] && r.snippetFiles[path] == nil {
 			paths = append(paths, path)
 		}
 	}
@@ -174,7 +173,7 @@ func (r *run) finish() answer {
 		return r.result.Sources[i].Path < r.result.Sources[j].Path
 	})
 	for path, reason := range r.problems {
-		if r.fenceFiles[path] || !r.emit[path] {
+		if r.snippetFiles[path] != nil || !r.emit[path] {
 			continue
 		}
 		r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{Path: path, Reason: reason})
@@ -364,11 +363,9 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			r.claimed[rel] = true
 			u := newUnit(rel, file, pkg, src, res)
 			u.frag.File.Stem = r.stemOf(rel)
-			u.fence = r.fenceFiles[rel]
 			u.small = r.opts.SmallInterfaces
-			if module, ok := r.regionModules[rel]; ok {
-				u.module = module
-				u.frag.Modules[0].Path = module
+			if s := r.snippetFiles[rel]; s != nil {
+				u.place(s, pkg.Fset.File(file.Package))
 			}
 			r.fragments[rel] = u.fragment()
 		}

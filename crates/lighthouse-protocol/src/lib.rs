@@ -15,14 +15,13 @@ pub use language::{
     frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
     server::{Handler, ServeError, respond, serve},
     wire::{
-        Argument, Call, Comment, Comments, Condition, Context, Conventions, EmbeddedFile,
-        EmbeddedRegion, Event, EventKind, FileInfo, FileRef, Flow, FlowKind, Fragment,
-        FunctionSummary, Holder, Implementation, Incomplete, IndexParams, IndexResult,
-        InitializeParams, InitializeResult, LanguageManifest, Mapping, Methods, Module, Node,
-        Overlay, PhaseTime, Position, ProjectRef, Reference, ReferenceKind, Resolution,
-        ServerCapabilities, Signature, Source, Span, Symbol, SymbolKind, TestNaming,
-        TextMapSegment, Then, TypeRef, UnitRef, UnitResult, Units, UnitsBy, Visibility, When,
-        WorkspaceFolder, pointer_child, pointer_tokens, pointer_value,
+        Argument, Call, Comment, Comments, Condition, Context, Conventions, Event, EventKind,
+        FileInfo, FileRef, Flow, FlowKind, Fragment, FunctionSummary, Holder, Implementation,
+        Incomplete, IndexParams, IndexResult, InitializeParams, InitializeResult, LanguageManifest,
+        Mapping, Methods, Module, Node, Overlay, PhaseTime, Position, ProjectRef, Reference,
+        ReferenceKind, Region, Resolution, ServerCapabilities, Signature, Source, Span, Symbol,
+        SymbolKind, TestNaming, TextMapSegment, Then, TypeRef, UnitRef, UnitResult, Units, UnitsBy,
+        Visibility, When, WorkspaceFolder, pointer_child, pointer_tokens, pointer_value,
     },
 };
 pub use model::{
@@ -42,7 +41,7 @@ pub use model::{
 pub use route::{FINE_TUNING_JOBS, Http, ROUTES, Route, SYSTEM_ONE};
 
 /// Protocol version spoken by this crate. Peers must agree on it exactly.
-pub const VERSION: &str = "0.18";
+pub const VERSION: &str = "0.19";
 
 /// Request: handshake; the first message of a session.
 pub const INITIALIZE: &str = "initialize";

@@ -19,6 +19,9 @@ use self::cargo::TargetKind;
 
 pub(crate) mod cargo;
 
+/// The directory the host names the regions of a file in.
+pub(crate) const SNIPPETS_DIR: &str = ".lighthouse-snippets";
+
 #[derive(Default)]
 pub(crate) struct Tree {
     pub files: Vec<SourceFile>,
@@ -177,7 +180,15 @@ impl Tree {
                 return Load::Unreadable;
             }
         };
-        let ast = match syn::parse_file(&text) {
+        // No disk has a file of a region, which may be statements alone.
+        let parsed = syn::parse_file(&text).or_else(|e| {
+            if abs.components().any(|c| c.as_os_str() == SNIPPETS_DIR) {
+                statements(&text)
+            } else {
+                Err(e)
+            }
+        });
+        let ast = match parsed {
             Ok(ast) => ast,
             Err(e) => {
                 let at = e.span().start();
@@ -463,6 +474,30 @@ pub(crate) fn vis(v: &syn::Visibility) -> Visibility {
         syn::Visibility::Restricted(_) => Visibility::Internal,
         syn::Visibility::Inherited => Visibility::Private,
     }
+}
+
+/// Statements with no item around them, as the body of a `fn main`, which is
+/// how rustdoc reads a doctest.
+fn statements(text: &str) -> syn::Result<syn::File> {
+    let (attrs, stmts) = syn::parse::Parser::parse_str(
+        |input: syn::parse::ParseStream| {
+            Ok((
+                input.call(syn::Attribute::parse_inner)?,
+                input.call(syn::Block::parse_within)?,
+            ))
+        },
+        text,
+    )?;
+    let mut main: syn::ItemFn = syn::parse_quote!(
+        fn main() {}
+    );
+    main.attrs = attrs;
+    main.block.stmts = stmts;
+    Ok(syn::File {
+        shebang: None,
+        attrs: Vec::new(),
+        items: vec![main.into()],
+    })
 }
 
 /// Whether an attribute list gates the item on `cfg(test)`.

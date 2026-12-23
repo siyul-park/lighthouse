@@ -10,7 +10,7 @@ use lighthouse_model::{
     Incomplete,
     ucm::{PAYLOAD, Payload},
 };
-use lighthouse_plugin::{EmbeddedFile, EmbeddedRegion};
+use lighthouse_plugin::{HostFile, Region};
 use lighthouse_protocol::{
     Selector, SelectorComparison, SelectorFilter, SelectorMember, SelectorPart, pointer_child,
     pointer_tokens, pointer_value,
@@ -48,7 +48,7 @@ pub(super) struct Injecting<'a> {
     identity: String,
     files: BTreeMap<&'a Path, &'a Input>,
     /// The hosts the units answered for, by path: their selected regions.
-    chosen: BTreeMap<PathBuf, Vec<EmbeddedRegion>>,
+    chosen: BTreeMap<PathBuf, Vec<Region>>,
     /// The units whose regions are not kept, with their answers.
     pending: Vec<Pending>,
 }
@@ -73,7 +73,7 @@ pub(crate) struct Injected {
 }
 
 /// The hosts of a unit with a source tree, with the regions selected of each.
-type Hosts = Vec<(PathBuf, Vec<EmbeddedRegion>)>;
+type Hosts = Vec<(PathBuf, Vec<Region>)>;
 
 /// The id of the provider a language name stands for, when one that the run
 /// has enabled declares it.
@@ -229,7 +229,7 @@ impl<'a> Injecting<'a> {
         };
         let asts = accepted(sources, &unit.files, &self.files, &mut made);
         let asts: Vec<_> = asts.into_iter().collect();
-        let outcomes: Vec<(PathBuf, Vec<EmbeddedRegion>, Vec<Incomplete>)> = asts
+        let outcomes: Vec<(PathBuf, Vec<Region>, Vec<Incomplete>)> = asts
             .par_iter()
             .map(|(path, source_ast)| {
                 let (mut selected, mut incomplete) = (Vec::new(), Vec::new());
@@ -266,7 +266,7 @@ impl<'a> Injecting<'a> {
 
     /// The hosts with their regions, in path order. A host no unit gave a
     /// source tree for is incomplete, unless an incomplete part says why already.
-    pub(super) fn finish(self, run: &mut Run) -> Vec<EmbeddedFile> {
+    pub(super) fn finish(self, run: &mut Run) -> Vec<HostFile> {
         let mut output = Vec::new();
         for (&path, &input) in &self.files {
             let matching = self.matching(path);
@@ -274,7 +274,7 @@ impl<'a> Injecting<'a> {
                 continue;
             }
             match self.chosen.get(path) {
-                Some(regions) if !regions.is_empty() => output.push(EmbeddedFile {
+                Some(regions) if !regions.is_empty() => output.push(HostFile {
                     file: input.file.clone(),
                     text: input.text.clone(),
                     regions: regions.clone(),
@@ -365,7 +365,7 @@ fn select_rule(
     rule: &Injection<'_>,
     source_ast: &Source,
     named: Named<'_>,
-) -> Result<Vec<EmbeddedRegion>, String> {
+) -> Result<Vec<Region>, String> {
     let spec = rule.spec;
     let mut output = Vec::new();
     for candidate in evaluate_selector(source_ast, "", &rule.select)? {
@@ -414,11 +414,9 @@ fn select_rule(
             candidate.pointer.len(),
             candidate.pointer
         );
-        output.push(EmbeddedRegion {
+        output.push(Region {
             id,
-            injection_id: spec.id.clone(),
             node_pointer: candidate.pointer,
-            source_pointer: source.pointer,
             provider,
             syntax: spec.syntax.clone(),
             context,

@@ -4,9 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
-import { Remap, planSnippets } from "../src/regions.ts";
 import { placed } from "./placed.ts";
-import type { EmbeddedFile, Fragment, IndexResult, UnitRef } from "../src/sdk/wire.ts";
+import type { FileRef, Fragment, IndexResult, UnitRef } from "../src/sdk/wire.ts";
 
 const GREET = "src/index::greet#function";
 const MANIFEST = '{ "name": "demo", "private": false }\n';
@@ -30,27 +29,19 @@ function project(): string {
   return root;
 }
 
-/** A Markdown file whose fences are the given bodies, with the sources a core would select. */
-function markdown(fences: { info?: string; body: string }[]): EmbeddedFile {
-  let text = "# Demo\n\n";
-  const sources: EmbeddedFile["regions"] = [];
-  fences.forEach((fence, index) => {
-    text += `\`\`\`${fence.info ?? "ts"}\n`;
-    const start = Buffer.byteLength(text);
-    text += fence.body;
-    sources.push({
-      id: `fence-${index}`,
-      injection_id: "markdown-code",
-      node_pointer: `/children/${index}`,
-      source_pointer: `/children/${index}/value`,
-      provider: "typescript",
-      context: { example: true, info: fence.info ?? "ts" },
-      text: fence.body,
-      source_range: [start, start + Buffer.byteLength(fence.body)],
-    });
-    text += "```\n\n";
+/** The regions of a Markdown file whose fences are the given bodies. */
+function markdown(fences: { info?: string; body: string }[]): FileRef[] {
+  let line = 3;
+  return fences.map((fence, index) => {
+    const label = `README.md:${line + 1}`;
+    // The page: a fence line, the body, a closing line and a blank one.
+    line += 3 + fence.body.split("\n").length - 1;
+    return {
+      path: `.lighthouse-snippets/README.md.${index + 1}`,
+      hash: "x",
+      region: { label, text: fence.body, context: { example: true, info: fence.info ?? "ts" } },
+    };
   });
-  return { path: "README.md", hash: "x", text, test: false, attributes: {}, regions: sources };
 }
 
 /** The TypeScript files of the project, as the host lists them. */
@@ -61,34 +52,31 @@ function sources(root: string): UnitRef[] {
     .map((rel) => ({ id: rel, key: "", files: [{ path: rel, hash: "x" }], imports: {} }));
 }
 
-function index(root: string, host: EmbeddedFile): IndexResult {
+function index(root: string, regions: FileRef[]): IndexResult {
   const provider = new Provider("lang-typescript", "0");
   return provider.index({
     project: { root },
     language: "typescript",
-    units: [...sources(root), { id: "#regions", key: "", files: [], regions: [host], imports: {} }],
+    units: [...sources(root), { id: "#regions", key: "", files: regions, imports: {} }],
     files: sources(root).map((unit) => unit.id),
     context: { options: {} },
   });
 }
 
-describe("references a fence has where the host shows nothing", () => {
-  it("are counted, not placed", () => {
-    const host = markdown([{ body: "greet(1);\n" }]);
-    const [snippet] = planSnippets([host]);
-    assert.ok(snippet !== undefined);
-    snippet.text.host.fill([-1, -1]);
-    const call = { kind: "call", to: GREET, resolution: "semantic" } as const;
-    const where = { start: { line: 1, col: 1 }, end: { line: 1, col: 6 } };
-    const remap = new Remap(snippet, "m");
-    const mapped = remap.fragment({
-      file: { path: snippet.rel },
-      references: [{ from: { module: "m" }, references: [{ ...call, span: where }] }],
-    } as Fragment);
-    assert.equal(mapped.references?.length, 0);
-    assert.equal(remap.lost, 1);
-  });
-});
+/** What the fragments of the regions hold, together, under the path of the first. */
+function fragmentOf(result: IndexResult): Fragment {
+  const found = result.units
+    .flatMap((unit) => unit.fragments)
+    .filter((fragment) => fragment.file.path.startsWith(".lighthouse-snippets/"));
+  return {
+    file: found[0]!.file,
+    modules: found.flatMap((fragment) => fragment.modules ?? []),
+    symbols: found.flatMap((fragment) => fragment.symbols ?? []),
+    references: found.flatMap((fragment) => fragment.references ?? []),
+    functions: found.flatMap((fragment) => fragment.functions ?? []),
+    comments: found.flatMap((fragment) => fragment.comments ?? []),
+  };
+}
 
 describe("fences of a host file", () => {
   it("use the package around the file as a consumer would", () => {
@@ -99,29 +87,29 @@ describe("fences of a host file", () => {
 
     const fragment = fragmentOf(result);
     const call = placed(fragment).find((reference) => reference.kind === "call" && reference.to === GREET);
-    assert.deepEqual(call?.span?.start, { line: 6, col: 1 });
+    assert.deepEqual(call?.span?.start, { line: 3, col: 1 });
     const imported = placed(fragment).find((reference) => reference.kind === "import");
     assert.equal(imported?.to, "src/index");
-    assert.deepEqual(imported?.span?.start, { line: 4, col: 1 });
-    assert.equal(fragment.file.path, "README.md");
+    assert.deepEqual(imported?.span?.start, { line: 1, col: 1 });
+    assert.equal(fragment.file.path, ".lighthouse-snippets/README.md.1");
     assert.deepEqual(
       result.units.flatMap((unit) => unit.incomplete ?? []),
       [],
     );
   });
 
-  it("place a function argument of a call where the host shows it", () => {
+  it("place a function argument of a call where the region writes it", () => {
     const root = project();
     const host = markdown([{ body: 'import { greet } from "demo";\n\n[1].map(() => {\n  greet("x");\n});\n' }]);
 
     const fragment = fragmentOf(index(root, host));
 
     const map = placed(fragment).find((reference) => reference.kind === "call" && reference.to.endsWith("map"));
-    assert.equal(map?.arguments?.[0]?.function?.start.line, 6);
-    assert.equal(map?.arguments?.[0]?.function?.end.line, 8);
+    assert.equal(map?.arguments?.[0]?.function?.start.line, 3);
+    assert.equal(map?.arguments?.[0]?.function?.end.line, 5);
   });
 
-  it("are modules of their own that the host does not see a wrapper of", () => {
+  it("are modules of their own that declare nothing of what is added around them", () => {
     const root = project();
     const host = markdown([{ body: 'greet("x");\n' }, { body: "export function shown(): number {\n  return 1;\n}\n" }]);
 
@@ -132,10 +120,9 @@ describe("fences of a host file", () => {
       [".lighthouse-snippets/README.md.1/snippet", ".lighthouse-snippets/README.md.2/snippet"],
     );
     const shown = fragment.symbols!.find((symbol) => symbol.name === "shown");
-    assert.equal(shown?.file, "README.md");
-    assert.deepEqual(shown?.span.start, { line: 8, col: 1 });
-    assert.deepEqual([shown?.body, shown?.body_end], [{ line: 8, col: 33 }, undefined]);
-    for (const symbol of fragment.symbols!) assert.ok(symbol.span.end.line <= host.text.split("\n").length);
+    assert.equal(shown?.file, ".lighthouse-snippets/README.md.2");
+    assert.deepEqual(shown?.span.start, { line: 1, col: 1 });
+    assert.deepEqual([shown?.body, shown?.body_end], [{ line: 1, col: 33 }, undefined]);
   });
 
   it("keep identical fences apart", () => {
@@ -194,42 +181,4 @@ describe("fences of a host file", () => {
     assert.equal(fragment.modules![0]!.path, ".lighthouse-snippets/README.md.1/snippet");
     assert.ok(placed(fragment).some((reference) => reference.kind === "call" && reference.to === GREET));
   });
-
-  it("map through the indentation of a list item", () => {
-    const root = project();
-    const body = "export const item = 1;\n";
-    const text = `- item\n\n  \`\`\`ts\n  ${body}  \`\`\`\n`;
-    const start = Buffer.byteLength("- item\n\n  ```ts\n  ");
-    const host: EmbeddedFile = {
-      path: "README.md",
-      hash: "x",
-      text,
-      test: false,
-      attributes: {},
-      regions: [
-        {
-          id: "f",
-          injection_id: "markdown-code",
-          node_pointer: "/children/0",
-          source_pointer: "/children/0/value",
-          provider: "typescript",
-          context: { info: "ts" },
-          text: body,
-          source_range: [start - 2, start + body.length],
-          text_map: [{ text_range: [0, body.length], source_range: [start, start + body.length] }],
-        },
-      ],
-    };
-
-    const fragment = fragmentOf(index(root, host));
-
-    const symbol = fragment.symbols!.find((candidate) => candidate.name === "item");
-    assert.deepEqual(symbol?.span.start, { line: 4, col: 16 });
-  });
 });
-
-function fragmentOf(result: IndexResult): Fragment {
-  const host = result.units.flatMap((unit) => unit.fragments).filter((fragment) => fragment.file.path === "README.md");
-  assert.equal(host.length, 1);
-  return host[0]!;
-}

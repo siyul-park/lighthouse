@@ -11,8 +11,8 @@ use serde_json::Value;
 
 use super::provider::LanguageProvider;
 use crate::{
-    Comment, Comments, Conventions, EmbeddedFile, ErrorObject, FileInfo, FileRef, Fragment,
-    Incomplete, IndexParams, IndexResult, LanguageManifest, Mapping, Source, UnitRef, UnitResult,
+    Comment, Comments, Conventions, ErrorObject, FileInfo, FileRef, Fragment, Incomplete,
+    IndexParams, IndexResult, LanguageManifest, Mapping, Region, Source, UnitRef, UnitResult,
     Units, hash,
 };
 
@@ -72,36 +72,6 @@ impl<P: HostParser> HostProvider<P> {
         }
     }
 
-    /// Reads the regions that other files embed as documents of the language.
-    /// The provider has no code model to give them, so a region is read as far
-    /// as there is anything to say: one that is not a document is a notice,
-    /// since what a file writes in a fence is not always the language's.
-    fn region(&self, file: &EmbeddedFile, out: &mut UnitResult) -> Fragment {
-        for source in &file.regions {
-            match self.parser.parse(&source.text) {
-                Ok(_) => {}
-                Err(HostError::Syntax(error)) => out.notices.push(format!(
-                    "{}: the {} at {} is not a valid {} document: {error}",
-                    file.path, self.language.id, source.node_pointer, self.language.title
-                )),
-                Err(HostError::Tree(reason)) => out.incomplete.push(Incomplete {
-                    path: Some(file.path.clone()),
-                    reason: format!(
-                        "cannot expose the {} at {}: {reason}",
-                        self.language.title, source.node_pointer
-                    ),
-                }),
-            }
-        }
-        Fragment {
-            file: FileInfo {
-                path: file.path.clone(),
-                ..FileInfo::default()
-            },
-            ..Fragment::default()
-        }
-    }
-
     /// The files of a unit: a fragment each, and the tree of those that asked.
     fn files(
         &self,
@@ -111,6 +81,10 @@ impl<P: HostParser> HostProvider<P> {
         out: &mut UnitResult,
     ) {
         for file in &unit.files {
+            if let Some(region) = &file.region {
+                self.region(file, region, out);
+                continue;
+            }
             let text = match overlays.get(file.path.as_str()) {
                 Some(text) => Ok((*text).to_owned()),
                 None => fs::read_to_string(root.join(&file.path)),
@@ -146,6 +120,28 @@ impl<P: HostParser> HostProvider<P> {
                 }
             }
         }
+    }
+
+    /// Reads a region that another file embeds as a document of the language.
+    /// The provider has no code model to give it, so a region is read as far
+    /// as there is anything to say: one that is not a document is a notice,
+    /// since what a file writes in a fence is not always the language's.
+    fn region(&self, file: &FileRef, region: &Region, out: &mut UnitResult) {
+        match self.parser.parse(&region.text) {
+            Ok(_) => {}
+            Err(HostError::Syntax(error)) => out.notices.push(format!(
+                "{}: the {} region is not a valid {} document: {error}",
+                region.label, self.language.id, self.language.title
+            )),
+            Err(HostError::Tree(reason)) => out.incomplete.push(Incomplete {
+                path: Some(file.path.clone()),
+                reason: format!(
+                    "cannot expose the {} region {}: {reason}",
+                    self.language.title, region.label
+                ),
+            }),
+        }
+        out.fragments.push(fragment_of(file, Vec::new()));
     }
 
     /// The tree of the file at `path` with `text`, or what is missing of it.
@@ -219,18 +215,9 @@ impl<P: HostParser> LanguageProvider for HostProvider<P> {
         for unit in &params.units {
             let mut out = UnitResult::default();
             self.files(unit, root, &overlays, &mut out);
-            for file in &unit.regions {
-                let fragment = self.region(file, &mut out);
-                out.fragments.push(fragment);
-            }
             // No importer reads a unit of a language that has no code model:
             // what its files hold is all its `api` says.
-            let hashes: Vec<&str> = unit
-                .files
-                .iter()
-                .map(|file| file.hash.as_str())
-                .chain(unit.regions.iter().map(|file| file.hash.as_str()))
-                .collect();
+            let hashes: Vec<&str> = unit.files.iter().map(|file| file.hash.as_str()).collect();
             out.api = hash::sha256(hashes.join("\n"));
             out.id = unit.id.clone();
             result.units.push(out);

@@ -36,7 +36,7 @@ struct Lane<'a> {
 #[derive(Default)]
 pub(super) struct Call<'a> {
     pub units: Vec<UnitCall<'a>>,
-    pub regions: Vec<EmbeddedFile>,
+    pub regions: Vec<HostFile>,
 }
 
 /// A unit of files and the inputs it holds.
@@ -285,7 +285,7 @@ impl Engine {
     }
 
     /// The key of the unit of regions: what the provider is given of it.
-    fn regions_key(&self, language: usize, regions: &[EmbeddedFile]) -> Option<String> {
+    fn regions_key(&self, language: usize, regions: &[HostFile]) -> Option<String> {
         if regions.is_empty() {
             return None;
         }

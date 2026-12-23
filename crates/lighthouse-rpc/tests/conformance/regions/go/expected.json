@@ -32,25 +32,7 @@
           "test": false
         }
       ],
-      "functions": [
-        {
-          "constructs": false,
-          "events": [],
-          "flow": [],
-          "forwards_to": null,
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
-          "signature": {
-            "params": [],
-            "results": []
-          },
-          "statements": 0,
-          "symbol": "docs/.lighthouse-snippets/broken.md.4::b#function",
-          "tokens": 2,
-          "top_level": 0
-        }
-      ],
+      "functions": [],
       "modules": [
         {
           "example": false,
@@ -65,67 +47,11 @@
           "name": "main",
           "path": "docs/.lighthouse-snippets/broken.md.3",
           "test_of": null
-        },
-        {
-          "example": false,
-          "language": null,
-          "name": "main",
-          "path": "docs/.lighthouse-snippets/broken.md.4",
-          "test_of": null
         }
       ],
-      "places": [
-        {
-          "body": {
-            "end": {
-              "col": 1,
-              "line": 17
-            },
-            "start": {
-              "col": 10,
-              "line": 16
-            }
-          },
-          "doc": null,
-          "extent": {
-            "end": {
-              "col": 1,
-              "line": 17
-            },
-            "start": {
-              "col": 1,
-              "line": 16
-            }
-          },
-          "span": {
-            "end": {
-              "col": 1,
-              "line": 17
-            },
-            "start": {
-              "col": 1,
-              "line": 16
-            }
-          },
-          "symbol": "docs/.lighthouse-snippets/broken.md.4::b#function"
-        }
-      ],
+      "places": [],
       "references": [],
-      "symbols": [
-        {
-          "embedded": false,
-          "file": "docs/broken.md",
-          "id": "docs/.lighthouse-snippets/broken.md.4::b#function",
-          "implementation": false,
-          "implements": [],
-          "kind": "function",
-          "name": "b",
-          "optional": false,
-          "owner": null,
-          "type_ref": null,
-          "visibility": "private"
-        }
-      ]
+      "symbols": []
     },
     {
       "comments": [
@@ -766,7 +692,7 @@
             "results": []
           },
           "statements": 0,
-          "symbol": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:7#function",
+          "symbol": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:1#function",
           "tokens": 2,
           "top_level": 0
         },
@@ -1059,7 +985,7 @@
               "line": 34
             }
           },
-          "symbol": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:7#function"
+          "symbol": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:1#function"
         },
         {
           "body": null,
@@ -1886,7 +1812,7 @@
         {
           "embedded": false,
           "file": "docs/guide.md",
-          "id": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:7#function",
+          "id": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:1#function",
           "implementation": false,
           "implements": [],
           "kind": "function",
@@ -2421,6 +2347,7 @@
   "incomplete": [],
   "notices": [
     "docs/broken.md:4: the Go fence is not valid Go and is not analysed",
+    "docs/broken.md:15: the Go fence is not valid Go and is not analysed",
     "docs/broken.md:20: the Go fence is not valid Go and is not analysed",
     "docs/broken.md:24: the Go fence is not valid Go and is not analysed",
     "docs/broken.md:28: the Go fence is not valid Go and is not analysed",

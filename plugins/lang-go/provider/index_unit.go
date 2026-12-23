@@ -18,8 +18,8 @@ import (
 // unit is one requested file together with the package that type-checked it
 // and the fragment being built from it.
 type unit struct {
-	// fence marks the file of a fence of a document.
-	fence bool
+	// snippet is the region the file is compiled for, if any.
+	snippet *snippet
 	// small says that an interface of one method is stated too.
 	small bool
 	rel   string
@@ -82,6 +82,20 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 	return u
 }
 
+// place makes the unit that of a region: it declares in the region's module,
+// and positions are those of the region's text, after the head of the plugin's
+// own. It comes after the comment map, which compares lines of the file.
+func (u *unit) place(s *snippet, file *token.File) {
+	u.snippet = s
+	if s.module != "" {
+		u.module = s.module
+		u.frag.Modules[0].Path = s.module
+	}
+	if s.head > 0 {
+		file.AddLineColumnInfo(s.head, file.Name(), 1, 1)
+	}
+}
+
 // fragment collects the symbols, references, function summaries and test cases of
 // the file, plus its comment groups.
 func (u *unit) fragment() *sdk.Fragment {
@@ -96,7 +110,7 @@ func (u *unit) fragment() *sdk.Fragment {
 		}
 	}
 	u.publishBlocks()
-	if u.fence {
+	if u.snippet != nil {
 		u.unresolved()
 	}
 	u.comments()
@@ -116,9 +130,20 @@ func (u *unit) imports() {
 		if imported, ok := u.pkg.Imports[path]; ok {
 			pkgPath = imported.PkgPath
 		}
+		at := span(u.fset, spec.Pos(), spec.End())
+		if s := u.snippet; s != nil {
+			// A region in a package of the project has no imports of its own,
+			// and one the plugin added for it stands at its start.
+			if s.shared {
+				continue
+			}
+			if u.fset.File(spec.Pos()).Offset(spec.Pos()) < s.head {
+				at = sdk.Span{Start: sdk.Position{Line: 1, Col: 1}, End: sdk.Position{Line: 1, Col: 1}}
+			}
+		}
 		u.referenceAt(referenceImport, from, reference{
 			to:       u.res.importPath(pkgPath),
-			span:     span(u.fset, spec.Pos(), spec.End()),
+			span:     at,
 			external: u.res.outside(pkgPath),
 		})
 	}
