@@ -5,6 +5,7 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
+    time::Instant,
 };
 
 use lighthouse_model::{
@@ -22,6 +23,7 @@ use crate::{
     base,
     builder::Builder,
     eval::{Frame, Template, Var, cel_var, compile, compile_all},
+    glob::slashed,
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
@@ -203,6 +205,8 @@ impl CelRule {
                     .held(meta.scope == lighthouse_model::RunScope::File),
             ),
         };
+        // The attributes were pulled above, each under its own deadline.
+        let started = Instant::now();
         let found = match meta.scope {
             lighthouse_model::RunScope::File => run.check_file(ctx),
             lighthouse_model::RunScope::Project => run.check_project(ctx),
@@ -211,6 +215,16 @@ impl CelRule {
             return Err(error);
         }
         let mut found = found?;
+        if started.elapsed() > ctx.deadline {
+            let over = ctx.file.map_or_else(
+                || "the project".to_owned(),
+                |(file, _)| format!("`{}`", slashed(&file.path)),
+            );
+            return Err(PluginError::Incomplete(format!(
+                "{over}: it took more than {}s",
+                ctx.deadline.as_secs_f64()
+            )));
+        }
         run.tell_skipped(ctx);
         if let Some(abstain) = self.abstain.as_ref().filter(|_| reviewing) {
             found.extend(abstain.settle(ctx, run.candidates.take()));

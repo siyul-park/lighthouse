@@ -280,6 +280,7 @@ pub fn judge(
         documents: judging.documents,
         models: judging.models,
         queries: &queries,
+        deadline: runtime.attribute_deadline(),
     };
     let started = Instant::now();
     let checked = rule.check(&ctx, &options);
@@ -501,6 +502,7 @@ fn run_batch(
         documents: &NO_DOCUMENTS,
         models: &NoModels,
         queries: &queries,
+        deadline: runtime.attribute_deadline(),
     };
     let answered = rule
         .batch(&ctx, options, paths)

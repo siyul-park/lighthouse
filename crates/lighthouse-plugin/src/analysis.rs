@@ -118,15 +118,16 @@ impl Runtime {
         }
     }
 
-    /// How long one attribute may take in one file: an evaluation that outlasts
-    /// it is not kept, so a later run with more time values it.
+    /// How long one attribute, or one rule, may take in one file: an
+    /// evaluation that outlasts it is not kept, so a later run with more time
+    /// does it.
     #[must_use]
     pub fn with_attribute_deadline(mut self, deadline: Duration) -> Self {
         self.attribute_deadline = deadline;
         self
     }
 
-    /// How long one attribute may take in one file.
+    /// How long one attribute, or one rule, may take in one file.
     pub fn attribute_deadline(&self) -> Duration {
         self.attribute_deadline
     }

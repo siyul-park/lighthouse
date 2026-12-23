@@ -79,6 +79,7 @@ fn declarations_lists_each_module_of_a_file_in_source_order() {
         batch: &Default::default(),
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
+        deadline: lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE,
     };
 
     let lists = declarations(&ctx);

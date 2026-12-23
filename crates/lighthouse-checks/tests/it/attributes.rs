@@ -625,7 +625,7 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
 }
 
 #[test]
-fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_with_more_time() {
+fn what_outlasts_the_deadline_is_incomplete_and_is_done_again_with_more_time() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
     let attribute = &size("  value:\n    type: cel\n    expression: '20'\n");
 
@@ -641,7 +641,10 @@ fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_wit
     let reasons: Vec<&str> = late.incomplete.iter().map(|i| i.reason.as_str()).collect();
     assert_eq!(
         reasons,
-        ["local/long: attribute `local/size` in `a.txt`: it took more than 0s"]
+        [
+            "local/long: attribute `local/size` in `a.txt`: it took more than 0s",
+            "local/plain: `a.txt`: it took more than 0s",
+        ]
     );
     assert!(timely.incomplete.is_empty(), "{:?}", timely.incomplete);
     assert_eq!(timely.diagnostics.len(), 1);
