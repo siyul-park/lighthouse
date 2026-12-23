@@ -85,7 +85,7 @@ Options:
           [default: text]
 
       --timings
-          Print where the time went to stderr, phase by phase: reading, each language provider, merging, analyzers, the slowest rules, identity, the store and the report. With --fix it also reports the fix loop first: rounds, the checks of each round, proposing, applying, settling, rolling back, command fixes and writing. Findings and exit code do not change
+          Print where the time went to stderr, phase by phase: reading, each language provider, merging, the slowest rules, identity, the store and the report. With --fix it also reports the fix loop first: rounds, the checks of each round, proposing, applying, settling, rolling back, command fixes and writing. Findings and exit code do not change
 
       --no-serve
           Run the check in this process even when a `lighthouse serve` is running for the project

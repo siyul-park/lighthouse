@@ -104,7 +104,7 @@ spec:
               .map(m, m.file_uses.map(u, [u, m.name])).flatten(),
           cel.bind(used, uses.map(u, u[0]),
             request.file.layout.private_ids.map(p,
-              cel.bind(j, used.indexOf(p), j < 0 ? '' : uses[int(j)][1]))))
+              cel.bind(j, used.indexOf(p), j < 0 ? '' : uses[j][1]))))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
       # [id, group, after, before, late, more]: it is to follow the first later
@@ -126,7 +126,7 @@ spec:
                 cel.bind(stay, i - k < size(kept) ? kept.slice(i - k, i - k + 1)[0] : -1,
                 [moving[1], place / 1000000,
                  (cel.bind(p, request.file.layout.private_ids.indexOf(moving[1]),
-                    p < 0 ? [] : cel.bind(user, variables.last_users[int(p)], user == '' ? [] : [user]))
+                    p < 0 ? [] : cel.bind(user, variables.last_users[p], user == '' ? [] : [user]))
                   + (stay >= 0 && g[int(stay)] < place ? [m[int(stay)][2]] : [])
                   + (follow < 0 ? [] : [m[int(follow)][2]])
                   + [''])[0], '', false, 0]))))))))))).flatten()
@@ -149,7 +149,7 @@ spec:
           cel.bind(owners, others.map(x, x[2]),
             variables.methods.filter(c, c[3]).map(c,
               cel.bind(j, owners.indexOf(c[2]),
-                j < 0 ? [] : cel.bind(o, others[int(j)],
+                j < 0 ? [] : cel.bind(o, others[j],
                   o[4] < c[4] ? [[c[0], -1, o[1], o[0], true, 0]] : [])))
               .flatten()))
       # The declarations of the file in the order of their places, the argument
@@ -184,7 +184,7 @@ spec:
       - name: blank_led
         expression: >-
           variables.displaced.filter(d, d[2] == '')
-            .map(d, [d, cel.bind(i, request.file.layout.placed_ids.indexOf(d[0]), i < 0 ? {} : variables.anchors[int(i)])])
+            .map(d, [d, cel.bind(i, request.file.layout.placed_ids.indexOf(d[0]), i < 0 ? {} : variables.anchors[i])])
             .filter(p, size(p[1]) > 0 && p[1].id in request.file.layout.blank_ids)
             .map(p, [p[0], p[1].id])
       - name: blank_firsts
@@ -205,12 +205,12 @@ spec:
       - name: report
         expression: >-
           cel.bind(i, variables.reported_ids.indexOf(object.id),
-            i < 0 ? [] : [variables.reported[int(i)]])
+            i < 0 ? [] : [variables.reported[i]])
       # Where the finding sends the declaration: after the declaration it must
       # follow, when it has one that stays in place, else above its anchor.
       - name: found
         expression: >-
-          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? {} : variables.anchors[int(i)])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? {} : variables.anchors[i])
       - name: target
         expression: >-
           variables.report[0][2] != '' ? ', after ' + variables.report[0][2]

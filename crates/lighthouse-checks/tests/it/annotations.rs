@@ -200,6 +200,16 @@ fn attributes_describe_the_subject_with_callers_split_and_file_measures() {
     let file = &lines.attributes[&finding.fingerprint]["file"];
     assert_eq!(file["lines"], 6);
     assert_eq!(file["path"], "src/lib.rs");
+    assert!(file.get("measures").is_none(), "{file}");
+}
+
+#[test]
+fn a_finding_about_a_symbol_records_its_measures_whatever_the_rules_read() {
+    let outcome = check("pub fn open() {}\n", DOC_RULE);
+
+    let attributes = &outcome.attributes[&outcome.diagnostics[0].fingerprint];
+
+    assert_eq!(attributes["measures"]["metrics/function"]["lines"], 1);
 }
 
 #[test]

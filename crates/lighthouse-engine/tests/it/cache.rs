@@ -208,6 +208,14 @@ impl Pulling for Recorder {
     fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(NoQueries)
     }
+    fn measures(
+        &self,
+        _: &Graph,
+        _: &str,
+        _: &lighthouse_model::ucm::SymbolId,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, GraphError> {
+        Ok(Default::default())
+    }
 }
 
 struct CountingPlugin {
@@ -240,7 +248,6 @@ impl Plugin for CountingPlugin {
             scope,
             description: String::new(),
             docs: String::new(),
-            analyzers: Vec::new(),
             capabilities: Vec::new(),
             applicability: Applicability::default(),
             revision: Some("1".to_owned()),

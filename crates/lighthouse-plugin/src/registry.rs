@@ -7,23 +7,9 @@ use std::{
 use lighthouse_model::GeneratedSpec;
 
 use crate::{
-    Analyzer, CelCatalog, CelLibrary, Error, Fixer, LanguageManifest, LanguageProvider,
-    ModelClient, Plugin, PluginManifest, Pulling, Rule,
+    CelCatalog, CelLibrary, Error, Fixer, LanguageManifest, LanguageProvider, ModelClient, Plugin,
+    PluginManifest, Pulling, Rule,
 };
-
-/// The analyzers of one dependency walk, dependencies first.
-struct Walk<'r> {
-    registry: &'r Registry,
-    marks: BTreeMap<String, Mark>,
-    stack: Vec<String>,
-    out: Vec<&'r dyn Analyzer>,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Mark {
-    Visiting,
-    Done,
-}
 
 /// The registered plugins and everything they contribute. `register` is atomic,
 /// so a registry never holds a half-registered plugin.
@@ -33,7 +19,6 @@ pub struct Registry {
     ignores: Vec<(String, Vec<String>)>,
     generated: Vec<(String, GeneratedSpec)>,
     languages: Vec<Language>,
-    analyzers: BTreeMap<String, Arc<dyn Analyzer>>,
     rules: BTreeMap<String, Box<dyn Rule>>,
     fixers: BTreeMap<String, Box<dyn Fixer>>,
     models: BTreeMap<String, Box<dyn ModelClient>>,
@@ -49,7 +34,6 @@ impl Registry {
             return Err(Error::Duplicate(manifest.id));
         }
         let languages = plugin.languages();
-        let analyzers = plugin.analyzers();
         let rules = plugin.rules();
         let fixers = plugin.fixers();
         let models = plugin.models();
@@ -74,13 +58,6 @@ impl Registry {
             id,
         )?;
         self.check_languages(&languages)?;
-        claim(
-            analyzers.iter().map(|a| a.manifest().id.as_str()),
-            qualified,
-            |a| self.analyzers.contains_key(a),
-            &mut seen,
-            id,
-        )?;
         claim(
             rules.iter().map(|r| r.manifest().id.as_str()),
             qualified,
@@ -120,11 +97,6 @@ impl Registry {
                 }),
             )
         });
-        self.analyzers.extend(
-            analyzers
-                .into_iter()
-                .map(|a| (a.manifest().id.clone(), Arc::from(a))),
-        );
         self.rules
             .extend(rules.into_iter().map(|r| (r.manifest().id.clone(), r)));
         self.fixers
@@ -308,79 +280,12 @@ impl Registry {
     pub fn rules(&self) -> impl Iterator<Item = &dyn Rule> {
         self.rules.values().map(Box::as_ref)
     }
-
-    /// `ids` and their transitive requirements, dependencies first.
-    pub fn order<'a>(
-        &self,
-        ids: impl IntoIterator<Item = &'a str>,
-    ) -> Result<Vec<&dyn Analyzer>, Error> {
-        let roots: BTreeSet<&str> = ids.into_iter().collect();
-        let mut walk = Walk {
-            registry: self,
-            marks: BTreeMap::new(),
-            stack: Vec::new(),
-            out: Vec::new(),
-        };
-        for id in roots {
-            walk.visit(id, "requested")?;
-        }
-        Ok(walk.out)
-    }
-
-    /// The analyzer with this qualified id.
-    pub fn analyzer(&self, id: &str) -> Option<&dyn Analyzer> {
-        self.analyzers.get(id).map(Arc::as_ref)
-    }
-
-    /// Every registered analyzer by id: what a graph that runs them is opened
-    /// with.
-    pub fn analyzers(&self) -> BTreeMap<String, Arc<dyn Analyzer>> {
-        self.analyzers.clone()
-    }
-
-    /// Checks every registered analyzer for missing requirements and cycles.
-    pub fn validate(&self) -> Result<(), Error> {
-        self.order(self.analyzers.keys().map(String::as_str))
-            .map(drop)
-    }
 }
 
 /// A language provider with the id of the plugin that registered it.
 pub struct Language {
     pub plugin: String,
     pub provider: Box<dyn LanguageProvider>,
-}
-
-impl<'r> Walk<'r> {
-    fn visit(&mut self, id: &str, required_by: &str) -> Result<(), Error> {
-        let analyzer = self
-            .registry
-            .analyzers
-            .get(id)
-            .ok_or_else(|| Error::MissingAnalyzer {
-                id: id.to_owned(),
-                required_by: required_by.to_owned(),
-            })?;
-        match self.marks.get(id) {
-            Some(Mark::Done) => return Ok(()),
-            Some(Mark::Visiting) => {
-                let from = self.stack.iter().position(|s| s == id).unwrap_or(0);
-                let mut cycle = self.stack[from..].to_vec();
-                cycle.push(id.to_owned());
-                return Err(Error::Cycle(cycle));
-            }
-            None => {}
-        }
-        self.marks.insert(id.to_owned(), Mark::Visiting);
-        self.stack.push(id.to_owned());
-        for dep in &analyzer.manifest().requires {
-            self.visit(dep, id)?;
-        }
-        self.stack.pop();
-        self.marks.insert(id.to_owned(), Mark::Done);
-        self.out.push(analyzer.as_ref());
-        Ok(())
-    }
 }
 
 /// Plugin id of a qualified `plugin/name` id.

@@ -49,7 +49,6 @@ pub(super) fn validate_config(
             });
         }
     }
-    registry.validate()?;
     for (id, _) in config.test_naming() {
         if !registry
             .languages()

@@ -258,7 +258,7 @@ pub fn rule_text(session: &Session, id: &str) -> Result<String> {
 }
 
 /// The text that explains a rule: context, requirement, examples and
-/// status, then the rule's analyzers and capabilities.
+/// status, then the rule's capabilities.
 pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<String> {
     let rule = catalog.rule(id);
     let runtime = registry.rule(id);
@@ -282,9 +282,6 @@ pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<Strin
     }
     if let Some(runtime) = runtime {
         let meta = runtime.manifest();
-        if !meta.analyzers.is_empty() {
-            let _ = writeln!(out, "Analyzers: {}", meta.analyzers.join(", "));
-        }
         if !meta.capabilities.is_empty() {
             let caps: Vec<_> = meta.capabilities.iter().map(ToString::to_string).collect();
             let _ = writeln!(out, "Capabilities: {}", caps.join(", "));

@@ -43,11 +43,7 @@ impl Engine {
 
     /// What the graph runs the registry with.
     fn runtime(&self) -> Runtime {
-        let runtime = Runtime::new(self.registry.clone(), (text, overlaid), self.ws.clone());
-        match self.attribute_deadline {
-            Some(deadline) => runtime.with_attribute_deadline(deadline),
-            None => runtime,
-        }
+        Runtime::new(self.registry.clone(), (text, overlaid), self.ws.clone())
     }
 
     /// Locks the slot of the graph.

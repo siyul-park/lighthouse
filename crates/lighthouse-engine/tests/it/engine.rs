@@ -15,13 +15,12 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, TestScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, Context, Conventions, Error as PluginError,
-    Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry, Rule,
-    RuleManifest, Source, Unit, Workspace,
+    Context, Conventions, Error as PluginError, Fragments, Indexed, LanguageManifest,
+    LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Source, Unit,
+    Workspace,
 };
 use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
-use serde_json::{Value, json};
 use tempfile::TempDir;
 
 /// Records the size of every batch it is asked to index.
@@ -73,28 +72,11 @@ impl LanguageProvider for Any {
     }
 }
 
-/// Counts files in the merged project; project scope.
-struct CountFiles(AnalyzerManifest);
-
-impl Analyzer for CountFiles {
-    fn manifest(&self) -> &AnalyzerManifest {
-        &self.0
-    }
-    fn run(&self, ctx: &AnalyzerContext) -> Result<Value, PluginError> {
-        Ok(json!(ctx.model.files().count()))
-    }
-}
-
 struct Fake {
     meta: RuleManifest,
 }
 
-fn meta(
-    id: &str,
-    scope: RunScope,
-    analyzers: &[&str],
-    capabilities: &[Capability],
-) -> RuleManifest {
+fn meta(id: &str, scope: RunScope, capabilities: &[Capability]) -> RuleManifest {
     RuleManifest {
         id: id.to_owned(),
         uid: None,
@@ -102,7 +84,6 @@ fn meta(
         scope,
         description: String::new(),
         docs: String::new(),
-        analyzers: analyzers.iter().map(|a| (*a).to_owned()).collect(),
         capabilities: capabilities.to_vec(),
         applicability: Applicability::default(),
         revision: None,
@@ -131,7 +112,7 @@ impl Rule for Fake {
         let (file, message) = match ctx.file {
             Some((file, _)) => (file.path.clone(), "file".to_owned()),
             None => {
-                let count: usize = ctx.analysis("fake/count-files")?;
+                let count = ctx.model.files().count();
                 (
                     ctx.model.files().next().unwrap().path.clone(),
                     format!("{count} files"),
@@ -164,20 +145,13 @@ impl Plugin for FakePlugin {
             batches: Arc::clone(&self.batches),
         })]
     }
-    fn analyzers(&self) -> Vec<Box<dyn Analyzer>> {
-        vec![Box::new(CountFiles(AnalyzerManifest {
-            id: "fake/count-files".to_owned(),
-            requires: Vec::new(),
-            scope: RunScope::Project,
-        }))]
-    }
     fn rules(&self) -> Vec<Box<dyn Rule>> {
         vec![
             Box::new(Fake {
-                meta: meta("fake/each", RunScope::File, &[], &[]),
+                meta: meta("fake/each", RunScope::File, &[]),
             }),
             Box::new(Fake {
-                meta: meta("fake/all", RunScope::Project, &["fake/count-files"], &[]),
+                meta: meta("fake/all", RunScope::Project, &[]),
             }),
             Box::new(Fake {
                 meta: RuleManifest {
@@ -185,19 +159,18 @@ impl Plugin for FakePlugin {
                         tests: TestScope::Only,
                         ..Applicability::default()
                     },
-                    ..meta("fake/tests", RunScope::File, &[], &[])
+                    ..meta("fake/tests", RunScope::File, &[])
                 },
             }),
             Box::new(Fake {
                 meta: meta(
                     "fake/semantic",
                     RunScope::File,
-                    &[],
                     &[Capability::SemanticReferences],
                 ),
             }),
             Box::new(Fake {
-                meta: meta("fake/calls", RunScope::File, &[], &[Capability::Calls]),
+                meta: meta("fake/calls", RunScope::File, &[Capability::Calls]),
             }),
         ]
     }
@@ -328,7 +301,7 @@ fn root(dir: &TempDir) -> Vec<PathBuf> {
 }
 
 #[test]
-fn project_scope_analyzer_sees_every_file_even_when_reporting_a_subset() {
+fn a_project_scope_rule_sees_every_file_even_when_reporting_a_subset() {
     let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2"), ("b/z.txt", b"3")]);
     let engine = engine(&dir, ALL).unwrap();
     let out = engine
@@ -725,22 +698,6 @@ fn languages_come_only_from_listed_plugins() {
         .unwrap();
     assert!(out.diagnostics.is_empty());
     assert!(out.notices.is_empty());
-}
-
-#[test]
-fn engine_with_attribute_deadline() {
-    let dir = project(&[("a/x.txt", b"1")]);
-    let deadline = std::time::Duration::from_secs(60);
-
-    let engine = engine(&dir, ALL).unwrap().with_attribute_deadline(deadline);
-
-    let out = engine
-        .check_files(&[PathBuf::from("a/x.txt")], &[])
-        .unwrap();
-    assert!(
-        !out.diagnostics.is_empty(),
-        "a deadline limits attributes only"
-    );
 }
 
 #[test]

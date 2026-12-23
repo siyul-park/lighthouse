@@ -115,8 +115,8 @@ pub struct Over<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// A builder of the attributes the run of a check reads: what the analyzers
-    /// measured and the directives the engine judged are the run's own.
+    /// A builder of the attributes the run of a check reads: the directives the
+    /// engine judged are the run's own.
     pub(crate) fn new(
         ctx: &'a Context<'a>,
         indexes: &'a dyn Indexes,
@@ -136,9 +136,8 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// A builder over a model, with no analyzer attributes (`metrics` reads as not
-    /// measured) and no directives: for a fix, and for the attributes a graph
-    /// holds.
+    /// A builder over a model, with no directives: for a fix, and for the
+    /// attributes a graph holds.
     pub(crate) fn over(over: Over<'a>, needs: &'a Needs, language: &str) -> Self {
         let Over {
             model: project,
@@ -705,7 +704,7 @@ impl<'a> Builder<'a> {
     }
 
     /// What is measured of a function, the numbers of its signature among them;
-    /// `measured` says whether the analyzer measured it.
+    /// `measured` says whether it was measured.
     fn metrics(&self, symbol: &Symbol, summary: Summary<'_>) -> Value {
         let summary = summary.get();
         let found = self.indexes.measured(symbol);
@@ -730,7 +729,7 @@ impl<'a> Builder<'a> {
 /// none of that kind. It is what `subjects` is held to.
 #[cfg(test)]
 pub fn subject(
-    kind: &str,
+    kind: SubjectKind,
     over: Over<'_>,
     reads: &Reads,
     symbol: &Symbol,
@@ -752,7 +751,7 @@ pub fn subject(
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
 pub fn subjects<'a>(
-    kind: &str,
+    kind: SubjectKind,
     over: Over<'a>,
     reads: &Reads,
     file: &Path,
@@ -827,13 +826,15 @@ pub fn tests(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
 
 /// The value of the symbol `symbol` as a subject of the kind `kind`: what a
 /// check and a fix of it both read as `object`.
-pub(crate) fn subject_value(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Value> {
-    if kind == SubjectKind::Function.name() {
-        builder.function(symbol)
-    } else if kind == SubjectKind::Test.name() {
-        builder.test(symbol)
-    } else {
-        Some(builder.symbol_value(symbol))
+pub(crate) fn subject_value(
+    builder: &Builder<'_>,
+    kind: SubjectKind,
+    symbol: &Symbol,
+) -> Option<Value> {
+    match kind {
+        SubjectKind::Function => builder.function(symbol),
+        SubjectKind::Test => builder.test(symbol),
+        _ => Some(builder.symbol_value(symbol)),
     }
 }
 

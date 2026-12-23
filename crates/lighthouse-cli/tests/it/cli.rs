@@ -266,15 +266,10 @@ fn rule_list_and_explain() {
             "{line} not in {list}"
         );
     }
-    let out = lighthouse(dir.path())
+    lighthouse(dir.path())
         .args(["rule", "show", "design/complexity"])
-        .output()
-        .unwrap();
-    assert!(
-        String::from_utf8(out.stdout)
-            .unwrap()
-            .contains("Analyzers: metrics/function")
-    );
+        .assert()
+        .success();
     lighthouse(dir.path())
         .args(["rule", "show", "core/nope"])
         .assert()

@@ -9,10 +9,13 @@ use std::{
 
 use cel::common::{types::CelNull, value::Val};
 
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize, Serialize,
+    de::value::{self, StrDeserializer},
+};
 use serde_json::Value;
 
-use lighthouse_plugin::Reads;
+use lighthouse_plugin::{Error, Reads};
 use lighthouse_spec::SubjectKind;
 
 use crate::eval::Var;
@@ -238,18 +241,26 @@ pub fn subject_of(key: &str) -> Option<(&str, &str)> {
 
 /// The key of the attributes of the subjects of the kind `kind` in the file `file`
 /// for what the rules of the class `class` read: see [`class_of`].
-pub fn attribute_key(kind: &str, class: &str, file: &str) -> String {
-    subject_key(kind, &format!("{class}\0{file}"))
+pub fn attribute_key(kind: SubjectKind, class: &str, file: &str) -> String {
+    subject_key(kind.name(), &format!("{class}\0{file}"))
 }
 
-/// The kind, the class and the file a [`attribute_key`] names.
-pub fn attribute_of(key: &str) -> (&str, &str, &str) {
+/// The kind, the class and the file an [`attribute_key`] names.
+pub fn attribute_of(key: &str) -> Result<(SubjectKind, &str, &str), Error> {
     let mut parts = key.splitn(3, '\0');
-    (
+    let kind = kind_of(parts.next().unwrap_or_default())?;
+    Ok((
+        kind,
         parts.next().unwrap_or_default(),
         parts.next().unwrap_or_default(),
-        parts.next().unwrap_or_default(),
-    )
+    ))
+}
+
+/// The kind a name names: how a kind of subject is written in a key and said
+/// to the engine.
+pub(crate) fn kind_of(name: &str) -> Result<SubjectKind, Error> {
+    SubjectKind::deserialize(StrDeserializer::<value::Error>::new(name))
+        .map_err(|e| Error::Failed(format!("`{name}` is no kind of subject: {e}")))
 }
 
 /// The name of what rules read of a kind of subject: rules that read the same
@@ -262,8 +273,8 @@ pub fn class_of(reads: &Reads) -> String {
 
 /// The class the subjects of the kind `kind` are pulled under by a rule of the
 /// class `class`: the comments of a file are the same for every rule.
-pub(crate) fn class_for<'a>(kind: &str, class: &'a str) -> &'a str {
-    if kind == SubjectKind::Comment.name() {
+pub(crate) fn class_for(kind: SubjectKind, class: &str) -> &str {
+    if kind == SubjectKind::Comment {
         ""
     } else {
         class

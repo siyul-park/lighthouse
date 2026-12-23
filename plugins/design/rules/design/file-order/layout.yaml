@@ -95,8 +95,9 @@ spec:
   value:
     type: cel
     # A list is indexed, never sliced, inside a loop: `slice` walks the whole
-    # list. An index the analysis of what is read cannot know for a number is
-    # written `int(x)`, or the value would be built with every field.
+    # list. An index the analysis of what is read cannot know for a number (an
+    # element of a list, a variable over one) is written `int(x)`, or the value
+    # would be built with every field.
     variables:
       # The declarations the file-order rules place, in file order: types,
       # constants, variables, functions and methods outside interfaces and
@@ -184,10 +185,10 @@ spec:
             s.kind == 'method' ? s.owner_key
               : s.kind == 'type' || s.kind == 'interface' ? s.id
               : s.kind == 'function' && s.configures != ''
-              ? cel.bind(t, types.indexOf(s.module + ' ' + s.configures), t < 0 ? '' : variables.owner_types[int(t)].id)
+              ? cel.bind(t, types.indexOf(s.module + ' ' + s.configures), t < 0 ? '' : variables.owner_types[t].id)
               : s.kind == 'function' && constructor.named
               ? cel.bind(t, types.indexOf(s.module + ' ' + constructor.type),
-                  t >= 0 ? variables.owner_types[int(t)].id
+                  t >= 0 ? variables.owner_types[t].id
                   : (variables.method_owners.filter(o, o in [s.module + '::' + constructor.type + '#type', s.module + '::' + constructor.type])
                      + [''])[0])
               : ''))))))

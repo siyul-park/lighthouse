@@ -172,7 +172,6 @@ impl Word {
                 scope: RunScope::File,
                 description: String::new(),
                 docs: String::new(),
-                analyzers: Vec::new(),
                 capabilities: Vec::new(),
                 applicability: Applicability::default(),
                 revision: None,

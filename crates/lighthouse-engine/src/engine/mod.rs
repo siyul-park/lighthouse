@@ -25,8 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
-    Analyses, Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source,
-    Workspace,
+    Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -229,7 +228,6 @@ struct Scene<'a> {
     inputs: &'a [Input],
     /// What the files state, and the documents.
     stated: &'a Stated,
-    analyses: &'a Analyses,
     directives: &'a Directives,
     /// The models the rules may ask.
     models: &'a dyn lighthouse_plugin::Models,
@@ -355,9 +353,6 @@ pub struct Engine {
     startup: Vec<Incomplete>,
     /// How a `command` model provider is run, when the host knows.
     commands: Option<CommandModels>,
-    /// How long one attribute may take in one file; the default of the
-    /// runtime when none.
-    pub(crate) attribute_deadline: Option<std::time::Duration>,
     /// The result cache; `None` runs every rule every time.
     pub(crate) cache: Option<CacheSettings>,
     /// The graph of what is known of the files, opened by the first run.
@@ -509,7 +504,6 @@ impl Engine {
             active: enabled,
             startup: Vec::new(),
             commands: None,
-            attribute_deadline: None,
             cache: None,
             graph: std::sync::Mutex::new(None),
             held: std::sync::Mutex::new(Held::default()),
@@ -527,14 +521,6 @@ impl Engine {
     /// project: `commands` builds the client of one.
     pub fn with_commands(mut self, commands: CommandModels) -> Self {
         self.commands = Some(commands);
-        self
-    }
-
-    /// Limits how long one attribute may take in one file: one that outlasts
-    /// it leaves the analysis incomplete, and is not kept.
-    #[must_use]
-    pub fn with_attribute_deadline(mut self, deadline: std::time::Duration) -> Self {
-        self.attribute_deadline = Some(deadline);
         self
     }
 

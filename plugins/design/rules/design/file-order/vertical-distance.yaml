@@ -38,7 +38,7 @@ spec:
     - name: gap
       expression: >-
         cel.bind(i, object.kind != 'method' || object.owner_key == '' ? -1 : variables.peer_method_ids.indexOf(object.id),
-        cel.bind(prev, i < 1 ? null : variables.peer_methods[int(i - 1)],
+        cel.bind(prev, i < 1 ? null : variables.peer_methods[i - 1],
           prev == null || prev.owner_key != object.owner_key || prev.module != object.module
           ? {'previous': null, 'between': []}
           : cel.bind(peers, request.file.symbols.filter(s, s.declaration && s.module == object.module

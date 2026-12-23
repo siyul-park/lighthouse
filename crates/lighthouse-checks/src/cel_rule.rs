@@ -24,7 +24,6 @@ use crate::{
     eval::{Frame, Template, Var, cel_var, compile, compile_all},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
-    metrics::MEASURES,
     modules::{self, Declared},
     native::{NATIVE, Natives, Selected, attribute_key, class_for, class_of, subject_key},
     views::Request,
@@ -138,10 +137,9 @@ impl CelRule {
         self.abstain.is_some()
     }
 
-    /// The kind of subject whose attributes the expressions read, and which fields.
-    pub(crate) fn reads(&self) -> Option<(&'static str, Reads)> {
-        let kind = self.select.is_symbol().then(|| self.select.name())?;
-        Some((kind, self.variables.needs.reads()))
+    /// What the expressions select, and the fields they read of it.
+    pub(crate) fn reads(&self) -> (SubjectKind, Reads) {
+        (self.select, self.variables.needs.reads())
     }
 
     /// The fields of a document that the engine works out which the
@@ -155,15 +153,6 @@ impl CelRule {
             .filter(|field| self.variables.needs.field(field))
             .map(|field| (*field).to_owned())
             .collect()
-    }
-
-    /// The analyzers whose attributes the expressions read.
-    pub(crate) fn analyzers(&self) -> Vec<String> {
-        if self.variables.needs.field("metrics") {
-            vec![MEASURES.to_owned()]
-        } else {
-            Vec::new()
-        }
     }
 
     pub(crate) fn check(

@@ -324,11 +324,7 @@ impl Session {
             )
             .map(|command| Box::new(command) as Box<dyn ModelClient>)
         });
-        let engine = Engine::new(registry, config, catalog, root)?.with_commands(commands);
-        Ok(match attribute_deadline()? {
-            Some(deadline) => engine.with_attribute_deadline(deadline),
-            None => engine,
-        })
+        Ok(Engine::new(registry, config, catalog, root)?.with_commands(commands))
     }
 
     /// Which rules of a catalog order declarations.
@@ -689,27 +685,4 @@ fn inheriting(config: &Config, projects: &Projects) -> Config {
     config
         .inheriting(projects)
         .unwrap_or_else(|_| config.clone())
-}
-
-/// How long one attribute may take in one file, when
-/// `LIGHTHOUSE_ATTRIBUTE_DEADLINE` (seconds) says.
-fn attribute_deadline() -> Result<Option<std::time::Duration>> {
-    const NAME: &str = "LIGHTHOUSE_ATTRIBUTE_DEADLINE";
-    match std::env::var(NAME) {
-        Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(e) => Err(invalid(NAME, e.to_string()).into()),
-        Ok(value) => value
-            .parse::<f64>()
-            .ok()
-            .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
-            .map(|seconds| Some(std::time::Duration::from_secs_f64(seconds)))
-            .ok_or_else(|| invalid(NAME, format!("`{value}` is no number of seconds")).into()),
-    }
-}
-
-fn invalid(name: &str, message: String) -> lighthouse_model::Error {
-    lighthouse_model::Error::Invalid {
-        path: name.to_owned(),
-        message,
-    }
 }

@@ -1,7 +1,6 @@
 //! The plugin SPI: the traits and manifests every plugin kind implements, and
 //! the `Registry` that holds them. It knows no specs and no configuration.
 
-mod analysis;
 mod cel;
 mod directives;
 mod documents;
@@ -13,6 +12,7 @@ mod notices;
 mod queries;
 mod registry;
 mod report;
+mod runtime;
 mod text;
 
 pub use cel::{
@@ -32,13 +32,9 @@ use lighthouse_model::{
     ucm::{Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirements},
 };
 use lighthouse_process::Policy;
-use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-pub use analysis::{
-    ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, Runtime,
-};
 pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
@@ -62,13 +58,14 @@ pub use models::{
 pub use notices::Notices;
 pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
+pub use runtime::{AttributeCounter, Runtime};
 pub use text::Text;
 
 /// The language of the files no language provider reads, and of the examples
 /// that need none.
 pub const NEUTRAL: &str = "text";
 
-/// Identity of a plugin: `id` prefixes every analyzer, rule and fixer
+/// Identity of a plugin: `id` prefixes every rule and fixer
 /// it contributes. Every plugin kind describes itself through a manifest, a
 /// static value separate from the behavior of the kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,7 +107,7 @@ impl Workspace {
     }
 }
 
-/// Everything an analyzer or rule may read in one run.
+/// Everything a rule may read in one run.
 pub struct Context<'a> {
     pub workspace: &'a Workspace,
     /// The code model as the graph holds it: what a rule reads of it is
@@ -118,7 +115,6 @@ pub struct Context<'a> {
     pub model: &'a dyn CodeModel,
     /// The focused file and its text; `None` for project scope.
     pub file: Option<(&'a File, &'a Text<'a>)>,
-    pub analyses: &'a Analyses,
     /// What the suppression directives of the files say, once the engine has
     /// judged them; read by the rules that run after suppression.
     pub directives: &'a Directives,
@@ -147,54 +143,6 @@ pub struct Context<'a> {
 pub struct Batch {
     pub variant: String,
     pub files: Vec<String>,
-}
-
-impl Context<'_> {
-    /// The analyzer's analysis for the focused file, else its project analysis.
-    pub fn analysis<T: DeserializeOwned>(&self, analyzer: &str) -> Result<T, Error> {
-        let file = self.file.map(|(f, _)| f.path.to_string_lossy());
-        let value = file
-            .and_then(|key| self.analyses.get(analyzer, &key))
-            .or_else(|| self.analyses.get(analyzer, ""))
-            .ok_or_else(|| Error::MissingAnalysis(analyzer.to_owned()))?;
-        T::deserialize(value).map_err(|e| Error::BadAnalysis {
-            analyzer: analyzer.to_owned(),
-            message: e.to_string(),
-        })
-    }
-}
-
-/// What the analyzers computed in one run, by analyzer id and scope key (the
-/// file path, or empty for project scope).
-#[derive(Debug, Clone, Default)]
-pub struct Analyses(BTreeMap<String, BTreeMap<String, Value>>);
-
-impl Analyses {
-    /// No analyses yet.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Keeps `value` as the analysis of `analyzer` at `key`.
-    pub fn insert(&mut self, analyzer: &str, key: String, value: Value) {
-        self.0
-            .entry(analyzer.to_owned())
-            .or_default()
-            .insert(key, value);
-    }
-
-    /// The analysis of `analyzer` at `key`.
-    pub fn get(&self, analyzer: &str, key: &str) -> Option<&Value> {
-        self.0.get(analyzer)?.get(key)
-    }
-
-    /// Every analysis as `(analyzer, key, value)`, sorted.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &str, &Value)> {
-        self.0.iter().flat_map(|(analyzer, keys)| {
-            keys.iter()
-                .map(move |(key, value)| (analyzer.as_str(), key.as_str(), value))
-        })
-    }
 }
 
 /// Where the checked project lives and how each language is configured.
@@ -398,26 +346,8 @@ pub trait LanguageProvider: Send + Sync {
     ) -> Result<Indexed, Error>;
 }
 
-/// Computes one analysis, declared by `id`, from the project and the analyses of its `requires`.
-/// `run` must be deterministic for equal inputs; the engine runs it once per `scope`.
-pub trait Analyzer: Send + Sync {
-    fn manifest(&self) -> &AnalyzerManifest;
-    fn run(&self, ctx: &AnalyzerContext) -> Result<Value, Error>;
-}
-
-/// What an analyzer declares: the analysis it computes, what that analysis is
-/// computed from, and what it looks at.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AnalyzerManifest {
-    /// Fully qualified `plugin/name`.
-    pub id: String,
-    /// Analyzers whose analyses this one reads.
-    pub requires: Vec<String>,
-    pub scope: RunScope,
-}
-
 /// Static description of a rule: its identity, default severity, scope and
-/// the analyzers and provider capabilities it depends on.
+/// the provider capabilities it depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleManifest {
     /// Fully qualified `plugin/name`.
@@ -430,7 +360,6 @@ pub struct RuleManifest {
     pub scope: RunScope,
     pub description: String,
     pub docs: String,
-    pub analyzers: Vec<String>,
     pub capabilities: Vec<Capability>,
     /// What code the rule's subjects may be in, from its rule's scope.
     pub applicability: Applicability,
@@ -530,14 +459,11 @@ pub trait Rule: Send + Sync {
     }
 }
 
-/// A bundle of language providers, analyzers, rules and fixers, all of whose
+/// A bundle of language providers, rules and fixers, all of whose
 /// ids are qualified with `manifest().id`. Everything defaults to empty.
 pub trait Plugin {
     fn manifest(&self) -> &PluginManifest;
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        Vec::new()
-    }
-    fn analyzers(&self) -> Vec<Box<dyn Analyzer>> {
         Vec::new()
     }
     fn rules(&self) -> Vec<Box<dyn Rule>> {
@@ -569,12 +495,4 @@ pub trait Plugin {
     fn generated(&self) -> GeneratedSpec {
         GeneratedSpec::default()
     }
-}
-
-/// Deserializes rule params; unknown keys are rejected when `T` denies them.
-pub fn params<T: DeserializeOwned>(rule: &str, params: &Params) -> Result<T, Error> {
-    serde_json::from_value(Value::Object(params.clone())).map_err(|e| Error::Params {
-        rule: rule.to_owned(),
-        message: e.to_string(),
-    })
 }

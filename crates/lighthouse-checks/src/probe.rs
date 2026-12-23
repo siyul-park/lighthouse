@@ -71,7 +71,7 @@ pub fn needs(
     catalog: &lighthouse_spec::Catalog,
     id: &str,
 ) -> Result<Value, String> {
-    use lighthouse_plugin::{Reads, Rule};
+    use lighthouse_plugin::Reads;
     let entry = |reads: &Reads| {
         serde_json::json!({
             "class": crate::native::class_of(reads),
@@ -85,7 +85,7 @@ pub fn needs(
         let mut found = serde_json::Map::new();
         found.insert(
             "check".to_owned(),
-            check.reads().map_or(
+            check.read_where(|_| true).map_or(
                 Value::Null,
                 |(kind, reads)| serde_json::json!({ "subject": kind, "read": entry(&reads) }),
             ),

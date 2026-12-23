@@ -87,15 +87,16 @@ impl Reading {
             }
             _ => {}
         }
-        let mark = match &expr.expr {
-            Expr::Comprehension(c) => Some(self.origins.enter(c)),
-            _ => None,
-        };
-        for child in children(expr) {
-            self.walk(child, into);
-        }
-        if let Some(mark) = mark {
+        if let Expr::Comprehension(c) = &expr.expr {
+            let (outside, inside) = Origins::scopes(c);
+            outside.into_iter().for_each(|e| self.walk(e, into));
+            let mark = self.origins.enter(c);
+            inside.into_iter().for_each(|e| self.walk(e, into));
             self.origins.leave(mark);
+        } else {
+            children(expr)
+                .into_iter()
+                .for_each(|child| self.walk(child, into));
         }
     }
 

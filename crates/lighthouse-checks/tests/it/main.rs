@@ -3,7 +3,6 @@
 //! bundled registry against real language providers.
 
 mod absence;
-mod analyzers;
 mod annotations;
 mod attributes;
 mod bundled_fix;
@@ -32,6 +31,7 @@ mod layout;
 mod layout_values;
 mod library;
 mod meaning_versions;
+mod metrics;
 mod model_selects;
 mod module_natives;
 mod natives;
