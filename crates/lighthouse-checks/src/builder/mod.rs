@@ -37,10 +37,9 @@ mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
 pub(crate) mod imports;
-pub(crate) mod split;
+mod sole_callees;
 #[cfg(test)]
 mod tests;
-mod unit;
 pub(crate) mod users;
 
 /// The fields of a node that are where it is and what it says.
@@ -447,9 +446,6 @@ impl<'a> Builder<'a> {
         if needs.field("metrics") {
             map.insert("metrics".to_owned(), self.metrics(symbol, summary));
         }
-        if needs.field("unit") {
-            map.insert("unit".to_owned(), self.unit(symbol, summary));
-        }
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
         }
@@ -480,22 +476,10 @@ impl<'a> Builder<'a> {
         hop: usize,
     ) {
         let needs = self.needs_at(hop);
-        self.project_fields(map, symbol, needs);
         self.api_fields(map, symbol, summary, hop);
         self.tie_fields(map, symbol, needs);
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
-        }
-    }
-
-    /// The attributes about where a symbol sits among the types, modules and tests
-    /// of the project.
-    fn project_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
-        if needs.field("split") {
-            map.insert("split".to_owned(), self.split(symbol));
-        }
-        if needs.field("homonyms") {
-            map.insert("homonyms".to_owned(), self.homonyms(symbol));
         }
     }
 
@@ -515,6 +499,14 @@ impl<'a> Builder<'a> {
             if needs.field(name) {
                 map.insert(name.to_owned(), self.nodes(ids, hop + 1));
             }
+        }
+        if needs.field("sole_callees") {
+            let ids = sole_callees::sole_callees(project, symbol);
+            map.insert("sole_callees".to_owned(), self.nodes(&ids, hop + 1));
+        }
+        if needs.field("homonyms") {
+            let ids = self.homonyms(symbol);
+            map.insert("homonyms".to_owned(), self.nodes(&ids, hop + 1));
         }
         if needs.field("implementers") {
             let types = if symbol.kind == SymbolKind::Interface {
@@ -599,6 +591,7 @@ impl<'a> Builder<'a> {
         // A related node holds what the rule reads of it, and its id.
         let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
         let mut fields = self.fields(symbol, summary, hop);
+        self.relations(&mut fields, symbol, hop);
         if needs.field("func") {
             let mut func =
                 base::function(self.project, symbol, &|f| needs.field(f)).unwrap_or(Value::Null);
@@ -607,7 +600,6 @@ impl<'a> Builder<'a> {
             }
             fields.insert("func".to_owned(), func);
         }
-        self.relations(&mut fields, symbol, hop);
         self.attributes_of(&mut fields, symbol, needs);
         if let Some(map) = value.as_object_mut() {
             map.extend(fields);

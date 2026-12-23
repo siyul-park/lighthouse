@@ -1,6 +1,6 @@
-//! The `func.unit` of a function (its own measures and those of its
-//! single-use helpers), read by cel checks, and what
-//! `design/no-conjoined-modules` reports, over synthetic projects.
+//! The `sole_callees` of a function (the private helpers only it calls), read
+//! by cel checks, and what `design/no-conjoined-modules` reports, over
+//! synthetic projects.
 
 use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol};
 use serde_json::json;
@@ -28,45 +28,35 @@ fn calls(w: &mut World, from: &Symbol, to: &Symbol) {
     w.edge(ReferenceKind::Call, from, to);
 }
 
+/// The names of the functions that have sole callees.
+fn folding(world: &World) -> Vec<String> {
+    functions(world, "size(object.sole_callees) > 0")
+}
+
 #[test]
-fn a_unit_adds_the_helpers_of_the_helpers() {
+fn the_sole_callees_are_held_at_the_function_that_is_none() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
     let h1 = helper(&mut w, "h1", 2, 1);
     let h2 = helper(&mut w, "h2", 4, 0);
     calls(&mut w, &f, &h1);
     calls(&mut w, &h1, &h2);
-    let sums = "object.unit.lines == 3 && object.unit.statements == 9 && object.unit.cyclomatic == 4 && object.unit.cognitive == 3";
-    assert_eq!(
-        functions(&w, &format!("object.name == 'f' && {sums}")),
-        ["f"]
-    );
-    assert_eq!(
-        functions(&w, "object.unit.helpers.map(h, h.name) == ['h1', 'h2']"),
-        ["f"]
-    );
-    assert_eq!(functions(&w, "object.unit.helpers.size() == 1"), ["h1"]);
+    assert_eq!(folding(&w), ["f"]);
     assert_eq!(
         functions(
             &w,
-            "object.unit.caller != null && object.unit.caller.name == 'f'"
+            "object.sole_callees.map(h, h.name) == ['h1', 'h2'] && object.sole_callees.map(h, h.metrics.statements).sum() == 6"
         ),
-        ["h1"]
-    );
-    assert_eq!(
-        functions(&w, "object.unit.caller != null"),
-        ["h1", "h2"],
-        "f is no helper"
+        ["f"]
     );
 }
 
 #[test]
-fn a_unit_without_helpers_measures_the_function_alone() {
+fn a_function_without_helpers_has_no_sole_callees() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
-    let metrics = "object.metrics.statements == object.unit.statements && object.metrics.cyclomatic == object.unit.cyclomatic && object.metrics.cognitive == object.unit.cognitive && object.metrics.lines == object.unit.lines";
     assert_eq!(
-        functions(&w, &format!("{metrics} && object.unit.helpers == []")),
+        functions(&w, "object.sole_callees == []"),
         [f.name.as_str()]
     );
 }
@@ -82,90 +72,64 @@ fn a_function_called_as_a_method_is_computed_too() {
 }
 
 #[test]
-fn a_helper_with_two_callers_is_not_folded() {
+fn a_function_with_two_callers_is_no_sole_callee() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 1, 0);
     let g = helper(&mut w, "g", 1, 0);
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     calls(&mut w, &g, &h);
-    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
-    assert!(functions(&w, "object.unit.caller != null").is_empty());
+    assert!(folding(&w).is_empty());
 }
 
 #[test]
-fn a_helper_used_as_a_value_is_not_folded() {
+fn a_function_used_as_a_value_is_no_sole_callee() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 1, 0);
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     w.edge(ReferenceKind::Read, &f, &h);
-    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
+    assert!(folding(&w).is_empty());
 }
 
 #[test]
-fn a_public_function_is_not_a_helper() {
+fn a_public_function_is_no_sole_callee() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 1, 0);
     let h = w.func("m", "H", "m/a.ucm");
     calls(&mut w, &f, &h);
-    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
+    assert!(folding(&w).is_empty());
 }
 
 #[test]
-fn a_recursive_helper_is_not_folded() {
+fn a_function_that_calls_itself_is_no_sole_callee() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 1, 0);
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     calls(&mut w, &h, &h);
-    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
+    assert!(folding(&w).is_empty());
 }
 
 #[test]
-fn helpers_that_call_each_other_are_folded_once() {
+fn functions_that_call_only_each_other_have_no_sole_callees() {
     let mut w = World::default();
-    let f = helper(&mut w, "f", 1, 0);
-    let h1 = helper(&mut w, "h1", 2, 0);
-    let h2 = helper(&mut w, "h2", 3, 0);
-    calls(&mut w, &f, &h1);
-    calls(&mut w, &h1, &h2);
-    calls(&mut w, &h2, &h1);
-    assert!(
-        functions(&w, "object.name == 'f' && object.unit.helpers.size() > 0").is_empty(),
-        "h1 has two callers"
-    );
-
-    let mut pair = World::default();
-    let a = helper(&mut pair, "a", 1, 0);
-    let b = helper(&mut pair, "b", 2, 0);
-    calls(&mut pair, &a, &b);
-    calls(&mut pair, &b, &a);
-    assert_eq!(
-        functions(
-            &pair,
-            "object.unit.statements == 3 && object.unit.helpers.size() == 1"
-        ),
-        ["a", "b"],
-        "the walk ends at the root"
-    );
+    let a = helper(&mut w, "a", 1, 0);
+    let b = helper(&mut w, "b", 2, 0);
+    calls(&mut w, &a, &b);
+    calls(&mut w, &b, &a);
+    assert!(folding(&w).is_empty());
 }
 
 #[test]
-fn a_helper_of_tests_only_has_no_production_caller() {
+fn a_call_from_test_code_does_not_count() {
     let mut w = World::default();
     let t = w.func("m", "check", "m/a_test.ucm");
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &t, &h);
-    assert!(functions(&w, "object.unit.caller != null").is_empty());
-
     let f = helper(&mut w, "f", 1, 0);
     calls(&mut w, &f, &h);
-    assert_eq!(
-        functions(&w, "object.unit.helpers.size() == 1"),
-        ["f"],
-        "a test calling it too does not count"
-    );
+    assert_eq!(folding(&w), ["f"]);
 }
 
 /// A function of module `module` that calls `callee`.

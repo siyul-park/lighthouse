@@ -9,6 +9,7 @@ use lighthouse_spec::Catalog;
 use serde_json::json;
 
 use crate::{
+    func_attributes::flagged,
     rules::{found, local},
     support::{Subject, World},
 };
@@ -85,6 +86,40 @@ fn a_call_cycle_read_two_hops_deep_ends() {
 }
 
 #[test]
+fn the_homonyms_of_an_exported_type_are_the_exported_types_of_its_name_outside_tests() {
+    let mut w = World::default();
+    let mut declared = |module: &str, file: &str| {
+        let file = format!("{module}/{file}.ucm");
+        w.symbol(module, "T", SymbolKind::Type, &file)
+    };
+    declared("asked", "t");
+    declared("exported", "t");
+    let private = declared("private", "t");
+    declared("tested", "t_test");
+    declared("generated", "t");
+    w.private(&private);
+    w.files.insert("generated/t.ucm".to_owned(), true);
+
+    // The file of each symbol for which `condition` holds.
+    let files = |condition: &str| -> Vec<String> {
+        flagged(&w, "symbol", condition, &json!({}))
+            .into_iter()
+            .map(|(file, _)| file)
+            .collect()
+    };
+    assert_eq!(
+        files(
+            "object.homonyms.map(h, [h.id, h.generated]) == [['exported::T#type', false], ['generated::T#type', true]]"
+        ),
+        ["asked/t.ucm"]
+    );
+    assert_eq!(
+        files("object.file == 'private/t.ucm' && object.homonyms == []"),
+        ["private/t.ucm"]
+    );
+}
+
+#[test]
 fn a_read_nine_hops_deep_is_refused_when_the_rule_loads() {
     let mut read = "x.name == ''".to_owned();
     for hop in (1..=9).rev() {
@@ -105,6 +140,25 @@ fn a_read_nine_hops_deep_is_refused_when_the_rule_loads() {
     .unwrap_err();
 
     assert!(error.contains("9 deep; at most 8"), "{error}");
+}
+
+#[test]
+fn the_func_of_a_related_node_holds_its_relations() {
+    let mut w = World::default();
+    let f = w.func("m", "f", "m/a.ucm");
+    let g = w.func("m", "g", "m/a.ucm");
+    let h = w.func("m", "h", "m/a.ucm");
+    w.private(&h);
+    w.edge(ReferenceKind::Call, &f, &g);
+    w.edge(ReferenceKind::Call, &g, &h);
+
+    assert_eq!(
+        names(
+            &w,
+            "object.callees.exists(c, size(c.func.sole_callees) > 0)"
+        ),
+        ["f"]
+    );
 }
 
 /// A catalog with the symbol attribute `local/weight` whose value is

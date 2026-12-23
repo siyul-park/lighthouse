@@ -30,6 +30,16 @@ glob.matches('app/http', 'app/*')
 
 ## `lang-cel/graph` 0.2.0
 
+### `graph.dominated` (step 3)
+
+The names reached from the names `by` that no name outside that reach leads to, except through `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`. The names `by` are not listed. Errors on an edge that is not two names.
+
+- `graph.dominated(list<list<string>>, list<string>) -> list<string>`
+
+```text
+graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a']) == ['b', 'c']
+```
+
 ### `graph.reach` (step 3)
 
 The indexes reached from the start indexes in at most `depth` steps along a list that holds, per index, the indexes it uses: the starts included, distinct and ascending. Only an index reached in fewer than `depth` steps is expanded. Errors on a start or a reached index outside the list, or a negative depth.
@@ -70,6 +80,16 @@ The index of the last element equal to the value, -1 when there is none.
 
 ```text
 ['a', 'b', 'a'].lastIndexOf('a') == 2
+```
+
+### `sum` (step 2)
+
+The sum of the elements: ints, uints, doubles or durations, all of one type; 0 when the list is empty.
+
+- `list.sum() -> dyn`
+
+```text
+[1, 3].sum() == 4
 ```
 
 ## `lang-cel/order` 0.1.0

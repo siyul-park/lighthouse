@@ -129,6 +129,18 @@ fn a_list_knows_the_index_of_an_element() {
 }
 
 #[test]
+fn a_list_adds_up_its_numbers() {
+    is("[1, 3].sum()", "4");
+    is("[1.0, 3.5].sum()", "4.5");
+    is("[1u, 3u].sum()", "4u");
+    is("[duration('1s'), duration('2s')].sum()", "duration('3s')");
+    is("[].sum()", "0");
+    fails("[1, 2.0].sum()", "add");
+    fails("['a', 'b'].sum()", "Unexpected type");
+    fails("[9223372036854775807, 1].sum()", "Overflow");
+}
+
+#[test]
 fn the_string_indexof_is_still_the_strings_one() {
     is("'tacocat'.indexOf('cat')", "4");
 }
@@ -169,6 +181,31 @@ fn graph_reach_follows_the_uses_within_the_depth() {
     is("graph.reach([[1], [2], []], [], 5)", "[]");
     // Distinct and ascending, whatever the order of the uses and the starts.
     is("graph.reach([[2, 1, 1], [2], []], [0, 0], 1)", "[0, 1, 2]");
+}
+
+#[test]
+fn graph_dominated_lists_what_only_the_given_names_lead_to() {
+    is(
+        "graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a'])",
+        "['b', 'c']",
+    );
+    is(
+        "graph.dominated([['a', 'c'], ['b', 'c']], ['a', 'b'])",
+        "['c']",
+    );
+    is("graph.dominated([['a', 'c'], ['b', 'c']], ['a'])", "[]");
+    is(
+        "graph.dominated([['a', 'b'], ['b', 'c'], ['c', 'b']], ['a'])",
+        "['b', 'c']",
+    );
+    is("graph.dominated([['b', 'c'], ['c', 'b']], ['a'])", "[]");
+    // A ring nothing enters leads to `c` from outside what `a` reaches.
+    is(
+        "graph.dominated([['a', 'c'], ['p', 'c'], ['p', 'q'], ['q', 'p']], ['a'])",
+        "[]",
+    );
+    is("graph.dominated([], ['a'])", "[]");
+    fails("graph.dominated([['a']], [])", "an edge is two names");
 }
 
 #[test]
