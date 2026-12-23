@@ -28,17 +28,7 @@ TOOLS_MODULE := scripts/tools
 # target by tens of gigabytes. Plain `cargo` outside make keeps its default.
 export CARGO_INCREMENTAL := 0
 
-.PHONY: plugins tools cli test lint rules docs ci fast
-
-# `rule test` of the rules $(1) (all when empty), which fails when it
-# fails and also when it skipped an example: the gate lists every plugin, so a skip is an example
-# that never ran here. The command itself exits 0 on a skip, as `cargo test` does on an ignored
-# test; the summary line is what says `0 skipped`.
-define test-examples
-out=$$($(LIGHTHOUSE) rule test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
-printf '%s\n' "$$out"; \
-printf '%s\n' "$$out" | grep -q ', 0 skipped,' || { echo 'the gate runs every example: some were skipped' >&2; exit 1; }
-endef
+.PHONY: plugins tools cli test lint examples rules docs ci fast
 
 # Builds the out-of-process plugins; each directory holds the binary, its
 # lighthouse-plugin.toml and, for a plugin that provides packs, its `rules/`:
@@ -114,12 +104,19 @@ lint: plugins cli tools
 	cd plugins/lang-python && ruff format --check . && ruff check . && python3 -I scripts/wire.py --check
 	$(LIGHTHOUSE) check $(wildcard plugins/*/rules)
 	$(LIGHTHOUSE) check . --allow-incomplete
-	$(call test-examples,'markdown/*')
+
+# `rule test` of every rule, which fails when it fails and also when it skipped
+# an example: the gate lists every plugin, so a skip is an example that never ran
+# here. The command itself exits 0 on a skip, as `cargo test` does on an ignored
+# test; the summary line is what says `0 skipped`.
+examples: plugins cli tools
+	out=$$($(LIGHTHOUSE) rule test) || { printf '%s\n' "$$out"; exit 1; }; \
+	printf '%s\n' "$$out"; \
+	printf '%s\n' "$$out" | grep -q ', 0 skipped,' || { echo 'the gate runs every example: some were skipped' >&2; exit 1; }
 
 # Every example of every checked rule, and the queries of the translated
 # rules held to the rules on the subjects of the whole repository.
-rules: plugins cli tools
-	$(call test-examples,)
+rules: examples
 	cargo test --release -p lighthouse-checks --test it -- --ignored the_query_holds_of_the_subjects_the_rule_reports_on_this_repository
 	cargo test --release -p lighthouse-engine --lib -- --ignored every_rendered
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::types_that_hold

@@ -61,7 +61,7 @@ Write the failing test first; the steps are in [docs/workflow.md](docs/workflow.
 
 - `lighthouse check` fails until `target/plugins` exists, because `lighthouse.toml` names the plugins there. Each worktree has its own.
 - The pre-commit hook checks the staged files with the `lighthouse` on `PATH`. Enable it once per clone with `git config core.hooksPath .githooks`, and put this tree's build first: `export PATH="$PWD/target/release:$PWD/target/tools:$PATH"`.
-- `make lint` and `make rules` fail on a skipped example. They need `lychee`, `markdownlint-cli2`, `prettier` and `ruff`; the versions CI uses, except ruff's, are in `.github/workflows/ci.yml`.
+- `make rules` and `make fast` fail on a skipped example. The examples need `lychee`, `markdownlint-cli2`, `prettier` and `ruff`; the versions CI uses, except ruff's, are in `.github/workflows/ci.yml`.
 - Programs that rules run are sandboxed without network, so Go modules must already be cached. `make plugins tools` does that.
 - The Go tools are pinned in `scripts/tools/go.mod` and installed into `target/tools`.
 
