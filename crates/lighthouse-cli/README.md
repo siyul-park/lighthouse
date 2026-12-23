@@ -12,6 +12,7 @@ The `lighthouse` binary and the frontends over the session: one table of operati
 - `surface::Context`, `Reply`: who is calling, and what an operation returns (text or JSON, notes, exit code).
 - `surface::tools`: the table of MCP tools, each naming the CLI command it is the twin of, the type its arguments and the type its result are, and deriving both JSON Schemas (`kinds` lists the result schemas that `schema/` holds).
 - `mcp::serve`: `lighthouse mcp`, tools and resources over stdio (rmcp).
+- `serve`: the server of `lighthouse serve` and its client; the server answers each client with the JSON-RPC loop of `lighthouse_protocol::respond`.
 - `terminal/` (bin only): clap parsing, printing, `init`, `docs`, and the agent hooks (`hook claude-code <event>`).
 
 ## Invariants
