@@ -25,8 +25,7 @@ pub struct Hiding {
     pub at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
-    /// The justification of the suppression: of the directive that allows the
-    /// finding, else of the `external` one that goes with a `fail`.
+    /// The justification of the `external` suppression that goes with a `fail`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suppression: Option<String>,
     /// Told when that suppression is not `accepted`: a proposed one hides
@@ -108,25 +107,17 @@ pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hidin
         return Ok(Vec::new());
     };
     let spec = ruling.record.spec;
-    // A directive hides the finding whatever the log says, so it is the
-    // suppression told.
-    let logged = ruling.record.suppressions.first().map(|s| &s.spec);
-    let (suppression, status) = match &finding.allowance {
-        Some(allowance) => (Some(&allowance.justification), None),
-        None => (
-            logged.map(|s| &s.justification),
-            logged
-                .map(|s| s.status)
-                .filter(|status| *status != SuppressionStatus::Accepted),
-        ),
-    };
+    let suppression = ruling.record.suppressions.first().map(|s| &s.spec);
+    let status = suppression
+        .map(|s| s.status)
+        .filter(|status| *status != SuppressionStatus::Accepted);
     Ok(vec![Hiding {
         judgment: spec.judgment,
         note: note(standing, spec.judgment, status),
         by: spec.was_attributed_to,
         at: spec.generated_at_time,
         reason: spec.reason,
-        suppression: suppression.cloned(),
+        suppression: suppression.map(|s| s.justification.clone()),
         suppression_status: status,
         standing,
     }])

@@ -130,7 +130,7 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
     let shown =
         stdout(lighthouse(dir.path()).args(["review", "show", &fingerprint, "--detail", "full"]));
     assert!(
-        shown.contains("(suppression: inSource directive at src/b.rs:"),
+        shown.contains("allowed:     inSource directive at src/b.rs:"),
         "shown as allowed before a check: {shown}"
     );
     let after =

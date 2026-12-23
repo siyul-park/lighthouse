@@ -28,8 +28,7 @@ use crate::suppress;
 pub use crate::why::{Hiding, Precedent, Precedents};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
-    Allowance, FindingRecord, JudgmentRecord, NewJudgment, Standing, StatusFilter,
-    SuppressionRecord,
+    FindingRecord, JudgmentRecord, NewJudgment, Standing, StatusFilter, SuppressionRecord,
 };
 
 /// A judgment that was recorded, with what the reviewer should know about it:

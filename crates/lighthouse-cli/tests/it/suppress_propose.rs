@@ -186,34 +186,39 @@ fn an_accepted_suppression_is_shown_by_its_directive_before_and_after_a_check() 
             .status
             .success()
     );
-    let show = |format: &str| {
+    let show = |detail: &str, format: &str| {
         stdout(lighthouse(dir.path()).args([
             "review",
             "show",
             &fingerprint,
             "--detail",
-            "full",
+            detail,
             "--format",
             format,
         ]))
     };
-    let shown = || (show("text"), records(&show("json")).remove(0));
+    let shown = || {
+        (
+            [show("compact", "text"), show("full", "text")],
+            records(&show("full", "json")).remove(0),
+        )
+    };
 
     let before = shown();
     lighthouse(dir.path()).arg("check").assert().success();
     let after = shown();
 
-    for (text, json) in [before, after] {
-        assert!(
-            text.contains("(suppression: inSource directive at src/lib.rs:"),
-            "{text}"
-        );
-        assert!(
-            text.contains("standing:    allowed: hidden: a directive in the code allows it"),
-            "{text}"
-        );
+    for (texts, json) in [before, after] {
+        for text in texts {
+            assert!(
+                text.contains("allowed:     inSource directive at src/lib.rs:"),
+                "{text}"
+            );
+            assert!(!text.contains("(suppression"), "{text}");
+        }
         assert_eq!(json["allowance"]["file"], "src/lib.rs", "{json}");
-        assert_eq!(json["suppressions"][0]["suppression"], "a wire name");
+        // What the log says, which has no suppression of an accepted one.
+        assert!(json["suppressions"][0]["suppression"].is_null(), "{json}");
         assert_eq!(json["suppressions"][0]["standing"], "allowed");
     }
 }
