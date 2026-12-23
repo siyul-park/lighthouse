@@ -747,3 +747,13 @@ fn spans(fragments: &[lighthouse_model::ucm::Fragment]) -> Vec<String> {
     }
     found
 }
+
+#[test]
+fn an_offset_past_the_end_of_the_document_stands_at_its_end() {
+    let host = lighthouse_model::LineIndex::new("name: a\n");
+
+    let span = source::host_span(&host, 6, 99);
+
+    assert_eq!((span.start.line, span.start.col), (1, 7));
+    assert_eq!((span.end.line, span.end.col), (2, 1));
+}

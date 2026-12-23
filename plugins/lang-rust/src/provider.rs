@@ -472,10 +472,7 @@ fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
         api: api.unwrap_or_else(|| api::digest(&hashes)),
         // A fragment reads what the other crates declare, as a module tree of
         // all of them resolves a path: every unit is imported.
-        imports: match unit.regions.is_empty() {
-            true => vec![EVERY.to_owned()],
-            false => Vec::new(),
-        },
+        imports: vec![EVERY.to_owned()],
         reads: found.reads,
         notices: found.notices,
         incomplete: found.incomplete,

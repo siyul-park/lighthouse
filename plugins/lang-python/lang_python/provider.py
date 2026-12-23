@@ -140,7 +140,7 @@ class _Indexing:
             "id": unit["id"],
             "fragments": fragments,
             "api": "" if hosts else self._api(files),
-            "imports": [] if hosts else [EVERY],
+            "imports": [EVERY],
             "notices": notices,
             "incomplete": [*self.incomplete, *gaps] if hosts else self.incomplete,
         }

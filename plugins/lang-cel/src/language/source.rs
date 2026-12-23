@@ -128,8 +128,10 @@ impl Part<'_> {
 /// The span of the bytes `start..end` of the host file, clamped to it: offsets
 /// an injection's context states of the document, not of a region.
 pub(super) fn host_span(host: &LineIndex, start: usize, end: usize) -> Span {
+    // The line of an offset past the end ends where the file does.
+    let start = start.min(host.line_end(start));
     Span {
         start: host.position(start),
-        end: host.position(end.max(start)),
+        end: host.position(end.min(host.line_end(end)).max(start)),
     }
 }
