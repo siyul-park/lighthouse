@@ -1,9 +1,25 @@
 //! A run with the cache answers as a run without it when a file that a unit
 //! looked for appears or goes, though no file of that unit moved.
 
-use std::{fs, path::Path, path::PathBuf};
+use std::{
+    fs,
+    path::Path,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use lighthouse_engine::Engine;
+use lighthouse_model::{
+    Incomplete, Position, Span,
+    ucm::{Fragment, Module, Node, Reference, ReferenceKind, Resolution, Target},
+};
+use lighthouse_plugin::{
+    Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin,
+    PluginManifest, Registry, Unit, Workspace,
+};
 use lighthouse_spec::Config;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -34,6 +50,11 @@ fn seen(plugins: &[(&str, PathBuf)], root: &Path, cache: Option<&Path>) -> Value
     let registry = lighthouse_test_support::pooled(lighthouse_test_support::registry, &config)();
     let config = config.enabling(registry.manifests().iter().map(|m| m.id.as_str()));
     let engine = Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
+    answered(engine, cache)
+}
+
+/// What [`seen`] tells of the run of `engine`, with the cache at `cache`.
+fn answered(engine: Engine, cache: Option<&Path>) -> Value {
     let engine = match cache {
         Some(dir) => engine.with_cache(dir.to_owned(), u64::MAX),
         None => engine,
@@ -138,6 +159,32 @@ fn a_typescript_import_is_resolved_again_when_its_file_appears_or_goes() {
 }
 
 #[test]
+fn a_typescript_import_is_resolved_again_wherever_its_resolution_looks() {
+    let Some(plugins) = typescript() else { return };
+    let mapped: File = (
+        "tsconfig.json",
+        "{ \"compilerOptions\": { \"module\": \"preserve\", \"paths\": { \"@x/*\": [\"./src/x/*\"] } }, \"include\": [\"src\"] }\n",
+    );
+    let based: File = (
+        "tsconfig.json",
+        "{ \"compilerOptions\": { \"module\": \"preserve\", \"baseUrl\": \".\", \"ignoreDeprecations\": \"6.0\" }, \"include\": [\"src\"] }\n",
+    );
+    let by_path: File = ("src/a.ts", "import { q } from \"@x/q\";\n\nq();\n");
+    let by_base: File = ("src/a.ts", "import { q } from \"src/q\";\n\nq();\n");
+    let by_name: File = ("src/a.ts", "import { q } from \"./q\";\n\nq();\n");
+    let in_x: File = ("src/x/q.ts", Q.1);
+    let index: File = ("src/q/index.ts", Q.1);
+    let manifest: File = ("src/q/package.json", "{ \"main\": \"custom.js\" }\n");
+    let custom: File = ("src/q/custom.ts", Q.1);
+
+    follows(&plugins, &[PACKAGE, mapped, by_path], in_x);
+    follows(&plugins, &[PACKAGE, based, by_base], Q);
+    follows(&plugins, &[PACKAGE, by_name, index], Q);
+    follows(&plugins, &[PACKAGE, TSCONFIG, by_name, index], Q);
+    follows(&plugins, &[PACKAGE, by_name, manifest], custom);
+}
+
+#[test]
 fn a_go_import_is_resolved_again_when_its_package_appears_or_goes() {
     let Some(plugin) = lighthouse_test_support::lang_go() else {
         return;
@@ -218,4 +265,131 @@ fn a_typescript_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
         &[PACKAGE, ("src/a.ts", "export const a = 1;\n"), page],
         Q,
     );
+}
+
+/// A language of `*.t` files, a unit each: a line `use <file>` imports the unit
+/// of that file and refers to it. While `down`, it answers as the adapter does
+/// for a process that fails: no unit, and why.
+#[derive(Clone)]
+struct Uses {
+    manifest: PluginManifest,
+    down: Arc<AtomicBool>,
+}
+
+impl Plugin for Uses {
+    fn manifest(&self) -> &PluginManifest {
+        &self.manifest
+    }
+    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
+        vec![Box::new(UsesLanguage(
+            LanguageManifest::new("t", vec!["**/*.t".to_owned()]),
+            Arc::clone(&self.down),
+        ))]
+    }
+}
+
+struct UsesLanguage(LanguageManifest, Arc<AtomicBool>);
+
+impl LanguageProvider for UsesLanguage {
+    fn manifest(&self) -> &LanguageManifest {
+        &self.0
+    }
+
+    fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
+        if self.1.load(Ordering::SeqCst) {
+            return Ok(Indexed {
+                incomplete: vec![Incomplete {
+                    path: None,
+                    provider: None,
+                    reason: "the provider is down".to_owned(),
+                }],
+                ..Indexed::default()
+            });
+        }
+        let units = units
+            .iter()
+            .map(|unit| {
+                let source = &unit.files[0];
+                let used: Vec<String> = source
+                    .text
+                    .lines()
+                    .filter_map(|line| line.strip_prefix("use ").map(str::to_owned))
+                    .collect();
+                let start = Position { line: 1, col: 1 };
+                let references = used
+                    .iter()
+                    .map(|to| Reference {
+                        kind: ReferenceKind::Import,
+                        from: Node::Module(unit.id.to_owned()),
+                        to: Target::Path(to.clone()),
+                        resolution: Resolution::Syntactic,
+                        span: Span { start, end: start },
+                        when: Default::default(),
+                        external: false,
+                        arguments: Vec::new(),
+                    })
+                    .collect();
+                let fragment = Fragment {
+                    files: vec![source.file.clone()],
+                    modules: vec![Module {
+                        path: unit.id.to_owned(),
+                        name: None,
+                        test_of: None,
+                        language: None,
+                        example: false,
+                    }],
+                    references,
+                    ..Fragment::default()
+                };
+                let mut answer = Fragments::new(unit.id, vec![fragment]);
+                answer.api = source.text.to_owned();
+                answer.imports = used;
+                answer
+            })
+            .collect();
+        Ok(Indexed {
+            units,
+            ..Indexed::default()
+        })
+    }
+}
+
+#[test]
+fn an_answer_a_failed_run_could_not_renew_is_not_in_its_model() {
+    let run = |root: &Path, down: bool, cache: Option<&Path>| {
+        let mut registry = Registry::default();
+        registry
+            .register(&Uses {
+                manifest: PluginManifest {
+                    id: "uses".to_owned(),
+                    version: "0".to_owned(),
+                },
+                down: Arc::new(AtomicBool::new(down)),
+            })
+            .unwrap();
+        let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
+        let engine =
+            Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
+        answered(engine, cache)
+    };
+    let importer: File = ("a.t", "use b.t\n");
+    let changes: [(&str, Option<&str>); 2] = [("changes", Some("two\n")), ("goes", None)];
+
+    for (change, text) in changes {
+        let (project, cache) = project(&[importer, ("b.t", "one\n")]);
+        let root = project.path();
+        let before = run(root, false, Some(cache.path()));
+        match text {
+            Some(text) => write(root, ("b.t", text)),
+            None => fs::remove_file(root.join("b.t")).unwrap(),
+        }
+
+        let warm = run(root, true, Some(cache.path()));
+        let uncached = run(root, true, None);
+        let later = run(root, false, Some(cache.path()));
+
+        assert_ne!(before["references"], uncached["references"], "{change}");
+        assert_eq!(warm, uncached, "the imported file {change}");
+        assert_eq!(later, run(root, false, None), "once it answers, {change}");
+    }
 }

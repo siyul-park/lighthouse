@@ -516,8 +516,7 @@ impl Engine {
                         ),
                     });
                 }
-                settled.extend(pending.iter().map(|p| lane.at(&p.id)));
-                return Ok(());
+                Indexed::default()
             }
         };
         if !indexed.timings.is_empty() {
@@ -539,6 +538,11 @@ impl Engine {
                 .filter(|p| !clean || !answered.contains(p.id.as_str()))
                 .map(|p| lane.at(&p.id)),
         );
+        // Before the imports of the answered are recorded, which see that a
+        // unit without an answer has no `api`.
+        for asked in pending.iter().filter(|p| !answered.contains(p.id.as_str())) {
+            withdraw(graph, &lane.at(&asked.id), asked.key.clone())?;
+        }
         let apis: BTreeMap<&str, &str> = indexed
             .units
             .iter()
@@ -614,9 +618,8 @@ impl Engine {
         taken
     }
 
-    /// Takes the answer of a unit that the provider did not give under the key
-    /// it has now out of the model: an empty one that is not clean stands in
-    /// for it, so that the unit is asked again and no stale fragment is read.
+    /// Takes the answers that were not given under the key their unit has now
+    /// out of the model, of the units that were not asked too.
     fn drop_stale(&self, graph: &mut Graph, lanes: &[Lane<'_>]) -> Result<(), EngineError> {
         for lane in lanes {
             for id in lane.ids() {
@@ -628,13 +631,7 @@ impl Engine {
                 {
                     continue;
                 }
-                let empty = Stored {
-                    key,
-                    clean: false,
-                    ..Stored::default()
-                };
-                graph.set_input(&FRAGMENT, &unit, empty, Durability::Volatile)?;
-                graph.set_input(&PAYLOAD, &unit, Payload::default(), Durability::Volatile)?;
+                withdraw(graph, &unit, key)?;
             }
         }
         Ok(())
@@ -654,6 +651,23 @@ impl Lane<'_> {
     fn at(&self, id: &str) -> (String, String) {
         (self.id.clone(), id.to_owned())
     }
+}
+
+/// Takes the answer of a unit out of the model: an empty one that is not clean
+/// stands in for it, so that the unit is asked again and no stale fragment is
+/// read. The graph keeps the answer for a later run that it holds for.
+fn withdraw(
+    graph: &mut Graph,
+    unit: &(String, String),
+    key: String,
+) -> Result<(), lighthouse_graph::Error> {
+    let empty = Stored {
+        key,
+        clean: false,
+        ..Stored::default()
+    };
+    graph.set_input(&FRAGMENT, unit, empty, Durability::Volatile)?;
+    graph.set_input(&PAYLOAD, unit, Payload::default(), Durability::Volatile)
 }
 
 /// Whether an answer is what a unit needs: asked under its key, clean, with
