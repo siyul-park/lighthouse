@@ -3,6 +3,7 @@
 
 use std::{
     io::{self, BufReader},
+    net::Shutdown,
     os::unix::net::UnixStream,
     path::Path,
     sync::{
@@ -66,7 +67,7 @@ impl Drop for Running<'_> {
 /// Serves the project at `socket`: answers a client that it is `hello`, and
 /// each command it forwards with what `run` gives, or why `run` does not run
 /// it. Ends when it has been idle for `idle` or a client tells it to shut
-/// down.
+/// down. Once it is stopping, no connection gets another command run.
 ///
 /// # Errors
 ///
@@ -121,13 +122,13 @@ fn stop<F>(shared: &Shared<'_, F>, claimed: &Socket) {
     claimed.release();
 }
 
-/// Answers one client until it goes away. How it did is not the server's to
+/// Answers one client until it goes away or tells the server to shut down. How it did is not the server's to
 /// report: a client that was not answered runs its command itself.
 fn connection<F>(shared: &Shared<'_, F>, claimed: &Socket, stream: UnixStream)
 where
     F: Fn(&Run) -> Result<Output, String>,
 {
-    let Ok(reader) = stream.try_clone() else {
+    let (Ok(reader), Ok(input)) = (stream.try_clone(), stream.try_clone()) else {
         return;
     };
     let _ = respond(
@@ -138,6 +139,9 @@ where
             RUN => request.handle(|run| command(shared, &run)),
             SHUTDOWN => {
                 stop(shared, claimed);
+                // Nothing more is read, so the connection ends once this is
+                // answered, whether or not the client closes it.
+                let _ = input.shutdown(Shutdown::Read);
                 Ok(Value::Null)
             }
             _ => Err(ErrorObject::method_not_found("no such method")),
@@ -145,7 +149,8 @@ where
     );
 }
 
-/// Runs one forwarded command, when no other runs.
+/// Runs one forwarded command, when no other runs and the server is not
+/// stopping.
 fn command<F>(shared: &Shared<'_, F>, run: &Run) -> Result<Output, ErrorObject>
 where
     F: Fn(&Run) -> Result<Output, String>,
@@ -156,5 +161,8 @@ where
         last: &shared.last,
     };
     let _turn = shared.serial.lock().unwrap_or_else(|e| e.into_inner());
+    if shared.stopping.load(Ordering::SeqCst) {
+        return Err(ErrorObject::method_not_found("the server is stopping"));
+    }
     (shared.run)(run).map_err(ErrorObject::method_not_found)
 }

@@ -3,10 +3,14 @@
 
 use std::{
     fs,
-    os::unix::net::UnixListener,
+    io::BufReader,
+    os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     process::{Child, Command, Output as Process, Stdio},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -372,6 +376,70 @@ fn a_command_that_panics_is_answered_as_an_error_and_does_not_keep_the_server() 
 
         assert_eq!(server.join().unwrap(), Ended::Done);
     });
+}
+
+#[test]
+fn a_server_told_to_shut_down_ends_that_connection_and_runs_nothing_more() {
+    let dir = text_project();
+    let runtime = runtime();
+    let path = socket(dir.path(), runtime.path());
+    let hello = serve::identity();
+    let ran = AtomicUsize::new(0);
+    let counts = |_: &Run| -> Result<Output, String> {
+        ran.fetch_add(1, Ordering::SeqCst);
+        Err("counted".to_owned())
+    };
+    thread::scope(|scope| {
+        let server = scope
+            .spawn(|| serve::serve(&path, Duration::from_secs(60), (&hello, &counts)).unwrap());
+        let connect = || {
+            let until = Instant::now() + Duration::from_secs(5);
+            loop {
+                if let Ok(stream) = UnixStream::connect(&path) {
+                    let wait = Some(Duration::from_secs(5));
+                    stream.set_read_timeout(wait).unwrap();
+                    return (BufReader::new(stream.try_clone().unwrap()), stream);
+                }
+                assert!(Instant::now() < until);
+                thread::sleep(Duration::from_millis(10));
+            }
+        };
+        let (mut other_reader, mut other) = connect();
+        let (mut reader, mut writer) = connect();
+        let run = |id| Message::request(id, "lighthouse/run", asked_in(&[])).unwrap();
+        // The other connection is being served before the server is told to stop.
+        write_message(&mut other, &run(1)).unwrap();
+        read_message(&mut other_reader).unwrap().unwrap();
+        let shutdown = Message::request(1, "shutdown", ()).unwrap();
+        write_message(&mut writer, &shutdown).unwrap();
+        assert!(read_message(&mut reader).unwrap().unwrap().error.is_none());
+
+        // Whether the write is taken depends on how far the server got.
+        let _ = write_message(&mut writer, &run(2));
+        let ended = read_message(&mut reader);
+        write_message(&mut other, &run(2)).unwrap();
+        let refused = read_message(&mut other_reader).unwrap().unwrap();
+        drop((other_reader, other));
+        let until = Instant::now() + Duration::from_secs(5);
+        while !server.is_finished() && Instant::now() < until {
+            thread::sleep(Duration::from_millis(10));
+        }
+        let returned = server.is_finished();
+        drop((reader, writer));
+
+        assert!(
+            matches!(ended, Ok(None)),
+            "the connection stayed: {ended:?}"
+        );
+        assert!(refused.error.is_some());
+        assert!(returned, "`serve` did not return");
+        assert_eq!(server.join().unwrap(), Ended::Done);
+    });
+    assert_eq!(
+        ran.load(Ordering::SeqCst),
+        1,
+        "only the run before the shutdown"
+    );
 }
 
 #[test]
