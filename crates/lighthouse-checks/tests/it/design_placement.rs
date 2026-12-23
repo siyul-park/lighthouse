@@ -58,7 +58,7 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
     // The bundled attributes are read by name, as a project's own rules do.
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
     let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
-    let options = json!({ "kinds": [kind], "envy": limits(kind, overrides) });
+    let params = json!({ "kinds": [kind], "envy": limits(kind, overrides) });
     world
         .diagnose_with(
             &catalog,
@@ -67,7 +67,7 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
                 id: "local",
             },
             "local/review",
-            options,
+            params,
         )
         .into_iter()
         .map(|d| (d.file.to_string_lossy().into_owned(), d.span.start.line))

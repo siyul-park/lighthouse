@@ -12,7 +12,7 @@ use std::{
 
 use lighthouse_graph::{Graph, Options as GraphOptions};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Options, Position, RunScope, Severity, Span, ucm::Applicability,
+    Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, ucm::Applicability,
 };
 use lighthouse_plugin::{
     Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, CheckConfig, Context, Directives, Error,
@@ -48,10 +48,10 @@ impl Rule for Found {
     fn manifest(&self) -> &RuleManifest {
         &self.0
     }
-    fn validate(&self, _: &Options) -> Result<(), Error> {
+    fn validate(&self, _: &Params) -> Result<(), Error> {
         Ok(())
     }
-    fn check(&self, _: &Context, _: &Options) -> Result<Vec<Diagnostic>, Error> {
+    fn check(&self, _: &Context, _: &Params) -> Result<Vec<Diagnostic>, Error> {
         Ok(vec![Diagnostic::new(
             RULE,
             Severity::Warn,
@@ -73,10 +73,10 @@ impl Rule for Batching {
     fn manifest(&self) -> &RuleManifest {
         &self.0
     }
-    fn validate(&self, _: &Options) -> Result<(), Error> {
+    fn validate(&self, _: &Params) -> Result<(), Error> {
         Ok(())
     }
-    fn check(&self, _: &Context, _: &Options) -> Result<Vec<Diagnostic>, Error> {
+    fn check(&self, _: &Context, _: &Params) -> Result<Vec<Diagnostic>, Error> {
         Ok(Vec::new())
     }
     fn batches(&self) -> bool {
@@ -85,7 +85,7 @@ impl Rule for Batching {
     fn batch(
         &self,
         _: &Context,
-        _: &Options,
+        _: &Params,
         _: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, Error> {
         self.1.fetch_add(1, Ordering::SeqCst);
@@ -146,16 +146,16 @@ fn graph() -> Graph {
     Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap()
 }
 
-fn config(options: &str) -> CheckConfig {
-    let options: Options = serde_json::from_str(options).unwrap();
-    CheckConfig::of(&options, Applicability::default(), "env".to_owned())
+fn config(params: &str) -> CheckConfig {
+    let params: Params = serde_json::from_str(params).unwrap();
+    CheckConfig::of(&params, Applicability::default(), "env".to_owned())
 }
 
 #[test]
 fn judged_of() {
     let found = config(r#"{"max":3}"#);
 
-    assert_eq!(found.options, r#"{"max":3}"#);
+    assert_eq!(found.params, r#"{"max":3}"#);
     assert_eq!(found.environment, "env");
 }
 
@@ -409,11 +409,11 @@ impl Rule for Delegate {
     fn manifest(&self) -> &RuleManifest {
         self.0.manifest()
     }
-    fn validate(&self, options: &Options) -> Result<(), Error> {
-        self.0.validate(options)
+    fn validate(&self, params: &Params) -> Result<(), Error> {
+        self.0.validate(params)
     }
-    fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, Error> {
-        self.0.check(ctx, options)
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, Error> {
+        self.0.check(ctx, params)
     }
     fn batches(&self) -> bool {
         true
@@ -421,10 +421,10 @@ impl Rule for Delegate {
     fn batch(
         &self,
         ctx: &Context,
-        options: &Options,
+        params: &Params,
         files: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, Error> {
-        self.0.batch(ctx, options, files)
+        self.0.batch(ctx, params, files)
     }
 }
 
@@ -485,7 +485,7 @@ fn judged_with_attributes() {
             .clone()
             .with_attributes(std::collections::BTreeMap::from([(
                 "design/layout".to_owned(),
-                serde_json::from_str::<Options>(params).unwrap(),
+                serde_json::from_str::<Params>(params).unwrap(),
             )]))
     };
 

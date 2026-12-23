@@ -1,6 +1,6 @@
 //! A cel check's `where`, with its `variables` inlined, as a [`Ucq`].
 //!
-//! Accepted: literals and `options.*`, field paths of the subject, the file
+//! Accepted: literals and `params.*`, field paths of the subject, the file
 //! and the members of its child lists, comparisons of a field with a constant
 //! (`x + c` folded into the constant), `in`, `startsWith`, `endsWith`,
 //! `contains`, `&&`, `||`, `!`, `?:`, `cel.bind`, `exists` and `filter` read
@@ -123,7 +123,7 @@ impl<'a> Translator {
                     self.term(x, &inner)
                 }
                 Some(Binding::Root(root)) => Ok(Operand::Path(Path::of(root))),
-                None if name == PARAMS => Ok(Operand::Option(Vec::new())),
+                None if name == PARAMS => Ok(Operand::Param(Vec::new())),
                 None => Err(Construct::Undefined(name.to_owned()).into()),
             },
             Expr::Select(select) if !select.test => match self.term(&select.operand, scope)? {
@@ -132,9 +132,9 @@ impl<'a> Translator {
                     path.fields.push(select.field.clone());
                     Ok(Operand::Path(path))
                 }
-                Operand::Option(mut fields) => {
+                Operand::Param(mut fields) => {
                     fields.push(select.field.clone());
-                    Ok(Operand::Option(fields))
+                    Ok(Operand::Param(fields))
                 }
                 Operand::Const(_) => Err(Construct::ConstantField.into()),
             },
@@ -311,7 +311,7 @@ impl<'a> Translator {
         Ok(F::Present(path))
     }
 
-    /// A boolean field or option, as a comparison with `true`.
+    /// A boolean field or param, as a comparison with `true`.
     fn truth(&self, e: &'a IdedExpr, scope: &Scope<'a>) -> R<F> {
         let yes = Operand::Const(Const::Bool(true));
         compare(self.term(e, scope)?, Op::Eq, yes)
@@ -734,7 +734,7 @@ fn compare(mut left: Operand, mut op: Op, mut right: Operand) -> R<F> {
                 *k = k.checked_sub(path.offset).ok_or_else(overflow)?;
                 path.offset = 0;
             }
-            Operand::Option(_) if !matches!(op, Op::In | Op::NotIn) => {}
+            Operand::Param(_) if !matches!(op, Op::In | Op::NotIn) => {}
             _ => {
                 return Err(Construct::Arithmetic.into());
             }

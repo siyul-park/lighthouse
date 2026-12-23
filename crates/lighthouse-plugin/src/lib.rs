@@ -28,12 +28,12 @@ use std::{
 };
 
 use lighthouse_model::{
-    Diagnostic, Fingerprint, GeneratedSpec, Incomplete, Options, RunScope, Severity,
+    Diagnostic, Fingerprint, GeneratedSpec, Incomplete, Params, RunScope, Severity,
     ucm::{Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirements},
 };
 use lighthouse_process::Policy;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use thiserror::Error;
 
 pub use analysis::{
@@ -202,7 +202,7 @@ impl Analyses {
 pub struct Workspace {
     pub root: PathBuf,
     /// Per-language options from the configuration, keyed by language id.
-    pub languages: BTreeMap<String, Options>,
+    pub languages: BTreeMap<String, Map<String, Value>>,
     /// File globs that require serialized ASTs from their owning provider.
     pub source_globs: Vec<String>,
     /// How tests are named after the symbols they own, by language id: what
@@ -435,7 +435,7 @@ pub struct RuleManifest {
     /// What code the rule's subjects may be in, from its rule's scope.
     pub applicability: Applicability,
     /// Changes whenever the way the rule judges changes (its check, scope,
-    /// severity and option defaults, as the rule wrote them), so that the
+    /// severity and param defaults, as the rule wrote them), so that the
     /// findings of the old way are not used. `None` for a rule whose findings
     /// are no node of the graph and are made again every run, such as one that
     /// reads more than the code model.
@@ -458,12 +458,12 @@ impl RuleManifest {
     }
 }
 
-/// A check that turns attributes into diagnostics. `validate` rejects bad options
+/// A check that turns attributes into diagnostics. `validate` rejects bad params
 /// before any run; `check` must report only for the scope in `manifest()`.
 pub trait Rule: Send + Sync {
     fn manifest(&self) -> &RuleManifest;
-    fn validate(&self, options: &Options) -> Result<(), Error>;
-    fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, Error>;
+    fn validate(&self, params: &Params) -> Result<(), Error>;
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, Error>;
     /// Whether the rule puts subjects to models (an `abstain` route). Its findings
     /// are a node of the graph only for a run that does not ask the models.
     fn reviews(&self) -> bool {
@@ -487,7 +487,7 @@ pub trait Rule: Send + Sync {
     fn batch(
         &self,
         _ctx: &Context,
-        _options: &Options,
+        _params: &Params,
         _files: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, Error> {
         Ok(BTreeMap::new())
@@ -571,9 +571,9 @@ pub trait Plugin {
     }
 }
 
-/// Deserializes rule options; unknown keys are rejected when `T` denies them.
-pub fn options<T: DeserializeOwned>(rule: &str, options: &Options) -> Result<T, Error> {
-    serde_json::from_value(Value::Object(options.clone())).map_err(|e| Error::Options {
+/// Deserializes rule params; unknown keys are rejected when `T` denies them.
+pub fn params<T: DeserializeOwned>(rule: &str, params: &Params) -> Result<T, Error> {
+    serde_json::from_value(Value::Object(params.clone())).map_err(|e| Error::Params {
         rule: rule.to_owned(),
         message: e.to_string(),
     })

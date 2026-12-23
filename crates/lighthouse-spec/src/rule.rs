@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, OptionsSchema, Scope,
+    AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, ParamsSchema, Scope,
     SubjectKind,
 };
 use lighthouse_protocol::{RuleRef, hash};
@@ -51,9 +51,9 @@ pub struct RuleSpec {
     pub severity: Option<Severity>,
     /// Tunable parameters, as a JSON Schema object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub params: Option<OptionsSchema>,
+    pub params: Option<ParamsSchema>,
     /// The languages the rule applies to, by language id, with what each
-    /// changes: option values and the `check` and `fix` that replace the
+    /// changes: param values and the `check` and `fix` that replace the
     /// rule's own. Absent or empty, it applies to every language; otherwise to
     /// exactly these, and `{}` lists a language that changes nothing.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -350,27 +350,27 @@ impl Rule {
     }
 
     /// Defaults filled in and configured keys checked against the declared
-    /// options; `language` selects its option values over the defaults.
-    pub fn resolve_options(
+    /// params; `language` selects its param values over the defaults.
+    pub fn resolve_params(
         &self,
         configured: &Map<String, Value>,
         language: Option<&str>,
     ) -> Result<Map<String, Value>, Error> {
         let spec = self.spec();
-        let empty = OptionsSchema::default();
+        let empty = ParamsSchema::default();
         let schema = spec.params.as_ref().unwrap_or(&empty);
         let own = language
             .and_then(|l| spec.languages.get(l))
             .map(|l| &l.params);
-        crate::options::resolve(self.id(), schema, own, configured)
+        crate::params::resolve(self.id(), schema, own, configured)
     }
 
     /// Identifies what the rule means: the hash of its requirement,
-    /// severity, scope and options (types and defaults, with the values each
+    /// severity, scope and params (types and defaults, with the values each
     /// language sets). A judgment stays valid exactly while this does not
     /// change. How the rule is checked is not part of it, so a rule
     /// may move from review to a rule, or from one provider to another, and
-    /// keep its judgments. Wording, examples, option descriptions, the
+    /// keep its judgments. Wording, examples, param descriptions, the
     /// ADR fields, the envelope and the file format do not change it either.
     pub fn meaning_version(&self) -> String {
         hash::short(&self.meaning_content().to_string(), 8)
@@ -468,7 +468,7 @@ impl Rule {
             "requirement": squash(&self.requirement),
             "severity": self.severity,
             "scope": self.scope_content(),
-            "options": crate::options::content(
+            "options": crate::params::content(
                 self.params.as_ref(),
                 self.languages.iter().map(|(id, l)| (id, &l.params)),
             ),

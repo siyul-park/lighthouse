@@ -85,7 +85,7 @@ fn the_default_stream_is_stdout_and_is_not_written() {
     );
 }
 
-fn options(properties: &str) -> lighthouse_spec::OptionsSchema {
+fn params(properties: &str) -> lighthouse_spec::ParamsSchema {
     serde_norway::from_str(&format!(
         "properties: {{{properties}}}\nadditionalProperties: false\n"
     ))
@@ -95,27 +95,27 @@ fn options(properties: &str) -> lighthouse_spec::OptionsSchema {
 const PLATFORMS: &str = "platforms: { type: array, items: { type: object, properties: { GOOS: { type: string } } }, default: [], description: Platforms. }";
 
 #[test]
-fn a_matrix_names_an_option_that_is_a_list_of_objects_of_strings() {
+fn a_matrix_names_a_param_that_is_a_list_of_objects_of_strings() {
     let program = parsed("matrix: platforms\n");
 
-    assert_eq!(program.matrix_option_problem(&options(PLATFORMS)), None);
+    assert_eq!(program.matrix_param_problem(&params(PLATFORMS)), None);
     assert!(
         program
-            .matrix_option_problem(&options(""))
+            .matrix_param_problem(&params(""))
             .unwrap()
-            .contains("not an option")
+            .contains("not a param")
     );
     let flag = "platforms: { type: boolean, default: false, description: Flag. }";
     assert!(
         program
-            .matrix_option_problem(&options(flag))
+            .matrix_param_problem(&params(flag))
             .unwrap()
             .contains("list of objects")
     );
     let numbers = "platforms: { type: array, items: { type: object, properties: { n: { type: integer } } }, default: [], description: Numbers. }";
     assert!(
         program
-            .matrix_option_problem(&options(numbers))
+            .matrix_param_problem(&params(numbers))
             .unwrap()
             .contains("string values")
     );

@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use super::{Alphabet, Language, Scratch, enumerate};
 use crate::{Engine, tester::rules_config};
 
-/// A rule with the options it runs with.
+/// A rule with the params it runs with.
 type Decided<'a> = (&'a Rule, &'a Map<String, Value>);
 
 /// The packages each of `rules` flags, by rule id, from one run of
@@ -31,7 +31,7 @@ pub(super) fn flags(
     let scratch = Scratch::render(language, alphabet, &shapes).map_err(|why| why.to_string())?;
     let rules: Vec<(&Rule, Option<&Map<String, Value>>)> = rules
         .iter()
-        .map(|(rule, options)| (*rule, Some(*options)))
+        .map(|(rule, params)| (*rule, Some(*params)))
         .collect();
     let config = rules_config(&registry, &rules, &extends(catalog, language), attributes)?;
     let ids: Vec<String> = rules.iter().map(|(d, _)| d.id().to_owned()).collect();
@@ -98,7 +98,7 @@ pub(super) fn provider(registry: &Registry) -> String {
 }
 
 /// The digest of the projects that inject the language, as the engine
-/// resolves them: configuration the options of a rule do not hold.
+/// resolves them: configuration the params of a rule do not hold.
 pub(super) fn injected(catalog: &Catalog, language: Language) -> Result<String, String> {
     let extends = extends(catalog, language);
     if extends.is_empty() {

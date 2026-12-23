@@ -81,29 +81,29 @@ fn rule(requirement: &str, condition: &str) -> Rule {
 #[test]
 fn what_changes_the_flagging_makes_another_assumption() {
     let base = rule("A probe MUST hold.", "object.n > 1");
-    let same = Assumption::of(&base, &options(4), None, &none()).unwrap();
+    let same = Assumption::of(&base, &params(4), None, &none()).unwrap();
 
     assert_eq!(
         same,
-        Assumption::of(&base, &options(4), None, &none()).unwrap()
+        Assumption::of(&base, &params(4), None, &none()).unwrap()
     );
     assert_eq!(same.uid, "local/probe");
     assert_eq!(
         same.digest,
-        digest(&base, &options(4), None, &none()).unwrap()
+        digest(&base, &params(4), None, &none()).unwrap()
     );
-    let other_options = Assumption::of(&base, &options(5), None, &none()).unwrap();
-    assert_ne!(same, other_options, "the options");
+    let other_params = Assumption::of(&base, &params(5), None, &none()).unwrap();
+    assert_ne!(same, other_params, "the params");
     let other_check = rule("A probe MUST hold.", "object.n > 2");
     assert_ne!(
         same,
-        Assumption::of(&other_check, &options(4), None, &none()).unwrap(),
+        Assumption::of(&other_check, &params(4), None, &none()).unwrap(),
         "the check"
     );
     let other_meaning = rule("A probe MUST NOT hold.", "object.n > 1");
     assert_ne!(
         same,
-        Assumption::of(&other_meaning, &options(4), None, &none()).unwrap(),
+        Assumption::of(&other_meaning, &params(4), None, &none()).unwrap(),
         "the meaning"
     );
     assert_eq!(
@@ -121,12 +121,12 @@ fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
     let base = rule("A probe MUST hold.", "object.n > 1");
     let left_out = digest(&base, &Map::new(), None, &none()).unwrap();
 
-    assert_eq!(left_out, digest(&base, &options(3), None, &none()).unwrap());
-    assert_ne!(left_out, digest(&base, &options(4), None, &none()).unwrap());
+    assert_eq!(left_out, digest(&base, &params(3), None, &none()).unwrap());
+    assert_ne!(left_out, digest(&base, &params(4), None, &none()).unwrap());
 }
 
 #[test]
-fn an_option_the_rule_does_not_declare_is_an_error() {
+fn a_param_the_rule_does_not_declare_is_an_error() {
     let base = rule("A probe MUST hold.", "object.n > 1");
     let unknown = json!({ "min": 1 }).as_object().cloned().unwrap();
 
@@ -134,8 +134,8 @@ fn an_option_the_rule_does_not_declare_is_an_error() {
     assert!(Assumption::of(&base, &unknown, None, &none()).is_err());
 }
 
-/// The configured options `{ max: value }`.
-fn options(value: i64) -> Map<String, serde_json::Value> {
+/// The configured params `{ max: value }`.
+fn params(value: i64) -> Map<String, serde_json::Value> {
     json!({ "max": value }).as_object().cloned().unwrap()
 }
 
@@ -310,7 +310,7 @@ fn hitting_sets_refuse_more_rules_than_the_cap() {
 fn the_params_of_the_attributes_a_rule_reads_make_another_assumption() {
     let base = rule("A probe MUST hold.", "object.n > 1");
     let params =
-        |scale: i64| std::collections::BTreeMap::from([("local/size".to_owned(), options(scale))]);
+        |scale: i64| std::collections::BTreeMap::from([("local/size".to_owned(), params(scale))]);
 
     let plain = digest(&base, &Map::new(), None, &none()).unwrap();
     let one = digest(&base, &Map::new(), None, &params(1)).unwrap();

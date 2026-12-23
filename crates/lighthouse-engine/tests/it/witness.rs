@@ -5,7 +5,7 @@
 use lighthouse_engine::{Basis, Cell, DeclKind, Oracle, Searched, Verdict, Visibility};
 use lighthouse_graph::{Graph, Options};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Options as RuleOptions, Position, RunScope, Severity, Span,
+    Diagnostic, Fingerprint, Params as RuleOptions, Position, RunScope, Severity, Span,
     ucm::Applicability,
 };
 use lighthouse_plugin::{

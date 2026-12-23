@@ -53,7 +53,7 @@ spec:
           role, or an object with `default` and one entry per role (`function`, `method`,
           `constructor`, `implementation`, `entrypoint`, `test`); a role left out
           takes `default`, and -1 is no limit. A project that sets an object replaces
-          the whole option. `params`: Most parameters a function may have. `results`:
+          the whole param. `params`: Most parameters a function may have. `results`:
           Most results a function may have.'
       allow_suffixes:
         type: array

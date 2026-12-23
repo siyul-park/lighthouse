@@ -43,12 +43,12 @@ pub struct Cmp {
     pub right: Operand,
 }
 
-/// A side of a comparison. An option is a constant once the project's options
+/// A side of a comparison. A param is a constant once the project's params
 /// are known; it is kept by name so one query serves every configuration.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Operand {
     Path(Path),
-    Option(Vec<String>),
+    Param(Vec<String>),
     Const(Const),
 }
 
@@ -90,7 +90,7 @@ pub enum Root {
     Binder(usize),
 }
 
-/// A value written in the expression, or an option list.
+/// A value written in the expression, or a param list.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Const {
     Null,
@@ -213,7 +213,7 @@ impl fmt::Display for Operand {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Path(path) => write!(f, "{path}"),
-            Self::Option(fields) => write!(f, "options.{}", fields.join(".")),
+            Self::Param(fields) => write!(f, "params.{}", fields.join(".")),
             Self::Const(value) => write!(f, "{value}"),
         }
     }

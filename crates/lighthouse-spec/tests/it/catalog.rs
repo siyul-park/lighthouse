@@ -76,23 +76,23 @@ fn subject_run_scope() {
 }
 
 #[test]
-fn rule_resolve_options_checks_the_shape_of_lists_and_objects() {
+fn rule_resolve_params_checks_the_shape_of_lists_and_objects() {
     let rule = bundled("design/layers");
-    let options = |ignore| Map::from_iter([("ignore".to_owned(), ignore)]);
+    let params = |ignore| Map::from_iter([("ignore".to_owned(), ignore)]);
     let ok = json!([{ "from": "a", "to": "b", "reason": "moves down" }]);
-    assert!(rule.resolve_options(&options(ok), None).is_ok());
+    assert!(rule.resolve_params(&params(ok), None).is_ok());
     let missing = json!([{ "from": "a", "to": "b" }]);
     let problem = rule
-        .resolve_options(&options(missing), None)
+        .resolve_params(&params(missing), None)
         .unwrap_err()
         .to_string();
     assert!(problem.contains("needs `reason`"), "{problem}");
     let wrong = json!([{ "from": "a", "to": 1, "reason": "r" }]);
-    assert!(rule.resolve_options(&options(wrong), None).is_err());
+    assert!(rule.resolve_params(&params(wrong), None).is_err());
     let extra = json!([{ "from": "a", "to": "b", "reason": "r", "why": "x" }]);
-    assert!(rule.resolve_options(&options(extra), None).is_err());
+    assert!(rule.resolve_params(&params(extra), None).is_err());
     let layers = Map::from_iter([("layers".to_owned(), json!([["a"], "b"]))]);
-    assert!(rule.resolve_options(&layers, None).is_err());
+    assert!(rule.resolve_params(&layers, None).is_err());
 }
 
 #[test]
@@ -102,10 +102,10 @@ fn shape() {
         "items": { "type": "string" },
     }))
     .unwrap();
-    assert_eq!(shape.kind, Some(lighthouse_spec::OptionType::Array));
+    assert_eq!(shape.kind, Some(lighthouse_spec::ParamType::Array));
     assert_eq!(
         shape.items.unwrap().kind,
-        Some(lighthouse_spec::OptionType::String)
+        Some(lighthouse_spec::ParamType::String)
     );
 }
 
@@ -384,20 +384,20 @@ fn write_local_refuses_names_and_targets_that_leave_the_directory() {
 }
 
 #[test]
-fn rule_language_keys_are_applicability_even_when_they_hold_options() {
+fn rule_language_keys_are_applicability_even_when_they_hold_params() {
     let all = bundled("core/rule-naming");
     for language in ["go", "rust", "cel", "yaml", "toml"] {
         assert!(all.applies_to(language), "{language}");
     }
 
-    let options = bundled("design/abbreviations");
-    assert!(options.applies_to("go"));
-    assert!(options.applies_to("rust"));
-    assert!(options.applies_to("cel"));
-    assert!(!options.applies_to("yaml"));
-    assert!(!options.applies_to("toml"));
+    let rule = bundled("design/abbreviations");
+    assert!(rule.applies_to("go"));
+    assert!(rule.applies_to("rust"));
+    assert!(rule.applies_to("cel"));
+    assert!(!rule.applies_to("yaml"));
+    assert!(!rule.applies_to("toml"));
 
-    let empty = options.clone().map_spec(|mut spec| {
+    let empty = rule.clone().map_spec(|mut spec| {
         spec.languages.clear();
         spec
     });
@@ -436,33 +436,33 @@ fn a_document_without_an_envelope_is_a_document_error() {
 fn an_object_limit_merges_over_the_default_and_the_language() {
     let rule = bundled("design/signature-size");
     let none = Map::new();
-    let params = |options: &Map<String, serde_json::Value>, language| {
-        rule.resolve_options(options, language).unwrap()["limits"]["params"].clone()
+    let limits = |set: &Map<String, serde_json::Value>, language| {
+        rule.resolve_params(set, language).unwrap()["limits"]["params"].clone()
     };
-    let go = params(&none, Some("go"));
+    let go = limits(&none, Some("go"));
     assert_eq!(go["default"], 8);
     assert_eq!(go["constructor"], 9);
     assert_eq!(go["test"], -1);
-    let rust = params(&none, Some("rust"));
+    let rust = limits(&none, Some("rust"));
     assert_eq!(rust["default"], 7);
     assert_eq!(rust["constructor"], 8);
     assert_eq!(rust["entrypoint"], -1);
 
     let whole = Map::from_iter([("limits".to_owned(), json!({ "params": 3 }))]);
-    assert_eq!(params(&whole, None), 3, "an integer replaces the object");
+    assert_eq!(limits(&whole, None), 3, "an integer replaces the object");
     let off = Map::from_iter([("limits".to_owned(), json!({ "params": -1 }))]);
-    assert_eq!(params(&off, None), -1);
+    assert_eq!(limits(&off, None), -1);
 }
 
 #[test]
-fn an_option_schema_refuses_keys_it_does_not_know() {
+fn a_param_schema_refuses_keys_it_does_not_know() {
     let text = "type: integer\ndefault: 1\ndescription: d\nminmum: 0\n";
-    let parsed: Result<lighthouse_spec::OptionSchema, _> = serde_norway::from_str(text);
+    let parsed: Result<lighthouse_spec::ParamSchema, _> = serde_norway::from_str(text);
     assert!(parsed.is_err(), "a misspelled keyword is refused");
 }
 
 #[test]
-fn rule_resolve_options() {
+fn rule_resolve_params() {
     let rule = bundled("core/max-lines").clone().map_spec(|mut spec| {
         spec.languages
             .entry("go".to_owned())
@@ -472,26 +472,26 @@ fn rule_resolve_options() {
         spec
     });
     let none = Map::new();
-    assert_eq!(rule.resolve_options(&none, None).unwrap()["max"], 1000);
-    assert_eq!(rule.resolve_options(&none, Some("go")).unwrap()["max"], 500);
+    assert_eq!(rule.resolve_params(&none, None).unwrap()["max"], 1000);
+    assert_eq!(rule.resolve_params(&none, Some("go")).unwrap()["max"], 500);
     assert_eq!(
-        rule.resolve_options(&none, Some("rust")).unwrap()["max"],
+        rule.resolve_params(&none, Some("rust")).unwrap()["max"],
         1000
     );
 
     let set = |v| Map::from_iter([("max".to_owned(), v)]);
     assert_eq!(
-        rule.resolve_options(&set(json!(7)), Some("go")).unwrap()["max"],
+        rule.resolve_params(&set(json!(7)), Some("go")).unwrap()["max"],
         7
     );
     let unknown = Map::from_iter([("mx".to_owned(), json!(1))]);
     assert!(
-        rule.resolve_options(&unknown, None)
+        rule.resolve_params(&unknown, None)
             .unwrap_err()
             .to_string()
-            .contains("unknown option")
+            .contains("unknown param")
     );
-    assert!(rule.resolve_options(&set(json!("big")), None).is_err());
+    assert!(rule.resolve_params(&set(json!("big")), None).is_err());
 }
 
 #[test]

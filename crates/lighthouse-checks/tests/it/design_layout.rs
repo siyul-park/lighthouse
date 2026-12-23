@@ -257,8 +257,8 @@ fn banners_are_tunable_and_skip_generated_files() {
     w.comment("m/a.ucm", 1, "// ---- x");
     w.comment("m/a.ucm", 2, "// -- x");
     w.comment("m/a.ucm", 3, "// REGION x");
-    let options = json!({ "min_run": 2, "labels": ["REGION"] });
-    let lines: Vec<u32> = w.check(BANNERS, options).iter().map(|(_, l)| *l).collect();
+    let params = json!({ "min_run": 2, "labels": ["REGION"] });
+    let lines: Vec<u32> = w.check(BANNERS, params).iter().map(|(_, l)| *l).collect();
     assert_eq!(lines, [1, 2, 3]);
     w.files.insert("m/a.ucm".to_owned(), true);
     assert!(w.check(BANNERS, json!({})).is_empty());

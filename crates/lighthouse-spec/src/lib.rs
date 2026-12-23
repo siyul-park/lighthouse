@@ -22,9 +22,9 @@ mod kinds;
 mod model_check;
 mod name;
 mod native;
-mod options;
 mod origin;
 mod pack;
+mod params;
 mod program;
 mod project;
 mod rule;
@@ -76,8 +76,8 @@ pub use kinds::{
 };
 pub use model_check::ModelCheck;
 pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
-pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
 use pack::{PackSpec, SectionSpec};
+pub use params::{LIMIT_ROLES, ParamSchema, ParamType, ParamsSchema, Shape, limit};
 pub use program::{
     Batching, Cwd, Output, Point, Program, ProgramSpec, Sandbox, Sarif, SarifColumns, Stdin,
     Stream, file_attribute, request,
@@ -90,7 +90,7 @@ pub use sources::anchor;
 /// The JSON Schema of every kind this crate defines.
 pub fn descriptors() -> Vec<Schema> {
     let mut rule = Schema::new::<RuleSpec>();
-    // The named shape a `$ref` of an option may point to.
+    // The named shape a `$ref` of a param may point to.
     if let Some(defs) = rule
         .schema
         .get_mut("$defs")

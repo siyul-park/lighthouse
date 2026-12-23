@@ -1,5 +1,5 @@
 //! The code of a file in several languages, such as the fences of a Markdown
-//! file, is judged under the options of its own language.
+//! file, is judged under the params of its own language.
 
 use std::collections::BTreeMap;
 
@@ -17,7 +17,7 @@ spec:
   title: Names stay short
   context: A name that is too long is hard to read.
   scope: { subject: symbol }
-  requirement: A name MUST NOT be longer than the option `max`.
+  requirement: A name MUST NOT be longer than the param `max`.
   severity: warn
   params:
     properties:
@@ -78,7 +78,7 @@ fn judged(world: &World) -> Vec<String> {
 }
 
 #[test]
-fn the_symbols_of_a_file_in_two_languages_are_judged_under_the_options_of_each() {
+fn the_symbols_of_a_file_in_two_languages_are_judged_under_the_params_of_each() {
     let mut world = World::default();
     world.module_in("go-fence", "go");
     world.module_in("rust-fence", "rust");

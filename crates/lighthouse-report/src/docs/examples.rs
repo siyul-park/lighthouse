@@ -141,7 +141,7 @@ fn with_newline(text: &str) -> String {
     format!("{}\n", text.trim_end())
 }
 
-/// The options `example` runs with, when it sets any: what it shows holds
+/// The params `example` runs with, when it sets any: what it shows holds
 /// under them (a platform, a limit), not under the defaults. They are the note
 /// of the first of its blocks.
 fn noted(example: &Example, mut blocks: Vec<ExampleBlock>) -> Vec<ExampleBlock> {

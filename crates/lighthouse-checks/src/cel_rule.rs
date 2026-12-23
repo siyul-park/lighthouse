@@ -170,7 +170,7 @@ impl CelRule {
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options: &Map<String, Value>,
+        params: &Map<String, Value>,
         focus: Option<&str>,
     ) -> Result<Vec<Diagnostic>, PluginError> {
         let attributes = self.attribute_values(ctx)?;
@@ -190,7 +190,7 @@ impl CelRule {
             skipped: RefCell::default(),
             shared: FileScope::new(
                 &self.variables,
-                cel_var(&Value::Object(options.clone())),
+                cel_var(&Value::Object(params.clone())),
                 Request::new(
                     &meta.id,
                     meta.severity.as_str(),
@@ -237,7 +237,7 @@ struct Evaluation<'a> {
     builder: Builder<'a>,
     queries: &'a dyn Queries,
     /// The language a run of a file with code in several is about: its
-    /// symbols are the subjects, and the options are the language's. The
+    /// symbols are the subjects, and the params are the language's. The
     /// subjects that are no symbol belong to the language of the file.
     focus: Option<&'a str>,
     /// The subjects `abstain` picked, to be put to the models.

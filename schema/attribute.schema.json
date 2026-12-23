@@ -45,7 +45,7 @@
         "params": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OptionsSchema"
+              "$ref": "#/$defs/ParamsSchema"
             },
             {
               "type": "null"
@@ -141,14 +141,14 @@
       ],
       "type": "object"
     },
-    "OptionSchema": {
+    "ParamSchema": {
       "additionalProperties": true,
       "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
       "type": "object"
     },
-    "OptionsSchema": {
+    "ParamsSchema": {
       "additionalProperties": false,
-      "description": "A JSON Schema object that declares the options of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "description": "A JSON Schema object that declares the params of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
       "properties": {
         "additionalProperties": {
           "default": false,
@@ -156,7 +156,7 @@
         },
         "properties": {
           "additionalProperties": {
-            "$ref": "#/$defs/OptionSchema"
+            "$ref": "#/$defs/ParamSchema"
           },
           "default": {},
           "propertyNames": {

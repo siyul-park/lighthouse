@@ -70,7 +70,7 @@
       ]
     },
     "CelFix": {
-      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `params` and the check's\n`variables`. An empty list proposes no edit.",
       "properties": {
         "edits": {
           "type": "string"
@@ -353,7 +353,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of a param of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"
@@ -461,7 +461,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of a param of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"
@@ -612,7 +612,7 @@
         },
         "params": {
           "additionalProperties": true,
-          "description": "Rule options the example runs with.",
+          "description": "Rule params the example runs with.",
           "type": "object"
         }
       },
@@ -965,32 +965,6 @@
       },
       "type": "object"
     },
-    "OptionSchema": {
-      "additionalProperties": true,
-      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
-      "type": "object"
-    },
-    "OptionsSchema": {
-      "additionalProperties": false,
-      "description": "A JSON Schema object that declares the options of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
-      "properties": {
-        "additionalProperties": {
-          "default": false,
-          "type": "boolean"
-        },
-        "properties": {
-          "additionalProperties": {
-            "$ref": "#/$defs/OptionSchema"
-          },
-          "default": {},
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"
-          },
-          "type": "object"
-        }
-      },
-      "type": "object"
-    },
     "Output": {
       "description": "What a program prints, which decides what its result is. A program has one\nof two results: findings (`lines`, `sarif`, `status`) or changes (`files`,\n`stdout`).",
       "oneOf": [
@@ -1020,6 +994,32 @@
           "type": "string"
         }
       ]
+    },
+    "ParamSchema": {
+      "additionalProperties": true,
+      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
+      "type": "object"
+    },
+    "ParamsSchema": {
+      "additionalProperties": false,
+      "description": "A JSON Schema object that declares the params of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "properties": {
+        "additionalProperties": {
+          "default": false,
+          "type": "boolean"
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ParamSchema"
+          },
+          "default": {},
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
     },
     "Provenance": {
       "additionalProperties": false,
@@ -1081,13 +1081,13 @@
           "additionalProperties": {
             "$ref": "#/$defs/LanguageSpec"
           },
-          "description": "The languages the rule applies to, by language id, with what each\nchanges: option values and the `check` and `fix` that replace the\nrule's own. Absent or empty, it applies to every language; otherwise to\nexactly these, and `{}` lists a language that changes nothing.",
+          "description": "The languages the rule applies to, by language id, with what each\nchanges: param values and the `check` and `fix` that replace the\nrule's own. Absent or empty, it applies to every language; otherwise to\nexactly these, and `{}` lists a language that changes nothing.",
           "type": "object"
         },
         "params": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OptionsSchema"
+              "$ref": "#/$defs/ParamsSchema"
             },
             {
               "type": "null"

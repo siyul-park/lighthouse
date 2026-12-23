@@ -476,7 +476,7 @@ fn a_matrix_item_that_sets_a_variable_env_has_is_refused() {
 }
 
 #[test]
-fn a_matrix_naming_a_missing_option_is_refused_when_the_rule_loads() {
+fn a_matrix_naming_a_missing_param_is_refused_when_the_rule_loads() {
     let rule = rule(
         "  check:\n    type: command\n    command: [sh, -c, \"exit 0\"]\n    matrix: platforms\n",
     );
@@ -487,7 +487,7 @@ fn a_matrix_naming_a_missing_option_is_refused_when_the_rule_loads() {
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "`matrix` names `platforms`, which is not an option",
+            "`matrix` names `platforms`, which is not a param",
         ));
 }
 

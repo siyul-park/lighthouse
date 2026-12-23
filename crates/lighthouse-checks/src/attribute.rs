@@ -15,7 +15,7 @@ use cel::common::types::CelNull;
 use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    Options,
+    Params,
     ucm::{File, Held, Model, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
@@ -52,7 +52,7 @@ pub static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
 /// The params of an attribute at a file: what of the configuration there is
 /// its own, so that setting another's leaves its values as they are. A file
 /// without a configuration is an error.
-pub static ATTRIBUTE_PARAMS: Query<(String, String), Options> =
+pub static ATTRIBUTE_PARAMS: Query<(String, String), Params> =
     Query::new("attribute-params", configured);
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
@@ -694,7 +694,7 @@ fn run(
     Ok(Evaluated::Valued(values))
 }
 
-fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Options, Error> {
+fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Params, Error> {
     let unprovided = || Error::Unprovided(format!("the params of `{id}` in `{file}`"));
     let configuration = graph
         .input(&ATTRIBUTE_CONFIGURATION, file)?

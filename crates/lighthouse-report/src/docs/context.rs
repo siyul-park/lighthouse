@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::{Options, Spec};
-use lighthouse_spec::{Attribute, Catalog, OptionsSchema, Rule};
+use lighthouse_model::{Params, Spec};
+use lighthouse_spec::{Attribute, Catalog, ParamsSchema, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -160,7 +160,7 @@ pub struct ProjectRules {
     /// The ids of the rules the project turned off.
     pub off: BTreeSet<String>,
     /// The params the project resolved, by id of a rule or an attribute.
-    pub params: BTreeMap<String, Options>,
+    pub params: BTreeMap<String, Params>,
 }
 
 impl Spec for Context {
@@ -284,8 +284,8 @@ fn why_url(reference: &str) -> Option<String> {
 }
 
 fn params<'a>(
-    schema: Option<&OptionsSchema>,
-    set: Option<&Options>,
+    schema: Option<&ParamsSchema>,
+    set: Option<&Params>,
     languages: impl Iterator<Item = (&'a String, &'a Map<String, Value>)> + Clone,
 ) -> Vec<ParamDoc> {
     schema

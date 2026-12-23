@@ -13,7 +13,7 @@ mod files;
 mod fixes;
 mod harness_free;
 mod kinds;
-mod kinds_option;
+mod kinds_params;
 mod languages;
 mod layers;
 mod local;

@@ -1,7 +1,7 @@
 //! The query a rule translates to agrees with the rule on real
 //! subjects: the source files of its own examples, read by the language
 //! plugins the way `rule test` reads them, and this whole repository, under
-//! the repository's own configuration and under tightened options. A probe
+//! the repository's own configuration and under tightened params. A probe
 //! rule of the same scope reports every subject of the rule's kind
 //! with the attributes its query reads, and the query must hold of exactly the
 //! subjects the shipped rule reports.
@@ -170,7 +170,7 @@ struct Probed<'a> {
     module: Node,
     /// Whether the rule reports elsewhere than at its subject.
     at: bool,
-    /// The options a tightened run sets: those the query compares with a
+    /// The params a tightened run sets: those the query compares with a
     /// number, lower, and the flags it reads, set.
     tight: Map<String, Value>,
     /// Whether one of them is a number: a threshold the repository can cross.
@@ -191,7 +191,7 @@ fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The formal rules that translate, with the options a tightened run sets
+/// The formal rules that translate, with the params a tightened run sets
 /// for each.
 fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
     let cel = lighthouse_test_support::cel();
@@ -217,14 +217,14 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
             select.name()
         );
         let [subject, file, module] = reads(&ucq);
-        let defaults = rule.resolve_options(&Map::new(), None).unwrap_or_default();
+        let defaults = rule.resolve_params(&Map::new(), None).unwrap_or_default();
         let mut tight = Map::new();
         let mut threshold = false;
         for cq in &ucq.cqs {
             for cmp in &cq.cmps {
                 // A threshold goes lower, a flag the code does not set is set.
                 for (side, other) in [(&cmp.left, &cmp.right), (&cmp.right, &cmp.left)] {
-                    let Operand::Option(fields) = side else {
+                    let Operand::Param(fields) = side else {
                         continue;
                     };
                     let Some(name) = fields.first() else { continue };
@@ -260,9 +260,9 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
     found
 }
 
-/// The rule as a probe: the same scope, options and languages, a check
+/// The rule as a probe: the same scope, params and languages, a check
 /// that selects every subject of its kind and reports the attributes its query
-/// reads (and the options) as the message.
+/// reads (and the params) as the message.
 fn probe_text(p: &Probed, name: &str) -> String {
     let Some(CheckKind::Cel(check)) = p.rule.check.as_ref().map(|c| &c.kind) else {
         unreachable!("a probed rule has a cel check");
@@ -376,8 +376,8 @@ fn compare(p: &Probed, run: &Run, tally: &mut Tally, what: &str) {
                 }
                 let file = both.get("f").unwrap_or(&Value::Null);
                 let module = both.get("m").unwrap_or(&Value::Null);
-                let options = both.get("o").cloned().unwrap_or_else(|| json!({}));
-                holds(&p.ucq, &both["s"], (file, module), &options).then(|| place(p.at, d))
+                let params = both.get("o").cloned().unwrap_or_else(|| json!({}));
+                holds(&p.ucq, &both["s"], (file, module), &params).then(|| place(p.at, d))
             }),
     );
     tally.subjects += subjects;
@@ -395,11 +395,11 @@ fn rules_toml(plugins: Vec<toml::Value>, rules: &[(String, &Map<String, Value>)]
     let mut spec = toml::Table::new();
     spec.insert("plugins".to_owned(), toml::Value::Array(plugins));
     let mut table = toml::Table::new();
-    for (id, options) in rules {
+    for (id, params) in rules {
         let mut rule = toml::Table::new();
         rule.insert("level".to_owned(), "warn".into());
-        if !options.is_empty() {
-            let converted = toml::Value::try_from(options).expect("options are TOML");
+        if !params.is_empty() {
+            let converted = toml::Value::try_from(params).expect("params are TOML");
             rule.insert("params".to_owned(), converted);
         }
         table.insert(id.clone(), rule.into());
@@ -634,9 +634,9 @@ fn the_query_holds_of_the_subjects_the_rule_reports_on_the_source_of_its_example
 }
 
 /// The repository's `lighthouse.toml` for a run that holds each probe to its
-/// rule: the probe takes the level, the options and the path overrides the
+/// rule: the probe takes the level, the params and the path overrides the
 /// rule has, so the two are asked the same thing. With `tight`, both are
-/// enabled with the options set lower than the code keeps. The rules off
+/// enabled with the params set lower than the code keeps. The rules off
 /// for the whole repository are left out, and each path an override turns a
 /// rule off for is listed.
 fn repository_config(
@@ -671,14 +671,14 @@ fn repository_config(
     for (at, p) in probes.iter().enumerate() {
         let id = p.rule.id();
         let configured = base.get(id);
-        let mut options = configured.map(|c| c.params.clone()).unwrap_or_default();
+        let mut params = configured.map(|c| c.params.clone()).unwrap_or_default();
         if tight {
-            options.extend(p.tight.clone());
-            set(&mut rules, id, "warn", &options);
-            set(&mut rules, &p.probe, "warn", &options);
+            params.extend(p.tight.clone());
+            set(&mut rules, id, "warn", &params);
+            set(&mut rules, &p.probe, "warn", &params);
         } else if let Some(level) = configured.and_then(|c| c.level) {
             let level = serde_json::to_value(level).unwrap();
-            set(&mut rules, &p.probe, level.as_str().unwrap(), &options);
+            set(&mut rules, &p.probe, level.as_str().unwrap(), &params);
         } else {
             excluded.push(format!("{id}: off for the repository in lighthouse.toml"));
             continue;
@@ -714,13 +714,13 @@ fn repository_config(
     (config, run)
 }
 
-fn set(rules: &mut toml::Table, id: &str, level: &str, options: &Map<String, Value>) {
+fn set(rules: &mut toml::Table, id: &str, level: &str, params: &Map<String, Value>) {
     let mut rule = toml::Table::new();
     rule.insert("level".to_owned(), level.into());
-    if !options.is_empty() {
+    if !params.is_empty() {
         rule.insert(
             "params".to_owned(),
-            toml::Value::try_from(options).expect("options are TOML"),
+            toml::Value::try_from(params).expect("params are TOML"),
         );
     }
     rules.insert(id.to_owned(), rule.into());
@@ -787,7 +787,7 @@ fn the_query_holds_of_the_subjects_the_rule_reports_on_this_repository() {
     let probes = probed(full);
     let (mut own, mut tight) = (BTreeMap::new(), BTreeMap::new());
     pass("repository's configuration", false, full, &probes, &mut own);
-    pass("tightened options", true, full, &probes, &mut tight);
+    pass("tightened params", true, full, &probes, &mut tight);
     for p in &probes {
         let id = p.rule.id();
         if p.threshold {

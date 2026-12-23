@@ -1,7 +1,7 @@
 //! What a rule tells the plugin registry about its rule: the manifest
-//! and the options a run resolves for it.
+//! and the params a run resolves for it.
 
-use lighthouse_model::Options;
+use lighthouse_model::Params;
 use lighthouse_plugin::{Error, RuleManifest};
 use lighthouse_spec::Rule;
 use serde_json::{Map, Value};
@@ -27,22 +27,22 @@ pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
     })
 }
 
-/// The options of `language` over the rule's defaults, with a failure
-/// reported as the options error of this rule.
-pub(crate) fn rule_options(
+/// The params of `language` over the rule's defaults, with a failure
+/// reported as the params error of this rule.
+pub(crate) fn rule_params(
     rule: &Rule,
-    configured: &Options,
+    configured: &Params,
     language: Option<&str>,
 ) -> Result<Map<String, Value>, Error> {
-    rule.resolve_options(configured, language)
-        .map_err(|e| Error::Options {
+    rule.resolve_params(configured, language)
+        .map_err(|e| Error::Params {
             rule: rule.id().to_owned(),
             message: e.to_string(),
         })
 }
 
-/// Accepts the options a project sets on the rule: known keys of the
+/// Accepts the params a project sets on the rule: known keys of the
 /// declared types.
-pub(crate) fn validate_options(rule: &Rule, configured: &Options) -> Result<(), Error> {
-    rule_options(rule, configured, None).map(drop)
+pub(crate) fn validate_params(rule: &Rule, configured: &Params) -> Result<(), Error> {
+    rule_params(rule, configured, None).map(drop)
 }

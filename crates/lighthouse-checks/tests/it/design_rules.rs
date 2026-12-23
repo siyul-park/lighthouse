@@ -182,7 +182,7 @@ const STATEMENTS: &str = "design/complexity";
 const DEPTH: &str = "design/complexity";
 const PARAMS: &str = "design/signature-size";
 
-/// The options that report one kind of `design/complexity` at `limit`.
+/// The params that report one kind of `design/complexity` at `limit`.
 fn only(kind: &str, limit: Value) -> Value {
     let mut limits = json!({
         "lines": -1, "statements": -1, "cyclomatic": -1, "cognitive": -1, "nesting": -1
@@ -433,7 +433,7 @@ fn hub_options() -> Value {
     hub(json!({ "fan_in": 2, "fan_out": 2, "statements": 1 }))
 }
 
-/// The options that report only hubs, with `overrides` over the defaults.
+/// The params that report only hubs, with `overrides` over the defaults.
 fn hub(overrides: Value) -> Value {
     let mut hub = json!({
         "fan_in": 8, "fan_out": 6, "statements": 20,
@@ -495,13 +495,13 @@ fn coupling_flags_a_coordinator_with_many_callees() {
         let step = w.func("m", name, "m/a.ucm");
         w.edge(ReferenceKind::Call, &run, &step);
     }
-    let options = hub(json!({
+    let params = hub(json!({
         "fan_in": 100,
         "coordinator_fan_out": 3,
         "coordinator_max_fan_in": 0,
         "coordinator_statements": 1,
     }));
-    let found = w.check(COUPLE, options);
+    let found = w.check(COUPLE, params);
     assert_eq!(w.names(&found), ["run"]);
 }
 

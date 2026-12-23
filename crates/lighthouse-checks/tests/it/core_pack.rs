@@ -2,14 +2,14 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use lighthouse_model::RunScope;
 use lighthouse_model::{
-    Options, Severity,
+    Params, Severity,
     ucm::{File, Fragment, Project},
 };
 use lighthouse_plugin::{Analyses, Context, Error, Text, Workspace};
 use lighthouse_spec::{Config, Rules};
 use serde_json::json;
 
-fn options(max: u64) -> Options {
+fn params(max: u64) -> Params {
     serde_json::from_value(json!({ "max": max })).unwrap()
 }
 
@@ -37,7 +37,7 @@ fn file() -> File {
     }
 }
 
-fn run_rule(text: &str, options: &Options) -> Result<Vec<lighthouse_model::Diagnostic>, Error> {
+fn run_rule(text: &str, params: &Params) -> Result<Vec<lighthouse_model::Diagnostic>, Error> {
     let registry = lighthouse_test_support::registry();
     let file = file();
     let ws = Workspace::new(".");
@@ -57,10 +57,7 @@ fn run_rule(text: &str, options: &Options) -> Result<Vec<lighthouse_model::Diagn
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
     };
-    registry
-        .rule("core/max-lines")
-        .unwrap()
-        .check(&ctx, options)
+    registry.rule("core/max-lines").unwrap().check(&ctx, params)
 }
 
 #[test]
@@ -128,24 +125,24 @@ fn the_standard_projects_hold_exactly_the_rules_the_registry_has() {
 
 #[test]
 fn rule_reports_lines_beyond_the_limit() {
-    let found = run_rule("a\nb\nc\n", &options(2)).unwrap();
+    let found = run_rule("a\nb\nc\n", &params(2)).unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].span.start.line, 3);
     assert_eq!(
         found[0].evidence,
         json!({ "kind": "lines", "lines": 3, "max": 2 })
     );
-    assert!(run_rule("a\nb\n", &options(2)).unwrap().is_empty());
+    assert!(run_rule("a\nb\n", &params(2)).unwrap().is_empty());
 }
 
 #[test]
-fn rule_validates_options() {
+fn rule_validates_params() {
     let registry = lighthouse_test_support::registry();
     let rule = registry.rule("core/max-lines").unwrap();
-    rule.validate(&Options::new()).unwrap();
-    rule.validate(&options(5)).unwrap();
-    let bad: Options = serde_json::from_value(json!({ "mx": 5 })).unwrap();
-    assert!(matches!(rule.validate(&bad), Err(Error::Options { .. })));
+    rule.validate(&Params::new()).unwrap();
+    rule.validate(&params(5)).unwrap();
+    let bad: Params = serde_json::from_value(json!({ "mx": 5 })).unwrap();
+    assert!(matches!(rule.validate(&bad), Err(Error::Params { .. })));
 }
 
 #[test]
@@ -247,9 +244,9 @@ fn the_bundled_fixes_say_what_each_rule_needs_to_be_fixed() {
 #[test]
 fn default_limit_comes_from_the_catalog() {
     let text = "x\n".repeat(1001);
-    assert_eq!(run_rule(&text, &Options::new()).unwrap().len(), 1);
+    assert_eq!(run_rule(&text, &Params::new()).unwrap().len(), 1);
     assert!(
-        run_rule(&"x\n".repeat(1000), &Options::new())
+        run_rule(&"x\n".repeat(1000), &Params::new())
             .unwrap()
             .is_empty()
     );

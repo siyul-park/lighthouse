@@ -355,7 +355,7 @@ fn an_order_set_on_a_reader_is_refused_it_belongs_to_the_layout_attribute() {
         .arg("check")
         .assert()
         .failure()
-        .stderr(predicate::str::contains("unknown option `groups`"));
+        .stderr(predicate::str::contains("unknown param `groups`"));
 }
 
 const OTHER_HELPER_FIRST: &str =

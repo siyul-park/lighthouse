@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::RunScope;
 use lighthouse_spec::{
-    At, CelCheck, Check, CheckKind, Identity, ModelCheck, OptionSchema, OptionType, OptionsSchema,
+    At, CelCheck, Check, CheckKind, Identity, ModelCheck, ParamSchema, ParamType, ParamsSchema,
     Rule, Scope, SubjectKind, descriptors,
 };
 use serde::de::DeserializeOwned;
@@ -94,10 +94,10 @@ fn the_short_name_of_a_rule_is_its_name_inside_the_pack() {
 }
 
 #[test]
-fn a_set_of_option_properties_is_a_closed_object_schema() {
-    let schema = OptionsSchema::new(BTreeMap::from([(
+fn a_set_of_param_properties_is_a_closed_object_schema() {
+    let schema = ParamsSchema::new(BTreeMap::from([(
         "max".to_owned(),
-        OptionSchema::new(OptionType::Integer, json!(3), "Limit."),
+        ParamSchema::new(ParamType::Integer, json!(3), "Limit."),
     )]));
 
     let value = serde_json::to_value(&schema).unwrap();
@@ -105,7 +105,7 @@ fn a_set_of_option_properties_is_a_closed_object_schema() {
     assert_eq!(value["additionalProperties"], false);
     assert_eq!(value["properties"]["max"]["type"], "integer");
     assert_eq!(
-        serde_json::from_value::<OptionsSchema>(value).unwrap(),
+        serde_json::from_value::<ParamsSchema>(value).unwrap(),
         schema
     );
 }
@@ -253,7 +253,7 @@ fn cel_check_expressions() {
 
 #[test]
 fn shape_of() {
-    let shape = lighthouse_spec::Shape::of(OptionType::Boolean);
+    let shape = lighthouse_spec::Shape::of(ParamType::Boolean);
     assert!(shape.check(&json!(true), "x").is_ok());
     assert_eq!(
         shape.check(&json!(1), "x").unwrap_err(),
@@ -277,10 +277,10 @@ fn definitions_name_the_limit_shape() {
 }
 
 #[test]
-fn option_schema_holds_its_shape() {
-    let option = OptionSchema::new(OptionType::Integer, json!(3), "Limit.");
-    assert_eq!(option.shape.kind, Some(OptionType::Integer));
-    assert!(option.shape.one_of.is_empty());
+fn param_schema_holds_its_shape() {
+    let param = ParamSchema::new(ParamType::Integer, json!(3), "Limit.");
+    assert_eq!(param.shape.kind, Some(ParamType::Integer));
+    assert!(param.shape.one_of.is_empty());
 }
 
 #[test]
@@ -296,17 +296,17 @@ fn shape_target() {
     };
     assert!(unknown.target().is_none());
     assert!(
-        lighthouse_spec::Shape::of(OptionType::Boolean)
+        lighthouse_spec::Shape::of(ParamType::Boolean)
             .target()
             .is_none()
     );
 }
 
 #[test]
-fn option_schema_check() {
-    let option = OptionSchema::new(OptionType::Integer, json!(3), "Limit.");
-    assert!(option.check(&json!(4), "x").is_ok());
-    assert!(option.check(&json!("4"), "x").is_err());
+fn param_schema_check() {
+    let param = ParamSchema::new(ParamType::Integer, json!(3), "Limit.");
+    assert!(param.check(&json!(4), "x").is_ok());
+    assert!(param.check(&json!("4"), "x").is_err());
 }
 
 #[test]
@@ -328,7 +328,7 @@ fn shape_describe() {
         "an integer or an object"
     );
     assert_eq!(
-        lighthouse_spec::Shape::of(OptionType::Array).describe(),
+        lighthouse_spec::Shape::of(ParamType::Array).describe(),
         "a list"
     );
 }

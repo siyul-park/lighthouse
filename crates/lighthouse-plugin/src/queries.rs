@@ -30,7 +30,7 @@ pub trait Pulling: Any + Send + Sync {
         &self,
         graph: &mut Graph,
         files: &[&std::path::Path],
-        params: std::collections::BTreeMap<String, lighthouse_model::Options>,
+        params: std::collections::BTreeMap<String, lighthouse_model::Params>,
     ) -> Result<(), lighthouse_graph::Error>;
 
     /// Drops what `graph` holds in memory of the subjects of `file` that a

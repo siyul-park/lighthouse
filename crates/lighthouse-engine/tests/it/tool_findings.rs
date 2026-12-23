@@ -3,7 +3,7 @@
 
 use lighthouse_engine::Engine;
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Options, Position, RunScope, Severity, Span, Suppression,
+    Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, Suppression,
     SuppressionKind, ucm::Applicability,
 };
 use lighthouse_plugin::{
@@ -23,11 +23,11 @@ impl Rule for Wrapped {
         &self.0
     }
 
-    fn validate(&self, _: &Options) -> Result<(), PluginError> {
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
         Ok(())
     }
 
-    fn check(&self, ctx: &Context, _: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let (file, _) = ctx.file.expect("a file rule");
         ctx.notices.push("tool: 2 result(s) were dropped");
         let at = Position { line: 1, col: 1 };

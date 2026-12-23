@@ -122,7 +122,7 @@ fn cofiring_full_and_none() {
     assert!(!none.likely());
     assert!(
         between(&told, "a", "c").is_none(),
-        "another sort is not compared"
+        "another kind is not compared"
     );
     assert!(
         between(&told, "a", "a").is_none(),

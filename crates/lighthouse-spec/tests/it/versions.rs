@@ -14,8 +14,8 @@ fn bundled(id: &str) -> &'static Rule {
 mod write {
     use lighthouse_model::Metadata;
     use lighthouse_spec::{
-        Example, ExampleKind, Expect, LanguageSpec, OptionSchema, OptionType, OptionsSchema,
-        RuleSpec, Scope,
+        Example, ExampleKind, Expect, LanguageSpec, ParamSchema, ParamType, ParamsSchema, RuleSpec,
+        Scope,
     };
 
     use super::*;
@@ -36,10 +36,10 @@ mod write {
             supersedes: Vec::new(),
             consequences: Some("More tests.".into()),
             severity: Some(Severity::Warn),
-            params: Some(OptionsSchema::new(
+            params: Some(ParamsSchema::new(
                 [(
                     "max".to_owned(),
-                    OptionSchema::new(OptionType::Integer, json!(3), "Limit."),
+                    ParamSchema::new(ParamType::Integer, json!(3), "Limit."),
                 )]
                 .into(),
             )),
@@ -158,7 +158,7 @@ fn catalog_version_changes_with_any_rule() {
 }
 
 #[test]
-fn meaning_version_ignores_wording_examples_option_descriptions_and_adr_prose() {
+fn meaning_version_ignores_wording_examples_param_descriptions_and_adr_prose() {
     let rule = bundled("design/complexity");
     let reworded = rule.clone().map_spec(|mut spec| {
         spec.context.push_str(" More prose.");

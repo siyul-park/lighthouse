@@ -7,7 +7,7 @@
 use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_engine::{Bounded, Cell, Contradicted, ContradictionSearch, Unsearched};
-use lighthouse_model::Options;
+use lighthouse_model::Params;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
 
@@ -61,7 +61,7 @@ impl Searched {
 }
 
 /// The contradictions among the order rules of `catalog`, language by
-/// language, at their default options, that involve a rule of
+/// language, at their default params, that involve a rule of
 /// `under_test`: a catalog is tested as a whole, and a rule of a pack that
 /// ships is held to the others where the pack is authored.
 pub(crate) fn in_catalog(
@@ -79,10 +79,10 @@ pub(crate) fn in_catalog(
             .iter()
             .any(|d| d.applies_to(language) && search.orders(d))
     }) {
-        let rules: Vec<(&Rule, Options)> = catalog
+        let rules: Vec<(&Rule, Params)> = catalog
             .rules()
             .filter(|d| d.automated() && d.applies_to(language) && search.orders(d))
-            .map(|d| (d, Options::new()))
+            .map(|d| (d, Params::new()))
             .collect();
         if rules.is_empty() {
             continue;
@@ -111,9 +111,9 @@ pub(crate) fn in_catalog(
     searched
 }
 
-/// The contradictions the options and overrides of a project make: among its
+/// The contradictions the params and overrides of a project make: among its
 /// cells (the effective rules for each language of its files), those that
-/// the same rules at their default options do not make. A contradiction
+/// the same rules at their default params do not make. A contradiction
 /// that holds by default belongs to the packs, and is gated where they are
 /// authored.
 pub(crate) fn in_project(

@@ -6,7 +6,7 @@ use std::fs;
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy};
 use lighthouse_model::ucm::{Requirement, Requirements};
 use lighthouse_model::{
-    Diagnostic, Options, Safety,
+    Diagnostic, Params, Safety,
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
@@ -431,12 +431,12 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
         fn manifest(&self) -> &RuleManifest {
             &self.0
         }
-        fn validate(&self, _: &Options) -> Result<(), PluginError> {
+        fn validate(&self, _: &Params) -> Result<(), PluginError> {
             Ok(())
         }
-        fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
-            let mut found = Word::new("flip/any", "TODO").check(ctx, options)?;
-            found.extend(Word::new("flip/any", "BAD").check(ctx, options)?);
+        fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+            let mut found = Word::new("flip/any", "TODO").check(ctx, params)?;
+            found.extend(Word::new("flip/any", "BAD").check(ctx, params)?);
             Ok(found)
         }
     }

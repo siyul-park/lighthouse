@@ -219,11 +219,11 @@ fn configured_attribute_params_are_checked_and_resolve_per_file() {
         ),
         (
             "[attributes.\"p/l\"]\nparams = { zzz = 2 }\n",
-            "unknown option `zzz`",
+            "unknown param `zzz`",
         ),
         (
             "[attributes.\"p/l\"]\nparams = { n = \"x\" }\n",
-            "option `n`",
+            "param `n`",
         ),
     ] {
         let error = config(text)

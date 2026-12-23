@@ -92,7 +92,7 @@ pub fn create_rule(session: &Session, mut document: Value, by: &Attribution) -> 
 
 /// Replaces the local rule the `Rule` document names with it, keeping
 /// the uid the rule has. A bundled rule is not changed in place: its
-/// level and options are the project's `rules`, and different wording or
+/// level and params are the project's `rules`, and different wording or
 /// examples are a local rule.
 pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) -> Result<Authored> {
     let id = document_id(&document)?;
@@ -103,7 +103,7 @@ pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) ->
             return Err(format!("unknown rule `{id}`").into());
         }
         return Err(format!(
-            "`{id}` is not a local rule of this project: set its level and options in `rules` of lighthouse.toml, or write a local rule with `rule create`"
+            "`{id}` is not a local rule of this project: set its level and params in `rules` of lighthouse.toml, or write a local rule with `rule create`"
         )
         .into());
     };

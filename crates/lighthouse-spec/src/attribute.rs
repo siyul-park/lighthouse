@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    AttributeRef, Error, FieldRead, OBJECT, OptionsSchema, PARAMS, REQUEST, SubjectKind, VARIABLES,
+    AttributeRef, Error, FieldRead, OBJECT, PARAMS, ParamsSchema, REQUEST, SubjectKind, VARIABLES,
     Variable,
 };
 
@@ -37,7 +37,7 @@ pub struct AttributeSpec {
     pub description: String,
     /// What a project may tune, as a rule's `params`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub params: Option<OptionsSchema>,
+    pub params: Option<ParamsSchema>,
     /// How the value of a node is computed, for every language that has no
     /// `value` of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -229,12 +229,12 @@ impl Attribute {
         configured: &Map<String, Value>,
         language: Option<&str>,
     ) -> Result<Map<String, Value>, Error> {
-        let empty = OptionsSchema::default();
+        let empty = ParamsSchema::default();
         let schema = self.params.as_ref().unwrap_or(&empty);
         let own = language
             .and_then(|l| self.languages.get(l))
             .map(|l| &l.params);
-        crate::options::resolve(self.id(), schema, own, configured)
+        crate::params::resolve(self.id(), schema, own, configured)
     }
 
     /// What the attribute means to a reader: its subject and field, the types
@@ -243,7 +243,7 @@ impl Attribute {
     /// for an attribute without params: a value the code model could state
     /// as well changes nothing a judgment was about.
     pub(crate) fn meaning_content(&self) -> Option<Value> {
-        let params = crate::options::content(
+        let params = crate::params::content(
             self.params.as_ref(),
             self.languages.iter().map(|(id, l)| (id, &l.params)),
         );

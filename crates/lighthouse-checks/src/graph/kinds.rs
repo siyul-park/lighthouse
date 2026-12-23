@@ -201,7 +201,7 @@ impl Pulling for Pulls {
         &self,
         graph: &mut Graph,
         files: &[&std::path::Path],
-        params: BTreeMap<String, lighthouse_model::Options>,
+        params: BTreeMap<String, lighthouse_model::Params>,
     ) -> Result<(), Error> {
         crate::attribute::set_params(graph, files, params)
     }

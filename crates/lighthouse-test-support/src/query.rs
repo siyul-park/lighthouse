@@ -14,7 +14,7 @@ struct Natives<'v> {
     file: &'v Value,
     /// The module of the subject; null when it has none.
     module: &'v Value,
-    options: &'v Value,
+    params: &'v Value,
 }
 
 /// The members the atoms have bound, by binder: borrowed from the attributes, or a
@@ -28,17 +28,12 @@ type Members<'a> = Vec<Option<Cow<'a, Value>>>;
 /// is a bound value that is read but fails in the CEL: the query is then true
 /// where the CEL errors. That is on the error side only, which a run reports as
 /// incomplete.
-pub fn holds(
-    ucq: &Ucq,
-    subject: &Value,
-    (file, module): (&Value, &Value),
-    options: &Value,
-) -> bool {
+pub fn holds(ucq: &Ucq, subject: &Value, (file, module): (&Value, &Value), params: &Value) -> bool {
     let natives = Natives {
         subject,
         file,
         module,
-        options,
+        params,
     };
     let mut members: Members = vec![None; ucq.binders];
     ucq.cqs.iter().any(|cq| join(cq, 0, &natives, &mut members))
@@ -138,9 +133,9 @@ fn compares(cmp: &Cmp, natives: &Natives, members: &Members) -> Option<bool> {
 fn operand(side: &Operand, natives: &Natives, members: &Members) -> Option<Value> {
     match side {
         Operand::Const(value) => Some(json(value)),
-        Operand::Option(fields) => fields
+        Operand::Param(fields) => fields
             .iter()
-            .try_fold(natives.options, |value, field| value.get(field))
+            .try_fold(natives.params, |value, field| value.get(field))
             .cloned(),
         Operand::Path(path) => {
             let value = reach(path, natives, members)?.into_owned();

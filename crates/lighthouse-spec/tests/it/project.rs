@@ -754,7 +754,7 @@ fn stage() {
 }
 
 #[test]
-fn object_options_merge_per_key_across_layers_in_toml() {
+fn object_params_merge_per_key_across_layers_in_toml() {
     let limits = RuleConfig {
         params: serde_json::from_value(json!({ "max": { "default": 5, "test": -1 } })).unwrap(),
         ..RuleConfig::new(Some(Severity::Warn))
@@ -1047,7 +1047,7 @@ fn is_relative() {
 }
 
 #[test]
-fn with_rule_params_sets_options_over_the_projects_and_enables_a_rule_it_lacks() {
+fn with_rule_params_sets_params_over_the_projects_and_enables_a_rule_it_lacks() {
     let config = Config::parse_inline(
         "[rules]\n\"p/a\" = { level = \"error\", params = { max = 1, min = 2 } }",
     )
@@ -1129,7 +1129,7 @@ fn with_rule_params_wins_over_an_override_of_the_project() {
 }
 
 #[test]
-fn with_rule_params_keeps_the_keys_of_an_object_option_it_does_not_set() {
+fn with_rule_params_keeps_the_keys_of_an_object_param_it_does_not_set() {
     let config = Config::parse_inline(
         "[rules]\n\"p/a\" = { level = \"warn\", params = { max = { default = 5, test = -1 } } }",
     )

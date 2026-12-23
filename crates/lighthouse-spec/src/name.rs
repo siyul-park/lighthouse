@@ -27,7 +27,7 @@ pub(crate) fn problem(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AttributeSpec, OptionsSchema, Variable};
+    use crate::{AttributeSpec, ParamsSchema, Variable};
 
     const ACCEPTED: [&str; 7] = [
         "a",
@@ -66,8 +66,7 @@ mod tests {
         assert!(schema::<Variable>().contains(&quoted));
         assert!(schema::<AttributeSpec>().contains(&quoted));
         assert!(
-            schema::<OptionsSchema>()
-                .contains(&format!("\"propertyNames\":{{\"pattern\":{quoted}"))
+            schema::<ParamsSchema>().contains(&format!("\"propertyNames\":{{\"pattern\":{quoted}"))
         );
     }
 }

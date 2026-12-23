@@ -31,7 +31,7 @@ impl Pulling for Nothing {
         &self,
         _: &mut lighthouse_graph::Graph,
         _: &[&std::path::Path],
-        _: std::collections::BTreeMap<String, lighthouse_model::Options>,
+        _: std::collections::BTreeMap<String, lighthouse_model::Params>,
     ) -> Result<(), lighthouse_graph::Error> {
         Ok(())
     }

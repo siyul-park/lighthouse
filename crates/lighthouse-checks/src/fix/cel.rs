@@ -18,7 +18,7 @@ use crate::{
     eval::{Var, cel_var, compile, to_json},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
-    manifest::rule_options,
+    manifest::rule_params,
     views::Request,
 };
 
@@ -101,7 +101,7 @@ impl EditsFixer {
         let finding = request.finding;
         let project = request.project;
         let language = project.file(&finding.file).map(|f| f.analysis_language());
-        let options = rule_options(&self.rule, request.options, language)?;
+        let params = rule_params(&self.rule, request.params, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: project,
@@ -148,7 +148,7 @@ impl EditsFixer {
         }
         let file = FileScope::found(
             &self.variables,
-            cel_var(&Value::Object(options)),
+            cel_var(&Value::Object(params)),
             asked,
             found,
         )
@@ -204,7 +204,7 @@ impl EditsFixer {
             .file(request.file)
             .map(|f| f.analysis_language())
             .unwrap_or_default();
-        let options = rule_options(&self.rule, request.options, Some(language))?;
+        let params = rule_params(&self.rule, request.params, Some(language))?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: request.project,
@@ -237,7 +237,7 @@ impl EditsFixer {
         }
         let scope = FileScope::new(
             &self.variables,
-            cel_var(&Value::Object(options)),
+            cel_var(&Value::Object(params)),
             held,
             self.variables.shared.clone(),
         );
