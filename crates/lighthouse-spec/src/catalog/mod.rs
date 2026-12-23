@@ -44,8 +44,8 @@ pub struct Catalog {
     /// The `Attribute` documents of the layer.
     attributes: Vec<Attribute>,
     attribute_index: HashMap<String, usize>,
-    /// The natives the layer was loaded against.
-    natives: Vec<crate::Native>,
+    /// The environment the layer was loaded against, with its natives.
+    env: Option<Env>,
     /// Whether the reads of the layer wait for the layers below it: a local
     /// layer reads the attributes of the packs, which `overlay` finds.
     deferred: bool,
@@ -270,13 +270,14 @@ impl Catalog {
             .collect();
         validate(&self)?;
         if let Some(cel) = read {
-            self.natives = cel.natives().to_vec();
+            self.env = Some(cel.clone());
             self.read_attributes(cel)?;
         }
+        let natives = self.env.as_ref().map_or(&[][..], Env::natives);
         attributes::settle(
             &mut self.packs,
             &mut self.attributes,
-            &self.natives,
+            natives,
             !self.deferred,
         )?;
         let listing: String = self
@@ -292,6 +293,16 @@ impl Catalog {
         Ok(self)
     }
 
+    /// Why `rule`, or an attribute it reads, is not what a load requires of
+    /// it: what [`Catalog::embedded`] leaves to the tests of the build, asked
+    /// for the rules that are about to be shown to work.
+    pub fn validate(&self, rule: &Rule) -> Result<(), Error> {
+        let cel = self.env.as_ref().ok_or_else(|| {
+            Error::invalid(rule.id(), "its catalog was not read against an environment")
+        })?;
+        validate::one(self, rule, cel)
+    }
+
     /// What the rule reads that a subject of `language` has not: the natives
     /// not observed in the language and the attributes with no block for it,
     /// as `<subject>.<field>` and `<id>`. The rule may not apply to such a
@@ -300,8 +311,9 @@ impl Catalog {
     pub fn may_not_apply(&self, rule: &Rule, language: &str) -> Vec<String> {
         let uses = rule.attribute_use().in_block(language);
         let natives = uses.natives().iter().filter_map(|(label, _)| {
-            self.natives
+            self.env
                 .iter()
+                .flat_map(Env::natives)
                 .find(|n| format!("{}.{}", n.subject.name(), n.field) == *label)
                 .filter(|n| !n.languages.includes(language))
                 .map(|_| label.clone())
@@ -482,3 +494,6 @@ impl Catalog {
 fn alone(_: &str) -> Option<&'static str> {
     None
 }
+
+#[cfg(test)]
+mod tests;

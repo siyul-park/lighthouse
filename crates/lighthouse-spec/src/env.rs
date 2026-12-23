@@ -8,6 +8,7 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
+    fmt,
     ops::Deref,
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
@@ -161,6 +162,14 @@ impl Env {
             .compiled
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl fmt::Debug for Env {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Env")
+            .field("namespaces", &self.0.namespaces)
+            .finish_non_exhaustive()
     }
 }
 
