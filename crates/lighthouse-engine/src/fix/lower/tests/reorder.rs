@@ -17,6 +17,36 @@ fn reorder_moves_the_blocks_out_of_order() {
 }
 
 #[test]
+fn reorder_leaves_the_inner_doc_of_a_file_at_its_head() {
+    let text = "//! Module docs.\n\nfn b() {}\n\nfn a() {}\n";
+    let case = case(text, &[("b", 3, 3), ("a", 5, 5)], vec![]);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("a"), id("b")],
+    };
+
+    assert_eq!(
+        case.run(&[op]).unwrap(),
+        "//! Module docs.\n\nfn a() {}\n\nfn b() {}\n"
+    );
+}
+
+#[test]
+fn reorder_takes_the_comments_that_share_a_line_above_a_declaration() {
+    let text = "fn a() {}\n\n/* one */ /* two */\nfn b() {}\n\nfn c() {}\n";
+    let case = case(text, &[("a", 1, 1), ("b", 4, 4), ("c", 6, 6)], vec![]);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("a"), id("c"), id("b")],
+    };
+
+    assert_eq!(
+        case.run(&[op]).unwrap(),
+        "fn a() {}\n\nfn c() {}\n\n/* one */ /* two */\nfn b() {}\n"
+    );
+}
+
+#[test]
 fn reorder_leaves_declarations_it_does_not_list_where_they_are() {
     let case = case(THREE, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], vec![]);
     let op = EditOp::Reorder {

@@ -684,6 +684,14 @@ pub struct Comment {
     pub attached_to: Option<SymbolId>,
 }
 
+impl Comment {
+    /// Whether the comment speaks of what holds it (`//!`, `/*!`), not of what
+    /// follows.
+    pub fn is_inner(&self) -> bool {
+        self.text.starts_with("//!") || self.text.starts_with("/*!")
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Index {
     symbols: BTreeMap<SymbolId, usize>,

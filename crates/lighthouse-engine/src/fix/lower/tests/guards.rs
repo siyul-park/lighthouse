@@ -12,6 +12,7 @@ fn a_korean_banner_and_a_multibyte_end_do_not_split_a_character() {
         files: case.project.files.clone(),
         symbols: case.project.symbols.clone(),
         places: case.project.places.clone(),
+        comments: case.project.comments.clone(),
         ..Fragment::default()
     };
     fragment.places[1].extent = Some(span((4, 1), (4, 17)));

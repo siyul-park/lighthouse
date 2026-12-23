@@ -135,6 +135,9 @@ impl<'a> Sources<'a> {
 struct Block {
     symbol: Symbol,
     lines: Range<usize>,
+    /// What a move takes: the lines and the comments that stand free above
+    /// them, which left behind would lead whatever follows.
+    carried: Range<usize>,
     container: Option<usize>,
     scope: Option<SymbolId>,
     group: Option<usize>,
@@ -277,11 +280,10 @@ impl<'a> Lowerer<'a> {
             ));
         }
         let text = self.sources.text(&file)?;
-        let carry = carried(&text, &moved);
         let separation = self.separation(&text, &moved)?;
-        let removal = with_blank(&text, carry.clone(), Some(separation));
+        let removal = with_blank(&text, moved.carried.clone(), Some(separation));
         let eol = eol_of(&text);
-        let mut block = text[carry].to_owned();
+        let mut block = text[moved.carried.clone()].to_owned();
         if !block.ends_with('\n') {
             block.push_str(eol);
         }
@@ -291,7 +293,7 @@ impl<'a> Lowerer<'a> {
                 spacing::after(&text, beside.lines.end, separation, &[block], eol),
             ),
             Anchor::Before(_) => (
-                carried(&text, &beside).start,
+                beside.carried.start,
                 spacing::before(separation, &[block], eol),
             ),
         };
@@ -465,15 +467,16 @@ impl<'a> Lowerer<'a> {
         }
         let line = text[..open].rfind('\n').map_or(0, |n| n + 1);
         let keyword = line + text[line..].len() - text[line..].trim_start().len();
-        let lines = lines_of(&text, &(with_leading_comments(&text, keyword)..close + 1))
-            .ok_or_else(|| {
-                format!(
-                    "`{}` is one of a grouped declaration that shares its lines with other code",
-                    spec.symbol.name
-                )
-            })?;
+        let head = self.above(file, &text, keyword, false)?;
+        let lines = lines_of(&text, &(head..close + 1)).ok_or_else(|| {
+            format!(
+                "`{}` is one of a grouped declaration that shares its lines with other code",
+                spec.symbol.name
+            )
+        })?;
         let container = self.sources.containers(file)?.at(open).open;
         Ok(Block {
+            carried: self.above(file, &text, lines.start, true)?..lines.end,
             lines,
             container,
             group: None,
@@ -514,6 +517,7 @@ impl<'a> Lowerer<'a> {
         let container = self.sources.containers(&symbol.file)?.at(range.start);
         Ok(Block {
             symbol: symbol.clone(),
+            carried: self.above(&symbol.file, &text, lines.start, true)?..lines.end,
             lines,
             container: container.open,
             scope: self.scope_of(symbol),
@@ -528,11 +532,43 @@ impl<'a> Lowerer<'a> {
             .symbols_in(&of.symbol.file)
             .filter_map(|s| self.block(&Node::Symbol(s.id.clone())).ok())
             .filter(|b| b.group.is_none() && b.container == of.container && b.scope == of.scope)
-            .map(|b| carried(text, &b))
+            .map(|b| b.carried)
             .collect();
         spans.sort_by_key(|s| s.start);
         spans.dedup();
         Ok(spacing::separation(text, &spans))
+    }
+
+    /// `at`, moved up over the comments above it that have their lines to
+    /// themselves; with `apart`, blank lines may set them apart.
+    fn above(&self, file: &Path, text: &str, mut at: usize, apart: bool) -> Result<usize, String> {
+        let starts = self.starts(file)?;
+        let index = LineIndex::over(text, &starts);
+        let end = index.position(at);
+        let before: Vec<_> = self
+            .project
+            .comments_in(file)
+            .take_while(|comment| comment.span.end <= end)
+            .collect();
+        let mut head = at;
+        for comment in before.into_iter().rev() {
+            let range = index
+                .range(comment.span)
+                .ok_or_else(|| format!("{}: a comment is outside the file", file.display()))?;
+            let between = &text[range.end..head];
+            if comment.is_inner()
+                || !between.trim().is_empty()
+                || (!apart && between.matches('\n').count() > 1)
+            {
+                break;
+            }
+            head = range.start;
+            let line = index.line_start(head);
+            if text[line..head].trim().is_empty() {
+                at = line;
+            }
+        }
+        Ok(at)
     }
 
     /// The declaration whose extent holds `symbol`, if its owner is one: a
@@ -617,35 +653,6 @@ fn lines_of(text: &str, range: &Range<usize>) -> Option<Range<usize>> {
     (!shares).then_some(start..end)
 }
 
-/// `start`, moved up over the comments that lead its line: `//` and `#` lines
-/// and `/* */` blocks that begin their lines.
-fn with_leading_comments(text: &str, mut start: usize) -> usize {
-    while start > 0 {
-        let above = text[..start - 1].rfind('\n').map_or(0, |n| n + 1);
-        let line = text[above..start].trim();
-        let opens = if comment_line(line) {
-            Some(above)
-        } else if line.ends_with("*/") {
-            text[..start]
-                .rfind("/*")
-                .map(|at| text[..at].rfind('\n').map_or(0, |n| n + 1))
-                .filter(|&l| text[l..].trim_start().starts_with("/*"))
-        } else {
-            None
-        };
-        let Some(opens) = opens else { break };
-        start = opens;
-    }
-    start
-}
-
-/// Whether a trimmed line is a line comment: `//`, or `#` that does not open
-/// an attribute (`#[`, `#![`).
-fn comment_line(line: &str) -> bool {
-    line.starts_with("//")
-        || (line.starts_with('#') && !line.starts_with("#[") && !line.starts_with("#!["))
-}
-
 /// The end of the line that holds the end of a range: just past the newline
 /// that closes it, or the end of the text. Never slices inside a character.
 fn line_end_after(text: &str, end: usize) -> usize {
@@ -688,11 +695,14 @@ fn moves(
     let eol = eol_of(text);
     let separation = spacing::separation(
         text,
-        &current.iter().map(|b| carried(text, b)).collect::<Vec<_>>(),
+        &current
+            .iter()
+            .map(|b| b.carried.clone())
+            .collect::<Vec<_>>(),
     );
     let kept: BTreeSet<&SymbolId> = stays.iter().map(|&n| &current[n].symbol.id).collect();
     let body = |block: &Block| {
-        let mut body = text[carried(text, block)].to_owned();
+        let mut body = text[block.carried.clone()].to_owned();
         if !body.ends_with('\n') {
             body.push_str(eol);
         }
@@ -703,7 +713,7 @@ fn moves(
     let moved: Vec<Range<usize>> = current
         .iter()
         .filter(|b| !kept.contains(&b.symbol.id))
-        .map(|b| carried(text, b))
+        .map(|b| b.carried.clone())
         .collect();
     let mut removed: Vec<Range<usize>> = Vec::new();
     for range in joined(text, moved) {
@@ -741,7 +751,7 @@ fn moves(
             };
             (at, spacing::after(text, at, separation, &bodies, eol))
         } else {
-            let at = carried(text, beside).start;
+            let at = beside.carried.start;
             (at, spacing::before(separation, &bodies, eol))
         };
         let rank = from.iter().map(|(lines, _)| lines.start).min().unwrap_or(0);
@@ -776,30 +786,6 @@ fn joined(text: &str, ranges: Vec<Range<usize>>) -> Vec<Range<usize>> {
         }
     }
     runs
-}
-
-/// The lines of a block that moves, with the comments that stand free above it:
-/// they lead the declaration, and left behind they would lead whatever follows.
-fn carried(text: &str, block: &Block) -> Range<usize> {
-    let mut start = with_leading_comments(text, block.lines.start);
-    loop {
-        let blanks = text[..start]
-            .trim_end_matches(['\n', ' ', '\t', '\r'])
-            .len();
-        let above = text[..blanks].rfind('\n').map_or(0, |n| n + 1);
-        let line = text[above..blanks].trim();
-        if blanks == start || blanks == 0 || !(comment_line(line) || line.ends_with("*/")) {
-            return start..block.lines.end;
-        }
-        let line_end = text[blanks..]
-            .find('\n')
-            .map_or(text.len(), |n| blanks + n + 1);
-        let opened = with_leading_comments(text, line_end);
-        if opened >= start {
-            return start..block.lines.end;
-        }
-        start = opened;
-    }
 }
 
 /// The indices of a strictly increasing subsequence of `ranks` that weighs the
