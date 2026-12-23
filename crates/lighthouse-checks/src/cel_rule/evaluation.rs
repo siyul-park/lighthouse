@@ -79,7 +79,7 @@ impl Evaluation<'_> {
         let select = self.rule.select;
         let natives = select
             .is_symbol()
-            .then(|| self.natives(select.name(), &file.path))
+            .then(|| self.natives(select, &file.path))
             .transpose()?;
         let mut found = Vec::new();
         for symbol in project
@@ -107,7 +107,7 @@ impl Evaluation<'_> {
 
     /// The attributes of the subjects of the kind `kind` in `file` as the graph
     /// holds them.
-    fn natives(&self, kind: &str, file: &Path) -> Result<Arc<Natives>, PluginError> {
+    fn natives(&self, kind: SubjectKind, file: &Path) -> Result<Arc<Natives>, PluginError> {
         let class = class_for(kind, &self.rule.class);
         self.queries
             .pull(NATIVE, &attribute_key(kind, class, &file.to_string_lossy()))?
@@ -137,7 +137,7 @@ impl Evaluation<'_> {
     /// The comments of `file` that are subjects of the rule's scope.
     fn check_comments(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let natives = self.natives(SubjectKind::Comment.name(), &file.path)?;
+        let natives = self.natives(SubjectKind::Comment, &file.path)?;
         let mut found = Vec::new();
         for (at, comment) in project.comments_in(&file.path).enumerate() {
             if !ctx.applies.admits_comment(project.file(&comment.file)) {

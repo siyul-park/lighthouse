@@ -651,7 +651,7 @@ fn run(graph: &Graph, id: &str, file: &str, nodes: &mut usize) -> Result<Evaluat
     };
     // A supported attribute whose nodes are no symbols is of the file.
     let subject_kind = attribute.attribute.subject;
-    match subject_kind.is_symbol().then(|| subject_kind.name()) {
+    match subject_kind.is_symbol().then_some(subject_kind) {
         None => {
             let value = request_file
                 .as_ref()
@@ -662,10 +662,7 @@ fn run(graph: &Graph, id: &str, file: &str, nodes: &mut usize) -> Result<Evaluat
             // Built here, not read as the node the rules read: a node would
             // keep the subjects for the whole run, and only this evaluation
             // reads them.
-            let natives = Arc::new(native(
-                graph,
-                &(kind.to_owned(), block.class(), file.to_owned()),
-            )?);
+            let natives = Arc::new(native(graph, &(kind, block.class(), file.to_owned()))?);
             for (place, id) in natives.ids().enumerate() {
                 if let Some(node) = subject(&natives, place, &deps, id) {
                     judge(node.val(), id.to_owned())?;

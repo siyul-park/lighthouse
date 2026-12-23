@@ -24,10 +24,10 @@ use std::sync::Arc;
 use lighthouse_plugin::{Queries, Reads, Registry, Runtime, Workspace};
 
 /// The kinds the attributes are keyed by.
-const SYMBOL: &str = SubjectKind::Symbol.name();
-const FUNCTION: &str = SubjectKind::Function.name();
-const TEST: &str = SubjectKind::Test.name();
-const COMMENT: &str = SubjectKind::Comment.name();
+const SYMBOL: SubjectKind = SubjectKind::Symbol;
+const FUNCTION: SubjectKind = SubjectKind::Function;
+const TEST: SubjectKind = SubjectKind::Test;
+const COMMENT: SubjectKind = SubjectKind::Comment;
 
 struct Rng(u64);
 
@@ -320,15 +320,7 @@ fn the_attribute_of_a_subject_is_what_the_builder_makes_of_a_merge_after_every_e
             let parts = fragments(&specs);
             Host::set_units(&mut graph, &parts).unwrap();
             let project = Project::merge(parts);
-            let local = Local::new(
-                &project,
-                &ws,
-                [
-                    (SYMBOL.to_owned(), everything()),
-                    (FUNCTION.to_owned(), everything()),
-                    (TEST.to_owned(), everything()),
-                ],
-            );
+            let local = Local::new(&project, &ws, [everything(), everything(), everything()]);
             let pull = Pull::new(&graph);
             let files: BTreeSet<String> = project
                 .files()
@@ -370,8 +362,8 @@ fn a_rule_sees_the_same_fields_when_another_rule_asks_for_more() {
         fields: ["name".to_owned(), "kind".to_owned()].into(),
         ..Reads::default()
     };
-    let narrow = Local::new(&project, &ws, [(SYMBOL.to_owned(), few.clone())]);
-    let wide = Local::new(&project, &ws, [(SYMBOL.to_owned(), everything())]);
+    let narrow = Local::new(&project, &ws, [few.clone()]);
+    let wide = Local::new(&project, &ws, [everything()]);
     let mut seen = 0;
 
     for symbol in project.symbols() {
@@ -489,7 +481,7 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
     let pulls = [(SYMBOL, class_of(&everything())), (COMMENT, String::new())];
     let pull_all = |graph: &Graph| {
         for (kind, class) in &pulls {
-            let key = attribute_key(kind, class, &file);
+            let key = attribute_key(*kind, class, &file);
             Pull::new(graph).pull(NATIVE, &key).unwrap();
         }
     };
@@ -498,7 +490,7 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
 
     for (kind, _) in &pulls {
         pulling
-            .release(&graph, (kind, &everything()), &file)
+            .release(&graph, (kind.name(), &everything()), &file)
             .unwrap();
     }
     pull_all(&graph);
@@ -683,15 +675,7 @@ fn the_builder_emits_exactly_the_symbol_natives_of_the_table() {
     specs[0].methods = vec!["x".to_owned(), "y".to_owned()];
     specs[0].calls.push(("x".to_owned(), "m1::z".to_owned()));
     let project = Project::merge(fragments(&specs));
-    let local = Local::new(
-        &project,
-        &ws,
-        [
-            (SYMBOL.to_owned(), everything()),
-            (FUNCTION.to_owned(), everything()),
-            (TEST.to_owned(), everything()),
-        ],
-    );
+    let local = Local::new(&project, &ws, [everything(), everything(), everything()]);
     let mut emitted = BTreeSet::new();
     for symbol in project.symbols() {
         let file = symbol.file.to_string_lossy();

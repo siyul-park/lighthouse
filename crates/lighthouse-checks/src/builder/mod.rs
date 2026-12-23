@@ -729,7 +729,7 @@ impl<'a> Builder<'a> {
 /// none of that kind. It is what `subjects` is held to.
 #[cfg(test)]
 pub fn subject(
-    kind: &str,
+    kind: SubjectKind,
     over: Over<'_>,
     reads: &Reads,
     symbol: &Symbol,
@@ -751,7 +751,7 @@ pub fn subject(
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
 pub fn subjects<'a>(
-    kind: &str,
+    kind: SubjectKind,
     over: Over<'a>,
     reads: &Reads,
     file: &Path,
@@ -826,13 +826,15 @@ pub fn tests(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
 
 /// The value of the symbol `symbol` as a subject of the kind `kind`: what a
 /// check and a fix of it both read as `object`.
-pub(crate) fn subject_value(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Value> {
-    if kind == SubjectKind::Function.name() {
-        builder.function(symbol)
-    } else if kind == SubjectKind::Test.name() {
-        builder.test(symbol)
-    } else {
-        Some(builder.symbol_value(symbol))
+pub(crate) fn subject_value(
+    builder: &Builder<'_>,
+    kind: SubjectKind,
+    symbol: &Symbol,
+) -> Option<Value> {
+    match kind {
+        SubjectKind::Function => builder.function(symbol),
+        SubjectKind::Test => builder.test(symbol),
+        _ => Some(builder.symbol_value(symbol)),
     }
 }
 

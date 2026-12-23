@@ -39,7 +39,9 @@ use crate::{
     },
     metrics::{MEASURES, Measures, measures},
     naming::{Credited, credited},
-    native::{Built, Data, NATIVE, Natives, attribute_of, class_for, class_of, subject_of},
+    native::{
+        Built, Data, NATIVE, Natives, attribute_of, class_for, class_of, kind_of, subject_of,
+    },
 };
 use lighthouse_spec::{Catalog, SubjectKind};
 
@@ -53,7 +55,7 @@ pub static AGGREGATE: Query<Sort, Aggregate> = Query::new("aggregate", aggregate
 /// Kept, unlike the others: a value the next process finds in the store is
 /// not made again from the aggregate it reads.
 pub static INDEX: Query<(String, String), Entry> = Query::new("index", index);
-pub static SUBJECT: Query<(String, String, String), Natives> =
+pub static SUBJECT: Query<(SubjectKind, String, String), Natives> =
     Query::new("native", native).transient();
 /// What is measured of the functions of a file.
 pub static MEASURED: Query<String, BTreeMap<SymbolId, Measures>> = Query::new("measures", measured);
@@ -135,13 +137,10 @@ impl Queries for Pull<'_> {
             other => lighthouse_plugin::Error::Failed(other.to_string()),
         };
         if kind == NATIVE {
-            let (kind, class, id) = attribute_of(key);
+            let (kind, class, id) = attribute_of(key)?;
             let built = self
                 .graph
-                .query(
-                    &SUBJECT,
-                    &(kind.to_owned(), class.to_owned(), id.to_owned()),
-                )
+                .query(&SUBJECT, &(kind, class.to_owned(), id.to_owned()))
                 .map_err(broken)?;
             return Ok(built);
         }
@@ -229,11 +228,8 @@ impl Pulling for Pulls {
         file: &str,
     ) -> Result<(), Error> {
         let class = class_of(reads);
-        let key = (
-            kind.to_owned(),
-            class_for(kind, &class).to_owned(),
-            file.to_owned(),
-        );
+        let kind = kind_of(kind).map_err(failed)?;
+        let key = (kind, class_for(kind, &class).to_owned(), file.to_owned());
         graph.release(&SUBJECT, &key)
     }
 
@@ -281,7 +277,7 @@ pub(crate) fn workspace(graph: &Graph) -> Result<Workspace, Error> {
 
 pub(crate) fn native(
     graph: &Graph,
-    (kind, class, file): &(String, String, String),
+    (kind, class, file): &(SubjectKind, String, String),
 ) -> Result<Natives, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
     let reads = graph
@@ -299,7 +295,7 @@ pub(crate) fn native(
         ws: &ws,
     };
     let path = Path::new(file);
-    let natives = if kind == SubjectKind::Comment.name() {
+    let natives = if *kind == SubjectKind::Comment {
         let text = lighthouse_spec::text(graph, file)?.unwrap_or_default();
         let text = text.as_str();
         view.comments_in(path)
@@ -320,7 +316,7 @@ pub(crate) fn native(
         } else {
             attribute::attributes_of(graph)?.refs_of(&wanted)
         };
-        subjects(kind, over, &reads, path, Some((&refs, &pull)))
+        subjects(*kind, over, &reads, path, Some((&refs, &pull)))
             .map_err(failed)?
             .into_iter()
             .map(|(id, native)| (id, Built::of(native)))

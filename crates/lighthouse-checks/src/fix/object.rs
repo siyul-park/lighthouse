@@ -34,8 +34,8 @@ pub(super) struct Lookup<'a, 'b> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Object {
     File,
-    /// A symbol of the kind named: `symbol`, `function` or `test`.
-    Symbol(&'static str),
+    /// A symbol of the kind: `symbol`, `function` or `test`.
+    Symbol(SubjectKind),
     Comment,
     Event,
     Module,
@@ -51,9 +51,7 @@ impl Object {
         let select = select.ok_or("its check selects no subject to read as `object`")?;
         Ok(match select {
             SubjectKind::File => Self::File,
-            SubjectKind::Symbol | SubjectKind::Function | SubjectKind::Test => {
-                Self::Symbol(select.name())
-            }
+            SubjectKind::Symbol | SubjectKind::Function | SubjectKind::Test => Self::Symbol(select),
             SubjectKind::Comment => Self::Comment,
             SubjectKind::Event => Self::Event,
             SubjectKind::Module | SubjectKind::Reference if identity => {
@@ -90,7 +88,7 @@ impl Lookup<'_, '_> {
         }
     }
 
-    fn symbol(&self, kind: &str) -> Result<Var, String> {
+    fn symbol(&self, kind: SubjectKind) -> Result<Var, String> {
         let text = self
             .finding
             .symbol

@@ -32,7 +32,6 @@ use lighthouse_model::{
     ucm::{Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirements},
 };
 use lighthouse_process::Policy;
-use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 use thiserror::Error;
 
@@ -496,12 +495,4 @@ pub trait Plugin {
     fn generated(&self) -> GeneratedSpec {
         GeneratedSpec::default()
     }
-}
-
-/// Deserializes rule params; unknown keys are rejected when `T` denies them.
-pub fn params<T: DeserializeOwned>(rule: &str, params: &Params) -> Result<T, Error> {
-    serde_json::from_value(Value::Object(params.clone())).map_err(|e| Error::Params {
-        rule: rule.to_owned(),
-        message: e.to_string(),
-    })
 }
