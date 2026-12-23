@@ -1,5 +1,63 @@
 {
   "files": {
+    "cgo/c.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:62",
+          "text": "// Package cgo is read from the file cgo writes in its place."
+        },
+        {
+          "attached_to": null,
+          "span": "4:1-6:3",
+          "text": "/*\nstatic int twice(int x) { return 2 * x; }\n*/"
+        },
+        {
+          "attached_to": "cgo::Twice#function",
+          "span": "9:1-9:22",
+          "text": "// Twice doubles, é."
+        },
+        {
+          "attached_to": null,
+          "span": "10:67-10:79",
+          "text": "// trails é"
+        },
+        {
+          "attached_to": "cgo::Last#function",
+          "span": "12:1-13:19",
+          "text": "/* a block\n   of two lines */"
+        },
+        {
+          "attached_to": null,
+          "span": "15:32-15:44",
+          "text": "/* inside */"
+        },
+        {
+          "attached_to": null,
+          "span": "18:1-18:75",
+          "text": "// near the end é, a long long long long long long long long long comment"
+        },
+        {
+          "attached_to": null,
+          "span": "22:1-22:16",
+          "text": "// the very end"
+        }
+      ],
+      "extents": [
+        [
+          "cgo::Twice#function",
+          "9:1-10:79"
+        ],
+        [
+          "cgo::Last#function",
+          "12:1-16:2"
+        ],
+        [
+          "cgo::Second#function",
+          "20:1-20:17"
+        ]
+      ]
+    },
     "crlf.go": {
       "comments": [
         {
@@ -318,6 +376,40 @@
         [
           ".::E#const",
           "49:9-50:7"
+        ]
+      ]
+    },
+    "line.go": {
+      "comments": [
+        {
+          "attached_to": ".::unlined#function",
+          "span": "3:1-3:24",
+          "text": "// before the directive"
+        },
+        {
+          "attached_to": null,
+          "span": "6:1-6:19",
+          "text": "//line other.y:900"
+        },
+        {
+          "attached_to": ".::lined#function",
+          "span": "901:0-901:0",
+          "text": "// after the directive"
+        },
+        {
+          "attached_to": null,
+          "span": "902:0-902:0",
+          "text": "// trails"
+        }
+      ],
+      "extents": [
+        [
+          ".::unlined#function",
+          "3:1-4:18"
+        ],
+        [
+          ".::lined#function",
+          "901:0-902:0"
         ]
       ]
     }

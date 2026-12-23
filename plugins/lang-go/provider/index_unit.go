@@ -38,6 +38,9 @@ type unit struct {
 	seen     map[referenceKey]bool
 	cmap     ast.CommentMap
 	blocks   []declBlock
+	// lines are where the lines of src start, when the parser read another file
+	// in its place, as cgo writes one; nil when it read src.
+	lines []int
 }
 
 // referenceKey identifies an emitted reference: the same relation at another
@@ -74,6 +77,14 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 		seen:     map[referenceKey]bool{},
 		cmap:     ast.NewCommentMap(pkg.Fset, file, file.Comments),
 	}
+	if pkg.Fset.File(file.Pos()).Name() != pkg.Fset.Position(file.Package).Filename {
+		u.lines = []int{0}
+		for at, b := range src {
+			if b == '\n' {
+				u.lines = append(u.lines, at+1)
+			}
+		}
+	}
 	if u.test && strings.HasSuffix(file.Name.Name, "_test") {
 		u.module = dir + moduleSuffixTest
 		u.testOf = dir
@@ -101,6 +112,22 @@ func (u *unit) position(pos token.Pos) sdk.Position {
 	}
 	p := u.fset.PositionFor(pos, false)
 	return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+}
+
+// offset is where pos lies in src, and false when it lies outside it. The
+// offsets of a file written in place of src are not those of src: there the
+// line directives, which position obeys, lead back to it.
+func (u *unit) offset(pos token.Pos) (int, bool) {
+	if u.lines == nil {
+		at := u.fset.PositionFor(pos, false).Offset
+		return at, at >= 0 && at <= len(u.src)
+	}
+	p := u.fset.Position(pos)
+	if p.Filename != u.fset.Position(u.file.Package).Filename || p.Line < 1 || p.Line > len(u.lines) || p.Column < 1 {
+		return 0, false
+	}
+	at := u.lines[p.Line-1] + p.Column - 1
+	return at, at <= len(u.src)
 }
 
 // span covers from..to of the unit's file.
@@ -170,25 +197,20 @@ func (u *unit) comments() {
 			startingAt[s.Span.Start.Line] = s.ID
 		}
 	}
-	file := u.fset.File(u.file.Pos())
-	if file == nil {
-		return
-	}
 	for _, group := range u.file.Comments {
-		end := u.commentEnd(group)
-		from, to := file.Offset(group.Pos()), file.Offset(end)
-		if from < 0 || to > len(u.src) || from >= to {
+		at, ok := u.commentRange(group)
+		if !ok {
 			continue
 		}
-		span := u.span(group.Pos(), end)
-		lineStart := bytes.LastIndexByte(u.src[:from], '\n') + 1
+		span := u.span(at.pos, at.end)
+		lineStart := bytes.LastIndexByte(u.src[:at.from], '\n') + 1
 		attached := ""
-		if len(bytes.TrimSpace(u.src[lineStart:from])) == 0 {
+		if len(bytes.TrimSpace(u.src[lineStart:at.from])) == 0 {
 			attached = startingAt[span.End.Line+1]
 		}
 		u.frag.Comments = append(u.frag.Comments, sdk.Comment{
 			Span:       span,
-			Text:       strings.ReplaceAll(string(u.src[from:to]), "\r\n", "\n"),
+			Text:       strings.ReplaceAll(string(u.src[at.from:at.to]), "\r\n", "\n"),
 			AttachedTo: attached,
 		})
 	}
@@ -309,12 +331,12 @@ func (u *unit) arguments(args []ast.Expr, params []string) []sdk.Argument {
 // tokens counts the leaf tokens of a body, comments and the semicolons the
 // scanner inserts excluded.
 func (u *unit) tokens(body *ast.BlockStmt) int {
-	start := u.fset.PositionFor(body.Lbrace, false)
-	end := u.fset.PositionFor(body.Rbrace, false)
-	if start.Offset < 0 || end.Offset >= len(u.src) || start.Offset > end.Offset {
+	start, opened := u.offset(body.Lbrace)
+	end, closed := u.offset(body.Rbrace)
+	if !opened || !closed || end >= len(u.src) || start > end {
 		return 0
 	}
-	text := u.src[start.Offset : end.Offset+1]
+	text := u.src[start : end+1]
 	fset := token.NewFileSet()
 	var s scanner.Scanner
 	s.Init(fset.AddFile("", fset.Base(), len(text)), text, nil, 0)
