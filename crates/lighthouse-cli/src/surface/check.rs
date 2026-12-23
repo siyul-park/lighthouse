@@ -30,6 +30,8 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
     let mut shown = BTreeMap::new();
     let mut properties = serde_json::Map::new();
     let mut fix_timings = Vec::new();
+    // What the fix could not analyze, which the report after it says too.
+    let mut parts = Vec::new();
     if command.fix {
         let selection = FixArgs {
             paths: args.paths.clone(),
@@ -45,6 +47,7 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
         notices = done.lines();
         shown = done.shown.clone();
         properties = done.properties();
+        parts.clone_from(&done.parts);
         if command.options.dry_run && command.format == CheckFormat::Text {
             let mut reply = Reply::text(done.diff).with_notices(&notices);
             // No check follows to say that the run was incomplete.
@@ -57,6 +60,9 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
     let mut checked = analyze(ctx, args)?;
     notices.append(&mut checked.notices);
     checked.notices = notices;
+    checked.run.incomplete.append(&mut parts);
+    checked.run.incomplete.sort();
+    checked.run.incomplete.dedup();
     let reporting = Instant::now();
     let mut reply = match command.format {
         CheckFormat::Json => Reply::json(&checked.report(args.detail.into(), args.limit))?,

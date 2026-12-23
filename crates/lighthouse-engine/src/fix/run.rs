@@ -49,8 +49,10 @@ pub(super) struct Orchestrator<'e> {
     applied: Vec<AppliedFix>,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     notices: Vec<String>,
-    /// What the checks that fixes were drawn from could not analyze.
-    incomplete: BTreeSet<Incomplete>,
+    /// What the checks that fixes were drawn from could not analyze, each
+    /// with the rule it is one's of; none for a part that is listed whatever
+    /// was asked.
+    incomplete: BTreeMap<Incomplete, Option<String>>,
     rounds: usize,
     /// The fixes that stand applied in `texts`, by fingerprint, with what
     /// they change: those the run withholds are reported and kept.
@@ -90,7 +92,7 @@ impl Orchestrator<'_> {
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
         if matches!(taking, Taking::Selected) {
-            self.incomplete.extend(outcome.incomplete.iter().cloned());
+            self.gather(outcome);
             self.unasked.get_or_insert_with(|| {
                 model::unasked(outcome)
                     .map(|d| d.fingerprint.clone())
@@ -103,11 +105,16 @@ impl Orchestrator<'_> {
             .propose(outcome, &self.overlays, phase, taking);
         self.timings.propose += started.elapsed();
         let (proposals, mut declined) = proposed?;
-        let (proposals, refused): (Vec<_>, Vec<_>) = proposals
-            .into_iter()
-            .map(|p| (incomplete::refusal(self.proposer.engine, outcome, &p), p))
-            .partition(|(why, _)| why.is_none());
-        for (why, p) in refused {
+        let mut kept = Vec::new();
+        for p in proposals {
+            let Some(part) = incomplete::refusal(self.proposer.engine, outcome, &p) else {
+                kept.push(p);
+                continue;
+            };
+            // A part that refused a fix is listed, whoever's it is.
+            if matches!(taking, Taking::Selected) {
+                self.incomplete.insert(part.clone(), None);
+            }
             declined.insert(
                 p.fingerprint.clone(),
                 DeclinedFix {
@@ -115,11 +122,20 @@ impl Orchestrator<'_> {
                     rule_id: p.rule_id,
                     file: p.file,
                     line: p.line,
-                    reason: why.unwrap_or_default(),
+                    reason: incomplete::describe(part),
                 },
             );
         }
-        Ok((proposals.into_iter().map(|(_, p)| p).collect(), declined))
+        Ok((kept, declined))
+    }
+
+    /// Keeps what `outcome` could not analyze.
+    pub(super) fn gather(&mut self, outcome: &Outcome) {
+        for part in &outcome.incomplete {
+            self.incomplete
+                .entry(part.clone())
+                .or_insert_with(|| outcome.owners.get(part).cloned());
+        }
     }
 
     /// The rounds that apply what the run may write, then the verification
@@ -376,7 +392,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         applied: Vec::new(),
         declined: BTreeMap::new(),
         notices: Vec::new(),
-        incomplete: BTreeSet::new(),
+        incomplete: BTreeMap::new(),
         rounds: 0,
         previewable: BTreeMap::new(),
         previews: Vec::new(),

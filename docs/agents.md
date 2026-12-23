@@ -42,7 +42,9 @@ the prompt and session hooks).
 working directory. Config, local rules and the catalog are read on every call,
 so a rule just created is live at once. Tool failures are MCP tool errors
 (`isError`) with a message to act on. `check` never calls an incomplete run
-clean: `status` is `incomplete` whenever something was not analyzed. `paths` are
+clean: `status` is `incomplete` whenever something was not analyzed. A fix lists what is
+incomplete about the rules it was asked for and what belongs to no rule; of another rule
+only what leaves it open what the fix brings. `paths` are
 canonicalized and must lie under the project root; `diff` must be a git ref (a
 value starting with `-` is refused).
 

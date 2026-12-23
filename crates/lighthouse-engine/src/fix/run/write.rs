@@ -147,7 +147,8 @@ impl Orchestrator<'_> {
             cost: asked.cost + edited.cost,
         };
         self.notices.extend(self.proposer.finish_kept());
-        self.incomplete.extend(outcome.incomplete.iter().cloned());
+        self.gather(&outcome);
+        let incomplete = self.listed(&outcome, &changed);
         self.timings.write = started.elapsed();
         self.timings.command = self.proposer.command_time.get();
         Ok(FixReport {
@@ -156,7 +157,7 @@ impl Orchestrator<'_> {
             changes,
             rounds: self.rounds,
             notices: self.notices,
-            incomplete: self.incomplete.into_iter().collect(),
+            incomplete,
             previews: self.previews,
             models,
             usage,
