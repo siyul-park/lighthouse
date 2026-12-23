@@ -152,8 +152,8 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
 /// Data to stdout, notices to stderr; the exit code of the reply. A closed pipe
 /// ends the output quietly, like any filter.
 fn emit(reply: &Reply, io: &mut Io<'_>) -> u8 {
-    for note in &reply.notices {
-        let _ = writeln!(io.err, "{note}");
+    for notice in &reply.notices {
+        let _ = writeln!(io.err, "{notice}");
     }
     let _ = match &reply.body {
         Body::Text(text) => io.out.write_all(text.as_bytes()),

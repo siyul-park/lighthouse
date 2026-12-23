@@ -100,6 +100,30 @@ pub(crate) struct Hook<'a> {
 }
 
 impl Hook<'_> {
+    /// The check of `files` after `event`, its findings cut to those the
+    /// session introduced against its baselines `before`; what it introduced
+    /// and resolved is recorded.
+    fn introduced(
+        &mut self,
+        (session, here, id): (&Session, &Path, Option<&str>),
+        event: Event,
+        files: Vec<PathBuf>,
+        before: &[baseline::Baseline],
+    ) -> Result<Checked> {
+        let mut checked = self.checked(here, request(files, true))?;
+        let now = checked.run.diagnostics.clone();
+        baseline::introduced(&mut checked.run.diagnostics, before);
+        let gone = baseline::gone(before, &now);
+        record_findings(session, id, event, &checked, &gone, &mut *self.err);
+        Ok(checked)
+    }
+
+    /// A check of the project that `here` belongs to, over the project the
+    /// hook keeps loaded.
+    fn checked(&self, here: &Path, request: CheckRequest) -> Result<Checked> {
+        self.kept().check((here, None), |_| Ok(request))
+    }
+
     fn kept(&self) -> MutexGuard<'_, Warm> {
         self.warm.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -180,7 +204,7 @@ fn answer_event(
                 return Ok(None);
             }
             let found = if root.join(&file).exists() {
-                checked(hook, &here, request(vec![root.join(&file)], false))?
+                hook.checked(&here, request(vec![root.join(&file)], false))?
                     .run
                     .diagnostics
             } else {
@@ -194,17 +218,13 @@ fn answer_event(
             else {
                 return Ok(None);
             };
-            let mut checked = checked(hook, &here, request(vec![root.join(&file)], true))?;
             let before = id.and_then(|id| baseline::load(&root, id, &file));
-            let now = checked.run.diagnostics.clone();
-            if let Some(before) = &before {
-                baseline::introduced(&mut checked.run.diagnostics, std::slice::from_ref(before));
-            }
-            let gone = before
-                .as_ref()
-                .map(|b| baseline::gone(std::slice::from_ref(b), &now))
-                .unwrap_or_default();
-            record_findings(&session, id, event, &checked, &gone, hook.err);
+            let checked = hook.introduced(
+                (&session, &here, id),
+                event,
+                vec![root.join(&file)],
+                before.as_slice(),
+            )?;
             Ok(after_edit(&checked, allow_incomplete, before.is_none()))
         }
         Event::Stop => {
@@ -218,11 +238,7 @@ fn answer_event(
                 .collect();
             let mut stopped = None;
             if !files.is_empty() {
-                let mut checked = checked(hook, &here, request(files, true))?;
-                let now = checked.run.diagnostics.clone();
-                baseline::introduced(&mut checked.run.diagnostics, &before);
-                let gone = baseline::gone(&before, &now);
-                record_findings(&session, id, event, &checked, &gone, hook.err);
+                let checked = hook.introduced((&session, &here, id), event, files, &before)?;
                 stopped = at_stop(&checked, allow_incomplete, stop_hook_active);
             }
             Ok(with_open_signals(
@@ -249,12 +265,6 @@ pub(crate) fn hook_dir(payload: &Value) -> Result<PathBuf> {
 fn found(hook: &Hook<'_>, payload: &Value) -> Result<Option<(PathBuf, Session)>> {
     let here = hook_dir(payload)?;
     Ok(hook.kept().find(&here)?.map(|session| (here, session)))
-}
-
-/// A check of the project that `here` belongs to, over the project the hook
-/// keeps loaded.
-fn checked(hook: &Hook<'_>, here: &Path, request: CheckRequest) -> Result<Checked> {
-    hook.kept().check((here, None), |_| Ok(request))
 }
 
 /// Records the findings the session introduced and resolved as signals. A

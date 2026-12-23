@@ -6,7 +6,7 @@ use std::{path::PathBuf, time::Duration};
 
 use lighthouse_cli::surface::Action;
 
-use crate::terminal::hook;
+use crate::terminal::{color, hook};
 
 use clap::{ArgAction, ColorChoice, Parser, Subcommand, ValueEnum, builder::BoolishValueParser};
 
@@ -29,7 +29,7 @@ pub(crate) struct Cli {
     #[arg(
         long,
         global = true,
-        env = "LIGHTHOUSE_COLOR",
+        env = color::ENV,
         value_enum,
         default_value_t = ColorChoice::Auto
     )]

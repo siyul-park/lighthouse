@@ -169,7 +169,7 @@ pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> 
     let reply = Reply::data(format, &history, || {
         let ids: Vec<&str> = history.events.iter().map(|e| e.id.as_str()).collect();
         let rows = history.events.iter().zip(Fingerprint::prefixes(&ids));
-        rows.map(|(e, prefix)| event_row(e, prefix) + "\n")
+        rows.map(|(record, prefix)| record_row(record, prefix) + "\n")
             .collect()
     })?;
     Ok(reply.with_notices(&notices))
@@ -383,10 +383,10 @@ fn detail(shown: &Shown) -> String {
         let _ = writeln!(out, "{label:<13}{value}");
     };
     field("fingerprint:", finding.fingerprint.clone());
-    let tier = finding.authored_severity;
+    let authored = finding.authored_severity;
     field(
         "rule:",
-        format!("{} ({}, {tier})", finding.rule, finding.severity),
+        format!("{} ({}, {authored})", finding.rule, finding.severity),
     );
     field("location:", format!("{}:{}", finding.path, finding.line()));
     if let Some(symbol) = &finding.symbol {
@@ -488,7 +488,7 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     }
 }
 
-fn event_row(record: &JudgmentRecord, id: &str) -> String {
+fn record_row(record: &JudgmentRecord, id: &str) -> String {
     let suppression = record.suppressions.first().map_or("-".to_owned(), |s| {
         format!("{}:{}", s.spec.kind, s.spec.justification)
     });

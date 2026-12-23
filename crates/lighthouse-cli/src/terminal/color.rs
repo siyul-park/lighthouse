@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use clap::{ColorChoice, ValueEnum};
 
 /// The environment variable of the flag.
-const ENV: &str = "LIGHTHOUSE_COLOR";
+pub(crate) const ENV: &str = "LIGHTHOUSE_COLOR";
 
 /// The colour choice from the arguments (the flag wins) or the environment;
 /// `auto` when neither names a valid one.

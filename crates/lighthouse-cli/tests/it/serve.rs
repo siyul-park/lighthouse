@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_cli::serve::{self, Ended, Hello, Output, Run, Socket, permits, socket_in};
+use lighthouse_cli::serve::{self, Ended, Hello, Output, Run, permits, socket_in};
 use lighthouse_protocol::{Message, read_message, write_message};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -276,7 +276,9 @@ fn a_command_is_forwarded_with_its_environment_and_its_exit_code_is_the_servers(
 fn a_socket_nobody_listens_on_is_not_a_server() {
     let (stale, alone) = (text_project(), text_project());
     let runtime = runtime();
-    drop(Socket::claim(&socket(stale.path(), runtime.path())).unwrap());
+    let left = socket(stale.path(), runtime.path());
+    fs::create_dir_all(left.parent().unwrap()).unwrap();
+    drop(UnixListener::bind(&left).unwrap());
 
     let check = |dir: &Path, flag: &[&str]| {
         seen(

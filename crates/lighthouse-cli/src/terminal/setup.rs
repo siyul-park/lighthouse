@@ -18,12 +18,11 @@ use lighthouse_cli::surface::reply::ATTRIBUTED_TO;
 const MCP_FILE: &str = ".mcp.json";
 const SETTINGS_FILE: &str = ".claude/settings.json";
 const SKILL_FILE: &str = ".claude/skills/lighthouse/SKILL.md";
-/// Seconds a hook may run: it analyzes the whole project, so allow a large
-/// one time; the Stop hook checks every file the session edited.
-const PRE_TIMEOUT: u64 = 120;
 /// The variable `--attributed-to` reads, and what it says for Claude Code.
 const AGENT: &str = "agent:claude-code";
-const POST_TIMEOUT: u64 = 120;
+/// Seconds a hook may run: it analyzes the whole project, so allow a large
+/// one time; the Stop hook checks every file the session edited.
+const EDIT_TIMEOUT: u64 = 120;
 const STOP_TIMEOUT: u64 = 300;
 /// The prompt and session hooks run no check: they read the catalog and the
 /// local store.
@@ -65,8 +64,8 @@ fn hooks(path: &Path) -> Result<()> {
     let mut added = Vec::new();
     let edits = EDIT_TOOLS.join("|");
     for (event, matcher, timeout) in [
-        (Event::PreToolUse, Some(&edits), PRE_TIMEOUT),
-        (Event::PostToolUse, Some(&edits), POST_TIMEOUT),
+        (Event::PreToolUse, Some(&edits), EDIT_TIMEOUT),
+        (Event::PostToolUse, Some(&edits), EDIT_TIMEOUT),
         (Event::Stop, None, STOP_TIMEOUT),
         (Event::UserPromptSubmit, None, SIGNAL_TIMEOUT),
         (Event::SessionStart, None, SIGNAL_TIMEOUT),
