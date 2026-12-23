@@ -399,6 +399,7 @@ impl Engine {
         let all = self.judge_directives(scene, &with_directives, &mut run.timings)?;
         run.notices.extend(all.notices);
         run.incomplete.extend(all.incomplete);
+        run.owners.extend(all.owners);
         run.timings.add_rules(all.times);
         Ok(all.found)
     }
