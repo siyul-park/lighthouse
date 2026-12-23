@@ -75,34 +75,33 @@ export class Model {
     return rel === undefined ? undefined : modulePath(rel);
   }
 
-  /** The file a module specifier names from a file, the way the program resolved it. */
-  resolveFile(specifier: string, from: ts.SourceFile, mode?: ts.ResolutionMode): string | undefined {
+  /**
+   * The file a module specifier names from a file, the way the program resolved it. The project's source files the
+   * resolution asks for go to `looked`, project-relative: it may answer otherwise once one of them appears or goes.
+   */
+  resolveFile(
+    specifier: string,
+    from: ts.SourceFile,
+    mode?: ts.ResolutionMode,
+    looked?: Set<string>,
+  ): string | undefined {
+    const exists = (file: string): boolean => {
+      const rel = looked && relative(this.root, slashed(file));
+      if (rel !== undefined && isSourceFile(rel) && !rel.split("/").includes("node_modules")) looked!.add(rel);
+      return this.host.fileExists(file);
+    };
+    // A host that tells of no directory is asked for the candidates in the missing ones too.
+    const host: ts.ModuleResolutionHost = {
+      fileExists: exists,
+      readFile: (file) => this.host.readFile(file),
+      realpath: this.host.realpath,
+      getCurrentDirectory: this.host.getCurrentDirectory,
+    };
     const options = this.program.getCompilerOptions();
-    const found = ts.resolveModuleName(specifier, from.fileName, options, this.host, undefined, undefined, mode);
+    const found = ts.resolveModuleName(specifier, from.fileName, options, host, undefined, undefined, mode);
     const resolved = found.resolvedModule;
     if (resolved !== undefined) return resolved.isExternalLibraryImport ? undefined : resolved.resolvedFileName;
-    return selfReference(from.fileName, specifier, (file) => this.host.fileExists(file))?.resolvedFileName;
-  }
-
-  /**
-   * The project files the resolver tries for a specifier from a file: any of
-   * them would satisfy the import once it exists.
-   */
-  soughtBy(specifier: string, from: ts.SourceFile): string[] {
-    const tried: string[] = [];
-    // A host that holds nothing and tells of no directory is asked for every candidate.
-    const host: ts.ModuleResolutionHost = {
-      fileExists: (file) => {
-        tried.push(file);
-        return false;
-      },
-      readFile: (file) => this.host.readFile(file),
-    };
-    ts.resolveModuleName(specifier, from.fileName, this.program.getCompilerOptions(), host);
-    return tried.flatMap((file) => {
-      const rel = relative(this.root, slashed(file));
-      return rel !== undefined && isSourceFile(rel) && !rel.split("/").includes("node_modules") ? [rel] : [];
-    });
+    return selfReference(from.fileName, specifier, exists)?.resolvedFileName;
   }
 
   /** The declarations of the project that bear a name; a use of a name none bears can name nothing of the project. */

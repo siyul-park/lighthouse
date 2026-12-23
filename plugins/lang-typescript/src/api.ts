@@ -7,7 +7,7 @@ import { modulePath, subjectFiles } from "./project/paths.ts";
 export interface Shape {
   /** A hash of the file's declarations, and of those of every file it imports, directly or not. */
   api: string;
-  /** The project-relative files it imports, and those it looked for in vain, sorted. */
+  /** The project-relative files it imports, and those its resolutions asked for, sorted. */
   imports: string[];
 }
 
@@ -98,20 +98,18 @@ function bodyOf(node: ts.Node): ts.Block | undefined {
 }
 
 /**
- * The project files a file imports, as the program resolved them, and the
- * files that would satisfy its relative imports that resolve to none.
+ * The project files a file imports, as the program resolved them. The files its
+ * resolutions ask for, found or not, go to `looked`.
  */
-export function importsOf(model: Model, file: ts.SourceFile): { found: ts.SourceFile[]; sought: string[] } {
+export function importsOf(model: Model, file: ts.SourceFile, looked?: Set<string>): ts.SourceFile[] {
   const specifiers = ts.preProcessFile(file.text, true, true).importedFiles.map((imported) => imported.fileName);
   const found = new Map<string, ts.SourceFile>();
-  const sought: string[] = [];
   for (const specifier of specifiers) {
-    const resolved = model.resolveFile(specifier, file);
+    const resolved = model.resolveFile(specifier, file, undefined, looked);
     const source = resolved === undefined ? undefined : model.program.getSourceFile(resolved);
     if (source !== undefined && model.relOf(source) !== undefined) found.set(source.fileName, source);
-    else if (/^\.\.?(\/|$)/.test(specifier)) sought.push(...model.soughtBy(specifier, file));
   }
-  return { found: [...found.values()], sought };
+  return [...found.values()];
 }
 
 /** The shapes of files of one program, each computed once. */
@@ -122,18 +120,19 @@ export class Shapes {
 
   of(file: ts.SourceFile): Shape {
     const seen = new Map<string, ts.SourceFile>([[file.fileName, file]]);
-    const { found: direct, sought } = importsOf(this.model, file);
+    const looked = new Set<string>();
+    const direct = importsOf(this.model, file, looked);
     const stack = [...direct];
     while (stack.length > 0) {
       const next = stack.pop()!;
       if (seen.has(next.fileName)) continue;
       seen.set(next.fileName, next);
-      stack.push(...importsOf(this.model, next).found);
+      stack.push(...importsOf(this.model, next));
     }
     const names = [...seen.keys()].sort();
     const parts = names.flatMap((name) => [name, this.skeletonOf(seen.get(name)!)]);
     const own = this.model.relOf(file);
-    const imports = [...direct.map((source) => this.model.relOf(source)!), ...sought, ...this.tested(own)];
+    const imports = [...direct.map((source) => this.model.relOf(source)!), ...looked, ...this.tested(own)];
     return { api: digest(...parts), imports: [...new Set(imports)].filter((rel) => rel !== own).sort() };
   }
 
