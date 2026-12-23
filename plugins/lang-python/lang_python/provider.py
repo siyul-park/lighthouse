@@ -124,9 +124,10 @@ class _Indexing:
         fragments.extend(fenced[host["path"]] for host in hosts)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
-            "%s: %d relative import(s) resolve to no file; their references are syntactic" % (path, count)
-            for path, count in sorted(self.unresolved.items())
-            if path in {f["path"] for f in files}
+            "%s: %d relative import(s) resolve to no file; their references are syntactic"
+            % (path, self.unresolved[path])
+            for path in sorted({file["path"] for file in files})
+            if path in self.unresolved
         ]
         if hosts:
             notices.extend(self.notices)

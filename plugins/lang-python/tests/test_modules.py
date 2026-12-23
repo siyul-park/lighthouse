@@ -1,11 +1,17 @@
 import unittest
 
 from lang_python.modules import directory_of, is_private_module, module_path, tested_module
+from lang_python.project import Project
 
 
-def tested(module: str, known: frozenset[str]) -> str | None:
-    """`tested_module` where the host takes what lies in a `tests` directory for tests."""
-    return tested_module(module, known, frozenset(m for m in known if "tests" in m.split("/")[:-1]))
+def tested(module: str, known: frozenset[str], tests: frozenset[str] | None = None) -> str | None:
+    """`tested_module` in a project of the modules `known`; by default the host takes what lies in a `tests`
+    directory for tests."""
+    if tests is None:
+        tests = frozenset(m for m in known if "tests" in m.split("/")[:-1])
+    listed = [m + ".py" for m in known]
+    project = Project("/nonexistent", {}, listed=listed, tests=[m + ".py" for m in tests])
+    return tested_module(module, project.modules, project.sources)
 
 
 class ModulesTests(unittest.TestCase):
@@ -30,6 +36,13 @@ class ModulesTests(unittest.TestCase):
         self.assertIsNone(tested("tests/test_shape", known))
         self.assertEqual(tested("x/tests/test_shape", known), "x/shape")
         self.assertIsNone(tested("tests/test_core", known | {"other/core"}))
+
+    def test_a_mirrored_name_that_is_itself_a_test_is_no_candidate(self):
+        known = frozenset({"pkg/shape", "lib/shape"})
+        self.assertIsNone(tested("tests/test_shape", known))
+        self.assertEqual(tested("tests/test_shape", known, frozenset({"pkg/shape"})), "lib/shape")
+        self.assertIsNone(tested("tests/test_shape", known, known))
+        self.assertIsNone(tested("pkg/tests/test_shape", known, frozenset({"pkg/shape"})))
 
     def test_directory_of(self):
         self.assertEqual(directory_of("pkg/tests/test_a"), "pkg")

@@ -7,7 +7,7 @@ from lang_python.symbols import MODULE_BODY, Decl
 from lang_python.extent import body_of, doc_of, extent_of, span_for
 from lang_python.project import Model, ParsedFile
 from lang_python.project import SNIPPETS_DIR
-from lang_python.modules import directory_of, module_path, tested_module
+from lang_python.modules import directory_of, tested_module
 from lang_python.extent import span_of
 from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
@@ -127,7 +127,7 @@ class Unit:
         if not self.test:
             return {"path": module}
         project = self.model.project
-        named = tested_module(module, project.modules(), frozenset(map(module_path, project.tests)))
+        named = tested_module(module, project.modules, project.sources)
         return {"path": module, "test_of": named if named is not None else directory_of(module)}
 
     # symbols

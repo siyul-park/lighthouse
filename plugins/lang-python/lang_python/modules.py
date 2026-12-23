@@ -1,7 +1,7 @@
 """Modules: a module is a file, named by its path, and a test file names the module it tests."""
 
 import posixpath
-
+from collections.abc import Mapping, Set
 
 SOURCE_SUFFIXES = (".py", ".pyi")
 
@@ -30,7 +30,7 @@ def _named_module(module: str) -> str | None:
     return posixpath.join(directory, stripped) if directory else stripped
 
 
-def tested_module(module: str, known: frozenset[str], tests: frozenset[str]) -> str | None:
+def tested_module(module: str, known: Set[str], sources: Mapping[str, Set[str]]) -> str | None:
     """The module a test file tests by naming alone, when the project has it.
 
     `a/test_b` and `a/b_test` test `a/b`. A file in a `tests` directory mirrors the layout beside it: `a/tests/test_b`
@@ -39,20 +39,23 @@ def tested_module(module: str, known: frozenset[str], tests: frozenset[str]) -> 
     named = _named_module(module)
     if named is None:
         return None
-    return named if named in known else _mirrored_module(named, known - tests)
+    return named if named in known else _mirrored_module(named, sources)
 
 
-def _mirrored_module(named: str, sources: frozenset[str]) -> str | None:
+def _mirrored_module(named: str, sources: Mapping[str, Set[str]]) -> str | None:
     """The module a name below a `tests` directory points at, looked for beside that directory."""
     parts = named.split("/")
     cut = max((i for i, part in enumerate(parts[:-1]) if part in ("tests", "test")), default=None)
     if cut is None:
         return None
     above, tail = "/".join(parts[:cut]), "/".join(parts[cut + 1 :])
+    named_alike = sources.get(posixpath.basename(tail), frozenset())
     beside = posixpath.join(above, tail)
-    if beside in sources:
+    if beside in named_alike:
         return beside
-    found = [m for m in sources if (m == tail or m.endswith("/" + tail)) and (not above or m.startswith(above + "/"))]
+    found = [
+        m for m in named_alike if (m == tail or m.endswith("/" + tail)) and (not above or m.startswith(above + "/"))
+    ]
     return found[0] if len(found) == 1 else None
 
 

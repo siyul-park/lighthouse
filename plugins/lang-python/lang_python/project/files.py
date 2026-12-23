@@ -1,5 +1,6 @@
 """The project on disk: its files, its import roots and how a dotted module name resolves to a file."""
 
+import functools
 import os
 import posixpath
 import sys
@@ -79,9 +80,18 @@ class Project:
     def _exists(self, rel: str) -> bool:
         return rel in self.files
 
+    @functools.cached_property
     def modules(self) -> frozenset[str]:
         """The module paths of the project's source files (stubs are not modules of their own)."""
         return frozenset(module_path(rel) for rel in self.files if not rel.endswith(".pyi"))
+
+    @functools.cached_property
+    def sources(self) -> dict[str, set[str]]:
+        """The modules that are no test, by their last segment: where a test finds what it mirrors."""
+        found: dict[str, set[str]] = {}
+        for module in self.modules - set(map(module_path, self.tests)):
+            found.setdefault(posixpath.basename(module), set()).add(module)
+        return found
 
     def _roots(self) -> tuple[str, ...]:
         """The import roots: the project root, `src` where the layout says so, and declared package dirs."""
