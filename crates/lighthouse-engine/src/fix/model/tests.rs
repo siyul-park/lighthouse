@@ -217,11 +217,7 @@ fn a_fix_that_adds_a_warning_or_an_error_to_the_file_introduced_it() {
 fn a_fix_that_leaves_its_file_partly_analyzed_is_not_kept() {
     let hit = finding("r", 3, Severity::Warn, "a");
     let before = run(vec![hit.clone()], Vec::new());
-    let part = Incomplete {
-        path: Some(FILE.into()),
-        provider: None,
-        reason: "syntax error".to_owned(),
-    };
+    let part = Incomplete::new(PathBuf::from(FILE), "syntax error");
     let verdict = judge(
         &[proposal(&hit)],
         &[],

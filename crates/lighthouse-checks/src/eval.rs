@@ -68,7 +68,6 @@ impl Template {
 
 /// The variables of one judgment, over a context that has the library.
 pub(crate) struct Frame<'a> {
-    rule: &'a str,
     context: Context<'a, 'a>,
     /// What the expressions may find missing because of the language of the
     /// subject, and that language.
@@ -78,9 +77,8 @@ pub(crate) struct Frame<'a> {
 }
 
 impl<'a> Frame<'a> {
-    pub(crate) fn new(rule: &'a str, base: &'a Context<'static, 'static>) -> Self {
+    pub(crate) fn new(base: &'a Context<'static, 'static>) -> Self {
         Self {
-            rule,
             context: base.new_inner_scope(),
             absence: None,
             unavailable: RefCell::new(None),
@@ -114,7 +112,7 @@ impl<'a> Frame<'a> {
             (Err(e), Some((absent, language))) => absent.field(e, language, program),
             _ => None,
         };
-        ran.map_err(|e| PluginError::Incomplete(format!("{}: execution error: {e}", self.rule)))
+        ran.map_err(|e| PluginError::Incomplete(format!("execution error: {e}")))
     }
 
     pub(crate) fn truth(&self, program: &Program) -> Result<bool, PluginError> {
@@ -159,7 +157,7 @@ impl<'a> Frame<'a> {
 
     pub(crate) fn fail(&self, message: impl std::fmt::Display) -> PluginError {
         *self.unavailable.borrow_mut() = None;
-        PluginError::Incomplete(format!("{}: execution error: {message}", self.rule))
+        PluginError::Incomplete(format!("execution error: {message}"))
     }
 }
 

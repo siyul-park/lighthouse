@@ -1,6 +1,7 @@
 //! The code model, the finding identity and the resource documents, one binary.
 
 mod annotation;
+mod diagnostic;
 mod digest;
 mod document;
 mod fingerprint;

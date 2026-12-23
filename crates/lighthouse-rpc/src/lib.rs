@@ -205,13 +205,12 @@ pub fn start(
                 notices,
             }) => {
                 registered.notices.extend(notices);
-                registered.incomplete.push(Incomplete {
-                    path: None,
-                    provider: None,
-                    reason: format!(
+                registered.incomplete.push(Incomplete::new(
+                    None,
+                    format!(
                         "plugin `{id}` is unavailable, its files fall back to plain text: {reason}"
                     ),
-                });
+                ));
                 entries.push(Entry::Gone(Unavailable(
                     lighthouse_plugin::PluginManifest {
                         id: one.id().to_owned(),

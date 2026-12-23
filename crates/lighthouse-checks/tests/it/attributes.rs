@@ -318,8 +318,9 @@ fn an_attribute_that_cannot_be_valued_leaves_the_analysis_incomplete_naming_it()
     let error = messages(&catalog, &checks, &world()).unwrap_err();
 
     assert!(
-        error.contains("local/probe: execution error: attribute `local/size` in `m/a.ucm`")
-            && !error.contains("local/probe: local/probe"),
+        error.contains(
+            "rule: Some(\"local/probe\"), reason: \"execution error: attribute `local/size` in `m/a.ucm`"
+        ),
         "{error}"
     );
 }

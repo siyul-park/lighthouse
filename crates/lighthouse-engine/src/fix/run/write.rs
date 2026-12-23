@@ -148,6 +148,8 @@ impl Orchestrator<'_> {
         };
         self.notices.extend(self.proposer.finish_kept());
         self.incomplete.extend(outcome.incomplete.iter().cloned());
+        let proved = !written.is_empty() || !self.previews.is_empty();
+        let incomplete = self.listed(proved);
         self.timings.write = started.elapsed();
         self.timings.command = self.proposer.command_time.get();
         Ok(FixReport {
@@ -156,7 +158,7 @@ impl Orchestrator<'_> {
             changes,
             rounds: self.rounds,
             notices: self.notices,
-            incomplete: self.incomplete.into_iter().collect(),
+            incomplete,
             previews: self.previews,
             models,
             usage,

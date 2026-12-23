@@ -276,11 +276,10 @@ impl Provider {
             });
         let files: usize = units.iter().map(|unit| unit.files.len()).sum();
         let mut indexed = response.unwrap_or_else(|reason| Indexed {
-            incomplete: vec![Incomplete {
-                path: None,
-                provider: None,
-                reason: format!("{reason}; {files} file(s) not analyzed"),
-            }],
+            incomplete: vec![Incomplete::new(
+                None,
+                format!("{reason}; {files} file(s) not analyzed"),
+            )],
             ..Indexed::default()
         });
         indexed.notices.extend(self.client.drain_stderr());

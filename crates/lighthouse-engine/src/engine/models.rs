@@ -38,10 +38,6 @@ pub(super) const MAX_QUESTIONS: usize = 32;
 /// subject's place in the sample a share between 0 and 1.
 const SAMPLE_SPAN: f64 = 4_294_967_296.0;
 
-/// Why the model check of a rule did not run, as its notice opens.
-const OFF: &str = "models are off";
-const UNBOUND: &str = "no model is bound";
-
 /// What a run needs to ask the models that classify: who is bound, what to
 /// ask them of, and what they said.
 pub(super) struct RunModels<'a> {
@@ -174,7 +170,11 @@ impl<'a> RunModels<'a> {
             return None;
         }
         ids.sort_unstable();
-        let why = if self.off { OFF } else { UNBOUND };
+        let why = if self.off {
+            "models are off".to_owned()
+        } else {
+            Abstained::Unbound.to_string()
+        };
         Some(format!(
             "{why}: the model check of {} rule(s) did not run, their subjects are left to review ({})",
             ids.len(),
@@ -431,10 +431,7 @@ impl<'a> RunModels<'a> {
         answer: Answer,
     ) -> Answered {
         let kept = explored(prior);
-        let refused = matches!(
-            prior,
-            Answered::Abstained(Abstained::OverBudget | Abstained::Failed(_))
-        );
+        let refused = matches!(prior, Answered::Abstained(why) if why.refused());
         let open = || {
             if kept.is_some() || refused {
                 prior.clone()
@@ -521,17 +518,6 @@ impl Models for RunModels<'_> {
 /// The model as evidence names it: `<provider>/<model>@<version>`.
 pub(crate) fn named(model: &Model) -> String {
     format!("{}@{}", model.id, model.version)
-}
-
-/// Whether `notice` is the one that lists the rules whose model check did not
-/// run, for a run that asked no model.
-#[must_use]
-pub fn is_unjudged_notice(notice: &str) -> bool {
-    [OFF, UNBOUND].iter().any(|why| {
-        notice
-            .strip_prefix(why)
-            .is_some_and(|rest| rest.starts_with(':'))
-    })
 }
 
 /// Whether exploring takes the subject: the same subjects every run, a share

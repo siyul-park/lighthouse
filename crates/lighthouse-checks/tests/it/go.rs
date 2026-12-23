@@ -447,7 +447,7 @@ fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
 fn notices(run: &lighthouse_engine::Run) -> Vec<&String> {
     run.notices
         .iter()
-        .filter(|notice| !lighthouse_engine::is_unjudged_notice(notice))
+        .filter(|notice| !notice.contains("their subjects are left to review"))
         .collect()
 }
 
@@ -458,7 +458,14 @@ fn every_checked_rule_passes_its_catalog_examples() {
     }
     let config = listed(&go_plugin().expect("checked above"));
     let registry = lighthouse_test_support::pooled(lighthouse_test_support::full_registry, &config);
+    // The programs of the rules get the variables the plugin declares for
+    // them, as `rule test` gives them: goenv needs one of lang-go's.
+    let search = lighthouse_rpc::search_dirs(Path::new("."), None);
+    let found = lighthouse_rpc::listed(&config, Path::new("."), &search)
+        .unwrap()
+        .found;
     let failures = crate::support::tester(registry, lighthouse_test_support::full())
+        .plugin_env(lighthouse_rpc::plugin_env(&found).unwrap())
         .language("go")
         .check_all();
     assert!(failures.is_empty(), "{}", failures.join("\n"));

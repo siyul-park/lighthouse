@@ -51,11 +51,9 @@ impl LanguageProvider for Any {
             let mut answer = Fragments::new(unit.id, Vec::new());
             for source in unit.files {
                 if ends(source, self.fail_on) {
-                    answer.incomplete.push(Incomplete {
-                        path: Some(source.file.path.clone()),
-                        provider: None,
-                        reason: "cannot index".to_owned(),
-                    });
+                    answer
+                        .incomplete
+                        .push(Incomplete::new(source.file.path.clone(), "cannot index"));
                     continue;
                 }
                 answer.fragments.push(Fragment {

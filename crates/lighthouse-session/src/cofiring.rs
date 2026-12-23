@@ -156,14 +156,18 @@ pub(crate) fn share_a_kind(a: &Rule, b: &Rule) -> bool {
 /// What a rule selects in `language` (in any, for the rule as a whole): its
 /// check's `select`, else its scope's subject.
 pub(crate) fn kind(rule: &Rule, language: Option<&str>) -> SubjectKind {
+    selected(rule, language).unwrap_or(rule.scope.subject)
+}
+
+/// The `select` of the check of `rule` in `language` (of the rule as a whole
+/// without one); `None` for a command, which selects nothing.
+pub(crate) fn selected(rule: &Rule, language: Option<&str>) -> Option<SubjectKind> {
     // Without a language, `primary_check()` stands for the rule as a whole.
     let check = match language {
         Some(language) => rule.check_in(language),
         None => rule.primary_check(),
     };
-    check
-        .and_then(|c| c.kind.block().select(rule.scope.subject))
-        .unwrap_or(rule.scope.subject)
+    check.and_then(|c| c.kind.block().select(rule.scope.subject))
 }
 
 /// What a finding is about: the value its rule selected, as the rule

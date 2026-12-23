@@ -81,8 +81,9 @@ pub struct Fixed {
     /// and by the agent, and what they cost. Absent when no model was asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
-    /// What the checks of the run could not analyze, so that nothing was
-    /// fixed there. Absent when they analyzed everything.
+    /// What the checks of the run could not analyze; a run that changed
+    /// nothing leaves out the parts of rules it was not asked about. Absent
+    /// when there is nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<Incomplete>,
     /// What the user should know, in the order it happened.

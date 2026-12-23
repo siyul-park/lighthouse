@@ -517,7 +517,7 @@ fn judge(
     let module = (!module.is_null()).then(|| cel_var(module));
     let subject = Selected::from(cel_var(value));
     let judged = NodeScope::new(&shared, Some(subject.val())).in_module(module);
-    let mut frame = Frame::new(id, &rule.variables.library);
+    let mut frame = Frame::new(&rule.variables.library);
     frame.share(&judged);
     frame.truth(&rule.condition).ok()
 }

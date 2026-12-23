@@ -60,11 +60,10 @@ impl Engine {
                 stated
             }
             Err(e) => {
-                run.incomplete.push(Incomplete {
-                    path: None,
-                    provider: None,
-                    reason: format!("the model cannot be built: {e}"),
-                });
+                run.incomplete.push(Incomplete::new(
+                    None,
+                    format!("the model cannot be built: {e}"),
+                ));
                 Stated::default()
             }
         }

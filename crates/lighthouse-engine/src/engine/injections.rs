@@ -219,11 +219,10 @@ impl<'a> Injecting<'a> {
         let sources: Vec<Source> = match serde_json::from_slice(&unit.payload.sources) {
             Ok(sources) => sources,
             Err(e) => {
-                made.incomplete.push(Incomplete {
-                    path: None,
-                    provider: None,
-                    reason: format!("the source trees of {} cannot be read: {e}", unit.at.1),
-                });
+                made.incomplete.push(Incomplete::new(
+                    None,
+                    format!("the source trees of {} cannot be read: {e}", unit.at.1),
+                ));
                 return (made, hosts);
             }
         };
@@ -237,11 +236,10 @@ impl<'a> Injecting<'a> {
                     let rule = &self.rules[index];
                     match select_rule(rule, source_ast, self.named) {
                         Ok(regions) => selected.extend(regions),
-                        Err(reason) => incomplete.push(Incomplete {
-                            path: Some(path.clone()),
-                            provider: None,
-                            reason: format!("injection {}: {reason}", rule.spec.id),
-                        }),
+                        Err(reason) => incomplete.push(Incomplete::new(
+                            path.clone(),
+                            format!("injection {}: {reason}", rule.spec.id),
+                        )),
                     }
                 }
                 (path.clone(), selected, incomplete)
@@ -292,14 +290,10 @@ impl<'a> Injecting<'a> {
                         .iter()
                         .map(|index| self.rules[*index].spec.id.as_str())
                         .collect();
-                    run.incomplete.push(Incomplete {
-                        path: Some(path.to_path_buf()),
-                        provider: None,
-                        reason: format!(
+                    run.incomplete.push(Incomplete::new(path.to_path_buf(), format!(
                             "injection(s) {} require a source AST, but the host provider returned none",
                             ids.join(", ")
-                        ),
-                    });
+                        )));
                 }
             }
         }
@@ -339,21 +333,19 @@ fn accepted(
         if !seen.insert(path.clone()) {
             asts.remove(&path);
             if duplicates.insert(path.clone()) {
-                made.incomplete.push(Incomplete {
-                    path: Some(path.clone()),
-                    provider: None,
-                    reason: "provider returned duplicate source AST records for one physical file"
+                made.incomplete.push(Incomplete::new(
+                    path.clone(),
+                    "provider returned duplicate source AST records for one physical file"
                         .to_owned(),
-                });
+                ));
             }
             continue;
         }
         if let Err(reason) = checked {
-            made.incomplete.push(Incomplete {
-                path: Some(path),
-                provider: None,
-                reason: format!("invalid source AST: {reason}"),
-            });
+            made.incomplete.push(Incomplete::new(
+                path,
+                format!("invalid source AST: {reason}"),
+            ));
             continue;
         }
         asts.insert(path, source_ast);

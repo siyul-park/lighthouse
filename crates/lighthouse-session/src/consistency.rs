@@ -553,7 +553,7 @@ pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>
         format!(
             "the run of the project behind `likelyImpliedBy` did not finish ({} part(s) not analyzed, e.g. {})",
             checked.run.incomplete.len(),
-            part.reason
+            part.message()
         )
     });
     Ok((likely, unfinished))

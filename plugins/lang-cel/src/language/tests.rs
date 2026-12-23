@@ -421,6 +421,50 @@ fn a_param_key_is_found_before_its_value_in_block_and_flow_style() {
     assert_eq!(key_before("min: 1", 5, "max"), None);
 }
 
+#[test]
+fn a_call_to_a_function_of_cel_resolves_to_its_symbol() {
+    let file = File {
+        path: PathBuf::from("rules/example.yaml"),
+        lang: "yaml".to_owned(),
+        ..Default::default()
+    };
+    let text = "where: size(object.name) > 0\n";
+    let expression = "size(object.name) > 0";
+    let start = u32::try_from(text.find(expression).unwrap()).unwrap();
+    let regions = [Region {
+        id: "rule:/where".to_owned(),
+        node_pointer: "/where".to_owned(),
+        provider: "cel".to_owned(),
+        syntax: None,
+        context: json!({"identity":{"kind":"Rule","name":"example/check"}, "declared":true}),
+        text: expression.to_owned(),
+        source_range: [start, start + 21],
+        text_map: None,
+    }];
+
+    let indexed = run(Source {
+        file: &file,
+        text,
+        regions: &regions,
+    });
+    let project = lighthouse_model::ucm::Project::merge(indexed.fragments);
+
+    let call = project
+        .references
+        .iter()
+        .find(|reference| reference.kind == lighthouse_model::ucm::ReferenceKind::Call)
+        .unwrap();
+    assert!(
+        matches!(
+            &call.to,
+            lighthouse_model::ucm::Target::Resolved(lighthouse_model::ucm::Node::Symbol(to))
+                if to.as_str() == "cel/stdlib::size#function"
+        ),
+        "{:?}",
+        call.to
+    );
+}
+
 /// What the language answered for one source, as one unit.
 struct Answer {
     fragments: Vec<lighthouse_model::ucm::Fragment>,

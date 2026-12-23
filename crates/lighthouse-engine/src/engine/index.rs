@@ -82,9 +82,11 @@ impl Engine {
                 Ok(units) => units,
                 Err(e) => {
                     run.incomplete.push(Incomplete {
-                        path: None,
                         provider: Some(self.provider(language).manifest().id.clone()),
-                        reason: format!("the units of the language cannot be listed: {e}"),
+                        ..Incomplete::new(
+                            None,
+                            format!("the units of the language cannot be listed: {e}"),
+                        )
                     });
                     continue;
                 }
@@ -200,11 +202,10 @@ impl Engine {
             .and_then(|()| self.drop_stale(graph, &lanes));
         run.timings.settle += started.elapsed();
         if let Err(e) = settled {
-            run.incomplete.push(Incomplete {
-                path: None,
-                provider: None,
-                reason: format!("the index cannot be kept: {e}"),
-            });
+            run.incomplete.push(Incomplete::new(
+                None,
+                format!("the index cannot be kept: {e}"),
+            ));
         }
         let started = std::time::Instant::now();
         for lane in &lanes {
@@ -222,11 +223,12 @@ impl Engine {
                 }));
             if taken.unexpected_sources {
                 run.incomplete.push(Incomplete {
-                    path: None,
                     provider: Some(lane.id.clone()),
-                    reason:
+                    ..Incomplete::new(
+                        None,
                         "provider unexpectedly returned source ASTs for files that host no regions"
                             .to_owned(),
+                    )
                 });
             }
         }
@@ -508,13 +510,9 @@ impl Engine {
             Err(e) => {
                 let files: usize = pending.iter().map(|p| p.sources.len()).sum();
                 if files > 0 {
-                    run.incomplete.push(Incomplete {
-                        path: None,
-                        provider: Some(id.clone()),
-                        reason: format!(
+                    run.incomplete.push(Incomplete { provider: Some(id.clone()), ..Incomplete::new(None, format!(
                             "language `{id}` had an execution error, {files} file(s) not analyzed: {e}"
-                        ),
-                    });
+                        )) });
                 }
                 Indexed::default()
             }
@@ -594,11 +592,10 @@ impl Engine {
                 continue;
             }
             taken.notices.extend(stored.notices.iter().cloned());
-            let incomplete = stored.incomplete.iter().map(|(path, reason)| Incomplete {
-                path: path.clone(),
-                provider: None,
-                reason: reason.clone(),
-            });
+            let incomplete = stored
+                .incomplete
+                .iter()
+                .map(|(path, reason)| Incomplete::new(path.clone(), reason.clone()));
             taken.incomplete.extend(incomplete.clone());
             if stored.clean {
                 taken.keyed.extend(incomplete);
