@@ -105,7 +105,7 @@ export function importsOf(model: Model, file: ts.SourceFile, looked?: Set<string
   const specifiers = ts.preProcessFile(file.text, true, true).importedFiles.map((imported) => imported.fileName);
   const found = new Map<string, ts.SourceFile>();
   for (const specifier of specifiers) {
-    const resolved = model.resolveFile(specifier, file, undefined, looked);
+    const resolved = model.resolveFile(specifier, file, looked);
     const source = resolved === undefined ? undefined : model.program.getSourceFile(resolved);
     if (source !== undefined && model.relOf(source) !== undefined) found.set(source.fileName, source);
   }

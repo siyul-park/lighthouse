@@ -79,12 +79,7 @@ export class Model {
    * The file a module specifier names from a file, the way the program resolved it. The project's source files the
    * resolution asks for go to `looked`, project-relative: it may answer otherwise once one of them appears or goes.
    */
-  resolveFile(
-    specifier: string,
-    from: ts.SourceFile,
-    mode?: ts.ResolutionMode,
-    looked?: Set<string>,
-  ): string | undefined {
+  resolveFile(specifier: string, from: ts.SourceFile, looked?: Set<string>): string | undefined {
     const exists = (file: string): boolean => {
       const rel = looked && relative(this.root, slashed(file));
       if (rel !== undefined && isSourceFile(rel) && !rel.split("/").includes("node_modules")) looked!.add(rel);
@@ -98,7 +93,7 @@ export class Model {
       getCurrentDirectory: this.host.getCurrentDirectory,
     };
     const options = this.program.getCompilerOptions();
-    const found = ts.resolveModuleName(specifier, from.fileName, options, host, undefined, undefined, mode);
+    const found = ts.resolveModuleName(specifier, from.fileName, options, host);
     const resolved = found.resolvedModule;
     if (resolved !== undefined) return resolved.isExternalLibraryImport ? undefined : resolved.resolvedFileName;
     return selfReference(from.fileName, specifier, exists)?.resolvedFileName;
