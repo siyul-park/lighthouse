@@ -151,6 +151,18 @@ func TestProviderIndexRegions(t *testing.T) {
 		}, called)
 	})
 
+	t.Run("a line directive of a fence moves no place", func(t *testing.T) {
+		root := regionProject(t)
+
+		result, _ := indexFences(t, root, []fence{{body: "type A int\n//line other.go:100\ntype B int\n"}})
+
+		lines := map[string]int{}
+		for _, symbol := range onlyFragment(t, result).Symbols {
+			lines[symbol.Name] = symbol.Span.Start.Line
+		}
+		require.Equal(t, map[string]int{"A": 1, "B": 3}, lines)
+	})
+
 	t.Run("the comments of a fence are the region's, at their place", func(t *testing.T) {
 		root := regionProject(t)
 

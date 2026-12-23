@@ -172,7 +172,7 @@ func (w *eventWalker) typeSwitch(n *ast.TypeSwitchStmt) {
 }
 
 func (w *eventWalker) add(event sdk.Event, from, to token.Pos) {
-	event.Span = span(w.fset, from, to)
+	event.Span = w.span(from, to)
 	w.found = append(w.found, event)
 }
 

@@ -361,7 +361,7 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			u.frag.File.Stem = r.stemOf(rel)
 			u.small = r.opts.SmallInterfaces
 			if s := r.snippetFiles[rel]; s != nil {
-				u.place(s, pkg.Fset.File(file.Package))
+				u.place(s)
 			}
 			r.fragments[rel] = u.fragment()
 		}

@@ -83,17 +83,29 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 }
 
 // place makes the unit that of a region: it declares in the region's module,
-// and positions are those of the region's text, after the head of the plugin's
-// own. It comes after the comment map, which compares lines of the file.
-func (u *unit) place(s *snippet, file *token.File) {
+// and positions are those of the region's text.
+func (u *unit) place(s *snippet) {
 	u.snippet = s
 	if s.module != "" {
 		u.module = s.module
 		u.frag.Modules[0].Path = s.module
 	}
-	if s.head > 0 {
-		file.AddLineColumnInfo(s.head, file.Name(), 1, 1)
+}
+
+// position is where pos lies. In a region it is the line of the text, after the
+// head of the plugin's own, whatever a line directive of the text says.
+func (u *unit) position(pos token.Pos) sdk.Position {
+	s := u.snippet
+	if s == nil {
+		return position(u.fset, pos)
 	}
+	p := u.fset.PositionFor(pos, false)
+	return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+}
+
+// span covers from..to of the unit's file.
+func (u *unit) span(from, to token.Pos) sdk.Span {
+	return sdk.Span{Start: u.position(from), End: u.position(within(u.fset, from, to))}
 }
 
 // fragment collects the symbols, references, function summaries and test cases of
@@ -130,7 +142,7 @@ func (u *unit) imports() {
 		if imported, ok := u.pkg.Imports[path]; ok {
 			pkgPath = imported.PkgPath
 		}
-		at := span(u.fset, spec.Pos(), spec.End())
+		at := u.span(spec.Pos(), spec.End())
 		if s := u.snippet; s != nil {
 			// A region in a package of the project has no imports of its own,
 			// and one the plugin added for it stands at its start.
@@ -167,7 +179,7 @@ func (u *unit) comments() {
 		if from < 0 || to > len(u.src) || from >= to {
 			continue
 		}
-		span := span(u.fset, group.Pos(), group.End())
+		span := u.span(group.Pos(), group.End())
 		lineStart := bytes.LastIndexByte(u.src[:from], '\n') + 1
 		attached := ""
 		if len(bytes.TrimSpace(u.src[lineStart:from])) == 0 {
@@ -194,7 +206,7 @@ func (u *unit) function(d *ast.FuncDecl) {
 		}
 		idName := name
 		if name == "init" {
-			idName = "init:" + path.Base(u.rel) + ":" + strconv.Itoa(position(u.fset, d.Pos()).Line)
+			idName = "init:" + path.Base(u.rel) + ":" + strconv.Itoa(u.position(d.Pos()).Line)
 		}
 		id := symbolID(kind, u.module, idName)
 		u.symbol(sdk.Symbol{ID: id, Kind: kind, Name: name, Owner: "", Doc: doc, Body: u.body(d)}, d.Pos(), d.End(), u.extent(d))
@@ -216,7 +228,7 @@ func (u *unit) body(d *ast.FuncDecl) *sdk.Position {
 	if d.Body == nil {
 		return nil
 	}
-	at := position(u.fset, d.Body.Lbrace)
+	at := u.position(d.Body.Lbrace)
 	return &at
 }
 
@@ -265,7 +277,7 @@ func (u *unit) usages(d *ast.FuncDecl) []occurrence {
 // with the span of the identifier that names the target.
 func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
-		span := span(u.fset, use.at.Pos(), use.at.End())
+		span := u.span(use.at.Pos(), use.at.End())
 		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external, arguments: u.arguments(use.args, use.params)})
 	}
 }
@@ -283,7 +295,7 @@ func (u *unit) arguments(args []ast.Expr, params []string) []sdk.Argument {
 			out[i].Constant = true
 		}
 		if lit, ok := ast.Unparen(arg).(*ast.FuncLit); ok {
-			s := span(u.fset, lit.Pos(), lit.End())
+			s := u.span(lit.Pos(), lit.End())
 			out[i].Function = &s
 		}
 		if i < len(params) {
@@ -373,7 +385,7 @@ func (u *unit) blank(s *ast.ValueSpec, d *ast.GenDecl) {
 	if len(s.Names) == 1 {
 		extent = u.specExtent(d, s)
 	}
-	line := position(u.fset, s.Pos()).Line
+	line := u.position(s.Pos()).Line
 	id := symbolID(kindVar, u.module, "_:"+path.Base(u.rel)+":"+strconv.Itoa(line))
 	u.symbol(sdk.Symbol{ID: id, Kind: kindVar, Name: "_", Owner: "", Doc: docText(s.Doc, d.Doc)}, s.Names[0].Pos(), s.End(), extent)
 	u.initializer(id, s.Values)
@@ -507,7 +519,7 @@ func (u *unit) interfaceMethods(t *ast.InterfaceType, owner, ownerID string) {
 func (u *unit) symbol(sym sdk.Symbol, from, to token.Pos, extent *sdk.Span) {
 	sym.Visibility = u.visibility(sym.Name)
 	sym.File = u.rel
-	sym.Span = span(u.fset, from, to)
+	sym.Span = u.span(from, to)
 	sym.Extent = extent
 	u.frag.Symbols = append(u.frag.Symbols, sym)
 }
