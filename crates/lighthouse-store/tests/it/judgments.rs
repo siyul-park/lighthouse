@@ -66,9 +66,9 @@ fn standings_follow_the_latest_judgment() {
 
     judge(&mut store, "reconsidered", Judgment::Fail);
     assert_eq!(standing_of(&store, "reconsidered"), Some(Standing::Judged));
-    assert_eq!(store.finding("reconsidered").unwrap().state, Status::Open);
-    assert_eq!(store.finding("pass").unwrap().state, Status::Suppressed);
-    assert_eq!(store.finding("fail").unwrap().state, Status::Open);
+    assert_eq!(store.finding("reconsidered").unwrap().status, Status::Open);
+    assert_eq!(store.finding("pass").unwrap().status, Status::Suppressed);
+    assert_eq!(store.finding("fail").unwrap().status, Status::Open);
 }
 
 #[test]

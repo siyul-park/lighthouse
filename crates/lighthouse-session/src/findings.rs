@@ -11,7 +11,7 @@ use lighthouse_model::{
     Abstained, Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
 };
 use lighthouse_spec::{Catalog, Rule, authored_severity};
-use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
+use lighthouse_store::{Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
 use serde_json::{Value, json};
 
 use crate::git;
@@ -204,14 +204,12 @@ pub(crate) fn note(standing: Standing, judgment: Judgment) -> Option<String> {
     }
 }
 
-/// The directive that allows a finding a run suppressed, as the store
-/// remembers it.
-pub(crate) fn allowance(suppressed: &Suppressed) -> Allowance {
-    Allowance {
-        kind: suppressed.suppression.kind,
+/// The suppression of a finding a run suppressed, as the store remembers it:
+/// with the file of its directive.
+pub(crate) fn suppression(suppressed: &Suppressed) -> Suppression {
+    Suppression {
         file: Some(slashed(&suppressed.diagnostic.file)),
-        line: suppressed.suppression.line,
-        justification: suppressed.suppression.justification.clone(),
+        ..suppressed.suppression.clone()
     }
 }
 
@@ -293,7 +291,7 @@ fn observed_with_allowed(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> 
     let mut all = observed_all(catalog, run);
     all.extend(run.suppressed.iter().map(|a| {
         let mut record = observed(&a.diagnostic, catalog, run, &mut seen);
-        record.allowance = Some(allowance(a));
+        record.suppression = Some(suppression(a));
         record
     }));
     all

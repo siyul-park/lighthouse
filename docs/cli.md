@@ -638,7 +638,7 @@ Arguments:
 
 Options:
       --detail <DETAIL>
-          Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `suppressions` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule)
+          Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `ruling` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule)
 
           Possible values:
           - compact: Grouped by rule, a rule's text said once

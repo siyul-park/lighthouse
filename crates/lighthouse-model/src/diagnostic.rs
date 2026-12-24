@@ -98,7 +98,11 @@ pub struct Suppression {
     pub status: SuppressionStatus,
     /// Why the finding stays.
     pub justification: String,
-    /// The line of the directive that declares it, in the finding's file.
+    /// The file of the directive that declares it, where that is not said by
+    /// the finding it is on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// The line of the directive that declares it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
 }
@@ -128,6 +132,7 @@ impl Suppression {
             kind,
             status: SuppressionStatus::Accepted,
             justification: justification.into(),
+            file: None,
             line: None,
         }
     }

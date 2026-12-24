@@ -279,14 +279,14 @@ fn resolved_text(recorded: &Recorded) -> String {
 }
 
 /// A remembered finding as a compact entry: where the finding is in its life
-/// (`state` unless open, the latest `judgment`) and its `seen` time, which
+/// (`status` unless open, the latest `judgment`) and its `seen` time, which
 /// `review resolve` takes, ride along as evidence.
 fn entry(f: &FindingRecord) -> Entry {
     let mut attributes = Map::new();
     attributes.insert("seen".to_owned(), json!(f.last_seen));
-    let state = f.state.to_string();
-    if state != "open" {
-        attributes.insert("state".to_owned(), json!(state));
+    let status = f.status.to_string();
+    if status != "open" {
+        attributes.insert("status".to_owned(), json!(status));
     }
     if let Some(judgment) = f.judgment {
         attributes.insert("judgment".to_owned(), json!(judgment));
@@ -294,7 +294,7 @@ fn entry(f: &FindingRecord) -> Entry {
     match f.standing {
         Some(Standing::Allowed) => {
             let kind = f
-                .allowance
+                .suppression
                 .as_ref()
                 .map_or(SuppressionKind::InSource, |a| a.kind);
             attributes.insert("kind".to_owned(), json!(kind));
@@ -322,7 +322,7 @@ fn entry(f: &FindingRecord) -> Entry {
     }
 }
 
-/// One line per finding: fingerprint, rule, severity, location, state,
+/// One line per finding: fingerprint, rule, severity, location, status,
 /// latest review and message, tab-separated.
 fn row(finding: &FindingRecord, fingerprint: &str) -> String {
     format!(
@@ -332,7 +332,7 @@ fn row(finding: &FindingRecord, fingerprint: &str) -> String {
         finding.severity,
         finding.path,
         finding.line(),
-        finding.state,
+        finding.status,
         review_text(finding),
         finding.message
     )
@@ -340,8 +340,8 @@ fn row(finding: &FindingRecord, fingerprint: &str) -> String {
 
 /// The judgment that stands and, when it no longer applies, why.
 fn review_text(finding: &FindingRecord) -> String {
-    if let Some(allowance) = &finding.allowance {
-        return format!("allowed:{}", allowance.justification);
+    if let Some(suppression) = &finding.suppression {
+        return format!("allowed:{}", suppression.justification);
     }
     let Some(judgment) = finding.judgment else {
         return "-".to_owned();
@@ -382,7 +382,7 @@ fn detail(shown: &Shown) -> String {
     if let Some(symbol) = &finding.symbol {
         field("owner:", symbol.clone());
     }
-    field("state:", finding.state.to_string());
+    field("status:", finding.status.to_string());
     field("first seen:", finding.first_seen.clone());
     field("last seen:", finding.last_seen.clone());
     if let Some(resolved) = &finding.resolved_at {
@@ -399,16 +399,16 @@ fn detail(shown: &Shown) -> String {
         let pairs: Vec<String> = evidence.iter().map(|(k, v)| format!("{k}={v}")).collect();
         field("evidence:", pairs.join(" "));
     }
-    if let Some(allowance) = &finding.allowance {
-        let at = allowance.file.as_deref().map_or_else(
+    if let Some(suppression) = &finding.suppression {
+        let at = suppression.file.as_deref().map_or_else(
             || "the code".to_owned(),
-            |file| format!("{file}:{}", allowance.line.unwrap_or_default()),
+            |file| format!("{file}:{}", suppression.line.unwrap_or_default()),
         );
         field(
             "allowed:",
             format!(
                 "{} directive at {at}: {}; delete the directive to report the finding again",
-                allowance.kind, allowance.justification
+                suppression.kind, suppression.justification
             ),
         );
     } else if finding.judgment.is_some() {
@@ -427,16 +427,16 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
         let chain: Vec<String> = steps.iter().map(Step::to_string).collect();
         field("precedence:", chain.join(" -> "));
     }
-    for hiding in shown.suppressions.iter().flatten() {
+    if let Some(hiding) = &shown.ruling {
         let who = hiding.by.id.as_deref().unwrap_or("-");
         let said = hiding.reason.as_deref().unwrap_or("-");
-        let suppression = match hiding.suppression_status {
+        let suppression = match hiding.status {
             Some(SuppressionStatus::UnderReview) => "suppression proposed",
             Some(SuppressionStatus::Rejected) => "suppression rejected",
             Some(SuppressionStatus::Accepted) | None => "suppression",
         };
         let kept = hiding
-            .suppression
+            .justification
             .as_ref()
             .map_or_else(String::new, |why| format!(" ({suppression}: {why})"));
         field(

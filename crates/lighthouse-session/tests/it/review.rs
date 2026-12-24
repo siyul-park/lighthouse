@@ -431,9 +431,7 @@ fn compact_detail_tells_nothing_of_why() {
         Detail::Compact,
     )
     .unwrap();
-    assert!(
-        shown.precedence.is_none() && shown.suppressions.is_none() && shown.precedents.is_none()
-    );
+    assert!(shown.precedence.is_none() && shown.ruling.is_none() && shown.precedents.is_none());
 }
 
 #[test]
@@ -485,7 +483,7 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
     let dir = project("warn");
     let fingerprint = remember(&session(dir.path())).remove(0);
     let alone = in_full(dir.path(), &fingerprint);
-    assert_eq!(alone.suppressions.unwrap(), []);
+    assert_eq!(alone.ruling, None);
 
     review::resolve(
         dir.path(),
@@ -494,7 +492,7 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
     )
     .unwrap();
     let shown = in_full(dir.path(), &fingerprint);
-    let hidden = &shown.suppressions.unwrap()[0];
+    let hidden = shown.ruling.unwrap();
     assert_eq!(hidden.judgment, Judgment::Pass);
     assert_eq!(hidden.by, kim());
     assert_eq!(hidden.reason.as_deref(), Some("checked by hand"));
@@ -504,8 +502,8 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
     let mut kept = judgment(&fingerprint, Judgment::Fail);
     kept.suppress = Some("on purpose".to_owned());
     review::resolve(dir.path(), &User::default(), &kept).unwrap();
-    let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
-    assert_eq!(hidden.suppression.as_deref(), Some("on purpose"));
+    let hidden = in_full(dir.path(), &fingerprint).ruling.unwrap();
+    assert_eq!(hidden.justification.as_deref(), Some("on purpose"));
     assert_eq!(hidden.standing, Standing::Suppressed);
 
     // A `fail` that suppresses nothing hides nothing, and says so.
@@ -515,7 +513,7 @@ fn a_judgment_that_hides_the_finding_is_told_with_who_and_why() {
         &judgment(&fingerprint, Judgment::Fail),
     )
     .unwrap();
-    let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
+    let hidden = in_full(dir.path(), &fingerprint).ruling.unwrap();
     assert_eq!(hidden.standing, Standing::Judged);
     assert!(hidden.note.starts_with("reported"), "{}", hidden.note);
 }
@@ -530,7 +528,7 @@ fn an_error_is_never_hidden_and_the_judgment_says_why() {
         &judgment(&fingerprint, Judgment::Pass),
     )
     .unwrap();
-    let hidden = &in_full(dir.path(), &fingerprint).suppressions.unwrap()[0];
+    let hidden = in_full(dir.path(), &fingerprint).ruling.unwrap();
     assert_eq!(hidden.standing, Standing::Unsuppressible);
     assert!(hidden.note.contains("definitive"), "{}", hidden.note);
 }
@@ -542,7 +540,7 @@ fn a_resolved_finding_still_tells_its_precedence() {
     write(dir.path(), "a.txt", "a\n");
     remember(&session(dir.path()));
     let shown = in_full(dir.path(), &fingerprint);
-    assert_eq!(shown.finding.state.to_string(), "resolved");
+    assert_eq!(shown.finding.status.to_string(), "resolved");
     assert_eq!(shown.precedence.unwrap().len(), 2);
 }
 
@@ -595,12 +593,12 @@ fn a_weaker_later_judgment_is_not_what_explains_the_one_that_stands() {
         review::resolve(dir.path(), &User::default(), &review).unwrap();
     }
 
-    let stands = &in_full(dir.path(), &found[0]).suppressions.unwrap()[0];
+    let stands = in_full(dir.path(), &found[0]).ruling.unwrap();
     let precedent = &in_full(dir.path(), &found[1]).precedents.unwrap().recent[0];
 
-    assert_eq!((stands.judgment, &stands.by), (Judgment::Pass, &kim()));
+    assert_eq!((stands.judgment, stands.by), (Judgment::Pass, kim()));
     assert_eq!(stands.reason.as_deref(), Some("generated file"));
-    assert_eq!(stands.suppression, None);
+    assert_eq!(stands.justification, None);
     assert_eq!(
         (precedent.judgment, precedent.reason.as_str()),
         (Judgment::Pass, "generated file")

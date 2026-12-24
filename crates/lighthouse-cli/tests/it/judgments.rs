@@ -244,7 +244,7 @@ fn review_show_and_text_listings_describe_a_finding() {
     let show = stdout(lighthouse(dir.path()).args(["review", "show", &fingerprint[..10]]));
     for expected in [
         "owner:       demo::run#function",
-        "state:       open",
+        "status:      open",
         "location:    src/lib.rs:2",
         "kind=\"unwrap\"",
     ] {

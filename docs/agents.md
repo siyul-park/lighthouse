@@ -67,7 +67,7 @@ output as `structuredContent` (validated by the tool's `outputSchema`, the schem
 | `rule_ask` | `rule ask` | `Answer`: what a proposed edit would do, `fired` and `cleared` findings and a `verdict` |
 | `rule_check` | `rule check` | `RuleCheck`: whether a rule holds together with the rules in force |
 | `review_list` | `review list` | `ReviewList` |
-| `review_show` | `review show` | `Finding`: one finding in full; `detail: "full"` adds why it is as it is: `precedence` (the layers its severity went through), `suppressions` (the judgment that hides it or not) and `precedents` (judgments on other findings of its rule) |
+| `review_show` | `review show` | `Finding`: one finding in full; `detail: "full"` adds why it is as it is: `precedence` (the layers its severity went through), `ruling` (the judgment that hides it or not) and `precedents` (judgments on other findings of its rule) |
 | `review_resolve` | `review resolve` | `ResolveReport`: `suppression` says where a `fail`'s suppression went (`inSource` with `file` and `line`, `external`, or a proposal `underReview`), and `refused` why it is not in the code |
 | `review_accept` | `review accept` | `ResolveReport`: accepts the suppression an agent proposed |
 | `review_history` | `review history` | `JudgmentHistory` |

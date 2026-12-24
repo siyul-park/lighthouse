@@ -810,16 +810,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
-      "kind": {
-        "description": "What the question asks about.",
-        "oneOf": [
-          {
-            "const": "whatIf",
-            "description": "What the rules say of an edit that is proposed.",
-            "type": "string"
-          }
-        ]
-      },
       "premises": {
         "items": {
           "description": "A rule that bears on the answer.",
@@ -902,7 +892,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       }
     },
     "required": [
-      "kind",
       "verdict",
       "premises",
       "fired",

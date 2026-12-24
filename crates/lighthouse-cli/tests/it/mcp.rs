@@ -415,10 +415,10 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
         "{last}"
     );
     assert_eq!(last["level"], why["severity"]);
-    assert_eq!(why["suppressions"][0]["judgment"], "fail");
+    assert_eq!(why["ruling"]["judgment"], "fail");
     assert_eq!(why["standing"], "allowed", "{why}");
     assert_eq!(
-        why["allowance"]["justification"], "intentional-exception",
+        why["suppression"]["justification"], "intentional-exception",
         "the directive's reason is the proposed justification"
     );
     assert_eq!(why["precedents"]["fail"], 0);

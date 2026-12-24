@@ -546,7 +546,7 @@ pub struct ReviewShowArgs {
     #[serde(flatten)]
     pub finding: FingerprintArgs,
     /// Compact is the finding with its fix and brief; full adds `precedence`
-    /// (how its severity was reached, layer by layer), `suppressions` (the
+    /// (how its severity was reached, layer by layer), `ruling` (the
     /// judgment that hides it or does not, and why) and `precedents` (the
     /// judgments on other findings of its rule).
     #[arg(long, value_enum, default_value_t)]

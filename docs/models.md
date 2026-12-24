@@ -29,9 +29,9 @@ default), asks each model in turn for the subjects the previous one left open, a
 and the report scope to models that cost (`[models] budget` is what one run may ask the models that
 classify, and as much again the agent that edits; all the checks of a `fix` are one run, while the
 check that follows `check --fix` is a run of its own; a `round-robin` route takes its turns by the
-models it names), keeps every answer in the result cache (the raw `noul`)
+models it names), keeps every answer in the result cache (the raw probability)
 under the model's reference and version, and returns for each subject a verdict or the reason it
-stays open. The host owns the band: `noul` at or above `FAIL_AT` (0.9) fails the subject with
+stays open. The host owns the band: a probability at or above `FAIL_AT` (0.9) fails the subject with
 confidence `max(p, 1 - p)`; anything else is left to review. Open subjects come back as
 diagnostics marked `review`; the engine reports them apart from findings (`Run::reviews`), and
 they never change the exit code. `Run::questions` keeps what was put to the models when a

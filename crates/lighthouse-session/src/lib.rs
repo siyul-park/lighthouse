@@ -37,7 +37,7 @@ pub mod review;
 pub mod signal;
 
 pub use authoring::{Authored, create_rule, replace_rule};
-pub use check::{CheckReport, CheckRequest, Checked, RunStatus, Summary, check};
+pub use check::{CheckReport, CheckRequest, Checked, check};
 pub use cofiring::{Cofire, MIN_SHARE, MIN_SUBJECTS, cofiring, likely_implied_by};
 pub use convert::{Conversion, Converted, Kept, convert};
 pub use descriptor::Fixing;

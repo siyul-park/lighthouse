@@ -1,9 +1,9 @@
 //! A run of the project's checks and what a frontend reads out of it.
 
 use lighthouse_engine::Overlays;
-use lighthouse_report::{Detail, Format};
+use lighthouse_report::{Detail, Format, Status};
 use lighthouse_session::environment::User;
-use lighthouse_session::{CheckReport, CheckRequest, Checked, RunStatus, Session};
+use lighthouse_session::{CheckReport, CheckRequest, Checked, Session};
 use serde_json::{Value, json};
 
 use crate::fixture::{LONG, git, project, project_with, repo, session, write};
@@ -21,22 +21,19 @@ fn everything(session: &Session) -> Checked {
 }
 
 #[test]
-fn checked_summary() {
+fn checked_counts() {
     let dir = project("error");
-    let summary = everything(&session(dir.path())).summary();
-    assert_eq!(summary.status, RunStatus::Findings);
-    assert_eq!((summary.errors, summary.warnings, summary.infos), (1, 0, 0));
-    assert_eq!(summary.reviews, 0, "an error asks for no review");
+    let counts = everything(&session(dir.path())).counts();
+    assert_eq!((counts.error, counts.warn, counts.info), (1, 0, 0));
+    assert_eq!(counts.review, 0, "an error asks for no review");
 
     write(dir.path(), "a.txt", "a\n");
-    let clean = everything(&session(dir.path())).summary();
-    assert_eq!(clean.status, RunStatus::Clean);
-    assert_eq!(clean.errors, 0);
+    assert_eq!(everything(&session(dir.path())).counts().error, 0);
 
     let warned = project("warn");
-    let summary = everything(&session(warned.path())).summary();
-    assert_eq!((summary.errors, summary.warnings), (0, 1));
-    assert_eq!(summary.reviews, 1, "a warning waits for review");
+    let counts = everything(&session(warned.path())).counts();
+    assert_eq!((counts.error, counts.warn), (0, 1));
+    assert_eq!(counts.review, 1, "a warning waits for review");
 }
 
 #[test]
@@ -148,14 +145,11 @@ fn checked_report() {
     let dir = project("error");
     let checked = everything(&session(dir.path()));
 
-    let CheckReport::Full {
-        status, summary, ..
-    } = checked.report(Detail::Full, None)
-    else {
+    let CheckReport::Full { report, .. } = checked.report(Detail::Full, None) else {
         panic!("full detail gives the full report");
     };
-    assert_eq!(status, RunStatus::Findings);
-    assert_eq!(summary.errors, 1);
+    assert_eq!(report.status, Status::Findings);
+    assert_eq!(report.counts.error, 1);
 
     let compact = serde_json::to_value(checked.report(Detail::Compact, None)).unwrap();
     assert!(compact.to_string().contains("local/short"), "{compact}");

@@ -122,7 +122,6 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
         &["--detail", "full"],
     );
     assert_eq!(code, 1);
-    assert_eq!(answer["kind"], "whatIf");
     assert_eq!(answer["verdict"], "forbidden");
     assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
     assert_eq!(answer["fired"][0]["path"], "small.txt");

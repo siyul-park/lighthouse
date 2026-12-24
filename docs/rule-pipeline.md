@@ -452,13 +452,16 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | Resource envelope | `apiVersion`, `kind`, `metadata`, `spec` | Kubernetes Resource Model |
 | Rule record and status | `title`, `status` (`proposed`/`accepted`/`rejected`/`deprecated`/`superseded`), `supersedes`, `consequences` | ADR (Nygard), MADR |
 | Requirement wording | MUST, SHOULD, MAY | RFC 2119 |
-| Severity | `error`, `warn`, `info` | ESLint levels; mapped to SARIF `error`/`warning`/`note` and LSP Error/Warning/Information |
+| Severity, and the counts of a run by it | `error`, `warn`, `info` | ESLint levels; mapped to SARIF `error`/`warning`/`note` and LSP Error/Warning/Information |
 | Results | `pass`, `fail`, `notApplicable`, `review` | SARIF `result.kind` |
-| Suppression | `inSource`, `external`, `justification` | SARIF suppression |
+| Suppression of a finding | `suppression` (`Suppression`): `inSource`, `external`, `justification` | SARIF suppression |
+| Kept out of a report by a judgment; by a directive or the tool that found it | `suppressed`; `allowed` | none |
+| The judgment on a finding and what it does to it now | `ruling`, with its `standing` | none |
+| Where a finding stands in its life; how a run ended | `status` | none |
 | Finding identity | `partialFingerprints` | SARIF 2.1.0 |
 | Provenance | `wasAttributedTo` (a `Person` or `SoftwareAgent`), `wasDerivedFrom`, `generatedAtTime` | W3C PROV-O |
 | Classifier outcome | decide or abstain | selective classification (reject option) |
-| Model tasks | `classification`, `embedding` | common ML task names (one call shape each) |
+| Model tasks; the answer of a classification | `classification`, `embedding`; `probability` | common ML task names (one call shape each) |
 | Execution errors | tool execution notifications | SARIF `invocation` |
 | Revision change class | `major`, `minor`, `patch` | inspired by Semantic Versioning |
 | Evaluation | precision, recall, false-positive rate, coverage | classification metrics |

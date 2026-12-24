@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
-use lighthouse_report::{Briefing, Format, render};
+use lighthouse_model::{Abstained, Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
+use lighthouse_report::{Briefing, Format, counts, render};
 
 use crate::plain;
 use serde_json::json;
@@ -36,6 +36,16 @@ fn fixture() -> Vec<Diagnostic> {
         Fingerprint::new("demo/boom", "b", "boom"),
     );
     vec![first, second]
+}
+
+#[test]
+fn counts_leave_what_nothing_decided_out_of_the_severities() {
+    let mut found = fixture();
+    found[0].review = Some(Abstained::Undecided);
+
+    let counted = counts(&found, &Briefing::default());
+
+    assert_eq!((counted.error, counted.warn, counted.review), (1, 0, 1));
 }
 
 #[test]

@@ -672,7 +672,7 @@ that repeats the owner symbol is left out and long values are cut. Fingerprints 
 shown as 12-character prefixes, longer when two shown findings would collide, and the
 store accepts any unambiguous prefix. Only findings that ask for review carry a
 resolve command; the choices to make are the judgment, its suppression and its reason, listed once after the
-blocks (`judgments:`) and in the summary record of the JSON. A finding reported although a
+blocks (`judgments:`) and as `judgments` in the JSON report. A finding reported although a
 judgment exists says why in a `note`. `--limit N` prints the N most severe findings (errors
 first, original order kept) and a `... N more` tail or a `truncated` record; the summary
 always counts everything. Both formats end with a summary, printed for clean runs too,

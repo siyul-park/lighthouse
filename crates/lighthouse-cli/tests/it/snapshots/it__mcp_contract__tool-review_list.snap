@@ -192,52 +192,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "items": {
               "description": "A finding as stored: its latest sighting, its history and its standing.",
               "properties": {
-                "allowance": {
-                  "description": "The directive that allows the finding, as the last run saw it.",
-                  "properties": {
-                    "file": {
-                      "description": "The file of the directive and its line.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "justification": {
-                      "type": "string"
-                    },
-                    "kind": {
-                      "description": "How a suppression was declared, in the words of SARIF.",
-                      "oneOf": [
-                        {
-                          "const": "inSource",
-                          "description": "By a directive in the code.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "external",
-                          "description": "Outside the code: a recorded rule to leave the finding in place.",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "line": {
-                      "format": "uint32",
-                      "minimum": 0,
-                      "type": [
-                        "integer",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "justification"
-                  ],
-                  "type": [
-                    "object",
-                    "null"
-                  ]
-                },
                 "attributes": {
                   "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
                 },
@@ -492,7 +446,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                         },
                         {
                           "const": "allowed",
-                          "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+                          "description": "A directive in the code allows the finding; its `suppression` says\nwhich.",
                           "type": "string"
                         },
                         {
@@ -523,7 +477,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   ],
                   "description": "What that judgment does to the finding now."
                 },
-                "state": {
+                "status": {
                   "description": "Where a finding is in its life; a judgment that hides it wins over the\nrest.",
                   "enum": [
                     "open",
@@ -532,6 +486,74 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                     "suppressed"
                   ],
                   "type": "string"
+                },
+                "suppression": {
+                  "description": "Set when a directive in the code allows the finding: the last run saw\nit, and the directive kept it out of the report.",
+                  "properties": {
+                    "file": {
+                      "description": "The file of the directive that declares it, where that is not said by\nthe finding it is on.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "justification": {
+                      "description": "Why the finding stays.",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "How a suppression was declared, in the words of SARIF.",
+                      "oneOf": [
+                        {
+                          "const": "inSource",
+                          "description": "By a directive in the code.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "external",
+                          "description": "Outside the code: a recorded rule to leave the finding in place.",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "line": {
+                      "description": "The line of the directive that declares it.",
+                      "format": "uint32",
+                      "minimum": 0,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "`accepted` unless said otherwise.",
+                      "oneOf": [
+                        {
+                          "const": "accepted",
+                          "description": "In force.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "underReview",
+                          "description": "Proposed, not yet in force.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "rejected",
+                          "description": "Refused.",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "justification"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
                 },
                 "symbol": {
                   "type": [
@@ -557,7 +579,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "lastSeen",
                 "resolvedAt",
                 "inactiveAt",
-                "state",
+                "status",
                 "reopened",
                 "commit",
                 "dirty",

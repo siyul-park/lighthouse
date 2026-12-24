@@ -31,7 +31,7 @@ use clap::ValueEnum;
 use lighthouse_model::{AgentKind, Attribution};
 use lighthouse_report::Format;
 use lighthouse_session::{
-    AGENT_LOOP, CheckRequest, Checked, ModelOptions, RunStatus, Session, Warm, baseline, signal,
+    AGENT_LOOP, CheckRequest, Checked, ModelOptions, Session, Warm, baseline, signal,
 };
 use serde_json::{Value, json};
 
@@ -115,7 +115,7 @@ impl Hook<'_> {
         let mut checked = self.checked(here, request(files, true))?;
         let now = checked.run.diagnostics.clone();
         baseline::introduced(&mut checked.run.diagnostics, before);
-        let resolved = if checked.summary().status == RunStatus::Incomplete {
+        let resolved = if !checked.run.incomplete.is_empty() {
             Vec::new()
         } else {
             baseline::gone(before, &now)
@@ -395,9 +395,9 @@ fn edited_file(payload: &Value, session: &Session) -> Result<Option<PathBuf>> {
 /// are context. Clean and complete is silent.
 fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> Option<Value> {
     let note = unbaselined.then_some(NO_BASELINE);
-    let summary = checked.summary();
-    let incomplete = summary.status == RunStatus::Incomplete;
-    if summary.errors + summary.warnings > 0 || (incomplete && !allow_incomplete) {
+    let counts = checked.counts();
+    let incomplete = !checked.run.incomplete.is_empty();
+    if counts.error + counts.warn > 0 || (incomplete && !allow_incomplete) {
         return Some(block(format!(
             "Lighthouse found problems in the file you just edited. Fix them, then continue.\n{}{}\nHow to fix:\n{AGENT_LOOP}",
             checked.render(Format::Agent, Some(EDIT_LIMIT)),
@@ -405,12 +405,12 @@ fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> O
         )));
     }
     let mut notices = Vec::new();
-    if summary.reviews > 0 {
+    if counts.review > 0 {
         notices.push(format!(
             "Lighthouse: {} finding(s) in the edited file ask for review, not necessarily a fix. \
              List them with the MCP tool `review_list`, then fix the code or record a judgment with \
              `review_resolve` (a reason is required to reject).",
-            summary.reviews
+            counts.review
         ));
     }
     if incomplete {
@@ -431,15 +431,15 @@ fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> O
 /// `allow_incomplete` only changes the wording: the agent learns about the
 /// incomplete part either way, but is not asked to clear it.
 fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) -> Option<Value> {
-    let summary = checked.summary();
-    let incomplete = summary.status == RunStatus::Incomplete;
-    let blocking = summary.errors > 0 || incomplete;
+    let counts = checked.counts();
+    let incomplete = !checked.run.incomplete.is_empty();
+    let blocking = counts.error > 0 || incomplete;
     if blocking && !stop_hook_active {
         let mut why = Vec::new();
-        if summary.errors > 0 {
+        if counts.error > 0 {
             why.push(format!(
                 "{} error(s) introduced this session remain; fix them before stopping.",
-                summary.errors
+                counts.error
             ));
         }
         if incomplete {
@@ -456,14 +456,14 @@ fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) ->
         )));
     }
     let mut parts = Vec::new();
-    if summary.errors > 0 {
-        parts.push(format!("{} error(s) still remain", summary.errors));
+    if counts.error > 0 {
+        parts.push(format!("{} error(s) still remain", counts.error));
     }
     for (n, what) in [
-        (summary.warnings, "warning(s)"),
-        (summary.infos, "info finding(s)"),
-        (summary.reviews, "finding(s) asking for review"),
-        (summary.incomplete, "incomplete part(s)"),
+        (counts.warn, "warning(s)"),
+        (counts.info, "info finding(s)"),
+        (counts.review, "finding(s) asking for review"),
+        (checked.run.incomplete.len(), "incomplete part(s)"),
     ] {
         if n > 0 {
             parts.push(format!("{n} {what}"));

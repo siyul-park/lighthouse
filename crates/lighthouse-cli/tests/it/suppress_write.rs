@@ -87,7 +87,7 @@ fn reported(dir: &TempDir, rule: &str) -> (usize, u64) {
     let found = records(&out).remove(0);
     (
         found["findings"].as_array().map_or(0, Vec::len),
-        found["summary"]["allowed"].as_u64().unwrap_or(0),
+        found["counts"]["allowed"].as_u64().unwrap_or(0),
     )
 }
 
