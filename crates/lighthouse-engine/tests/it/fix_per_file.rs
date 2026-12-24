@@ -8,10 +8,12 @@ use std::sync::{
 
 use lighthouse_engine::{Engine, FixPlan, FixReport, FixRun, cache};
 use lighthouse_model::{
-    LineIndex, Safety,
-    ucm::{EditOp, FixOutcome},
+    Diagnostic, Fingerprint, LineIndex, Params, Safety,
+    ucm::{EditOp, FixOutcome, Node, Owner, SymbolId, SymbolKind},
 };
-use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
+use lighthouse_plugin::{
+    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
+};
 use lighthouse_spec::FixScope;
 use tempfile::TempDir;
 
@@ -135,7 +137,7 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
     assert_eq!(shown.previews[0].batch.len(), FINDINGS);
     let other = shown.finished.diagnostics[FINDINGS / 2].fingerprint.clone();
     assert_ne!(other, shown.previews[0].preview.fingerprint);
-    assert_eq!(shown.previews[0].batch.len(), FINDINGS);
+    let hidden = shown.finished.diagnostics[1].fingerprint.clone();
 
     let applied = fixture
         .engine
@@ -143,14 +145,54 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
             &whole(Safety::Unsafe),
             &FixRun {
                 fingerprints: vec![other.as_str().to_owned()],
+                skip: [hidden.clone()].into(),
                 unsafe_fixes: Some(true),
                 ..FixRun::default()
             },
         )
         .unwrap();
 
-    assert_eq!(applied.applied.len(), 1, "{:?}", applied.declined);
+    assert_all_but(&applied, &hidden);
     assert_eq!(text(&fixture.dir), "DONE\n".repeat(FINDINGS));
+}
+
+#[test]
+fn a_named_finding_reports_every_finding_of_the_fix_of_its_file() {
+    let fixture = fixture(FINDINGS, "DONE", Safety::Safe);
+    let found = fixture
+        .engine
+        .fix(
+            &whole(Safety::Safe),
+            &FixRun {
+                dry_run: true,
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+    let named = found.applied[FINDINGS / 2].fingerprint.clone();
+    let hidden = found.applied[1].fingerprint.clone();
+
+    let applied = fixture
+        .engine
+        .fix(
+            &whole(Safety::Safe),
+            &FixRun {
+                fingerprints: vec![named.as_str().to_owned()],
+                skip: [hidden.clone()].into(),
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+
+    assert_all_but(&applied, &hidden);
+}
+
+/// Every finding but `hidden` is reported fixed, by one change.
+fn assert_all_but(report: &FixReport, hidden: &Fingerprint) {
+    assert_eq!(report.applied.len(), FINDINGS - 1, "{:?}", report.declined);
+    assert!(report.applied.iter().all(|a| a.fingerprint != *hidden));
+    assert!(report.declined.is_empty(), "{:?}", report.declined);
+    assert_eq!(changes_of(report), 1);
 }
 
 #[test]
@@ -181,4 +223,107 @@ fn a_fix_held_to_the_symbol_is_asked_for_each_finding() {
     fixture.engine.fix(&plan, &FixRun::default()).unwrap();
 
     assert_eq!(fixture.asked.load(Ordering::Relaxed), 3);
+}
+
+/// [`Word`] on `TODO`, each finding naming the function of its line.
+struct OfFunction(Word);
+
+impl Checker for OfFunction {
+    fn manifest(&self) -> &CheckerManifest {
+        self.0.manifest()
+    }
+
+    fn validate(&self, params: &Params) -> Result<(), PluginError> {
+        self.0.validate(params)
+    }
+
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+        let text = ctx.file.map_or("", |(_, text)| text.get());
+        let mut found = self.0.check(ctx, params)?;
+        for d in &mut found {
+            let line = text.lines().nth(d.span.start.line as usize - 1);
+            d.symbol = line
+                .and_then(|l| l.strip_prefix("fn "))
+                .and_then(|l| l.split_whitespace().next())
+                .map(|name| function(name).as_str().to_owned());
+        }
+        Ok(found)
+    }
+}
+
+fn function(name: &str) -> SymbolId {
+    SymbolId::new("m", &[], name, SymbolKind::Function)
+}
+
+/// Settles the finding, and puts the functions of `b.toy` in the order of
+/// their names.
+struct Elsewhere(FixerManifest);
+
+impl Fixer for Elsewhere {
+    fn manifest(&self) -> &FixerManifest {
+        &self.0
+    }
+
+    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+        Ok(FixOutcome::Proposed {
+            description: "settle and order".to_owned(),
+            ops: vec![
+                EditOp::Replace {
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
+                    text: "DONE".to_owned(),
+                },
+                EditOp::Reorder {
+                    owner: Owner::File("b.toy".into()),
+                    order: ["a", "b", "c"]
+                        .map(|name| Node::Symbol(function(name)))
+                        .to_vec(),
+                },
+            ],
+            safety: Safety::Safe,
+        })
+    }
+}
+
+#[test]
+fn a_reorder_of_another_file_leaves_what_is_hidden_there() {
+    let dir = project("TODO\n");
+    std::fs::write(dir.path().join("b.toy"), "fn c TODO\nfn b\nfn a\n").unwrap();
+    let checkers: Vec<Box<dyn Checker>> =
+        vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
+    let fixers: Vec<Box<dyn Fixer>> = vec![Box::new(Elsewhere(fixer("fake/elsewhere")))];
+    let engine = engine_of(
+        &dir,
+        &[Double::new("fake", checkers, fixers)],
+        "\"fake/todo\" = \"error\"",
+    );
+    let plan = plan("fake/elsewhere", Safety::Safe).with_scope("fake/todo", FixScope::Files);
+    let found = engine
+        .fix(
+            &plan,
+            &FixRun {
+                rules: vec!["fake/bad".to_owned()],
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+    let of = |file: &str| {
+        let diagnostics = &found.finished.diagnostics;
+        let d = diagnostics.iter().find(|d| d.file.ends_with(file)).unwrap();
+        d.fingerprint.clone()
+    };
+
+    let report = engine
+        .fix(
+            &plan,
+            &FixRun {
+                fingerprints: vec![of("a.toy").as_str().to_owned()],
+                skip: [of("b.toy")].into(),
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+
+    assert_eq!(report.applied.len(), 1, "{:?}", report.declined);
+    assert_eq!(read(&dir, "b.toy"), "fn c TODO\nfn a\nfn b\n");
 }

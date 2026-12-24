@@ -183,7 +183,11 @@ impl<'e> Proposer<'e> {
         let (scopes, _) = Scopes::new(&self.run.paths, &self.engine.ws.root)?;
         let mut asks: Vec<Ask> = Vec::new();
         let hidden = self.hidden(outcome);
-        for finding in self.select(outcome, &scopes, taking) {
+        let selected = self.select(outcome, &scopes, taking);
+        // A named finding stands for every finding its file's fix is for.
+        let named = matches!(taking, Taking::Selected) && !self.run.fingerprints.is_empty();
+        let mut taken: BTreeSet<&Fingerprint> = selected.iter().map(|d| &d.fingerprint).collect();
+        for finding in selected {
             let binding = self.binding(&finding.rule_id);
             let model = binding.as_ref().is_some_and(|b| b.fixer == FixedBy::Model);
             if model != (phase == Phase::Models) {
@@ -208,7 +212,15 @@ impl<'e> Proposer<'e> {
             }
             match self.applied_preview(finding, &binding, &sources) {
                 Some(Ok(proposal)) => {
+                    let edits = proposal.edits.clone();
                     proposals.push(proposal);
+                    if named {
+                        let others = siblings(outcome, finding, &self.run.skip, &mut taken);
+                        proposals.extend(others.into_iter().filter_map(|other| {
+                            let kept = self.applied_preview(other, &binding, &sources)?.ok()?;
+                            (kept.edits == edits).then_some(kept)
+                        }));
+                    }
                     continue;
                 }
                 Some(Err((class, reason))) => {
@@ -228,27 +240,39 @@ impl<'e> Proposer<'e> {
                 asked_to_edit.push((finding, binding));
                 continue;
             }
-            let slot = self.slot(outcome, finding, &binding, (&sources, overlays), &mut asks);
-            if let Slot::Asked(at) = slot
-                && asks[at].program.is_none()
-                && let Some(held) = hidden.get(&(finding.rule_id.as_str(), finding.file.as_path()))
-            {
-                asks[at].held = held.iter().cloned().collect();
-            }
+            let at = (&sources, overlays, &hidden);
+            let slot = self.slot(outcome, finding, &binding, at, &mut asks);
             slots.push((finding, binding, slot));
         }
         let fixed = self.pull(outcome, overlays, &asks)?;
-        for (finding, binding, made) in slots {
-            let made = match made {
+        for (finding, binding, slot) in slots {
+            let mut of_file = None;
+            let made = match slot {
                 Slot::Asked(at) => match fixed[at].as_deref() {
-                    Ok(Fixed::Made(made)) => self.assembled(finding, &binding, made),
+                    Ok(Fixed::Made(made)) => {
+                        if named && matches!(asks[at].subject, Subject::File { .. }) {
+                            of_file = Some(made);
+                        }
+                        self.assembled(finding, &binding, made)
+                    }
                     Ok(Fixed::Declined(reason)) | Err(reason) => Err(reason.clone()),
                 },
                 Slot::Done(made) => *made,
             };
             match made {
                 Ok(proposal) => proposals.push(proposal),
-                Err(reason) => decline(finding, reason),
+                Err(reason) => {
+                    decline(finding, reason);
+                    continue;
+                }
+            }
+            if let Some(made) = of_file {
+                let others = siblings(outcome, finding, &self.run.skip, &mut taken);
+                proposals.extend(
+                    others
+                        .into_iter()
+                        .filter_map(|other| self.assembled(other, &binding, made).ok()),
+                );
             }
         }
         proposals.extend(self.propose_edits(
@@ -380,7 +404,7 @@ impl<'e> Proposer<'e> {
         outcome: &Outcome,
         finding: &Diagnostic,
         binding: &FixBinding,
-        (sources, overlays): (&Sources, &Overlays),
+        (sources, overlays, hidden): (&Sources, &Overlays, &Hidden),
         asks: &mut Vec<Ask>,
     ) -> Slot {
         let program = self
@@ -391,7 +415,10 @@ impl<'e> Proposer<'e> {
             None => self.ask_fixer(outcome, finding, binding, sources),
         };
         match (made, program) {
-            (Ok(Some(ask)), _) => {
+            (Ok(Some(mut ask)), _) => {
+                if program.is_none() {
+                    ask.held = self.held(hidden, finding);
+                }
                 asks.push(ask);
                 Slot::Asked(asks.len() - 1)
             }
@@ -402,6 +429,22 @@ impl<'e> Proposer<'e> {
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
             (Err(reason), _) => Slot::Done(Box::new(Err(reason))),
         }
+    }
+
+    /// The declarations a reorder asked for `finding` leaves where they are:
+    /// those `hidden` of its rule in its file, or in every file for a fix
+    /// that may change any.
+    fn held(&self, hidden: &Hidden, finding: &Diagnostic) -> Vec<SymbolId> {
+        let name = self.run.fixer.as_deref().unwrap_or(&finding.rule_id);
+        let everywhere = self.plan.scope(name) == FixScope::Files;
+        let ids: BTreeSet<&SymbolId> = hidden
+            .iter()
+            .filter(|((rule, file), _)| {
+                *rule == finding.rule_id && (everywhere || *file == finding.file)
+            })
+            .flat_map(|(_, ids)| ids)
+            .collect();
+        ids.into_iter().cloned().collect()
     }
 
     /// What a fix by a registered fixer is asked, or why it cannot be.
@@ -750,3 +793,19 @@ fn not_open() -> Error {
 
 #[cfg(test)]
 mod tests;
+
+/// The findings of the rule of `of` in its file that are neither `taken`,
+/// which they are then, nor hidden.
+fn siblings<'o>(
+    outcome: &'o Outcome,
+    of: &Diagnostic,
+    skip: &BTreeSet<Fingerprint>,
+    taken: &mut BTreeSet<&'o Fingerprint>,
+) -> Vec<&'o Diagnostic> {
+    outcome
+        .diagnostics
+        .iter()
+        .filter(|d| d.rule_id == of.rule_id && d.file == of.file)
+        .filter(|d| !skip.contains(&d.fingerprint) && taken.insert(&d.fingerprint))
+        .collect()
+}
