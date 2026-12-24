@@ -7,12 +7,18 @@ use serde_json::Value;
 /// What the check of a YAML file of two anchors and their aliases says, when
 /// an injection selects `members` of it as Go.
 fn checked(members: &str) -> Value {
+    let code = "plain: &plain \"package p; func Plain() {}\"\nagain: *plain\nblock: &block |\n  package q\n\n  func Block() {}\nmore: *block\n";
+    checked_of(code, members)
+}
+
+/// What the check of the YAML file `code` says, when an injection selects
+/// `members` of it as Go.
+fn checked_of(code: &str, members: &str) -> Value {
     let config = format!(
         "plugins = [{}, {}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"code\", files = [\"*.yaml\"], select = \"$.documents[0][{members}]\", language = \"go\" }}]\n",
         lighthouse_test_support::entry(&lighthouse_test_support::lang_go()),
         lighthouse_test_support::entry(&lighthouse_test_support::lang_yaml()),
     );
-    let code = "plain: &plain \"package p; func Plain() {}\"\nagain: *plain\nblock: &block |\n  package q\n\n  func Block() {}\nmore: *block\n";
     let dir = project(&config, &[("code.yaml", code)]);
     write(&dir, "go.mod", "module example.com/demo\n\ngo 1.26\n");
     let out = lighthouse(dir.path())
@@ -49,4 +55,15 @@ fn an_alias_selected_without_its_anchor_is_incomplete() {
         said.contains("anchor that the selector does not select"),
         "{found}"
     );
+}
+
+#[test]
+fn a_block_scalar_that_begins_with_a_blank_line_is_checked() {
+    let found = checked_of("block: |\n\n  package q\n\n  func Block() {}\n", "'block'");
+
+    assert!(
+        found["incomplete"].as_array().is_none_or(Vec::is_empty),
+        "{found}"
+    );
+    assert_eq!(found["findings"][0]["location"]["line"], 5, "{found}");
 }

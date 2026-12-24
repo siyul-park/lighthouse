@@ -405,3 +405,64 @@ fn a_block_scalar_that_begins_with_blank_lines_is_mapped_to_them() {
         assert_eq!(map[0].source_range[0] as usize, first, "{host:?}");
     }
 }
+
+/// The host takes the tree only when every range and map fits the file.
+#[test]
+fn every_shape_of_scalar_yields_a_source_the_host_takes() {
+    let bodies = [
+        "x\n",
+        "\n  x\n",
+        "\n\n  x\n",
+        "  x\n\n",
+        "\n  x\n\n\n",
+        "   \n\n    x\n",
+        "  x\n  # y\n",
+        "\n",
+        "\n\n",
+        "",
+    ];
+    let mut hosts = Vec::new();
+    for header in ["|", "|-", "|+", ">", ">-", ">+", "|2", "| # why"] {
+        for body in bodies {
+            for (before, after) in [
+                ("a: ", ""),
+                ("a: ", "b: 1\n"),
+                ("- ", "- 2\n"),
+                ("a: &n ", "b: *n\n"),
+                ("", ""),
+            ] {
+                hosts.push(format!("{before}{header}\n{body}{after}"));
+                hosts.push(format!("{before}{header}\n{body}{after}").replace('\n', "\r\n"));
+            }
+        }
+    }
+    hosts.extend(
+        [
+            "a: '\n  x\n\n  '\nb: 1\n",
+            "a: x\n\n  y\n\nb: 1\n",
+            "a:\n\n  x\n",
+            "a: \"\"\nb: ''\nc:\nd: |\n",
+            "\u{feff}a: |\n\n  x\n",
+        ]
+        .map(str::to_owned),
+    );
+    let refused: Vec<_> = hosts
+        .iter()
+        .filter_map(|host| {
+            // A shape the parser does not take is no case.
+            let tree = match provider::parse(host) {
+                Ok(tree) => tree,
+                Err(HostError::Syntax(_)) => return None,
+                Err(e) => return Some(format!("{host:?}: {e:?}")),
+            };
+            let source = Source {
+                path: "a.yaml".to_owned(),
+                ast: tree.ast,
+                mapping: tree.mapping,
+            };
+            let reason = source.validate(host).err()?;
+            Some(format!("{host:?}: {reason}"))
+        })
+        .collect();
+    assert!(refused.is_empty(), "{refused:#?}");
+}

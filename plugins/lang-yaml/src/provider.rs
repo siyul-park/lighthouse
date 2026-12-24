@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Comments, Mapping,
+    Comments, Mapping, TextMapSegment,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -102,12 +102,11 @@ impl<'h> Walk<'h> {
             }
             YamlData::Value(Scalar::String(text)) => {
                 let mapped = self.text(node)?;
-                entry.text_map = Some(
-                    mapped
-                        .offsets
-                        .text_map(&mapped.text)
-                        .ok_or_else(|| format!("invalid YAML text map at {pointer}"))?,
-                );
+                let map = mapped
+                    .offsets
+                    .text_map(&mapped.text)
+                    .ok_or_else(|| format!("invalid YAML text map at {pointer}"))?;
+                entry = covering(start, end, map);
                 Value::String(text.to_string())
             }
             YamlData::Value(scalar) => self.plain(scalar, start, end, pointer)?,
@@ -229,6 +228,21 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
         mapping: walk.mapping,
         comments,
     })
+}
+
+/// The entry of a string at `start..end` whose bytes `map` places: the range
+/// covers the map, which starts before the parser's span in a block scalar that
+/// begins with blank lines.
+fn covering(start: usize, end: usize, map: Vec<TextMapSegment>) -> Mapping {
+    let mut entry = range_entry(start, end);
+    if let (Some(first), Some(last), Some(range)) = (map.first(), map.last(), &mut entry.range) {
+        *range = [
+            range[0].min(first.source_range[0]),
+            range[1].max(last.source_range[1]),
+        ];
+    }
+    entry.text_map = Some(map);
+    entry
 }
 
 fn range_entry(start: usize, end: usize) -> Mapping {
