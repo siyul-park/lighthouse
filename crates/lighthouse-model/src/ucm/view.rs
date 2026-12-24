@@ -24,6 +24,9 @@ use super::{
     Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
+/// How many ids of a file a view looks up before it indexes the file.
+const SCANS: usize = 16;
+
 /// The model of the project as the graph holds it.
 pub struct View<'v> {
     graph: &'v Graph,
@@ -35,8 +38,8 @@ pub struct View<'v> {
     summarized: RefCell<HashMap<PathBuf, &'v [FunctionSummary]>>,
     declared_in: RefCell<HashMap<PathBuf, &'v Declarations>>,
     homes: RefCell<HashMap<SymbolId, Rc<Home<'v>>>>,
-    symbols_by_id: RefCell<HashMap<PathBuf, ById<'v, Symbol>>>,
-    places_by_id: RefCell<HashMap<PathBuf, ById<'v, Place>>>,
+    symbols_by_id: Lists<'v, Symbol>,
+    places_by_id: Lists<'v, Place>,
     files: RefCell<HashMap<String, Option<&'v File>>>,
     declared: RefCell<HashMap<String, Rc<Vec<usize>>>>,
     commented: RefCell<HashMap<String, Rc<Vec<usize>>>>,
@@ -49,8 +52,17 @@ pub struct View<'v> {
     failed: RefCell<Option<Error>>,
 }
 
-/// What a file says of its symbols, by id: the first of each.
-type ById<'v, T> = Rc<HashMap<&'v SymbolId, &'v T>>;
+/// How a view finds what a file says of a symbol: by reading through what the
+/// file lists for the first [`SCANS`] ids, then by an index of the first of
+/// each id, which only a view that asks for many of them repays.
+enum ById<'v, T> {
+    Scanned(usize),
+    Indexed(HashMap<&'v SymbolId, &'v T>),
+}
+
+/// Per list of a file, by where it starts, which is cheaper to hash than its
+/// path: the view holds the list as long as itself.
+type Lists<'v, T> = RefCell<HashMap<*const T, ById<'v, T>>>;
 
 /// What a view found of one symbol: where it is declared and what is said of
 /// it, each found when first asked for, for the rest of the view.
@@ -226,25 +238,32 @@ impl<'v> View<'v> {
         paths.map_or_else(Vec::new, |paths| paths.as_ref().clone())
     }
 
-    /// Finds what the file at `path` says of `id`, among the `listed` of the
-    /// file, which `indexes` holds by id once asked for.
+    /// What `listed`, the list of a file, says of `id`, found by way of
+    /// `found`.
     fn by_id<T>(
-        indexes: &RefCell<HashMap<PathBuf, ById<'v, T>>>,
-        path: &Path,
+        found: &Lists<'v, T>,
+        listed: &'v [T],
         id: &SymbolId,
-        listed: impl FnOnce() -> Option<&'v [T]>,
         of: fn(&T) -> &SymbolId,
     ) -> Option<&'v T> {
-        if let Some(found) = indexes.borrow().get(path) {
-            return found.get(id).copied();
+        let mut found = found.borrow_mut();
+        let by_id = found.entry(listed.as_ptr()).or_insert(ById::Scanned(0));
+        match by_id {
+            ById::Indexed(index) => index.get(id).copied(),
+            ById::Scanned(scans) if *scans < SCANS => {
+                *scans += 1;
+                listed.iter().find(|item| of(item) == id)
+            }
+            ById::Scanned(_) => {
+                let mut index = HashMap::with_capacity(listed.len());
+                for item in listed {
+                    index.entry(of(item)).or_insert(item);
+                }
+                let found = index.get(id).copied();
+                *by_id = ById::Indexed(index);
+                found
+            }
         }
-        let mut index = HashMap::new();
-        for item in listed()? {
-            index.entry(of(item)).or_insert(item);
-        }
-        let found = index.get(id).copied();
-        indexes.borrow_mut().insert(path.to_owned(), Rc::new(index));
-        found
     }
 
     /// The positions among the symbols of `path`'s slice of those it declares
@@ -406,23 +425,18 @@ impl<'v> Model for View<'v> {
     fn symbol(&self, id: &SymbolId) -> Option<&Symbol> {
         let home = self.home(id);
         *home.symbol.get_or_init(|| {
-            let path = home.file.as_deref()?;
-            let listed = || Some(&self.declarations(path)?.symbols[..]);
-            Self::by_id(&self.symbols_by_id, path, id, listed, |symbol| &symbol.id)
+            let declared = self.declarations(home.file.as_deref()?)?;
+            Self::by_id(&self.symbols_by_id, &declared.symbols, id, |symbol| {
+                &symbol.id
+            })
         })
     }
 
     fn place(&self, id: &SymbolId) -> Option<&Place> {
         let home = self.home(id);
         *home.place.get_or_init(|| {
-            let path = home.file.as_deref()?;
-            Self::by_id(
-                &self.places_by_id,
-                path,
-                id,
-                || self.places(path),
-                |place| &place.symbol,
-            )
+            let places = self.places(home.file.as_deref()?)?;
+            Self::by_id(&self.places_by_id, places, id, |place| &place.symbol)
         })
     }
 
