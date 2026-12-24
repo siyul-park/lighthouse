@@ -65,7 +65,7 @@ struct Expression<'e> {
     doc_id: &'e str,
     /// The block that holds it, resolved: a fix reads the variables of the
     /// check that judges its language.
-    scope: String,
+    scopes: Vec<String>,
 }
 
 /// The symbol a call resolves to.
@@ -103,11 +103,11 @@ impl<'a> Analysis<'a> {
         from: &SymbolId,
         (doc_id, scope): (&str, &str),
     ) -> Result<(FunctionSummary, Vec<Reference>), String> {
-        let scope = self.effective(scope);
+        let scopes = self.effective(scope);
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
             token_count(mapped.text),
-            self.forwards_to(program, from, (doc_id, &scope)),
+            self.forwards_to(program, from, (doc_id, &scopes)),
         );
         summary.signature.results[0].text = metrics::result_type(program.expression()).to_owned();
         let at = Expression {
@@ -115,28 +115,35 @@ impl<'a> Analysis<'a> {
             mapped,
             from,
             doc_id,
-            scope,
+            scopes,
         };
         let mut references = Vec::new();
         self.walk(&at, program.expression(), &HashSet::new(), &mut references)?;
         Ok((summary, references))
     }
 
-    /// The block whose variables an expression in `scope` reads: its own, and
-    /// for a fix the check of its language, else the rule's own check, as
-    /// `check_in` chooses.
-    fn effective(&self, scope: &str) -> String {
+    /// The blocks whose variables an expression in `scope` reads: its own,
+    /// and for a fix the check of its language, else the rule's own check, as
+    /// `check_in` chooses. The rule's own fix serves every language, so it
+    /// reads from each of their checks.
+    fn effective(&self, scope: &str) -> Vec<String> {
         let Some(base) = scope.strip_suffix("/fix") else {
-            return scope.to_owned();
+            return vec![scope.to_owned()];
         };
         let own = format!("{base}/check");
-        if self.blocks.contains(&own) {
-            return own;
+        if let Some((spec, _)) = base.rsplit_once("/languages/") {
+            return vec![if self.blocks.contains(&own) {
+                own
+            } else {
+                format!("{spec}/check")
+            }];
         }
-        let spec = base
-            .rsplit_once("/languages/")
-            .map_or(base, |(spec, _)| spec);
-        format!("{spec}/check")
+        let languages = format!("{base}/languages/");
+        let checks = self
+            .blocks
+            .iter()
+            .filter(|block| block.starts_with(&languages) && block.ends_with("/check"));
+        std::iter::once(own).chain(checks.cloned()).collect()
     }
 
     /// The variable a variable only repeats, if it does.
@@ -144,7 +151,7 @@ impl<'a> Analysis<'a> {
         &self,
         program: &cel::Program,
         from: &SymbolId,
-        (doc_id, scope): (&str, &str),
+        (doc_id, scopes): (&str, &[String]),
     ) -> Option<Target> {
         self.variables
             .iter()
@@ -154,27 +161,32 @@ impl<'a> Analysis<'a> {
             Expr::Ident(name) => name.as_str(),
             _ => root_read(expression, VARIABLES)?,
         };
-        let target = self.declared(name, (doc_id, scope), SymbolKind::Var)?;
+        let target = self
+            .declared(name, (doc_id, scopes), SymbolKind::Var)
+            .next()?;
         (target != *from).then(|| Target::Path(target.as_str().to_owned()))
     }
 
-    /// The name of `kind` the document declares: a variable of the block the
-    /// read is in (any block, for a read outside every block), or a param.
-    fn declared(
-        &self,
-        name: &str,
-        (doc_id, scope): (&str, &str),
+    /// The names of `kind` the document declares: for a variable, the one of
+    /// each block the read is in (the first of any block, for a read outside
+    /// every block), or else a param.
+    fn declared<'s>(
+        &'s self,
+        name: &'s str,
+        (doc_id, scopes): (&'s str, &'s [String]),
         kind: SymbolKind,
-    ) -> Option<SymbolId> {
-        self.variables
-            .iter()
-            .find(|variable| {
-                variable.doc_id == doc_id
-                    && variable.kind == kind
-                    && variable.name == name
-                    && (kind != SymbolKind::Var || scope.is_empty() || variable.scope == scope)
-            })
-            .map(|variable| variable.id.clone())
+    ) -> impl Iterator<Item = SymbolId> + 's {
+        scopes.iter().filter_map(move |scope| {
+            self.variables
+                .iter()
+                .find(|variable| {
+                    variable.doc_id == doc_id
+                        && variable.kind == kind
+                        && variable.name == name
+                        && (kind != SymbolKind::Var || scope.is_empty() || variable.scope == *scope)
+                })
+                .map(|variable| variable.id.clone())
+        })
     }
 
     fn walk(
@@ -210,18 +222,20 @@ impl<'a> Analysis<'a> {
         if name.starts_with('@') || bound.contains(name) {
             return Ok(());
         }
-        let (id, resolution) = match self.declared(name, (at.doc_id, &at.scope), SymbolKind::Var) {
-            Some(id) => (id, Resolution::Syntactic),
-            None if CONTEXT_VARIABLES.contains(&name) => return Ok(()),
-            None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
-        };
-        references.push(reference(
-            ReferenceKind::Read,
-            at.from,
-            &id,
-            expr_span(at.program, expr, at.mapped)?,
-            resolution,
-        ));
+        let mut targets: Vec<_> = self
+            .declared(name, (at.doc_id, &at.scopes), SymbolKind::Var)
+            .map(|id| (id, Resolution::Syntactic))
+            .collect();
+        if targets.is_empty() {
+            if CONTEXT_VARIABLES.contains(&name) {
+                return Ok(());
+            }
+            targets.push((unresolved(name, SymbolKind::Var), Resolution::Heuristic));
+        }
+        let span = expr_span(at.program, expr, at.mapped)?;
+        references.extend(targets.into_iter().map(|(id, resolution)| {
+            reference(ReferenceKind::Read, at.from, &id, span.clone(), resolution)
+        }));
         Ok(())
     }
 
@@ -316,14 +330,18 @@ impl<'a> Analysis<'a> {
         let Expr::Select(select) = &expr.expr else {
             return Ok(());
         };
-        if let Some(id) = self.declared_read(expr, bound, (at.doc_id, &at.scope)) {
-            references.push(reference(
-                ReferenceKind::Read,
-                at.from,
-                &id,
-                field_span(at.program, expr, &select.field, at.mapped)?,
-                Resolution::Syntactic,
-            ));
+        let targets = self.declared_read(expr, bound, (at.doc_id, &at.scopes));
+        if !targets.is_empty() {
+            let span = field_span(at.program, expr, &select.field, at.mapped)?;
+            references.extend(targets.iter().map(|id| {
+                reference(
+                    ReferenceKind::Read,
+                    at.from,
+                    id,
+                    span.clone(),
+                    Resolution::Syntactic,
+                )
+            }));
             return Ok(());
         }
         self.walk(at, &select.operand, bound, references)?;
@@ -347,12 +365,17 @@ impl<'a> Analysis<'a> {
         &self,
         expr: &IdedExpr,
         bound: &HashSet<String>,
-        at: (&str, &str),
-    ) -> Option<SymbolId> {
+        at: (&str, &[String]),
+    ) -> Vec<SymbolId> {
         [(VARIABLES, SymbolKind::Var), (PARAMS, SymbolKind::Const)]
             .into_iter()
             .filter(|(root, _)| !bound.contains(*root))
-            .find_map(|(root, kind)| self.declared(root_read(expr, root)?, at, kind))
+            .find_map(|(root, kind)| {
+                let name = root_read(expr, root)?;
+                Some(self.declared(name, at, kind).collect::<Vec<_>>())
+                    .filter(|ids| !ids.is_empty())
+            })
+            .unwrap_or_default()
     }
 
     fn walk_entries(
