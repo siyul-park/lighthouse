@@ -242,7 +242,7 @@ impl<'a> Analysis<'a> {
         }
         let span = expr_span(at.program, expr, at.mapped)?;
         references.extend(targets.into_iter().map(|(id, resolution)| {
-            reference(ReferenceKind::Read, at.from, &id, span.clone(), resolution)
+            reference(ReferenceKind::Read, at.from, &id, span, resolution)
         }));
         Ok(())
     }
@@ -346,7 +346,7 @@ impl<'a> Analysis<'a> {
                     ReferenceKind::Read,
                     at.from,
                     id,
-                    span.clone(),
+                    span,
                     Resolution::Syntactic,
                 )
             }));
