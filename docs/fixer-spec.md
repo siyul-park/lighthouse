@@ -47,6 +47,7 @@ fix:
   one run of an agent, are shown one preview, which says how many they are (`findings`); their
   `applied` entries have one `fix` number, counts of fixes count the change once, and the
   fingerprint of any of them applies it. A SARIF log carries it on the first of their results.
+- **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays.
 - **What is hidden is not moved.** A `reorder` leaves in place a declaration about which a
   finding of the rule is hidden, by a directive or a judgment, in the finding's file, or in any
   file for `scope: files`; the specs grouped with it stay too. It also leaves in place one that

@@ -25,7 +25,7 @@ use crate::Overlays;
 
 use self::load_order::Placed;
 use super::{
-    edits::{TextEdit, whole_lines, with_blank},
+    edits::{TextEdit, apply, whole_lines, with_blank},
     scan::Containers,
 };
 
@@ -358,7 +358,10 @@ impl<'a> Lowerer<'a> {
         }
         let text = self.sources.text(&file)?;
         self.split_off(&blocks);
-        let blocks = self.units(blocks)?;
+        let mut blocks = self.units(blocks)?;
+        if let Owner::File(_) = owner {
+            blocks = self.with_impls(&file, blocks)?;
+        }
         let survey = self.survey(&file)?;
         let mut containers: BTreeMap<(Option<usize>, Option<&SymbolId>), Vec<&Block>> =
             BTreeMap::new();
@@ -370,7 +373,8 @@ impl<'a> Lowerer<'a> {
         }
         let mut edits = Vec::new();
         let mut places = Vec::new();
-        for group in containers.values() {
+        // Innermost first: a block that moves takes the edits made within it.
+        for group in containers.values().rev() {
             let mut current: Vec<&Block> = group.clone();
             current.sort_by_key(|b| b.lines.start);
             if current
@@ -402,7 +406,7 @@ impl<'a> Lowerer<'a> {
                     }
                 })
                 .collect();
-            let (moved, placed) = moves(&text, (&current, &wanted), &weights);
+            let (moved, placed) = moves(&text, (&current, &wanted), &weights, &mut edits)?;
             edits.extend(moved);
             places.extend(placed);
         }
@@ -497,6 +501,41 @@ impl<'a> Lowerer<'a> {
             }
         }
         Ok(units)
+    }
+
+    /// `blocks` with each Rust `impl` that holds one of them, which no symbol
+    /// stands for, put before the first of them as a block of its own: a type
+    /// is then never moved past its `impl`. One that holds a hidden member
+    /// stays where it is.
+    fn with_impls(&self, file: &Path, blocks: Vec<Block>) -> Result<Vec<Block>, String> {
+        let text = self.sources.text(file)?;
+        let containers = self.sources.containers(file)?;
+        let held: BTreeSet<usize> = blocks
+            .iter()
+            .filter(|b| self.held.contains(&b.symbol.id))
+            .filter_map(|b| b.container)
+            .collect();
+        let mut seen = held;
+        let mut all = Vec::new();
+        for block in blocks {
+            let member = block.symbol.owner.is_some() && block.scope.is_none();
+            let open = block.container.filter(|open| member && seen.insert(*open));
+            if let Some((head, close)) = open.and_then(|open| containers.declaration(open))
+                && is_impl(&text[head..open.unwrap_or(head)])
+                && let Some(lines) = lines_of(&text, &(head..close + 1))
+            {
+                all.push(Block {
+                    symbol: block.symbol.clone(),
+                    carried: self.above(file, &text, lines.start, true)?..lines.end,
+                    lines,
+                    container: containers.at(head).open,
+                    scope: None,
+                    group: None,
+                });
+            }
+            all.push(block);
+        }
+        Ok(all)
     }
 
     /// The grouped declaration `spec` is one of, in place of the spec, if it
@@ -729,6 +768,13 @@ fn apart(a: &str, b: &str) -> String {
     )
 }
 
+/// Whether `header`, up to its `{`, is that of an `impl`.
+fn is_impl(header: &str) -> bool {
+    header
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .any(|word| word == "impl")
+}
+
 /// The edits that move the blocks of `current` (in file order) that are not in
 /// the longest run already in the order of `wanted`: each is removed and put
 /// after the block that precedes it in `wanted`, or before the first block
@@ -738,7 +784,8 @@ fn moves(
     text: &str,
     (current, wanted): (&[&Block], &[&Block]),
     weights: &[usize],
-) -> (Vec<TextEdit>, Vec<Placed>) {
+    within: &mut Vec<TextEdit>,
+) -> Result<(Vec<TextEdit>, Vec<Placed>), String> {
     let rank: BTreeMap<&SymbolId, usize> = wanted
         .iter()
         .enumerate()
@@ -747,7 +794,7 @@ fn moves(
     let ranks: Vec<usize> = current.iter().map(|b| rank[&b.symbol.id]).collect();
     let stays = heaviest_run(&ranks, weights);
     if stays.len() == current.len() {
-        return (Vec::new(), Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     }
     let eol = eol_of(text);
     let separation = spacing::separation(
@@ -758,12 +805,24 @@ fn moves(
             .collect::<Vec<_>>(),
     );
     let kept: BTreeSet<&SymbolId> = stays.iter().map(|&n| &current[n].symbol.id).collect();
-    let body = |block: &Block| {
-        let mut body = text[block.carried.clone()].to_owned();
+    let mut body = |block: &Block| -> Result<String, String> {
+        let carried = &block.carried;
+        let (inner, rest): (Vec<_>, Vec<_>) = std::mem::take(within)
+            .into_iter()
+            .partition(|e| carried.start <= e.range.start && e.range.end <= carried.end);
+        *within = rest;
+        let inner: Vec<TextEdit> = inner
+            .into_iter()
+            .map(|mut e| {
+                e.range = e.range.start - carried.start..e.range.end - carried.start;
+                e
+            })
+            .collect();
+        let mut body = apply(&text[carried.clone()], &inner.iter().collect::<Vec<_>>())?;
         if !body.ends_with('\n') {
             body.push_str(eol);
         }
-        body
+        Ok(body)
     };
     let mut edits = Vec::new();
     let file = current[0].symbol.file.clone();
@@ -789,7 +848,7 @@ fn moves(
         }
         let Put { bodies, from } = put.entry(after.map(|a| &a.symbol.id)).or_default();
         from.push((block.lines.clone(), block.symbol.id.module().to_owned()));
-        bodies.push(body(block));
+        bodies.push(body(block)?);
     }
     let mut placed = Vec::new();
     for (anchor, Put { bodies, from }) in put {
@@ -835,7 +894,7 @@ fn moves(
             rank,
         ));
     }
-    (edits, placed)
+    Ok((edits, placed))
 }
 
 /// `ranges`, in file order, with those that only blank lines separate made one:

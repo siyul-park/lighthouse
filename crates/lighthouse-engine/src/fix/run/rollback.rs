@@ -218,9 +218,11 @@ impl Orchestrator<'_> {
     ) {
         let by = joined.rules_for(file, proposals);
         let file = file.display();
-        self.notices.push(format!(
-            "rolled back {file}: {reason} (after the fixes of {by})"
-        ));
+        // A fix that stays is proposed again by the next round.
+        let note = format!("rolled back {file}: {reason} (after the fixes of {by})");
+        if !self.notices.contains(&note) {
+            self.notices.push(note);
+        }
     }
 
     /// Records what became of each kept proposal and those merged into it:

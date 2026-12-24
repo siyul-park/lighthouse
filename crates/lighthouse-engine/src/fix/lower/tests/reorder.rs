@@ -212,6 +212,83 @@ fn reorder_puts_several_blocks_after_a_last_line_without_an_end_of_line() {
     );
 }
 
+fn reorder(text: &str, symbols: &[(&str, u32, u32)], order: &[&str]) -> String {
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: order.iter().map(|name| id(name)).collect(),
+    };
+    case(text, symbols, vec![]).run(&[op]).unwrap()
+}
+
+#[test]
+fn reorder_moves_the_block_of_a_members_type_with_the_members() {
+    let text = "struct Row;\n\nimpl Row {\n    fn get() {}\n}\n\nconst LIMIT: u8 = 1;\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row", 1, 1), ("Row.get", 4, 4), ("LIMIT", 7, 7)],
+        &["LIMIT", "Row", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1;\n\nstruct Row;\n\nimpl Row {\n    fn get() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_takes_the_whole_header_of_the_block_with_it() {
+    let text = "struct Row;\n\n// Rows.\n#[cfg(any())]\nimpl<T> Get<[T; 2]> for Row\nwhere\n    T: Copy,\n{\n    fn get() {}\n}\n\nconst LIMIT: u8 = 1; // one\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row", 1, 1), ("Row.get", 9, 9), ("LIMIT", 12, 12)],
+        &["LIMIT", "Row", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1; // one\n\nstruct Row;\n\n// Rows.\n#[cfg(any())]\nimpl<T> Get<[T; 2]> for Row\nwhere\n    T: Copy,\n{\n    fn get() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_sorts_the_members_of_a_block_it_moves() {
+    let text =
+        "impl Row {\n    fn b() {}\n\n    fn a() {}\n}\n\nconst X: u8 = 1;\n\nconst Y: u8 = 2;\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row.b", 2, 2), ("Row.a", 4, 4), ("X", 7, 7), ("Y", 9, 9)],
+        &["X", "Y", "Row.a", "Row.b"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const X: u8 = 1;\n\nconst Y: u8 = 2;\n\nimpl Row {\n    fn a() {}\n\n    fn b() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_leaves_the_block_of_a_hidden_member_where_it_is() {
+    let text = "impl Row {\n    fn get() {}\n}\n\nconst B: u8 = 1;\n\nconst A: u8 = 2;\n";
+    let case = case(text, &[("Row.get", 2, 2), ("B", 5, 5), ("A", 7, 7)], vec![]);
+    let overlays = Overlays::new();
+    let sources = Sources::new(case.dir.path(), &case.project, &overlays);
+    let held = [SymbolId::new("m", &[], "Row.get", SymbolKind::Function)];
+    let complete = |_: &str| true;
+    let lowerer = Lowerer::new(&case.project, &sources, &complete).holding(&held);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("A"), id("B"), id("Row.get")],
+    };
+
+    let edits = lowerer.lower(&op).unwrap();
+
+    let sorted = apply(text, &edits.iter().collect::<Vec<_>>()).unwrap();
+    assert!(sorted.starts_with("impl Row {\n"), "{sorted}");
+}
+
 fn run(ranks: &[usize]) -> Vec<usize> {
     heaviest_run(ranks, &vec![1; ranks.len()])
 }
