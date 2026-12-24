@@ -55,7 +55,7 @@ pub use models::{
     SystemOneResponse, Tool, ToolEvent, TrainingLine, artifact_path, dataset_path, fails,
     request_of,
 };
-pub use notices::Notices;
+pub use notices::{NOT_APPLICABLE, Notices};
 pub use queries::{AttributeSource, Level, NoQueries, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use runtime::{Asked, AttributeCounter, Runtime, Said};

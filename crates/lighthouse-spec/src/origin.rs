@@ -7,8 +7,8 @@
 use std::collections::BTreeSet;
 
 use cel::common::ast::{
-    ComprehensionExpr, Expr, IdedExpr, LiteralValue,
-    operators::{INDEX, OPT_INDEX, OPT_SELECT},
+    CallExpr, ComprehensionExpr, Expr, IdedExpr, LiteralValue,
+    operators::{IN, INDEX, OPT_INDEX, OPT_SELECT},
 };
 
 use crate::{Anchor, OBJECT, PARAMS, REQUEST, VARIABLES, children, is_empty_list};
@@ -205,6 +205,22 @@ impl Origins {
             }
             _ => None,
         }
+    }
+
+    /// The node and the field of `'field' in node`: `has(node.field)` said
+    /// with a key. A node is `object`, `request.file`, `request.module` or a
+    /// name bound to one; a field of one may be a list, so `'x' in` it is a
+    /// search of the list.
+    pub fn member<'a>(&self, call: &'a CallExpr) -> Option<(&'a IdedExpr, &'a str)> {
+        let [key, node] = call.args.as_slice() else {
+            return None;
+        };
+        let Expr::Literal(LiteralValue::String(field)) = &key.expr else {
+            return None;
+        };
+        let path = self.path(node)?;
+        let is_node = matches!(node.expr, Expr::Ident(_)) || path.via.is_empty();
+        (call.func_name == IN && is_node).then(|| (node, field.inner()))
     }
 
     /// The path of `field` of `operand`, when the value of `expr` is a node.

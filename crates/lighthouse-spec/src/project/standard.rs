@@ -1,7 +1,9 @@
 //! The projects every pack has: `<pack>/recommended` holds each enforced
-//! rule at its authored severity, and `<pack>/strict` also enables params
-//! marked `strictDefault` and every value of a partially enabled enum param.
-//! `strict` is present only when some rule of the pack has such a param.
+//! rule that says it is `recommended`, at its authored severity, and
+//! `<pack>/strict` holds every enforced rule and also enables params marked
+//! `strictDefault` and every value of a partially enabled enum param.
+//! `strict` is present only when it differs: some rule of the pack has such a
+//! param or is not `recommended`.
 //! They derive from the rules, so a catalog never lists them.
 
 use lighthouse_model::Params;
@@ -21,7 +23,10 @@ pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
             .filter(|d| runs_as_rule(d) && d.enforced())
             .collect();
         projects.push(project(pack, &rules, false));
-        if rules.iter().any(|d| strict_params(d).is_some()) {
+        if rules
+            .iter()
+            .any(|d| !d.recommended || strict_params(d).is_some())
+        {
             projects.push(project(pack, &rules, true));
         }
     }
@@ -31,6 +36,7 @@ pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
 fn project(pack: &Pack, rules: &[&Rule], strict: bool) -> Resource<ProjectSpec> {
     let rules = rules
         .iter()
+        .filter(|d| strict || d.recommended)
         .filter_map(|d| {
             let level = Level::from(Some(d.severity?));
             let setting = match strict_params(d).filter(|_| strict) {

@@ -18,7 +18,7 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --detail <DETAIL>
           Full adds the arrangements of an order contradiction's witness: each order of the declarations and who flags it
@@ -32,7 +32,7 @@ Options:
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 

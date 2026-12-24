@@ -49,6 +49,11 @@ pub struct RuleSpec {
     /// `level` changes what is reported and the exit code, never this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub severity: Option<Severity>,
+    /// Whether `<pack>/recommended` holds the rule, as ESLint's
+    /// `meta.docs.recommended` says of a rule; `<pack>/strict` holds every
+    /// rule. No meaning version depends on it.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub recommended: bool,
     /// Tunable parameters, as a JSON Schema object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<ParamsSchema>,
@@ -585,4 +590,12 @@ impl RuleSpec {
 /// has: what decides whether a judgment may hide it and a fix may be safe.
 pub fn authored_severity(severity: Severity, rule: Option<&Rule>) -> Severity {
     rule.and_then(|d| d.severity).unwrap_or(severity)
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_yes(value: &bool) -> bool {
+    *value
 }

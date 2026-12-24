@@ -20,6 +20,7 @@ spec:
   requirement: A name SHOULD contain no more than the configured number of words and
     SHOULD use only the qualifiers needed to distinguish its meaning.
   severity: warn
+  recommended: false
   params:
     properties:
       enabled:

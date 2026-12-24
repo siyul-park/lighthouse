@@ -12,7 +12,7 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --origin
           Name, for each key, the layer its value comes from: `bundled`, or the file
@@ -20,7 +20,7 @@ Options:
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 

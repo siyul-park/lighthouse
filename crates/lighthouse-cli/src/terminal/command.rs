@@ -23,13 +23,20 @@ const VERSION: &str = match option_env!("LIGHTHOUSE_VERSION") {
 #[command(name = "lighthouse", version = VERSION, about = "Design-quality linter")]
 pub(crate) struct Cli {
     /// The project file; the project root is then the current directory.
-    #[arg(long, global = true, env = "LIGHTHOUSE_CONFIG", value_name = "FILE")]
+    #[arg(
+        long,
+        global = true,
+        env = "LIGHTHOUSE_CONFIG",
+        hide_env_values = true,
+        value_name = "FILE"
+    )]
     pub config: Option<PathBuf>,
     /// Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE.
     #[arg(
         long,
         global = true,
         env = color::ENV,
+        hide_env_values = true,
         value_enum,
         default_value_t = ColorChoice::Auto
     )]
@@ -132,6 +139,7 @@ pub(crate) enum Command {
         #[arg(
             long,
             env = "LIGHTHOUSE_NO_SERVE",
+            hide_env_values = true,
             value_parser = BoolishValueParser::new(),
             action = ArgAction::SetTrue
         )]

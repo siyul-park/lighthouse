@@ -19,8 +19,8 @@ use lighthouse_model::{
     Document, Format,
     ucm::{Requirement, Requirements},
 };
-use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
+use lighthouse_plugin::{NEUTRAL, NOT_APPLICABLE};
 use lighthouse_spec::{
     AttributeParams, Catalog, Config, Example, ExampleKind, Files, Fix, Models, Rule,
 };
@@ -185,7 +185,7 @@ impl<'a> RuleTester<'a> {
                 }
                 continue;
             }
-            match self.run(rule, example, &mut tested.spent) {
+            match self.run(rule, example, &mut tested) {
                 Ok(ran) => {
                     for mut conflict in ran.conflicts {
                         rule.id().clone_into(&mut conflict.rule);
@@ -206,49 +206,6 @@ impl<'a> RuleTester<'a> {
         tested
     }
 
-    /// The examples of `rule` in a language that lacks an attribute it reads,
-    /// one line each: what reads it is not applicable to the subjects of that
-    /// language. They are run all the same, for a read may be guarded.
-    pub fn not_applicable(&self, rule: &Rule) -> Vec<String> {
-        self.unrun(rule, Self::not_applicable_for)
-    }
-
-    /// One line for each selected example of `rule` that `why` says
-    /// cannot run.
-    fn unrun(
-        &self,
-        rule: &Rule,
-        why: impl Fn(&Self, &Rule, &Example) -> Option<String>,
-    ) -> Vec<String> {
-        if !self.applies(rule) {
-            return Vec::new();
-        }
-        rule.examples
-            .iter()
-            .filter(|example| self.selects(example))
-            .filter_map(|example| {
-                let reason = why(self, rule, example)?;
-                Some(format!("{} {}: {reason}", rule.id(), example.name))
-            })
-            .collect()
-    }
-
-    /// What `rule` reads that the language of `example` has not.
-    fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
-        let absent = self.catalog.may_not_apply(rule, &example.language);
-        (!absent.is_empty()).then(|| {
-            format!(
-                "may not apply: reads {}, not available in `{}`",
-                absent
-                    .iter()
-                    .map(|a| format!("`{a}`"))
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                example.language
-            )
-        })
-    }
-
     /// Why the example cannot run here, when it cannot: its command is not
     /// installed.
     fn unrunnable(&self, rule: &Rule, example: &Example) -> Option<String> {
@@ -265,7 +222,7 @@ impl<'a> RuleTester<'a> {
         };
         // A program at a path is one of the example's own files.
         let dir = match materialize(example, &self.version_files) {
-            Ok(dir) => dir,
+            Ok((dir, _)) => dir,
             Err(why) => return Some(why),
         };
         Host::new(false, &Models::default(), |_| None)
@@ -331,7 +288,7 @@ impl<'a> RuleTester<'a> {
 
     /// Runs `example` of `rule`; the conflicts it declares and still has, and
     /// the review line when a model's verdict is left open.
-    fn run(&self, rule: &Rule, example: &Example, spent: &mut Spent) -> Result<Ran, String> {
+    fn run(&self, rule: &Rule, example: &Example, tested: &mut Tested) -> Result<Ran, String> {
         let fix = rule.fix_in(&example.language);
         let wants_fix = example.kind == ExampleKind::Invalid && !example.fixed.is_empty();
         if wants_fix && fix.is_none() {
@@ -370,6 +327,13 @@ impl<'a> RuleTester<'a> {
             }),
         }
         .run_rules(&rules, example)?;
+        let spent = &mut tested.spent;
+        let absent = together.notices.iter().filter_map(|notice| {
+            let rest = notice.strip_prefix(rule.id())?;
+            rest.starts_with(NOT_APPLICABLE)
+                .then(|| format!("{} {}{rest}", rule.id(), example.name))
+        });
+        tested.not_applicable.extend(absent);
         // What stops the others from running does not stop the rule: an
         // incomplete run is asked again for the rule alone.
         let (outcome, hits) = if together.incomplete.is_empty() {
@@ -569,6 +533,9 @@ pub struct Tested {
     /// no model was asked. Neither a pass nor a failure; `rule eval`
     /// measures their verdicts.
     pub review: Vec<String>,
+    /// One line, `<rule> <example>: not applicable to …`, for each example
+    /// that read what its language lacks: what reads it judged nothing.
+    pub not_applicable: Vec<String>,
 }
 
 /// Where the time of running examples went, summed over them.
@@ -642,8 +609,9 @@ impl ExampleRun<'_> {
         rules: &[String],
         example: &Example,
     ) -> Result<(Run, Engine, TempDir), String> {
-        let dir = materialize(example, &self.version_files)?;
-        let mut engine = Engine::new(self.registry, self.config, self.catalog, dir.path())
+        let (dir, copied) = materialize(example, &self.version_files)?;
+        let config = self.config.ignoring(copied);
+        let mut engine = Engine::new(self.registry, config, self.catalog, dir.path())
             .map_err(|e| e.to_string())?
             .with_models(self.models);
         if let Some(search) = self.search {
@@ -680,17 +648,20 @@ pub fn local_rules(example: &Example) -> Files {
 }
 
 /// A directory holding the files of `example` and, for each of the
-/// `version_files` it has none of, that one.
-fn materialize(
+/// `version_files` it has none of, that one: the paths of those copies are
+/// returned, since they are not files of the example.
+fn materialize<'a>(
     example: &Example,
-    version_files: &BTreeMap<String, String>,
-) -> Result<TempDir, String> {
+    version_files: &'a BTreeMap<String, String>,
+) -> Result<(TempDir, Vec<&'a str>), String> {
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     let own = example.files.iter().map(|f| (f.path.as_str(), f.text()));
     let inherited = version_files
         .iter()
         .filter(|(name, _)| example.files.iter().all(|f| f.path != **name))
-        .map(|(name, text)| (name.as_str(), text.as_str()));
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect::<Vec<_>>();
+    let copied = inherited.iter().map(|(name, _)| *name).collect();
     for (name, text) in own.chain(inherited) {
         let path = dir.path().join(name);
         if let Some(parent) = path.parent() {
@@ -698,7 +669,7 @@ fn materialize(
         }
         fs::write(&path, text).map_err(|e| e.to_string())?;
     }
-    Ok(dir)
+    Ok((dir, copied))
 }
 
 /// Runs `work`, adding the time it takes to `slot`.
@@ -882,8 +853,11 @@ mod tests {
     fn an_example_without_the_version_file_gets_it() {
         let own = example(vec![ExampleFile::inline("a.txt", "x")]);
 
-        let dir = materialize(&own, &version_files()).unwrap();
+        let files = version_files();
 
+        let (dir, copied) = materialize(&own, &files).unwrap();
+
+        assert_eq!(copied, [VERSION_FILE]);
         let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();
         assert_eq!(read(VERSION_FILE), "1.22\n");
         assert_eq!(read("a.txt"), "x");
@@ -893,8 +867,11 @@ mod tests {
     fn an_example_keeps_the_version_file_it_writes() {
         let own = example(vec![ExampleFile::inline(VERSION_FILE, "3.9\n")]);
 
-        let dir = materialize(&own, &version_files()).unwrap();
+        let files = version_files();
 
+        let (dir, copied) = materialize(&own, &files).unwrap();
+
+        assert!(copied.is_empty());
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
     }

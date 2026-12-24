@@ -1,5 +1,6 @@
 mod bench;
 mod concurrency;
+mod db;
 mod decided;
 mod differential;
 mod fanout;

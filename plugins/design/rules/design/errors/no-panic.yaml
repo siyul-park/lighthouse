@@ -18,6 +18,7 @@ spec:
   requirement: Production code SHOULD return errors instead of panicking or unwrapping
     fallible results, except for explicitly named Must constructors and entry points.
   severity: warn
+  recommended: false
   params:
     properties:
       kinds:
@@ -71,14 +72,11 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'go-errorlint comparison, asserts, errorf: https://github.com/polyfloyd/go-errorlint#readme'
-    - 'golangci-lint errorlint: https://golangci-lint.run/usage/linters/#errorlint'
     - 'forbidigo patterns: https://github.com/ashanbrown/forbidigo#readme'
     - 'clippy panic: https://rust-lang.github.io/rust-clippy/master/index.html#panic'
     - 'clippy unwrap_used: https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used'
     - 'clippy expect_used: https://rust-lang.github.io/rust-clippy/master/index.html#expect_used'
     - 'clippy todo, unimplemented, unreachable: https://rust-lang.github.io/rust-clippy/master/index.html#todo'
-    - 'errorlint: https://github.com/polyfloyd/go-errorlint'
     - Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented
     - Martin, Clean Code (2008), G26 Be Precise
     - Martin, Clean Code (2008), ch. 7 Provide context with exceptions

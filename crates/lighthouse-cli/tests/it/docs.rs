@@ -287,3 +287,23 @@ fn the_config_and_the_template_of_the_guide_work_as_written() {
         .assert()
         .success();
 }
+
+/// The help of an argument names its environment variable and not the value
+/// the variable has, so the reference is the same in every environment.
+#[test]
+fn reference_pages_do_not_depend_on_the_environment() {
+    let dir = empty();
+    lighthouse(dir.path())
+        .env_remove("LIGHTHOUSE_NO_SERVE")
+        .args(["docs", "generate", "--reference"])
+        .assert()
+        .success();
+
+    lighthouse(dir.path())
+        .env("LIGHTHOUSE_NO_SERVE", "1")
+        .env("LIGHTHOUSE_ATTRIBUTED_TO", "agent")
+        .env("LIGHTHOUSE_COLOR", "never")
+        .args(["docs", "check", "--reference"])
+        .assert()
+        .success();
+}
