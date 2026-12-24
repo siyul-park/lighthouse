@@ -10,7 +10,7 @@
 //! text it started from, so that the orchestrator can apply, judge and undo
 //! the runs one at a time, the newest first.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -236,7 +236,7 @@ fn language_of(world: &World<'_>, file: &Path) -> String {
         .outcome
         .project
         .file(file)
-        .map_or_else(String::new, |f| f.lang.clone())
+        .map_or_else(String::new, |f| f.language.clone())
 }
 
 /// The findings by the run they go to, in the order of the paths, the

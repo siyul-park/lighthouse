@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Fragment, Model, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
+        CodeModel, Fragment, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
         SymbolId, SymbolKind, Target, Visibility,
     },
 };
@@ -59,7 +59,7 @@ fn ring(size: usize) -> Fragment {
     Fragment {
         files: vec![lighthouse_model::ucm::File {
             path: PathBuf::from("a.go"),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),
@@ -161,7 +161,7 @@ fn held_by(kind: SymbolKind, calls: &[Written<'_>]) -> Project {
     Project::merge([Fragment {
         files: vec![lighthouse_model::ucm::File {
             path: PathBuf::from("a.go"),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             ..Default::default()
         }],
         places: vec![Place::new(id.clone(), Span { start: at, end: at })],

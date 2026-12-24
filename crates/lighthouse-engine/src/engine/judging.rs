@@ -115,15 +115,15 @@ impl Engine {
         after: bool,
     ) -> Result<(FilePlan<'s>, Gathered), Error> {
         let mut gathered = Gathered::default();
-        let resolved = self
-            .config
-            .resolve(&input.file.path, &input.file.lang, &self.projects)?;
+        let resolved =
+            self.config
+                .resolve(&input.file.path, &input.file.language, &self.projects)?;
         // What the merged model says of the file: a provider may know it is
         // generated where the host, reading it, did not.
         let file = run.project.file(&input.file.path).unwrap_or(&input.file);
         let configured =
             self.config
-                .attribute_params(&input.file.path, &input.file.lang, &self.projects)?;
+                .attribute_params(&input.file.path, &input.file.language, &self.projects)?;
         let mut tasks = Vec::new();
         for rule in run.rules.iter().filter(|r| {
             r.manifest().scope == RunScope::File
@@ -340,7 +340,7 @@ impl Engine {
         for file in run.project.files() {
             let configured =
                 self.config
-                    .attribute_params(&file.path, &file.lang, &self.projects)?;
+                    .attribute_params(&file.path, &file.language, &self.projects)?;
             let text = serde_json::to_string(&configured).map_err(|e| {
                 lighthouse_spec::Error::Config(format!("the attribute params: {e}"))
             })?;
@@ -364,11 +364,15 @@ impl Engine {
         for input in run.inputs {
             let path = input.file.path.as_path();
             by_directory
-                .entry((&input.file.lang, path.parent().unwrap_or(Path::new(""))))
+                .entry((&input.file.language, path.parent().unwrap_or(Path::new(""))))
                 .or_default()
                 .push(path.to_string_lossy().into_owned());
         }
-        let languages: BTreeSet<&str> = run.inputs.iter().map(|i| i.file.lang.as_str()).collect();
+        let languages: BTreeSet<&str> = run
+            .inputs
+            .iter()
+            .map(|i| i.file.language.as_str())
+            .collect();
         let mut units: BTreeMap<(&str, String), Vec<String>> = BTreeMap::new();
         for language in languages {
             for unit in graph
@@ -384,10 +388,10 @@ impl Engine {
             let path = input.file.path.as_path();
             let name = path.to_string_lossy().into_owned();
             let batch = units
-                .get(&(input.file.lang.as_str(), name.clone()))
+                .get(&(input.file.language.as_str(), name.clone()))
                 .or_else(|| {
                     by_directory.get(&(
-                        input.file.lang.as_str(),
+                        input.file.language.as_str(),
                         path.parent().unwrap_or(Path::new("")),
                     ))
                 })

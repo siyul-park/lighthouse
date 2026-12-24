@@ -95,7 +95,7 @@ pub(crate) struct Request {
     rule: Var,
     language: Var,
     /// The language of the run, as text.
-    lang: String,
+    language_text: String,
     finding: Option<Var>,
 }
 
@@ -108,7 +108,7 @@ impl Request {
             module: None,
             rule: cel_var(&json!({ "id": id, "severity": severity })),
             language: cel_var(&Value::String(language.to_owned())),
-            lang: language.to_owned(),
+            language_text: language.to_owned(),
             finding: None,
         }
     }
@@ -147,14 +147,14 @@ impl Request {
             module: self.module.clone(),
             rule: self.rule.clone(),
             language: self.language.clone(),
-            lang: self.lang.clone(),
+            language_text: self.language_text.clone(),
             finding: self.finding.clone(),
         }
     }
 
     /// The language of the run.
     pub(crate) fn language(&self) -> &str {
-        &self.lang
+        &self.language_text
     }
 
     fn file(&self) -> Option<&Var> {

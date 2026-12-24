@@ -76,7 +76,7 @@ fn declared(names: &[&str], extents: bool) -> Project {
     Project::merge([Fragment {
         files: vec![File {
             path: FILE.into(),
-            lang: "src".to_owned(),
+            language: "src".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

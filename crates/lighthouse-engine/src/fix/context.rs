@@ -9,7 +9,7 @@
 //! under the digest of its brief. Nothing of a file the scratch copy of the
 //! project leaves out, such as an environment file, is ever in it.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -139,7 +139,7 @@ pub(super) fn localize(
     }
     let language = project
         .file(file)
-        .map(|f| f.lang.clone())
+        .map(|f| f.language.clone())
         .unwrap_or_default();
     let text = world.text(file).unwrap_or_default();
     let spans = extents(project, findings, &text);

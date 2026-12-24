@@ -157,7 +157,7 @@ pub(crate) fn set_units(graph: &mut Graph, fragments: &[Fragment]) -> Result<(),
         let Some(file) = fragment.files.first() else {
             continue;
         };
-        let (language, path) = (file.lang.clone(), key(&file.path));
+        let (language, path) = (file.language.clone(), key(&file.path));
         let provider = Provider {
             identity: language.clone(),
             by: By::File,
@@ -168,7 +168,7 @@ pub(crate) fn set_units(graph: &mut Graph, fragments: &[Fragment]) -> Result<(),
         let claimed: Vec<String> = fragments
             .iter()
             .filter_map(|fragment| fragment.files.first())
-            .filter(|file| file.lang == language)
+            .filter(|file| file.language == language)
             .map(|file| key(&file.path))
             .collect();
         graph.set_input(&CLAIMED, &language, claimed, Durability::Volatile)?;

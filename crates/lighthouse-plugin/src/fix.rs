@@ -4,7 +4,7 @@
 
 use lighthouse_model::{
     Diagnostic, Params,
-    ucm::{Capability, FixOutcome, Model, Requirements},
+    ucm::{Capability, CodeModel, FixOutcome, Requirements},
 };
 use std::{path::Path, sync::Arc};
 
@@ -34,7 +34,7 @@ pub struct FixRequest<'a> {
     pub rule: &'a FixRule,
     /// The params the finding's rule ran with.
     pub params: &'a Params,
-    pub project: &'a dyn Model,
+    pub project: &'a dyn CodeModel,
     pub queries: &'a dyn Queries,
     pub workspace: &'a Workspace,
     /// The text of `finding.file`.
@@ -50,7 +50,7 @@ pub struct ValuesRequest<'a> {
     pub file: &'a Path,
     /// The params the rule ran with on the file.
     pub params: &'a Params,
-    pub project: &'a dyn Model,
+    pub project: &'a dyn CodeModel,
     pub queries: &'a dyn Queries,
     pub workspace: &'a Workspace,
     /// The text of `file`.

@@ -196,7 +196,7 @@ impl Lowerer<'_> {
         let language = self
             .project
             .file(&symbol.file)
-            .map_or("", |f| f.lang.as_str());
+            .map_or("", |f| f.language.as_str());
         if !(self.complete)(language) {
             return Err(format!(
                 "the provider of `{language}` does not declare `complete-references`, so every reference to `{}` cannot be known",

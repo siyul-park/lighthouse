@@ -18,10 +18,10 @@ use typed_arena::Arena;
 use crate::Position;
 
 use super::{
-    Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
-    Incoming, Listed, LoadNeed, Located, MODULE_TESTS, Model, Module, Node, PATHS, PLACES, Place,
-    REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId, Table,
-    Tie, When, key, kinds::DUPLICATED, load_needs,
+    Boxed, CodeModel, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary,
+    INCOMING, Incoming, Listed, LoadNeed, Located, MODULE_TESTS, Module, Node, PATHS, PLACES,
+    Place, REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId,
+    Table, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
 /// The model of the project as the graph holds it.
@@ -369,7 +369,7 @@ impl<'v> View<'v> {
     }
 }
 
-impl<'v> Model for View<'v> {
+impl<'v> CodeModel for View<'v> {
     fn file(&self, path: &Path) -> Option<&File> {
         self.merged(path)
     }

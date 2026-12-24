@@ -25,7 +25,7 @@
             "edition": "\"2021\""
           },
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/broken.md",
           "regions": [],
@@ -64,7 +64,7 @@
             "edition": "\"2021\""
           },
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/crate.md",
           "regions": [],
@@ -258,7 +258,7 @@
             "edition": "\"2021\""
           },
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/crlf.md",
           "regions": [],
@@ -457,7 +457,7 @@
           "analysis_language": null,
           "attributes": {},
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/edition.md",
           "regions": [],
@@ -625,7 +625,7 @@
           "analysis_language": null,
           "attributes": {},
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/editions.md",
           "regions": [],
@@ -886,7 +886,7 @@
             "edition": "\"2021\""
           },
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "docs/guide.md",
           "regions": [],
@@ -2379,7 +2379,7 @@
             "edition": "\"2021\""
           },
           "generated": false,
-          "lang": "markdown",
+          "language": "markdown",
           "ordered": false,
           "path": "tests/guide.md",
           "regions": [],

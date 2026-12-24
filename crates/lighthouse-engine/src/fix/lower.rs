@@ -3,7 +3,7 @@
 //! one block of whole lines and an insertion of the same lines elsewhere, so
 //! comments and formatting travel with the declaration as written.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
@@ -37,17 +37,17 @@ mod survey;
 
 impl<'a> Sources<'a> {
     /// The texts of a round: the overlays, else the disk.
-    pub(crate) fn new(root: &Path, project: &'a dyn Model, overlays: &'a Overlays) -> Self {
+    pub(crate) fn new(root: &Path, project: &'a dyn CodeModel, overlays: &'a Overlays) -> Self {
         Self::reading(root, project, Reading::Round(overlays))
     }
 
     /// The texts the graph holds, each read recorded as a dependency of the
     /// query that asks.
-    pub(crate) fn graph(root: &Path, project: &'a dyn Model, graph: &'a Graph) -> Self {
+    pub(crate) fn graph(root: &Path, project: &'a dyn CodeModel, graph: &'a Graph) -> Self {
         Self::reading(root, project, Reading::Graph(graph))
     }
 
-    fn reading(root: &Path, project: &'a dyn Model, reading: Reading<'a>) -> Self {
+    fn reading(root: &Path, project: &'a dyn CodeModel, reading: Reading<'a>) -> Self {
         Self {
             root: root.canonicalize().unwrap_or_else(|_| root.to_owned()),
             project,
@@ -120,7 +120,7 @@ impl<'a> Sources<'a> {
         if let Some(found) = self.containers.borrow().get(file) {
             return Ok(Rc::clone(found));
         }
-        let language = self.project.file(file).map_or("", |f| f.lang.as_str());
+        let language = self.project.file(file).map_or("", |f| f.language.as_str());
         let built = Rc::new(Containers::new(&self.text(file)?, language));
         self.containers
             .borrow_mut()
@@ -146,7 +146,7 @@ struct Block {
 
 impl<'a> Lowerer<'a> {
     pub(crate) fn new(
-        project: &'a dyn Model,
+        project: &'a dyn CodeModel,
         sources: &'a Sources<'a>,
         complete: &'a dyn Fn(&str) -> bool,
     ) -> Self {
@@ -588,7 +588,7 @@ impl<'a> Lowerer<'a> {
 }
 
 pub(crate) struct Lowerer<'a> {
-    project: &'a dyn Model,
+    project: &'a dyn CodeModel,
     sources: &'a Sources<'a>,
     /// Whether the provider of a language declares `complete-references`.
     complete: &'a dyn Fn(&str) -> bool,
@@ -599,7 +599,7 @@ pub(crate) struct Lowerer<'a> {
 /// non-generated file of the project, and reached through no symlink.
 pub(crate) struct Sources<'a> {
     root: PathBuf,
-    project: &'a dyn Model,
+    project: &'a dyn CodeModel,
     reading: Reading<'a>,
     texts: RefCell<BTreeMap<PathBuf, Rc<String>>>,
     containers: RefCell<BTreeMap<PathBuf, Rc<Containers>>>,

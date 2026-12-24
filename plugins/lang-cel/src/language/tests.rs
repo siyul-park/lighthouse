@@ -46,7 +46,7 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
     let start = host.find(expression).unwrap();
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -97,7 +97,7 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
     let start = host.find(expression).unwrap();
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -137,7 +137,7 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
     assert!(indexed.incomplete.is_empty(), "{:?}", indexed.incomplete);
     let project = lighthouse_model::ucm::Project::merge(indexed.fragments);
     assert_eq!(project.files.len(), 1);
-    assert_eq!(project.files[0].lang, "yaml");
+    assert_eq!(project.files[0].language, "yaml");
     let expression_symbol = project
         .symbols
         .iter()
@@ -198,7 +198,7 @@ fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
     let name_start = host.find("hasUser").unwrap();
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -287,7 +287,7 @@ fn declarations() -> Answer {
     let embedded = HostFile {
         file: File {
             path: PathBuf::from("rules/example.yaml"),
-            lang: "yaml".to_owned(),
+            language: "yaml".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),
@@ -425,7 +425,7 @@ fn a_param_key_is_found_before_its_value_in_block_and_flow_style() {
 fn a_call_to_a_function_of_cel_resolves_to_its_symbol() {
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         ..Default::default()
     };
     let text = "where: size(object.name) > 0\n";
@@ -536,7 +536,7 @@ fn blocks() -> Answer {
     let embedded = HostFile {
         file: File {
             path: PathBuf::from("rules/example.yaml"),
-            lang: "yaml".to_owned(),
+            language: "yaml".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),
@@ -674,7 +674,7 @@ fn scalar(key: &str, pieces: &[(&str, &str)]) -> Region {
 fn every_span_of_a_scalar_lies_where_the_document_writes_it() {
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         ..Default::default()
     };
     let same = |piece: &'static str| (piece, piece);
@@ -794,7 +794,7 @@ fn an_offset_past_the_end_of_the_document_stands_at_its_end() {
 fn the_expressions_of_a_template_share_the_map_of_its_region() {
     let file = File {
         path: PathBuf::from("rules/example.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         ..Default::default()
     };
     let region = scalar(

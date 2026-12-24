@@ -15,7 +15,7 @@ use std::{
 };
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
-use lighthouse_model::ucm::{Held, Model, SymbolId, View};
+use lighthouse_model::ucm::{CodeModel, Held, SymbolId, View};
 use lighthouse_plugin::{Pulling, Queries, Reads, Rule, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
@@ -328,7 +328,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
-    let model: &dyn Model = &view;
+    let model: &dyn CodeModel = &view;
     let found = match sort {
         Sort::Users => Aggregate::Users(users(model)),
         Sort::Names => Aggregate::Names(names(model)),

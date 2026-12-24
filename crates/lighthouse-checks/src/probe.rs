@@ -1,7 +1,7 @@
 //! Reads one attribute the way a check's expression would, for the tests that hold
 //! what the attributes depend on. Not part of the API.
 
-use lighthouse_model::ucm::{File, Model, Symbol};
+use lighthouse_model::ucm::{CodeModel, File, Symbol};
 use lighthouse_plugin::{Context, Error, Queries, Text};
 use serde_json::Value;
 
@@ -12,7 +12,7 @@ use crate::{Composition, builder::Builder, indexes::Computed, library::Needs};
 /// The value of `attribute` of `symbol`, as an expression that mentions it sees it.
 pub fn symbol_native(
     cel: &Env,
-    (ctx, model): (&Context, &(dyn Model + Sync)),
+    (ctx, model): (&Context, &(dyn CodeModel + Sync)),
     symbol: &Symbol,
     native: &'static str,
 ) -> Result<Value, Error> {
@@ -25,7 +25,7 @@ pub fn symbol_native(
 /// The value of `attribute` of `file`, whose text is `text`.
 pub fn file_native(
     cel: &Env,
-    (ctx, model): (&Context, &(dyn Model + Sync)),
+    (ctx, model): (&Context, &(dyn CodeModel + Sync)),
     file: &File,
     text: &str,
     native: &'static str,
@@ -37,7 +37,7 @@ pub fn file_native(
 }
 
 /// The indexes of `model` as a fixer pulls them, made from the model alone.
-pub fn queries<'a>(model: &'a (dyn Model + Sync)) -> impl Queries + 'a {
+pub fn queries<'a>(model: &'a (dyn CodeModel + Sync)) -> impl Queries + 'a {
     Computed::new(model)
 }
 

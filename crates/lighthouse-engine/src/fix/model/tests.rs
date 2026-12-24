@@ -65,7 +65,7 @@ fn project(declared: Vec<(Symbol, Place)>) -> Project {
     Project::merge([Fragment {
         files: vec![File {
             path: FILE.into(),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

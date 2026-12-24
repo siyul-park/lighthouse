@@ -14,7 +14,7 @@
 
 use std::path::Path;
 
-use lighthouse_model::{Incomplete, ucm::Model};
+use lighthouse_model::{Incomplete, ucm::CodeModel};
 
 use super::{super::propose::Proposal, Orchestrator, reads};
 use crate::{Engine, Outcome};
@@ -85,6 +85,6 @@ fn covers(engine: &Engine, outcome: &Outcome, part: &Incomplete, file: &Path) ->
     outcome
         .project
         .file(file)
-        .and_then(|f| engine.language(&f.lang))
+        .and_then(|f| engine.language(&f.language))
         .is_some_and(|language| language.manifest().id == *provider)
 }

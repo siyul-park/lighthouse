@@ -101,7 +101,7 @@ mod tests {
         Fragment {
             files: vec![File {
                 path: path.into(),
-                lang: "x".to_owned(),
+                language: "x".to_owned(),
                 generated: false,
                 test: false,
                 attributes: Default::default(),

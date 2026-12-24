@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, path::PathBuf};
 
 use lighthouse_model::{
     Position, Span,
-    ucm::{Comment, Fragment, Model, Project},
+    ucm::{CodeModel, Comment, Fragment, Project},
 };
 use lighthouse_plugin::{Reads, Text, Workspace};
 use lighthouse_spec::SubjectKind;
@@ -24,7 +24,7 @@ fn project() -> Project {
     let at = Position { line: 1, col: 1 };
     let mut file = lighthouse_model::ucm::File {
         path: PathBuf::from("a.go"),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

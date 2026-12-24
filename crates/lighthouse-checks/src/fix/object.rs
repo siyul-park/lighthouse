@@ -4,7 +4,7 @@
 
 use lighthouse_model::{
     Diagnostic,
-    ucm::{Model, SymbolId},
+    ucm::{CodeModel, SymbolId},
 };
 use lighthouse_spec::SubjectKind;
 
@@ -21,7 +21,7 @@ use crate::{
 pub(super) struct Lookup<'a, 'b> {
     pub object: Object,
     pub finding: &'a Diagnostic,
-    pub project: &'a dyn Model,
+    pub project: &'a dyn CodeModel,
     pub builder: &'a Builder<'b>,
     pub text: &'a str,
     /// The file of the finding as the check read it, with its attributes.

@@ -112,7 +112,7 @@ impl Target {
         if known.generated {
             return Err("the file is generated: a directive would be overwritten".to_owned());
         }
-        let language = known.lang.as_str();
+        let language = known.language.as_str();
         let syntax = engine
             .comments(language)
             .filter(|syntax| !syntax.is_empty())

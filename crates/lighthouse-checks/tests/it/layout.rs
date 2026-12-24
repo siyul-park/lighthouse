@@ -38,7 +38,7 @@ fn symbol(name: &str, kind: SymbolKind, owner: Option<&Symbol>, _line: u32) -> S
 fn file() -> File {
     File {
         path: "m/a.go".into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

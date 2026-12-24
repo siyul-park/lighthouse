@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use lighthouse_model::ucm::{Model, Module, Symbol, SymbolId, SymbolKind};
+use lighthouse_model::ucm::{CodeModel, Module, Symbol, SymbolId, SymbolKind};
 use lighthouse_plugin::TestNaming;
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,7 @@ use crate::{indexes::Indexes, layout::contains};
 /// once however many symbols and checks ask.
 pub(crate) struct Tests<'p> {
     naming: TestNaming,
-    project: &'p dyn Model,
+    project: &'p dyn CodeModel,
     indexes: &'p dyn Indexes,
 }
 
@@ -28,7 +28,7 @@ pub struct Credited {
 impl<'p> Tests<'p> {
     pub(crate) fn new(
         naming: TestNaming,
-        project: &'p dyn Model,
+        project: &'p dyn CodeModel,
         indexes: &'p dyn Indexes,
     ) -> Self {
         Self {
@@ -85,7 +85,7 @@ impl<'p> Tests<'p> {
 
 /// The index of the tests of `modules` by the part of their names after
 /// `prefix`.
-pub fn credited(model: &dyn Model, prefix: &str, modules: &[String]) -> Credited {
+pub fn credited(model: &dyn CodeModel, prefix: &str, modules: &[String]) -> Credited {
     let mut names = Vec::new();
     for module in modules {
         for test in model.tests_in(module) {
@@ -118,7 +118,13 @@ pub(crate) fn snake(name: &str) -> String {
 
 /// Whether the test whose name is `rest` after the prefix maps to `symbol`,
 /// whose name for tests is `key`: exactly, or as a variant of it.
-fn maps(naming: &TestNaming, project: &dyn Model, rest: &str, key: &str, symbol: &Symbol) -> bool {
+fn maps(
+    naming: &TestNaming,
+    project: &dyn CodeModel,
+    rest: &str,
+    key: &str,
+    symbol: &Symbol,
+) -> bool {
     rest == key
         || rest
             .strip_prefix(key)
@@ -129,7 +135,7 @@ fn maps(naming: &TestNaming, project: &dyn Model, rest: &str, key: &str, symbol:
 }
 
 /// The name tests use for a symbol: the name, or `Owner_name` for a method.
-fn key(naming: &TestNaming, project: &dyn Model, symbol: &Symbol) -> Option<String> {
+fn key(naming: &TestNaming, project: &dyn CodeModel, symbol: &Symbol) -> Option<String> {
     let spell = |s: &str| {
         if naming.snake_case {
             snake(s)
@@ -151,7 +157,7 @@ fn key(naming: &TestNaming, project: &dyn Model, symbol: &Symbol) -> Option<Stri
 
 /// Whether `tail` starts with the name of a method of `symbol`, so that
 /// `TestStore_Get_Missing` belongs to `Get`, not to `Store`.
-fn names_a_member(project: &dyn Model, symbol: &Symbol, tail: &str) -> bool {
+fn names_a_member(project: &dyn CodeModel, symbol: &Symbol, tail: &str) -> bool {
     let first = tail.split('_').next().unwrap_or(tail);
     project.members(&symbol.id).iter().any(|id| {
         project.symbol(id).is_some_and(|m| {
@@ -161,7 +167,7 @@ fn names_a_member(project: &dyn Model, symbol: &Symbol, tail: &str) -> bool {
 }
 
 /// Modules whose tests count for `module`: itself, and those that test it.
-fn testing_modules(project: &dyn Model, module: &str) -> Vec<String> {
+fn testing_modules(project: &dyn CodeModel, module: &str) -> Vec<String> {
     project
         .modules()
         .filter(|m| m.path == module || m.test_of.as_deref() == Some(module))

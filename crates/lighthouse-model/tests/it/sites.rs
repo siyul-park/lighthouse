@@ -1,4 +1,4 @@
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use lighthouse_model::{
     Position, Span,
     ucm::{
@@ -47,7 +47,7 @@ fn fragment(file: &str, symbols: Vec<Symbol>, references: Vec<Reference>) -> Fra
     Fragment {
         files: vec![File {
             path: file.into(),
-            lang: "x".to_owned(),
+            language: "x".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

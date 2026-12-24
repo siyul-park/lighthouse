@@ -51,7 +51,7 @@ fn hosted(root: &Path, pages: &[Page], provider: &dyn LanguageProvider) -> Vec<H
             let text = fs::read_to_string(root.join(&page.path)).unwrap();
             let file = File {
                 path: page.path.clone().into(),
-                lang: "markdown".to_owned(),
+                language: "markdown".to_owned(),
                 test: page.test,
                 ..File::default()
             };

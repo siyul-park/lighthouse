@@ -21,7 +21,7 @@ use std::{
 use lighthouse_graph::{Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Diagnostic, Params, Safety,
-    ucm::{Capability, EditOp, FixOutcome, Held, Model, View},
+    ucm::{Capability, CodeModel, EditOp, FixOutcome, Held, View},
 };
 use lighthouse_plugin::{FixRequest, FixRule, Runtime, ValuesRequest};
 use lighthouse_protocol::hash;
@@ -143,12 +143,12 @@ pub(super) struct Made {
 
 /// The project as the node reads it, for the scope of a fix.
 struct NodeBase<'a> {
-    view: &'a dyn Model,
+    view: &'a dyn CodeModel,
     sources: &'a Sources<'a>,
 }
 
 impl Base for NodeBase<'_> {
-    fn project(&self) -> &dyn Model {
+    fn project(&self) -> &dyn CodeModel {
         self.view
     }
 
@@ -204,12 +204,12 @@ fn fix(graph: &Graph, (rule, ask): &(String, String)) -> Result<Fixed, Error> {
     let view = View::new(graph, &held)?;
     let sources = Sources::graph(&runtime.workspace().root, &view, graph);
     let made = match &ask.program {
-        Some(_) => commanded(&ask, &fixing, (runtime, &view as &dyn Model, &sources)),
+        Some(_) => commanded(&ask, &fixing, (runtime, &view as &dyn CodeModel, &sources)),
         None => proposed(
             graph,
             &ask,
             &fixing,
-            (runtime, &view as &dyn Model, &sources),
+            (runtime, &view as &dyn CodeModel, &sources),
         ),
     };
     if let Some(error) = view.failure() {
@@ -226,7 +226,7 @@ fn proposed(
     graph: &Graph,
     ask: &Ask,
     fixing: &Fixing,
-    (runtime, view, sources): (&Runtime, &dyn Model, &Sources),
+    (runtime, view, sources): (&Runtime, &dyn CodeModel, &Sources),
 ) -> Result<Made, String> {
     let finding = &ask.finding;
     let fixer = runtime
@@ -310,7 +310,7 @@ fn reordered(graph: &Graph, ops: &Operations) -> Result<Result<Lowered, String>,
 fn commanded(
     ask: &Ask,
     fixing: &Fixing,
-    (runtime, view, sources): (&Runtime, &dyn Model, &Sources),
+    (runtime, view, sources): (&Runtime, &dyn CodeModel, &Sources),
 ) -> Result<Made, String> {
     let (finding, Some(program)) = (&ask.finding, &ask.program) else {
         return Err("the fix has no program".to_owned());
@@ -355,7 +355,7 @@ fn within(
     scope: FixScope,
     finding: &Diagnostic,
     edits: &[TextEdit],
-    (view, sources): (&dyn Model, &Sources),
+    (view, sources): (&dyn CodeModel, &Sources),
 ) -> Result<(), String> {
     if scope == FixScope::Files {
         return Ok(());
@@ -390,7 +390,7 @@ fn within(
 fn lowered(
     ops: &[EditOp],
     runtime: &Runtime,
-    view: &dyn Model,
+    view: &dyn CodeModel,
     sources: &Sources,
 ) -> Result<Lowered, String> {
     let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);

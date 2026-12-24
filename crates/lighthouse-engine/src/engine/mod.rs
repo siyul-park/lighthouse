@@ -22,7 +22,7 @@ use lighthouse_graph::{Error as GraphError, Graph, Revision};
 use lighthouse_model::RunScope;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Params, Severity, Suppressed, exit,
-    ucm::{Applicability, File, Model, Project},
+    ucm::{Applicability, CodeModel, File, Project},
 };
 use lighthouse_plugin::{
     Directives, Findings, HostFile, LanguageProvider, Registry, Rule, Source, Workspace,

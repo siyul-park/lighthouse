@@ -2,7 +2,7 @@ pub mod propagation;
 
 use std::{collections::BTreeMap, path::Path};
 
-use lighthouse_model::ucm::{FlowKind, FunctionSummary, Model, Symbol, SymbolId, SymbolKind};
+use lighthouse_model::ucm::{CodeModel, FlowKind, FunctionSummary, Symbol, SymbolId, SymbolKind};
 use serde::{Deserialize, Serialize};
 
 /// The name of the [`Measures`] of a function: the query that pulls those of a
@@ -34,7 +34,7 @@ pub struct Measures {
 
 impl Measures {
     /// Measures `symbol`, whose summary is `summary`.
-    pub fn of(project: &dyn Model, symbol: &Symbol, summary: &FunctionSummary) -> Self {
+    pub fn of(project: &dyn CodeModel, symbol: &Symbol, summary: &FunctionSummary) -> Self {
         let (mut cyclomatic, mut cognitive) = (1, 0);
         for flow in &summary.flow {
             cyclomatic += match flow.kind {
@@ -81,7 +81,7 @@ impl Measures {
 }
 
 /// What is measured of the code declared in `file`, by symbol.
-pub fn measures(model: &dyn Model, file: &Path) -> BTreeMap<SymbolId, Measures> {
+pub fn measures(model: &dyn CodeModel, file: &Path) -> BTreeMap<SymbolId, Measures> {
     model
         .symbols_in(file)
         .filter_map(|symbol| Some((symbol.id.clone(), measure(model, symbol)?)))
@@ -90,7 +90,7 @@ pub fn measures(model: &dyn Model, file: &Path) -> BTreeMap<SymbolId, Measures> 
 
 /// What is measured of `symbol`: a function, method or variable that has a
 /// summary; `None` for any other.
-pub(crate) fn measure(model: &dyn Model, symbol: &Symbol) -> Option<Measures> {
+pub(crate) fn measure(model: &dyn CodeModel, symbol: &Symbol) -> Option<Measures> {
     if !matches!(
         symbol.kind,
         SymbolKind::Function | SymbolKind::Method | SymbolKind::Var

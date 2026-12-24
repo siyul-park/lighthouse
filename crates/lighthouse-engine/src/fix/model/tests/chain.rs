@@ -74,7 +74,7 @@ fn project_calling(result: &str, calls: bool) -> Project {
     let (h, h_place, h_summary) = function("h", "c.go", "int");
     let file = |path: &str| File {
         path: path.into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -149,7 +149,7 @@ fn with_module_level_use(without_f: bool) -> Project {
     let (f, _, summary) = function("f", "a.go", "int");
     let file = |path: &str| File {
         path: path.into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -302,7 +302,7 @@ fn agent() -> Agent {
 fn indexed() -> Outcome {
     let file = File {
         path: FILE.into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, sync::Arc};
 
 use serde::{Deserialize, Serialize};
 
-use super::{File, Model, Module, Symbol};
+use super::{CodeModel, File, Module, Symbol};
 use crate::{ExampleScope, TestScope};
 
 /// What a rule's subjects may be, besides being of its subject kind:
@@ -70,7 +70,7 @@ impl Applicability {
 
     /// [`Applicability::excludes_by`] with the test code `project` says the
     /// file declares.
-    pub fn excludes(&self, project: &dyn Model, file: &File) -> bool {
+    pub fn excludes(&self, project: &dyn CodeModel, file: &File) -> bool {
         self.excludes_by(file, || {
             project
                 .symbols_in(&file.path)
@@ -143,7 +143,7 @@ impl Applicability {
     /// example code as `tests` and `examples` demand. A symbol is test code
     /// when its file is a test file or its module exists to test another, and
     /// example code when its module is.
-    pub fn admits_symbol(&self, project: &dyn Model, symbol: &Symbol) -> bool {
+    pub fn admits_symbol(&self, project: &dyn CodeModel, symbol: &Symbol) -> bool {
         let file = project.file(&symbol.file);
         let language = project.language_of(symbol);
         if file.is_some_and(File::is_syntactic)
@@ -163,7 +163,7 @@ impl Applicability {
     /// Whether the file is in a language the rule covers: the language of
     /// the file itself, or the one analyzed in it, as a rule file holds CEL.
     fn admits_host(&self, file: &File) -> bool {
-        self.admits_language(&file.lang) || self.admits_language(file.analysis_language())
+        self.admits_language(&file.language) || self.admits_language(file.analysis_language())
     }
 
     /// Whether some region the host routed to another provider is a subject.

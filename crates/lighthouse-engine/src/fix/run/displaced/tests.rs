@@ -39,7 +39,7 @@ fn project(mut symbols: Vec<Symbol>, tests: &[&str]) -> Project {
     Project::merge([Fragment {
         files: vec![File {
             path: "m.py".into(),
-            lang: "python".to_owned(),
+            language: "python".to_owned(),
             generated: false,
             test: true,
             attributes: Default::default(),

@@ -5,7 +5,7 @@
 //! callback of a test suite, top-level code, and what they call). Needs that
 //! the file already breaks are left as they are.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{collections::BTreeMap, ops::Range, path::Path};
 
 use lighthouse_model::{
@@ -156,7 +156,7 @@ fn is_ready(
     })
 }
 
-fn start_of(project: &dyn Model, symbol: &Symbol) -> Position {
+fn start_of(project: &dyn CodeModel, symbol: &Symbol) -> Position {
     project
         .place(&symbol.id)
         .map_or(Position { line: 1, col: 1 }, |place| place.whole().start)

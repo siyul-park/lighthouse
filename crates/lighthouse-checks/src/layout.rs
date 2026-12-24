@@ -2,7 +2,7 @@
 //! and the vocabulary that tells a declaration's owner and visibility. Order
 //! keys registered by other plugins use the same vocabulary.
 
-use lighthouse_model::ucm::{File, MODULE_BODY, Model, Symbol, SymbolKind, Visibility};
+use lighthouse_model::ucm::{CodeModel, File, MODULE_BODY, Symbol, SymbolKind, Visibility};
 use lighthouse_plugin::Context;
 
 /// Declarations of the focused file in source order, one list per module the
@@ -17,7 +17,7 @@ pub fn declarations<'a>(ctx: &Context<'a>) -> Vec<Vec<&'a Symbol>> {
 }
 
 /// [`declarations`] of `file`.
-pub fn declarations_in<'a>(project: &'a dyn Model, file: &File) -> Vec<Vec<&'a Symbol>> {
+pub fn declarations_in<'a>(project: &'a dyn CodeModel, file: &File) -> Vec<Vec<&'a Symbol>> {
     let mut all: Vec<&Symbol> = project
         .symbols_in(&file.path)
         .filter(|s| is_declaration(project, s))
@@ -69,7 +69,7 @@ pub fn owner_key(symbol: &Symbol) -> Option<String> {
 /// A type, interface, constant, variable, function or method that is not a
 /// member of an interface, not nested in a function body and not the body of a
 /// module.
-pub fn is_declaration(project: &dyn Model, symbol: &Symbol) -> bool {
+pub fn is_declaration(project: &dyn CodeModel, symbol: &Symbol) -> bool {
     use SymbolKind::{Const, Function, Interface, Method, Type, Var};
     if !matches!(
         symbol.kind,

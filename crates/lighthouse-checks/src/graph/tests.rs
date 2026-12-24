@@ -14,7 +14,7 @@ use lighthouse_model::ucm::{Comment, Host};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, FunctionSummary, Model, Module, Node, Place, Project, Reference,
+        CodeModel, File, Fragment, FunctionSummary, Module, Node, Place, Project, Reference,
         ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Visibility,
     },
 };
@@ -51,7 +51,7 @@ fn at(line: u32) -> Span {
 /// calls they make by target and the modules it imports.
 #[derive(Clone, Default)]
 struct Spec {
-    lang: &'static str,
+    language: &'static str,
     module: String,
     functions: Vec<String>,
     methods: Vec<String>,
@@ -64,7 +64,7 @@ struct Spec {
 
 impl Spec {
     fn path(&self, at: usize) -> String {
-        format!("p{at}.{}", if self.lang == "go" { "go" } else { "rs" })
+        format!("p{at}.{}", if self.language == "go" { "go" } else { "rs" })
     }
 
     fn fragment(&self, path: &str) -> Fragment {
@@ -151,7 +151,7 @@ impl Spec {
         Fragment {
             files: vec![File {
                 path: path.into(),
-                lang: self.lang.to_owned(),
+                language: self.language.to_owned(),
                 generated: false,
                 test: false,
                 attributes: Default::default(),
@@ -198,7 +198,7 @@ fn summary(symbol: SymbolId) -> FunctionSummary {
 
 fn spec(module: &str, functions: &[&str]) -> Spec {
     Spec {
-        lang: "rust",
+        language: "rust",
         module: module.to_owned(),
         functions: functions.iter().map(|f| (*f).to_owned()).collect(),
         ..Spec::default()
@@ -249,7 +249,13 @@ fn random(rng: &mut Rng, specs: &mut Vec<Spec>) {
         11 if specs.len() > 2 => {
             specs.remove(at);
         }
-        _ => specs[at].lang = if specs[at].lang == "go" { "rust" } else { "go" },
+        _ => {
+            specs[at].language = if specs[at].language == "go" {
+                "rust"
+            } else {
+                "go"
+            }
+        }
     }
 }
 

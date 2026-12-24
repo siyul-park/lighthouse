@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use lighthouse_plugin::{Error, Queries, Reads, Workspace};
 
 use crate::{
@@ -20,7 +20,7 @@ use crate::{
 
 /// The queries of a model, for the rules whose reads are known.
 pub struct Local<'a> {
-    model: &'a (dyn Model + Sync),
+    model: &'a (dyn CodeModel + Sync),
     ws: &'a Workspace,
     reads: BTreeMap<String, Reads>,
     indexes: Computed<'a>,
@@ -30,7 +30,7 @@ pub struct Local<'a> {
 impl<'a> Local<'a> {
     /// The queries of `model` for what the rules read of subjects.
     pub fn new(
-        model: &'a (dyn Model + Sync),
+        model: &'a (dyn CodeModel + Sync),
         ws: &'a Workspace,
         reads: impl IntoIterator<Item = Reads>,
     ) -> Self {

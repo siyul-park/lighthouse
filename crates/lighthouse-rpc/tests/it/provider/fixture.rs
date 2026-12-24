@@ -48,7 +48,7 @@ impl Fixture {
             .iter()
             .map(|p| File {
                 path: p.into(),
-                lang: "go".to_owned(),
+                language: "go".to_owned(),
                 generated: false,
                 test: p.ends_with("_test.go"),
                 attributes: Default::default(),

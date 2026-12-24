@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use lighthouse_engine::Engine;
-use lighthouse_model::ucm::{Model, Node, Project, SymbolId, Target};
+use lighthouse_model::ucm::{CodeModel, Node, Project, SymbolId, Target};
 use lighthouse_spec::Config;
 
 use crate::support::copy;

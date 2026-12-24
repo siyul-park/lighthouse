@@ -9,7 +9,7 @@ fn a_fix_is_gated_by_the_host_language_for_the_overlay_and_the_analysis_language
 {
     let mut file = File {
         path: PathBuf::from("doc.md"),
-        lang: "markdown".to_owned(),
+        language: "markdown".to_owned(),
         generated: false,
         test: false,
         attributes: BTreeMap::new(),

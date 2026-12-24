@@ -1,4 +1,4 @@
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -45,7 +45,7 @@ fn call(from: &Symbol, to: &str) -> Reference {
 fn file_analysis_language_defaults_to_host_and_honors_embedded_override() {
     let mut file = File {
         path: PathBuf::from("settings.yaml"),
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
@@ -61,7 +61,7 @@ fn file_analysis_language_defaults_to_host_and_honors_embedded_override() {
 fn files_in_lists_the_files_directly_in_a_directory() {
     let file = |path: &str| File {
         path: PathBuf::from(path),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
@@ -259,7 +259,7 @@ fn a_reference_remembers_the_file_of_the_fragment_that_has_it() {
     let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
             path: path.into(),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),
@@ -301,7 +301,7 @@ fn an_import_at_several_places_is_one_reference_per_place_in_the_order_of_the_fi
     let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
             path: path.into(),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),
@@ -339,7 +339,7 @@ fn project_indexes_answer_by_file_symbol_and_call_graph() {
     let c = symbol("n", "c");
     let test_file = File {
         path: b.file.clone(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: true,
         attributes: Default::default(),
@@ -422,9 +422,9 @@ fn duplicate_ids_keep_the_first_declaration_and_leave_a_notice() {
     );
 }
 
-/// A fragment of one file of `lang` that declares the module `fixtures/x` and
+/// A fragment of one file of `language` that declares the module `fixtures/x` and
 /// its function `run`, called by `main`.
-fn fixture(lang: &str, extension: &str) -> Fragment {
+fn fixture(language: &str, extension: &str) -> Fragment {
     let run = Symbol {
         file: format!("fixtures/x.{extension}").into(),
         ..symbol("fixtures/x", "run")
@@ -435,7 +435,7 @@ fn fixture(lang: &str, extension: &str) -> Fragment {
     };
     Fragment {
         files: vec![File {
-            lang: lang.to_owned(),
+            language: language.to_owned(),
             ..file_of(&run)
         }],
         modules: vec![Module {
@@ -751,7 +751,7 @@ fn project_implementers_follow_the_interfaces_of_a_type() {
 fn file_of(symbol: &Symbol) -> File {
     File {
         path: symbol.file.clone(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
@@ -801,7 +801,7 @@ fn host(attributes: &[(&str, &str)]) -> Fragment {
     Fragment {
         files: vec![File {
             path: PathBuf::from("README.md"),
-            lang: "markdown".to_owned(),
+            language: "markdown".to_owned(),
             generated: false,
             test: false,
             regions: attributes
@@ -925,7 +925,7 @@ fn a_syntactic_edge_to_a_bare_name_reaches_the_one_symbol_of_the_project_so_name
 fn file_is_example_when_every_region_of_it_is_example_code() {
     let file = |regions: Option<&str>| File {
         path: PathBuf::from("README.md"),
-        lang: "markdown".to_owned(),
+        language: "markdown".to_owned(),
         generated: false,
         test: false,
         regions: regions.map(regions_of).unwrap_or_default(),
@@ -944,7 +944,7 @@ fn file_is_example_when_every_region_of_it_is_example_code() {
 fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
     let file = |attributes: &[(&str, &str)]| File {
         path: PathBuf::from("foo_arm64_test.go"),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: true,
         stem: attributes
@@ -975,7 +975,7 @@ fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
 fn the_attributes_of_a_file_survive_a_format_that_does_not_describe_itself() {
     let mut file = File {
         path: PathBuf::from("a.go"),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
@@ -996,7 +996,7 @@ fn the_attributes_of_a_file_survive_a_format_that_does_not_describe_itself() {
 fn a_file_attribute_is_text_on_a_command_line() {
     let mut file = File {
         path: PathBuf::from("a.rs"),
-        lang: "rust".to_owned(),
+        language: "rust".to_owned(),
         generated: false,
         test: false,
         attributes: BTreeMap::new(),

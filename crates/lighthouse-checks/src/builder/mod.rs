@@ -14,8 +14,8 @@ use std::{
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Comment, FunctionSummary, LoadNeed, MODULE_BODY, Model, Node, Reference, Symbol, SymbolId,
-        SymbolKind,
+        CodeModel, Comment, FunctionSummary, LoadNeed, MODULE_BODY, Node, Reference, Symbol,
+        SymbolId, SymbolKind,
     },
 };
 use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
@@ -46,12 +46,12 @@ const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "
 /// without it unless an expression reads what it holds.
 #[derive(Clone, Copy)]
 pub(super) struct Summary<'p> {
-    project: &'p dyn Model,
+    project: &'p dyn CodeModel,
     symbol: &'p SymbolId,
 }
 
 impl<'p> Summary<'p> {
-    pub(super) fn of(project: &'p dyn Model, symbol: &'p Symbol) -> Self {
+    pub(super) fn of(project: &'p dyn CodeModel, symbol: &'p Symbol) -> Self {
         Self {
             project,
             symbol: &symbol.id,
@@ -65,7 +65,7 @@ impl<'p> Summary<'p> {
 
 /// Builds the values of one check over one file (or the project).
 pub(crate) struct Builder<'a> {
-    project: &'a dyn Model,
+    project: &'a dyn CodeModel,
     needs: &'a Needs,
     naming: Tests<'a>,
     indexes: &'a dyn Indexes,
@@ -105,7 +105,7 @@ struct Related<'a> {
 /// workspace.
 #[derive(Clone, Copy)]
 pub struct Over<'a> {
-    pub model: &'a dyn Model,
+    pub model: &'a dyn CodeModel,
     pub indexes: &'a dyn Indexes,
     pub ws: &'a Workspace,
 }
@@ -543,7 +543,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn project(&self) -> &'a dyn Model {
+    pub(crate) fn project(&self) -> &'a dyn CodeModel {
         self.project
     }
 
@@ -804,7 +804,7 @@ pub(crate) fn span(file: &Path, span: Span) -> Value {
 
 /// The modules holding tests, by the module they test (its `test_of`, else
 /// itself): a module is tested by those under a root that is it or holds it.
-pub fn tests(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
+pub fn tests(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for m in project
         .modules()

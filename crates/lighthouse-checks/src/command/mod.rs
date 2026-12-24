@@ -14,7 +14,7 @@ mod arms;
 mod batch;
 pub mod sarif;
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -849,7 +849,7 @@ fn stderr_of(ran: &Ran) -> String {
         .collect()
 }
 
-fn known(project: &dyn Model, path: &Path) -> bool {
+fn known(project: &dyn CodeModel, path: &Path) -> bool {
     project.file(path).is_some()
 }
 

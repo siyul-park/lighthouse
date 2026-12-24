@@ -60,7 +60,7 @@ fn python_with(text: &str, declared: Vec<(Symbol, Place)>, references: Vec<Refer
     let project = Project::merge([Fragment {
         files: vec![File {
             path: FILE.into(),
-            lang: "python".to_owned(),
+            language: "python".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

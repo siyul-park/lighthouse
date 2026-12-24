@@ -1,6 +1,6 @@
 //! What a file needs of its own declarations as it loads.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use lighthouse_model::{
     Position, Span,
     ucm::{
@@ -63,7 +63,7 @@ fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, references: Vec<Referen
     let (symbols, places) = symbols.into_iter().unzip();
     let mut file = File {
         path: FILE.into(),
-        lang: "python".to_owned(),
+        language: "python".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

@@ -83,7 +83,7 @@ fn case(text: &str, symbols: &[(&str, u32, u32)], references: Vec<Reference>) ->
     let project = Project::merge([Fragment {
         files: vec![File {
             path: FILE.into(),
-            lang: "src".to_owned(),
+            language: "src".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

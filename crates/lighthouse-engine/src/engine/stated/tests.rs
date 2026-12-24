@@ -8,7 +8,7 @@ fn fragment(path: &str) -> Fragment {
     Fragment {
         files: vec![File {
             path: path.into(),
-            lang: "rust".to_owned(),
+            language: "rust".to_owned(),
             generated: false,
             test: false,
             attributes: Default::default(),

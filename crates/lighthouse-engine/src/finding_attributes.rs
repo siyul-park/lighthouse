@@ -1,4 +1,4 @@
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_graph::Graph;
@@ -11,7 +11,7 @@ use crate::{Error, engine::Input};
 /// What was known about the subject of each finding, frozen into the finding's
 /// record so a later review can snapshot it without reading the code again.
 pub(crate) struct FindingAttributes<'a> {
-    project: &'a dyn Model,
+    project: &'a dyn CodeModel,
     graph: &'a Graph,
     /// What measures the code.
     measuring: Option<&'a dyn Pulling>,
@@ -20,7 +20,7 @@ pub(crate) struct FindingAttributes<'a> {
 
 impl<'a> FindingAttributes<'a> {
     pub(crate) fn new(
-        (project, graph): (&'a dyn Model, &'a Graph),
+        (project, graph): (&'a dyn CodeModel, &'a Graph),
         measuring: Option<&'a dyn Pulling>,
         inputs: &'a [Input],
     ) -> Self {
@@ -42,7 +42,7 @@ impl<'a> FindingAttributes<'a> {
     pub(crate) fn of(&self, diagnostic: &Diagnostic) -> Result<Value, Error> {
         let mut attributes = Map::new();
         if let Some(file) = self.project.file(&diagnostic.file) {
-            attributes.insert("language".to_owned(), json!(file.lang));
+            attributes.insert("language".to_owned(), json!(file.language));
         }
         match diagnostic.symbol.as_deref().and_then(SymbolId::parse) {
             Some(id) => attributes.extend(self.symbol_attributes(&id, &diagnostic.file)?),

@@ -157,7 +157,7 @@ impl Fake {
 pub(super) fn file(path: &str) -> File {
     File {
         path: path.into(),
-        lang: "fake".to_owned(),
+        language: "fake".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

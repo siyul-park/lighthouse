@@ -7,7 +7,7 @@
 //! Applying it later is writing exactly what was shown, if the files are still
 //! as they were, and never making the fix again.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
@@ -676,7 +676,7 @@ enum Slot {
 /// whose provider analyzes the overlay the edit is verified in, and the
 /// language the file is analyzed as, whose capabilities the fix needs.
 pub(super) fn gate_languages(file: Option<&lighthouse_model::ucm::File>) -> (&str, &str) {
-    file.map_or(("", ""), |f| (f.lang.as_str(), f.analysis_language()))
+    file.map_or(("", ""), |f| (f.language.as_str(), f.analysis_language()))
 }
 
 /// The finding left without a fix, and why.

@@ -7,8 +7,8 @@ use std::path::Path;
 use lighthouse_model::{
     Document, Position, Span,
     ucm::{
-        Condition, Flow, FlowKind, Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind,
-        Target, Visibility,
+        CodeModel, Condition, Flow, FlowKind, Module, Node, Reference, Symbol, SymbolId,
+        SymbolKind, Target, Visibility,
     },
 };
 
@@ -55,20 +55,20 @@ pub(crate) fn pos(p: Position) -> u64 {
 
 /// Where a declaration is: the span of its place, which moves with any edit
 /// above it.
-pub(crate) fn span_of(project: &dyn Model, id: &SymbolId) -> Span {
+pub(crate) fn span_of(project: &dyn CodeModel, id: &SymbolId) -> Span {
     project.place(id).map_or(UNPLACED, |place| place.span)
 }
 
 /// The whole declaration, from its first doc comment or attribute to its last
 /// token; its span where the provider does not report the extent.
-pub(crate) fn extent_of(project: &dyn Model, id: &SymbolId) -> Span {
+pub(crate) fn extent_of(project: &dyn CodeModel, id: &SymbolId) -> Span {
     project.place(id).map_or(UNPLACED, |place| place.whole())
 }
 
 /// The stem of a file: what its provider states, else its name without the
 /// extension. A provider leaves out of it what the language reads as no part
 /// of the name, such as Go's build constraint suffixes.
-pub(crate) fn file_stem(project: &dyn Model, file: &Path) -> String {
+pub(crate) fn file_stem(project: &dyn CodeModel, file: &Path) -> String {
     project
         .file(file)
         .and_then(|f| f.stem.clone())
@@ -79,7 +79,7 @@ pub(crate) fn file_stem(project: &dyn Model, file: &Path) -> String {
         .unwrap_or_default()
 }
 
-pub(crate) fn symbol(project: &dyn Model, s: &Symbol) -> Value {
+pub(crate) fn symbol(project: &dyn CodeModel, s: &Symbol) -> Value {
     symbol_with(project, s, true, &|_| true)
 }
 
@@ -87,7 +87,7 @@ pub(crate) fn symbol(project: &dyn Model, s: &Symbol) -> Value {
 /// what it says (`doc` too) only when `placed`, and only the fields `want`
 /// names, and its id.
 pub(crate) fn symbol_with(
-    project: &dyn Model,
+    project: &dyn CodeModel,
     s: &Symbol,
     placed: bool,
     want: &dyn Fn(&str) -> bool,
@@ -97,10 +97,10 @@ pub(crate) fn symbol_with(
         return value;
     };
     if want("language") {
-        let lang = project
+        let language = project
             .language_of(s)
             .map_or_else(String::new, str::to_owned);
-        map.insert("language".to_owned(), json!(lang));
+        map.insert("language".to_owned(), json!(language));
     }
     if placed && want("doc") {
         let doc = project
@@ -115,7 +115,7 @@ pub(crate) fn symbol_with(
 /// A symbol with its function summary; the metrics are zero for a symbol
 /// that has no body.
 pub(crate) fn function(
-    project: &dyn Model,
+    project: &dyn CodeModel,
     s: &Symbol,
     want: &dyn Fn(&str) -> bool,
 ) -> Option<Value> {
@@ -166,7 +166,7 @@ pub(crate) fn reference_ids<'a>(
 
 /// A reference as the expressions see it, standing in `file` with the `id`,
 /// its `from` as a node related to another has it.
-pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
+pub(crate) fn reference(project: &dyn CodeModel, r: &Reference, file: &Path, id: &str) -> Value {
     let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
         // A name nothing in the project declares.
@@ -192,7 +192,7 @@ pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &st
 }
 
 /// The id of what `target` names, its name and its `::` path.
-pub(crate) fn named<'a>(project: &'a dyn Model, target: &'a Target) -> Named<'a> {
+pub(crate) fn named<'a>(project: &'a dyn CodeModel, target: &'a Target) -> Named<'a> {
     let (id, name, qualified_name) = match target {
         Target::Resolved(Node::Module(m)) => (m.as_str(), m.as_str(), m.as_str()),
         Target::Resolved(Node::Symbol(id)) => (
@@ -233,7 +233,7 @@ pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
 /// The module of the symbol of `file` that comes first by position, which is
 /// the module its subjects are in; `None` for a file that declares none.
 pub(crate) fn file_module(
-    project: &dyn Model,
+    project: &dyn CodeModel,
     file: &lighthouse_model::ucm::File,
 ) -> Option<String> {
     project
@@ -248,7 +248,7 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     json!({
         "path": m.path,
         "name": m.name.clone().unwrap_or_else(|| m.path.clone()),
-        "language": declared.lang,
+        "language": declared.language,
         "test_of": m.test_of.clone().unwrap_or_default(),
         "files": declared.files.len(),
         "lines": declared.lines,
@@ -258,7 +258,11 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     })
 }
 
-pub(crate) fn file(project: &dyn Model, f: &lighthouse_model::ucm::File, lines: usize) -> Value {
+pub(crate) fn file(
+    project: &dyn CodeModel,
+    f: &lighthouse_model::ucm::File,
+    lines: usize,
+) -> Value {
     let functions = project
         .symbols_in(&f.path)
         .filter(|s| matches!(s.kind, SymbolKind::Function | SymbolKind::Method))
@@ -305,7 +309,7 @@ fn range(span: Span) -> Value {
 /// `documented`) only when `placed`: without them it is the declaration's
 /// shape, which a body edit leaves as it was. Only the fields `want` names
 /// are made, and the id.
-fn shaped(project: &dyn Model, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> bool) -> Value {
+fn shaped(project: &dyn CodeModel, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> bool) -> Value {
     let mut map = serde_json::Map::new();
     let mut put = |name: &str, value: &dyn Fn() -> Value| {
         if name == "id" || want(name) {
@@ -373,7 +377,7 @@ fn qualified_of(target: &Target) -> &str {
     }
 }
 
-fn graph_node(project: &dyn Model, n: &Node) -> Value {
+fn graph_node(project: &dyn CodeModel, n: &Node) -> Value {
     match n {
         Node::Module(m) => {
             json!({ "kind": "module", "id": m, "module": m, "name": m, "qualified_name": m, "external": false })

@@ -100,7 +100,7 @@ impl ContradictionSearch {
             let file = &input.file;
             let rules = match engine
                 .config
-                .resolve(&file.path, &file.lang, &engine.projects)
+                .resolve(&file.path, &file.language, &engine.projects)
             {
                 Ok(rules) => rules,
                 Err(why) => {
@@ -113,7 +113,7 @@ impl ContradictionSearch {
             };
             let attributes = match engine.config.attribute_params(
                 &file.path,
-                &file.lang,
+                &file.language,
                 &engine.projects,
             ) {
                 Ok(attributes) => attributes,
@@ -126,22 +126,21 @@ impl ContradictionSearch {
                 }
             };
             let params = format!("{attributes:?}");
-            if !seen.insert((file.lang.clone(), Arc::as_ptr(&rules), params)) {
+            if !seen.insert((file.language.clone(), Arc::as_ptr(&rules), params)) {
                 continue;
             }
             let order: Rules = rules
                 .iter()
                 .filter(|(id, c)| {
                     c.level.is_some()
-                        && self
-                            .catalog
-                            .rule(id)
-                            .is_some_and(|rule| rule.applies_to(&file.lang) && self.orders(rule))
+                        && self.catalog.rule(id).is_some_and(|rule| {
+                            rule.applies_to(&file.language) && self.orders(rule)
+                        })
                 })
                 .map(|(id, c)| (id.clone(), c.clone()))
                 .collect();
             if !order.is_empty() {
-                cells.push((file.lang.clone(), order, attributes));
+                cells.push((file.language.clone(), order, attributes));
             }
         }
         cells
