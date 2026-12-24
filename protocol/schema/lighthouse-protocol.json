@@ -2157,7 +2157,7 @@
           "type": "array"
         },
         "reads": {
-          "description": "Absolute paths of files outside the project whose content the answer\ndepended on (a `replace` target, a workspace member). The host records\nthem with the answer, as a depfile does, and asks again when one\nchanged.",
+          "description": "Absolute paths of what the answer depended on that neither the unit's\nfiles nor the settings hold: files outside the project (a `replace`\ntarget, a workspace member), files of the project that are not listed\n(ignored or vendored sources), and directories, for the names they hold\n(where an embed pattern looks). The host records them with the answer,\nas a depfile does, and asks again when one changed.",
           "items": {
             "type": "string"
           },

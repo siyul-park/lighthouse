@@ -25,7 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, CodeModel, File, Project},
 };
 use lighthouse_plugin::{
-    Checker, Directives, Findings, HostFile, LanguageProvider, Registry, Source, Workspace,
+    Asked, Checker, Directives, Findings, HostFile, LanguageProvider, Registry, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -164,10 +164,20 @@ pub struct Run {
 
 impl Run {
     /// Whether an incomplete part is one that another run of the same key may not have.
-    pub(crate) fn has_unkeyed_gap(&self) -> bool {
+    pub(crate) fn has_unkeyed_gap(&self, asked: &Asked) -> bool {
+        // A node that did not finish says so again when it is asked again.
+        let of_asked = |part: &Incomplete| {
+            let file = part.path.as_deref().map(Path::to_string_lossy);
+            asked.iter().any(|((rule, at, _), said)| {
+                part.provider.is_none()
+                    && part.rule.as_ref() == Some(rule)
+                    && file.as_deref().unwrap_or_default() == at
+                    && said.as_ref().err() == Some(&part.reason)
+            })
+        };
         self.incomplete
             .iter()
-            .any(|part| !self.keyed.contains(part))
+            .any(|part| !self.keyed.contains(part) && !of_asked(part))
     }
 
     /// The findings of error or warn severity.

@@ -18,7 +18,7 @@ use super::injections::Injecting;
 use super::*;
 use crate::{
     Error as EngineError,
-    graph::{API, CLAIMED, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS},
+    graph::{API, CLAIMED, Disk, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS},
 };
 use lighthouse_model::ucm::{ORDERED_BY, PAYLOAD, Payload, REGIONS_UNIT};
 
@@ -29,6 +29,7 @@ struct Lane<'a> {
     call: Call<'a>,
     /// The key of the unit of regions, none without regions.
     regions: Option<String>,
+    disk: Disk,
 }
 
 /// What one provider is asked in a run: its units, and the regions of the host
@@ -193,6 +194,7 @@ impl Engine {
                 id: self.provider(language).manifest().id.clone(),
                 regions: self.regions_key(language, &call.regions),
                 call,
+                disk: Disk::default(),
             })
             .collect();
         let started = std::time::Instant::now();
@@ -388,7 +390,8 @@ impl Engine {
             let stored = graph.input(&FRAGMENT, &unit)?;
             let imports = Self::imports_now(graph, lane, stored.as_deref())?;
             let payload = lighthouse_graph::holds(graph, &PAYLOAD, &unit)?;
-            if payload && stored.is_some_and(|stored| holds(&stored, &key, &imports)) {
+            if payload && stored.is_some_and(|stored| holds(&stored, (&key, &imports), &lane.disk))
+            {
                 continue;
             }
             if let Some((answer, payload)) = self.earlier(graph, lane, &unit, &key)? {
@@ -431,7 +434,7 @@ impl Engine {
     ) -> Result<Option<(Stored, Payload)>, EngineError> {
         for answer in FRAGMENT.retained(graph, unit)? {
             let imports = Self::imports_now(graph, lane, Some(&answer))?;
-            if !holds(&answer, key, &imports) {
+            if !holds(&answer, (key, &imports), &lane.disk) {
                 continue;
             }
             let current = graph.input(&PAYLOAD, unit)?;
@@ -557,7 +560,10 @@ impl Engine {
                 .iter()
                 .map(|import| (import.clone(), api_now(graph, lane, &apis, import)))
                 .collect();
-            stored.push((lane.at(&unit.id), stored_of(unit, asked, clean, imports)?));
+            stored.push((
+                lane.at(&unit.id),
+                stored_of(unit, (asked, &lane.disk), clean, imports)?,
+            ));
         }
         for (unit, (meta, payload)) in stored {
             graph.set_input(&FRAGMENT, &unit, meta, Durability::Volatile)?;
@@ -664,10 +670,10 @@ fn withdraw(
 
 /// Whether an answer is what a unit needs: asked under its key, clean, with
 /// the files it read as they were and its imports' `api` as they are.
-fn holds(stored: &Stored, key: &str, imports: &BTreeMap<String, String>) -> bool {
+fn holds(stored: &Stored, (key, imports): (&str, &BTreeMap<String, String>), disk: &Disk) -> bool {
     stored.key == key
         && stored.clean
-        && !stored.reads.iter().any(|read| read.moved(stored.at))
+        && !stored.reads.iter().any(|read| read.moved(stored.at, disk))
         && stored
             .imports
             .iter()
@@ -702,7 +708,7 @@ fn api_now(graph: &Graph, lane: &Lane<'_>, round: &BTreeMap<&str, &str>, import:
 /// the host reads of every unit and the fragments it reads of those it needs.
 fn stored_of(
     unit: &Fragments,
-    asked: &Pending<'_>,
+    (asked, disk): (&Pending<'_>, &Disk),
     clean: bool,
     imports: Vec<(String, String)>,
 ) -> Result<(Stored, Payload), EngineError> {
@@ -727,7 +733,7 @@ fn stored_of(
         clean,
         imports,
         api: unit.api.clone(),
-        reads: unit.reads.iter().map(|path| Read::of(path)).collect(),
+        reads: unit.reads.iter().map(|path| Read::of(path, disk)).collect(),
         at: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |since| {
