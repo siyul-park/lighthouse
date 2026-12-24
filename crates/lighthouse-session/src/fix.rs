@@ -219,13 +219,13 @@ impl Fixed {
         // One line for the findings of a rule that one change fixes.
         let verb = if self.dry_run { "would fix" } else { "fixed" };
         let mut shared: BTreeMap<(usize, &str), usize> = BTreeMap::new();
-        for fix in &self.applied {
+        for fix in self.applied.iter().filter(|fix| !fix.follow_up) {
             if let Some(number) = fix.fix {
                 *shared.entry((number, &fix.rule)).or_default() += 1;
             }
         }
         for fix in &self.applied {
-            let count = match fix.fix {
+            let count = match fix.fix.filter(|_| !fix.follow_up) {
                 None => 1,
                 // The first line of a rule's share tells of all of it.
                 Some(number) => match shared.remove(&(number, fix.rule.as_str())) {
@@ -438,7 +438,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     // the number of each that is for several.
     let change = |fix: &AppliedFix| (fix.round, fix.fix.clone());
     let mut shared: BTreeMap<(usize, Fingerprint), usize> = BTreeMap::new();
-    for fix in &report.applied {
+    for fix in report.applied.iter().filter(|fix| !fix.follow_up) {
         *shared.entry(change(fix)).or_default() += 1;
     }
     let numbers: BTreeMap<&(usize, Fingerprint), usize> = shared
@@ -451,14 +451,20 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         .applied
         .iter()
         .map(|fix| Applied {
-            fix: numbers.get(&change(fix)).copied(),
+            fix: numbers
+                .get(&change(fix))
+                .copied()
+                .filter(|_| !fix.follow_up),
             ..Applied::new(fix, &plan)
         })
         .collect();
     let shown = report
         .applied
         .iter()
-        .filter_map(|fix| Some((fix.preview.clone()?, shared[&change(fix)])))
+        .filter_map(|fix| {
+            let findings = shared.get(&change(fix)).copied().unwrap_or(1);
+            Some((fix.preview.clone()?, findings))
+        })
         .chain(
             report
                 .previews
