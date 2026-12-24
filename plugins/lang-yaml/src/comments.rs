@@ -80,8 +80,9 @@ fn collect(
                 collect(walk, item, out)?;
             }
         }
+        YamlData::Tagged(_, inner) => collect(walk, inner, out)?,
         _ => {
-            let (start, end) = walk.range(node)?;
+            let (start, end) = walk.scalar_range(node)?;
             out.push(start..end);
         }
     }
