@@ -21,7 +21,7 @@
               "kind": "else"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -39,7 +39,7 @@
           "statements": 4,
           "symbol": "flow::branches#function",
           "tokens": 21,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -49,7 +49,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -67,7 +67,7 @@
           "statements": 4,
           "symbol": "flow::guarded#function",
           "tokens": 30,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -77,7 +77,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -95,7 +95,7 @@
           "statements": 4,
           "symbol": "flow::dispatcher#function",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -105,7 +105,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -123,7 +123,7 @@
           "statements": 3,
           "symbol": "flow::explicit_returns#function",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -132,7 +132,7 @@
               "kind": "switch"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -145,13 +145,13 @@
           "statements": 3,
           "symbol": "flow::side_effects#function",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "flow::touch#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "flow": [
@@ -160,7 +160,7 @@
               "kind": "switch"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -178,7 +178,7 @@
           "statements": 5,
           "symbol": "flow::statements_in_arms#function",
           "tokens": 19,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -187,7 +187,7 @@
               "kind": "if"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -205,7 +205,7 @@
           "statements": 3,
           "symbol": "flow::let_else#function",
           "tokens": 17,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -217,7 +217,7 @@
               "kind": "else"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -235,7 +235,7 @@
           "statements": 3,
           "symbol": "flow::if_let#function",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -262,7 +262,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 3,
+          "maxNesting": 3,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -280,7 +280,7 @@
           "statements": 11,
           "symbol": "flow::loops#function",
           "tokens": 56,
-          "top_level": 5
+          "topLevel": 5
         },
         {
           "flow": [
@@ -293,7 +293,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -311,7 +311,7 @@
           "statements": 4,
           "symbol": "flow::closures#function",
           "tokens": 33,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -331,7 +331,7 @@
           "statements": 2,
           "symbol": "flow::question#function",
           "tokens": 20,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -367,7 +367,7 @@
           "statements": 1,
           "symbol": "flow::logic#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -382,7 +382,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -400,7 +400,7 @@
           "statements": 3,
           "symbol": "flow::factorial#function",
           "tokens": 20,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -414,7 +414,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -427,7 +427,7 @@
           "statements": 2,
           "symbol": "flow::Walker::walk#method",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -442,7 +442,7 @@
           "statements": 1,
           "symbol": "flow::outer#function",
           "tokens": 14,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -457,7 +457,7 @@
           "statements": 1,
           "symbol": "flow::outer::inner#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -471,7 +471,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "returns": 1,
           "signature": {
             "params": [],
@@ -484,7 +484,7 @@
           "statements": 5,
           "symbol": "flow::asyncs#function",
           "tokens": 21,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -534,7 +534,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -555,7 +555,7 @@
           "statements": 15,
           "symbol": "flow::branch#function",
           "tokens": 84,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -1500,7 +1500,7 @@
               "line": 158
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"

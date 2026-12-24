@@ -91,7 +91,7 @@
           "statements": 1,
           "symbol": "src/pkg/mod::compute#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -149,13 +149,13 @@
           "statements": 1,
           "symbol": "tests/test_mod::test_compute#test",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "tests/test_mod",
-          "test_of": "src/pkg/mod"
+          "testOf": "src/pkg/mod"
         }
       ],
       "references": [

@@ -24,7 +24,7 @@
           "statements": 1,
           "symbol": "lib::helper#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -39,7 +39,7 @@
           "statements": 1,
           "symbol": "lib::Widget#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -54,7 +54,7 @@
           "statements": 1,
           "symbol": "lib::Widget::render#method",
           "tokens": 12,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -74,7 +74,7 @@
           "statements": 1,
           "symbol": "lib::Widget::create#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -94,7 +94,7 @@
           "statements": 1,
           "symbol": "lib::twice#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -319,7 +319,7 @@
             "col": 45,
             "line": 11
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 13
           },
@@ -355,7 +355,7 @@
             "col": 39,
             "line": 15
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 17
           },
@@ -391,7 +391,7 @@
             "col": 30,
             "line": 20
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 22
           },
@@ -442,7 +442,7 @@
           "statements": 1,
           "symbol": "main::run#function",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

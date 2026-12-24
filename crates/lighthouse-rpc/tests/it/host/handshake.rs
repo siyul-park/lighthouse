@@ -298,5 +298,5 @@ fn a_plugin_that_lists_the_derived_capability_or_declares_empty_tokens_is_refuse
         Ok(_) => panic!("{mode} connected"),
     };
     assert!(message("comments_listed").contains("lists the capability `comments`"));
-    assert!(message("comments_empty").contains("`line_comment` is empty"));
+    assert!(message("comments_empty").contains("`lineComment` is empty"));
 }

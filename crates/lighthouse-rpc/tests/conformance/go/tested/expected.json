@@ -21,7 +21,7 @@
           "statements": 0,
           "symbol": "api::Open#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -238,7 +238,7 @@
           "statements": 1,
           "symbol": "impl::File::Close#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -250,7 +250,7 @@
           "statements": 0,
           "symbol": "impl::File::Flush#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [

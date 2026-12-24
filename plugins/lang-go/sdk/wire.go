@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.20"
+const ProtocolVersion = "0.21"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -22,8 +22,8 @@ type WorkspaceFolder struct {
 	URI string `json:"uri"`
 }
 
-// InitializeParams: First request, sent by the host. Fields of protocol messages are camelCase;
-// fields of the code model are snake_case.
+// InitializeParams: First request, sent by the host. Every key of a message is lowerCamelCase,
+// as in LSP; enum values keep the case they have.
 type InitializeParams struct {
 	// Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 	// plugin. For diagnostics, except that the plugin's name is its id.
@@ -37,14 +37,14 @@ type InitializeParams struct {
 // configuration (`comments.lineComment`, `comments.blockComment`).
 type Comments struct {
 	// What opens and what closes a comment that may span lines.
-	BlockComment []string `json:"block_comment,omitempty"`
+	BlockComment []string `json:"blockComment,omitempty"`
 	// The exact text the host writes before `lighthouse:` when it adds a
 	// directive; by default the line token and a space, else the block open
 	// and a space (the block close follows the directive, after a space). Go
 	// declares `//`, because godoc leaves out only `//lighthouse:`.
 	Directive string `json:"directive,omitempty"`
 	// What starts a comment that runs to the end of the line.
-	LineComment string `json:"line_comment,omitempty"`
+	LineComment string `json:"lineComment,omitempty"`
 }
 
 // TestNaming: The convention that ties a top-level test function to the public symbol it
@@ -59,7 +59,7 @@ type TestNaming struct {
 	// not an owner test.
 	Prefix string `json:"prefix"`
 	// Names are compared in snake case (Rust tests are `snake_case`).
-	SnakeCase bool `json:"snake_case"`
+	SnakeCase bool `json:"snakeCase"`
 	// `TestGet_Missing` is a second owner of `Get`, not a case of it.
 	Variants bool `json:"variants"`
 }
@@ -67,10 +67,10 @@ type TestNaming struct {
 // Conventions: Layout conventions of a language that the host cannot infer from its files.
 type Conventions struct {
 	// Globs of test files.
-	TestGlobs []string `json:"test_globs"`
+	TestGlobs []string `json:"testGlobs"`
 	// How tests are named after the symbols they own. The project may
 	// replace each part in `[languages.<id>] testNaming`.
-	TestNaming TestNaming `json:"test_naming"`
+	TestNaming TestNaming `json:"testNaming"`
 }
 
 // Units: The mapping from files to units, declared by the language as Bazel and
@@ -127,7 +127,7 @@ type LanguageManifest struct {
 	// the code that uses it as the module loads. The host then keeps the
 	// references whose `when` is `load` in order when it moves declarations;
 	// languages with order-free package scope (Go, Rust) leave it unset.
-	OrderedDeclarations bool `json:"ordered_declarations,omitempty"`
+	OrderedDeclarations bool `json:"orderedDeclarations,omitempty"`
 	// Among providers matching a file, the higher priority wins.
 	Priority int `json:"priority"`
 	// How the host groups the language's files into the units it indexes and
@@ -239,7 +239,7 @@ type FileRef struct {
 	// no disk.
 	Region *Region `json:"region,omitempty"`
 	// Return the parsed tree of this file to the common source selector.
-	SourceAST bool `json:"source_ast,omitempty"`
+	SourceAST bool `json:"sourceAst,omitempty"`
 }
 
 // UnitRef: A unit to index: its files, or the regions selected in the host files.
@@ -331,7 +331,7 @@ type FileInfo struct {
 type Event struct {
 	// `error-assert`: whether the one asserted type implements `error`;
 	// absent where no one type is asserted.
-	AssertsError *bool  `json:"asserts_error,omitempty"`
+	AssertsError *bool  `json:"assertsError,omitempty"`
 	Detail       string `json:"detail,omitempty"`
 	// What a function body does that a rule may flag; the same kinds for every
 	// language, each only where the language has it. One of "error-compare", "error-assert", "error-format".
@@ -416,12 +416,12 @@ type FunctionSummary struct {
 	Flow []Flow `json:"flow,omitempty"`
 	// Target of the call the body consists of when it passes the receiver and
 	// every parameter on, in order.
-	ForwardsTo string `json:"forwards_to,omitempty"`
+	ForwardsTo string `json:"forwardsTo,omitempty"`
 	// The function implements a method that a trait or interface declares
 	// elsewhere (a method of a trait impl in Rust).
 	Implementation bool `json:"implementation,omitempty"`
 	// Deepest level of nested constructs; a flat body is 0.
-	MaxNesting int `json:"max_nesting,omitempty"`
+	MaxNesting int `json:"maxNesting,omitempty"`
 	Params     int `json:"params,omitempty"`
 	// A method whose provider could not tell whether it implements an
 	// interface, because the interface may be in a unit it did not read: the
@@ -436,7 +436,7 @@ type FunctionSummary struct {
 	// Leaf tokens of the body.
 	Tokens int `json:"tokens"`
 	// Statements directly in the body, not in nested blocks.
-	TopLevel int `json:"top_level"`
+	TopLevel int `json:"topLevel"`
 }
 
 // Module: Package, directory or namespace; `path` identifies it project-wide.
@@ -445,7 +445,7 @@ type Module struct {
 	Name string `json:"name,omitempty"`
 	Path string `json:"path"`
 	// Path of the module whose public surface this one tests from outside.
-	TestOf string `json:"test_of,omitempty"`
+	TestOf string `json:"testOf,omitempty"`
 }
 
 // Node: A reference endpoint: a whole module or one symbol.
@@ -495,7 +495,7 @@ type Reference struct {
 	// initializer of a variable or a class field, a decorator, a class base
 	// or a default argument (Python), or the top-level code of the file. A
 	// `load` use of a name needs the name bound above it (languages that
-	// declare `ordered_declarations`). One of "call", "load".
+	// declare `orderedDeclarations`). One of "call", "load".
 	When string `json:"when,omitempty"`
 }
 
@@ -516,7 +516,7 @@ type Symbol struct {
 	Body *Position `json:"body,omitempty"`
 	// Where the body ends, exclusive: only for a body that does not end where
 	// `span` does.
-	BodyEnd *Position `json:"body_end,omitempty"`
+	BodyEnd *Position `json:"bodyEnd,omitempty"`
 	Doc     string    `json:"doc,omitempty"`
 	// A field that embeds its type (a Go field written without a name), whose
 	// methods the struct gets as its own.
@@ -565,7 +565,7 @@ type Symbol struct {
 	// The type of a field, and the type a type declaration is written with
 	// when it is no struct, class, interface or enum body (a
 	// defined type or an alias).
-	TypeRef *TypeRef `json:"type_ref,omitempty"`
+	TypeRef *TypeRef `json:"typeRef,omitempty"`
 	// Who may use a symbol, as its language defines it; `internal` means visible
 	// within a bounded unit such as a crate, not outside it. One of "public", "private", "internal".
 	Visibility string `json:"visibility"`
@@ -588,8 +588,8 @@ type Fragment struct {
 
 // TextMapSegment: One half-open UTF-8 byte range in the extracted source and its original text.
 type TextMapSegment struct {
-	SourceRange [2]uint32 `json:"source_range"`
-	TextRange   [2]uint32 `json:"text_range"`
+	SourceRange [2]uint32 `json:"sourceRange"`
+	TextRange   [2]uint32 `json:"textRange"`
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for
@@ -598,9 +598,9 @@ type Mapping struct {
 	// Original host UTF-8 byte extent, half-open.
 	Range *[2]uint32 `json:"range,omitempty"`
 	// Optional mapping from extracted UTF-8 bytes to original host bytes.
-	TextMap []TextMapSegment `json:"text_map,omitempty"`
+	TextMap []TextMapSegment `json:"textMap,omitempty"`
 	// JSON Pointer to a source-text string scalar inside this node's subtree.
-	TextPointer string `json:"text_pointer,omitempty"`
+	TextPointer string `json:"textPointer,omitempty"`
 }
 
 // Source: A provider-specific AST and its independent source-map sidecar.

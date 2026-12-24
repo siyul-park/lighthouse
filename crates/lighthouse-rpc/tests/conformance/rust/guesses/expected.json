@@ -74,49 +74,49 @@
           "statements": 0,
           "symbol": "guesses::A::run#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::A::tick#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::A::once#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::B::run#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::B::tick#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::C::run#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::D::run#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::E::run#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 1,
@@ -131,7 +131,7 @@
           "statements": 1,
           "symbol": "guesses::common#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -146,7 +146,7 @@
           "statements": 1,
           "symbol": "guesses::few#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -161,7 +161,7 @@
           "statements": 1,
           "symbol": "guesses::single#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -178,19 +178,19 @@
           "statements": 1,
           "symbol": "guesses::exact#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "guesses::P::register#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "guesses::Q::register#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 1,
@@ -205,7 +205,7 @@
           "statements": 1,
           "symbol": "guesses::exercise#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

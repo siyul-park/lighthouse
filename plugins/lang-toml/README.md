@@ -19,7 +19,7 @@ The fragment of a host file is the file alone (so file rules see it) and its com
 
 | Attribute | Source |
 | --- | --- |
-| `source` | the table tree and its map, for files asked with `source_ast` |
+| `source` | the table tree and its map, for files asked with `sourceAst` |
 | `comments` | the comments of keys, values and tables |
 
 Capabilities: `source-ast`, `overlays`.

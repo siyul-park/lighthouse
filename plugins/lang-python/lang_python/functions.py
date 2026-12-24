@@ -187,11 +187,11 @@ class Functions:
         summary: FunctionSummary = {
             "symbol": decl.id,
             "statements": walker.count,
-            "top_level": 1 if isinstance(node, ast.Lambda) else len(statements),
+            "topLevel": 1 if isinstance(node, ast.Lambda) else len(statements),
             "tokens": self._token_count(node, statements),
         }
         if walker.deepest:
-            summary["max_nesting"] = walker.deepest
+            summary["maxNesting"] = walker.deepest
         if params:
             summary["params"] = len(params)
         if returns(node):
@@ -200,7 +200,7 @@ class Functions:
             summary["flow"] = walker.events
         forwards = self._forward_target(decl, node, scope)
         if forwards is not None:
-            summary["forwards_to"] = forwards
+            summary["forwardsTo"] = forwards
         signature = self.types.signature(decl, self.resolver, self.module_scope)
         if signature is not None:
             summary["signature"] = signature

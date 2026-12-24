@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "listed::chosen#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -34,7 +34,7 @@
           "statements": 1,
           "symbol": "listed::unlisted#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -247,7 +247,7 @@
           "statements": 1,
           "symbol": "pkg/_internal::shared#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -309,7 +309,7 @@
           "statements": 1,
           "symbol": "pkg/impl::exposed#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -324,7 +324,7 @@
           "statements": 1,
           "symbol": "pkg/impl::_lifted#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -339,7 +339,7 @@
           "statements": 1,
           "symbol": "pkg/impl::_hidden#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -354,7 +354,7 @@
           "statements": 1,
           "symbol": "pkg/impl::_Quiet::visible#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -369,7 +369,7 @@
           "statements": 1,
           "symbol": "pkg/impl::_Quiet::_tucked#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -385,7 +385,7 @@
           "statements": 1,
           "symbol": "pkg/impl::_Quiet::__repr__#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

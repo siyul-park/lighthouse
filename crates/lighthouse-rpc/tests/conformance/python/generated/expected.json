@@ -30,7 +30,7 @@
           "statements": 1,
           "symbol": "late::real#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -103,7 +103,7 @@
           "statements": 1,
           "symbol": "marked::made#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -228,7 +228,7 @@
           "statements": 1,
           "symbol": "plain::plain#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

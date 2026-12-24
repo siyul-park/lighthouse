@@ -28,8 +28,8 @@ pub struct Call<P, R> {
     pub result: R,
 }
 
-/// First request, sent by the host. Fields of protocol messages are camelCase;
-/// fields of the code model are snake_case.
+/// First request, sent by the host. Every key of a message is lowerCamelCase,
+/// as in LSP; enum values keep the case they have.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct InitializeParams {
@@ -140,6 +140,7 @@ impl InitializeResult {
 /// routes files to it and what it guarantees. A plugin's `initialize` result
 /// lists one per language.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct LanguageManifest {
     pub id: String,
     /// The names the language goes by in a document, as GitHub Linguist's
@@ -193,6 +194,7 @@ pub struct LanguageManifest {
 /// The comment tokens of a language, in the shape of VS Code's language
 /// configuration (`comments.lineComment`, `comments.blockComment`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Comments {
     /// What starts a comment that runs to the end of the line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -262,12 +264,12 @@ impl Comments {
     pub fn problem(&self) -> Option<&'static str> {
         let empty = |token: &String| token.trim().is_empty();
         if self.line_comment.as_ref().is_some_and(empty) {
-            return Some("`line_comment` is empty");
+            return Some("`lineComment` is empty");
         }
         if let Some([open, close]) = &self.block_comment
             && (empty(open) || empty(close))
         {
-            return Some("`block_comment` has an empty token");
+            return Some("`blockComment` has an empty token");
         }
         if self.directive.as_ref().is_some_and(empty) {
             return Some("`directive` is empty");
@@ -315,6 +317,7 @@ pub enum UnitsBy {
 
 /// Layout conventions of a language that the host cannot infer from its files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Conventions {
     /// Globs of test files.
     #[serde(default)]
@@ -329,6 +332,7 @@ pub struct Conventions {
 /// owns: Go writes `TestGet` and `TestGet_Missing`, Rust writes `get` in
 /// snake case and tests a whole crate from `tests/`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct TestNaming {
     /// Prefix of an owner test's name (`Test` in Go); a test without it is
     /// not an owner test.
@@ -399,6 +403,7 @@ pub struct UnitRef {
 
 /// A file to index; the plugin reads its content from disk, or from `region`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct FileRef {
     /// Project-relative, `/`-separated.
     pub path: String,
@@ -575,6 +580,7 @@ pub struct FileInfo {
 
 /// Package, directory or namespace; `path` identifies it project-wide.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Module {
     pub path: String,
     /// Name the language gives the module, such as a Go package name.
@@ -587,6 +593,7 @@ pub struct Module {
 
 /// A named declaration; `id` is unique across the project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Symbol {
     /// `module::owner::name#kind`, see docs/plugin-protocol.md.
     pub id: String,
@@ -750,7 +757,7 @@ pub struct Reference {
     /// initializer of a variable or a class field, a decorator, a class base
     /// or a default argument (Python), or the top-level code of the file. A
     /// `load` use of a name needs the name bound above it (languages that
-    /// declare `ordered_declarations`).
+    /// declare `orderedDeclarations`).
     #[serde(default, skip_serializing_if = "When::is_call")]
     pub when: When,
     /// The target is declared outside the project, and is not looked up in it.
@@ -849,6 +856,7 @@ pub enum Node {
 
 /// Size and shape measures of one function or method, keyed by its symbol id.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct FunctionSummary {
     pub symbol: String,
     /// Deepest level of nested constructs; a flat body is 0.
@@ -1007,6 +1015,7 @@ pub struct Signature {
 
 /// One body event and where it is.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Event {
     pub kind: EventKind,
     pub span: Span,

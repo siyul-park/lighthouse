@@ -23,7 +23,7 @@
           "statements": 1,
           "symbol": "private_traits::English::Greet::hello#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -39,7 +39,7 @@
           "statements": 1,
           "symbol": "private_traits::English::Greet::bye#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

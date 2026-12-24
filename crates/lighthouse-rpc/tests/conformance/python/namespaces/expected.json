@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "ns/a/mod::alpha#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -81,7 +81,7 @@
           "statements": 1,
           "symbol": "ns/b/other::beta#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -143,7 +143,7 @@
           "statements": 1,
           "symbol": "use::use#function",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

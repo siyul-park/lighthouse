@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "a::a#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -126,7 +126,7 @@
           "statements": 1,
           "symbol": "b::b#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -188,7 +188,7 @@
           "statements": 1,
           "symbol": "c::C#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

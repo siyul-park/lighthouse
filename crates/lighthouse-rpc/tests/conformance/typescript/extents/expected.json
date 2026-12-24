@@ -110,7 +110,7 @@
           "statements": 1,
           "symbol": "src/index::Thing::method#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -125,7 +125,7 @@
           "statements": 1,
           "symbol": "src/index::sealed#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -236,7 +236,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"

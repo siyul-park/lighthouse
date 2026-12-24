@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "private-app/lib::fromApp#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -81,7 +81,7 @@
           "statements": 1,
           "symbol": "published/lib::fromLibrary#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -150,7 +150,7 @@
           "statements": 1,
           "symbol": "src/owner::Owner::constructor#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -165,7 +165,7 @@
           "statements": 1,
           "symbol": "src/owner::Owner::help#method",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -180,10 +180,10 @@
           "statements": 1,
           "symbol": "src/owner::Owner::inherit#method",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "src/owner::Owner::inherit#method",
+          "forwardsTo": "src/owner::Owner::inherit#method",
           "returns": 1,
           "signature": {
             "params": [],
@@ -196,7 +196,7 @@
           "statements": 1,
           "symbol": "src/owner::Owner::total#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -488,7 +488,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -519,7 +519,7 @@
               "line": 3
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "private"
@@ -550,7 +550,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "private"
@@ -581,7 +581,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "internal"
@@ -612,7 +612,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "5"
           },
           "visibility": "public"
@@ -643,7 +643,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -706,7 +706,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"
@@ -737,7 +737,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -891,7 +891,7 @@
               "line": 31
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"

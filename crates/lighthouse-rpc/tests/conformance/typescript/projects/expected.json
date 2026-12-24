@@ -24,7 +24,7 @@
           "statements": 1,
           "symbol": "lib/src/text::shout#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -114,7 +114,7 @@
           "statements": 1,
           "symbol": "orphan/loose::loose#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -164,7 +164,7 @@
       },
       "functions": [
         {
-          "forwards_to": "lib/src/text::shout#function",
+          "forwardsTo": "lib/src/text::shout#function",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -182,7 +182,7 @@
           "statements": 1,
           "symbol": "web/src/page::title#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

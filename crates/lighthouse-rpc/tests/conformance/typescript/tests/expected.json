@@ -15,17 +15,17 @@
               "to": "Error"
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "statements": 2,
           "symbol": "src/__tests__/sub::sub#test",
           "tokens": 31,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "src/__tests__/sub",
-          "test_of": "src"
+          "testOf": "src"
         }
       ],
       "references": [
@@ -178,7 +178,7 @@
             "col": 23,
             "line": 3
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 7
           },
@@ -229,20 +229,20 @@
           "statements": 1,
           "symbol": "src/calc.test::check#function",
           "tokens": 12,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "max_nesting": 2,
+          "maxNesting": 2,
           "statements": 5,
           "symbol": "src/calc.test::add#test",
           "tokens": 60,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "src/calc.test::Calc#test",
           "tokens": 22,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -250,11 +250,11 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "src/calc.test::table#test",
           "tokens": 32,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -264,11 +264,11 @@
               "to": "Error"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "src/calc.test::by hand#test",
           "tokens": 22,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -286,13 +286,13 @@
           "statements": 1,
           "symbol": "src/calc.test::each %i#test",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "src/calc.test",
-          "test_of": "src/calc"
+          "testOf": "src/calc"
         }
       ],
       "references": [
@@ -1181,7 +1181,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "private"
@@ -1249,7 +1249,7 @@
             "col": 23,
             "line": 17
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 27
           },
@@ -1284,7 +1284,7 @@
             "col": 20,
             "line": 29
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 31
           },
@@ -1319,7 +1319,7 @@
             "col": 19,
             "line": 33
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 37
           },
@@ -1354,7 +1354,7 @@
             "col": 21,
             "line": 39
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 43
           },
@@ -1389,7 +1389,7 @@
             "col": 40,
             "line": 45
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 47
           },
@@ -1448,7 +1448,7 @@
           "statements": 1,
           "symbol": "src/calc::add#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -1471,7 +1471,7 @@
           "statements": 1,
           "symbol": "src/calc::sub#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -1494,7 +1494,7 @@
           "statements": 1,
           "symbol": "src/calc::Calc::mul#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

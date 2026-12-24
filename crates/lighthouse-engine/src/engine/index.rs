@@ -156,6 +156,7 @@ impl Engine {
             hasher.update(text);
         };
         part(&crate::cache::build_identity());
+        part(lighthouse_protocol::VERSION);
         part(&manifest.id);
         part(&provider.identity());
         let options = self.ws.languages.get(&manifest.id);

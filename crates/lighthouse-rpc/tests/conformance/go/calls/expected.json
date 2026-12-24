@@ -59,10 +59,10 @@
           "statements": 0,
           "symbol": ".::local#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 4,
           "signature": {
             "params": [
@@ -86,7 +86,7 @@
           "statements": 8,
           "symbol": ".::Run#function",
           "tokens": 64,
-          "top_level": 7
+          "topLevel": 7
         }
       ],
       "modules": [
@@ -465,7 +465,7 @@
               "line": 12
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "sync.Mutex"
           },
           "visibility": "public"

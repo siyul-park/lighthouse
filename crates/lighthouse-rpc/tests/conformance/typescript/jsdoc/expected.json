@@ -78,7 +78,7 @@
           "statements": 1,
           "symbol": "src/shapes::move#function",
           "tokens": 19,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -94,7 +94,7 @@
           "statements": 2,
           "symbol": "src/shapes::Grid::constructor#method",
           "tokens": 15,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "returns": 1,
@@ -109,7 +109,7 @@
           "statements": 1,
           "symbol": "src/shapes::Grid::count#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -337,7 +337,7 @@
               "line": 21
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Point[]"
           },
           "visibility": "public"
@@ -368,7 +368,7 @@
               "line": 22
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "any"
           },
           "visibility": "public"
@@ -454,7 +454,7 @@
           "statements": 2,
           "symbol": "src/use::run#function",
           "tokens": 28,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [

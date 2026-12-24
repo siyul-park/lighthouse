@@ -17,13 +17,13 @@ class ManifestTests(unittest.TestCase):
 
     def test_the_manifest_declares_hash_comments_and_not_the_derived_capability(self):
         declared = language()
-        self.assertEqual(declared["comments"], {"line_comment": "#"})
+        self.assertEqual(declared["comments"], {"lineComment": "#"})
         self.assertNotIn("comments", declared["capabilities"])
 
     def test_language(self):
-        naming = language()["conventions"]["test_naming"]
-        self.assertEqual(naming, {"prefix": "test_", "snake_case": True, "variants": False, "ancestors": False})
-        self.assertIn("**/test_*.py", language()["conventions"]["test_globs"])
+        naming = language()["conventions"]["testNaming"]
+        self.assertEqual(naming, {"prefix": "test_", "snakeCase": True, "variants": False, "ancestors": False})
+        self.assertIn("**/test_*.py", language()["conventions"]["testGlobs"])
 
     def test_provider_manifest(self):
         self.assertEqual(Provider("lang-python", "0").manifest(), [language()])
@@ -249,8 +249,8 @@ class SummaryTests(unittest.TestCase):
         kinds = [e["kind"] for e in summary["flow"]]
         self.assertEqual(kinds, ["if", "logic", "logic", "else-if", "else", "loop", "recursion"])
         self.assertEqual(summary["params"], 2)
-        self.assertEqual(summary["max_nesting"], 2)
-        self.assertEqual(summary["top_level"], 2)
+        self.assertEqual(summary["maxNesting"], 2)
+        self.assertEqual(summary["topLevel"], 2)
 
     def test_the_receiver_is_not_a_parameter_and_static_methods_have_none(self):
         source = "class A:\n    def m(self, x):\n        pass\n\n    @staticmethod\n    def s(x):\n        pass\n"
@@ -281,7 +281,7 @@ class TestCaseTests(unittest.TestCase):
             ["test_x::TestC::test_c#test", "test_x::U::test_u#test", "test_x::test_a#test", "test_x::test_b#test"],
         )
         self.assertEqual(found["test_x::U::helper#method"]["kind"], "method")
-        self.assertEqual(fragment(result, "test_x.py")["modules"][0]["test_of"], ".")
+        self.assertEqual(fragment(result, "test_x.py")["modules"][0]["testOf"], ".")
 
     def test_a_test_below_tests_names_the_module_it_mirrors(self):
         files = {
@@ -294,7 +294,7 @@ class TestCaseTests(unittest.TestCase):
             "tests/test_unknown.py": "def test_x():\n    assert 1\n",
         }
         result = index(files)
-        of = {rel: fragment(result, rel)["modules"][0]["test_of"] for rel in files if "test_" in rel}
+        of = {rel: fragment(result, rel)["modules"][0]["testOf"] for rel in files if "test_" in rel}
         self.assertEqual(
             of,
             {

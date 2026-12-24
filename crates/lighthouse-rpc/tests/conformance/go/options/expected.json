@@ -58,7 +58,7 @@
       },
       "functions": [
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -76,11 +76,11 @@
           "statements": 2,
           "symbol": ".::WithName#function",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -100,7 +100,7 @@
           "statements": 2,
           "symbol": ".::WithAlias#function",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -127,7 +127,7 @@
           "statements": 2,
           "symbol": ".::Apply#function",
           "tokens": 8,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -237,7 +237,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"
@@ -268,7 +268,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "func(*example.com/options.Program)"
           },
           "visibility": "public"

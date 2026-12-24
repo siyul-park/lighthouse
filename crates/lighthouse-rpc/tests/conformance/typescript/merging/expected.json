@@ -22,7 +22,7 @@
           "statements": 1,
           "symbol": "src/merge::Account::make#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -31,7 +31,7 @@
               "kind": "if"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -51,7 +51,7 @@
           "statements": 1,
           "symbol": "src/merge::Level::parse#function",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -66,7 +66,7 @@
           "statements": 1,
           "symbol": "src/merge::counter#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -301,7 +301,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -359,7 +359,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -678,7 +678,7 @@
               "line": 36
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -710,7 +710,7 @@
               "line": 40
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"

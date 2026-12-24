@@ -91,7 +91,7 @@
           "statements": 1,
           "symbol": ".::Base::Log#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -107,7 +107,7 @@
           "statements": 1,
           "symbol": ".::Base::Close#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -129,7 +129,7 @@
           "statements": 2,
           "symbol": ".::run#function",
           "tokens": 14,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "params": 1,
@@ -151,7 +151,7 @@
           "statements": 1,
           "symbol": ".::peek#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -169,7 +169,7 @@
           "statements": 1,
           "symbol": ".::build#function",
           "tokens": 20,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -177,7 +177,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -190,7 +190,7 @@
           "statements": 2,
           "symbol": ".::closeAll#function",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -642,7 +642,7 @@
               "line": 22
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"
@@ -774,7 +774,7 @@
               "line": 32
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Base",
             "text": "*example.com/embedded.Base"
@@ -809,7 +809,7 @@
               "line": 33
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "io.Reader"
           },
           "visibility": "public"
@@ -840,7 +840,7 @@
               "line": 34
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"

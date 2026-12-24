@@ -35,7 +35,7 @@
           "statements": 1,
           "symbol": ".::Greet#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -134,7 +134,7 @@
           "statements": 1,
           "symbol": ".::newFixture#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -155,7 +155,7 @@
           "statements": 1,
           "symbol": ".::fixture::label#method",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -170,10 +170,10 @@
           "statements": 1,
           "symbol": ".::TestGreet#test",
           "tokens": 14,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": ".::measure",
+          "forwardsTo": ".::measure",
           "params": 1,
           "signature": {
             "params": [
@@ -186,7 +186,7 @@
           "statements": 1,
           "symbol": ".::BenchmarkGreet#test",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -204,7 +204,7 @@
           "statements": 1,
           "symbol": ".::check#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -214,7 +214,7 @@
               "to": "testing::TB::Fatal"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 2,
           "signature": {
             "params": [
@@ -230,7 +230,7 @@
           "statements": 3,
           "symbol": ".::assertGreeting#function",
           "tokens": 19,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "params": 1,
@@ -245,7 +245,7 @@
           "statements": 1,
           "symbol": ".::measure#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -633,7 +633,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"

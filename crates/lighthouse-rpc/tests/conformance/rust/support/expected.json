@@ -27,13 +27,13 @@
           "statements": 1,
           "symbol": "app::run#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "app/tests::adds#test",
           "tokens": 19,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -44,7 +44,7 @@
         {
           "name": "tests",
           "path": "app/tests",
-          "test_of": "app"
+          "testOf": "app"
         }
       ],
       "references": [
@@ -216,14 +216,14 @@
           "statements": 1,
           "symbol": "fixtures::sample#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "fixtures",
           "path": "fixtures",
-          "test_of": "fixtures"
+          "testOf": "fixtures"
         }
       ],
       "references": [
@@ -306,7 +306,7 @@
           "statements": 1,
           "symbol": "shared::shared#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

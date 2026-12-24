@@ -22,7 +22,7 @@
           "statements": 0,
           "symbol": "src/sig::Service::constructor#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 1,
@@ -44,13 +44,13 @@
           "statements": 1,
           "symbol": "src/sig::Service::load#method",
           "tokens": 14,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "src/sig::Service::touch#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 2,
@@ -77,7 +77,7 @@
           "statements": 3,
           "symbol": "src/sig::Service::find#method",
           "tokens": 11,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "constructs": true,
@@ -102,7 +102,7 @@
           "statements": 1,
           "symbol": "src/sig::Service::create#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -127,13 +127,13 @@
           "statements": 1,
           "symbol": "src/sig::build#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "src/sig::fail#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -505,7 +505,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -537,7 +537,7 @@
               "line": 3
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -569,7 +569,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "src/sig::Config",
             "text": "Config | null"
@@ -602,7 +602,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Config[]"
           },
           "visibility": "public"
@@ -660,7 +660,7 @@
               "line": 8
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "internal"
@@ -750,7 +750,7 @@
               "line": 11
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "src/sig::Config",
             "text": "Config"

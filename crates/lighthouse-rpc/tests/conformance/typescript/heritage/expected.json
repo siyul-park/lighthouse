@@ -7,7 +7,7 @@
       },
       "functions": [
         {
-          "forwards_to": "src/h::Base::speak#method",
+          "forwardsTo": "src/h::Base::speak#method",
           "returns": 1,
           "signature": {
             "params": [],
@@ -20,7 +20,7 @@
           "statements": 1,
           "symbol": "src/h::Base::describe#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -36,7 +36,7 @@
           "statements": 1,
           "symbol": "src/h::Dog::speak#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -52,10 +52,10 @@
           "statements": 1,
           "symbol": "src/h::Dog::describe#method",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "src/h::Dog::wrap#method",
+          "forwardsTo": "src/h::Dog::wrap#method",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -73,7 +73,7 @@
           "statements": 1,
           "symbol": "src/h::Dog::forward#method",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -93,7 +93,7 @@
           "statements": 1,
           "symbol": "src/h::Dog::wrap#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -111,7 +111,7 @@
           "statements": 1,
           "symbol": "src/h::Dog::make#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -129,10 +129,10 @@
           "statements": 1,
           "symbol": "src/h::build#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "src/h::add#function",
+          "forwardsTo": "src/h::add#function",
           "params": 2,
           "returns": 1,
           "signature": {
@@ -153,7 +153,7 @@
           "statements": 1,
           "symbol": "src/h::forwarded#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -176,7 +176,7 @@
           "statements": 1,
           "symbol": "src/h::add#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

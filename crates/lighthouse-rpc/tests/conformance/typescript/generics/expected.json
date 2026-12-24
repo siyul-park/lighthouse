@@ -31,7 +31,7 @@
           "statements": 1,
           "symbol": "src/box::Box::constructor#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -53,7 +53,7 @@
           "statements": 1,
           "symbol": "src/box::Box::map#method",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -73,7 +73,7 @@
           "statements": 1,
           "symbol": "src/box::first#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -82,7 +82,7 @@
               "kind": "if"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -102,7 +102,7 @@
           "statements": 1,
           "symbol": "src/box::describe#function",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -122,7 +122,7 @@
           "statements": 1,
           "symbol": "src/box::identity#function",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -385,7 +385,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -445,7 +445,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "T"
           },
           "visibility": "public"
@@ -567,7 +567,7 @@
               "line": 18
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "A"
           },
           "visibility": "public"
@@ -599,7 +599,7 @@
               "line": 18
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "B | null"
           },
           "visibility": "public"
@@ -712,7 +712,7 @@
               "operators": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -732,7 +732,7 @@
           "statements": 4,
           "symbol": "src/use::run#function",
           "tokens": 48,
-          "top_level": 3
+          "topLevel": 3
         }
       ],
       "modules": [
