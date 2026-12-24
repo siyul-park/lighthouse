@@ -85,6 +85,11 @@ impl Reading {
                     into.extend(self.read(operand, field.inner()));
                 }
             }
+            Expr::Call(call) => {
+                if let Some((node, field)) = self.origins.member(call) {
+                    into.extend(self.read(node, field));
+                }
+            }
             _ => {}
         }
         if let Expr::Comprehension(c) = &expr.expr {

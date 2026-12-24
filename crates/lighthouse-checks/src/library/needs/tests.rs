@@ -37,6 +37,14 @@ fn a_string_index_reads_the_field() {
 }
 
 #[test]
+fn a_key_looked_for_in_the_object_reads_the_field() {
+    let needs = of("'owner' in object && !('x' in params.kinds)");
+
+    assert!(needs.field("owner"));
+    assert!(!needs.field("x"));
+}
+
+#[test]
 fn a_computed_index_may_read_any_field() {
     let needs = of("object[key] == 1");
 
