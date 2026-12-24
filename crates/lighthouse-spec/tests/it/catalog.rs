@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_model::{RunScope, Severity};
 use lighthouse_spec::{Catalog, Env, ExampleFile, Rule, SubjectKind, authored_severity};
@@ -517,6 +517,31 @@ fn every_bundled_and_shipped_pack_is_valid_in_full() {
     for plugin in ["lang-go", "lang-markdown", "lang-rust"] {
         Catalog::load_over_embedded(&plugins.join(plugin).join("rules"), &cel).unwrap();
     }
+}
+
+/// The build writes the bundled documents anew; they say what their sources
+/// say.
+#[test]
+fn the_embedded_catalog_is_what_its_source_files_say() {
+    let cel = lighthouse_test_support::cel();
+    let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+    let mut files = BTreeMap::new();
+    for plugin in ["core", "design", "testing"] {
+        files.extend(Catalog::read_files(&plugins.join(plugin).join("rules")).unwrap());
+    }
+    let described = |catalog: &Catalog| {
+        let rules: Vec<String> = catalog
+            .rules()
+            .map(|rule| format!("{:?} {:?}", rule.id(), rule.spec()))
+            .collect();
+        format!("{rules:?} {:?} {:?}", catalog.packs(), catalog.attributes())
+    };
+
+    let source = Catalog::from_files(files, &cel).unwrap();
+    let embedded = Catalog::embedded(&cel).unwrap();
+
+    assert_eq!(embedded.version(), source.version());
+    assert_eq!(described(&embedded), described(&source));
 }
 
 /// An environment that rejects the optional syntax cannot compile some

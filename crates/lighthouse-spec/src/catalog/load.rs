@@ -12,11 +12,12 @@ use crate::{
     sources::{SourceLine, SourceMapSpec},
 };
 
-/// The catalogs of the bundled plugins, each keyed from its own root.
+/// The catalogs of the bundled plugins, each keyed from its own root, as the
+/// build script writes them: a `.yaml` file holds its documents as JSON.
 static BUNDLED: [Dir; 3] = [
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/core/rules"),
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/design/rules"),
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/testing/rules"),
+    include_dir!("$OUT_DIR/rules/core"),
+    include_dir!("$OUT_DIR/rules/design"),
+    include_dir!("$OUT_DIR/rules/testing"),
 ];
 
 /// Catalog files keyed by `/`-separated path relative to the catalog root.
@@ -112,6 +113,12 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
     let in_testdata = path.split('/').any(|part| part == "testdata");
     let Some(format) = Format::of_path(Path::new(path)).filter(|_| !in_testdata) else {
         return Ok(loaded);
+    };
+    // The embedded text of a path is the JSON the build wrote of it.
+    let format = if bundled_file(path) == Some(text) {
+        Format::Json
+    } else {
+        format
     };
     for doc in documents(format, path, text).map_err(Error::from)? {
         match kind_of(&doc) {
