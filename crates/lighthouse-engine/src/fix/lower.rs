@@ -143,6 +143,8 @@ struct Block {
     container: Option<usize>,
     scope: Option<SymbolId>,
     group: Option<usize>,
+    /// Stays where it is while the others are put in order around it.
+    pinned: bool,
 }
 
 impl<'a> Lowerer<'a> {
@@ -359,10 +361,11 @@ impl<'a> Lowerer<'a> {
         }
         let text = self.sources.text(&file)?;
         self.split_off(&blocks);
-        let mut blocks = self.units(blocks)?;
-        if let Owner::File(_) = owner {
-            blocks = self.with_impls(&file, blocks)?;
-        }
+        let impls = match owner {
+            Owner::File(_) => self.impls(&file, &blocks)?,
+            Owner::Symbol(_) => BTreeMap::new(),
+        };
+        let blocks = self.units(blocks, impls)?;
         let survey = self.survey(&file)?;
         let mut containers: BTreeMap<(Option<usize>, Option<&SymbolId>), Vec<&Block>> =
             BTreeMap::new();
@@ -396,6 +399,10 @@ impl<'a> Lowerer<'a> {
             let weights: Vec<usize> = current
                 .iter()
                 .map(|b| {
+                    if b.pinned {
+                        // More than all the others together.
+                        return (current.len() + 1).pow(2);
+                    }
                     let followed = survey
                         .imports
                         .iter()
@@ -485,6 +492,7 @@ impl<'a> Lowerer<'a> {
             container: container.open,
             scope: self.scope_of(symbol),
             group: container.group,
+            pinned: false,
         })
     }
 
@@ -645,7 +653,9 @@ fn moves(
         .collect();
     let ranks: Vec<usize> = current.iter().map(|b| rank[&b.symbol.id]).collect();
     let stays = heaviest_run(&ranks, weights);
-    if stays.len() == current.len() {
+    // Blocks that must stay and are out of order leave their container alone.
+    let unmet = (0..current.len()).any(|n| current[n].pinned && !stays.contains(&n));
+    if stays.len() == current.len() || unmet {
         return Ok((Vec::new(), Vec::new()));
     }
     let eol = eol_of(text);

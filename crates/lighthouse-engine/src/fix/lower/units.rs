@@ -6,12 +6,16 @@ use std::{
     path::Path,
 };
 
-use lighthouse_model::{LineIndex, ucm::SymbolId};
+use lighthouse_model::{
+    LineIndex,
+    ucm::{Node, SymbolId},
+};
 
 use super::{Block, Lowerer, lines_of};
 
 impl Lowerer<'_> {
-    /// `blocks` as the reorder moves them, without those that stay. A declaration directly inside a `(`
+    /// `blocks` as the reorder moves them, without those that stay and with
+    /// the `impls` in their places. A declaration directly inside a `(`
     /// container is one of a grouped declaration, as Go's `const ( ... )`
     /// (providers of other languages report no symbol there). The specs of
     /// one are a single block, the declaration from its first line, with the
@@ -19,7 +23,11 @@ impl Lowerer<'_> {
     /// is listed. The reorder is declined when the order would split it: its
     /// specs are not listed together and in file order, or one is not listed.
     /// One whose finding is hidden keeps the whole declaration where it is.
-    pub(super) fn units(&self, blocks: Vec<Block>) -> Result<Vec<Block>, String> {
+    pub(super) fn units(
+        &self,
+        blocks: Vec<Block>,
+        mut impls: BTreeMap<usize, Block>,
+    ) -> Result<Vec<Block>, String> {
         let listed: BTreeSet<SymbolId> = blocks.iter().map(|b| b.symbol.id.clone()).collect();
         let held: BTreeMap<usize, String> = blocks
             .iter()
@@ -29,7 +37,8 @@ impl Lowerer<'_> {
         let mut units = Vec::new();
         let mut first: BTreeMap<usize, String> = BTreeMap::new();
         let mut previous: Option<(usize, usize, String)> = None;
-        for block in blocks {
+        for (at, block) in blocks.into_iter().enumerate() {
+            units.extend(impls.remove(&at));
             let Some(open) = block.group.and(block.container) else {
                 if !self.stays(&block.symbol.id) {
                     units.push(block);
@@ -73,39 +82,62 @@ impl Lowerer<'_> {
         Ok(units)
     }
 
-    /// `blocks` with each Rust `impl` that holds one of them, which no symbol
-    /// stands for, put before the first of them as a block of its own: a type
-    /// is then never moved past its `impl`. One that holds a hidden member
-    /// stays where it is.
-    pub(super) fn with_impls(&self, file: &Path, blocks: Vec<Block>) -> Result<Vec<Block>, String> {
+    /// The Rust `impl` blocks that hold one of `blocks`, which no symbol
+    /// stands for, by the position of the block each goes before: the first of
+    /// its members that moves, else its first. One that holds a hidden member,
+    /// or whose members all stay, stays itself. A type is then never moved
+    /// past its `impl`.
+    pub(super) fn impls(
+        &self,
+        file: &Path,
+        blocks: &[Block],
+    ) -> Result<BTreeMap<usize, Block>, String> {
         let text = self.sources.text(file)?;
         let containers = self.sources.containers(file)?;
-        let held: BTreeSet<usize> = blocks
+        let held: BTreeSet<usize> = self
+            .held
             .iter()
-            .filter(|b| self.held.contains(&b.symbol.id))
+            .filter_map(|id| self.block(&Node::Symbol(id.clone())).ok())
+            .filter(|b| b.symbol.file == *file)
             .filter_map(|b| b.container)
             .collect();
-        let mut seen = held;
-        let mut all = Vec::new();
-        for block in blocks {
-            let member = block.symbol.owner.is_some() && block.scope.is_none();
-            let open = block.container.filter(|open| member && seen.insert(*open));
-            if let Some((head, close)) = open.and_then(|open| containers.declaration(open))
-                && is_impl(&text[head..open.unwrap_or(head)])
-                && let Some(lines) = lines_of(&text, &(head..close + 1))
-            {
-                all.push(Block {
-                    symbol: block.symbol.clone(),
-                    carried: self.above(file, &text, lines.start, true)?..lines.end,
-                    lines,
-                    container: containers.at(head).open,
-                    scope: None,
-                    group: None,
-                });
+        let mut members: BTreeMap<usize, (usize, bool)> = BTreeMap::new();
+        for (at, block) in blocks.iter().enumerate() {
+            let Some(open) = block
+                .container
+                .filter(|_| block.symbol.owner.is_some() && block.scope.is_none())
+            else {
+                continue;
+            };
+            let moves = !self.stays(&block.symbol.id);
+            let (first, any) = members.entry(open).or_insert((at, moves));
+            if moves && !*any {
+                (*first, *any) = (at, true);
             }
-            all.push(block);
         }
-        Ok(all)
+        let mut found = BTreeMap::new();
+        for (open, (at, moves)) in members {
+            let Some((head, close)) = containers.declaration(open) else {
+                continue;
+            };
+            if !is_impl(&text[head..open]) {
+                continue;
+            }
+            let Some(lines) = lines_of(&text, &(head..close + 1)) else {
+                continue;
+            };
+            let block = Block {
+                symbol: blocks[at].symbol.clone(),
+                carried: self.above(file, &text, lines.start, true)?..lines.end,
+                lines,
+                container: containers.at(head).open,
+                scope: None,
+                group: None,
+                pinned: !moves || held.contains(&open),
+            };
+            found.insert(at, block);
+        }
+        Ok(found)
     }
 
     /// The grouped declaration `spec` is one of, in place of the spec, if it

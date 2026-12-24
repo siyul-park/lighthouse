@@ -101,9 +101,10 @@ pub struct CheckCommand {
     pub fix: bool,
     /// With --fix: fix only the findings with these fingerprints (repeatable;
     /// prefixes of at least 7 characters allowed). With --unsafe-fixes it
-    /// applies the preview of each as it was shown, kept by the run that made
-    /// it: a fix is never made again, a preview that is not kept is declined,
-    /// and a file that changed since gives a conflict.
+    /// applies the one change shown for them, kept by the run that made it: a
+    /// fix is never made again, a preview that is not kept is declined, a file
+    /// that changed since gives a conflict, and nothing is written for
+    /// findings shown different changes or a change for a hidden finding.
     #[arg(long, requires = "fix", value_name = "FINGERPRINT")]
     pub fingerprint: Vec<String>,
     #[command(flatten)]

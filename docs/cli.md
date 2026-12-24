@@ -135,7 +135,7 @@ Options:
           Fix what the catalog's fixers can fix, then report what is left. Only safe fixes are written, whatever makes them (a rule, a command, a plugin); unsafe ones, which every fix by a model is, are shown as previews with how to apply them. Each fix is verified (re-checked, with the safe fixes of what it introduced) and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed
 
       --fingerprint <FINGERPRINT>
-          With --fix: fix only the findings with these fingerprints (repeatable; prefixes of at least 7 characters allowed). With --unsafe-fixes it applies the preview of each as it was shown, kept by the run that made it: a fix is never made again, a preview that is not kept is declined, and a file that changed since gives a conflict
+          With --fix: fix only the findings with these fingerprints (repeatable; prefixes of at least 7 characters allowed). With --unsafe-fixes it applies the one change shown for them, kept by the run that made it: a fix is never made again, a preview that is not kept is declined, a file that changed since gives a conflict, and nothing is written for findings shown different changes or a change for a hidden finding
 
       --dry-run
           Print the unified diff and leave every file as it was

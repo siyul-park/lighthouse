@@ -242,6 +242,34 @@ fn the_findings_of_one_run_of_an_agent_are_previewed_and_applied_together() {
 }
 
 #[test]
+fn a_judgment_recorded_after_a_preview_stops_its_application() {
+    let (dir, _agent, _marks) = batched();
+    let done = fix(
+        dir.path(),
+        json!({"rule": ["local/model", "local/model-two"]}),
+    );
+    let (fingerprint, args) = previewed(&done);
+    lighthouse(dir.path())
+        .args([
+            "review",
+            "resolve",
+            &fingerprint,
+            "--judgment",
+            "pass",
+            "--reason",
+            "read it",
+        ])
+        .assert()
+        .success();
+
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
+
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("hides now"), "{stderr}");
+    assert_eq!(read(&dir, "model.txt"), LONG);
+}
+
+#[test]
 fn applying_a_preview_without_the_cache_declines_it_as_not_kept() {
     let (dir, _agent, marks) = counted();
     let done = fix(dir.path(), json!({"rule": ["local/model"]}));
