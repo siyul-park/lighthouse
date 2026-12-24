@@ -23,11 +23,12 @@ const GENERATED: &str = "https://go.dev/s/generatedcode; GitHub Docs, linguist-g
 const IMPLEMENTATION: &str = "The Go Programming Language Specification, Interface types; \
     The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation";
 
+/// The schema of a span with the file it is in.
+const SPAN: &str = r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#;
+
 /// ESLint reports a directive for a rule that is not defined, and a lint
 /// message names the rule it is about as `ruleId`.
 const UNKNOWN_RULE: &str = "https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html";
-/// The schema of a span with the file it is in.
-const SPAN: &str = r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#;
 const RULE_ID: &str = "https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type";
 
 /// Every native of the host.
@@ -995,7 +996,8 @@ pub(super) const HOST: &[HostNative] = &[
         "the labels of the document",
         DEFINED,
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Rule,
         "uid",
@@ -1194,7 +1196,7 @@ impl HostNative {
         self
     }
 
-    /// The row at `version`: its schema changed.
+    /// The row at `version`: its schema or its values changed.
     const fn revised(mut self, version: u32) -> Self {
         self.version = version;
         self

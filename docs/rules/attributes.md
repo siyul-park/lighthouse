@@ -384,7 +384,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `conflicts` | native | observation | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `labels` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `labels` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `pack` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |

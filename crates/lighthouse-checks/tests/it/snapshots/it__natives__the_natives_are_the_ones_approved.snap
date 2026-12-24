@@ -117,7 +117,7 @@ event.function v2 {"$ref":"#/$defs/function"}
 rule.name v1 {"type":"string"}
 rule.kind v1 {"type":"string"}
 rule.pack v1 {"type":"string"}
-rule.labels v1 {"items":{"type":"string"},"type":"array"}
+rule.labels v2 {"items":{"type":"string"},"type":"array"}
 rule.uid v1 {"type":"string"}
 rule.file v1 {"type":"string"}
 rule.line v1 {"type":"integer"}
