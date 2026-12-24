@@ -113,6 +113,9 @@ pub struct Previewed {
     /// Applies exactly this fix, as a command line and as a tool call.
     #[serde(flatten)]
     pub apply: Apply,
+    /// How many findings the fix is for, when more than one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub findings: Option<usize>,
 }
 
 /// Requests to models and what they cost.
@@ -191,6 +194,9 @@ pub struct Applied {
     /// edited it is part of that fix.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub follow_up: bool,
+    /// The number of the fix: the entries with one number are one fix, for
+    /// several findings.
+    pub fix: usize,
 }
 
 impl Fixed {
@@ -209,8 +215,17 @@ impl Fixed {
     /// count.
     pub fn lines(&self) -> Vec<String> {
         let mut lines = self.notices.clone();
+        // One line for the findings of a rule that one change fixes.
         let verb = if self.dry_run { "would fix" } else { "fixed" };
+        let mut shares: BTreeMap<(usize, &str), usize> = BTreeMap::new();
         for fix in &self.applied {
+            *shares.entry((fix.fix, &fix.rule)).or_default() += 1;
+        }
+        for fix in &self.applied {
+            // The first line of a rule's share tells of all of it.
+            let Some(count) = shares.remove(&(fix.fix, fix.rule.as_str())) else {
+                continue;
+            };
             let follow = if fix.follow_up { " (follow-up)" } else { "" };
             lines.push(format!(
                 "{verb} {} [{}] {} ({}): {}{follow}",
@@ -218,7 +233,7 @@ impl Fixed {
                 fix.safety,
                 fix.files.join(", "),
                 fix.fixer,
-                fix.description
+                serving(&fix.description, count)
             ));
         }
         for fix in &self.previews {
@@ -227,7 +242,7 @@ impl Fixed {
                 fix.rule,
                 fix.safety,
                 fix.files.join(", "),
-                fix.description
+                serving(&fix.description, fix.findings.unwrap_or(1))
             ));
             lines.extend(fix.diff.lines().map(|line| format!("  {line}")));
             lines.push(format!("  apply: {}", fix.apply.apply));
@@ -277,12 +292,24 @@ impl Fixed {
                 usage.usage.calls, usage.usage.cost
             ));
         }
+        let withheld: usize = self
+            .previews
+            .iter()
+            .map(|fix| fix.findings.unwrap_or(1))
+            .sum();
         let waiting = if self.previews.is_empty() {
             String::new()
         } else {
-            format!(", {} awaiting a hand", self.previews.len())
+            format!(
+                ", {} awaiting a hand{}",
+                self.previews.len(),
+                of_findings(self.previews.len(), withheld)
+            )
         };
         let follow_ups = self.applied.iter().filter(|fix| fix.follow_up).count();
+        let own = || self.applied.iter().filter(|fix| !fix.follow_up);
+        let fixes = own().map(|fix| fix.fix).collect::<BTreeSet<_>>().len();
+        let for_findings = of_findings(fixes, own().count());
         let tidied = if follow_ups == 0 {
             String::new()
         } else {
@@ -295,8 +322,7 @@ impl Fixed {
             format!(", {} incomplete", self.incomplete.len())
         };
         lines.push(format!(
-            "{} fix(es){tidied} {}, {} left alone{waiting}{parts}",
-            self.applied.len() - follow_ups,
+            "{fixes} fix(es){tidied} {}{for_findings}, {} left alone{waiting}{parts}",
             if self.dry_run { "proposed" } else { "applied" },
             self.declined.len()
         ));
@@ -332,6 +358,7 @@ impl Previewed {
             files: preview.files.iter().map(|f| f.path.clone()).collect(),
             diff,
             apply: Apply::of(Aim::Findings(&batch), true),
+            findings: (fix.batch.len() > 1).then_some(fix.batch.len()),
         }
     }
 }
@@ -347,6 +374,7 @@ impl Applied {
             description: fix.description.clone(),
             files: fix.files.iter().map(|f| slashed(f)).collect(),
             follow_up: fix.follow_up,
+            fix: fix.fix,
         }
     }
 }
@@ -394,21 +422,35 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         .map(|c| unified_diff(&c.path, &c.before, &c.after))
         .collect();
     let prefixes = shortest(&report);
+    // How many findings each change is for.
+    let mut shares: BTreeMap<usize, usize> = BTreeMap::new();
+    for fix in &report.applied {
+        *shares.entry(fix.fix).or_default() += 1;
+    }
+    let applied = report
+        .applied
+        .iter()
+        .map(|fix| Applied::new(fix, &plan))
+        .collect();
     let shown = report
         .applied
         .iter()
-        .filter_map(|fix| fix.preview.clone())
-        .chain(report.previews.iter().map(|fix| fix.preview.clone()))
-        .map(|preview| (preview.fingerprint.as_str().to_owned(), preview))
+        .filter_map(|fix| Some((fix.preview.clone()?, shares[&fix.fix])))
+        .chain(
+            report
+                .previews
+                .iter()
+                .map(|fix| (fix.preview.clone(), fix.batch.len())),
+        )
+        .map(|(mut preview, findings)| {
+            preview.description = serving(&preview.description, findings);
+            (preview.fingerprint.as_str().to_owned(), preview)
+        })
         .collect();
     Ok(Fixed {
         dry_run: request.dry_run,
         diff,
-        applied: report
-            .applied
-            .iter()
-            .map(|fix| Applied::new(fix, &plan))
-            .collect(),
+        applied,
         declined: report.declined.clone(),
         rounds: report.rounds,
         previews: report
@@ -518,5 +560,23 @@ fn model_line(counts: &ModelCounts, rule: &str) -> String {
             "model fixes {rule}: asked {}, answered {}, verified {}, applied {}, previewed {}, declined {declined}",
             counts.asked, counts.answered, counts.verified, counts.applied, counts.previewed
         )
+    }
+}
+
+/// What a count of `fixes` adds when they are for more `findings` than that.
+fn of_findings(fixes: usize, findings: usize) -> String {
+    if findings > fixes {
+        format!(" for {findings} findings")
+    } else {
+        String::new()
+    }
+}
+
+/// `description`, saying how many findings the fix is for when more than one.
+fn serving(description: &str, findings: usize) -> String {
+    if findings > 1 {
+        format!("{description} ({findings} findings)")
+    } else {
+        description.to_owned()
     }
 }

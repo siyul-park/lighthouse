@@ -55,15 +55,20 @@ impl Orchestrator<'_> {
         Ok(())
     }
 
+    /// Verifies the fixes of `group`, each the proposals of one change.
     fn preview_group(
         &mut self,
         outcome: &Outcome,
-        group: Vec<Proposal>,
+        group: Vec<Vec<Proposal>>,
         shown: &mut Vec<(Fingerprint, PreviewedFix)>,
     ) -> Result<(), Error> {
         let trial = self.begin();
-        let wanted: BTreeSet<Fingerprint> = group.iter().map(|p| p.fingerprint.clone()).collect();
-        self.apply_round(outcome, group.clone(), self.rounds + 1)?;
+        let wanted: BTreeSet<Fingerprint> = group
+            .iter()
+            .flatten()
+            .map(|p| p.fingerprint.clone())
+            .collect();
+        self.apply_round(outcome, group.concat(), self.rounds + 1)?;
         if files_unshared(&group) || self.standing_whole(&trial, &wanted) {
             self.withdraw_previews(trial, shown);
             return Ok(());
@@ -75,9 +80,9 @@ impl Orchestrator<'_> {
         // group is halved.
         let (alone, rest): (Vec<_>, Vec<_>) = group
             .into_iter()
-            .partition(|p| implicated.contains(&p.fingerprint));
+            .partition(|fix| fix.iter().any(|p| implicated.contains(&p.fingerprint)));
         let mut parts = vec![rest];
-        parts.extend(alone.into_iter().map(|p| vec![p]));
+        parts.extend(alone.into_iter().map(|fix| vec![fix]));
         if implicated.is_empty() {
             let half = parts[0].len() / 2;
             let second = parts[0].split_off(half);
@@ -92,7 +97,7 @@ impl Orchestrator<'_> {
     /// The fixes of `group` the trial since `trial` spoiled: those that did not
     /// stand, and those that edit a file a follow-up was reported in, which
     /// belongs to no one of the fixes that edit it.
-    fn implicated(&self, trial: &Trial, group: &[Proposal]) -> BTreeSet<Fingerprint> {
+    fn implicated(&self, trial: &Trial, group: &[Vec<Proposal>]) -> BTreeSet<Fingerprint> {
         let since = &self.applied[trial.applied..];
         let standing: BTreeSet<&Fingerprint> = since
             .iter()
@@ -106,6 +111,7 @@ impl Orchestrator<'_> {
             .collect();
         group
             .iter()
+            .flatten()
             .filter(|p| {
                 !standing.contains(&p.fingerprint) || p.files.iter().any(|f| followed.contains(f))
             })
@@ -122,7 +128,7 @@ impl Orchestrator<'_> {
             .filter(|a| {
                 self.previewable
                     .get(&a.fingerprint)
-                    .is_some_and(|p| p.shown.is_ok())
+                    .is_some_and(|p| matches!(p.shown, Ok(Some(_))))
             })
             .map(|a| a.fingerprint.clone())
             .collect();
@@ -185,38 +191,54 @@ fn listing(withheld: &[Proposal]) -> Vec<Fingerprint> {
     for mut batch in batches {
         batch.sort_by_key(|p| std::cmp::Reverse(p.priority));
         let (kept, merged, _) = kept_proposals(batch);
-        for k in kept {
-            order.push(k.fingerprint.clone());
-            order.extend(
-                merged
-                    .iter()
-                    .filter(|(_, into)| *into == k.fingerprint)
-                    .map(|(p, _)| p.fingerprint.clone()),
-            );
-        }
+        order.extend(
+            by_change(kept, &merged)
+                .into_iter()
+                .flatten()
+                .map(|p| p.fingerprint),
+        );
     }
     order
 }
 
-/// `proposals` in order, in groups in which no edit overlaps another of the
-/// group; a proposal that repeats the edits of another is in its group.
-fn layers(mut proposals: Vec<Proposal>) -> Vec<Vec<Proposal>> {
+/// `proposals` in order, in groups of changes in which no edit overlaps
+/// another of the group; a proposal that repeats the edits of another is part
+/// of its change.
+fn layers(mut proposals: Vec<Proposal>) -> Vec<Vec<Vec<Proposal>>> {
     proposals.sort_by_key(|p| std::cmp::Reverse(p.priority));
     let mut groups = Vec::new();
     while !proposals.is_empty() {
         let (kept, merged, dropped) = kept_proposals(proposals);
-        let mut group = kept;
-        group.extend(merged.into_iter().map(|(p, _)| p));
-        groups.push(group);
+        groups.push(by_change(kept, &merged));
         proposals = dropped;
     }
     groups
 }
 
+/// The changes of [`kept_proposals`]: each kept proposal with those merged
+/// into it.
+fn by_change(kept: Vec<Proposal>, merged: &[(Proposal, Fingerprint)]) -> Vec<Vec<Proposal>> {
+    kept.into_iter()
+        .map(|first| {
+            let mut change = vec![first];
+            let repeats = merged
+                .iter()
+                .filter(|(_, into)| *into == change[0].fingerprint)
+                .map(|(p, _)| p.clone())
+                .collect::<Vec<_>>();
+            change.extend(repeats);
+            change
+        })
+        .collect()
+}
+
 /// Whether no file is edited by two of `group`.
-fn files_unshared(group: &[Proposal]) -> bool {
+fn files_unshared(group: &[Vec<Proposal>]) -> bool {
     let mut seen = BTreeSet::new();
-    group.iter().all(|p| p.files.iter().all(|f| seen.insert(f)))
+    group
+        .iter()
+        .filter_map(|change| change.first())
+        .all(|p| p.files.iter().all(|f| seen.insert(f)))
 }
 
 #[cfg(test)]

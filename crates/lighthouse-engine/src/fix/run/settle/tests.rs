@@ -15,12 +15,11 @@ fn proposal(file: &str, edits: Vec<TextEdit>) -> Proposal {
         description: "tidy".to_owned(),
         safety: Safety::Safe,
         priority: 0,
-        edits,
+        edits: edits.into(),
         files: vec![file.into()],
         aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
-        batch: Vec::new(),
         moves_only: false,
     }
 }

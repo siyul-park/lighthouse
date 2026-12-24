@@ -395,9 +395,8 @@ pub struct PreviewedFix {
     pub preview: Preview,
     /// The digest of each file the fix changes, as it was verified over.
     pub bases: BTreeMap<PathBuf, String>,
-    /// The findings the fix was made for, this one among them: a run of a
-    /// model is made for all the findings of a file, and applied for them
-    /// all.
+    /// The findings the change is for, this one among them: an application
+    /// is for them all.
     pub batch: Vec<Fingerprint>,
 }
 
@@ -427,6 +426,9 @@ pub struct DeclinedFix {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedFix {
     pub fingerprint: Fingerprint,
+    /// The number of the change it is part of, in the run: the findings one
+    /// change fixes share it.
+    pub fix: usize,
     pub rule_id: String,
     pub fixer: FixedBy,
     pub description: String,
@@ -435,7 +437,7 @@ pub struct AppliedFix {
     pub files: Vec<PathBuf>,
     pub round: usize,
     /// What the fix changes, kept only in a dry run, where no fix is written:
-    /// `None` when it could not be shown.
+    /// `None` when it is shown for another finding of the fix, or cannot be.
     pub preview: Option<Preview>,
     /// Whether it is a safe fix of what the change of others introduced, in a
     /// file several of them edited: what it writes belongs to no one of them.

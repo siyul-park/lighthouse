@@ -124,7 +124,7 @@ impl Fixer for Declaring {
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let declared = if request.finding.file == Path::new("a.toy") {
+        let declared = if request.file == Path::new("a.toy") {
             "fn z"
         } else {
             "fn y"
@@ -132,8 +132,8 @@ impl Fixer for Declaring {
         Ok(FixOutcome::Proposed {
             description: "declare".to_owned(),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
-                span: request.finding.span,
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
                 text: declared.to_owned(),
             }],
             safety: Safety::Safe,
@@ -314,12 +314,12 @@ impl Fixer for Selective {
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let broken = request.finding.file == Path::new("b.toy");
+        let broken = request.file == Path::new("b.toy");
         Ok(FixOutcome::Proposed {
             description: "replace".to_owned(),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
-                span: request.finding.span,
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
                 text: if broken { "BAD" } else { "DONE" }.to_owned(),
             }],
             safety: Safety::Safe,
