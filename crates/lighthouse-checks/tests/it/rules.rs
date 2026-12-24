@@ -646,7 +646,7 @@ impl lighthouse_plugin::Plugin for Failing {
 }
 
 #[test]
-fn compose_from_names_the_library_that_cannot_register() {
+fn compose_names_the_library_that_cannot_register() {
     let mut registry = lighthouse_plugin::Registry::default();
     registry
         .register(&Failing {
@@ -657,7 +657,7 @@ fn compose_from_names_the_library_that_cannot_register() {
         })
         .unwrap();
 
-    let error = lighthouse_checks::compose_from(&registry).err().unwrap();
+    let error = lighthouse_checks::compose(&registry).err().unwrap();
 
     assert!(
         error.contains("`bad/lib`") && error.contains("no room"),

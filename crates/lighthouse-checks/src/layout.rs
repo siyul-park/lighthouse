@@ -2,21 +2,14 @@
 //! and the vocabulary that tells a declaration's owner and visibility. Order
 //! keys registered by other plugins use the same vocabulary.
 
-use lighthouse_model::ucm::{CodeModel, File, MODULE_BODY, Symbol, SymbolKind, Visibility};
-use lighthouse_plugin::Context;
+use lighthouse_model::ucm::{CodeModel, File, MODULE_BODY, Symbol, SymbolKind};
 
-/// Declarations of the focused file in source order, one list per module the
-/// file declares (an inline module is a module of its own). A declaration is a
+/// Declarations of `file` in source order, one list per module the file
+/// declares (an inline module is a module of its own). A declaration is a
 /// type, interface, constant, variable, function or method that is not a member
 /// of an interface and not nested in a function body. Test code is left out,
 /// except the fixtures of a test file, which are ordered like any other
 /// declarations.
-pub fn declarations<'a>(ctx: &Context<'a>) -> Vec<Vec<&'a Symbol>> {
-    ctx.file
-        .map_or_else(Vec::new, |(file, _)| declarations_in(ctx.model, file))
-}
-
-/// [`declarations`] of `file`.
 pub fn declarations_in<'a>(project: &'a dyn CodeModel, file: &File) -> Vec<Vec<&'a Symbol>> {
     let mut all: Vec<&Symbol> = project
         .symbols_in(&file.path)
@@ -33,11 +26,6 @@ pub fn declarations_in<'a>(project: &'a dyn CodeModel, file: &File) -> Vec<Vec<&
         }
     }
     modules.into_iter().map(|(_, list)| list).collect()
-}
-
-/// Visible beyond its own scope: public, or public inside the project.
-pub fn exposed(symbol: &Symbol) -> bool {
-    symbol.visibility != Visibility::Private
 }
 
 /// Whether module `outer` is `inner` or holds it (a nested module path,
