@@ -11,6 +11,19 @@ COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 INNER = (ast.Lambda, *COMPREHENSIONS)
 
 
+def _table_names() -> dict[type, str]:
+    """What this Python names the table of each inner scope; a kind it inlines has none."""
+    probes = ("lambda: 0", "[0 for _ in ()]", "{0 for _ in ()}", "{0: 0 for _ in ()}", "(0 for _ in ())")
+    return {
+        kind: table.get_name()
+        for kind, probe in zip(INNER, probes, strict=True)
+        for table in symtable.symtable(probe, "<probe>", "exec").get_children()
+    }
+
+
+INNER_TABLES = _table_names()
+
+
 @dataclass(eq=False)
 class Scope:
     """One scope of a file: a module, a class, a function, a lambda or a comprehension."""
@@ -23,12 +36,14 @@ class Scope:
     cache: dict = field(default_factory=dict)
 
     def binds(self, name: str) -> bool:
-        """Whether a parameter or a walrus of a lambda, or a target of a comprehension, binds the name."""
+        """Whether a parameter or a walrus of a lambda, or a target of a comprehension, binds the name.
+
+        A walrus in a comprehension binds in the lambda around it, a target does not."""
         node = self.node
         if isinstance(node, ast.Lambda):
             args = node.args
             every = [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]
-            return name in {a.arg for a in every if a is not None} or _stores(node.body, name)
+            return name in {a.arg for a in every if a is not None} or name in _walruses(node.body)
         return any(_stores(generator.target, name) for generator in getattr(node, "generators", ()))
 
     def symbol(self, name: str) -> symtable.Symbol | None:
@@ -67,16 +82,35 @@ class ScopeTree:
     def enter(self, node: ast.AST, parent: Scope) -> Scope:
         """The scope a def, class, lambda or comprehension opens inside a scope."""
         if isinstance(node, INNER):
+            # The table is not read, but it is taken: a function of the same name and line
+            # takes the one after it.
+            self._take(INNER_TABLES.get(type(node)), node.lineno)
             return Scope("function", None, parent, node)
         kind = "class" if isinstance(node, ast.ClassDef) else "function"
-        key = (node.name, node.lineno)  # type: ignore[attr-defined]
-        queue = self.queues.get(key)
-        table = queue.popleft() if queue else None
-        return Scope(kind, table, parent, node)
+        return Scope(kind, self._take(node.name, node.lineno), parent, node)  # type: ignore[attr-defined]
+
+    def _take(self, name: str | None, line: int) -> symtable.SymbolTable | None:
+        queue = self.queues.get((name, line)) if name is not None else None
+        return queue.popleft() if queue else None
 
 
 def _stores(node: ast.AST, name: str) -> bool:
     return any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id == name for n in ast.walk(node))
+
+
+def _walruses(body: ast.expr) -> set[str]:
+    """The names `:=` binds in a lambda with this body: not those of a lambda within it."""
+    found: set[str] = set()
+    pending: list[ast.AST] = [body]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.NamedExpr):
+            found.add(node.target.id)
+        if isinstance(node, ast.Lambda):
+            pending.extend(d for d in [*node.args.defaults, *node.args.kw_defaults] if d is not None)
+        else:
+            pending.extend(ast.iter_child_nodes(node))
+    return found
 
 
 def answering_scope(scope: Scope, name: str) -> Scope:
