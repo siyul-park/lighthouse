@@ -106,9 +106,7 @@ fn source_projection_uses_text_pointer_without_searching_values() {
         syntax: None,
         context: None,
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None)
-        .unwrap()
-        .regions;
+    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].node_pointer, "/expr-node");
     assert_eq!(result[0].text, "x > 1");
@@ -144,9 +142,7 @@ fn context_selectors_use_the_documented_scopes() {
             "declared": true
         })),
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None)
-        .unwrap()
-        .regions;
+    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].provider, "cel");
     assert_eq!(result[0].text, "x > 1");
@@ -209,131 +205,46 @@ fn unsupported_composite_candidates_are_errors_not_empty_success() {
     );
 }
 
-/// A YAML-shaped AST of an anchor and an alias of it: the alias has an entry
-/// with no range, the statement that it has no text of its own.
+/// A YAML-shaped AST of an anchor and an alias of it: the alias points to the
+/// anchor, where its text is, and has no range of its own.
 fn aliased() -> Source {
     Source {
         path: "doc.yaml".to_owned(),
         ast: serde_json::json!({"anchor": "x", "alias": "x"}),
         mapping: BTreeMap::from([
             ("/anchor".to_owned(), entry([11, 12])),
-            ("/alias".to_owned(), lighthouse_plugin::Mapping::default()),
+            (
+                "/alias".to_owned(),
+                lighthouse_plugin::Mapping {
+                    text_pointer: Some("/anchor".to_owned()),
+                    ..lighthouse_plugin::Mapping::default()
+                },
+            ),
         ]),
     }
 }
 
-fn selecting(select: &str) -> InjectionSpec {
-    InjectionSpec {
+#[test]
+fn an_alias_is_a_region_of_its_own_on_the_text_of_its_anchor() {
+    let rule = InjectionSpec {
         id: "code".to_owned(),
         files: vec!["*.yaml".to_owned()],
-        select: select.to_owned(),
+        select: "$.alias".to_owned(),
         language: Some("go".to_owned()),
         language_from: None,
         syntax: None,
-        context: None,
-    }
-}
-
-#[test]
-fn an_alias_beside_its_anchor_is_no_region_of_its_own() {
-    let rule = selecting("$['anchor','alias']");
-
-    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
-
-    assert_eq!(found.regions.len(), 1);
-    assert_eq!(found.regions[0].node_pointer, "/anchor");
-    assert_eq!(found.unchecked, None);
-}
-
-#[test]
-fn an_alias_without_its_anchor_is_said_to_be_unchecked() {
-    let rule = selecting("$.alias");
-
-    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
-
-    assert!(found.regions.is_empty());
-    let said = found.unchecked.unwrap_or_default();
-    assert!(
-        said.contains("no region of its language and context"),
-        "{said}"
-    );
-}
-
-/// Two blocks of the same code, the second written as an alias of the first,
-/// each naming its own language and a setting.
-fn aliased_blocks(languages: [&str; 2], settings: [u32; 2]) -> Source {
-    let block =
-        |at: usize| serde_json::json!({"lang": languages[at], "level": settings[at], "code": "x"});
-    Source {
-        path: "doc.yaml".to_owned(),
-        ast: serde_json::json!({"a": block(0), "b": block(1)}),
-        mapping: BTreeMap::from([
-            ("/a".to_owned(), entry([0, 9])),
-            ("/a/code".to_owned(), entry([1, 2])),
-            ("/b".to_owned(), entry([10, 19])),
-            ("/b/code".to_owned(), lighthouse_plugin::Mapping::default()),
-        ]),
-    }
-}
-
-/// An injection of the blocks of [`aliased_blocks`].
-fn blocks_rule() -> InjectionSpec {
-    InjectionSpec {
-        language: None,
-        language_from: Some("$.lang".to_owned()),
-        context: Some(serde_json::json!({
-            "variable": {"value": "$.code"},
-            "level": {"select": "$.level"},
-        })),
-        ..selecting("$['a','b']")
-    }
-}
-
-#[test]
-fn an_alias_is_checked_only_by_a_region_of_its_language_and_context() {
-    let named = |name: &str| Some(name.to_owned());
-    for (languages, settings, checked) in [
-        (["go", "go"], [1, 1], true),
-        (["go", "python"], [1, 1], false),
-        (["go", "go"], [1, 2], false),
-    ] {
-        let rule = blocks_rule();
-        let ast = aliased_blocks(languages, settings);
-
-        let found = select_rule(&Injection::new(&rule), &ast, &named).unwrap();
-
-        assert_eq!(found.regions.len(), 1, "{languages:?} {settings:?}");
-        assert_eq!(
-            found.unchecked.is_none(),
-            checked,
-            "{languages:?} {settings:?}"
-        );
-    }
-}
-
-#[test]
-fn an_alias_that_is_declared_under_its_own_name_keeps_the_anchors_region() {
-    let rule = InjectionSpec {
         context: Some(serde_json::json!({"declaration": {}})),
-        ..selecting("$['anchor','alias']")
     };
 
     let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
 
-    assert_eq!(found.regions.len(), 1);
-    assert_eq!(found.regions[0].context["declaration"]["name"], "anchor");
-    assert!(found.unchecked.is_some());
-}
-
-#[test]
-fn a_scalar_with_no_entry_is_an_error_of_the_provider() {
-    let mut ast = aliased();
-    ast.mapping.remove("/alias");
-    let rule = selecting("$['anchor','alias']");
-
-    let said = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap_err();
-
-    assert!(said.contains("has no source-map entry"), "{said}");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].node_pointer, "/alias");
+    assert_eq!(found[0].text, "x");
+    assert_eq!(found[0].source_range, [11, 12]);
+    let declared = &found[0].context["declaration"];
+    assert_eq!(declared["name"], "alias");
+    assert_eq!(declared["extentStart"], 11);
 }
 
 /// A markdown-shaped AST: the code blocks of a document, each with the
@@ -396,7 +307,6 @@ fn analysed(blocks: &[(&str, &str, &[&str])]) -> Vec<(String, Value)> {
     let rule = markdown_rule();
     select_rule(&Injection::new(&rule), &document(blocks), &named)
         .unwrap()
-        .regions
         .into_iter()
         .map(|source| (source.provider, source.context))
         .collect()
@@ -462,9 +372,7 @@ fn a_fence_in_a_list_is_found_below_the_top_of_the_document() {
     };
     let rule = markdown_rule();
 
-    let found = select_rule(&Injection::new(&rule), &ast, &named)
-        .unwrap()
-        .regions;
+    let found = select_rule(&Injection::new(&rule), &ast, &named).unwrap();
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].node_pointer, "/children/0/children/0");

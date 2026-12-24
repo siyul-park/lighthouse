@@ -49,16 +49,6 @@ pub(crate) fn map_scalar(
     ))
 }
 
-/// Whether the scalar written as `raw` at `at` is an alias: one `*name`, which
-/// no plain scalar starts with, and not the text of a block scalar.
-pub(crate) fn is_alias(host: &str, raw: &str, at: usize) -> bool {
-    let trim = raw.trim();
-    let leading = raw.len() - raw.trim_start().len();
-    trim.starts_with('*')
-        && !trim.contains(char::is_whitespace)
-        && !follows_block_header(host, at + leading)
-}
-
 /// Whether the text at `at` is the body of a block scalar: it starts its line,
 /// and the last line before that is not blank ends with a block header (`|`, `>-`, `|2+`, optionally
 /// followed by a comment).

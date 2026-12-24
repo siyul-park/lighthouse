@@ -379,9 +379,62 @@ fn in_order(found: &mut [Diagnostic]) {
     });
 }
 
-/// Orders the findings and makes their fingerprints unique, returning those
-/// that rest on an ordinal. A finding that is unique already keeps its own.
-fn distinguish(found: &mut [Diagnostic], model: &dyn CodeModel) -> BTreeSet<Fingerprint> {
+/// Orders the findings, says each once and makes their fingerprints unique,
+/// returning those that rest on an ordinal. A finding that is unique already
+/// keeps its own.
+fn distinguish(found: &mut Vec<Diagnostic>, model: &dyn CodeModel) -> BTreeSet<Fingerprint> {
     in_order(found);
+    once(found);
     Diagnostic::disambiguate(found, |d| model.discriminator(d))
+}
+
+/// Keeps the first of the findings that say the same of the same place, a
+/// finding, a subject left to review and one a tool suppressed apart: two
+/// regions on one text, as of a YAML anchor and its alias, find the same in it.
+fn once(found: &mut Vec<Diagnostic>) {
+    let mut said = BTreeSet::new();
+    found.retain(|d| {
+        said.insert((
+            d.rule_id.clone(),
+            d.file.clone(),
+            d.span,
+            d.message.clone(),
+            d.review.is_some(),
+            d.suppression.is_some(),
+        ))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use lighthouse_model::{Abstained, Severity};
+    use lighthouse_protocol::Span;
+
+    use super::*;
+
+    #[test]
+    fn once_keeps_what_says_something_else_of_a_place() {
+        let said = |message: &str, review: Option<Abstained>| {
+            let fingerprint = Fingerprint::new("a/b", "s", message);
+            let span = Span::default();
+            let mut found =
+                Diagnostic::new("a/b", Severity::Warn, message, "f.yaml", span, fingerprint);
+            found.review = review;
+            found
+        };
+        let mut found = vec![
+            said("one", Some(Abstained::Undecided)),
+            said("one", None),
+            said("one", None),
+            said("another", None),
+        ];
+
+        once(&mut found);
+
+        let kept: Vec<_> = found
+            .iter()
+            .map(|d| (d.message.as_str(), d.review.is_some()))
+            .collect();
+        assert_eq!(kept, [("one", true), ("one", false), ("another", false)]);
+    }
 }

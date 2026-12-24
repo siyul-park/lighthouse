@@ -334,6 +334,17 @@ fn a_block_scalar_that_starts_with_a_quote_keeps_its_whole_text() {
     assert!(comment_texts(host).is_empty());
 }
 
+/// Where the text of the string at `pointer` is, when it has none of its own.
+fn held_at<'t>(tree: &'t HostTree, pointer: &str) -> Option<&'t str> {
+    let entry = &tree.mapping[pointer];
+    assert_eq!(
+        entry.range.is_none(),
+        entry.text_pointer.is_some(),
+        "{pointer}"
+    );
+    entry.text_pointer.as_deref()
+}
+
 #[test]
 fn the_text_of_a_block_scalar_that_starts_with_a_star_is_no_alias() {
     for host in [
@@ -344,36 +355,58 @@ fn the_text_of_a_block_scalar_that_starts_with_a_star_is_no_alias() {
         "a: |\t# why\n  *x\n",
         "a: >- \t# why\n  *x\n",
     ] {
-        let at = host.find("*x").unwrap();
-
-        assert!(!regions::is_alias(host, &host[at..], at), "{host:?}");
+        assert_eq!(held_at(&tree_of(host), "/documents/0/a"), None, "{host:?}");
     }
-    assert!(regions::is_alias("a: &q x\nb:\n\n  *q\n", "*q\n", 14));
 }
 
 #[test]
-fn an_alias_to_a_scalar_has_its_value_and_no_text_of_its_own() {
+fn an_alias_to_a_scalar_points_to_its_anchor() {
     for (anchored, value) in [
         ("x", "x"),
         ("\"x y\"", "x y"),
+        ("!!str x", "x"),
         ("|\n  *x\n  y\n", "*x\ny\n"),
-        (">-\n  x\n  y\n", "x y"),
+        ("|\n\n\n  x\n", "\n\nx\n"),
+        (">- # why\n  x\n  y\n", "x y"),
+        ("\n  # why\n  x", "x"),
     ] {
-        let host = format!("a: &a {}\nb: *a\nc: [*a]\n", anchored.trim_end());
+        let host = format!(
+            "a: &a {}\nb: *a\nc: [*a]\n",
+            anchored.trim_end_matches('\n')
+        );
         let tree = tree_of(&host);
         let root = &tree.ast["documents"][0];
 
-        let block = value.ends_with('\n');
-        let expected = if block { "*x\ny\n" } else { value };
-        assert_eq!(root["b"], expected, "{host:?}");
-        assert_eq!(root["c"][0], expected, "{host:?}");
+        assert_eq!(root["a"], root["b"], "{host:?}");
         assert!(
-            tree.mapping["/documents/0/a"].text_map.is_some(),
+            root["a"].as_str().unwrap().starts_with(&value[..1]),
             "{host:?}"
         );
-        assert_eq!(tree.mapping["/documents/0/b"].range, None, "{host:?}");
-        assert_eq!(tree.mapping["/documents/0/c/0"].range, None, "{host:?}");
+        assert_eq!(held_at(&tree, "/documents/0/a"), None, "{host:?}");
+        for alias in ["/documents/0/b", "/documents/0/c/0"] {
+            assert_eq!(held_at(&tree, alias), Some("/documents/0/a"), "{host:?}");
+        }
     }
+}
+
+#[test]
+fn an_alias_points_to_the_anchor_that_was_defined_last() {
+    let host = "m: &m {k: &x old}\nn: &x new\no: *m\np: *x\nq: [&x third, *x]\n";
+    let tree = tree_of(host);
+
+    assert_eq!(held_at(&tree, "/documents/0/p"), Some("/documents/0/n"));
+    assert_eq!(held_at(&tree, "/documents/0/q/1"), Some("/documents/0/q/0"));
+    assert_eq!(held_at(&tree, "/documents/0/o/k"), None);
+}
+
+#[test]
+fn an_alias_whose_anchor_is_no_value_of_the_tree_is_an_error() {
+    let refused = provider::parse("&k key: 1\nb: *k\n").unwrap_err();
+
+    assert!(
+        matches!(&refused, HostError::Tree(reason) if reason.contains("anchor of the alias")),
+        "{refused:?}"
+    );
 }
 
 #[test]

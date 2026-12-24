@@ -51,7 +51,7 @@ The protocol indexes by unit. A request carries `units`: each is the files of on
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
-The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a descendant `textPointer` for a node's source-text scalar, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
+The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
 
 ## Methods
 
@@ -172,15 +172,19 @@ file input whose `sourceAst` is true, the provider MUST return a `Source` in
 `IndexResult.sources`. The flag belongs to each file input, not to the whole IndexParams
 batch. Each record holds the physical path, a provider-defined JSON-compatible AST with
 its original structure, and a separate `mapping` from canonical RFC 6901 JSON Pointers to
-source metadata. Each entry may contain a half-open UTF-8 byte `range`, a descendant
+source metadata. Each entry may contain a half-open UTF-8 byte `range`, a
 `textPointer` targeting a string scalar, and an optional `textMap` of extracted-text
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
-by searching for equal source strings. A string that has no text of its own in the file, as
-a YAML alias, has an entry with no `range`, `textPointer` or `textMap`. A selector reads its
-value and no region is made of it. An injection that selects it is `incomplete`, as that text
-is not checked, unless it makes a region of the same text for the same provider and the same
-context, positions aside. A selected string with no entry is an error.
+by searching for equal source strings.
+
+A `textPointer` names a string inside the node's subtree, except on a string that has no
+text of its own in the file, as a YAML alias. Its entry has no `range` and no `textMap`, and
+its `textPointer` names the string of the same value that holds the text, which MUST have a
+`range` of its own. The host takes the range and the `textMap` from that entry and makes the
+region with the `node_pointer` and the context of the string that was selected, so it is
+checked in its own place on that text. A finding that two such regions report alike (rule,
+file, span and message) is reported once. A selected string with no entry is an error.
 
 The provider may expose several independent logical roots below one AST root, such as a
 YAML stream with a `documents` array. Selectors and identity resolution remain core-owned;
@@ -834,7 +838,7 @@ expose is an `incomplete` entry; its fragment says nothing else.
   a TOML document is its root table. Each mapping entry has the `range` of the
   node; a string also has a `textMap` from its decoded bytes to the host bytes
   (escapes, line folding and block scalars give several segments). A YAML alias to a
-  string has an entry with none of them: the text is the anchor's.
+  string has only a `textPointer` to its anchor's node.
 - YAML plain scalars resolve as the core schema of YAML 1.2; TOML datetimes and
   the floats JSON cannot hold are string nodes of their source text.
 - A document that does not parse, or a string that cannot be mapped to exact

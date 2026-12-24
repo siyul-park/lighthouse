@@ -1217,7 +1217,7 @@
       "type": "object"
     },
     "Mapping": {
-      "description": "Location metadata for one AST value. An entry with no field is that of a\nstring with no text of its own in the file, as a YAML alias; a scalar whose\ntext is in the file must have a range.",
+      "description": "Location metadata for one AST value. Missing fields are meaningful only for\nsynthetic AST values and for a string with no text of its own in the file, as\na YAML alias: its entry has no range and a `textPointer` to the string that\nholds its text. Every other source-bearing scalar must have a range.",
       "properties": {
         "range": {
           "description": "Original host UTF-8 byte extent, half-open.",
@@ -1244,7 +1244,7 @@
           ]
         },
         "textPointer": {
-          "description": "JSON Pointer to a source-text string scalar inside this node's subtree.",
+          "description": "JSON Pointer to a source-text string scalar: inside this node's subtree,\nor, for a string with no range of its own, the string that holds its\ntext, which has a range.",
           "type": [
             "string",
             "null"

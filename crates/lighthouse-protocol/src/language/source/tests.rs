@@ -406,18 +406,35 @@ fn a_map_the_host_or_the_text_does_not_bear_out_is_refused() {
 }
 
 #[test]
-fn an_entry_without_metadata_says_a_string_has_no_text_of_its_own() {
-    let entry_of = |value: serde_json::Value| Source {
-        path: "host.yaml".to_owned(),
-        ast: serde_json::json!({"a": value}),
-        mapping: BTreeMap::from([("/a".to_owned(), Mapping::default())]),
+fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
+    let at = |range: Option<[u32; 2]>, text_pointer: Option<&str>| Mapping {
+        range,
+        text_pointer: text_pointer.map(str::to_owned),
+        text_map: None,
     };
+    let source = |alias: Mapping, anchor: Mapping| Source {
+        path: "host.yaml".to_owned(),
+        ast: serde_json::json!({"anchor": "x", "alias": "x", "other": "y", "one": 1}),
+        mapping: BTreeMap::from([
+            ("/anchor".to_owned(), anchor),
+            ("/alias".to_owned(), alias),
+            ("/other".to_owned(), at(Some([3, 4]), None)),
+            ("/one".to_owned(), at(Some([3, 4]), None)),
+        ]),
+    };
+    let held = || at(Some([0, 1]), None);
+    let to = |target: &str| at(None, Some(target));
 
-    assert_eq!(entry_of("x".into()).validate("*a"), Ok(()));
-    assert!(
-        entry_of(1.into())
-            .validate("*a")
-            .unwrap_err()
-            .contains("has no mapping metadata")
-    );
+    assert_eq!(source(to("/anchor"), held()).validate("x *a"), Ok(()));
+    for (alias, anchor, said) in [
+        (at(None, None), held(), "has no mapping metadata"),
+        (to("/gone"), held(), "does not resolve to a string"),
+        (to("/one"), held(), "does not resolve to a string"),
+        (to("/other"), held(), "another text"),
+        (to("/anchor"), to("/other"), "has no source range"),
+        (to("/alias"), held(), "has no source range"),
+    ] {
+        let refused = source(alias, anchor).validate("x *a").unwrap_err();
+        assert!(refused.contains(said), "{refused}");
+    }
 }

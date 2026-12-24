@@ -585,15 +585,18 @@ type TextMapSegment struct {
 	TextRange   [2]uint32 `json:"textRange"`
 }
 
-// Mapping: Location metadata for one AST value. An entry with no field is that of a
-// string with no text of its own in the file, as a YAML alias; a scalar whose
-// text is in the file must have a range.
+// Mapping: Location metadata for one AST value. Missing fields are meaningful only for
+// synthetic AST values and for a string with no text of its own in the file, as
+// a YAML alias: its entry has no range and a `textPointer` to the string that
+// holds its text. Every other source-bearing scalar must have a range.
 type Mapping struct {
 	// Original host UTF-8 byte extent, half-open.
 	Range *[2]uint32 `json:"range,omitempty"`
 	// Optional mapping from extracted UTF-8 bytes to original host bytes.
 	TextMap []TextMapSegment `json:"textMap,omitempty"`
-	// JSON Pointer to a source-text string scalar inside this node's subtree.
+	// JSON Pointer to a source-text string scalar: inside this node's subtree,
+	// or, for a string with no range of its own, the string that holds its
+	// text, which has a range.
 	TextPointer string `json:"textPointer,omitempty"`
 }
 
