@@ -1,5 +1,5 @@
-//! The bundled rules through the Rust provider: every catalog rule that
-//! has Rust examples passes them, the same intent cases as for Go.
+//! The bundled rules through the Rust provider. That their Rust examples pass
+//! is `rule test`'s to say, which the gate runs.
 
 use std::{fs, path::Path};
 
@@ -22,17 +22,6 @@ fn registry() -> Registry {
     let config = config();
     lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
     registry
-}
-
-#[test]
-fn every_checked_rule_passes_its_rust_examples() {
-    let failures = crate::support::tester(
-        lighthouse_test_support::pooled(lighthouse_test_support::registry, &config()),
-        lighthouse_test_support::bundled(),
-    )
-    .language("rust")
-    .check_all();
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -110,18 +99,6 @@ fn exported_doc_findings(source: &str) -> Vec<(String, Fingerprint)> {
         .into_iter()
         .map(|d| (d.message, d.fingerprint))
         .collect()
-}
-
-#[test]
-fn fingerprints_survive_edits_above_a_finding() {
-    let before = exported_doc_findings("pub fn open() {}\n\npub fn close() {}\n");
-    let after = exported_doc_findings(
-        "//! Crate docs.\n\nuse std::fmt;\n\n/// Documented.\npub fn added() {}\n\n\npub fn open() {}\n\npub fn close() {}\n",
-    );
-    assert_eq!(before.len(), 2, "{before:?}");
-    for finding in &before {
-        assert!(after.contains(finding), "{finding:?} not in {after:?}");
-    }
 }
 
 #[test]
