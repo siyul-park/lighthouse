@@ -15,6 +15,7 @@ use tempfile::TempDir;
 pub(super) const SCRIPT: &str = r#"#!/bin/bash
     mode="$1"
     log="$2"
+    echo "${FAKE_DECLARED-unset} ${FAKE_OVERRIDDEN-unset}" >> "$log.env"
     send() { printf 'Content-Length: %d\r\n\r\n%s' "${#1}" "$1"; }
     recv() {
       n=0
@@ -137,6 +138,15 @@ impl Fake {
 
     pub(super) fn provider(&self, timeout: Duration) -> Box<dyn LanguageProvider> {
         self.connect(timeout).unwrap().languages().remove(0)
+    }
+
+    /// One line for each process that started: what its environment holds.
+    pub(super) fn environments(&self) -> Vec<String> {
+        fs::read_to_string(self.logs().join("log.env"))
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
     }
 
     pub(super) fn log(&self) -> String {

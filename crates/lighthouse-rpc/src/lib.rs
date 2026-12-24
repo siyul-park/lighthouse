@@ -157,8 +157,9 @@ pub fn register(
 /// With a cache directory in `options`, what a plugin answered to
 /// `initialize` is kept there by build of the plugin, and a plugin with a kept
 /// answer is not started here: its process starts when its first request is
-/// made, so a run that never needs a plugin never starts it. The environment
-/// in `options` is added to that of every plugin process.
+/// made, so a run that never needs a plugin never starts it. Every plugin
+/// process has the environment the listed manifests declare ([`plugin_env`])
+/// and then the one in `options`.
 pub fn start(
     registry: &Registry,
     config: &Config,
@@ -175,6 +176,11 @@ pub fn start(
             .map(|broken| format!("ignored plugin manifest: {broken}"))
             .collect(),
         incomplete: Vec::new(),
+    };
+    let env = [plugin_env(&listed.found)?, options.env.to_vec()].concat();
+    let options = &StartOptions {
+        env: &env,
+        ..*options
     };
     let mut entries = Vec::new();
     for one in &listed.found {
@@ -281,7 +287,8 @@ pub fn plugin_of_pack(pack: &str, search: &[PathBuf]) -> String {
         .map_or_else(|| format!("lang-{pack}"), |one| one.id().to_owned())
 }
 
-/// The variables the plugins `listed` declare for every program, by name. A
+/// The variables the plugins `listed` declare for every program and plugin
+/// process, by name. A
 /// name two plugins declare with two values, or one a plugin may not declare,
 /// is an error that names the plugins.
 pub fn plugin_env(listed: &[Found]) -> Result<Vec<(String, String)>, Error> {
