@@ -1,3 +1,4 @@
+use crate::vocabulary;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,

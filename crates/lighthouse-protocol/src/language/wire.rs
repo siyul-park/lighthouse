@@ -718,6 +718,18 @@ pub enum SymbolKind {
     Test,
 }
 
+vocabulary!(SymbolKind, "symbol kind" {
+    Function => "function",
+    Method => "method",
+    Type => "type",
+    Field => "field",
+    Variant => "variant",
+    Const => "const",
+    Var => "var",
+    Interface => "interface",
+    Test => "test",
+});
+
 /// The references one declaration holds, in source order: a symbol, or the
 /// module of the file for the places at the top level. A declaration may head
 /// several groups; the host reads them in order.
@@ -844,6 +856,22 @@ pub enum ReferenceKind {
     Type,
     /// An import as written; its target is a module.
     Import,
+}
+
+vocabulary!(ReferenceKind, "reference kind" {
+    Call => "call",
+    Read => "read",
+    Write => "write",
+    Type => "type",
+    Import => "import",
+});
+
+impl ReferenceKind {
+    /// Whether the kind counts for `references` of its target: a use of the
+    /// value or the type, not a call and not an import.
+    pub fn is_use(self) -> bool {
+        matches!(self, Self::Read | Self::Write | Self::Type)
+    }
 }
 
 /// A reference endpoint: a whole module or one symbol.
@@ -1049,6 +1077,12 @@ pub enum EventKind {
     /// detail is the verbs of those arguments, in order, joined by a space).
     ErrorFormat,
 }
+
+vocabulary!(EventKind, "event kind" {
+    ErrorCompare => "error-compare",
+    ErrorAssert => "error-assert",
+    ErrorFormat => "error-format",
+});
 
 fn no_types(signature: &Signature) -> bool {
     signature.params.is_empty() && signature.results.is_empty()

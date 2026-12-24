@@ -1,3 +1,4 @@
+use crate::vocabulary;
 use std::{fmt, str::FromStr};
 
 use schemars::JsonSchema;

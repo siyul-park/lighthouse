@@ -1013,14 +1013,3 @@ fn a_file_attribute_is_text_on_a_command_line() {
         "[1]"
     );
 }
-
-#[test]
-fn a_read_a_write_and_a_type_are_uses_but_a_call_and_an_import_are_not() {
-    let uses: Vec<&str> = ReferenceKind::ALL
-        .iter()
-        .filter(|kind| kind.is_use())
-        .map(|kind| kind.as_str())
-        .collect();
-
-    assert_eq!(uses, ["read", "write", "type"]);
-}

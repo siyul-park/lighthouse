@@ -35,6 +35,17 @@ fn is_call_is_true_for_the_default_alone() {
 }
 
 #[test]
+fn is_use_holds_for_a_read_a_write_and_a_type_alone() {
+    let uses: Vec<&str> = ReferenceKind::ALL
+        .iter()
+        .filter(|kind| kind.is_use())
+        .map(|kind| kind.as_str())
+        .collect();
+
+    assert_eq!(uses, ["read", "write", "type"]);
+}
+
+#[test]
 fn comments_are_left_out_of_a_manifest_that_declares_none() {
     let plain = serde_json::to_value(Comments::default()).unwrap();
     let go = Comments::line("//")

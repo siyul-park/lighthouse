@@ -3,9 +3,6 @@
 //! resource envelope of every spec document with its formats, schemas and
 //! files. It runs no process, uses no network and knows nothing of the store.
 
-#[macro_use]
-mod vocabulary;
-
 mod diagnostic;
 mod document;
 mod error;
@@ -30,6 +27,8 @@ pub mod glob;
 pub mod graph;
 pub mod kept;
 pub mod ucm;
+
+pub use lighthouse_protocol::{UnknownTerm, vocabulary};
 
 pub use diagnostic::{
     Abstained, Diagnostic, Explored, Fingerprint, Incomplete, Severity, Suppressed, Suppression,
@@ -56,7 +55,6 @@ pub use text::{
 };
 pub use time::{Duration, InvalidDuration, now};
 pub use usage::Usage;
-pub use vocabulary::UnknownTerm;
 
 /// The params of a rule, as configured in `lighthouse.toml`.
 pub type Params = serde_json::Map<String, serde_json::Value>;

@@ -1,3 +1,4 @@
+use crate::vocabulary;
 pub use methods::{At, Implemented, Methods, Pending, Provided, Required, Settled};
 pub use slice::{
     Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
@@ -29,13 +30,16 @@ mod view;
 
 pub use applicability::Applicability;
 pub use edit::{Anchor, EditOp, FixOutcome, Owner};
-pub use function::{Event, EventKind, FunctionSummary, Signature, TypeRef};
+pub use function::{Event, FunctionSummary, Signature, TypeRef};
 pub use kinds::{
     COLLISIONS, DECLARATIONS, DUPLICATED, HOST, Host, IMPLEMENTS, INCOMING, MARKERS, MEMBERS,
     NOTICES, ORDERED_BY, PATHS, PAYLOAD, PROJECT, Payload, REGIONS_UNIT, RESOLVED, SETTLED, SLICE,
     key, register, stated_files,
 };
 pub(crate) use kinds::{FUNCTIONS, HOME, MODULE_TESTS, MODULES, PLACES, REFERENCES_IN, SITES};
+pub use lighthouse_protocol::{
+    Condition, EventKind, FlowKind, ReferenceKind, Resolution, SymbolKind, Then, Visibility, When,
+};
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
 pub use markers::Markers;
 pub(crate) use model::Boxed;
@@ -90,26 +94,6 @@ vocabulary!(Capability, "capability" {
     Comments => "comments",
 });
 
-vocabulary!(SymbolKind, "symbol kind" {
-    Function => "function",
-    Method => "method",
-    Type => "type",
-    Field => "field",
-    Variant => "variant",
-    Const => "const",
-    Var => "var",
-    Interface => "interface",
-    Test => "test",
-});
-
-vocabulary!(ReferenceKind, "reference kind" {
-    Call => "call",
-    Read => "read",
-    Write => "write",
-    Type => "type",
-    Import => "import",
-});
-
 /// A construct and the number of enclosing nesting constructs (including
 /// nested functions) around it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,25 +120,6 @@ pub struct Flow {
     pub condition: Option<Condition>,
 }
 
-/// What raises or leaves a branch, or calls in it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Then {
-    Return,
-    Break,
-    Continue,
-    Goto,
-    Throw,
-    Call,
-}
-
-/// How a condition that does not only compare or negate tests.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Condition {
-    Value,
-}
-
 impl Flow {
     /// A construct with no arms, operators, returning arms or branch; set those directly.
     pub fn new(kind: FlowKind, nesting: u32) -> Self {
@@ -169,43 +134,6 @@ impl Flow {
             condition: None,
         }
     }
-}
-
-/// Normalized control-flow construct, shared by every language. Providers map
-/// their syntax onto these kinds; rules never see language syntax.
-///
-/// Mapping guidance for providers:
-/// - conditional expression (`?:`, `x if c else y`): `If`; `elif`/`else if`:
-///   `ElseIf`; `else`, also `for ... else` and `while ... else`: `Else`.
-/// - `switch`, `match`, `select`: one `Switch` whose `arms` counts the arms
-///   that are not the default or wildcard arm.
-/// - every loop form, comprehension generators included: `Loop`; a
-///   comprehension filter `if`: `If`.
-/// - `catch`/`except`/`rescue` handler: one `Catch` each; `try` and `finally`
-///   emit nothing.
-/// - `goto` and labeled `break`/`continue`: `Jump`.
-/// - a run of like `&&`/`||`/`and`/`or` operators: one `Logic` whose
-///   `operators` counts the operators in the run; `??` and `?.` emit nothing.
-/// - a direct call to the enclosing function: `Recursion`.
-/// - an assert statement: `Assert`.
-/// - nested functions, lambdas and closures emit nothing but raise the
-///   nesting of what they contain.
-///
-/// Cyclomatic complexity is `1 + ifs + else-ifs + loops + catches + switch
-/// arms + logic operators`; cognitive complexity follows Campbell 2018.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum FlowKind {
-    If,
-    ElseIf,
-    Else,
-    Switch,
-    Loop,
-    Catch,
-    Jump,
-    Logic,
-    Recursion,
-    Assert,
 }
 
 /// All fragments merged: sorted, symbols deduplicated, reference targets resolved.
@@ -482,32 +410,6 @@ impl Symbol {
     }
 }
 
-/// Who may use a symbol, as the language defines it; `Internal` is
-/// visible within a bounded unit such as a crate, but not outside it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Visibility {
-    Public,
-    Private,
-    Internal,
-}
-
-/// What a symbol declares; the lowercase name is the `#kind` suffix of its id.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SymbolKind {
-    Function,
-    Method,
-    Type,
-    Field,
-    /// A variant of an enum or a union.
-    Variant,
-    Const,
-    Var,
-    Interface,
-    Test,
-}
-
 /// Project-stable identity: `module::owner::name#kind`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -592,67 +494,6 @@ pub struct Argument {
     /// The name of the callee's parameter the argument is bound to, where the
     /// provider resolves it.
     pub parameter: Option<String>,
-}
-
-/// What a [`Reference`] does with its target.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum ReferenceKind {
-    /// The name is called, constructed or used as a decorator.
-    Call,
-    /// Everything else that uses the value of the name.
-    Read,
-    /// The name is assigned, incremented or deleted.
-    Write,
-    /// The name is in a type position, a conversion, a composite literal or a
-    /// base.
-    Type,
-    /// An import as written; its target is a module.
-    Import,
-}
-
-impl ReferenceKind {
-    /// Whether the kind counts for `references` of its target: a use of the
-    /// value or the type, not a call and not an import.
-    pub fn is_use(self) -> bool {
-        matches!(self, Self::Read | Self::Write | Self::Type)
-    }
-}
-
-/// When the use a [`Reference`] states is evaluated.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum When {
-    /// When the code that holds the use runs: the body of a function.
-    #[default]
-    Call,
-    /// As the module loads, in the order the file is written: an initializer,
-    /// a decorator, a class base or the top-level code of a file.
-    Load,
-}
-
-impl When {
-    /// Whether this is the default.
-    pub fn is_call(&self) -> bool {
-        matches!(self, Self::Call)
-    }
-}
-
-/// How reliable a [`Reference`]'s target is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Resolution {
-    /// The target comes from type information.
-    Semantic,
-    /// The target comes from names alone.
-    Syntactic,
-    /// A guess: the source may use the target. Callers, callees and other
-    /// counting analyses ignore such references; [`Project::references`] keeps them
-    /// so a rule asking "might this be used" fails safe.
-    Heuristic,
-    /// The name as written, which nothing denotes: never looked up among the
-    /// symbols of the project.
-    Unresolved,
 }
 
 /// A vertex of the dependency graph: a whole module or one symbol.
