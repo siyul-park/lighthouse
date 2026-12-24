@@ -3,15 +3,17 @@
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::{Attribution, Fingerprint, Judgment, Role, Severity};
+use lighthouse_model::{
+    Attribution, Fingerprint, Judgment, Role, Severity, Suppression, SuppressionStatus,
+};
 use rusqlite::{
     Connection, OptionalExtension, Row, Transaction, named_params, params, types::Type,
 };
 use serde_json::{Value, json};
 
 use crate::{
-    Allowance, Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Standing,
-    Status, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
+    Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Standing, Status,
+    SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
@@ -253,18 +255,17 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         check_revision: row.get("check_revision")?,
         model_version: row.get("model_version")?,
         rule_hash: row.get("rule_hash")?,
-        allowance: None,
+        suppression: suppression(row)?,
     };
-    let allowance = allowance(row)?;
     let ruling = standings.ruling(&observed);
-    let standing = if allowance.is_some() {
+    let standing = if observed.suppression.is_some() {
         Some(Standing::Allowed)
     } else {
         ruling.as_ref().map(|r| r.standing)
     };
     let resolved_at: Option<String> = row.get("resolved_at")?;
     let inactive_at: Option<String> = row.get("inactive_at")?;
-    let state = if matches!(standing, Some(Standing::Suppressed | Standing::Allowed)) {
+    let status = if matches!(standing, Some(Standing::Suppressed | Standing::Allowed)) {
         Status::Suppressed
     } else if inactive_at.is_some() {
         Status::Inactive
@@ -279,7 +280,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         last_seen: row.get("last_seen")?,
         resolved_at,
         inactive_at,
-        state,
+        status,
         reopened: row.get("reopened")?,
         commit: row.get("last_commit")?,
         dirty: row.get("last_dirty")?,
@@ -289,7 +290,6 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         standing,
         justification: ruling.as_ref().and_then(|r| r.justification.clone()),
         proposal: ruling.as_ref().and_then(|r| r.proposal.clone()),
-        allowance,
         narrowing: ruling
             .as_ref()
             .is_some_and(|r| r.record.spec.judgment == Judgment::NotApplicable),
@@ -352,12 +352,13 @@ fn json_column(row: &Row, name: &str) -> rusqlite::Result<Value> {
 }
 
 /// The directive that allows the finding of `row`, if the last run found one.
-fn allowance(row: &Row) -> rusqlite::Result<Option<Allowance>> {
+fn suppression(row: &Row) -> rusqlite::Result<Option<Suppression>> {
     let Some(kind) = row.get::<_, Option<String>>("allow_kind")? else {
         return Ok(None);
     };
-    Ok(Some(Allowance {
+    Ok(Some(Suppression {
         kind: parse(&kind)?,
+        status: SuppressionStatus::Accepted,
         file: row.get("allow_file")?,
         line: row.get("allow_line")?,
         justification: row.get("allow_justification")?,

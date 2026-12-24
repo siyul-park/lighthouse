@@ -126,16 +126,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "description": "The findings grouped by rule.",
         "properties": {
           "counts": {
-            "description": "The counts of a compact report: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+            "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
             "properties": {
               "allowed": {
                 "description": "Findings source directives suppress.",
                 "format": "uint",
                 "minimum": 0,
-                "type": [
-                  "integer",
-                  "null"
-                ]
+                "type": "integer"
               },
               "error": {
                 "format": "uint",
@@ -145,10 +142,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "info": {
                 "format": "uint",
                 "minimum": 0,
-                "type": [
-                  "integer",
-                  "null"
-                ]
+                "type": "integer"
               },
               "review": {
                 "format": "uint",
@@ -159,10 +153,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "description": "Findings judgments kept out of the report.",
                 "format": "uint",
                 "minimum": 0,
-                "type": [
-                  "integer",
-                  "null"
-                ]
+                "type": "integer"
               },
               "warn": {
                 "format": "uint",
@@ -248,7 +239,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             ]
           },
           "status": {
-            "description": "How a compact report stands.",
+            "description": "How a run ended.",
             "oneOf": [
               {
                 "enum": [
@@ -268,7 +259,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               {
                 "const": "incomplete",
-                "description": "Part of the project was not checked.",
+                "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
                 "type": "string"
               }
             ]
@@ -284,6 +275,49 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       {
         "description": "One self-contained record per finding.",
         "properties": {
+          "counts": {
+            "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+            "properties": {
+              "allowed": {
+                "description": "Findings source directives suppress.",
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "error": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "info": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "review": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "suppressed": {
+                "description": "Findings judgments kept out of the report.",
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "warn": {
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "error",
+              "warn",
+              "review"
+            ],
+            "type": "object"
+          },
           "findings": {
             "items": true,
             "type": "array"
@@ -338,76 +372,30 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "integer"
           },
           "status": {
-            "description": "How a run ended. `Incomplete` wins over everything: \"not checked\" is never\n\"passed\".",
-            "enum": [
-              "clean",
-              "findings",
-              "incomplete"
-            ],
-            "type": "string"
-          },
-          "summary": {
-            "description": "The counts of a run, shared by every frontend that reports on one.",
-            "properties": {
-              "allowed": {
-                "description": "Findings that directives in the code suppress.",
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "errors": {
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "incomplete": {
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "infos": {
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "reviews": {
-                "description": "Findings of rules that authored `warn` or `info` and that no\njudgment stands for: the ones that ask for review.",
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "description": "How a run ended. `Incomplete` wins over everything: \"not checked\" is never\n\"passed\".",
+            "description": "How a run ended.",
+            "oneOf": [
+              {
                 "enum": [
-                  "clean",
-                  "findings",
-                  "incomplete"
+                  "clean"
                 ],
                 "type": "string"
               },
-              "suppressed": {
-                "description": "Findings that judgments kept out of the report.",
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
+              {
+                "const": "findings",
+                "description": "Some finding is a rule's verdict.",
+                "type": "string"
               },
-              "warnings": {
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
+              {
+                "const": "review",
+                "description": "Every finding is a subject nothing decided, left to review.",
+                "type": "string"
+              },
+              {
+                "const": "incomplete",
+                "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
+                "type": "string"
               }
-            },
-            "required": [
-              "status",
-              "errors",
-              "warnings",
-              "infos",
-              "reviews",
-              "incomplete",
-              "suppressed",
-              "allowed"
-            ],
-            "type": "object"
+            ]
           }
         },
         "required": [
@@ -415,7 +403,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "incomplete",
           "omitted",
           "status",
-          "summary",
+          "counts",
           "notices"
         ],
         "type": "object"

@@ -22,7 +22,7 @@ use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session, cofiring, findings::allowance};
+use crate::{Result, Session, cofiring, findings::suppression};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -273,7 +273,7 @@ pub(crate) fn remember_allowed(root: &Path, suppressed: &[Suppressed]) -> Result
     };
     let allowed: Vec<_> = suppressed
         .iter()
-        .map(|s| (s.diagnostic.fingerprint.as_str(), allowance(s)))
+        .map(|s| (s.diagnostic.fingerprint.as_str(), suppression(s)))
         .collect();
     Ok(store.allow(&allowed)?)
 }

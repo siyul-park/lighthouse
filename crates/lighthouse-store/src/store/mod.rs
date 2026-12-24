@@ -7,7 +7,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use lighthouse_model::{Judgment, STATE_DIR, SuppressionStatus};
+use lighthouse_model::{Judgment, STATE_DIR, Suppression, SuppressionStatus};
 use rayon::prelude::*;
 use rusqlite::{
     Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior, named_params,
@@ -15,9 +15,8 @@ use rusqlite::{
 };
 
 use crate::{
-    Allowance, Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved,
-    Ruling, Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema,
-    standings::Standings,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Ruling, Run,
+    RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -313,12 +312,12 @@ impl Store {
     /// Remembers the directives just written that allow findings, as the next
     /// run would find them. The digest of the last run is forgotten, so that
     /// the next one says which of them still stand even when it equals it.
-    pub fn allow(&mut self, allowed: &[(&str, Allowance)]) -> Result<(), Error> {
+    pub fn allow(&mut self, allowed: &[(&str, Suppression)]) -> Result<(), Error> {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        for (fingerprint, allowance) in allowed {
-            put_allowance(&tx, fingerprint, allowance)?;
+        for (fingerprint, suppression) in allowed {
+            put_suppression(&tx, fingerprint, suppression)?;
         }
         LastRun::forget(&tx)?;
         tx.commit()?;
@@ -530,11 +529,11 @@ fn observation(observed: &Observed, run: &Run) -> String {
     part(observed.rule_hash.as_deref().unwrap_or_default());
     part(&run.lighthouse_version);
     part(run.catalog_version.as_deref().unwrap_or_default());
-    if let Some(allowance) = &observed.allowance {
-        part(allowance.kind.as_str());
-        part(allowance.file.as_deref().unwrap_or_default());
-        part(&allowance.line.map(|l| l.to_string()).unwrap_or_default());
-        part(&allowance.justification);
+    if let Some(suppression) = &observed.suppression {
+        part(suppression.kind.as_str());
+        part(suppression.file.as_deref().unwrap_or_default());
+        part(&suppression.line.map(|l| l.to_string()).unwrap_or_default());
+        part(&suppression.justification);
     }
     part(&observed.severity.to_string());
     part(&observed.authored_severity.to_string());
@@ -670,18 +669,22 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
     Ok(gone.len())
 }
 
-/// Writes that `allowance` allows the finding `fingerprint`.
-fn put_allowance(tx: &Transaction, fingerprint: &str, allowance: &Allowance) -> Result<(), Error> {
+/// Writes that `suppression` allows the finding `fingerprint`.
+fn put_suppression(
+    tx: &Transaction,
+    fingerprint: &str,
+    suppression: &Suppression,
+) -> Result<(), Error> {
     tx.prepare_cached(
         "INSERT OR REPLACE INTO allowances (fingerprint, kind, file, line, justification) \
          VALUES (?1, ?2, ?3, ?4, ?5)",
     )?
     .execute(params![
         fingerprint,
-        allowance.kind.as_str(),
-        allowance.file,
-        allowance.line,
-        allowance.justification
+        suppression.kind.as_str(),
+        suppression.file,
+        suppression.line,
+        suppression.justification
     ])?;
     Ok(())
 }
@@ -693,8 +696,8 @@ fn reconcile_allowances(tx: &Transaction, run: &Run) -> Result<(), Error> {
     let mut clear = tx.prepare_cached("DELETE FROM allowances WHERE fingerprint = ?1")?;
     for observed in &run.observed {
         clear.execute(params![observed.fingerprint])?;
-        if let Some(allowance) = &observed.allowance {
-            put_allowance(tx, &observed.fingerprint, allowance)?;
+        if let Some(suppression) = &observed.suppression {
+            put_suppression(tx, &observed.fingerprint, suppression)?;
         }
     }
     tx.execute(

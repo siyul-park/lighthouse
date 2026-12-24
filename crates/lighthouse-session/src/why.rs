@@ -27,11 +27,11 @@ pub struct Hiding {
     pub reason: Option<String>,
     /// The justification of the `external` suppression that goes with a `fail`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub suppression: Option<String>,
+    pub justification: Option<String>,
     /// Told when that suppression is not `accepted`: a proposed one hides
     /// nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub suppression_status: Option<SuppressionStatus>,
+    pub status: Option<SuppressionStatus>,
     pub standing: Standing,
     /// Why the judgment hides the finding or does not.
     pub note: String,
@@ -99,28 +99,28 @@ pub(crate) fn precedence(session: Option<&Session>, finding: &FindingRecord) -> 
 
 /// What the judgment that stands on `finding` does to it; nothing when it was
 /// never judged.
-pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
+pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Option<Hiding>> {
     let Some(standing) = finding.standing else {
-        return Ok(Vec::new());
+        return Ok(None);
     };
     let Some(ruling) = store.ruling(finding)? else {
-        return Ok(Vec::new());
+        return Ok(None);
     };
     let spec = ruling.record.spec;
     let suppression = ruling.record.suppressions.first().map(|s| &s.spec);
     let status = suppression
         .map(|s| s.status)
         .filter(|status| *status != SuppressionStatus::Accepted);
-    Ok(vec![Hiding {
+    Ok(Some(Hiding {
         judgment: spec.judgment,
         note: note(standing, spec.judgment, status),
         by: spec.was_attributed_to,
         at: spec.generated_at_time,
         reason: spec.reason,
-        suppression: suppression.map(|s| s.justification.clone()),
-        suppression_status: status,
+        justification: suppression.map(|s| s.justification.clone()),
+        status,
         standing,
-    }])
+    }))
 }
 
 /// The judgments on the other findings of `finding`'s rule.
@@ -135,7 +135,7 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         .into_iter()
         .filter(|other| other.fingerprint != finding.fingerprint)
     {
-        if other.allowance.is_some() {
+        if other.suppression.is_some() {
             out.allowed += 1;
         }
         if other.judgment.is_none() {

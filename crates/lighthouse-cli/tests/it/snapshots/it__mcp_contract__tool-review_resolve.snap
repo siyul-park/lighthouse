@@ -109,7 +109,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               {
                 "const": "allowed",
-                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+                "description": "A directive in the code allows the finding; its `suppression` says\nwhich.",
                 "type": "string"
               },
               {

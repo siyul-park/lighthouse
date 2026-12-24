@@ -148,11 +148,11 @@ impl<'a> RunModels<'a> {
             .clone()
     }
 
-    pub(super) fn record(&self, subject: &Subject, noul: f64, model: &str) {
+    pub(super) fn record(&self, subject: &Subject, probability: f64, model: &str) {
         self.answered
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(subject.key.clone(), (noul, model.to_owned()));
+            .insert(subject.key.clone(), (probability, model.to_owned()));
     }
 
     /// The notice for the rules of `rules` whose model check did not run: no
@@ -239,8 +239,8 @@ impl<'a> RunModels<'a> {
         self.pool.kept(&Self::key(model, item, i))
     }
 
-    pub(super) fn keep(&self, model: &Model, item: &Pending<'a>, i: usize, noul: f64) {
-        self.pool.keep(Self::key(model, item, i), &noul);
+    pub(super) fn keep(&self, model: &Model, item: &Pending<'a>, i: usize, probability: f64) {
+        self.pool.keep(Self::key(model, item, i), &probability);
     }
 
     /// The key of an answer: the check's revision, the model at its version,
@@ -273,8 +273,8 @@ impl<'a> RunModels<'a> {
                 .flat_map_iter(|items| self.ask_group(&pending, layer, items))
                 .collect();
             for ((p, i), answer) in answers {
-                if let Ok((noul, model)) = &answer {
-                    self.record(&pending[p].ask.subjects[i], *noul, model);
+                if let Ok((probability, model)) = &answer {
+                    self.record(&pending[p].ask.subjects[i], *probability, model);
                 }
                 judged[p][i] = self.verdict(&pending[p], (layer, i), &judged[p][i], answer);
             }
@@ -321,8 +321,8 @@ impl<'a> RunModels<'a> {
             }
             let kept = route.models.iter().find_map(|model| {
                 let manifest = model.manifest();
-                let noul = self.recall(manifest, item, at.1)?;
-                Some((noul, named(manifest)))
+                let probability = self.recall(manifest, item, at.1)?;
+                Some((probability, named(manifest)))
             });
             match kept {
                 Some(kept) => out.push((at, Ok(kept))),
@@ -409,8 +409,8 @@ impl<'a> RunModels<'a> {
                     .get(rule)
                     .map(|answer| (answer.noul, by.clone()))
                     .ok_or(Abstained::Undecided);
-                if let Ok((noul, _)) = answer {
-                    self.keep(manifest, item, at.1, noul);
+                if let Ok((probability, _)) = answer {
+                    self.keep(manifest, item, at.1, probability);
                 }
                 (at, answer)
             })
@@ -439,12 +439,12 @@ impl<'a> RunModels<'a> {
                 Answered::Abstained(Abstained::Undecided)
             }
         };
-        let (noul, model) = match answer {
+        let (probability, model) = match answer {
             Ok(given) => given,
             Err(Abstained::Undecided) => return open(),
             Err(why) => return Answered::Abstained(why),
         };
-        let Some(confidence) = fails(noul) else {
+        let Some(confidence) = fails(probability) else {
             return open();
         };
         let subject = &item.ask.subjects[i].key;

@@ -47,7 +47,7 @@ fn a_directive_in_a_fence_is_read_with_the_syntax_of_the_fence() {
 
     let found = check(&dir);
 
-    assert_eq!(found["summary"]["allowed"], 1, "{found}");
+    assert_eq!(found["counts"]["allowed"], 1, "{found}");
     assert_eq!(
         rules(&found)
             .iter()
@@ -116,7 +116,7 @@ fn a_directive_in_an_html_comment_or_a_yaml_comment_suppresses_a_finding_of_the_
 
     let found = check_rules(&dir, &["core/max-lines"]);
 
-    assert_eq!(found["summary"]["allowed"], 2, "{found}");
+    assert_eq!(found["counts"]["allowed"], 2, "{found}");
     let files: Vec<&str> = found["findings"]
         .as_array()
         .unwrap()
@@ -244,7 +244,7 @@ fn a_finding_a_directive_allows_is_remembered_and_listed_with_its_directive() {
             json!({"rule": ["design/exported-doc"], "detail": "full"}),
         )
         .unwrap();
-    assert_eq!(found["summary"]["allowed"], 1, "{found}");
+    assert_eq!(found["counts"]["allowed"], 1, "{found}");
 
     let listed = client
         .tool("review_list", json!({"status": "suppressed"}))
@@ -261,8 +261,8 @@ fn a_finding_a_directive_allows_is_remembered_and_listed_with_its_directive() {
         .tool("review_show", json!({"fingerprint": fingerprint}))
         .unwrap();
     assert_eq!(shown["standing"], "allowed", "{shown}");
-    assert_eq!(shown["allowance"]["line"], 3, "{shown}");
-    assert_eq!(shown["allowance"]["justification"], "kept for the wire");
+    assert_eq!(shown["suppression"]["line"], 3, "{shown}");
+    assert_eq!(shown["suppression"]["justification"], "kept for the wire");
 
     let rule = client
         .tool("rule_show", json!({"id": "design/exported-doc"}))

@@ -1,7 +1,7 @@
 use std::{fmt, path::Path};
 
 use lighthouse_model::{
-    Attribution, Diagnostic, Judgment, Severity, SuppressionKind, evidence_digest, slashed,
+    Attribution, Diagnostic, Judgment, Severity, Suppression, evidence_digest, slashed,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -99,24 +99,10 @@ pub struct Observed {
     /// a record does not show it.
     #[serde(skip)]
     pub rule_hash: Option<String>,
-    /// Set when a directive in the code allows the finding: the run saw it,
-    /// and the directive kept it out of the report.
-    #[serde(skip)]
-    pub allowance: Option<Allowance>,
-}
-
-/// What allows a finding, other than a judgment: the directive in the code
-/// that suppresses it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Allowance {
-    pub kind: SuppressionKind,
-    /// The file of the directive and its line.
+    /// Set when a directive in the code allows the finding: the last run saw
+    /// it, and the directive kept it out of the report.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub line: Option<u32>,
-    pub justification: String,
+    pub suppression: Option<Suppression>,
 }
 
 impl Observed {
@@ -141,7 +127,7 @@ impl Observed {
             check_revision: None,
             model_version: diagnostic.model_version.clone(),
             rule_hash: None,
-            allowance: None,
+            suppression: None,
         }
     }
 
@@ -231,7 +217,7 @@ pub struct Proposed {
 pub enum Standing {
     /// The finding stays out of reports.
     Suppressed,
-    /// A directive in the code allows the finding; the [`Allowance`] says
+    /// A directive in the code allows the finding; its `suppression` says
     /// which.
     Allowed,
     /// The finding is judged and stays in the report (`fail` with no
@@ -323,7 +309,7 @@ pub struct FindingRecord {
     pub resolved_at: Option<String>,
     /// Set when the configuration no longer enables the finding's rule.
     pub inactive_at: Option<String>,
-    pub state: Status,
+    pub status: Status,
     /// How many times it came back after being resolved.
     pub reopened: u32,
     /// Commit and cleanliness of the working tree at the last sighting.
@@ -341,9 +327,6 @@ pub struct FindingRecord {
     /// The suppression an agent proposed that awaits review.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proposal: Option<Proposed>,
-    /// The directive that allows the finding, as the last run saw it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub allowance: Option<Allowance>,
     /// The judgment said the rule does not apply here.
     pub narrowing: bool,
 }

@@ -218,7 +218,10 @@ fn agent_formats_state_a_clean_run() {
     let json: Value = serde_json::from_str(crate::agent_json(&[], &[], &full).trim()).unwrap();
     assert_eq!(
         json,
-        json!({ "findings": [], "incomplete": [], "omitted": 0 })
+        json!({
+            "findings": [], "incomplete": [], "omitted": 0,
+            "status": "clean", "counts": { "error": 0, "warn": 0, "review": 0 },
+        })
     );
 }
 

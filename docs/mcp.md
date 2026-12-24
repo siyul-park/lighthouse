@@ -262,7 +262,7 @@ Result: [Finding](../schema/finding.schema.json).
 
 | Argument | Type | Default | Description |
 | --- | --- | --- | --- |
-| `detail` | compact \| full | `"compact"` | Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `suppressions` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule). |
+| `detail` | compact \| full | `"compact"` | Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `ruling` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule). |
 | `fingerprint` (required) | string |  | A fingerprint, or the start of one (at least 7 characters). |
 
 ## review_resolve

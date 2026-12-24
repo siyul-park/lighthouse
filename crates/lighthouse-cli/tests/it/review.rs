@@ -98,7 +98,7 @@ fn check_remembers_findings_and_marks_fixed_ones_resolved() {
     assert!(listing(&dir, "open").is_empty());
     let all = listing(&dir, "all");
     assert_eq!(all.len(), 2);
-    assert!(all.iter().all(|f| f["state"] == "resolved"));
+    assert!(all.iter().all(|f| f["status"] == "resolved"));
     let fingerprint = all[0]["fingerprint"].as_str().unwrap();
     assert!(shown(&dir, fingerprint)["resolvedAt"].is_string());
 
@@ -365,7 +365,7 @@ fn go_findings_are_remembered_and_resolved_like_any_other() {
         .success()
         .stdout("");
     let all = listing(&dir, "all");
-    assert_eq!(all[0]["state"], "resolved");
+    assert_eq!(all[0]["status"], "resolved");
 }
 
 fn error_level(dir: &TempDir) {
@@ -782,7 +782,7 @@ fn show_in_full_tells_how_the_severity_was_reached_and_compact_does_not() {
         (Some("project"), Some("info"))
     );
     assert_eq!(record["severity"], "info");
-    assert_eq!(record["suppressions"], serde_json::json!([]));
+    assert!(record.get("ruling").is_none(), "{record}");
     assert_eq!(record["precedents"]["fail"], 0);
 
     let text = stdout(lighthouse(dir.path()).args(args));

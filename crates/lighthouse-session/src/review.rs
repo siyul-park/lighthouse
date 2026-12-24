@@ -91,10 +91,10 @@ pub struct Shown {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedence: Option<Vec<Step>>,
     /// The judgment that hides the finding or does not, and why. A finding an
-    /// in-source directive allows has no judgment; its `allowance` says which
+    /// in-source directive allows has no judgment; its `suppression` says which
     /// directive. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub suppressions: Option<Vec<Hiding>>,
+    pub ruling: Option<Hiding>,
     /// The judgments on the other findings of its rule. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedents: Option<Precedents>,
@@ -180,7 +180,7 @@ pub fn suppressions(root: &Path, rule: &str) -> Result<Option<Suppressions>> {
     let in_source = found
         .iter()
         .filter(|f| {
-            f.allowance
+            f.suppression
                 .as_ref()
                 .is_some_and(|a| a.kind == SuppressionKind::InSource)
         })
@@ -211,7 +211,7 @@ pub fn show_with_brief(
     if detail == Detail::Full {
         let store = existing_store(root)?;
         shown.precedence = Some(why::precedence(session, &shown.finding)?);
-        shown.suppressions = Some(why::hiding(&store, &shown.finding)?);
+        shown.ruling = why::hiding(&store, &shown.finding)?;
         shown.precedents = Some(why::precedents(&store, &shown.finding)?);
     }
     Ok(shown)
@@ -401,7 +401,7 @@ fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
             brief: None,
             fix: None,
             precedence: None,
-            suppressions: None,
+            ruling: None,
             precedents: None,
         });
     };
@@ -416,7 +416,7 @@ fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
         brief,
         fix: described.and_then(|descriptor| descriptor.fix),
         precedence: None,
-        suppressions: None,
+        ruling: None,
         precedents: None,
     })
 }
@@ -457,7 +457,7 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
 fn waits(finding: &FindingRecord, status: StatusFilter) -> bool {
     if status == StatusFilter::Open {
         finding.needs_review()
-    } else if finding.allowance.is_some() {
+    } else if finding.suppression.is_some() {
         true
     } else {
         finding.authored_severity != Severity::Error
@@ -487,7 +487,7 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
 /// What the reviewer should know about the finding they just judged.
 fn notices(finding: &FindingRecord) -> Vec<String> {
     let mut notices = Vec::new();
-    match finding.state {
+    match finding.status {
         Status::Resolved => notices.push(
             "the finding was already resolved: no complete run reports it any more, so the judgment only matters if it comes back".to_owned(),
         ),

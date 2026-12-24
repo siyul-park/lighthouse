@@ -128,7 +128,7 @@ pub struct Compact {
     pub incomplete: Vec<(Option<PathBuf>, String)>,
 }
 
-/// The counts of a compact report: findings by severity (a subject left to
+/// The counts of a run: findings by severity (a subject left to
 /// review is no finding) and those that ask for review, always; the rest when
 /// they are not zero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -136,17 +136,17 @@ pub struct Counts {
     pub error: usize,
     pub warn: usize,
     pub review: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub info: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub info: usize,
     /// Findings judgments kept out of the report.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub suppressed: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub suppressed: usize,
     /// Findings source directives suppress.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub allowed: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub allowed: usize,
 }
 
-/// How a compact report stands.
+/// How a run ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
@@ -155,7 +155,8 @@ pub enum Status {
     Findings,
     /// Every finding is a subject nothing decided, left to review.
     Review,
-    /// Part of the project was not checked.
+    /// Part of the project was not checked. It wins over the others: "not
+    /// checked" is never "passed".
     Incomplete,
 }
 
@@ -169,6 +170,8 @@ pub struct Full {
     /// What each judgment says; present when a shown finding asks for review.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub judgments: Option<Judgments>,
+    pub status: Status,
+    pub counts: Counts,
 }
 
 /// A part of the project that was not checked, and why.
@@ -266,6 +269,27 @@ pub fn report(
     match briefing.detail {
         Detail::Compact => Report::Compact(compact(diagnostics, incomplete, briefing)),
         Detail::Full => Report::Full(full(diagnostics, incomplete, briefing)),
+    }
+}
+
+/// The counts of `diagnostics`, all of them, whatever `briefing.limit` shows.
+pub fn counts(diagnostics: &[Diagnostic], briefing: &Briefing) -> Counts {
+    let count = |s: Severity| {
+        diagnostics
+            .iter()
+            .filter(|d| d.review.is_none() && d.severity == s)
+            .count()
+    };
+    Counts {
+        error: count(Severity::Error),
+        warn: count(Severity::Warn),
+        review: diagnostics
+            .iter()
+            .filter(|d| briefing.needs_review(d))
+            .count(),
+        info: count(Severity::Info),
+        suppressed: briefing.suppressed,
+        allowed: briefing.allowed,
     }
 }
 
@@ -396,30 +420,9 @@ fn compact(
     briefing: &Briefing,
 ) -> Compact {
     let grouped = Grouped::of(entries(diagnostics, briefing), &briefing.group_options());
-    let status = if !incomplete.is_empty() {
-        Status::Incomplete
-    } else if diagnostics.is_empty() {
-        Status::Clean
-    } else if diagnostics.iter().all(|d| d.review.is_some()) {
-        Status::Review
-    } else {
-        Status::Findings
-    };
-    let count = |s: Severity| severity_count(diagnostics, s);
-    let some = |n: usize| (n > 0).then_some(n);
     Compact {
-        status,
-        counts: Counts {
-            error: count(Severity::Error),
-            warn: count(Severity::Warn),
-            review: diagnostics
-                .iter()
-                .filter(|d| briefing.needs_review(d))
-                .count(),
-            info: some(count(Severity::Info)),
-            suppressed: some(briefing.suppressed),
-            allowed: some(briefing.allowed),
-        },
+        status: status(diagnostics, incomplete),
+        counts: counts(diagnostics, briefing),
         groups: grouped.data(),
         incomplete: incomplete
             .iter()
@@ -453,6 +456,21 @@ fn full(
             .iter()
             .any(|d| briefing.needs_review(d))
             .then(judgments),
+        status: status(diagnostics, incomplete),
+        counts: counts(diagnostics, briefing),
+    }
+}
+
+/// How a run that reports `diagnostics` and leaves `incomplete` ended.
+fn status(diagnostics: &[Diagnostic], incomplete: &[lighthouse_model::Incomplete]) -> Status {
+    if !incomplete.is_empty() {
+        Status::Incomplete
+    } else if diagnostics.is_empty() {
+        Status::Clean
+    } else if diagnostics.iter().all(|d| d.review.is_some()) {
+        Status::Review
+    } else {
+        Status::Findings
     }
 }
 
@@ -553,33 +571,24 @@ fn fields(finding: &Finding, prefix: &str) -> Vec<(&'static str, String)> {
     fields
 }
 
-/// How many findings have this severity; a subject left to review is no
-/// finding.
-fn severity_count(diagnostics: &[Diagnostic], severity: Severity) -> usize {
-    diagnostics
-        .iter()
-        .filter(|d| d.review.is_none() && d.severity == severity)
-        .count()
-}
-
 fn summary_line(
     diagnostics: &[Diagnostic],
     incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
-    let count = |s: Severity| severity_count(diagnostics, s);
-    let reviews = diagnostics
-        .iter()
-        .filter(|d| briefing.needs_review(d))
-        .count();
+    let counts = counts(diagnostics, briefing);
     format!(
         "summary: {} error, {} warn, {} info, {} review, {} incomplete, {} suppressed, {} allowed",
-        count(Severity::Error),
-        count(Severity::Warn),
-        count(Severity::Info),
-        reviews,
+        counts.error,
+        counts.warn,
+        counts.info,
+        counts.review,
         incomplete.len(),
-        briefing.suppressed,
-        briefing.allowed
+        counts.suppressed,
+        counts.allowed
     )
+}
+
+fn is_zero(count: &usize) -> bool {
+    *count == 0
 }

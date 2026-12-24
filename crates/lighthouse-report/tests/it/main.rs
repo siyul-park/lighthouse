@@ -21,7 +21,7 @@ fn plain(format: Format, diagnostics: &[Diagnostic], incomplete: &[Incomplete]) 
 }
 
 /// The JSON report of a check on one line: what `check --format json` prints
-/// before the frontend adds its summary.
+/// before the frontend adds its notices.
 fn agent_json(
     diagnostics: &[Diagnostic],
     incomplete: &[Incomplete],

@@ -3,52 +3,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "A finding as `review show` gives it: the record, how its fix runs, and the\nbrief for whoever fixes it by hand or with an agent of their own when its\nfix is absent, `unsafe` or not running (the `Finding` kind).",
   "properties": {
-    "allowance": {
-      "description": "The directive that allows the finding, as the last run saw it.",
-      "properties": {
-        "file": {
-          "description": "The file of the directive and its line.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "justification": {
-          "type": "string"
-        },
-        "kind": {
-          "description": "How a suppression was declared, in the words of SARIF.",
-          "oneOf": [
-            {
-              "const": "inSource",
-              "description": "By a directive in the code.",
-              "type": "string"
-            },
-            {
-              "const": "external",
-              "description": "Outside the code: a recorded rule to leave the finding in place.",
-              "type": "string"
-            }
-          ]
-        },
-        "line": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "kind",
-        "justification"
-      ],
-      "type": [
-        "object",
-        "null"
-      ]
-    },
     "attributes": {
       "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
     },
@@ -540,6 +494,177 @@
         "null"
       ]
     },
+    "ruling": {
+      "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `suppression` says which\ndirective. At full detail.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "by": {
+          "description": "`prov:wasAttributedTo`: who a record is attributed to, with the role the\nagent had (`prov:hadRole`).",
+          "properties": {
+            "hadRole": {
+              "anyOf": [
+                {
+                  "description": "The role a software agent had in a record, PROV's `hadRole`.",
+                  "oneOf": [
+                    {
+                      "const": "agent",
+                      "description": "A coding agent that reviewed the finding.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "model",
+                      "description": "A model that classified the subject.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "description": "What kind of agent a record is attributed to, a W3C PROV class.",
+              "oneOf": [
+                {
+                  "const": "Person",
+                  "description": "A human.",
+                  "type": "string"
+                },
+                {
+                  "const": "SoftwareAgent",
+                  "description": "A program, such as a coding agent or a model.",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        "judgment": {
+          "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
+          "oneOf": [
+            {
+              "const": "pass",
+              "description": "The subject conforms: a finding about it was a false positive.",
+              "type": "string"
+            },
+            {
+              "const": "fail",
+              "description": "The subject violates the rule: a finding about it is right.",
+              "type": "string"
+            },
+            {
+              "const": "notApplicable",
+              "description": "The rule does not apply to the subject.",
+              "type": "string"
+            }
+          ]
+        },
+        "justification": {
+          "description": "The justification of the `external` suppression that goes with a `fail`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "Why the judgment hides the finding or does not.",
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "standing": {
+          "description": "What the judgment that stands does to a finding now.",
+          "oneOf": [
+            {
+              "const": "suppressed",
+              "description": "The finding stays out of reports.",
+              "type": "string"
+            },
+            {
+              "const": "allowed",
+              "description": "A directive in the code allows the finding; its `suppression` says\nwhich.",
+              "type": "string"
+            },
+            {
+              "const": "judged",
+              "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
+              "type": "string"
+            },
+            {
+              "const": "rule-changed",
+              "description": "The rule's meaning changed since the judgment: ask again.",
+              "type": "string"
+            },
+            {
+              "const": "evidence-changed",
+              "description": "The finding's evidence changed since the judgment: ask again.",
+              "type": "string"
+            },
+            {
+              "const": "unsuppressible",
+              "description": "Errors are definitive: no judgment hides them, whatever level they\nare configured at.",
+              "type": "string"
+            }
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "description": "Whether a suppression is in force, in the words of SARIF.",
+              "oneOf": [
+                {
+                  "const": "accepted",
+                  "description": "In force.",
+                  "type": "string"
+                },
+                {
+                  "const": "underReview",
+                  "description": "Proposed, not yet in force.",
+                  "type": "string"
+                },
+                {
+                  "const": "rejected",
+                  "description": "Refused.",
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Told when that suppression is not `accepted`: a proposed one hides\nnothing."
+        }
+      },
+      "required": [
+        "judgment",
+        "by",
+        "at",
+        "standing",
+        "note"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "severity": {
       "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
       "oneOf": [
@@ -572,7 +697,7 @@
             },
             {
               "const": "allowed",
-              "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+              "description": "A directive in the code allows the finding; its `suppression` says\nwhich.",
               "type": "string"
             },
             {
@@ -603,7 +728,7 @@
       ],
       "description": "What that judgment does to the finding now."
     },
-    "state": {
+    "status": {
       "description": "Where a finding is in its life; a judgment that hides it wins over the\nrest.",
       "enum": [
         "open",
@@ -613,178 +738,71 @@
       ],
       "type": "string"
     },
-    "suppressions": {
-      "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `allowance` says which\ndirective. At full detail.",
-      "items": {
-        "description": "The judgment that stands on a finding, and what it does to the finding now.",
-        "properties": {
-          "at": {
-            "type": "string"
-          },
-          "by": {
-            "description": "`prov:wasAttributedTo`: who a record is attributed to, with the role the\nagent had (`prov:hadRole`).",
-            "properties": {
-              "hadRole": {
-                "anyOf": [
-                  {
-                    "description": "The role a software agent had in a record, PROV's `hadRole`.",
-                    "oneOf": [
-                      {
-                        "const": "agent",
-                        "description": "A coding agent that reviewed the finding.",
-                        "type": "string"
-                      },
-                      {
-                        "const": "model",
-                        "description": "A model that classified the subject.",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "id": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "type": {
-                "description": "What kind of agent a record is attributed to, a W3C PROV class.",
-                "oneOf": [
-                  {
-                    "const": "Person",
-                    "description": "A human.",
-                    "type": "string"
-                  },
-                  {
-                    "const": "SoftwareAgent",
-                    "description": "A program, such as a coding agent or a model.",
-                    "type": "string"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "type"
-            ],
-            "type": "object"
-          },
-          "judgment": {
-            "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
-            "oneOf": [
-              {
-                "const": "pass",
-                "description": "The subject conforms: a finding about it was a false positive.",
-                "type": "string"
-              },
-              {
-                "const": "fail",
-                "description": "The subject violates the rule: a finding about it is right.",
-                "type": "string"
-              },
-              {
-                "const": "notApplicable",
-                "description": "The rule does not apply to the subject.",
-                "type": "string"
-              }
-            ]
-          },
-          "note": {
-            "description": "Why the judgment hides the finding or does not.",
-            "type": "string"
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "standing": {
-            "description": "What the judgment that stands does to a finding now.",
-            "oneOf": [
-              {
-                "const": "suppressed",
-                "description": "The finding stays out of reports.",
-                "type": "string"
-              },
-              {
-                "const": "allowed",
-                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
-                "type": "string"
-              },
-              {
-                "const": "judged",
-                "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
-                "type": "string"
-              },
-              {
-                "const": "rule-changed",
-                "description": "The rule's meaning changed since the judgment: ask again.",
-                "type": "string"
-              },
-              {
-                "const": "evidence-changed",
-                "description": "The finding's evidence changed since the judgment: ask again.",
-                "type": "string"
-              },
-              {
-                "const": "unsuppressible",
-                "description": "Errors are definitive: no judgment hides them, whatever level they\nare configured at.",
-                "type": "string"
-              }
-            ]
-          },
-          "suppression": {
-            "description": "The justification of the `external` suppression that goes with a `fail`.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "suppressionStatus": {
-            "anyOf": [
-              {
-                "description": "Whether a suppression is in force, in the words of SARIF.",
-                "oneOf": [
-                  {
-                    "const": "accepted",
-                    "description": "In force.",
-                    "type": "string"
-                  },
-                  {
-                    "const": "underReview",
-                    "description": "Proposed, not yet in force.",
-                    "type": "string"
-                  },
-                  {
-                    "const": "rejected",
-                    "description": "Refused.",
-                    "type": "string"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Told when that suppression is not `accepted`: a proposed one hides\nnothing."
-          }
+    "suppression": {
+      "description": "Set when a directive in the code allows the finding: the last run saw\nit, and the directive kept it out of the report.",
+      "properties": {
+        "file": {
+          "description": "The file of the directive that declares it, where that is not said by\nthe finding it is on.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "required": [
-          "judgment",
-          "by",
-          "at",
-          "standing",
-          "note"
-        ],
-        "type": "object"
+        "justification": {
+          "description": "Why the finding stays.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "How a suppression was declared, in the words of SARIF.",
+          "oneOf": [
+            {
+              "const": "inSource",
+              "description": "By a directive in the code.",
+              "type": "string"
+            },
+            {
+              "const": "external",
+              "description": "Outside the code: a recorded rule to leave the finding in place.",
+              "type": "string"
+            }
+          ]
+        },
+        "line": {
+          "description": "The line of the directive that declares it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "`accepted` unless said otherwise.",
+          "oneOf": [
+            {
+              "const": "accepted",
+              "description": "In force.",
+              "type": "string"
+            },
+            {
+              "const": "underReview",
+              "description": "Proposed, not yet in force.",
+              "type": "string"
+            },
+            {
+              "const": "rejected",
+              "description": "Refused.",
+              "type": "string"
+            }
+          ]
+        }
       },
+      "required": [
+        "kind",
+        "justification"
+      ],
       "type": [
-        "array",
+        "object",
         "null"
       ]
     },
@@ -812,7 +830,7 @@
     "lastSeen",
     "resolvedAt",
     "inactiveAt",
-    "state",
+    "status",
     "reopened",
     "commit",
     "dirty",

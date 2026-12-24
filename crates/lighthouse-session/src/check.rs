@@ -9,9 +9,9 @@ use std::{
 };
 
 use lighthouse_engine::{Engine, ModelOptions, Overlays, Run, cache};
-use lighthouse_model::{Diagnostic, Preview, Severity, Suppressed, slashed, under};
+use lighthouse_model::{Diagnostic, Preview, Suppressed, slashed, under};
 use lighthouse_report::{
-    Briefing, Compact, Descriptor, Detail, Format, Full, Report, render, report,
+    Briefing, Compact, Counts, Descriptor, Detail, Format, Full, Report, render, report,
 };
 use lighthouse_spec::{Catalog, Rule};
 use lighthouse_store::Store;
@@ -80,33 +80,6 @@ impl CheckRequest {
     }
 }
 
-/// The counts of a run, shared by every frontend that reports on one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-pub struct Summary {
-    pub status: RunStatus,
-    pub errors: usize,
-    pub warnings: usize,
-    pub infos: usize,
-    /// Findings of rules that authored `warn` or `info` and that no
-    /// judgment stands for: the ones that ask for review.
-    pub reviews: usize,
-    pub incomplete: usize,
-    /// Findings that judgments kept out of the report.
-    pub suppressed: usize,
-    /// Findings that directives in the code suppress.
-    pub allowed: usize,
-}
-
-/// How a run ended. `Incomplete` wins over everything: "not checked" is never
-/// "passed".
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum RunStatus {
-    Clean,
-    Findings,
-    Incomplete,
-}
-
 /// The `CheckReport` kind: the findings of a run for a program, with the incomplete parts,
 /// the counts and what the run has to say.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -123,8 +96,6 @@ pub enum CheckReport {
     Full {
         #[serde(flatten)]
         report: Full,
-        status: RunStatus,
-        summary: Summary,
         notices: Vec<String>,
     },
 }
@@ -147,39 +118,10 @@ pub struct Checked {
 }
 
 impl Checked {
-    /// The status and counts of this run.
-    pub fn summary(&self) -> Summary {
-        let run = &self.run;
-        let count = |severity| {
-            run.diagnostics
-                .iter()
-                .filter(|d| d.severity == severity)
-                .count()
-        };
-        let incomplete = run.incomplete.len();
-        let status = if incomplete > 0 {
-            RunStatus::Incomplete
-        } else if run.diagnostics.is_empty() {
-            RunStatus::Clean
-        } else {
-            RunStatus::Findings
-        };
-        Summary {
-            status,
-            errors: count(Severity::Error),
-            warnings: count(Severity::Warn),
-            infos: count(Severity::Info),
-            reviews: {
-                let briefing = self.briefing(None);
-                run.diagnostics
-                    .iter()
-                    .filter(|d| briefing.needs_review(d))
-                    .count()
-            },
-            incomplete,
-            suppressed: self.remembered.suppressed,
-            allowed: run.suppressed.len(),
-        }
+    /// The counts of what the rules found; the subjects nothing decided are
+    /// not among it.
+    pub fn counts(&self) -> Counts {
+        lighthouse_report::counts(&self.run.diagnostics, &self.briefing(None))
     }
 
     /// The findings to print: what the check found, then the subjects nothing
@@ -269,15 +211,7 @@ impl Checked {
         let notices = self.notices.clone();
         match report {
             Report::Compact(report) => CheckReport::Compact { report, notices },
-            Report::Full(report) => {
-                let summary = self.summary();
-                CheckReport::Full {
-                    report,
-                    status: summary.status,
-                    summary,
-                    notices,
-                }
-            }
+            Report::Full(report) => CheckReport::Full { report, notices },
         }
     }
 

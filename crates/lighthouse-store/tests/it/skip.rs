@@ -3,8 +3,8 @@
 use std::{thread, time::Duration};
 
 use crate::support::*;
-use lighthouse_model::SuppressionKind;
-use lighthouse_store::{Allowance, Run, RunSummary, Standing, Status, Store, Unchecked};
+use lighthouse_model::Suppression;
+use lighthouse_store::{Run, RunSummary, Standing, Status, Store, Unchecked};
 use rusqlite::Connection;
 
 /// A store on disk with a run recorded, and a connection that can tamper with
@@ -110,8 +110,8 @@ fn a_finding_resolves_after_a_skipped_run() {
     store.record(&first).unwrap();
     let gone = run(vec![observed("f1", "design/a", "a.go")]);
     assert_eq!(store.record(&gone).unwrap().resolved, 1);
-    assert_eq!(store.finding("f2").unwrap().state, Status::Resolved);
-    assert_eq!(store.finding("f1").unwrap().state, Status::Open);
+    assert_eq!(store.finding("f2").unwrap().status, Status::Resolved);
+    assert_eq!(store.finding("f1").unwrap().status, Status::Open);
     // The resolved finding is not refreshed by the run that equals the last.
     let seen = store.finding("f2").unwrap().last_seen;
     thread::sleep(Duration::from_millis(5));
@@ -139,18 +139,16 @@ fn prune_deletes_the_sightings_of_the_findings_it_deletes() {
 fn allow() {
     let first = base();
     let (_dir, mut store, _raw) = recorded(&first);
-    let allowance = Allowance {
-        kind: SuppressionKind::InSource,
+    let suppression = Suppression {
         file: Some("a.go".to_owned()),
-        line: Some(1),
-        justification: "kept".to_owned(),
+        ..Suppression::in_source_at("kept", 1)
     };
 
-    store.allow(&[("f1", allowance.clone())]).unwrap();
-    assert_eq!(store.finding("f1").unwrap().allowance, Some(allowance));
+    store.allow(&[("f1", suppression.clone())]).unwrap();
+    assert_eq!(store.finding("f1").unwrap().suppression, Some(suppression));
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Allowed));
 
     // The run that equals the last one says the directive is gone.
     store.record(&first).unwrap();
-    assert_eq!(store.finding("f1").unwrap().allowance, None);
+    assert_eq!(store.finding("f1").unwrap().suppression, None);
 }

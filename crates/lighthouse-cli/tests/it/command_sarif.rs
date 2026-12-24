@@ -172,7 +172,7 @@ fn a_result_the_tool_suppressed_outside_the_code_stays_external() {
 
     let listed = crate::review::listing(&dir, "suppressed");
     assert_eq!(listed.len(), 1, "{listed:?}");
-    assert_eq!(listed[0]["allowance"]["kind"], "external", "{listed:?}");
+    assert_eq!(listed[0]["suppression"]["kind"], "external", "{listed:?}");
     let compact = lighthouse(dir.path())
         .args([
             "review",

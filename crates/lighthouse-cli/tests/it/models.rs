@@ -131,6 +131,35 @@ fn a_bound_model_fails_what_it_is_sure_of_and_the_rest_is_left_to_review() {
 }
 
 #[test]
+fn subjects_nothing_decided_are_a_review_in_either_report_and_no_failure() {
+    let dir = project(&bound());
+    write(dir.path(), "src/lib.rs", "pub fn maybe_unsure() {}\n");
+
+    for detail in ["compact", "full"] {
+        let out = lighthouse(dir.path())
+            .args([
+                "check",
+                "--no-store",
+                "--format",
+                "json",
+                "--detail",
+                detail,
+            ])
+            .output()
+            .unwrap();
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(0), "{detail}: {report}");
+        assert_eq!(report["status"], "review", "{detail}: {report}");
+        assert_eq!(
+            report["counts"],
+            serde_json::json!({"error": 0, "warn": 0, "review": 1}),
+            "{detail}: counts that are zero are left out: {report}"
+        );
+        assert!(report.get("summary").is_none(), "{detail}: {report}");
+    }
+}
+
+#[test]
 fn without_a_binding_or_with_models_off_a_review_route_is_skipped_unless_all_models_are_asked() {
     let cases = [
         (String::new(), &[][..], 0),

@@ -90,7 +90,9 @@ fn a_proposed_suppression_is_shown_as_proposed() {
         text.contains("(suppression proposed: a wire name)"),
         "{text}"
     );
-    assert_eq!(json["suppressions"][0]["suppressionStatus"], "underReview");
+    assert_eq!(json["ruling"]["status"], "underReview", "{json}");
+    assert_eq!(json["ruling"]["justification"], "a wire name", "{json}");
+    assert!(json.get("suppressions").is_none(), "{json}");
 }
 
 #[test]
@@ -215,10 +217,10 @@ fn an_accepted_suppression_is_shown_by_its_directive_before_and_after_a_check() 
             );
             assert!(!text.contains("(suppression"), "{text}");
         }
-        assert_eq!(json["allowance"]["file"], "src/lib.rs", "{json}");
+        assert_eq!(json["suppression"]["file"], "src/lib.rs", "{json}");
         // What the log says, which has no suppression of an accepted one.
-        assert!(json["suppressions"][0]["suppression"].is_null(), "{json}");
-        assert_eq!(json["suppressions"][0]["standing"], "allowed");
+        assert!(json["ruling"]["justification"].is_null(), "{json}");
+        assert_eq!(json["ruling"]["standing"], "allowed");
     }
 }
 
@@ -243,7 +245,7 @@ fn a_directive_deleted_before_the_next_check_allows_nothing() {
         .iter()
         .find(|f| f["fingerprint"] == fingerprint.as_str());
     assert!(
-        finding.is_some_and(|f| f.get("allowance").is_none() && f["state"] == "open"),
+        finding.is_some_and(|f| f.get("suppression").is_none() && f["status"] == "open"),
         "{all:?}"
     );
 }
@@ -277,7 +279,7 @@ fn judged_twice(suppressed: usize) -> (TempDir, [String; 2], Value) {
 /// Both findings, by line.
 fn fingerprints(dir: &TempDir) -> Vec<String> {
     let mut found = listing(dir, "all");
-    found.retain(|f| f["rule"] == "design/no-todo" && f["state"] != "resolved");
+    found.retain(|f| f["rule"] == "design/no-todo" && f["status"] != "resolved");
     found.sort_by_key(|f| f["locator"]["span"]["start"]["line"].as_u64());
     found
         .iter()
@@ -323,11 +325,11 @@ fn a_directive_for_one_of_two_equal_findings_leaves_the_other_its_identity() {
         lighthouse(dir.path()).arg("check").assert().success();
 
         let allowed = shown(&dir, &one);
-        assert_eq!(allowed["allowance"]["kind"], "inSource", "{allowed}");
+        assert_eq!(allowed["suppression"]["kind"], "inSource", "{allowed}");
         let kept = shown(&dir, &other);
-        assert_eq!(kept["state"], "open", "{suppressed}: {kept}");
+        assert_eq!(kept["status"], "open", "{suppressed}: {kept}");
         assert_eq!(kept["judgment"], judgment, "{suppressed}: {kept}");
-        assert!(kept["allowance"].is_null(), "{suppressed}: {kept}");
+        assert!(kept["suppression"].is_null(), "{suppressed}: {kept}");
     }
 }
 
