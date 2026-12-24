@@ -2,7 +2,7 @@
 //! the real language plugins and over a text project with project-local rules
 //! that fix by operation and by command.
 
-use crate::support::{CARGO, lighthouse, project, read, write};
+use crate::support::{CARGO, lighthouse, output, project, read, write};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
@@ -70,6 +70,35 @@ fn dry_run_prints_the_diff_and_changes_nothing() {
         .stderr(predicate::str::contains("1 fix(es) proposed"));
 
     assert_eq!(read(&dir, "a.go"), MISORDERED);
+}
+
+/// Makes the project an hour old, so that no walk of it starts a revision of
+/// its own: the runs that follow share one.
+fn settled(dir: &TempDir) {
+    std::fs::create_dir_all(dir.path().join(".lighthouse/cache")).unwrap();
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    for name in ["a.go", "go.mod", "lighthouse.toml", ".lighthouse", ""] {
+        let file = std::fs::File::open(dir.path().join(name)).unwrap();
+        file.set_modified(old).unwrap();
+    }
+}
+
+#[test]
+fn a_run_over_fixed_texts_leaves_the_next_run_the_disk() {
+    let dir = go_project(&[("a.go", MISORDERED)], "");
+    settled(&dir);
+    let run = |args: &[&str]| {
+        let out = output(dir.path(), args);
+        String::from_utf8(out.stdout).unwrap() + &String::from_utf8(out.stderr).unwrap()
+    };
+    let check = run(&["check", "--no-store"]);
+    let preview = run(&["check", "--no-store", "--fix", "--dry-run"]);
+
+    let checked_after = run(&["check", "--no-store"]);
+    let previewed_after = run(&["check", "--no-store", "--fix", "--dry-run"]);
+
+    assert_eq!(checked_after, check);
+    assert_eq!(previewed_after, preview);
 }
 
 #[test]

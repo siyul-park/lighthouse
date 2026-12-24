@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph};
 
-use super::{Content, OVERLAY, ROOT, VIRTUAL, key};
+use super::{Content, OVERLAY, ROOT, STOOD, VIRTUAL, key};
 
 /// The paths this process set an `overlay` and a `stat` for, at the last
 /// walk.
@@ -45,6 +45,7 @@ impl Held {
         // Reading an overlay registers its kind, which a stored `content` that
         // read none depends on, whether or not one is set.
         graph.input(&OVERLAY, &String::new())?;
+        graph.set_input(&STOOD, &(), overlaid.clone(), Durability::Volatile)?;
         self.overlaid = overlaid;
         self.add_files(graph, overlays)
     }
