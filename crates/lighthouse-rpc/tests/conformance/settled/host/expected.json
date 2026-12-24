@@ -149,7 +149,18 @@
         "extents": []
       },
       "bom.yaml": {
-        "comments": [],
+        "comments": [
+          {
+            "attached_to": null,
+            "span": "1:1-1:4",
+            "text": "# a"
+          },
+          {
+            "attached_to": null,
+            "span": "2:6-2:9",
+            "text": "# t"
+          }
+        ],
         "extents": []
       }
     },

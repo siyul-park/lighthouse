@@ -24,8 +24,9 @@ pub(crate) fn of(
     scalars.sort_by_key(|range| range.start);
     let lines = LineIndex::new(text);
     let mut found = Vec::new();
-    let mut at = 0;
-    for line in text.split_inclusive('\n') {
+    // A byte order mark is no text of the first line.
+    let mut at = text.len() - text.trim_start_matches('\u{feff}').len();
+    for line in text[at..].split_inclusive('\n') {
         if let Some(start) = comment_in(line, at, &scalars) {
             let end = at + line.trim_end_matches(['\n', '\r']).len();
             found.push(Span {
