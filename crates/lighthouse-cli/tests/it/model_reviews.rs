@@ -102,7 +102,7 @@ fn every_run_that_reports_open_subjects_records_them() {
 }
 
 #[test]
-fn a_suppression_of_a_subject_only_all_models_lists_goes_to_the_judgment_log() {
+fn a_suppression_of_a_subject_only_all_models_lists_is_written_in_the_code() {
     let dir = project("");
     let subject = open(&check(&dir, &["--all-models"])).remove(0);
 
@@ -112,8 +112,70 @@ fn a_suppression_of_a_subject_only_all_models_lists_goes_to_the_judgment_log() {
         &["fail", "--suppress", "kept", "--attributed-to", "person"],
     );
 
-    assert!(!listed(&dir, &subject));
-    assert!(!read(&dir, "src/lib.rs").contains("lighthouse:"));
+    assert!(read(&dir, "src/lib.rs").contains("lighthouse:disable-next-line local/naming-ban"));
+    for args in [&["--all-models"][..], &["--no-models"][..]] {
+        check(&dir, args);
+        assert!(!listed(&dir, &subject), "{args:?}");
+    }
+}
+
+/// A project whose directives are judged, with one over `fn_name`.
+fn directed(models: &str, fn_name: &str) -> TempDir {
+    let dir = project(&format!("\"core/no-unused-allow\" = \"warn\"\n{models}"));
+    let source = read(&dir, "src/lib.rs").replace(
+        &format!("pub fn {fn_name}()"),
+        &format!("// lighthouse:disable-next-line local/naming-ban -- kept\npub fn {fn_name}()"),
+    );
+    write(dir.path(), "src/lib.rs", source);
+    dir
+}
+
+/// The messages of the report's directive findings.
+fn unused(report: &Value) -> Vec<&str> {
+    report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["rule"] == "core/no-unused-allow")
+        .map(|f| f["message"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn a_directive_covers_a_subject_no_model_decided() {
+    for (models, args) in [
+        (bound(), &[][..]),
+        (String::new(), &["--all-models"][..]),
+        (bound(), &["--no-models", "--all-models"][..]),
+    ] {
+        let dir = directed(&models, "maybe_unsure");
+        let mut all = vec!["check", "--format", "json", "--detail", "full"];
+        all.extend(args);
+        // The second run takes the report the first one kept.
+        for run in 0..2 {
+            let report = json_of(&output(dir.path(), &all));
+            let text = report.to_string();
+            assert!(!text.contains("maybe_unsure"), "{args:?} {run}: {report}");
+            assert_eq!(report["counts"]["allowed"], 1, "{args:?}: {report}");
+            assert!(unused(&report).is_empty(), "{args:?}: {report}");
+        }
+    }
+}
+
+#[test]
+fn a_directive_of_a_rule_whose_model_check_did_not_run_is_not_called_unused() {
+    for (models, args) in [(bound(), &["--no-models"][..]), (String::new(), &[][..])] {
+        let dir = directed(&models, "maybe_unsure");
+        let report = check(&dir, args);
+        assert!(unused(&report).is_empty(), "{args:?}: {report}");
+    }
+}
+
+#[test]
+fn a_directive_over_nothing_is_unused_once_every_subject_is_looked_for() {
+    let dir = directed("", "fine");
+    let report = check(&dir, &["--all-models"]);
+    assert_eq!(unused(&report).len(), 1, "{report}");
 }
 
 #[test]
