@@ -206,3 +206,16 @@ fn strict_default_enables_all_enum_values_for_an_array_param() {
         json!(["field", "method", "variant"])
     );
 }
+
+#[test]
+fn a_rule_that_is_not_recommended_is_in_the_strict_project_only() {
+    let left_out = format!("  recommended: false\n{CHECK}");
+    let catalog = catalog(&[("a", &left_out), ("b", &plain())]);
+
+    let recommended = resolve(&catalog, "recommended");
+    assert!(!recommended.contains_key("p/a"));
+    assert!(recommended.contains_key("p/b"));
+    let strict = resolve(&catalog, "strict");
+    assert_eq!(strict["p/a"].level, Some(Severity::Warn));
+    assert!(strict.contains_key("p/b"));
+}

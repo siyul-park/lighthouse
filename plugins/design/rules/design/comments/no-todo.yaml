@@ -20,6 +20,7 @@ spec:
   requirement: TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed
     as actionable work, or removed rather than left without a disposition.
   severity: info
+  recommended: false
   params:
     properties:
       enabled:

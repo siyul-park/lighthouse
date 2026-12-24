@@ -18,6 +18,7 @@ spec:
   requirement: Production code SHOULD return errors instead of panicking or unwrapping
     fallible results, except for explicitly named Must constructors and entry points.
   severity: warn
+  recommended: false
   params:
     properties:
       kinds:

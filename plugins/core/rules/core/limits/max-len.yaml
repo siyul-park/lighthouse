@@ -20,6 +20,7 @@ spec:
     A line that can be wrapped SHOULD NOT be wider than the configured number
     of columns (option `max_width`).
   severity: warn
+  recommended: false
   params:
     properties:
       enabled:

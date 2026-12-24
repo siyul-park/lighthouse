@@ -46,6 +46,7 @@ spec:
         - message
   requirement: A test SHOULD NOT pass a failure message to an assertion call.
   severity: warn
+  recommended: false
   params:
     properties:
       enabled:
