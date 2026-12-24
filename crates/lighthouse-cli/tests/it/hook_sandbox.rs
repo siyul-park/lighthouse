@@ -1,5 +1,5 @@
 //! The hooks of a project with the sandbox off: the project is checked, and
-//! a hook blocks on what the check finds, with no trust step in between.
+//! a hook blocks on what the check finds.
 
 use crate::support::project;
 use serde_json::json;

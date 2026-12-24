@@ -76,6 +76,16 @@ fn write(root: &Path, rel: &str, text: &str) {
     fs::write(at, text).unwrap();
 }
 
+/// Sets when `at`, a file or a directory, was last modified: what a walk
+/// trusts depends on how long before it that was.
+fn modified(at: &Path, when: SystemTime) {
+    File::open(at).unwrap().set_modified(when).unwrap();
+}
+
+fn an_hour() -> Duration {
+    Duration::from_secs(3600)
+}
+
 /// One edit; the names are few, so that they meet.
 fn edit(rng: &mut Rng, root: &Path, step: u64) -> String {
     let dirs = ["", "a/", "a/b/", "c/"];
@@ -185,23 +195,26 @@ fn a_run_with_nothing_changed_reads_no_file_and_has_the_same_root_hash() {
     for rel in ["x.txt", "a/y.txt", "a/b/z.txt"] {
         write(&root, rel, rel);
     }
+    for rel in ["x.txt", "a/y.txt", "a/b/z.txt", "a/b", "a", ""] {
+        modified(&root.join(rel), SystemTime::now() - an_hour());
+    }
     let first = run_with(&root, Some(cache.path()), "");
     assert_eq!(first.timings.files.read, 3);
-    std::thread::sleep(Duration::from_millis(2200));
-    // The files were written within the clock's tick of the first run: the
-    // second reads them again, once, and the third has nothing to read.
     let second = run_with(&root, Some(cache.path()), "");
-    let third = run_with(&root, Some(cache.path()), "");
 
-    assert_eq!(second.timings.files.read, 3, "{:?}", second.timings.files);
-    assert_eq!(third.timings.files.read, 0, "{:?}", third.timings.files);
-    assert_eq!(third.timings.files.entries, 0);
-    assert_eq!(first.timings.files.tree, third.timings.files.tree);
+    assert_eq!(second.timings.files.read, 0, "{:?}", second.timings.files);
+    assert_eq!(second.timings.files.entries, 0);
+    assert_eq!(first.timings.files.tree, second.timings.files.tree);
 
+    // A time the clock has not passed by a tick is not trusted: the file is
+    // read by every run.
     write(&root, "a/y.txt", "changed");
+    modified(&root.join("a/y.txt"), SystemTime::now() + an_hour());
+    let third = run_with(&root, Some(cache.path()), "");
     let fourth = run_with(&root, Some(cache.path()), "");
+    assert_eq!(third.timings.files.read, 1);
     assert_eq!(fourth.timings.files.read, 1);
-    assert_ne!(fourth.timings.files.tree, third.timings.files.tree);
+    assert_ne!(second.timings.files.tree, third.timings.files.tree);
 }
 
 #[test]
@@ -225,6 +238,9 @@ fn an_overlay_stands_in_for_the_file_and_gives_way_when_it_is_dropped() {
     let cache = tempfile::tempdir().unwrap();
     write(&root, "x.txt", "on disk");
     write(&root, "y.txt", "other");
+    for rel in ["x.txt", "y.txt", ""] {
+        modified(&root.join(rel), SystemTime::now() - an_hour());
+    }
     let (engine, _) = engine_with(&root, &config(""));
     let engine = engine.with_cache(cache.path().to_owned(), LIMIT);
     let hash_of = |run: &Run, name: &str| run.read[Path::new(name)].clone();
@@ -232,10 +248,6 @@ fn an_overlay_stands_in_for_the_file_and_gives_way_when_it_is_dropped() {
         [(PathBuf::from("x.txt"), text.to_owned())].into()
     };
 
-    // Files this new are read again at the next run; two runs settle them.
-    engine.check_project(&[], &[]).unwrap();
-    std::thread::sleep(Duration::from_millis(2200));
-    engine.check_project(&[], &[]).unwrap();
     let plain = engine.check_project(&[], &[]).unwrap();
     let first = engine.check_overlaid(&[], &[], &overlaid("one")).unwrap();
     let second = engine.check_overlaid(&[], &[], &overlaid("two")).unwrap();

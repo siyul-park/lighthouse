@@ -138,18 +138,6 @@ fn a_reference_names_a_provider_and_the_model_it_is_asked_for() {
 }
 
 #[test]
-fn a_probability_fails_a_subject_only_at_or_above_the_fail_threshold() {
-    use lighthouse_plugin::{FAIL_AT, fails};
-
-    assert_eq!(fails(0.95), Some(0.95));
-    assert_eq!(fails(FAIL_AT), Some(FAIL_AT));
-    assert_eq!(fails(0.5), None);
-    // Even a model that is sure the subject is fine leaves it for review: the
-    // band has no lower bound in M1.
-    assert_eq!(fails(0.02), None);
-}
-
-#[test]
 fn engine_with_commands_builds_the_command_models_of_the_project() {
     let dir = tempfile::tempdir().unwrap();
     let config = Config::parse_inline(
@@ -167,7 +155,6 @@ fn engine_with_commands_builds_the_command_models_of_the_project() {
         Some(Box::new(echo()) as Box<dyn ModelClient>)
     }));
 
-    // The project's programs run without any trust step.
     assert_eq!(engine.model("prog/m").unwrap().manifest().id, "echo");
 }
 

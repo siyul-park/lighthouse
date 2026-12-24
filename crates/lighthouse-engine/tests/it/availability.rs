@@ -54,7 +54,7 @@ fn what_needs_nothing_runs() {
 }
 
 #[test]
-fn a_program_runs_without_any_trust_step() {
+fn a_program_is_available() {
     let models = models("");
 
     assert_eq!(
@@ -95,7 +95,7 @@ fn a_budget_of_none_stops_the_models_that_cost() {
 }
 
 #[test]
-fn an_engine_runs_a_program_without_any_trust_step() {
+fn an_engine_with_the_sandbox_off_runs_a_program() {
     let dir = project("TODO\n");
 
     // The sandbox is off, so availability does not depend on it working here.

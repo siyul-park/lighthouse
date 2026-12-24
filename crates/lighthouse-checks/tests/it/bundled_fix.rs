@@ -63,7 +63,7 @@ fn registry() -> Registry {
 }
 
 #[test]
-fn a_command_runs_in_examples_without_any_trust_step() {
+fn a_command_runs_in_examples() {
     let catalog = catalog();
 
     let failures = RuleTester::new(registry, &catalog).check_all();

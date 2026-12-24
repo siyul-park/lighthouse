@@ -3,7 +3,7 @@
 //! it lists decide only what can run, never what fails.
 
 use crate::support::{lighthouse, read, write};
-use lighthouse_test_support::executable;
+use lighthouse_test_support::{executable, full, one_per_check};
 use std::{fs, path::PathBuf, sync::OnceLock};
 
 use assert_cmd::assert::Assert;
@@ -70,7 +70,7 @@ fn a_project_with_only_the_go_plugin_has_no_failing_example() {
 }
 
 #[test]
-fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
+fn a_project_runs_the_examples_of_command_checks() {
     let plugins = [
         ("lang-go", lighthouse_test_support::lang_go()),
         ("lang-markdown", lighthouse_test_support::lang_markdown()),
@@ -127,18 +127,28 @@ fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
 
 #[test]
 fn what_a_project_extends_or_sets_does_not_change_what_its_examples_do() {
-    let (plain, _) = go_only();
+    // The rules the project below sets, and one of each kind of check.
+    let ids: Vec<&str> = ["core/max-lines", "core/max-len", "design/complexity"]
+        .into_iter()
+        .chain(one_per_check(full(), "go").iter().map(|rule| rule.id()))
+        .collect();
     let go = lighthouse_test_support::lang_go();
+    let plain = project(
+        &[("lang-go", go.clone())],
+        &["design/recommended", "go/recommended"],
+        "",
+    );
     let busy = project(
         &[("lang-go", go)],
         &["core/recommended", "design/strict", "go/recommended"],
         "generated = { files = [\"nothing/\"] }\n[rules]\n\"core/max-lines\" = \"off\"\n\"design/complexity\" = \"off\"\n[[overrides]]\nfiles = [\"**/*.yaml\"]\nrules = { \"core/max-len\" = \"off\" }\n",
     );
 
-    let set = stdout(&rule_test(&busy, &[]));
+    let plain = stdout(&rule_test(&plain, &ids));
+    let set = stdout(&rule_test(&busy, &ids));
 
     assert!(plain.contains(" 0 failure(s)"), "{plain}");
-    assert_eq!(summary(plain), summary(&set), "{set}");
+    assert_eq!(summary(&plain), summary(&set), "{set}");
 }
 
 /// A rule of the project's own layer (`.lighthouse/rules`) with a variable its `where` never reads.

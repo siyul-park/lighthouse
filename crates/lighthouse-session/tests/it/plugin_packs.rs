@@ -8,7 +8,7 @@ use std::path::Path;
 use lighthouse_session::Session;
 use tempfile::TempDir;
 
-use crate::fixture::{in_dir, session, write};
+use crate::fixture::{session, write};
 
 const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
 
@@ -57,7 +57,7 @@ fn a_listed_plugin_ships_its_packs_to_the_project() {
 }
 
 #[test]
-fn a_project_loads_the_plugin_and_its_catalog_without_any_trust_step() {
+fn a_project_loads_the_listed_plugin_and_its_catalog() {
     let dir = with_pack(LISTED);
 
     let session = session(dir.path());
@@ -90,7 +90,7 @@ fn a_bundled_plugin_is_not_listed() {
     for id in ["core", "design", "testing", "lang-cel", "local"] {
         let dir = with_pack(&format!("plugins = [\"{id}\"]\n"));
 
-        let error = in_dir(dir.path(), || load(dir.path())).err().unwrap();
+        let error = load(dir.path()).err().unwrap();
 
         assert!(error.to_string().contains(&format!("`{id}`")), "{error}");
         assert!(
@@ -216,7 +216,7 @@ fn a_native_of_a_plugin_that_is_not_listed_is_refused() {
         &reading(RULE, "name: local/c", "marker_count"),
     );
 
-    let error = in_dir(dir.path(), || load(dir.path())).err().unwrap();
+    let error = load(dir.path()).err().unwrap();
 
     assert!(error.to_string().contains("marker_count"), "{error}");
 }
@@ -245,7 +245,7 @@ fn a_native_two_plugins_declare_with_different_schemas_names_both() {
     );
     write(dir.path(), "plugins/lang-y/lighthouse-plugin.toml", &other);
 
-    let error = in_dir(dir.path(), || load(dir.path())).err().unwrap();
+    let error = load(dir.path()).err().unwrap();
 
     let message = error.to_string();
     assert!(

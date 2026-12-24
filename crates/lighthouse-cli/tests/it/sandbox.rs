@@ -1,7 +1,7 @@
 //! The sandbox through the binary: a command check cannot read the secrets of
 //! the home it runs for, cannot write there, and reaches the network only
-//! through the hosts the project lists; and turning the sandbox off, or
-//! changing what it allows, needs no trust step. The "internet" is a server on
+//! through the hosts the project lists; and turning the sandbox off says so.
+//! The "internet" is a server on
 //! the loopback of the test.
 
 use crate::support::{lighthouse, write};
@@ -102,28 +102,6 @@ fn turning_the_sandbox_off_runs_with_full_access_and_every_run_says_so() {
         .stderr(predicate::str::contains(
             "sandbox off: programs run with your full access",
         ));
-}
-
-#[test]
-fn changing_what_the_sandbox_allows_in_a_personal_file_does_not_stop_a_fix() {
-    let dir = text_project(UPPERCASE);
-    local(&dir, "[sandbox]\nenabled = false\n");
-    let offered = |dir: &TempDir| {
-        lighthouse(dir.path())
-            .args(["check", "--fix", "--dry-run"])
-            .assert()
-            .stderr(predicate::str::contains("would fix local/shout"));
-    };
-    offered(&dir);
-
-    local(
-        &dir,
-        "[sandbox]\nenabled = false\nnetwork = [\"api.test\"]\n",
-    );
-    offered(&dir);
-
-    // Removing the personal file turns the sandbox back on, which needs a
-    // sandbox that works here; the sandbox tests cover that path.
 }
 
 #[test]

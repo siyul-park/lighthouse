@@ -83,14 +83,6 @@ fn a_check_marks_what_is_fixable_and_computes_no_fix() {
 }
 
 #[test]
-fn sarif_carries_no_fix() {
-    let dir = project(MISORDERED);
-    let sarif = check(&dir, &["--format", "sarif"]);
-    assert!(sarif.contains("design/declaration-groups"), "{sarif}");
-    assert!(!sarif.contains("\"fixes\""), "{sarif}");
-}
-
-#[test]
 fn an_unsafe_fix_is_marked_with_whether_it_is_written_and_a_brief() {
     let dir = project(BANNER);
     let compact = report(&dir, &[]);

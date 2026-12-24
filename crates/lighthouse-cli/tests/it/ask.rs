@@ -4,7 +4,7 @@
 
 use crate::support::{lighthouse, read, write};
 use lighthouse_test_support::entry;
-use std::{collections::BTreeSet, fs, path::Path, process::Output};
+use std::{collections::BTreeSet, path::Path, process::Output};
 
 use serde_json::Value;
 use tempfile::TempDir;
@@ -478,27 +478,6 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
     assert!(
         parts.iter().any(|part| part["path"] == "src/broken.rs"),
         "{answer}"
-    );
-}
-
-#[test]
-fn a_project_is_asked_without_any_trust_step() {
-    let dir = rust_project(&[("src/lib.rs", DOCUMENTED)]);
-    let plain = tempfile::tempdir().unwrap();
-    for entry in ["lighthouse.toml", "Cargo.toml"] {
-        fs::copy(dir.path().join(entry), plain.path().join(entry)).unwrap();
-    }
-    write(&plain, "src/lib.rs", DOCUMENTED);
-    let out = ask(
-        plain.path(),
-        &diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n"),
-        &[],
-    );
-    assert_ne!(
-        out.status.code(),
-        Some(2),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
     );
 }
 

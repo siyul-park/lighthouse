@@ -7,7 +7,7 @@ use crate::support::{lighthouse, read, records, stdout, write};
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::review::{HELPER, fingerprint_of, listing, rust_project};
+use crate::review::{HELPER, fingerprint_of, listing, rust_project, shown};
 
 /// The findings a full-detail JSON report carries.
 fn findings_of(out: &str) -> Vec<Value> {
@@ -250,6 +250,14 @@ fn review_show_and_text_listings_describe_a_finding() {
     ] {
         assert!(show.contains(expected), "{expected}\n{show}");
     }
+    assert!(!show.contains("judgment:"), "{show}");
+    lighthouse(dir.path())
+        .args(["review", "resolve", &fingerprint, "--judgment", "fail"])
+        .assert()
+        .success();
+    let judged = stdout(lighthouse(dir.path()).args(["review", "show", &fingerprint]));
+    assert!(judged.contains("judgment:    fail\n"), "{judged}");
+    assert_eq!(shown(&dir, &fingerprint)["judgment"], "fail");
     lighthouse(dir.path())
         .args(["review", "show", "nonesuch"])
         .assert()

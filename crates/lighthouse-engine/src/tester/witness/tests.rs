@@ -2,7 +2,6 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
     process::Command,
-    time::Instant,
 };
 
 use lighthouse_test_support::{bundled, go_root};
@@ -659,25 +658,6 @@ fn the_scratch_project_is_removed_when_dropped() {
     assert!(root.join("Cargo.toml").is_file() && root.join("src/lib.rs").is_file());
     drop(scratch);
     assert!(!root.exists());
-}
-
-/// How long the bound three takes to enumerate and render, which the oracle's
-/// cost rests on: run with `--ignored --nocapture`.
-#[test]
-#[ignore = "a measurement, not a check"]
-fn the_cost_of_the_bound_three() {
-    for (language, alphabet) in [(Language::Go, GO_TESTS), (Language::Rust, RUST_TESTS)] {
-        let start = Instant::now();
-        let shapes = enumerate(language, alphabet, 3).unwrap();
-        let enumerated = start.elapsed();
-        let scratch = Scratch::render(language, alphabet, &shapes).unwrap();
-        println!(
-            "{language:?}: {} shapes in {enumerated:?}, {} packages rendered in {:?}",
-            shapes.len(),
-            scratch.units().len(),
-            start.elapsed() - enumerated
-        );
-    }
 }
 
 /// The assumption of a rule with this uid.
