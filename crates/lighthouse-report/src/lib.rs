@@ -11,8 +11,8 @@ mod text;
 
 pub mod docs;
 
-pub use descriptor::{Aim, Apply, CheckInfo, Descriptor, FixInfo, ToolCall};
-pub use group::{Entry, GroupOptions, Grouped, Groups, Omitted};
+pub use descriptor::{Aim, Apply, CheckInfo, Descriptor, FixInfo};
+pub use group::{Entry, GroupOptions, Grouped, Groups};
 use std::fmt::Write;
 
 use lighthouse_model::{Diagnostic, Severity};

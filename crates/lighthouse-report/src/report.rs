@@ -125,13 +125,13 @@ pub enum Report {
 /// The report with the findings grouped by rule.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Compact {
-    pub status: Status,
-    pub counts: Counts,
+    pub(crate) status: Status,
+    pub(crate) counts: Counts,
     #[serde(flatten)]
-    pub groups: Groups,
+    pub(crate) groups: Groups,
     /// What was not checked: `[path, reason]` pairs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub incomplete: Vec<(Option<PathBuf>, String)>,
+    pub(crate) incomplete: Vec<(Option<PathBuf>, String)>,
 }
 
 /// The counts of a run: findings by severity (a subject left to
@@ -146,10 +146,10 @@ pub struct Counts {
     pub info: usize,
     /// Findings judgments kept out of the report.
     #[serde(default, skip_serializing_if = "is_zero")]
-    pub suppressed: usize,
+    pub(crate) suppressed: usize,
     /// Findings source directives suppress.
     #[serde(default, skip_serializing_if = "is_zero")]
-    pub allowed: usize,
+    pub(crate) allowed: usize,
 }
 
 /// How a run ended.
@@ -169,13 +169,13 @@ pub enum Status {
 /// The report with one record per finding.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Full {
-    pub findings: Vec<Value>,
-    pub incomplete: Vec<Incomplete>,
+    pub(crate) findings: Vec<Value>,
+    pub(crate) incomplete: Vec<Incomplete>,
     /// Findings the limit left out.
-    pub omitted: usize,
+    pub(crate) omitted: usize,
     /// What each judgment says; present when a shown finding asks for review.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub judgments: Option<Judgments>,
+    pub(crate) judgments: Option<Judgments>,
     pub status: Status,
     pub counts: Counts,
 }
