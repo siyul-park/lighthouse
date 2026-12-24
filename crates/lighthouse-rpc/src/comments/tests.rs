@@ -147,6 +147,18 @@ const CASES: &[Case] = &[
         ],
     },
     Case {
+        rule: "stacked directives stay apart, and the last is the declaration's",
+        text: "// lighthouse:disable-next-line x/y -- why\n// lighthouse:disable-next-line x/z -- why\nfn f",
+        symbols: &[("f", "fn f")],
+        comments: &[
+            ("// lighthouse:disable-next-line x/y -- why", ""),
+            ("// lighthouse:disable-next-line x/z -- why", "f"),
+        ],
+        extents: &[
+            "// lighthouse:disable-next-line x/y -- why\n// lighthouse:disable-next-line x/z -- why\nfn f",
+        ],
+    },
+    Case {
         rule: "a trailing comment is no lead and joins nothing",
         text: "x // a\n// b\nfn f",
         symbols: &[("f", "fn f")],
