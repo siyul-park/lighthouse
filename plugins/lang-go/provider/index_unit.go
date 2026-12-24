@@ -3,10 +3,12 @@ package provider
 import (
 	"bytes"
 	"go/ast"
+	"go/parser"
 	"go/scanner"
 	"go/token"
 	"go/types"
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,6 +42,9 @@ type unit struct {
 	// lines are where the lines of src start, when the parser read another file
 	// in its place, as cgo writes one; nil when it read src.
 	lines []int
+	// ends are where the declarations of such a file end in src, by where the
+	// written file ends them: a name cgo replaced is as long in neither.
+	ends map[token.Pos]sdk.Position
 }
 
 // referenceKey identifies an emitted reference: the same relation at another
@@ -82,6 +87,7 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 				u.lines = append(u.lines, at+1)
 			}
 		}
+		u.ends = u.sourceEnds()
 	}
 	if u.test && strings.HasSuffix(file.Name.Name, "_test") {
 		u.module = dir + moduleSuffixTest
@@ -101,6 +107,40 @@ func (u *unit) place(s *snippet) {
 	}
 }
 
+// sourceEnds pairs each declaration of the file cgo wrote with the one of src
+// that starts where it does, and gives the end src has for it.
+func (u *unit) sourceEnds() map[token.Pos]sdk.Position {
+	type start struct {
+		offset int
+		kind   reflect.Type
+	}
+	declarations := func(file *ast.File, found func(ast.Node)) {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n.(type) {
+			case *ast.FuncDecl, *ast.GenDecl, *ast.TypeSpec, *ast.ValueSpec, *ast.Field:
+				found(n)
+			}
+			return true
+		})
+	}
+	fset := token.NewFileSet()
+	// What src cannot be parsed into is not paired.
+	parsed, _ := parser.ParseFile(fset, "", u.src, parser.SkipObjectResolution)
+	written := map[start]sdk.Position{}
+	declarations(parsed, func(n ast.Node) {
+		at := start{fset.PositionFor(n.Pos(), false).Offset, reflect.TypeOf(n)}
+		written[at] = placed(fset.Position(n.End()), u.src)
+	})
+	ends := map[token.Pos]sdk.Position{}
+	declarations(u.file, func(n ast.Node) {
+		offset, held := u.offset(n.Pos())
+		if end, ok := written[start{offset, reflect.TypeOf(n)}]; held && ok {
+			ends[n.End()] = end
+		}
+	})
+	return ends
+}
+
 // position is where pos lies. A file read as written is placed by its own
 // offsets, whatever a line directive says; one that cgo wrote by its line
 // directives, which lead back to src; a region by the line of its text, after
@@ -109,6 +149,9 @@ func (u *unit) position(pos token.Pos) sdk.Position {
 	if s := u.snippet; s != nil {
 		p := u.fset.PositionFor(pos, false)
 		return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+	}
+	if end, ok := u.ends[pos]; ok {
+		return end
 	}
 	return placed(u.fset.PositionFor(pos, u.lines != nil), u.src)
 }

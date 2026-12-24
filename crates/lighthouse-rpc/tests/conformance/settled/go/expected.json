@@ -83,6 +83,50 @@
         ]
       ]
     },
+    "cgo/types.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "3:1-5:3",
+          "text": "/*\ntypedef struct { int x; } point;\n*/"
+        },
+        {
+          "attached_to": null,
+          "span": "19:43-19:48",
+          "text": "// é"
+        }
+      ],
+      "extents": [
+        [
+          "cgo::Point#type",
+          "8:1-8:19"
+        ],
+        [
+          "cgo::Size#var",
+          "10:1-10:18"
+        ],
+        [
+          "cgo::Zero#var",
+          "12:1-12:24"
+        ],
+        [
+          "cgo::Held#type",
+          "14:1-17:2"
+        ],
+        [
+          "cgo::Held::At#field",
+          "15:2-15:14"
+        ],
+        [
+          "cgo::Held::Size#field",
+          "16:2-16:15"
+        ],
+        [
+          "cgo::held#function",
+          "19:1-19:48"
+        ]
+      ]
+    },
     "clause.go": {
       "comments": [
         {

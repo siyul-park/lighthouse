@@ -512,11 +512,15 @@ func writtenFor(p *packages.Package, name string) bool {
 // directives name it then. A file read as written keeps its own name, whatever
 // a line directive above its package clause says.
 func sourceFile(p *packages.Package, file *ast.File) (name string, rewritten bool) {
-	read := p.Fset.File(file.Pos()).Name()
-	if writtenFor(p, read) {
-		return p.Fset.Position(file.Package).Filename, true
+	// A file whose package clause cannot be parsed has no position, and no name.
+	parsed := p.Fset.File(file.Pos())
+	if parsed == nil {
+		return "", false
 	}
-	return read, false
+	if read := parsed.Name(); !writtenFor(p, read) {
+		return read, false
+	}
+	return p.Fset.Position(file.Package).Filename, true
 }
 
 // positionFile strips the trailing :line:col of a position.

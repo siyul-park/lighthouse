@@ -161,6 +161,29 @@ func TestProviderIndex(t *testing.T) {
 		}, result.Fragments[0].Comments)
 	})
 
+	t.Run("leaves a file with a broken package clause incomplete, and reads the rest", func(t *testing.T) {
+		root := t.TempDir()
+		for name, body := range map[string]string{"go.mod": "module example.com/p\n\ngo 1.22\n", "good.go": "package p\n", "bad.go": "func a() {}\n", "empty.go": ""} {
+			require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(body), 0o644))
+		}
+		files := []sdk.FileRef{{Path: "bad.go"}, {Path: "empty.go"}, {Path: "good.go"}}
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    oneUnit(files),
+			Files:    filesOf(files),
+		})
+
+		require.NoError(t, err)
+		var paths []string
+		for _, fragment := range result.Fragments {
+			paths = append(paths, fragment.File.Path)
+		}
+		require.Contains(t, paths, "good.go")
+		require.NotEmpty(t, result.Incomplete)
+	})
+
 	t.Run("classifies entry points the way go test does", func(t *testing.T) {
 		root := t.TempDir()
 		write := func(name, body string) {
