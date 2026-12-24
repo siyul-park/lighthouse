@@ -1,6 +1,5 @@
 //! Judgments: who judges, which findings wait, and recording a judgment.
 
-use crate::fixture::kim;
 use lighthouse_session::environment::User;
 use std::path::Path;
 
@@ -11,6 +10,7 @@ use lighthouse_session::{
 };
 use lighthouse_spec::Level;
 
+use crate::fixture::kim;
 use crate::fixture::{LONG, UNSANDBOXED, project, project_with, repo, session, write};
 
 fn remember(session: &Session) -> Vec<String> {

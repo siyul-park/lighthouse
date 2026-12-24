@@ -2,10 +2,11 @@
 //! when the configuration is read, and the recipes that are configuration
 //! layers declaring one.
 
-use crate::models::invalid;
 use std::fs;
 
 use lighthouse_spec::{Config, Layer, ModelProvider, Projects};
+
+use crate::models::invalid;
 
 const MAPPING: &str = "[models.providers.p.events]
 select = 'line.type == \"call\"'

@@ -1,10 +1,10 @@
 //! The one-time conversion of external suppressions to directives.
 
-use crate::fixture::kim;
 use lighthouse_model::Judgment;
 use lighthouse_session::environment::User;
 use lighthouse_session::review::{self, NewJudgment};
 
+use crate::fixture::kim;
 use crate::fixture::{project, session};
 
 #[test]

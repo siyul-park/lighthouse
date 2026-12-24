@@ -1,12 +1,13 @@
 //! Generated code, told apart by the host from the head comments the language
 //! plugins report: the fixtures the plugins' conformance suites keep.
 
-use crate::support::copy;
 use lighthouse_model::ucm::Model;
 use std::path::Path;
 
 use lighthouse_engine::Engine;
 use lighthouse_spec::Config;
+
+use crate::support::copy;
 
 const GO: [&str; 4] = ["gen.go", "gogo.go", "notgen.go", "plain.go"];
 const TS: [&str; 4] = ["gen.ts", "marked.ts", "mention.ts", "plain.ts"];

@@ -6,7 +6,6 @@
 //! with the attributes its query reads, and the query must hold of exactly the
 //! subjects the shipped rule reports.
 
-use crate::ir_subjects::count;
 use std::{
     collections::BTreeMap,
     fs,
@@ -20,6 +19,8 @@ use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
 use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
+
+use crate::ir_subjects::count;
 
 /// The rules whose queries real subjects must exercise.
 const REQUIRED: [&str; 3] = [

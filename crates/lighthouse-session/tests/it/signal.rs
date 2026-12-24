@@ -1,7 +1,6 @@
 //! What the hooks record of a session, and what comes of it: signals in the
 //! local store, the rules proposed from them, and what the agent is told.
 
-use crate::fixture::kim;
 use lighthouse_model::SignalClass;
 use lighthouse_session::{
     AgentKind, Attribution, CheckRequest, Session,
@@ -9,6 +8,7 @@ use lighthouse_session::{
 };
 use serde_json::{Value, json};
 
+use crate::fixture::kim;
 use crate::fixture::{canonical, project, project_with, session};
 
 const DIRECTIVE: &str = "From now on, never use unwrap() in library code.";

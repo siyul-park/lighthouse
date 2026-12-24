@@ -1,6 +1,5 @@
 //! The grouped shape of the agent formats, and what a group says of its fix.
 
-use crate::unknown_rule;
 use std::{collections::BTreeMap, path::PathBuf};
 
 use lighthouse_model::{
@@ -13,6 +12,7 @@ use lighthouse_report::{
 use serde_json::{Value, json};
 
 use crate::json_of;
+use crate::unknown_rule;
 
 fn entry(rule: &str, severity: Severity, path: &str, line: u32, fingerprint: &str) -> Entry {
     Entry {

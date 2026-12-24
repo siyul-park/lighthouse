@@ -3,7 +3,6 @@
 //! The model is the `fake-model` plugin: it fails what says `maybe_bad`,
 //! passes what says `maybe_good` and is unsure of the rest.
 
-use crate::fixture::kim;
 use lighthouse_session::environment::User;
 use std::{fs, path::Path};
 
@@ -14,6 +13,7 @@ use lighthouse_session::{
 };
 use tempfile::TempDir;
 
+use crate::fixture::kim;
 use crate::fixture::{canonical, in_dir, session, write};
 
 const RULE: &str = "local/naming-ban";

@@ -1,9 +1,9 @@
 //! The natives of the call graph: what a function only forwards to, and the
 //! symbols that call one another in a circle.
 
-use crate::rules::names;
 use lighthouse_model::ucm::ReferenceKind;
 
+use crate::rules::names;
 use crate::support::World;
 
 #[test]

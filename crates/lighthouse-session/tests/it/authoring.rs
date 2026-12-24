@@ -1,10 +1,10 @@
 //! Adding and replacing the rules of a project, behind the gate: the
 //! candidate loads, compiles and passes its own examples.
 
-use crate::fixture::kim;
 use lighthouse_session::{Extended, Session, ensure_extends};
 use serde_json::{Value, json};
 
+use crate::fixture::kim;
 use crate::fixture::{canonical, project, read, session};
 
 /// A rule that fails files with a `.log` name; `suffix` is what its

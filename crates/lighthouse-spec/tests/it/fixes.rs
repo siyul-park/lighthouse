@@ -1,11 +1,12 @@
 //! The `fix:` block of a rule: what a catalog accepts and what it refuses.
 
-use crate::validation::rejected;
 use lighthouse_model::{Safety, Severity, ucm::Capability};
 use lighthouse_spec::{
     Catalog, CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, Point, RuleSpec, request,
 };
 use lighthouse_test_support::catalog::*;
+
+use crate::validation::rejected;
 
 const CHECKED: &str =
     "  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n";

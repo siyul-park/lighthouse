@@ -1,10 +1,11 @@
 //! Timings, printed and never asserted. `GRAPH_BENCH_N=100000 cargo test
 //! --release -p lighthouse-graph bench -- --nocapture` for the full size.
 
-use crate::reopen;
 use std::time::Instant;
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query};
+
+use crate::reopen;
 
 static LEAF_IN: Input<u32, String> = Input::new("leaf-in");
 static LEAF: Query<u32, usize> = Query::new("leaf", |graph, key| {

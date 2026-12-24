@@ -17,10 +17,10 @@ use lighthouse_plugin::{
     Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider, Unit, Workspace,
 };
 use lighthouse_spec::Config;
-
-use crate::support::{Double, registry_of};
 use serde_json::{Value, json};
 use tempfile::TempDir;
+
+use crate::support::{Double, registry_of};
 
 /// Every fence of a Markdown page is a region of the language it names.
 const INJECTIONS: &str = "injections = [{ id = \"markdown-code\", files = [\"**/*.md\"], \
@@ -346,8 +346,8 @@ impl LanguageProvider for UsesLanguage {
     }
 }
 
-/// Runs the [`UsesLanguage`] provider over `root`, and gives what the run sees and the
-/// units it asked for.
+/// Runs the [`UsesLanguage`] provider over `root`, and gives what the run sees
+/// and the units it asked for.
 fn used(root: &Path, down: Option<Down>, cache: Option<&Path>) -> (Value, Vec<String>) {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let language = UsesLanguage(

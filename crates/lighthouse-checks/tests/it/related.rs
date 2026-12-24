@@ -1,7 +1,6 @@
 //! The nodes related to the node of a check are nodes like it: their
 //! relations, at any depth, and the attributes of other files.
 
-use crate::rules::names;
 use std::collections::BTreeMap;
 
 use lighthouse_checks::Checks;
@@ -9,6 +8,7 @@ use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
+use crate::rules::names;
 use crate::{
     func_attributes::flagged,
     rules::{found, local},

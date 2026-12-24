@@ -2,12 +2,13 @@
 //! provider cannot tell, so the host settles it from the method sets of every
 //! package of the language.
 
-use crate::support::copy;
 use std::path::Path;
 
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{Model, Node, Project, SymbolId, Target};
 use lighthouse_spec::Config;
+
+use crate::support::copy;
 
 const CONFORMANCE: &str = "../lighthouse-rpc/tests/conformance/go";
 

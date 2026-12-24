@@ -1,6 +1,5 @@
 //! The vocabulary the ordering checks share.
 
-use crate::support::at;
 use lighthouse_checks::layout::{
     declarations, declarations_in, exposed, is_declaration, owner_key,
 };
@@ -8,6 +7,8 @@ use lighthouse_model::ucm::{
     File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility,
 };
 use lighthouse_plugin::{Context, Text, Workspace};
+
+use crate::support::at;
 
 /// The symbols and their places, each declared on the line given.
 fn placed(declared: &[(&Symbol, u32)]) -> (Vec<Symbol>, Vec<Place>) {

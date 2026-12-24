@@ -1,4 +1,3 @@
-use crate::{span, unknown_rule};
 use std::{collections::BTreeMap, path::PathBuf};
 
 use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity};
@@ -7,6 +6,8 @@ use lighthouse_report::{Briefing, Detail, Format, render};
 use crate::{json_of, plain};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
+
+use crate::{span, unknown_rule};
 
 fn coupling() -> Diagnostic {
     let mut d = Diagnostic::new(

@@ -1,4 +1,3 @@
-use crate::layer_support::reviewed;
 use lighthouse_engine::Run;
 use lighthouse_ml::{
     eval::{Candidate, EvalReport, Found, RepoResult, Usage, grade},
@@ -7,6 +6,8 @@ use lighthouse_ml::{
 };
 use lighthouse_model::{AgentKind, Attribution, Judgment};
 use lighthouse_spec::Evaluation;
+
+use crate::layer_support::reviewed;
 
 const RULE: &str = "core/max-lines";
 

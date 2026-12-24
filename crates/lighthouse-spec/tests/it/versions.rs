@@ -1,10 +1,11 @@
-use crate::catalog::bundled;
 use lighthouse_model::Severity;
 use lighthouse_spec::{
     Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, SubjectKind,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
+
+use crate::catalog::bundled;
 
 mod write {
     use lighthouse_model::Metadata;
