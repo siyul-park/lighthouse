@@ -52,6 +52,11 @@ pub(super) static FIX: Query<(String, String), Fixed> =
 /// `Null` when the fixer shares nothing.
 pub(super) static VALUES: Query<(String, String), Value> = Query::new("values", values).transient();
 
+/// The reorder of a file as lowered, by its operations in JSON: every finding
+/// of the file asks for the same one, which is lowered once for them.
+static REORDERED: Query<String, Result<Lowered, String>> =
+    Query::new("reordered", reordered).transient();
+
 /// The file the values of a rule are of, and the params the rule ran with.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Where {
@@ -68,6 +73,10 @@ impl Where {
         )
     }
 }
+
+/// The text edits of operations, and the digest of each file they are in as
+/// they were made over it.
+type Lowered = (Vec<TextEdit>, BTreeMap<PathBuf, String>);
 
 /// How the fix of one rule is made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -257,10 +266,14 @@ fn proposed(
             ops,
             safety,
         } => {
-            let complete =
-                |language: &str| provides(runtime, language, Capability::CompleteReferences);
-            let lowerer = Lowerer::new(view, sources, &complete);
-            let (edits, bases) = lowered(&ops, &lowerer, sources)?;
+            let reorders = ops.iter().any(|op| matches!(op, EditOp::Reorder { .. }));
+            let (edits, bases) = if reorders {
+                let ops = serde_json::to_string(&ops).map_err(|e| format!("{e}"))?;
+                let shared = graph.query(&REORDERED, &ops).map_err(|e| format!("{e}"))?;
+                (*shared).clone()?
+            } else {
+                lowered(&ops, runtime, view, sources)?
+            };
             within(fixing.scope, finding, &edits, (view, sources))?;
             Ok(Made {
                 description,
@@ -271,6 +284,21 @@ fn proposed(
             })
         }
     }
+}
+
+fn reordered(graph: &Graph, ops: &String) -> Result<Result<Lowered, String>, Error> {
+    graph.input(&VERSION, &"binary".to_owned())?;
+    let ops: Vec<EditOp> = serde_json::from_str(ops)
+        .map_err(|e| Error::Encode(format!("the operations cannot be read: {e}")))?;
+    let runtime = Runtime::of(graph)?;
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    let sources = Sources::graph(&runtime.workspace().root, &view, graph);
+    let made = lowered(&ops, runtime, &view, &sources);
+    if let Some(error) = view.failure() {
+        return Err(error);
+    }
+    Ok(made)
 }
 
 /// The fix of a program that prints the new text of the file.
@@ -364,13 +392,15 @@ fn within(
         .map_err(|(_, why)| why)
 }
 
-/// The text edits of `ops`, and the digest of each file they are in as the fix
-/// is made over it.
+/// The text edits of `ops`, lowered over `view`.
 fn lowered(
     ops: &[EditOp],
-    lowerer: &Lowerer,
+    runtime: &Runtime,
+    view: &dyn Model,
     sources: &Sources,
-) -> Result<(Vec<TextEdit>, BTreeMap<PathBuf, String>), String> {
+) -> Result<Lowered, String> {
+    let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);
+    let lowerer = Lowerer::new(view, sources, &complete);
     let mut edits = Vec::new();
     for op in ops {
         edits.extend(
