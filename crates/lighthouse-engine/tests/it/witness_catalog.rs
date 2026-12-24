@@ -9,7 +9,8 @@ use lighthouse_spec::{AttributeParams, Config, Rule};
 use lighthouse_test_support::{bundled, lang_go, lang_rust, pooled, registry};
 use serde_json::{Map, Value};
 
-/// The rules whose fix is a move: the order rules.
+/// The rules whose fix is a move: the order rules, sorted. The last is not of
+/// Rust, and the only one of Python and TypeScript.
 const ORDER: [&str; 4] = [
     "design/declaration-groups",
     "design/top-down-order",
@@ -67,13 +68,11 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         let rules = orders(language);
         let mut names: Vec<&str> = rules.iter().map(|(d, _)| d.id()).collect();
         names.sort_unstable();
-        let expected: &[&str] = if rendered {
-            &ORDER
-        } else {
-            &["testing/file-layout"]
+        let expected = match language {
+            "go" => &ORDER[..],
+            "rust" => &ORDER[..3],
+            _ => &ORDER[3..],
         };
-        let mut expected = expected.to_vec();
-        expected.sort_unstable();
         assert_eq!(names, expected, "{language}: the order rules in force");
         let cell = Cell {
             language,

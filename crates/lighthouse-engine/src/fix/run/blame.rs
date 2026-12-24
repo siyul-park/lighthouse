@@ -8,7 +8,7 @@
 //! file explains, by any change of the round.
 
 use std::{
-    cell::OnceCell,
+    cell::{Cell, OnceCell},
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
 };
@@ -25,6 +25,7 @@ pub(super) struct Blame<'a> {
     changed: &'a [PathBuf],
     /// What each changed file reaches, found when a rule needs it.
     reached: OnceCell<Vec<BTreeSet<PathBuf>>>,
+    narrowed: Cell<bool>,
 }
 
 impl<'a> Blame<'a> {
@@ -39,6 +40,7 @@ impl<'a> Blame<'a> {
             after,
             changed,
             reached: OnceCell::new(),
+            narrowed: Cell::new(false),
         }
     }
 
@@ -48,6 +50,12 @@ impl<'a> Blame<'a> {
 
     pub(super) fn changed(&self) -> &'a [PathBuf] {
         self.changed
+    }
+
+    /// Whether a charge left out a changed file that the rule read, so that
+    /// what is charged may not be all that did it.
+    pub(super) fn narrowed(&self) -> bool {
+        self.narrowed.get()
     }
 
     /// The files, and for each the rules, with more findings of error or warn
@@ -72,13 +80,22 @@ impl<'a> Blame<'a> {
     }
 
     /// The changed files a new finding of `rule` in the unchanged `file` is
-    /// charged to: those that its rule read and that moved between the checks.
+    /// charged to: those that its rule read and that moved between the checks,
+    /// and of them those with a reference to or from `file`, when there are
+    /// any.
     pub(super) fn charged(&self, file: &Path, rule: &str) -> Vec<&'a PathBuf> {
         let moved = (self.before.revision, self.after.revision);
-        match reads::files(self.engine, (rule, file), Some(moved)) {
+        let read: Vec<&PathBuf> = match reads::files(self.engine, (rule, file), Some(moved)) {
             Some(read) => self.changed.iter().filter(|c| read.contains(*c)).collect(),
             None => self.changed.iter().collect(),
+        };
+        let near = self.reaching(file);
+        let nearest: Vec<&PathBuf> = read.iter().copied().filter(|c| near.contains(c)).collect();
+        if nearest.is_empty() || nearest.len() == read.len() {
+            return read;
         }
+        self.narrowed.set(true);
+        nearest
     }
 
     /// The changed files that have a reference to or from `file`, in either state.

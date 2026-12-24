@@ -212,6 +212,158 @@ fn reorder_puts_several_blocks_after_a_last_line_without_an_end_of_line() {
     );
 }
 
+fn reorder(text: &str, symbols: &[(&str, u32, u32)], order: &[&str]) -> String {
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: order.iter().map(|name| id(name)).collect(),
+    };
+    case(text, symbols, vec![]).run(&[op]).unwrap()
+}
+
+#[test]
+fn reorder_moves_the_block_of_a_members_type_with_the_members() {
+    let text = "struct Row;\n\nimpl Row {\n    fn get() {}\n}\n\nconst LIMIT: u8 = 1;\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row", 1, 1), ("Row.get", 4, 4), ("LIMIT", 7, 7)],
+        &["LIMIT", "Row", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1;\n\nstruct Row;\n\nimpl Row {\n    fn get() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_takes_the_whole_header_of_the_block_with_it() {
+    let text = "struct Row;\n\n// Rows.\n#[cfg(any())]\nimpl<T> Get<[T; 2]> for Row\nwhere\n    T: Copy,\n{\n    fn get() {}\n}\n\nconst LIMIT: u8 = 1; // one\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row", 1, 1), ("Row.get", 9, 9), ("LIMIT", 12, 12)],
+        &["LIMIT", "Row", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1; // one\n\nstruct Row;\n\n// Rows.\n#[cfg(any())]\nimpl<T> Get<[T; 2]> for Row\nwhere\n    T: Copy,\n{\n    fn get() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_sorts_the_members_of_a_block_it_moves() {
+    let text =
+        "impl Row {\n    fn b() {}\n\n    fn a() {}\n}\n\nconst X: u8 = 1;\n\nconst Y: u8 = 2;\n";
+
+    let sorted = reorder(
+        text,
+        &[("Row.b", 2, 2), ("Row.a", 4, 4), ("X", 7, 7), ("Y", 9, 9)],
+        &["X", "Y", "Row.a", "Row.b"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const X: u8 = 1;\n\nconst Y: u8 = 2;\n\nimpl Row {\n    fn a() {}\n\n    fn b() {}\n}\n"
+    );
+}
+
+/// The file after a reorder of `text` that must leave `held` where it is.
+fn holding(text: &str, symbols: &[(&str, u32, u32)], held: &str, order: &[&str]) -> String {
+    let case = case(text, symbols, vec![]);
+    let overlays = Overlays::new();
+    let sources = Sources::new(case.dir.path(), &case.project, &overlays);
+    let held = [SymbolId::new("m", &[], held, SymbolKind::Function)];
+    let complete = |_: &str| true;
+    let lowerer = Lowerer::new(&case.project, &sources, &complete).holding(&held);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: order.iter().map(|name| id(name)).collect(),
+    };
+    let edits = lowerer.lower(&op).unwrap();
+    apply(text, &edits.iter().collect::<Vec<_>>()).unwrap()
+}
+
+#[test]
+fn reorder_keeps_a_block_with_a_hidden_member_among_others() {
+    let text = "impl Row {\n    fn get() {}\n\n    fn set() {}\n}\n\nconst B: u8 = 1;\n\nconst A: u8 = 2;\n";
+
+    let sorted = holding(
+        text,
+        &[
+            ("Row.get", 2, 2),
+            ("Row.set", 4, 4),
+            ("B", 7, 7),
+            ("A", 9, 9),
+        ],
+        "Row.get",
+        &["A", "B", "Row.get", "Row.set"],
+    );
+
+    // The others go around it.
+    assert_eq!(
+        sorted,
+        "const A: u8 = 2;\n\nconst B: u8 = 1;\n\nimpl Row {\n    fn get() {}\n\n    fn set() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_never_moves_a_type_past_the_block_it_keeps() {
+    let text = "struct Row;\n\nimpl Row {\n    fn get() {}\n}\n\nconst LIMIT: u8 = 1;\n";
+
+    let sorted = holding(
+        text,
+        &[("Row", 1, 1), ("Row.get", 4, 4), ("LIMIT", 7, 7)],
+        "Row.get",
+        &["LIMIT", "Row", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1;\n\nstruct Row;\n\nimpl Row {\n    fn get() {}\n}\n"
+    );
+}
+
+#[test]
+fn reorder_leaves_a_container_alone_when_two_kept_blocks_are_out_of_order() {
+    let text = "impl A {\n    fn a() {}\n}\n\nimpl B {\n    fn b() {}\n}\n";
+    let case = case(text, &[("A.a", 2, 2), ("B.b", 6, 6)], vec![]);
+    let overlays = Overlays::new();
+    let sources = Sources::new(case.dir.path(), &case.project, &overlays);
+    let held = ["A.a", "B.b"].map(|n| SymbolId::new("m", &[], n, SymbolKind::Function));
+    let complete = |_: &str| true;
+    let lowerer = Lowerer::new(&case.project, &sources, &complete).holding(&held);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("B.b"), id("A.a")],
+    };
+
+    assert!(lowerer.lower(&op).unwrap().is_empty());
+}
+
+#[test]
+fn reorder_keeps_the_block_of_members_it_leaves_where_they_are() {
+    let text = "struct Row;\n\nimpl Row {\n    fn a() {}\n}\n\nimpl Row {\n    fn b() {}\n}\n\nconst LIMIT: u8 = 1;\n";
+
+    // `b` is in a later block than `a` and is ordered before it, so it is left.
+    let sorted = reorder(
+        text,
+        &[
+            ("Row", 1, 1),
+            ("Row.a", 4, 4),
+            ("Row.b", 8, 8),
+            ("LIMIT", 11, 11),
+        ],
+        &["LIMIT", "Row", "Row.b", "Row.a"],
+    );
+
+    assert!(
+        sorted.starts_with("const LIMIT: u8 = 1;\n\nstruct Row;\n\nimpl Row {"),
+        "{sorted}"
+    );
+}
+
 fn run(ranks: &[usize]) -> Vec<usize> {
     heaviest_run(ranks, &vec![1; ranks.len()])
 }
