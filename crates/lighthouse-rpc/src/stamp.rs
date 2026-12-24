@@ -26,7 +26,8 @@ impl Found {
     /// other than the one it is started by), the files of `root` its arguments
     /// name, its manifest version and the protocol and host that read its
     /// answers. `None` when the build cannot be identified: no program or one
-    /// that cannot be read, a directory too large to stamp.
+    /// that cannot be read, a directory too large to stamp. `None` is no
+    /// stamp to compare: what such a plugin answered is not current.
     pub fn build_stamp(&self, root: &Path, env: &[(String, String)]) -> Option<String> {
         let mut hash = Hasher::new();
         let program = self.program(root, env)?;
