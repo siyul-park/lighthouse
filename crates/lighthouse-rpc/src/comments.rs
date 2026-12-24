@@ -165,7 +165,7 @@ fn trailing(found: &[Found], text: &str, mut at: usize) -> usize {
     at
 }
 
-/// Attaches to `id` the last comment above its name that stands alone; when
+/// Attaches to `id` the last comment above where its span starts that stands alone; when
 /// that is a directive, the last that is not one as well. A comment stays with
 /// the first declaration that asks for it.
 fn attach(above: &mut [Found], id: &SymbolId) {

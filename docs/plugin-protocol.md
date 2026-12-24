@@ -652,8 +652,8 @@ only blanks and other such comments precede it on its line.
    its line) that stand alone and are not inner, and trailed by those after it on its last
    line with only blanks between. Its extent covers both.
 3. Of the comments that stand alone and lead a declaration, or stand between its first
-   token and its name, the last is attached to it, and when that is a directive, the last
-   that is not one too. The first declaration that asks keeps a comment, and `<module>`
+   token and the start of its `span`, the last is attached to it, and when that is a
+   directive, the last that is not one too. The first declaration that asks keeps a comment, and `<module>`
    has none.
 
 ### Tests
