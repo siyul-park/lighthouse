@@ -74,9 +74,10 @@ impl Where {
     }
 }
 
-/// The operations of a fix, as a key of the graph.
+/// The operations of a fix in JSON, as a key of the graph, whose own encoding
+/// cannot hold them.
 #[derive(Debug, Serialize, Deserialize)]
-struct Operations(Vec<EditOp>);
+struct Operations(String);
 
 /// The text edits of operations, and the digest of each file they are in as
 /// they were made over it.
@@ -272,7 +273,7 @@ fn proposed(
         } => {
             let reorders = ops.iter().any(|op| matches!(op, EditOp::Reorder { .. }));
             let (edits, bases) = if reorders {
-                let key = Operations(ops.clone());
+                let key = Operations(serde_json::to_string(&ops).map_err(|e| format!("{e}"))?);
                 let shared = graph.query(&REORDERED, &key).map_err(|e| format!("{e}"))?;
                 (*shared).clone()?
             } else {
@@ -292,11 +293,13 @@ fn proposed(
 
 fn reordered(graph: &Graph, ops: &Operations) -> Result<Result<Lowered, String>, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
+    let ops: Vec<EditOp> = serde_json::from_str(&ops.0)
+        .map_err(|e| Error::Encode(format!("the operations cannot be read: {e}")))?;
     let runtime = Runtime::of(graph)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let sources = Sources::graph(&runtime.workspace().root, &view, graph);
-    let made = lowered(&ops.0, runtime, &view, &sources);
+    let made = lowered(&ops, runtime, &view, &sources);
     if let Some(error) = view.failure() {
         return Err(error);
     }
