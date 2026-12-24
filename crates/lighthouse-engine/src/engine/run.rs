@@ -131,8 +131,11 @@ impl Engine {
             // that it is the same whether or not one allows it or its equals, and
             // whether or not a model decided it or its equals.
             let ordinal = distinguish(&mut found, &view);
-            let (reviews, found) = found.into_iter().partition(|d| d.review.is_some());
-            run.reviews = reviews;
+            // Nothing was looked for by a rule whose model check did not run,
+            // so none of its directives is known to be unused.
+            run.unjudged = models.unjudged(&selected);
+            let mut unsettled = unsettled;
+            unsettled.extend(run.unjudged.iter().map(|id| (id.clone(), None)));
             let found = self.suppress(
                 found,
                 (&scene, &view),
@@ -146,7 +149,6 @@ impl Engine {
             }
             run.timings.fingerprints = started.elapsed();
         }
-        run.unjudged = models.unjudged(&selected);
         run.notices.extend(models.notice(&run.unjudged));
         Self::conclude(&mut run, &models);
         run.incomplete.sort();
@@ -273,8 +275,9 @@ impl Engine {
         Ok((applied.found, applied.unsettled))
     }
 
-    /// Takes out what an `allow` directive waives and what lies outside the
-    /// reported paths; the waived findings go to the run.
+    /// Takes out what an `allow` directive waives, subjects left to review
+    /// among it, and what lies outside the reported paths; the waived findings
+    /// and the subjects left go to the run.
     fn suppress(
         &self,
         found: Vec<Diagnostic>,
@@ -299,7 +302,9 @@ impl Engine {
             syntax: &syntax,
         };
         let applied = directives::apply(found, model, &gate);
-        let mut kept = applied.kept;
+        let (reviews, mut kept): (Vec<_>, Vec<_>) =
+            applied.kept.into_iter().partition(|d| d.review.is_some());
+        run.reviews = reviews;
         kept.extend(self.judge_after_suppression(scene, applied.directives, run)?);
         kept.retain(|d| scopes.contains(&d.file));
         run.reviews.retain(|d| scopes.contains(&d.file));

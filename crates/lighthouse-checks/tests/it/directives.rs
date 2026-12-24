@@ -205,8 +205,8 @@ fn there_is_no_form_without_ids() {
 #[test]
 fn two_directives_in_one_comment_each_count_and_only_the_last_reaches_the_symbol_below() {
     let outcome = check(
-        "// lighthouse:disable-next-line design/exported-doc -- one\n// lighthouse:disable-next-line design/no-noise-comment -- two\npub fn open() {}\n",
-        &format!("{DOC_RULE}{BANNERS}"),
+        "// lighthouse:disable-next-line design/exported-doc -- one\n// lighthouse:disable-next-line design/complexity -- two\npub fn open() {}\n",
+        &format!("{DOC_RULE}\"design/complexity\" = \"warn\"\n"),
     );
 
     // Like ESLint's, the first one is about the line after it: a comment.

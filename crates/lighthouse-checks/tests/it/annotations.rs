@@ -75,15 +75,11 @@ fn an_allow_annotation_suppresses_the_finding_it_is_attached_to() {
 #[test]
 fn an_allow_annotation_covers_every_severity_and_names_the_rules_it_does_not_use() {
     let outcome = check(
-        "// lighthouse:disable-next-line design/exported-doc, design/no-mutable-globals -- generated\npub fn open() {}\n",
-        "\"design/exported-doc\" = \"error\"\n\"design/no-mutable-globals\" = \"warn\"\n",
+        "// lighthouse:disable-next-line design/exported-doc, design/complexity -- generated\npub fn open() {}\n",
+        "\"design/exported-doc\" = \"error\"\n\"design/complexity\" = \"warn\"\n",
     );
     assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
-    assert!(
-        outcome.diagnostics[0]
-            .message
-            .contains("design/no-mutable-globals")
-    );
+    assert!(outcome.diagnostics[0].message.contains("design/complexity"));
     assert_eq!(outcome.suppressed.len(), 1);
     assert_eq!(outcome.suppressed[0].diagnostic.severity, Severity::Error);
     assert_eq!(outcome.exit_code(false, false), 0);
