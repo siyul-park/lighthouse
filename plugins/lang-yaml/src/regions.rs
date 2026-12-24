@@ -20,6 +20,12 @@ pub(crate) fn map_scalar(
     // The span of a block scalar starts at its text, after the header: its
     // style is the header's, whatever the first character of the text is.
     if follows_block_header(host, at) {
+        // The span starts at the first text, after the blank lines the value
+        // begins with: those are read from the line after the header.
+        if value.starts_with('\n') {
+            let from = after_header(host, at);
+            return body_map(&host[from..start + raw.len()], from, value);
+        }
         return body_map(raw, start, value);
     }
     if trim == value {
@@ -72,6 +78,16 @@ fn follows_block_header(host: &str, at: usize) -> bool {
         && token[1..]
             .chars()
             .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-'))
+}
+
+/// Where the line after the block header starts, for a body whose text is at
+/// `at`: after the last line before it that is not blank.
+fn after_header(host: &str, at: usize) -> usize {
+    let line = host[..at].rfind('\n').map_or(0, |newline| newline + 1);
+    let header = host[..line].trim_end().len();
+    host[header..]
+        .find('\n')
+        .map_or(line, |end| header + end + 1)
 }
 
 /// How many bytes of `raw`, which starts at `at`, a quoted scalar takes: up

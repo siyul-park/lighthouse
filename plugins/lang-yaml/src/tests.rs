@@ -373,3 +373,35 @@ fn an_alias_to_a_scalar_has_its_value_and_no_text_of_its_own() {
         assert_eq!(tree.mapping["/documents/0/c/0"].range, None, "{host:?}");
     }
 }
+
+#[test]
+fn a_block_scalar_that_begins_with_blank_lines_is_mapped_to_them() {
+    for (host, value) in [
+        ("a: |\n\n  x\nb: 1\n", "\nx\n"),
+        ("a: |-\n\n  *x\n", "\n*x"),
+        ("a: |\n\n  \"x\" y\n", "\n\"x\" y\n"),
+        ("a: >\n\n\n  x\n  y\n", "\n\nx y\n"),
+        ("m:\n  a: | # why\n   \n\n    x\n  b: 1\n", "\n\nx\n"),
+        ("a: |\r\n\r\n  x\r\n", "\nx\n"),
+    ] {
+        let tree = tree_of(host);
+
+        let pointer = if host.starts_with('m') { "/m/a" } else { "/a" };
+        let at = format!("/documents/0{pointer}");
+        assert_eq!(tree.ast.pointer(&at).unwrap(), value, "{host:?}");
+        let map = tree.mapping[&at].text_map.as_ref().unwrap();
+        let text = value.find(|ch| ch != '\n').unwrap();
+        let segment = map
+            .iter()
+            .find(|segment| segment.text_range[1] as usize > text)
+            .unwrap();
+        let into = text - segment.text_range[0] as usize;
+        let from = segment.source_range[0] as usize + into;
+        assert_eq!(host.as_bytes()[from], value.as_bytes()[text], "{host:?}");
+        // The map begins with the first blank line, the one after the header.
+        let header = host.find(['|', '>']).unwrap();
+        let blank = header + host[header..].find('\n').unwrap() + 1;
+        let first = blank + host[blank..].find('\n').unwrap();
+        assert_eq!(map[0].source_range[0] as usize, first, "{host:?}");
+    }
+}
