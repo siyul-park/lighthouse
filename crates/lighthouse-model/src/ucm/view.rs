@@ -241,7 +241,6 @@ impl<'v> View<'v> {
                             .is_some_and(|entry| entry.file == path)
                 })
                 .collect();
-            at.sort_by(|&a, &b| symbols[a].id.cmp(&symbols[b].id));
             at.dedup_by(|a, b| symbols[*a].id == symbols[*b].id);
         }
         let at = Rc::new(at);
@@ -378,19 +377,16 @@ impl<'v> Model for View<'v> {
     fn symbol(&self, id: &SymbolId) -> Option<&Symbol> {
         let home = self.home(id);
         *home.symbol.get_or_init(|| {
-            self.declarations(home.file.as_deref()?)?
-                .symbols
-                .iter()
-                .find(|symbol| symbol.id == *id)
+            let declared = self.declarations(home.file.as_deref()?)?;
+            first_of(&declared.symbols, id, |symbol| &symbol.id)
         })
     }
 
     fn place(&self, id: &SymbolId) -> Option<&Place> {
         let home = self.home(id);
         *home.place.get_or_init(|| {
-            self.places(home.file.as_deref()?)?
-                .iter()
-                .find(|place| place.symbol == *id)
+            let places = self.places(home.file.as_deref()?)?;
+            first_of(places, id, |place| &place.symbol)
         })
     }
 
@@ -573,4 +569,10 @@ impl<'v> Model for View<'v> {
             None => Box::new(std::iter::empty()),
         }
     }
+}
+
+/// The first of `listed`, which is sorted by the id `of` each, that is `id`.
+fn first_of<'a, T>(listed: &'a [T], id: &SymbolId, of: fn(&T) -> &SymbolId) -> Option<&'a T> {
+    let at = listed.partition_point(|item| of(item) < id);
+    listed.get(at).filter(|item| of(item) == id)
 }

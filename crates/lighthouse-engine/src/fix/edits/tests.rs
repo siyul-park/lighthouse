@@ -97,3 +97,21 @@ fn inserts_at_one_place_apply_in_the_order_of_their_sources() {
         "a\nb\nx = 1\ny = 2\n"
     );
 }
+
+#[test]
+fn self_overlap_is_overlap_of_any_two_edits_of_one_file() {
+    let ranges = [0..0, 0..2, 1..1, 2..2, 2..4, 3..3, 4..4];
+    let edit =
+        |file: &str, range: &std::ops::Range<usize>| TextEdit::delete(file.into(), range.clone());
+    for a in &ranges {
+        for b in &ranges {
+            for c in &ranges {
+                let edits = [edit("f", a), edit("f", b), edit("f", c)];
+                let pairwise = overlap(a, b) || overlap(a, c) || overlap(b, c);
+                assert_eq!(self_overlap(&edits), pairwise, "{a:?} {b:?} {c:?}");
+                let apart = [edit("f", a), edit("g", b)];
+                assert!(!self_overlap(&apart));
+            }
+        }
+    }
+}

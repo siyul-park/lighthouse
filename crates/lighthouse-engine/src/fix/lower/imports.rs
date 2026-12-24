@@ -18,14 +18,10 @@ impl Lowerer<'_> {
     /// its module that it was below.
     pub(super) fn keeps_imports(
         &self,
-        file: &Path,
+        imports: &[(Range<usize>, String)],
         text: &str,
         placed: &[(usize, usize, String)],
     ) -> Result<(), String> {
-        if placed.is_empty() {
-            return Ok(());
-        }
-        let imports = self.imports(file, text);
         for (from, at, module) in placed {
             let above = imports
                 .iter()
