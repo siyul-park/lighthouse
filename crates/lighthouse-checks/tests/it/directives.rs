@@ -358,11 +358,7 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
             "{{ id = {language:?}, path = {:?} }}",
             plugin.to_str().unwrap()
         ));
-        for (name, text) in manifest
-            .into_iter()
-            .copied()
-            .chain([(*name, source.as_str())])
-        {
+        for (name, text) in manifest.iter().copied().chain([(*name, source.as_str())]) {
             fs::write(dir.path().join(name), text).unwrap();
         }
     }
