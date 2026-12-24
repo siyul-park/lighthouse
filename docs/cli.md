@@ -34,12 +34,12 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 
@@ -129,7 +129,7 @@ Options:
       --no-serve
           Run the check in this process even when a `lighthouse serve` is running for the project
           
-          [env: LIGHTHOUSE_NO_SERVE=]
+          [env: LIGHTHOUSE_NO_SERVE]
 
       --fix
           Fix what the catalog's fixers can fix, then report what is left. Only safe fixes are written, whatever makes them (a rule, a command, a plugin); unsafe ones, which every fix by a model is, are shown as previews with how to apply them. Each fix is verified (re-checked, with the safe fixes of what it introduced) and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed
@@ -360,7 +360,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -692,7 +692,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --seen <LAST_SEEN>
           The `last seen` time of the finding as you read it (its `seen` evidence); refuses the judgment if the finding has been seen again since
@@ -735,7 +735,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -916,7 +916,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -953,7 +953,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -1315,7 +1315,7 @@ Options:
       --no-serve
           Run the hook in this process even when a `lighthouse serve` is running for the project
           
-          [env: LIGHTHOUSE_NO_SERVE=]
+          [env: LIGHTHOUSE_NO_SERVE]
 
   -h, --help
           Print help (see a summary with '-h')

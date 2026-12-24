@@ -16,7 +16,7 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --labels <FILE>
           A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
@@ -24,7 +24,7 @@ Options:
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 

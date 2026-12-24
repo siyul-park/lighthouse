@@ -126,6 +126,7 @@ pub struct Process {
     #[arg(
         long,
         env = "LIGHTHOUSE_NO_SERVE",
+            hide_env_values = true,
         value_parser = clap::builder::BoolishValueParser::new(),
         action = clap::ArgAction::SetTrue
     )]
