@@ -167,9 +167,7 @@ impl Run {
     pub fn found(&self) -> impl Iterator<Item = &Diagnostic> {
         self.diagnostics.iter().chain(&self.reviews)
     }
-}
 
-impl Run {
     /// Whether an incomplete part is one that another run of the same key may not have.
     pub(crate) fn has_unkeyed_gap(&self, asked: &Asked) -> bool {
         // A node that did not finish says so again when it is asked again.
