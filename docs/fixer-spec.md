@@ -75,7 +75,9 @@ fix:
   keeps it only if the scope holds, the finding is gone, nothing of `warn` or `error` is new in the
   changed and referencing files and they are fully analyzed, then writes it (`[fix] unsafe = true`,
   or `--unsafe-fixes`) or reports a preview; `--no-unsafe-fixes` previews it for one run, and
-  `[fix] verify` programs must pass over the fixed texts first. Examples need no `fixed` for it.
+  `[fix] verify` programs must pass over the fixed texts first. The analysis check shows that the
+  code can still be analyzed, not that it builds: name a build as a verify program for that.
+  Examples need no `fixed` for it.
   See [models.md](models.md#fixes-by-a-model) and [models.md](models.md#the-agent-that-edits).
 - **`command`** is a program ([programs.md](programs.md): the shape, the environment, the
   placeholders, the exit codes) run for one finding. Its result
