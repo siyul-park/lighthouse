@@ -135,6 +135,16 @@ pub struct Findings {
 }
 
 impl Findings {
+    /// What tells one answer from another.
+    fn digest(&self) -> String {
+        let mut hasher = lighthouse_protocol::hash::Hasher::new();
+        hasher.part(&self.found);
+        for notice in &self.notices {
+            hasher.part(notice);
+        }
+        hasher.hex()
+    }
+
     /// The findings the JSON holds.
     pub fn diagnostics(&self) -> Result<Vec<Diagnostic>, serde_json::Error> {
         lighthouse_model::kept::from_str(&self.found)
@@ -175,7 +185,9 @@ pub struct Batched {
 /// commands the host runs over batches.
 struct Pulled<'g> {
     graph: &'g Graph,
-    unkept: &'g AtomicBool,
+    /// Set when the rule that pulls says its answer is not to be kept; none
+    /// pulls for a fixer, whose answer never is.
+    unkept: Option<&'g AtomicBool>,
     inner: Box<dyn Queries + 'g>,
 }
 
@@ -191,8 +203,10 @@ impl Queries for Pulled<'_> {
             .into_iter()
             .find(|input| input.name() == kind);
         if let Some(input) = set {
-            if kind == THIS_RUN.name() {
-                self.unkept.store(true, Ordering::Relaxed);
+            if kind == THIS_RUN.name()
+                && let Some(unkept) = self.unkept
+            {
+                unkept.store(true, Ordering::Relaxed);
             }
             return match self.graph.input(input, &()) {
                 Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
@@ -229,72 +243,18 @@ pub fn judge(
     judging: &Judging,
 ) -> Result<Findings, Error> {
     let runtime = Runtime::of(graph)?;
-    let rule = checker_of(runtime, id)?;
-    let params = params_of(config, id)?;
-    let held = Held::default();
-    let view = View::new(graph, &held)?;
-    let text = Text::lazy(|| match file {
-        "" => Ok(Arc::new(None)),
-        file => (runtime.text)(graph, file),
-    });
-    let found = match file {
-        "" => None,
-        file => Some(match view.file(Path::new(file)) {
-            Some(found) => found.clone(),
-            None => host_file(graph, file)?,
-        }),
-    };
-    let identity = tools(graph, rule)?;
-    let batch = if rule.batches() && !file.is_empty() {
-        let files = graph
-            .input(&BATCH, &file.to_owned())?
-            .map(|batch| batch.as_ref().clone())
-            .unwrap_or_default();
-        Batch {
-            variant: config.variant(),
-            files,
-        }
-    } else {
-        Batch::default()
-    };
-    let mut workspace = judging.workspace.unwrap_or(&runtime.workspace).clone();
-    if !identity.is_empty()
-        && !file.is_empty()
-        && let Some(text) = (runtime.overlaid)(graph, file)?
-    {
-        workspace.overlays.insert(file.into(), text);
+    let node = (id.to_owned(), file.to_owned(), config.variant());
+    if let Some(why) = runtime.take_failure(&node) {
+        return Err(Error::Incomplete(why));
     }
-    let queries = queries_of(graph, runtime);
-    let notices = Notices::default();
-    let ctx = Context {
-        workspace: &workspace,
-        model: &view,
-        file: found.as_ref().map(|found| (found, &text)),
-        directives: judging.directives,
-        notices: &notices,
-        applies: config.applies.clone(),
-        batch: &batch,
-        documents: judging.documents,
-        models: judging.models,
-        queries: &queries,
-    };
-    let started = Instant::now();
-    let checked = rule.check(&ctx, &params);
-    *runtime
-        .times
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .entry(id.to_owned())
-        .or_default() += started.elapsed();
-    let found = checked.map_err(|e| outcome(e, id))?;
-    if let Some(error) = view.failure().or_else(|| text.failure()) {
-        return Err(error);
+    let unkept = AtomicBool::default();
+    let said = judged(graph, (id, file, config), judging, &unkept);
+    match &said {
+        Ok(found) if unkept.load(Ordering::Relaxed) => runtime.asked(node, Ok(found.digest())),
+        Err(Error::Incomplete(why)) => runtime.asked(node, Err(why.clone())),
+        _ => {}
     }
-    Ok(Findings {
-        found: lighthouse_model::kept::to_string(&found)
-            .map_err(|e| Error::Encode(e.to_string()))?,
-        notices: notices.take(),
-    })
+    said
 }
 
 /// Sets `config` as a configuration of `rule` and returns its variant.
@@ -390,7 +350,84 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
 /// What a fixer pulls from `graph`: the kinds of the plugin that owns the
 /// analyses, as a rule pulls them.
 pub fn queries<'g>(graph: &'g Graph) -> Result<impl Queries + 'g, Error> {
-    Ok(queries_of(graph, Runtime::of(graph)?))
+    Ok(queries_of(graph, Runtime::of(graph)?, None))
+}
+
+/// What the rule `id` says of `file`, setting `unkept` when it says its answer
+/// is not to be kept.
+fn judged(
+    graph: &Graph,
+    (id, file, config): (&str, &str, &CheckConfig),
+    judging: &Judging,
+    unkept: &AtomicBool,
+) -> Result<Findings, Error> {
+    let runtime = Runtime::of(graph)?;
+    let rule = checker_of(runtime, id)?;
+    let params = params_of(config, id)?;
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    let text = Text::lazy(|| match file {
+        "" => Ok(Arc::new(None)),
+        file => (runtime.text)(graph, file),
+    });
+    let found = match file {
+        "" => None,
+        file => Some(match view.file(Path::new(file)) {
+            Some(found) => found.clone(),
+            None => host_file(graph, file)?,
+        }),
+    };
+    let identity = tools(graph, rule)?;
+    let batch = if rule.batches() && !file.is_empty() {
+        let files = graph
+            .input(&BATCH, &file.to_owned())?
+            .map(|batch| batch.as_ref().clone())
+            .unwrap_or_default();
+        Batch {
+            variant: config.variant(),
+            files,
+        }
+    } else {
+        Batch::default()
+    };
+    let mut workspace = judging.workspace.unwrap_or(&runtime.workspace).clone();
+    if !identity.is_empty()
+        && !file.is_empty()
+        && let Some(text) = (runtime.overlaid)(graph, file)?
+    {
+        workspace.overlays.insert(file.into(), text);
+    }
+    let queries = queries_of(graph, runtime, Some(unkept));
+    let notices = Notices::default();
+    let ctx = Context {
+        workspace: &workspace,
+        model: &view,
+        file: found.as_ref().map(|found| (found, &text)),
+        directives: judging.directives,
+        notices: &notices,
+        applies: config.applies.clone(),
+        batch: &batch,
+        documents: judging.documents,
+        models: judging.models,
+        queries: &queries,
+    };
+    let started = Instant::now();
+    let checked = rule.check(&ctx, &params);
+    *runtime
+        .times
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .entry(id.to_owned())
+        .or_default() += started.elapsed();
+    let found = checked.map_err(|e| outcome(e, id))?;
+    if let Some(error) = view.failure().or_else(|| text.failure()) {
+        return Err(error);
+    }
+    Ok(Findings {
+        found: lighthouse_model::kept::to_string(&found)
+            .map_err(|e| Error::Encode(e.to_string()))?,
+        notices: notices.take(),
+    })
 }
 
 fn findings(
@@ -485,7 +522,7 @@ fn run_batch(
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let notices = Notices::default();
-    let queries = queries_of(graph, runtime);
+    let queries = queries_of(graph, runtime, None);
     let ctx = Context {
         workspace,
         model: &view,
@@ -558,14 +595,18 @@ fn outcome(error: PluginError, id: &str) -> Error {
     }
 }
 
-fn queries_of<'g>(graph: &'g Graph, runtime: &'g Runtime) -> Pulled<'g> {
+fn queries_of<'g>(
+    graph: &'g Graph,
+    runtime: &'g Runtime,
+    unkept: Option<&'g AtomicBool>,
+) -> Pulled<'g> {
     let inner: Box<dyn Queries + 'g> = match runtime.registry.attribute_source() {
         Some(attribute_source) => attribute_source.queries(graph),
         None => Box::new(NoQueries),
     };
     Pulled {
         graph,
-        unkept: &runtime.unkept,
+        unkept,
         inner,
     }
 }

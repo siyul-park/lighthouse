@@ -284,6 +284,25 @@ fn outcome() {
 }
 
 #[test]
+fn run_found() {
+    let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2")]);
+    let engine = engine(
+        &dir,
+        "plugins = [\"fake\"]\n[rules]\n\"fake/each\" = \"error\"\n",
+    )
+    .unwrap();
+    let mut out = engine.check_project(&[], &[]).unwrap().run;
+    let subject = out.diagnostics.remove(0);
+    let findings = out.diagnostics.len();
+    out.reviews = vec![subject.clone()];
+
+    let found: Vec<_> = out.found().collect();
+
+    assert_eq!(found.len(), findings + 1);
+    assert_eq!(found.last(), Some(&&subject));
+}
+
+#[test]
 fn outcome_file() {
     let dir = project(&[("a/x.txt", b"1")]);
     let engine = engine(&dir, "plugins = [\"fake\"]\n").unwrap();

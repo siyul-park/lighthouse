@@ -2,16 +2,13 @@
 
 use std::{
     collections::BTreeMap,
-    sync::{
-        Arc, Mutex, PoisonError,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
 use lighthouse_graph::{Error, Graph};
 
-use crate::{Registry, Workspace};
+use crate::{Read, Registry, Workspace};
 
 /// The registry that holds the rules, how the text of a file is read, and the
 /// workspace the rules run in: the data a graph that runs them is opened with.
@@ -24,9 +21,18 @@ pub struct Runtime {
     pub(crate) attributes: Mutex<BTreeMap<String, AttributeCounter>>,
     pub(crate) actions: Mutex<crate::findings::Actions>,
     pub(crate) statements: Mutex<crate::report::Statements>,
-    /// A rule pulled `this_run`: what it answered is not to be kept.
-    pub(crate) unkept: AtomicBool,
+    /// What the rules said whose answer is not to be kept, by findings node.
+    asked: Mutex<Asked>,
+    /// The failures of the nodes asked already in this run, not yet taken.
+    failed: Mutex<BTreeMap<Read, String>>,
 }
+
+/// What a findings node said: the digest of its answer, or why it did not
+/// finish.
+pub type Said = Result<String, String>;
+
+/// What findings nodes said, by node.
+pub type Asked = BTreeMap<Read, Said>;
 
 /// What the evaluations of one attribute cost: how often it was evaluated, over
 /// how many nodes, how often a value was asked of it, and the time of the
@@ -63,7 +69,8 @@ impl Runtime {
             attributes: Mutex::default(),
             actions: Mutex::default(),
             statements: Mutex::default(),
-            unkept: AtomicBool::default(),
+            asked: Mutex::default(),
+            failed: Mutex::default(),
         }
     }
 
@@ -74,10 +81,35 @@ impl Runtime {
             .ok_or_else(|| Error::Unprovided("the registry of the graph".to_owned()))
     }
 
-    /// Whether a rule said since the last call that its answer is not to be
-    /// kept, which a report made of it is not either.
-    pub fn take_unkept(&self) -> bool {
-        self.unkept.swap(false, Ordering::Relaxed)
+    /// What the rules that did not finish, or that said their answer is not to
+    /// be kept, said since [`Runtime::forget_asked`].
+    pub fn answers(&self) -> Asked {
+        locked(&self.asked).clone()
+    }
+
+    /// Records what the findings node `node` said.
+    pub(crate) fn asked(&self, node: Read, said: Said) {
+        locked(&self.asked).insert(node, said);
+    }
+
+    /// Forgets what was asked: a run starts from nothing.
+    pub fn forget_asked(&self) {
+        locked(&self.asked).clear();
+        locked(&self.failed).clear();
+    }
+
+    /// Has each node that did not finish say so again, once, without running:
+    /// for a run that has asked it already.
+    pub fn repeat_failures(&self) {
+        let asked = locked(&self.asked);
+        let failures = asked
+            .iter()
+            .filter_map(|(node, said)| Some((node.clone(), said.clone().err()?)));
+        locked(&self.failed).extend(failures);
+    }
+
+    pub(crate) fn take_failure(&self, node: &Read) -> Option<String> {
+        locked(&self.failed).remove(node)
     }
 
     /// The rules and fixers the graph runs.
@@ -128,3 +160,7 @@ type OverlaidOf = fn(&Graph, &str) -> Result<Option<String>, Error>;
 /// How the text of a file is read through the graph, recording the file's
 /// content as a dependency; `None` for a file that is no text.
 type TextOf = fn(&Graph, &str) -> Result<Arc<Option<String>>, Error>;
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}

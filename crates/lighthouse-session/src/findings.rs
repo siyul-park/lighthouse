@@ -273,9 +273,7 @@ fn read_only(
 /// records them.
 fn observed_all(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
     let mut seen = Seen::default();
-    run.diagnostics
-        .iter()
-        .chain(&run.reviews)
+    run.found()
         .map(|d| observed(d, catalog, run, &mut seen))
         .collect()
 }
