@@ -48,45 +48,6 @@ pub(super) const NOT_KEPT: &str = "the preview is not kept (run without --no-cac
 /// been read for as long as it keeps anything.
 static PREVIEW: Input<String, String> = Input::new("preview").persisted();
 
-/// A finding's fix, lowered and ready to apply.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(super) struct Proposal {
-    pub(super) fingerprint: Fingerprint,
-    pub(super) rule_id: String,
-    /// Where the finding is, for reports.
-    pub(super) file: PathBuf,
-    pub(super) line: u32,
-    pub(super) fixer: FixedBy,
-    pub(super) description: String,
-    pub(super) safety: Safety,
-    /// Which proposal wins when those of a round overlap: the higher.
-    pub(super) priority: i32,
-    /// Shared by the proposals of one node.
-    pub(super) edits: Arc<Vec<TextEdit>>,
-    /// The files the edits are in, sorted.
-    pub(super) files: Vec<PathBuf>,
-    pub(super) aim: Aim,
-    /// For a fix by a model, the place of its group in the chain of the
-    /// pass: the later the group, the later it ran.
-    pub(super) chain: usize,
-    /// The digest of each file the edits are in, as the fix was made over it:
-    /// the edits apply only over that text.
-    pub(super) bases: BTreeMap<PathBuf, String>,
-    /// The edits come from operations that only move declarations, so that the
-    /// edits of a round on one file must keep its declarations together.
-    pub(super) moves_only: bool,
-}
-
-/// What a fix by a model must have achieved for the checks to keep it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub(super) enum Aim {
-    /// The finding the proposal is for is gone.
-    Finding,
-    /// Of the findings of the file that one edit is for, at least one is gone;
-    /// those still there are declined, and the edit stands.
-    File,
-}
-
 /// Whose findings a round proposes fixes for: the rules, which derive a fix
 /// from the finding, or a model, which is asked for one only once the rules
 /// have had their say.
@@ -126,6 +87,45 @@ pub(super) struct Proposer<'e> {
     pending: RefCell<Vec<Proposal>>,
     /// The time the programs of command fixes ran.
     pub(super) command_time: Cell<Duration>,
+}
+
+/// A finding's fix, lowered and ready to apply.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) struct Proposal {
+    pub(super) fingerprint: Fingerprint,
+    pub(super) rule_id: String,
+    /// Where the finding is, for reports.
+    pub(super) file: PathBuf,
+    pub(super) line: u32,
+    pub(super) fixer: FixedBy,
+    pub(super) description: String,
+    pub(super) safety: Safety,
+    /// Which proposal wins when those of a round overlap: the higher.
+    pub(super) priority: i32,
+    /// Shared by the proposals of one node.
+    pub(super) edits: Arc<Vec<TextEdit>>,
+    /// The files the edits are in, sorted.
+    pub(super) files: Vec<PathBuf>,
+    pub(super) aim: Aim,
+    /// For a fix by a model, the place of its group in the chain of the
+    /// pass: the later the group, the later it ran.
+    pub(super) chain: usize,
+    /// The digest of each file the edits are in, as the fix was made over it:
+    /// the edits apply only over that text.
+    pub(super) bases: BTreeMap<PathBuf, String>,
+    /// The edits come from operations that only move declarations, so that the
+    /// edits of a round on one file must keep its declarations together.
+    pub(super) moves_only: bool,
+}
+
+/// What a fix by a model must have achieved for the checks to keep it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum Aim {
+    /// The finding the proposal is for is gone.
+    Finding,
+    /// Of the findings of the file that one edit is for, at least one is gone;
+    /// those still there are declined, and the edit stands.
+    File,
 }
 
 impl<'e> Proposer<'e> {
