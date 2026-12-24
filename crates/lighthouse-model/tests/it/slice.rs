@@ -116,25 +116,6 @@ fn fragment_of(project: &Project) -> Fragment {
 }
 
 #[test]
-fn table_modules() {
-    let module = |path: &str| Module {
-        path: path.to_owned(),
-        name: None,
-        test_of: None,
-        language: None,
-        example: false,
-    };
-    let table = Table::of(&Fragment {
-        modules: vec![module("b"), module("a")],
-        ..Fragment::default()
-    });
-
-    let paths: Vec<&str> = table.modules().map(|module| module.path.as_str()).collect();
-
-    assert_eq!(paths, ["a", "b"]);
-}
-
-#[test]
 fn declarations_and_table_do_not_depend_on_the_order_of_declarations_or_files() {
     let (a, b) = (fragment("a", "f", None), fragment("b", "g", None));
     let both = |first: &Fragment, second: &Fragment| Fragment {

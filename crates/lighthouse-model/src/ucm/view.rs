@@ -1,12 +1,13 @@
 //! The code model as the graph holds it: each answer is read from the parts
 //! of the model that the graph keeps, `resolved` and `incoming` of the files
-//! it concerns and the table of symbols, so that the reads are recorded as
-//! dependencies of the query that makes the view. What a view hands out is
-//! borrowed from what it pulled, which an arena keeps for as long as it lives.
+//! it concerns, the `home` of a symbol and the `modules`, so that the reads are
+//! recorded as dependencies of the query that makes the view. What a view hands
+//! out is borrowed from what it pulled, which an arena keeps for as long as it
+//! lives.
 
 use std::{
     cell::{OnceCell, RefCell},
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
@@ -18,23 +19,26 @@ use typed_arena::Arena;
 use crate::Position;
 
 use super::{
-    Boxed, CodeModel, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary,
-    INCOMING, Incoming, Listed, LoadNeed, Located, MODULE_TESTS, Module, Node, PATHS, PLACES,
-    Place, REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId,
-    Table, Tie, When, key, kinds::DUPLICATED, load_needs,
+    Boxed, CodeModel, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, HOME,
+    INCOMING, Incoming, Listed, LoadNeed, Located, MODULE_TESTS, MODULES, Module, Node, PATHS,
+    PLACES, Place, REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, Sites, Symbol, SymbolId,
+    Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
 /// The model of the project as the graph holds it.
 pub struct View<'v> {
     graph: &'v Graph,
     held: &'v Held,
-    table: OnceCell<&'v Table>,
+    moduled: OnceCell<&'v BTreeMap<String, Module>>,
     resolved: RefCell<HashMap<PathBuf, &'v Resolved>>,
     incoming: RefCell<HashMap<PathBuf, &'v Incoming>>,
     placed: RefCell<HashMap<PathBuf, &'v [Place]>>,
     summarized: RefCell<HashMap<PathBuf, &'v [FunctionSummary]>>,
     declared_in: RefCell<HashMap<PathBuf, &'v Declarations>>,
     homes: RefCell<HashMap<SymbolId, Rc<Home<'v>>>>,
+    /// The files of the ids of the files listed so far, which are known from
+    /// the listing and not asked for.
+    own: RefCell<HashMap<&'v SymbolId, &'v Path>>,
     files: RefCell<HashMap<String, Option<&'v File>>>,
     declared: RefCell<HashMap<String, Rc<Vec<usize>>>>,
     commented: RefCell<HashMap<String, Rc<Vec<usize>>>>,
@@ -71,7 +75,7 @@ struct Everything<'v> {
 pub struct Held {
     resolved: Arena<Arc<Resolved>>,
     incoming: Arena<Arc<Incoming>>,
-    tables: Arena<Arc<Table>>,
+    modules: Arena<Arc<BTreeMap<String, Module>>>,
     declarations: Arena<Arc<Declarations>>,
     sites: Arena<Arc<Sites>>,
     listed: Arena<Arc<Listed>>,
@@ -87,13 +91,14 @@ impl<'v> View<'v> {
         Ok(Self {
             graph,
             held,
-            table: OnceCell::new(),
+            moduled: OnceCell::new(),
             resolved: RefCell::default(),
             incoming: RefCell::default(),
             placed: RefCell::default(),
             summarized: RefCell::default(),
             declared_in: RefCell::default(),
             homes: RefCell::default(),
+            own: RefCell::default(),
             files: RefCell::default(),
             declared: RefCell::default(),
             commented: RefCell::default(),
@@ -235,13 +240,14 @@ impl<'v> View<'v> {
             at = (0..symbols.len())
                 .filter(|&i| {
                     !duplicated.contains(&symbols[i].id)
-                        || self
-                            .table()
-                            .entry(&symbols[i].id)
-                            .is_some_and(|entry| entry.file == path)
+                        || self.home(&symbols[i].id).file.as_deref() == Some(path)
                 })
                 .collect();
             at.dedup_by(|a, b| symbols[*a].id == symbols[*b].id);
+            let listed = at.iter().map(|&i| &symbols[i]);
+            self.own
+                .borrow_mut()
+                .extend(listed.map(|symbol| (&symbol.id, symbol.file.as_path())));
         }
         let at = Rc::new(at);
         self.declared.borrow_mut().insert(key, Rc::clone(&at));
@@ -302,7 +308,8 @@ impl<'v> View<'v> {
         if let Some(found) = self.homes.borrow().get(id) {
             return Rc::clone(found);
         }
-        let file = self.table().entry(id).map(|entry| entry.file.clone());
+        let own = self.own.borrow().get(id).map(|file| file.to_path_buf());
+        let file = own.or_else(|| self.keep(self.graph.query(&HOME, id))?.as_ref().clone());
         let home = Rc::new(Home {
             file,
             symbol: OnceCell::new(),
@@ -347,14 +354,12 @@ impl<'v> View<'v> {
         Some(incoming)
     }
 
-    /// The table of symbols, read when first asked for: a rule that reads no
-    /// symbol does not depend on them.
-    fn table(&self) -> &'v Table {
-        self.table.get_or_init(|| {
-            let table = self
-                .keep(self.graph.query(&SYMBOLS, &()))
-                .unwrap_or_default();
-            &**self.held.tables.alloc(table)
+    /// The modules by path, read when first asked for: a rule that reads no
+    /// module does not depend on them.
+    fn by_path(&self) -> &'v BTreeMap<String, Module> {
+        self.moduled.get_or_init(|| {
+            let modules = self.keep(self.graph.query(&MODULES, &()));
+            &**self.held.modules.alloc(modules.unwrap_or_default())
         })
     }
 
@@ -399,7 +404,7 @@ impl<'v> CodeModel for View<'v> {
     }
 
     fn module(&self, path: &str) -> Option<&Module> {
-        self.table().module(path)
+        self.by_path().get(path)
     }
 
     fn function(&self, id: &SymbolId) -> Option<&FunctionSummary> {
@@ -502,10 +507,7 @@ impl<'v> CodeModel for View<'v> {
         let loads = slice.fragment.references.iter().filter(|reference| {
             reference.when == When::Load
                 && match &reference.from {
-                    Node::Symbol(id) => self
-                        .table()
-                        .entry(id)
-                        .is_some_and(|entry| entry.file == file),
+                    Node::Symbol(id) => self.home(id).file.as_deref() == Some(file),
                     Node::Module(_) => true,
                 }
         });
@@ -532,7 +534,7 @@ impl<'v> CodeModel for View<'v> {
     }
 
     fn modules(&self) -> Boxed<'_, Module> {
-        Box::new(self.table().modules())
+        Box::new(self.by_path().values())
     }
 
     fn files(&self) -> Boxed<'_, File> {
