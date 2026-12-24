@@ -1,7 +1,7 @@
 import ast
 import unittest
 
-from lang_python.project.scopes import Scope, ScopeTree, binding_scope
+from lang_python.project.scopes import Scope, ScopeTree, answering_scope, binding_scope
 
 SOURCE = """\
 import os
@@ -51,6 +51,11 @@ class ScopeTests(unittest.TestCase):
         self.assertIsNone(outer.symbol("nowhere"))
         self.assertIsNone(Scope("function", None, None).symbol("local"))
 
+    def test_binds(self):
+        node = ast.parse("lambda a, *b: ((c := 0), [d for d in a], lambda: (e := 0))").body[0].value
+        scope = Scope("function", None, None, node)
+        self.assertEqual([name for name in "abcde" if scope.binds(name)], ["a", "b", "c"])
+
 
 class ScopeTreeTests(unittest.TestCase):
     def test_scope_tree_module(self):
@@ -68,6 +73,16 @@ class ScopeTreeTests(unittest.TestCase):
     def test_scope_tree_of_a_file_that_does_not_parse_has_no_tables(self):
         scopes = ScopeTree("def (:\n", "bad.py")
         self.assertIsNone(scopes.module(ast.parse("")).table)
+
+
+class AnsweringScopeTests(unittest.TestCase):
+    def test_answering_scope(self):
+        _, outer, _, _, box, _ = scopes()
+        inner = Scope("function", None, box, ast.parse("lambda a: b").body[0].value)
+        self.assertIs(answering_scope(inner, "a"), inner)
+        self.assertIsNot(answering_scope(inner, "b"), inner)
+        self.assertIs(answering_scope(inner, "b"), box.parent)
+        self.assertIs(answering_scope(outer, "b"), outer)
 
 
 class BindingScopeTests(unittest.TestCase):
