@@ -181,7 +181,7 @@ impl Engine {
         inputs: Vec<Input>,
         overlays: &Overlays,
         (reporting, run): (Option<(&report::Reporting, &str)>, &mut Run),
-    ) -> Option<(Vec<Input>, Stated)> {
+    ) -> Option<(Vec<Input>, Stated, Option<report::Body>)> {
         let ws = Workspace {
             overlays: overlays.clone(),
             tests: inputs
@@ -213,8 +213,12 @@ impl Engine {
         }
         self.index_calls(&ws, file_calls, None, run);
         // Nothing moved since the graph's report of the run was verified: the
-        // run is that report.
-        if reporting.is_some_and(|(reporting, tree)| self.recall(reporting, tree, run)) {
+        // run is that report, once the rules it may not keep the answer of
+        // have said the same again.
+        let mut standing =
+            reporting.and_then(|(reporting, tree)| self.recall(reporting, tree, run));
+        if let Some(body) = standing.take_if(|body| body.asked().is_empty()) {
+            body.report(run);
             self.commit_index(run);
             return None;
         }
@@ -244,7 +248,7 @@ impl Engine {
             })
             .collect();
         run.incomplete.extend(parts);
-        Some((kept, stated))
+        Some((kept, stated, standing))
     }
 
     /// The names the enabled languages answer to, which decide the language

@@ -18,8 +18,8 @@ use std::{
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
 use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
-    BATCH, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key, Reads, Runtime, TOOL, judge,
-    run_batches, set_check_config,
+    Asked, BATCH, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key, Reads, Runtime, TOOL,
+    judge, run_batches, set_check_config,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::AttributeParams;
@@ -56,6 +56,7 @@ pub(super) struct Task<'r> {
 }
 
 /// What is known of a run that every rule is judged with.
+#[derive(Clone, Copy)]
 pub(super) struct Judgment<'a> {
     pub rules: &'a [&'a dyn Checker],
     pub inputs: &'a [&'a Input],
@@ -83,6 +84,21 @@ impl Plan<'_> {
         }
         keys.extend(self.project.iter().filter(|t| t.node).map(|t| key(t, "")));
         keys
+    }
+
+    /// Keeps the tasks of `nodes` and no other.
+    fn retain(&mut self, nodes: &BTreeSet<(String, String, String)>) {
+        let kept = |task: &Task, file: &str| {
+            task.node && {
+                let id = task.rule.manifest().id.clone();
+                nodes.contains(&(id, file.to_owned(), task.variant.clone()))
+            }
+        };
+        for planned in &mut self.files {
+            let name = planned.input.file.path.to_string_lossy();
+            planned.tasks.retain(|task| kept(task, &name));
+        }
+        self.project.retain(|task| kept(task, ""));
     }
 }
 
@@ -280,6 +296,46 @@ impl Engine {
         hasher.hex()
     }
 
+    /// Asks the rules of `asked` again, at the files it names and no other:
+    /// whether each said what it said there.
+    pub(super) fn ask_again(
+        &self,
+        graph: &mut Graph,
+        run: &Judgment,
+        asked: &Asked,
+        timings: &mut Timings,
+    ) -> Result<bool, Error> {
+        let rules: Vec<&dyn Checker> = run
+            .rules
+            .iter()
+            .copied()
+            .filter(|rule| asked.keys().any(|node| node.0 == rule.manifest().id))
+            .collect();
+        let files: BTreeSet<&str> = asked.keys().map(|node| node.1.as_str()).collect();
+        let inputs: Vec<&Input> = run
+            .inputs
+            .iter()
+            .copied()
+            .filter(|input| files.contains(&*input.file.path.to_string_lossy()))
+            .collect();
+        let some = Judgment {
+            rules: &rules,
+            inputs: &inputs,
+            ..*run
+        };
+        let mut plan = self.plan(&some, false)?;
+        plan.retain(&asked.keys().cloned().collect());
+        let nodes = plan.nodes();
+        if nodes.len() != asked.len() {
+            return Ok(false);
+        }
+        self.judging_inputs(graph, &plan, run)?;
+        // What each said, a failure too, is in the runtime.
+        in_pool(|| graph.par_map(nodes, |graph, node| drop(graph.query(&FINDINGS, node))));
+        timings.findings_run += findings_run(graph);
+        Ok(Runtime::of(graph)?.answers() == *asked)
+    }
+
     /// Sets what the nodes of the plan read: how each rule is configured, the
     /// programs they run, and the files each program is run over together.
     pub(super) fn judging_inputs(
@@ -472,11 +528,7 @@ impl Engine {
             };
             all.settle((&task.rule.manifest().id, task.level), None, result)?;
         }
-        let executed = graph.take_executed();
-        let run = executed
-            .iter()
-            .filter(|label| label.starts_with("findings("))
-            .count();
+        let run = findings_run(graph);
         timings.findings_run += run;
         timings.findings_green += pulled.saturating_sub(run);
         let runtime = Runtime::of(graph)?;
@@ -563,6 +615,15 @@ struct Direct {
 /// What the nodes of one file read of its subjects, and how many of them are
 /// still to run: the last drops the subjects, which nothing else holds.
 type Releases = HashMap<String, (AtomicUsize, Vec<(&'static str, Reads)>)>;
+
+/// The findings nodes the graph ran since it was last asked.
+fn findings_run(graph: &Graph) -> usize {
+    let executed = graph.take_executed();
+    executed
+        .iter()
+        .filter(|label| label.starts_with("findings("))
+        .count()
+}
 
 /// The files whose subjects can be dropped once their nodes ran: those whose
 /// tasks that read subjects are all nodes.
