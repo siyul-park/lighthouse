@@ -5,7 +5,7 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, Fingerprint, Preview, Severity, Suppressed, squash};
-use lighthouse_spec::{Catalog, authored_severity};
+use lighthouse_spec::{Catalog, Rule, authored_severity};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -39,6 +39,9 @@ pub struct Briefing<'a> {
     /// The findings a judgment stands for and that are reported: they do not
     /// ask for review.
     pub judged: Option<&'a BTreeSet<Fingerprint>>,
+    /// The store holds nothing of the run, so no judgment can name one of its
+    /// findings: none offers a `resolve:`.
+    pub unrecorded: bool,
     /// Findings judgments kept out of the report.
     pub suppressed: usize,
     /// Findings source directives suppress.
@@ -85,24 +88,27 @@ impl Briefing<'_> {
             limit: self.limit,
             tool_form: self.tool_form,
             descriptors: self.descriptors,
+            unrecorded: self.unrecorded,
         }
     }
 
-    /// Whether the finding is a review task: its rule authored `warn` or
-    /// `info`, whatever severity the configuration reports it at, and no
-    /// judgment stands for it. An authored `error` is definitive. A rule
-    /// without a rule is told by its severity.
+    /// Whether the finding is a review task: no judgment stands for it, and no
+    /// model decided it or its rule authored `warn` or `info`, whatever
+    /// severity the configuration reports it at. An authored `error` is
+    /// definitive. A finding without a rule is told by its severity.
     pub fn needs_review(&self, diagnostic: &Diagnostic) -> bool {
         let rule = self
             .catalog
             .and_then(|catalog| catalog.rule(&diagnostic.rule_id));
-        if diagnostic.review.is_some() {
-            return true;
-        }
         let judged = self
             .judged
             .is_some_and(|judged| judged.contains(&diagnostic.fingerprint));
-        authored_severity(diagnostic.severity, rule).needs_review(judged)
+        deciding_severity(diagnostic, rule).needs_review(judged)
+    }
+
+    /// Whether a judgment can be recorded on the finding and is asked for.
+    fn offers_judgment(&self, diagnostic: &Diagnostic) -> bool {
+        !self.unrecorded && self.needs_review(diagnostic)
     }
 }
 
@@ -293,6 +299,17 @@ pub fn counts(diagnostics: &[Diagnostic], briefing: &Briefing) -> Counts {
     }
 }
 
+/// The severity that decides whether `diagnostic` waits for a judgment and
+/// whether one may hide it: the one `rule` authored, and its own for a subject
+/// nothing decided, where no verdict is definitive.
+pub fn deciding_severity(diagnostic: &Diagnostic, rule: Option<&Rule>) -> Severity {
+    if diagnostic.review.is_some() {
+        diagnostic.severity
+    } else {
+        authored_severity(diagnostic.severity, rule)
+    }
+}
+
 /// The findings to print: all of them, or the first `limit` by severity
 /// (errors first) in their original order, and how many were left out.
 pub(crate) fn select(
@@ -328,7 +345,7 @@ fn compact_text(
     for item in incomplete {
         let _ = writeln!(out, "{}", incomplete_line(item));
     }
-    if grouped.asks_review() {
+    if grouped.offers_judgment() {
         let _ = writeln!(out, "resolve: {}", resolve_command("<fingerprint>"));
         let _ = writeln!(out, "judgments: {}", judgments_line());
     }
@@ -405,7 +422,7 @@ fn full_text(
     for item in incomplete {
         let _ = writeln!(out, "{}", incomplete_line(item));
     }
-    if shown.iter().any(|d| briefing.needs_review(d)) {
+    if shown.iter().any(|d| briefing.offers_judgment(d)) {
         let _ = writeln!(out, "judgments: {}", judgments_line());
     }
     let _ = writeln!(out, "{}", summary_line(diagnostics, incomplete, briefing));
@@ -454,7 +471,7 @@ fn full(
         omitted,
         judgments: shown
             .iter()
-            .any(|d| briefing.needs_review(d))
+            .any(|d| briefing.offers_judgment(d))
             .then(judgments),
         status: status(diagnostics, incomplete),
         counts: counts(diagnostics, briefing),
@@ -514,7 +531,7 @@ fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, prefix: &str) ->
         expected: rule.and_then(|d| expected(d, &key, &diagnostic.file)),
         note: note_of(diagnostic, briefing),
         fingerprint,
-        resolve: briefing.needs_review(diagnostic).then(|| Resolve {
+        resolve: briefing.offers_judgment(diagnostic).then(|| Resolve {
             command: resolve_command(prefix),
         }),
     }

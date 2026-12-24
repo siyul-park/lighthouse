@@ -43,6 +43,7 @@ mod mcp;
 mod mcp_contract;
 mod mcp_warm;
 mod model_checks;
+mod model_reviews;
 mod models;
 mod models_plugin;
 mod plugin_programs;

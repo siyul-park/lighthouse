@@ -24,8 +24,8 @@ pub use log::{
     SuppressionSpec,
 };
 pub use record::{
-    Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Ruling, Run, RunSummary,
-    Standing, Status, StatusFilter, Unchecked, Versions,
+    Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Route, Ruling, Run,
+    RunSummary, Standing, Status, StatusFilter, Unchecked, Versions,
 };
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
 pub use store::{Ranked, Store};

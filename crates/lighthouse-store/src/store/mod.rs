@@ -15,8 +15,8 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Route, Ruling,
+    Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -537,6 +537,7 @@ fn observation(observed: &Observed, run: &Run) -> String {
     }
     part(&observed.severity.to_string());
     part(&observed.authored_severity.to_string());
+    part(&format!("{:?}", observed.route));
     for value in [
         &observed.locator,
         &observed.evidence,
@@ -576,16 +577,21 @@ fn upsert(
     let seen = match was_resolved {
         None => Seen::New,
         Some(true) => Seen::Reopened,
+        // A run that could not ask leaves what one that could saw.
+        Some(false) if observed.route == Route::Refused => {
+            sight(tx, &observed.fingerprint, run, now)?;
+            return Ok(Seen::Open);
+        }
         Some(false) => Seen::Open,
     };
     tx.prepare_cached(
         "INSERT INTO findings (fingerprint, rule, rule_uid, severity, authored_severity, path, locator, symbol, \
              first_seen, last_message, last_evidence, last_attributes, last_params, \
              lighthouse_version, catalog_version, meaning_version, \
-             check_revision, model_version, rule_hash, evidence_digest, observation) \
+             check_revision, model_version, rule_hash, evidence_digest, observation, by_model) \
          VALUES (:fingerprint, :rule, :rule_uid, :severity, :authored, :path, :locator, :symbol, :now, \
              :message, :evidence, :attributes, :params, :version, :catalog, \
-             :meaning_version, :check_revision, :model_version, :rule_hash, :digest, :observation) \
+             :meaning_version, :check_revision, :model_version, :rule_hash, :digest, :observation, :by_model) \
          ON CONFLICT (fingerprint) DO UPDATE SET \
              rule = excluded.rule, \
              rule_uid = COALESCE(excluded.rule_uid, rule_uid), \
@@ -600,7 +606,7 @@ fn upsert(
              catalog_version = excluded.catalog_version, meaning_version = excluded.meaning_version, \
              check_revision = excluded.check_revision, model_version = excluded.model_version, \
              rule_hash = excluded.rule_hash, evidence_digest = excluded.evidence_digest, \
-             observation = excluded.observation",
+             observation = excluded.observation, by_model = excluded.by_model",
     )?
     .execute(
         named_params! {
@@ -625,6 +631,7 @@ fn upsert(
             ":rule_hash": observed.rule_hash,
             ":digest": observed.evidence_digest(),
             ":observation": digest,
+            ":by_model": observed.route != Route::Check,
         },
     )?;
     sight(tx, &observed.fingerprint, run, now)?;
@@ -639,21 +646,23 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
         .observed
         .iter()
         .map(|o| o.fingerprint.as_str())
-        .chain(run.unasked.iter().map(String::as_str))
         .collect();
-    let mut stmt =
-        tx.prepare("SELECT fingerprint, rule, path FROM findings WHERE resolved_at IS NULL")?;
+    let mut stmt = tx.prepare(
+        "SELECT fingerprint, rule, path, by_model FROM findings WHERE resolved_at IS NULL",
+    )?;
     let open = stmt.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
+            row.get::<_, bool>(3)?,
         ))
     })?;
     let mut gone = Vec::new();
     for entry in open {
-        let (fingerprint, rule, path) = entry?;
+        let (fingerprint, rule, path, by_model) = entry?;
         let in_scope = run.ran.contains(&rule)
+            && !(by_model && run.unjudged.contains(&rule))
             && run.reported.iter().any(|p| Path::new(&path).starts_with(p))
             && !run.unchecked.covers(&path);
         if in_scope && !seen.contains(fingerprint.as_str()) {

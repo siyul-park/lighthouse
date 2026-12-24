@@ -8,9 +8,10 @@ use std::{
 
 use lighthouse_engine as engine;
 use lighthouse_model::{
-    Abstained, Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
+    Diagnostic, Fingerprint, Incomplete, Judgment, Suppressed, Suppression, slashed,
 };
-use lighthouse_spec::{Catalog, Rule, authored_severity};
+use lighthouse_report::deciding_severity;
+use lighthouse_spec::{Catalog, Rule};
 use lighthouse_store::{Observed, Ruling, Run, Standing, Store, Unchecked, Versions};
 use serde_json::{Value, json};
 
@@ -31,9 +32,58 @@ pub struct Remembered {
     pub notes: BTreeMap<Fingerprint, String>,
     /// What the user should know about how the store was used.
     pub notices: Vec<String>,
+    /// The store holds the run, so a judgment can name its findings.
+    pub recorded: bool,
 }
 
 impl Remembered {
+    /// What of `found` is reported under `rulings`, noting what the judgments
+    /// did to it.
+    fn apply(
+        &mut self,
+        rulings: &BTreeMap<String, Ruling>,
+        found: Vec<Diagnostic>,
+    ) -> Vec<Diagnostic> {
+        let mut kept = Vec::with_capacity(found.len());
+        for d in found {
+            let Some(ruling) = rulings.get(d.fingerprint.as_str()) else {
+                kept.push(d);
+                continue;
+            };
+            match ruling.standing {
+                Standing::Suppressed => {
+                    self.suppressed += 1;
+                    if let Some(justification) = &ruling.justification {
+                        self.suppressions.push(Suppressed {
+                            diagnostic: d,
+                            suppression: Suppression::external(justification.clone()),
+                        });
+                    }
+                }
+                Standing::Judged => {
+                    self.judged.insert(d.fingerprint.clone());
+                    if let Some(proposal) = &ruling.proposal {
+                        self.notes.insert(
+                            d.fingerprint.clone(),
+                            format!(
+                                "suppression proposed by {}, awaiting review (`lighthouse review accept`)",
+                                crate::review::who(&proposal.by)
+                            ),
+                        );
+                    }
+                    kept.push(d);
+                }
+                _ => {
+                    if let Some(note) = note(ruling.standing, ruling.record.spec.judgment) {
+                        self.notes.insert(d.fingerprint.clone(), note);
+                    }
+                    kept.push(d);
+                }
+            }
+        }
+        kept
+    }
+
     /// Says what the judgments did to the report.
     fn announce(&mut self) {
         if self.suppressed > 0 {
@@ -108,6 +158,7 @@ pub(crate) fn remember(
     let mut remembered = Remembered::default();
     let rulings = match record(root, catalog, run, kept) {
         Ok((rulings, notices)) => {
+            remembered.recorded = true;
             remembered.notices.extend(notices);
             rulings
         }
@@ -129,44 +180,9 @@ pub(crate) fn remember(
             }
         }
     };
-    let mut kept = Vec::with_capacity(run.diagnostics.len());
-    for d in std::mem::take(&mut run.diagnostics) {
-        let Some(ruling) = rulings.get(d.fingerprint.as_str()) else {
-            kept.push(d);
-            continue;
-        };
-        match ruling.standing {
-            Standing::Suppressed => {
-                remembered.suppressed += 1;
-                if let Some(justification) = &ruling.justification {
-                    remembered.suppressions.push(Suppressed {
-                        diagnostic: d,
-                        suppression: Suppression::external(justification.clone()),
-                    });
-                }
-            }
-            Standing::Judged => {
-                remembered.judged.insert(d.fingerprint.clone());
-                if let Some(proposal) = &ruling.proposal {
-                    remembered.notes.insert(
-                        d.fingerprint.clone(),
-                        format!(
-                            "suppression proposed by {}, awaiting review (`lighthouse review accept`)",
-                            crate::review::who(&proposal.by)
-                        ),
-                    );
-                }
-                kept.push(d);
-            }
-            _ => {
-                if let Some(note) = note(ruling.standing, ruling.record.spec.judgment) {
-                    remembered.notes.insert(d.fingerprint.clone(), note);
-                }
-                kept.push(d);
-            }
-        }
+    for found in [&mut run.diagnostics, &mut run.reviews] {
+        *found = remembered.apply(&rulings, std::mem::take(found));
     }
-    run.diagnostics = kept;
     remembered.announce();
     remembered
 }
@@ -182,13 +198,15 @@ pub(crate) fn apply_judgments(
     run: &mut engine::Run,
 ) -> Result<usize, lighthouse_store::Error> {
     let (rulings, _) = read_only(root, catalog, run)?;
-    let before = run.diagnostics.len();
-    run.diagnostics.retain(|d| {
-        rulings
-            .get(d.fingerprint.as_str())
-            .is_none_or(|r| r.standing != Standing::Suppressed)
-    });
-    Ok(before - run.diagnostics.len())
+    let before = run.diagnostics.len() + run.reviews.len();
+    for found in [&mut run.diagnostics, &mut run.reviews] {
+        found.retain(|d| {
+            rulings
+                .get(d.fingerprint.as_str())
+                .is_none_or(|r| r.standing != Standing::Suppressed)
+        });
+    }
+    Ok(before - run.diagnostics.len() - run.reviews.len())
 }
 
 /// Why a finding judged `judgment` with this `standing` is reported anyway;
@@ -251,11 +269,13 @@ fn read_only(
     ))
 }
 
-/// Every finding of the run as the store records it.
+/// Every finding of the run and every subject left to review, as the store
+/// records them.
 fn observed_all(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
     let mut seen = Seen::default();
     run.diagnostics
         .iter()
+        .chain(&run.reviews)
         .map(|d| observed(d, catalog, run, &mut seen))
         .collect()
 }
@@ -269,14 +289,9 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
         observed: observed_with_allowed(catalog, run),
         reported: run.reported.iter().map(|p| slashed(p)).collect(),
         ran: run.ran.clone(),
+        unjudged: run.unjudged.clone(),
         active: run.active.clone(),
         unchecked: unchecked(&run.incomplete),
-        unasked: run
-            .reviews
-            .iter()
-            .filter(|d| d.review.as_ref().is_some_and(Abstained::refused))
-            .map(|d| d.fingerprint.as_str().to_owned())
-            .collect(),
         commit,
         dirty,
         catalog_version: Some(catalog.version().to_owned()),
@@ -301,7 +316,7 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     let attributes = run.attributes.get(&d.fingerprint);
     let rule = catalog.rule(&d.rule_id);
     let mut record = Observed::from_diagnostic(d, attributes.cloned().unwrap_or_else(|| json!({})));
-    record.authored_severity = authored_severity(d.severity, rule);
+    record.authored_severity = deciding_severity(d, rule);
     record.params = params(rule, d, attributes, run);
     let language = attributes
         .and_then(|f| f.get("language"))

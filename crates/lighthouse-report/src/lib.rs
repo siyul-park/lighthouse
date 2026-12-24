@@ -18,7 +18,8 @@ use std::fmt::Write;
 use lighthouse_model::{Diagnostic, Severity};
 
 pub use report::{
-    Briefing, Compact, Counts, Detail, Full, Incomplete, Report, Status, counts, report,
+    Briefing, Compact, Counts, Detail, Full, Incomplete, Report, Status, counts, deciding_severity,
+    report,
 };
 
 /// Output format of [`render`]. The JSON report of a check is [`report`]; it

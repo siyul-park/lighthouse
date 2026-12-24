@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{Judgment, Severity, SuppressionStatus};
 
-use crate::{JudgmentRecord, Observed, Proposed, Ruling, Standing};
+use crate::{JudgmentRecord, Observed, Proposed, Route, Ruling, Standing};
 
 /// Every judgment of the cache, by fingerprint.
 pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentRecord>>);
@@ -64,7 +64,11 @@ impl Standings {
             Standing::RuleChanged
         } else if !agree(
             top.spec.evidence_digest.as_deref(),
-            Some(finding.evidence_digest().as_str()),
+            // A subject no model could be asked about has no evidence to
+            // tell.
+            (finding.route != Route::Refused)
+                .then(|| finding.evidence_digest())
+                .as_deref(),
         ) {
             Standing::EvidenceChanged
         } else if hides {

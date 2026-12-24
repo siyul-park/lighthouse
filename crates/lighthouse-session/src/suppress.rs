@@ -15,7 +15,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
+use lighthouse_engine::{Engine, ModelOptions, Outcome, Overlays, first_code_line};
 use lighthouse_model::{Diagnostic, Suppressed, SuppressionKind, SuppressionStatus};
 use lighthouse_spec::SubjectKind;
 use lighthouse_store::{FindingRecord, Store};
@@ -230,11 +230,17 @@ pub(crate) fn place(
     let refuse = |why| Ok((Placed::external(Some(why)), Vec::new()));
     let (engine, _) = session.engine()?;
     let before = engine.check_project(&[], &[])?;
-    if !before
-        .diagnostics
-        .iter()
-        .any(|d| d.fingerprint.as_str() == finding.fingerprint)
-    {
+    let held = |found: &[Diagnostic]| {
+        found
+            .iter()
+            .any(|d| d.fingerprint.as_str() == finding.fingerprint)
+    };
+    if !held(&before.diagnostics) {
+        if held(&before.reviews) || held(&subjects(session)?) {
+            return refuse(
+                "no model decided the subject, and a directive waives only a finding".to_owned(),
+            );
+        }
         return Err(format!(
             "the finding {} is not reported by a check now, so a directive for it cannot be verified (run `lighthouse check`)",
             finding.fingerprint
@@ -493,3 +499,11 @@ fn key(d: &Diagnostic, (file, moves): (&str, &[(u32, u32)])) -> Mark {
 
 #[cfg(test)]
 mod tests;
+
+/// Every subject the checks of the project leave to a model, whichever a run
+/// would ask it about.
+fn subjects(session: &Session) -> Result<Vec<Diagnostic>> {
+    let (engine, _) = session.engine()?;
+    let engine = engine.with_models(ModelOptions::candidates_only());
+    Ok(engine.check_project(&[], &[])?.run.reviews)
+}

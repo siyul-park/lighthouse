@@ -6,7 +6,7 @@ use crate::Error;
 /// is a cache of the judgment log and of what runs saw, so it has no migration
 /// chain: one with another version is dropped and built again, and the
 /// judgments come back from `judgments.jsonl`.
-pub(crate) const VERSION: i64 = 17;
+pub(crate) const VERSION: i64 = 18;
 
 /// Findings with the judgments and suppressions on them. Locators, evidence and
 /// attributes are JSON text, so nothing here assumes the artifact is code.
@@ -41,7 +41,8 @@ CREATE TABLE findings (
     model_version     TEXT,
     rule_hash     TEXT,
     evidence_digest   TEXT,
-    observation       TEXT
+    observation       TEXT,
+    by_model          INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX findings_rule ON findings (rule);
 CREATE INDEX findings_path ON findings (path);

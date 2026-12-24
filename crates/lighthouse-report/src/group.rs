@@ -40,7 +40,7 @@ pub struct Groups {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub omitted: Option<Omitted>,
     /// How a judgment is recorded, said once for all groups; present when a
-    /// shown finding asks for review.
+    /// shown finding of a recorded run asks for review.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolve: Option<&'static str>,
     /// What each judgment says; present with `resolve`.
@@ -96,6 +96,8 @@ pub struct GroupOptions<'a> {
     pub tool_form: bool,
     /// How the check and the fix of each rule run, by rule id.
     pub descriptors: Option<&'a BTreeMap<String, Descriptor>>,
+    /// The store holds nothing of the run: no judgment is offered.
+    pub unrecorded: bool,
 }
 
 /// Findings grouped by rule, then by file, as many as fit a limit.
@@ -104,6 +106,7 @@ pub struct Grouped {
     groups: Vec<Group>,
     omitted_groups: usize,
     omitted_findings: usize,
+    unrecorded: bool,
 }
 
 /// The findings of one rule at one severity.
@@ -162,6 +165,7 @@ impl Grouped {
             groups: Vec::new(),
             omitted_groups: 0,
             omitted_findings: 0,
+            unrecorded: options.unrecorded,
         };
         for (_, rows) in ordered {
             let take = rows.len().min(room);
@@ -181,9 +185,15 @@ impl Grouped {
         self.groups.iter().any(|g| g.review)
     }
 
+    /// Whether a judgment can be recorded on a shown finding that asks for
+    /// one.
+    pub(crate) fn offers_judgment(&self) -> bool {
+        !self.unrecorded && self.asks_review()
+    }
+
     /// The groups as data for a program.
     pub fn data(&self) -> Groups {
-        let asks_review = self.asks_review();
+        let asks_review = self.offers_judgment();
         Groups {
             groups: self.groups.iter().map(Group::to_json).collect(),
             omitted: (self.omitted_findings > 0).then_some(Omitted {

@@ -4,7 +4,7 @@ use std::thread;
 
 use lighthouse_model::{AgentKind, Attribution, Judgment, Severity};
 use lighthouse_store::{
-    Filter, NewJudgment, Observed, Run, Standing, StatusFilter, Store, Unchecked, Versions,
+    Filter, NewJudgment, Observed, Route, Run, Standing, StatusFilter, Store, Unchecked, Versions,
 };
 use serde_json::json;
 
@@ -27,6 +27,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
         model_version: None,
         rule_hash: Some("full1".to_owned()),
         suppression: None,
+        route: Route::Check,
     }
 }
 
@@ -36,8 +37,8 @@ pub fn run(observed: Vec<Observed>) -> Run {
         reported: vec![String::new()],
         ran: vec!["design/a".to_owned(), "design/b".to_owned()],
         active: vec!["design/a".to_owned(), "design/b".to_owned()],
+        unjudged: Vec::new(),
         unchecked: Unchecked::Nothing,
-        unasked: Vec::new(),
         commit: Some("abc123".to_owned()),
         dirty: true,
         catalog_version: Some("cat1".to_owned()),

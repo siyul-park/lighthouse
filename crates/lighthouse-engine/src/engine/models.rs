@@ -155,21 +155,25 @@ impl<'a> RunModels<'a> {
             .insert(subject.key.clone(), (probability, model.to_owned()));
     }
 
-    /// The notice for the rules of `rules` whose model check did not run: no
-    /// model is bound to them, or models are off. Their subjects are not
-    /// counted, for finding them takes the `abstain` of each, which a run that
-    /// asks no model does not evaluate.
-    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Checker]) -> Option<String> {
-        let mut ids: Vec<&str> = rules
+    /// The rules of `rules` whose model check does not run: no model is bound
+    /// to them, or models are off. In order. Their subjects are not looked
+    /// for, which takes the `abstain` of each.
+    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Checker]) -> Vec<String> {
+        let mut ids: Vec<String> = rules
             .iter()
             .filter(|rule| rule.reviews())
-            .map(|rule| rule.manifest().id.as_str())
+            .map(|rule| rule.manifest().id.clone())
             .filter(|id| !self.asks(id))
             .collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// The notice for the rules `ids`, whose model check did not run.
+    pub(super) fn notice(&self, ids: &[String]) -> Option<String> {
         if ids.is_empty() {
             return None;
         }
-        ids.sort_unstable();
         let why = if self.off {
             "models are off".to_owned()
         } else {
