@@ -15,11 +15,11 @@ use crate::{
 
 /// What a pull tells its caller about the node.
 pub(crate) struct Pulled {
-    pub digest: Digest,
-    pub durability: Durability,
-    pub value: Option<Arc<dyn Any + Send + Sync>>,
+    pub(crate) digest: Digest,
+    pub(crate) durability: Durability,
+    pub(crate) value: Option<Arc<dyn Any + Send + Sync>>,
     /// The node has never been computed or set.
-    pub missing: bool,
+    pub(crate) missing: bool,
 }
 
 /// Releases the claim on a node when dropped, even by a panic in a query.

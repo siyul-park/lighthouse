@@ -9,17 +9,17 @@ use crate::{Durability, Error, blob, node::Digest, pack::pack};
 /// What a node's retained states change by at a commit.
 pub(crate) struct Changes {
     /// States to retain, oldest first.
-    pub added: Vec<TraceRow>,
+    pub(crate) added: Vec<TraceRow>,
     /// Rows of states that are not retained any more.
-    pub lost: Vec<i64>,
+    pub(crate) lost: Vec<i64>,
 }
 
 /// A retained state to store. A `value` of `None` is one the store has.
 pub(crate) struct TraceRow {
-    pub digest: Digest,
-    pub deps: Vec<u8>,
-    pub durability: Durability,
-    pub value: Option<std::sync::Arc<[u8]>>,
+    pub(crate) digest: Digest,
+    pub(crate) deps: Vec<u8>,
+    pub(crate) durability: Durability,
+    pub(crate) value: Option<std::sync::Arc<[u8]>>,
 }
 
 /// Applies the changes of a node. The hashes of the states it loses are added
