@@ -83,6 +83,26 @@
         ]
       ]
     },
+    "clause.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:18",
+          "text": "//line other.y:10"
+        },
+        {
+          "attached_to": ".::clause#function",
+          "span": "4:1-4:23",
+          "text": "// generated elsewhere"
+        }
+      ],
+      "extents": [
+        [
+          ".::clause#function",
+          "4:1-5:17"
+        ]
+      ]
+    },
     "cr.go": {
       "comments": [
         {
