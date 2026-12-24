@@ -87,7 +87,7 @@ fn found_build_stamp() {
     let dir = tempfile::tempdir().unwrap();
     plugin(dir.path(), "lang-x", WITH_CATALOG, "x");
     let found = lighthouse_rpc::load(&dir.path().join("lang-x")).unwrap();
-    let stamp = || found.build_stamp(dir.path());
+    let stamp = || found.build_stamp(dir.path(), &[]);
     assert_eq!(stamp(), None, "there is no program yet");
 
     fs::write(dir.path().join("lang-x/run"), "a").unwrap();

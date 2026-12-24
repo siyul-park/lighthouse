@@ -410,6 +410,14 @@ pub(crate) fn appeared<'a>(
         .find(|a| !prints.contains(a.fingerprint.as_str()) && !marks.contains(&key(a, ("", &[]))))
 }
 
+/// Every subject the checks of the project leave to a model, whichever a run
+/// would ask it about.
+fn subjects(session: &Session) -> Result<Vec<Diagnostic>> {
+    let (engine, _) = session.engine()?;
+    let engine = engine.with_models(ModelOptions::candidates_only());
+    Ok(engine.check_project(&[], &[])?.run.reviews)
+}
+
 fn is_zero(n: &usize) -> bool {
     *n == 0
 }
@@ -499,11 +507,3 @@ fn key(d: &Diagnostic, (file, moves): (&str, &[(u32, u32)])) -> Mark {
 
 #[cfg(test)]
 mod tests;
-
-/// Every subject the checks of the project leave to a model, whichever a run
-/// would ask it about.
-fn subjects(session: &Session) -> Result<Vec<Diagnostic>> {
-    let (engine, _) = session.engine()?;
-    let engine = engine.with_models(ModelOptions::candidates_only());
-    Ok(engine.check_project(&[], &[])?.run.reviews)
-}

@@ -286,7 +286,7 @@ fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) {
         "manifest",
         &manifest.map_or_else(Vec::new, |p| read(&p)),
     );
-    let build = plugin.build_stamp(root).unwrap_or_default();
+    let build = plugin.build_stamp(root, &[]).unwrap_or_default();
     field(hash, "build", build.as_bytes());
     if let Some(catalog) = plugin.catalog_dir() {
         field(hash, "catalog", stamp_tree(&catalog).as_bytes());

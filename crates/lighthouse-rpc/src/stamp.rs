@@ -1,8 +1,13 @@
 //! What tells one build of a plugin from another. Everything that keeps or
 //! watches what a plugin answers keys it by this.
 
-use std::{fs, path::Path, time::SystemTime, time::UNIX_EPOCH};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    time::UNIX_EPOCH,
+};
 
+use lighthouse_process::which;
 use lighthouse_protocol as wire;
 use lighthouse_protocol::hash::{self, Hasher};
 
@@ -15,16 +20,22 @@ const MAX_ENTRIES: usize = 20_000;
 const SKIPPED: [&str; 4] = ["node_modules", "__pycache__", "rules", ".git"];
 
 impl Found {
-    /// A stamp that changes with the binary the plugin runs, the files beside
-    /// it (a plugin that is a script runs files other than the one it is
-    /// started by), the files of `root` its arguments name, its manifest
-    /// version and the protocol and host that read its answers. `None` when
-    /// the build cannot be identified: a bare command found on the `PATH`, an
-    /// unreadable binary, a directory too large to stamp.
-    pub fn build_stamp(&self, root: &Path) -> Option<String> {
+    /// A stamp that changes with the program the plugin runs as `env` adds to
+    /// its process would find it (and with the file a link to it leads to),
+    /// the files beside its manifest (a plugin that is a script runs files
+    /// other than the one it is started by), the files of `root` its arguments
+    /// name, its manifest version and the protocol and host that read its
+    /// answers. `None` when the build cannot be identified: no program or one
+    /// that cannot be read, a directory too large to stamp.
+    pub fn build_stamp(&self, root: &Path, env: &[(String, String)]) -> Option<String> {
         let mut hash = Hasher::new();
-        let program = fs::metadata(self.command_path()?).ok()?;
-        feed(&mut hash, "", &program);
+        let program = self.program(root, env)?;
+        let linked = program.canonicalize().ok()?;
+        feed(
+            &mut hash,
+            &linked.to_string_lossy(),
+            &fs::metadata(&linked).ok()?,
+        );
         for part in [
             self.resource.spec.version.as_str(),
             wire::VERSION,
@@ -46,25 +57,30 @@ impl Found {
         }
         Some(hash.hex())
     }
+
+    /// The file that starting the plugin's command in `root` with `env` runs:
+    /// a bare name is searched in the `PATH` the process is given.
+    fn program(&self, root: &Path, env: &[(String, String)]) -> Option<PathBuf> {
+        let command = self.command_path()?;
+        let name = command.to_str()?;
+        if name.contains('/') {
+            return Some(command);
+        }
+        let given = env.iter().rev().find(|(name, _)| name == "PATH");
+        let path = given.map_or_else(|| env::var_os("PATH"), |(_, path)| Some(path.into()));
+        let file = which(name, root, path.as_deref()).next()?;
+        // A relative entry of the `PATH` is one of the directory the process
+        // starts in.
+        Some(root.join(file))
+    }
 }
 
 /// The identity of the answers of the process that `found` starts in `root`
-/// with `env`: the build and the environment. A build that cannot be
-/// identified has an identity no other start has, so that nothing it answered
-/// is read again; `false` says so.
-pub(crate) fn identity(found: &Found, root: &Path, env: &[(String, String)]) -> (String, bool) {
-    let build = found.build_stamp(root);
-    let identified = build.is_some();
-    let build = build.unwrap_or_else(|| {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default();
-        format!("{}:{}", std::process::id(), now.as_nanos())
-    });
-    (
-        hash::sha256(format!("{build}{env:?}").as_bytes()),
-        identified,
-    )
+/// with `env`: the build and the environment. `None` when the build cannot be
+/// identified, so that nothing it answered may be read again.
+pub(crate) fn identity(found: &Found, root: &Path, env: &[(String, String)]) -> Option<String> {
+    let build = found.build_stamp(root, env)?;
+    Some(hash::sha256(format!("{build}{env:?}").as_bytes()))
 }
 
 /// Feeds `hash` the relative path, size and modification time of every file
