@@ -168,6 +168,32 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(references(result, "m.py", "call"), [("call", "m::f#function", "nothing", "unresolved")])
         self.assertIn(("read", "m::f#function", "m::A::go#method", "heuristic"), references(result, "m.py", "read"))
 
+    def test_an_inner_scope_sees_the_names_its_function_binds(self):
+        uses = {
+            "lambda_": "return (lambda: self.f())()",
+            "list_": "return [self.f() for _ in xs]",
+            "set_": "return {self.f() for _ in xs}",
+            "dict_": "return {x: self.f() for x in xs}",
+            "generator": "return sum(self.f() for _ in xs)",
+            "nested": "return [[self.f() for _ in x] for x in xs]",
+            "local": "other: A = xs\n        return [other.f() for _ in xs]",
+            "inner_def": "def inner():\n            return self.f()\n\n        return inner()",
+        }
+        methods = "".join(f"    def {name}(self, xs):\n        {body}\n\n" for name, body in uses.items())
+        result = index({"m.py": "class A:\n    def f(self):\n        pass\n\n" + methods})
+        found = [(e[0], e[1], e[3]) for e in references(result, "m.py") if e[2] == "m::A::f#method"]
+        self.assertEqual(found, [("call", f"m::A::{name}#method", "semantic") for name in uses])
+
+    def test_a_parameter_or_a_target_of_an_inner_scope_hides_the_name(self):
+        uses = {
+            "lambda_": "return lambda self: self.f()",
+            "comprehension": "return [self.f() for self in xs]",
+        }
+        methods = "".join(f"    def {name}(self, xs):\n        {body}\n\n" for name, body in uses.items())
+        result = index({"m.py": "class A:\n    def f(self):\n        pass\n\n" + methods})
+        found = [(e[0], e[3]) for e in references(result, "m.py") if e[2] == "m::A::f#method"]
+        self.assertEqual(found, [("read", "heuristic")] * len(uses))
+
     def test_a_field_of_a_value_of_unknown_type_is_a_guess(self):
         result = index(
             {
