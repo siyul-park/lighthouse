@@ -2,7 +2,7 @@
 //! `TODO` and `BAD` are findings, and `BROKEN` makes a file unanalyzable.
 #![allow(dead_code)]
 
-use std::{cell::Cell, fs};
+use std::{cell::Cell, fs, path::Path};
 
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
@@ -548,4 +548,39 @@ pub fn checks_per_round(report: &lighthouse_engine::FixReport) -> Vec<(usize, us
         *counts.entry(*round).or_default() += 1;
     }
     counts.into_iter().collect()
+}
+
+/// A fragment of each file of `units` that says nothing of it.
+pub fn blank(units: &[Unit]) -> Indexed {
+    Indexed {
+        units: units
+            .iter()
+            .map(|unit| {
+                Fragments::new(
+                    unit.id,
+                    unit.files
+                        .iter()
+                        .map(|s| Fragment {
+                            files: vec![s.file.clone()],
+                            ..Fragment::default()
+                        })
+                        .collect(),
+                )
+            })
+            .collect(),
+        ..Indexed::default()
+    }
+}
+
+pub fn copy(from: &Path, to: &Path) {
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            fs::create_dir_all(&target).unwrap();
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
 }

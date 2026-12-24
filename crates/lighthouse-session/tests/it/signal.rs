@@ -1,6 +1,7 @@
 //! What the hooks record of a session, and what comes of it: signals in the
 //! local store, the rules proposed from them, and what the agent is told.
 
+use crate::fixture::kim;
 use lighthouse_model::SignalClass;
 use lighthouse_session::{
     AgentKind, Attribution, CheckRequest, Session,
@@ -12,10 +13,6 @@ use crate::fixture::{canonical, project, project_with, session};
 
 const DIRECTIVE: &str = "From now on, never use unwrap() in library code.";
 const SECOND: &str = "Always return errors with context from now on.";
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
-}
 
 fn hook() -> Attribution {
     Attribution::new(AgentKind::SoftwareAgent, Some("hook".to_owned()))

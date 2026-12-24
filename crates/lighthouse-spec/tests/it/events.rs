@@ -2,6 +2,7 @@
 //! when the configuration is read, and the recipes that are configuration
 //! layers declaring one.
 
+use crate::models::invalid;
 use std::fs;
 
 use lighthouse_spec::{Config, Layer, ModelProvider, Projects};
@@ -12,14 +13,6 @@ tool = 'tools[line.name]'
 path = 'line.?file.orValue(\"\")'
 tools = { open = \"read\", edit = \"edit\" }
 ";
-
-fn invalid(text: &str) -> String {
-    let models = Config::parse_inline(&format!("[models.providers.p]\n{text}"))
-        .unwrap()
-        .models(&Projects::default())
-        .unwrap();
-    models.invalid["p"].clone()
-}
 
 #[test]
 fn an_agent_declares_how_its_stdout_is_read() {

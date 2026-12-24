@@ -1,6 +1,7 @@
 //! The nodes related to the node of a check are nodes like it: their
 //! relations, at any depth, and the attributes of other files.
 
+use crate::rules::names;
 use std::collections::BTreeMap;
 
 use lighthouse_checks::Checks;
@@ -24,15 +25,6 @@ fn world() -> World {
     w.edge(ReferenceKind::Call, &caller, &used);
     w.edge(ReferenceKind::Call, &entry, &caller);
     w
-}
-
-fn names(w: &World, condition: &str) -> Vec<String> {
-    let plugin = local(
-        "symbol",
-        &format!("select: function\nwhere: \"{condition}\"\nmessage: '{{{{ object.name }}}}'"),
-    )
-    .unwrap();
-    w.names(&found(&plugin, w))
 }
 
 #[test]

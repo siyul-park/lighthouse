@@ -1,8 +1,9 @@
 //! Generated code, told apart by the host from the head comments the language
 //! plugins report: the fixtures the plugins' conformance suites keep.
 
+use crate::support::copy;
 use lighthouse_model::ucm::Model;
-use std::{fs, path::Path};
+use std::path::Path;
 
 use lighthouse_engine::Engine;
 use lighthouse_spec::Config;
@@ -51,19 +52,6 @@ fn generated(lang: &str, id: &str, plugin: &Path, extra: &str, files: &[&str]) -
         })
         .map(|file| (*file).to_owned())
         .collect()
-}
-
-fn copy(from: &Path, to: &Path) {
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            fs::create_dir_all(&target).unwrap();
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).unwrap();
-        }
-    }
 }
 
 #[test]

@@ -1,18 +1,11 @@
 //! The `fix:` block of a rule: what a catalog accepts and what it refuses.
 
+use crate::validation::rejected;
 use lighthouse_model::{Safety, Severity, ucm::Capability};
 use lighthouse_spec::{
     Catalog, CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, Point, RuleSpec, request,
 };
 use lighthouse_test_support::catalog::*;
-
-fn rejected(files: Files, needle: &str) {
-    let err = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap_err();
-    assert!(
-        err.to_string().contains(needle),
-        "{err} should mention {needle}"
-    );
-}
 
 const CHECKED: &str =
     "  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n";

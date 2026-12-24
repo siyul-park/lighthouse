@@ -6,6 +6,7 @@
 //! with the attributes its query reads, and the query must hold of exactly the
 //! subjects the shipped rule reports.
 
+use crate::ir_subjects::count;
 use std::{
     collections::BTreeMap,
     fs,
@@ -338,14 +339,6 @@ fn place(at: bool, d: &Diagnostic) -> Key {
         d.span.start.line,
         d.symbol.clone(),
     )
-}
-
-fn count(found: impl IntoIterator<Item = Key>) -> BTreeMap<Key, usize> {
-    let mut by_place = BTreeMap::new();
-    for key in found {
-        *by_place.entry(key).or_insert(0) += 1;
-    }
-    by_place
 }
 
 /// Holds the query to the rule on one run, where `p` ran together with

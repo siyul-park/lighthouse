@@ -3,16 +3,16 @@ use std::time::Duration;
 use lighthouse_engine::{ExampleRun, ModelOptions, RuleTester, Spent};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, Safety, Severity, Span,
-    ucm::{Capability, EditOp, FixOutcome, Fragment},
+    ucm::{Capability, EditOp, FixOutcome},
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, FixRequest, Fixer, FixerManifest, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Registry, Rule, RuleManifest, Unit, Workspace,
+    Context, Error, FixRequest, Fixer, FixerManifest, Indexed, LanguageManifest, LanguageProvider,
+    Registry, Rule, RuleManifest, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
 
-use crate::support::{Double, fixer, registry_of};
+use crate::support::{Double, blank, fixer, registry_of};
 
 struct Notes(LanguageManifest);
 
@@ -21,24 +21,7 @@ impl LanguageProvider for Notes {
         &self.0
     }
     fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, Error> {
-        Ok(Indexed {
-            units: units
-                .iter()
-                .map(|unit| {
-                    Fragments::new(
-                        unit.id,
-                        unit.files
-                            .iter()
-                            .map(|s| Fragment {
-                                files: vec![s.file.clone()],
-                                ..Fragment::default()
-                            })
-                            .collect(),
-                    )
-                })
-                .collect(),
-            ..Indexed::default()
-        })
+        Ok(blank(units))
     }
 }
 

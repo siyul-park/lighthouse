@@ -1,15 +1,10 @@
+use crate::catalog::bundled;
 use lighthouse_model::Severity;
 use lighthouse_spec::{
     Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, SubjectKind,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
-
-fn bundled(id: &str) -> &'static Rule {
-    lighthouse_test_support::bundled()
-        .rule(id)
-        .unwrap_or_else(|| panic!("missing {id}"))
-}
 
 mod write {
     use lighthouse_model::Metadata;

@@ -374,7 +374,8 @@ mod registration {
 }
 
 mod persisted {
-    use lighthouse_graph::{Durability, Graph, Input, Options, Query};
+    use crate::reopen;
+    use lighthouse_graph::{Durability, Input, Query};
 
     static FRAGMENT: Input<String, String> = Input::new("fragment").persisted();
     static TRANSIENT: Input<String, String> = Input::new("transient");
@@ -387,14 +388,6 @@ mod persisted {
             transient.as_deref().map_or("-", String::as_str)
         ))
     });
-
-    fn reopen(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
 
     #[test]
     fn a_persisted_input_is_read_after_reopen_and_an_ordinary_one_is_not() {
@@ -523,6 +516,7 @@ mod owned {
 }
 
 mod lazy {
+    use crate::reopen;
     use lighthouse_graph::{Durability, Graph, Input, Options, Query};
 
     static BIG: Input<String, String> = Input::new("big").persisted();
@@ -536,14 +530,6 @@ mod lazy {
         graph.query(&LEN, name).map(|len| format!("{len}"))
     })
     .transient();
-    fn reopen(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
-
     #[test]
     fn validating_what_reads_a_persisted_input_does_not_load_it() {
         let dir = tempfile::tempdir().expect("dir");
@@ -592,20 +578,13 @@ mod lazy {
 }
 
 mod concurrent {
-    use lighthouse_graph::{Durability, Graph, Input, Options, Query};
+    use crate::reopen;
+    use lighthouse_graph::{Durability, Graph, Input, Query};
 
     static SEED: Input<(), u8> = Input::new("seed");
     static TWICE: Query<(), u8> = Query::new("twice", |graph, _| {
         Ok(graph.input(&SEED, &())?.map_or(0, |s| *s * 2))
     });
-
-    fn open(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
 
     fn run(graph: &mut Graph, seed: u8) -> u8 {
         graph
@@ -620,13 +599,13 @@ mod concurrent {
     fn a_commit_over_what_another_process_wrote_writes_nothing() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("graph.db");
-        let mut first = open(&path);
-        let mut second = open(&path);
+        let mut first = reopen(&path);
+        let mut second = reopen(&path);
 
         assert_eq!(run(&mut first, 1), 2);
         assert_eq!(run(&mut second, 2), 4, "good for its own process");
 
-        let mut third = open(&path);
+        let mut third = reopen(&path);
         assert_eq!(run(&mut third, 1), 2);
         assert!(third.take_executed().is_empty(), "what the first wrote");
     }

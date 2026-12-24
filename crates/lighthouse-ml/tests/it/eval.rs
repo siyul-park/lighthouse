@@ -1,12 +1,11 @@
+use crate::layer_support::reviewed;
 use lighthouse_engine::Run;
 use lighthouse_ml::{
     eval::{Candidate, EvalReport, Found, RepoResult, Usage, grade},
     labels::{Sample, Source},
     metrics::Outcome,
 };
-use lighthouse_model::{
-    AgentKind, Attribution, Diagnostic, Fingerprint, Judgment, Position, Severity, Span,
-};
+use lighthouse_model::{AgentKind, Attribution, Judgment};
 use lighthouse_spec::Evaluation;
 
 const RULE: &str = "core/max-lines";
@@ -31,23 +30,9 @@ fn label(key: &str, judgment: Judgment, observed: Option<Outcome>) -> Sample {
     }
 }
 
-fn flagged(fingerprint: &str, file: &str) -> Diagnostic {
-    Diagnostic::new(
-        RULE,
-        Severity::Warn,
-        "m",
-        file,
-        Span {
-            start: Position { line: 1, col: 1 },
-            end: Position { line: 1, col: 2 },
-        },
-        Fingerprint::from_raw(fingerprint),
-    )
-}
-
 fn found(flags: &[(&str, &str)]) -> Found {
     Found::of(&Run {
-        diagnostics: flags.iter().map(|(f, file)| flagged(f, file)).collect(),
+        diagnostics: flags.iter().map(|(f, file)| reviewed(f, file)).collect(),
         ..Run::default()
     })
 }
@@ -80,8 +65,8 @@ fn found_of_a_run_keeps_what_the_check_flagged_by_fingerprint_and_place() {
 #[test]
 fn the_probabilities_models_gave_score_the_labelled_subjects_they_answered() {
     let mut run = Run {
-        diagnostics: vec![flagged("one", "a.rs")],
-        reviews: vec![flagged("two", "a.rs"), flagged("three", "a.rs")],
+        diagnostics: vec![reviewed("one", "a.rs")],
+        reviews: vec![reviewed("two", "a.rs"), reviewed("three", "a.rs")],
         ..Run::default()
     };
     run.probabilities = [("one", 0.95), ("two", 0.2)]
@@ -112,7 +97,7 @@ fn pool_keeps_each_score_of_every_repository_sorted_by_repo_and_fingerprint() {
         ("cel", "b", Judgment::Fail, 0.7),
     ] {
         let mut run = Run {
-            diagnostics: vec![flagged(fingerprint, "a.rs")],
+            diagnostics: vec![reviewed(fingerprint, "a.rs")],
             ..Run::default()
         };
         run.probabilities = [(fingerprint.to_owned(), (p, "m/x@1".to_owned()))].into();

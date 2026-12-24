@@ -5,15 +5,7 @@
 use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol};
 use serde_json::json;
 
-use crate::{func_attributes::flagged, support::World};
-
-/// The names of the functions of `world` for which `condition` holds.
-fn functions(world: &World, condition: &str) -> Vec<String> {
-    let found: Vec<_> = flagged(world, "function", condition, &json!({}))
-        .into_iter()
-        .collect();
-    world.names(&found)
-}
+use crate::{func_attributes::flagged_names, support::World};
 
 /// A private function of module `m` with `statements` statements and as many
 /// `if`s as `ifs` says.
@@ -30,7 +22,7 @@ fn calls(w: &mut World, from: &Symbol, to: &Symbol) {
 
 /// The names of the functions that have sole callees.
 fn folding(world: &World) -> Vec<String> {
-    functions(world, "size(object.sole_callees) > 0")
+    flagged_names(world, "size(object.sole_callees) > 0")
 }
 
 #[test]
@@ -43,7 +35,7 @@ fn the_sole_callees_are_held_at_the_function_that_is_none() {
     calls(&mut w, &h1, &h2);
     assert_eq!(folding(&w), ["f"]);
     assert_eq!(
-        functions(
+        flagged_names(
             &w,
             "object.sole_callees.map(h, h.name) == ['h1', 'h2'] && object.sole_callees.map(h, h.metrics.statements).sum() == 6"
         ),
@@ -56,7 +48,7 @@ fn a_function_without_helpers_has_no_sole_callees() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
     assert_eq!(
-        functions(&w, "object.sole_callees == []"),
+        flagged_names(&w, "object.sole_callees == []"),
         [f.name.as_str()]
     );
 }
@@ -66,7 +58,7 @@ fn a_function_called_as_a_method_is_computed_too() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
     assert_eq!(
-        functions(&w, "object.metrics.statements == 3"),
+        flagged_names(&w, "object.metrics.statements == 3"),
         [f.name.as_str()]
     );
 }

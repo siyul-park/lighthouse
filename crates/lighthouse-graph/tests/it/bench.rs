@@ -1,9 +1,10 @@
 //! Timings, printed and never asserted. `GRAPH_BENCH_N=100000 cargo test
 //! --release -p lighthouse-graph bench -- --nocapture` for the full size.
 
+use crate::reopen;
 use std::time::Instant;
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 
 static LEAF_IN: Input<u32, String> = Input::new("leaf-in");
 static LEAF: Query<u32, usize> = Query::new("leaf", |graph, key| {
@@ -24,14 +25,6 @@ fn size() -> u32 {
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(10_000)
-}
-
-fn open(path: &std::path::Path) -> Graph {
-    let options = Options {
-        verify: 0,
-        ..Options::default()
-    };
-    Graph::open(path, options).expect("open")
 }
 
 fn set_all(graph: &mut Graph, count: u32, edited: Option<u32>) {
@@ -59,7 +52,7 @@ fn bench_validation_and_reopen() {
     let count = size();
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("graph.db");
-    let mut graph = open(&path);
+    let mut graph = reopen(&path);
     set_all(&mut graph, count, None);
     let cold = timed("cold run", count, || {
         *graph.query(&TOTAL, &count).expect("total")
@@ -78,7 +71,7 @@ fn bench_validation_and_reopen() {
     });
     drop(graph);
 
-    let mut graph = open(&path);
+    let mut graph = reopen(&path);
     let reopened = timed("reopen and validate all green", count, || {
         set_all(&mut graph, count, Some(0));
         *graph.query(&TOTAL, &count).expect("total")

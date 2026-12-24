@@ -1,10 +1,10 @@
 //! The grouped shape of the agent formats, and what a group says of its fix.
 
+use crate::unknown_rule;
 use std::{collections::BTreeMap, path::PathBuf};
 
 use lighthouse_model::{
-    Diagnostic, Fingerprint, Position, Preview, PreviewEdit, PreviewFile, Safety, Severity, Span,
-    Unavailable,
+    Position, Preview, PreviewEdit, PreviewFile, Safety, Severity, Span, Unavailable,
 };
 use lighthouse_report::{
     Aim, Apply, Briefing, CheckInfo, Descriptor, Entry, FixInfo, Format, GroupOptions, Grouped,
@@ -13,27 +13,6 @@ use lighthouse_report::{
 use serde_json::{Value, json};
 
 use crate::json_of;
-
-fn span(line: u32) -> Span {
-    Span {
-        start: Position { line, col: 1 },
-        end: Position {
-            line: line + 8,
-            col: 2,
-        },
-    }
-}
-
-fn unknown_rule() -> Diagnostic {
-    Diagnostic::new(
-        "acme/custom",
-        Severity::Error,
-        "custom finding",
-        "a.txt",
-        span(1),
-        Fingerprint::new("acme/custom", "a.txt", ""),
-    )
-}
 
 fn entry(rule: &str, severity: Severity, path: &str, line: u32, fingerprint: &str) -> Entry {
     Entry {

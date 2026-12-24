@@ -22,7 +22,7 @@ use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
 use tempfile::TempDir;
 
-use crate::support::{Double, registry_of};
+use crate::support::{Double, blank, registry_of};
 
 /// Records the size of every batch it is asked to index.
 type Batches = Arc<Mutex<Vec<usize>>>;
@@ -207,24 +207,7 @@ impl LanguageProvider for Fallback {
         &self.0
     }
     fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
-        Ok(Indexed {
-            units: units
-                .iter()
-                .map(|unit| {
-                    Fragments::new(
-                        unit.id,
-                        unit.files
-                            .iter()
-                            .map(|s| Fragment {
-                                files: vec![s.file.clone()],
-                                ..Fragment::default()
-                            })
-                            .collect(),
-                    )
-                })
-                .collect(),
-            ..Indexed::default()
-        })
+        Ok(blank(units))
     }
 }
 

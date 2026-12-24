@@ -1,21 +1,12 @@
+use crate::{span, unknown_rule};
 use std::{collections::BTreeMap, path::PathBuf};
 
-use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
+use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity};
 use lighthouse_report::{Briefing, Detail, Format, render};
 
 use crate::{json_of, plain};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
-
-fn span(line: u32) -> Span {
-    Span {
-        start: Position { line, col: 1 },
-        end: Position {
-            line: line + 8,
-            col: 2,
-        },
-    }
-}
 
 fn coupling() -> Diagnostic {
     let mut d = Diagnostic::new(
@@ -42,17 +33,6 @@ fn helper() -> Diagnostic {
     );
     d.symbol = Some("m::helper#function".to_owned());
     d
-}
-
-fn unknown_rule() -> Diagnostic {
-    Diagnostic::new(
-        "acme/custom",
-        Severity::Error,
-        "custom finding",
-        "a.txt",
-        span(1),
-        Fingerprint::new("acme/custom", "a.txt", ""),
-    )
 }
 
 fn attributes(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {

@@ -5,7 +5,7 @@ mod docs;
 mod group;
 mod render;
 
-use lighthouse_model::{Diagnostic, Incomplete};
+use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
 use lighthouse_report::{Briefing, Format, render, report};
 use serde::Serialize;
 use serde_json::Value;
@@ -30,4 +30,27 @@ fn agent_json(
     let mut line = json_of(&report(diagnostics, incomplete, briefing)).to_string();
     line.push('\n');
     line
+}
+
+/// Nine lines from `line`.
+fn span(line: u32) -> Span {
+    Span {
+        start: Position { line, col: 1 },
+        end: Position {
+            line: line + 8,
+            col: 2,
+        },
+    }
+}
+
+/// A finding of a rule no catalog holds.
+fn unknown_rule() -> Diagnostic {
+    Diagnostic::new(
+        "acme/custom",
+        Severity::Error,
+        "custom finding",
+        "a.txt",
+        span(1),
+        Fingerprint::new("acme/custom", "a.txt", ""),
+    )
 }

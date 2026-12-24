@@ -3,12 +3,13 @@
 //! The model is the `fake-model` plugin: it fails what says `maybe_bad`,
 //! passes what says `maybe_good` and is unsure of the rest.
 
+use crate::fixture::kim;
 use lighthouse_session::environment::User;
 use std::{fs, path::Path};
 
 use lighthouse_engine::ModelOptions;
 use lighthouse_session::{
-    AgentKind, Attribution, CheckRequest,
+    CheckRequest,
     model::{Binding, EvalRequest, Labelling, RebuildRequest, Repo, TrainRequest},
 };
 use tempfile::TempDir;
@@ -143,10 +144,6 @@ fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
         model: model.map(str::to_owned),
         audit: None,
     }
-}
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }
 
 /// The model trained on the labels, as `<provider>/<model>@<digest>`.
