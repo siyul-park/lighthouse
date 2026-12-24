@@ -96,7 +96,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "event.detail": "boom",
   "event.end_col": 1,
   "event.end_line": 5,
-  "event.func": {
+  "event.function": {
     "col": 1,
     "declaration": true,
     "doc": "",
@@ -390,7 +390,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.file": "m/a.ucm",
   "symbol.file_stem": "a",
   "symbol.file_test": false,
-  "symbol.func": {
+  "symbol.function": {
     "call_cycle": [],
     "callees": [],
     "callers": [

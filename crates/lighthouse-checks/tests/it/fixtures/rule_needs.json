@@ -234,14 +234,14 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "53c72a848c158701",
+        "class": "de73710618093c2e",
         "reads": {
           "dynamic": false,
           "fields": [
             "call_cycle",
             "callers",
             "file",
-            "func",
+            "function",
             "id",
             "implementation",
             "kind",
@@ -276,14 +276,14 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "73a412fbad808bb7",
+      "class": "9703fca976037b7c",
       "reads": {
         "dynamic": false,
         "fields": [
           "call_cycle",
           "callers",
           "file",
-          "func",
+          "function",
           "id",
           "kind",
           "language",
@@ -496,13 +496,13 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "c5c7eb990a3eb741",
+        "class": "df6be72634d4927a",
         "reads": {
           "dynamic": false,
           "fields": [
             "callers",
             "exempt_methods",
-            "func",
+            "function",
             "id",
             "implementation",
             "include_data_types",

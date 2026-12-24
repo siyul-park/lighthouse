@@ -22,7 +22,7 @@ mod entrypoint_attributes;
 mod fix_requirements;
 mod fixes;
 mod flow_attributes;
-mod func_attributes;
+mod function_attributes;
 mod go;
 mod holding_attributes;
 mod implied_owner_attributes;

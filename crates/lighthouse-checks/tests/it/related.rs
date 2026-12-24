@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::rules::names;
 use crate::{
-    func_attributes::flagged,
+    function_attributes::flagged,
     rules::{found, local},
     support::{Subject, World},
 };
@@ -147,7 +147,7 @@ fn the_func_of_a_related_node_holds_its_relations() {
     assert_eq!(
         names(
             &w,
-            "object.callees.exists(c, size(c.func.sole_callees) > 0)"
+            "object.callees.exists(c, size(c.function.sole_callees) > 0)"
         ),
         ["f"]
     );

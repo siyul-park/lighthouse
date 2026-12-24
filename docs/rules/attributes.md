@@ -78,7 +78,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
 | `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `file_uses` | cel |  |  | all |  |  |  | design/file-uses |
-| `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `function` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `homonyms` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, workspace/symbol; The Go Programming Language Specification, Exported identifiers | 2 | host |
 | `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -149,7 +149,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
 - `file_test`: whether the declaring file is a test file
 - `file_uses`: The ids of the declarations of its own file it uses, test code aside, ascending.
-- `func`: the function view of the declaration: its function attributes with the symbol's
+- `function`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
 - `homonyms`: for an exported type or interface, the exported types and interfaces of other modules with its name, code outside tests, ascending by id; empty for any other
 - `id`: the id of the declaration, `<module>::<name>#<kind>`
@@ -340,7 +340,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 2 | host |
+| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function_literal":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 3 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | golang.org/x/tools/go/ast/inspector, `Cursor.Enclosing` ("an iterator over the nodes enclosing the current current node, starting with the Cursor itself") | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -351,7 +351,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `resolution` | native | observation | `{"type":"string"}` | all |  | Sourcegraph documentation, Precise and Search-based code navigation (docs.sourcegraph.com, code_navigation) | 1 | host |
 | `to` | native | observation | `{"type":["object","null"]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 
-- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
+- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal (`function_literal`), and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
 - `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written; of the enclosing nodes, the calls that hold the place inside a function-literal argument
 - `file`: the path of the file the reference stands in
@@ -371,7 +371,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `detail` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Operands, Type assertions; package fmt, Printing | 2 | host |
 | `end_col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `func` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `function` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Comparison operators, Type assertions, Type switches; package fmt, Errorf | 2 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `operands` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | go/types, Info.Uses | 1 | host |
@@ -381,7 +381,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `detail`: the text of the compared error, of the asserted type or of the switched operand; for `error-format`, the verbs its error arguments are formatted with, in order, joined by a space
 - `end_col`: the last column
 - `end_line`: the last line
-- `func`: the function it happens in
+- `function`: the function it happens in
 - `kind`: `error-compare`: `==` or `!=` between an operand of type `error` and one that is not `nil`, or a `switch` on an error with such a case. `error-assert`: a type assertion or a type switch on an error. `error-format`: a call of `fmt.Errorf` with a constant format, without argument indexes, that formats at least one argument implementing `error`
 - `line`: the first line
 - `operands`: the qualified names of the operands of an `error-compare` in source order, for a switch its tag and then its cases other than `nil`; `''` for one that names no package-level variable. Empty when none names one, and for other kinds

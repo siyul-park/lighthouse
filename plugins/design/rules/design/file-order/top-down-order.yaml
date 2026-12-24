@@ -50,7 +50,7 @@ spec:
     # a module runs when it loads call it where it has to be defined already.
     - name: local
       expression: >-
-        object.func == null || object.visibility != 'private' || object.name in ['main', 'init']
+        object.function == null || object.visibility != 'private' || object.name in ['main', 'init']
           || size(object.references) > 0 || object.kind == 'test' ? [] :
         cel.bind(callers, object.callers.filter(c, !c.test),
           size(callers) == 0
@@ -71,7 +71,7 @@ spec:
     - name: holders
       expression: "size(variables.held_by) == 0 ? [] : request.file.symbols.filter(a, a.kind == 'type' && a.id in variables.held_by)"
     - name: users
-      expression: "object.func != null ? variables.local : variables.holders.sortBy(a, a.pos)"
+      expression: "object.function != null ? variables.local : variables.holders.sortBy(a, a.pos)"
     - name: lead
       expression: 'size(variables.users) == 0 ? object : params.shared_after_last_caller ? variables.users[size(variables.users)
         - 1] : variables.users[0]'

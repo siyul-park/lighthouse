@@ -3,7 +3,7 @@
 use lighthouse_model::ucm::{Condition, Flow, FlowKind, FlowKind::*, Then};
 use serde_json::json;
 
-use crate::{func_attributes::flagged, support::World};
+use crate::{function_attributes::flagged, support::World};
 
 fn at(kind: FlowKind, nesting: u32) -> Flow {
     Flow::new(kind, nesting)

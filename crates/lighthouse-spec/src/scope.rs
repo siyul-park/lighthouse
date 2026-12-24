@@ -82,7 +82,7 @@ pub enum SubjectKind {
     Reference,
     /// A body event of a function (a panic, an `unwrap`, an error compared
     /// with `==`, ...): one finding per event, at the event. The event has
-    /// its `kind`, `detail`, `line` and the function it is in (`event.func`).
+    /// its `kind`, `detail`, `span` and the function it is in (`function`).
     Event,
     /// A rule document of the project: its name, pack, labels and kind,
     /// and where it is written.

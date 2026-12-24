@@ -365,7 +365,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Symbol,
-        "func",
+        "function",
         r##"{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}"##,
         "the function view of the declaration: its function attributes with the symbol's",
         DOCUMENT_SYMBOL,
@@ -747,13 +747,13 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Reference,
         "arguments",
-        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"additionalProperties":false}}"#,
-        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
+        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function_literal":{"type":"boolean"},"parameter":{"type":"string"}},"additionalProperties":false}}"#,
+        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal (`function_literal`), and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
         "CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter",
         NativeKind::Observation,
     )
     .gated(Capability::Calls)
-    .revised(2),
+    .revised(3),
     row(
         SubjectKind::Reference,
         "enclosing",
@@ -985,7 +985,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Event,
-        "func",
+        "function",
         r##"{"$ref":"#/$defs/function"}"##,
         "the function it happens in",
         DOCUMENT_SYMBOL,

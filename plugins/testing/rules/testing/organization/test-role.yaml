@@ -37,6 +37,6 @@ spec:
           !object.file_test || object.owner_key != '' || object.name == '<module>' ? ''
           : object.kind == 'function' ?
               (object.calls.exists(c, regex.matches(c.to.name, '^(assert|raises|warns|fail|approx_raises)'))
-                 || (object.func != null && object.func.flow.exists(f, f.kind == 'assert')) ? 'test-helper' : 'fixture')
+                 || (object.function != null && object.function.flow.exists(f, f.kind == 'assert')) ? 'test-helper' : 'fixture')
           : object.kind in ['type', 'interface'] ? (object.members.exists(m, m.kind == 'test') ? '' : 'fixture')
           : object.kind in ['const', 'var'] ? 'fixture' : ''

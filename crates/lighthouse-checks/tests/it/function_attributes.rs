@@ -1,4 +1,4 @@
-//! The function attribute of a symbol (`symbol.func`) and what the rules built on it read.
+//! The function attribute of a symbol (`symbol.function`) and what the rules built on it read.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -120,11 +120,11 @@ fn symbol_func_is_the_function_attribute_of_a_function_and_null_of_a_type() {
             .collect()
     };
     assert_eq!(
-        lines("object.func != null && object.func.statements > 5"),
+        lines("object.function != null && object.function.statements > 5"),
         BTreeSet::from([w.line_of(&big)])
     );
     assert_eq!(
-        lines("object.func == null"),
+        lines("object.function == null"),
         BTreeSet::from([w.line_of(&ty)])
     );
 }

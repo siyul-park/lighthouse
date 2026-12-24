@@ -162,7 +162,7 @@ pub(crate) fn arguments(arguments: &[Argument]) -> Value {
             .iter()
             .map(|a| {
                 let mut stated =
-                    json!({ "constant": a.constant, "function": a.function.is_some() });
+                    json!({ "constant": a.constant, "function_literal": a.function.is_some() });
                 if let Some(parameter) = &a.parameter {
                     stated["parameter"] = json!(parameter);
                 }

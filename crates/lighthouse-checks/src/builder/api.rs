@@ -85,7 +85,7 @@ impl Builder<'_> {
 
     /// The events of a function, each as `event` sees it: `kind`, `detail`,
     /// the place (`line`, `end_line`, `col`, `end_col`) and the function it is in
-    /// (`func`).
+    /// (`function`).
     pub(crate) fn event_fields(&self, symbol: &Symbol) -> Vec<EventSubject> {
         let Some(summary) = self.project.function(&symbol.id) else {
             return Vec::new();
@@ -93,7 +93,7 @@ impl Builder<'_> {
         if summary.events.is_empty() {
             return Vec::new();
         }
-        let func = self.symbol(symbol);
+        let function = self.symbol(symbol);
         let mut seen: Vec<((&str, &str), u32)> = Vec::new();
         summary
             .events
@@ -103,7 +103,7 @@ impl Builder<'_> {
                 let detail = event.detail.as_deref().unwrap_or_default();
                 let ordinal = ordinal(&mut seen, (kind, detail));
                 EventSubject {
-                    native: cel_var(&event_value(event, &func)),
+                    native: cel_var(&event_value(event, &function)),
                     span: event.span,
                     key: format!("{}#{kind}#{detail}#{ordinal}", symbol.id.as_str()),
                 }
@@ -127,7 +127,7 @@ fn ordinal<'a>(seen: &mut Vec<((&'a str, &'a str), u32)>, id: (&'a str, &'a str)
     }
 }
 
-fn event_value(event: &Event, func: &Value) -> Value {
+fn event_value(event: &Event, function: &Value) -> Value {
     json!({
         "kind": event.kind.as_str(),
         "detail": event.detail.clone().unwrap_or_default(),
@@ -137,6 +137,6 @@ fn event_value(event: &Event, func: &Value) -> Value {
         "end_line": event.span.end.line,
         "col": event.span.start.col,
         "end_col": event.span.end.col,
-        "func": func,
+        "function": function,
     })
 }

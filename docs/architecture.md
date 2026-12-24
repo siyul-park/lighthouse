@@ -268,8 +268,7 @@ check:
   evidence: { symbol: object.id }
 ```
 
-`select` binds one variable of the same name (`func` for `function`, which CEL
-reserves) with the fields of that kind, listed in [Attributes](rules/attributes.md); each end of a
+A check binds its subject as `object`, with the fields of the kind `select` names, listed in [Attributes](rules/attributes.md); each end of a
 reference (`from`, `to`) has `kind id module name qualified_name external`. Absent values are empty
 strings, never null. `module`
 rules run once over the project, the others once per file (a `reference` by the file it stands in). Projects add their

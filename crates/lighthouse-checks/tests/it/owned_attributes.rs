@@ -4,7 +4,7 @@
 use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind};
 use serde_json::json;
 
-use crate::{func_attributes::flagged_in, support::World};
+use crate::{function_attributes::flagged_in, support::World};
 
 const TESTS: &str = ", tests: include";
 

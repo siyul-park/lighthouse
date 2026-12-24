@@ -48,16 +48,16 @@ spec:
     # wrapper.
     - name: forward_target
       expression: >-
-        object.func == null || object.visibility != 'private' || object.documented || object.implementation
+        object.function == null || object.visibility != 'private' || object.documented || object.implementation
           || (object.kind == 'var' ? size(object.references) : size(object.callers)) != 1
           || (object.kind != 'var' && size(object.references) > 0)
-          || object.func.forwards_to == null ? '' :
-        cel.bind(t, object.func.forwards_to,
+          || object.function.forwards_to == null ? '' :
+        cel.bind(t, object.function.forwards_to,
           t.visibility == 'private' && t.module == object.module && t.kind == object.kind
             && (t.kind == 'var' ? size(t.references) : size(t.callers)) == 1
             && !(object.id in t.call_cycle) ? t.id : '')
     - name: callable
-      expression: object.func != null && object.kind in ['function', 'method', 'var']
+      expression: object.function != null && object.kind in ['function', 'method', 'var']
     - name: matched
       expression: |-
         ('wrapper' in params.kinds && variables.callable && variables.forward_target != '' ? ['wrapper'] : [])
@@ -67,8 +67,8 @@ spec:
     where: size(variables.matched) > 0
     abstain: |-
       object.language != 'cel' && object.visibility == 'private'
-      && object.kind in ['function','method'] && object.func != null
-      && size(object.func.callers.filter(c, !c.test)) == 1
+      && object.kind in ['function','method'] && object.function != null
+      && size(object.function.callers.filter(c, !c.test)) == 1
       && variables.forward_target == '' && !object.implementation
       && !(object.name in ['main','init','_'])
     message: |-
@@ -85,7 +85,7 @@ spec:
       kind: 'size(variables.matched) > 0 ? variables.matched[0] : '''''
       kinds: variables.matched
       callee: "'wrapper' in variables.matched ? variables.forward_target : null"
-      callers: "'wrapper' in variables.matched ? size(object.func.callers) : null"
+      callers: "'wrapper' in variables.matched ? size(object.function.callers) : null"
       implementer: "'interface' in variables.matched ? object.implementers[0].id : null"
       stateless: "'interface' in variables.matched ? object.implementers[0].members.filter(m,
         m.kind == 'field').size() == 0 : null"
