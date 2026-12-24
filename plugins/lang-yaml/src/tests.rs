@@ -501,3 +501,141 @@ fn every_shape_of_scalar_yields_a_source_the_host_takes() {
         .collect();
     assert!(refused.is_empty(), "{refused:#?}");
 }
+
+/// What the source of each string holds, as far as its text is not decoded: the
+/// characters that are not white space.
+fn source_of(host: &str, tree: &HostTree, pointer: &str) -> Option<(String, String)> {
+    let value = tree.ast.pointer(pointer)?.as_str()?;
+    let map = tree.mapping.get(pointer)?.text_map.as_ref()?;
+    let source: String = map
+        .iter()
+        .map(|segment| {
+            let [from, to] = segment.source_range.map(|at| at as usize);
+            &host[from..to]
+        })
+        .collect();
+    let dense = |text: &str| text.chars().filter(|ch| !ch.is_whitespace()).collect();
+    Some((dense(value), dense(&source)))
+}
+
+/// Every style of scalar, crossed with what can stand between and after its
+/// words: the host takes the whole tree of every one the parser reads.
+#[test]
+fn every_string_of_every_style_is_mapped() {
+    let contents: [&[&str]; 14] = [
+        &["one two"],
+        &["one", "two"],
+        &["one", "", "two"],
+        &["one", "", "", "two"],
+        &["one  ", "two"],
+        &["one\t", "two"],
+        &["one", "\ttwo"],
+        &["one", "  two", "three"],
+        &["one\ttwo"],
+        &["é 雪", "x 𝛼"],
+        &["", "one"],
+        &["one", ""],
+        &["one", "  ", "two"],
+        &["# not a comment", "| nor a header"],
+    ];
+    let styles = [
+        ("", ""),
+        ("'", "'"),
+        ("\"", "\""),
+        ("|", ""),
+        ("|-", ""),
+        ("|+", ""),
+        (">", ""),
+        (">-", ""),
+        (">+", ""),
+    ];
+    let mut hosts = Vec::new();
+    for lines in contents {
+        for (open, close) in styles {
+            let block = open.starts_with(['|', '>']);
+            let body = if block {
+                let lines: Vec<_> = lines.iter().map(|line| format!("  {line}")).collect();
+                format!("{open}\n{}", lines.join("\n"))
+            } else {
+                format!("{open}{}{close}", lines.join("\n  "))
+            };
+            for after in [
+                "", "\n", "\n\n", "  ", "  \n", " # why\n", "\nb: 1\n", "\n\nb: 1",
+            ] {
+                if block && after.starts_with([' ']) {
+                    continue;
+                }
+                for host in [
+                    format!("a: {body}{after}"),
+                    format!("k:\n  - {}{after}", body.replace('\n', "\n  ")),
+                ] {
+                    hosts.push(host.replace('\n', "\r\n"));
+                    hosts.push(host);
+                }
+            }
+        }
+    }
+    hosts.extend(
+        [
+            "a: \"one \\\n  two\"\n",
+            "a: \"one \\\n\n  two\"\n",
+            "a: \"one\\ \n  two\"\n",
+            "a: \"one\\t\n  two\"\n",
+            "a: \"one \\\r\n  two\"\r\n",
+            "a: |2\n    more\n  one",
+            "a: |\n  one\n \n",
+            "a: |\n  one\n  ",
+            "a: |+\n  one\n\n  ",
+            "\u{feff}a: \"one\n\n  two\"",
+            "{\"a\":one, b : 'two',\"c\":\"three\"}\n",
+            "[\"a\":'b', ? c : d]\n",
+            "? a\n: |\n  one\n",
+            "a: !!str |\n  one\nb: !t \"two\"\nc: !!str   three\n",
+            "a: &x !!str \"one\"\nb: *x\n",
+            "a:\n\"b\": >\n  one\nc: [d,\n  e\n  f]\n",
+            "a: !!str\nb: 1\n",
+            "a: !!str # why\n",
+            "a: &x !!str\nb: *x\n",
+            "- !!str\n- &y !!str\n- *y\n",
+            "{a: !!str, b: !!str}\n",
+        ]
+        .map(str::to_owned),
+    );
+    let mut refused = Vec::new();
+    let mut read = 0;
+    for host in &hosts {
+        let tree = match provider::parse(host) {
+            Ok(tree) => tree,
+            Err(HostError::Syntax(_)) => continue,
+            Err(error) => {
+                refused.push(format!("{host:?}: {error:?}"));
+                continue;
+            }
+        };
+        read += 1;
+        let source = Source {
+            path: "a.yaml".to_owned(),
+            ast: tree.ast.clone(),
+            mapping: tree.mapping.clone(),
+        };
+        if let Err(reason) = source.validate(host) {
+            refused.push(format!("{host:?}: {reason}"));
+        }
+        for pointer in ["/documents/0/a", "/documents/0/k/0"] {
+            if let Some((value, source)) = source_of(host, &tree, pointer)
+                && !host.contains('\\')
+                && !host.contains("''")
+                && value != source
+            {
+                refused.push(format!("{host:?}: {value:?} is mapped to {source:?}"));
+            }
+        }
+    }
+    assert!(read > 2000, "{read} of {} read", hosts.len());
+    assert!(
+        refused.is_empty(),
+        "{} of {read} refused: {:#?}",
+        refused.len(),
+        &refused[..refused.len().min(12)]
+    );
+}

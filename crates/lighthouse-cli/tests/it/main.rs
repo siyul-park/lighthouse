@@ -61,6 +61,7 @@ mod rewrite;
 mod rule_check;
 mod rule_portable;
 mod rule_refusal;
+mod rule_variables;
 mod run;
 mod rust_edition;
 mod rust_format;
