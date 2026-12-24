@@ -31,10 +31,18 @@ impl Containers {
         let rust = language == "rust";
         let bytes = text.as_bytes();
         let mut frames = Vec::new();
-        let mut stack: Vec<(usize, u8)> = Vec::new();
+        let mut stack: Vec<(usize, u8, usize)> = Vec::new();
+        // Where the declaration being read began: the first code after the
+        // last `;`, `{` or `}` at the level of a `{` or of the file.
+        let mut head = None;
         let mut at = 0;
         while at < bytes.len() {
             let byte = bytes[at];
+            let comment = byte == b'/' && matches!(bytes.get(at + 1), Some(b'/' | b'*'));
+            if head.is_none() && !comment && !byte.is_ascii_whitespace() {
+                head = Some(at);
+            }
+            let among = stack.last().is_none_or(|s| s.1 == b'{');
             at = match byte {
                 b'/' if bytes.get(at + 1) == Some(&b'/') => line_end(bytes, at),
                 b'/' if bytes.get(at + 1) == Some(&b'*') => block_end(bytes, at, rust),
@@ -43,20 +51,35 @@ impl Containers {
                 b'r' if rust => raw_string(bytes, at).unwrap_or(at + 1),
                 b'\'' if rust || language == "go" => char_end(bytes, at),
                 b'{' | b'(' | b'[' => {
-                    stack.push((at, byte));
+                    stack.push((at, byte, head.unwrap_or(at)));
+                    if byte == b'{' {
+                        head = None;
+                    }
                     at + 1
                 }
                 b'}' | b')' | b']' => {
-                    if let Some((open, kind)) = stack.pop()
+                    if let Some((open, kind, head)) = stack.pop()
                         && closes(kind, byte)
                     {
                         frames.push(Frame {
                             open,
                             close: at,
                             group: kind == b'(',
+                            head,
                             parent: None,
                         });
                     }
+                    // A `}` ends a declaration, and so does the `]` of an
+                    // inner attribute, `#![..]`.
+                    let outer = stack.last().is_none_or(|s| s.1 == b'{');
+                    let inner = head.is_some_and(|h| text[h..].starts_with("#!"));
+                    if byte == b'}' || (byte == b']' && outer && inner) {
+                        head = None;
+                    }
+                    at + 1
+                }
+                b';' if among => {
+                    head = None;
                     at + 1
                 }
                 _ => at + 1,
@@ -77,6 +100,13 @@ impl Containers {
             around.push(n);
         }
         Self { frames }
+    }
+
+    /// Where the declaration whose bracket opens at `open` begins, and where
+    /// the bracket closes.
+    pub(crate) fn declaration(&self, open: usize) -> Option<(usize, usize)> {
+        let at = self.frames.binary_search_by_key(&open, |f| f.open).ok()?;
+        Some((self.frames[at].head, self.frames[at].close))
     }
 
     /// The innermost pair that has `offset` strictly between its brackets.
@@ -102,6 +132,8 @@ struct Frame {
     open: usize,
     close: usize,
     group: bool,
+    /// Where the declaration it belongs to begins.
+    head: usize,
     /// The pair around this one, by place in `frames`.
     parent: Option<usize>,
 }

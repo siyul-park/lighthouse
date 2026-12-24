@@ -23,6 +23,8 @@ enum Reads {
     File,
     /// The symbols of the project.
     Project,
+    /// The symbols of the project, asking after `fn y` in place of `fn z`.
+    Other,
 }
 
 impl Reads {
@@ -33,6 +35,7 @@ impl Reads {
                 .symbols_in(Path::new("a.toy"))
                 .any(|symbol| symbol.name == "z"),
             Self::Project => ctx.model.symbols().any(|symbol| symbol.name == "z"),
+            Self::Other => ctx.model.symbols().any(|symbol| symbol.name == "y"),
         }
     }
 }
@@ -271,6 +274,87 @@ fn a_finding_of_a_rule_that_reads_the_project_is_charged_to_all_the_changed_file
 }
 
 #[test]
+fn of_the_files_a_rule_read_those_that_reach_the_finding_are_charged_first() {
+    let (dir, report) = haunting(
+        "fake/declare-own",
+        "fn g\ncall z\nBOO\n",
+        (false, false),
+        (Reads::Project, &["b.toy"]),
+    );
+
+    assert!(!is_kept(&dir), "{:?}", report.notices);
+    assert_eq!(read(&dir, "b.toy"), "fn b\nfn y\n", "{:?}", report.notices);
+}
+
+#[test]
+fn a_finding_the_nearest_file_did_not_cause_is_charged_to_the_rest_next() {
+    let (dir, report) = haunting(
+        "fake/declare-own",
+        "fn g\ncall z\nBOO\n",
+        (false, false),
+        (Reads::Other, &["b.toy"]),
+    );
+
+    assert_eq!(read(&dir, "b.toy"), "fn b\nTODO\n", "{:?}", report.notices);
+    let finished = &report.finished.diagnostics;
+    assert!(
+        finished.iter().all(|d| d.rule_id != "fake/ghost"),
+        "{finished:?}"
+    );
+}
+
+/// Replaces the `TODO` with a declaration of `z` that `fake/bad` reports, and
+/// declines where the model holds a `z` the text does not.
+struct Indexed(FixerManifest);
+
+impl Fixer for Indexed {
+    fn manifest(&self) -> &FixerManifest {
+        &self.0
+    }
+
+    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+        let stale = request.project.symbols().any(|symbol| symbol.name == "z");
+        if stale && !request.text.contains("fn z") {
+            return Ok(FixOutcome::Declined {
+                reason: "asked over the index of an undone text".to_owned(),
+            });
+        }
+        Ok(FixOutcome::Proposed {
+            description: "declare".to_owned(),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: "fn z BAD".to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    }
+}
+
+#[test]
+fn a_round_undone_whole_leaves_the_reason_it_was_undone_for() {
+    let dir = project("fn a\nTODO\n");
+    let plugin = Double::new(
+        "fake",
+        words(),
+        vec![Box::new(Indexed(fixer("fake/indexed")))],
+    );
+    let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
+    let engine = engine_of(&dir, &[plugin], levels);
+
+    let report = engine
+        .fix(&plan("fake/indexed", Safety::Safe), &FixRun::default())
+        .unwrap();
+
+    assert_eq!(text(&dir), "fn a\nTODO\n");
+    let reason = &report.declined[0].reason;
+    assert!(
+        reason.starts_with("rolled back: it introduced a finding of"),
+        "{reason}"
+    );
+}
+
+#[test]
 fn a_gap_that_turns_up_in_an_unchanged_file_charges_only_the_files_that_reach_it() {
     let far = ghosted("fake/declare", "fn g\nBOO\n", (false, true));
     let near = ghosted("fake/declare", "fn g\ncall z\nBOO\n", (false, true));
@@ -301,8 +385,8 @@ fn the_repair_of_a_dependent_is_undone_with_the_change_that_called_for_it() {
     assert_eq!(read(&dir, "ghost.toy"), "fn g\nBOO\n");
     assert!(report.applied.is_empty(), "{:?}", report.applied);
     // The change and its follow-up are rolled back to the state the round began
-    // from, whose check the round holds: no check of it again.
-    assert_eq!(checks_per_round(&report), [(1, 3)]);
+    // from, which is checked again for the index to follow.
+    assert_eq!(checks_per_round(&report), [(1, 4)]);
 }
 
 /// Replaces the `TODO` with `DONE`, but with `BAD` in `b.toy`.
