@@ -11,8 +11,9 @@ use lighthouse_protocol::hash::Hasher;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// What a run that is not answered by the report of the graph goes on with:
-/// the files read and what the model states of them.
-type Loaded = (Vec<Input>, Stated);
+/// the files read, what the model states of them and the report that stands if
+/// the rules it may not keep the answer of say the same.
+type Loaded = (Vec<Input>, Stated, Option<report::Body>);
 
 impl Engine {
     /// Brings the cache under its limit after a run, whichever way the run
@@ -47,7 +48,7 @@ impl Engine {
         let reporting = (reuse && overlays.is_empty())
             .then(|| self.reporting(&selected, (&scopes, only), (&models, &run)))
             .flatten();
-        let Some((inputs, stated)) =
+        let Some((inputs, stated, standing)) =
             self.load(&selected, overlays, (reporting.as_ref(), &mut run))?
         else {
             // The report of an earlier run stands: of the models there is
@@ -97,7 +98,16 @@ impl Engine {
             graph.set_input(&THIS_RUN, &(), format!("{now:?}"), Durability::Volatile)?;
         }
         // Of this run alone, not of one that failed before it.
-        Runtime::of(graph)?.take_unkept();
+        Runtime::of(graph)?.forget_asked();
+        if let Some(body) = standing {
+            if self.ask_again(graph, &judgment, &body.asked(), &mut run.timings)? {
+                body.report(&mut run);
+                run.notices.extend(models.pool.finish());
+                Self::commit(graph, &mut run);
+                return Ok(run);
+            }
+            Runtime::of(graph)?.repeat_failures();
+        }
         let plan = self.plan(&judgment, false)?;
         let reads = plan.nodes();
         let started = Instant::now();
@@ -146,27 +156,35 @@ impl Engine {
         run.reported = scopes.0.clone();
         // A run with an incomplete part its key does not decide is not the report of the
         // project: the next one tries again.
-        // Nor is one of a run in which a rule said its answer is not to be
-        // kept (a program that takes a variable of the host, or that found
-        // something and does not say what it reads): it is asked again.
-        let unkept = Runtime::of(graph)?.take_unkept();
+        // What a rule said that is not to be kept (a program that takes a
+        // variable of the host, found something without saying what it reads,
+        // or did not finish) is kept with the report, to be asked again.
+        let asked = Runtime::of(graph)?.answers();
+        let (again, reads): (Vec<_>, Vec<_>) =
+            reads.into_iter().partition(|node| asked.contains_key(node));
+        // An answer that is no node of the plan cannot be asked alone.
         if let Some(reporting) = reporting
             .as_ref()
-            .filter(|_| !run.has_unkeyed_gap() && !unkept)
+            .filter(|_| again.len() == asked.len() && !run.has_unkeyed_gap(&asked))
         {
-            self.remember(graph, reporting, reads, &run);
+            self.remember(graph, reporting, (reads, asked), &run);
         }
+        Self::commit(graph, &mut run);
+        run.read = inputs
+            .iter()
+            .map(|input| (input.file.path.clone(), input.sha256.clone()))
+            .collect();
+        Ok(run)
+    }
+
+    /// Writes what the run set in the graph.
+    fn commit(graph: &mut Graph, run: &mut Run) {
         let started = Instant::now();
         let committed = graph.commit();
         run.timings.commit += started.elapsed();
         if let Err(e) = committed {
             run.notices.insert(format!("the graph was not saved: {e}"));
         }
-        run.read = inputs
-            .iter()
-            .map(|input| (input.file.path.clone(), input.sha256.clone()))
-            .collect();
-        Ok(run)
     }
 
     /// Takes what the models say of the run, and closes their answer cache.
@@ -219,7 +237,7 @@ impl Engine {
         let inputs = self.read(&detected, overlays, run);
         run.timings.read = started.elapsed();
         run.timings.files = detected.timing.clone();
-        let Some((inputs, project)) = self.build_project(
+        let Some((inputs, project, standing)) = self.build_project(
             inputs,
             overlays,
             (reporting.map(|r| (r, detected.timing.tree.as_str())), run),
@@ -230,14 +248,14 @@ impl Engine {
             .iter()
             .any(|rule| self.documented.contains(&rule.manifest().id));
         if !documented {
-            return Ok(Some((inputs, project)));
+            return Ok(Some((inputs, project, standing)));
         }
         let found = Documents::scan(&self.ws.root, &listing.files, overlays);
         run.notices.extend(found.notices);
         let attributes =
             self.document_attributes((selected, &inputs), &found.documents, &mut run.notices);
         let documents = lighthouse_plugin::Documents::new(found.documents, attributes);
-        Ok(Some((inputs, project.with_documents(documents))))
+        Ok(Some((inputs, project.with_documents(documents), standing)))
     }
 
     /// Applies the rules and keeps what they found, noticed and could not

@@ -8,7 +8,7 @@ use std::{
     path::PathBuf,
 };
 
-use lighthouse_plugin::{Read, quiet_report, set_run, state_report};
+use lighthouse_plugin::{Asked, Read, Said, quiet_report, set_run, state_report};
 use lighthouse_protocol::hash::Hasher;
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +17,7 @@ use crate::{cache, tools};
 
 /// What a run reports, as it is kept.
 #[derive(Serialize, Deserialize)]
-struct Body {
+pub(super) struct Body {
     #[serde(with = "lighthouse_model::kept")]
     diagnostics: Vec<Diagnostic>,
     notices: BTreeSet<String>,
@@ -31,6 +31,31 @@ struct Body {
     #[serde(with = "lighthouse_model::kept")]
     reviews: Vec<Diagnostic>,
     suppressed: Vec<Suppressed>,
+    /// The findings nodes whose answer may not be kept, with what each said:
+    /// the report is that of the project while each says the same.
+    asked: Vec<(Read, Said)>,
+}
+
+impl Body {
+    /// The nodes to ask again before the report is that of this run.
+    pub(super) fn asked(&self) -> Asked {
+        self.asked.iter().cloned().collect()
+    }
+
+    /// Puts the report in `run`.
+    pub(super) fn report(self, run: &mut Run) {
+        run.diagnostics = self.diagnostics;
+        run.notices = self.notices;
+        run.incomplete = self.incomplete;
+        run.reported = self.reported;
+        run.ran = self.ran;
+        run.unjudged = self.unjudged;
+        run.attributes = self.attributes.into_iter().collect::<BTreeMap<_, _>>();
+        run.params = self.params.into_iter().collect::<BTreeMap<_, _>>();
+        run.active = self.active;
+        run.reviews = self.reviews;
+        run.suppressed = self.suppressed;
+    }
 }
 
 /// What a run is besides the files it reads, and the report it asks for.
@@ -80,35 +105,15 @@ impl Engine {
         })
     }
 
-    /// Sets the state of the run and puts in `run` the report the graph has
-    /// for it, when no input has moved since that report was verified.
-    pub(super) fn recall(&self, reporting: &Reporting, tree: &str, run: &mut Run) -> bool {
+    /// Sets the state of the run and gives the report the graph has for it,
+    /// when no input has moved since that report was verified.
+    pub(super) fn recall(&self, reporting: &Reporting, tree: &str, run: &Run) -> Option<Body> {
         let mut guard = self.lock_graph();
-        let Some(graph) = guard.as_mut() else {
-            return false;
-        };
+        let graph = guard.as_mut()?;
         let state = reporting.state(tree, &run.timings.answers);
-        if set_run(graph, state).is_err() {
-            return false;
-        }
-        let Ok(Some(body)) = quiet_report(graph, &reporting.scope) else {
-            return false;
-        };
-        let Ok(kept) = serde_json::from_str::<Body>(&body) else {
-            return false;
-        };
-        run.diagnostics = kept.diagnostics;
-        run.notices = kept.notices;
-        run.incomplete = kept.incomplete;
-        run.reported = kept.reported;
-        run.ran = kept.ran;
-        run.unjudged = kept.unjudged;
-        run.attributes = kept.attributes.into_iter().collect::<BTreeMap<_, _>>();
-        run.params = kept.params.into_iter().collect::<BTreeMap<_, _>>();
-        run.active = kept.active;
-        run.reviews = kept.reviews;
-        run.suppressed = kept.suppressed;
-        true
+        set_run(graph, state).ok()?;
+        let body = quiet_report(graph, &reporting.scope).ok()??;
+        serde_json::from_str(&body).ok()
     }
 
     /// States what `run` reports to the graph, made of the findings `reads`.
@@ -117,7 +122,7 @@ impl Engine {
         &self,
         graph: &Graph,
         reporting: &Reporting,
-        reads: Vec<Read>,
+        (reads, asked): (Vec<Read>, Asked),
         run: &Run,
     ) {
         let body = Body {
@@ -132,6 +137,7 @@ impl Engine {
             active: run.active.clone(),
             reviews: run.reviews.clone(),
             suppressed: run.suppressed.clone(),
+            asked: asked.into_iter().collect(),
         };
         let Ok(text) = serde_json::to_string(&body) else {
             return;
