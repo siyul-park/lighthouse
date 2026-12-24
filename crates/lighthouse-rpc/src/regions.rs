@@ -1,7 +1,7 @@
 //! The regions of a unit as the wire has them, each a file of its own, and
 //! where the answer for one lies in its host file.
 
-use lighthouse_model::slashed;
+use lighthouse_model::{slashed, ucm::Comment};
 use lighthouse_plugin::{Region, Source, Unit};
 use lighthouse_protocol::{self as wire, LineIndex, hash};
 
@@ -37,7 +37,8 @@ impl Host<'_> {
         &self,
         region: &Region,
         mut fragment: wire::Fragment,
-    ) -> Result<wire::Fragment, String> {
+        mut comments: Vec<Comment>,
+    ) -> Result<(wire::Fragment, Vec<Comment>), String> {
         let map = region.map(&self.lines)?;
         let label = self.label(region);
         let put = |what: &str, span: &mut wire::Span| {
@@ -82,11 +83,11 @@ impl Host<'_> {
                 put("an event", &mut event.span)?;
             }
         }
-        for comment in &mut fragment.comments {
+        for comment in &mut comments {
             put("a comment", &mut comment.span)?;
         }
         fragment.file.path = path;
-        Ok(fragment)
+        Ok((fragment, comments))
     }
 
     /// How a message names a region: the host file and the line it starts in.

@@ -317,9 +317,8 @@ fn the_comments_of_a_fence_are_those_it_shows() {
 
     let comments = fragment(&result).comments;
     assert_eq!(comments.len(), 1, "{comments:?}");
-    assert_eq!(comments[0].text, "// shown note");
-    assert_eq!(comments[0].span.start.line, 3);
-    assert_eq!(comments[0].span.start.col, 1);
+    let (start, end) = (comments[0].start, comments[0].end);
+    assert_eq!((start.line, start.col, end.line, end.col), (3, 1, 3, 14));
 }
 
 #[test]

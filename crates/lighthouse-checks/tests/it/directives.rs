@@ -2,7 +2,10 @@
 //! the Rust provider: `lighthouse:disable` with `lighthouse:enable`,
 //! `lighthouse:disable-next-line` and `lighthouse:disable-line`.
 
-use lighthouse_engine::Run;
+use std::fs;
+
+use lighthouse_engine::{Engine, Run};
+use lighthouse_spec::Config;
 
 use crate::annotations::{DOC_RULE, check, rules_of};
 
@@ -309,4 +312,77 @@ fn an_id_the_catalog_knows_is_unused_when_it_suppresses_nothing() {
 
     let said = message_of(&outcome, "core/no-unused-allow");
     assert!(said.contains("suppresses nothing"), "{said}");
+}
+
+#[test]
+fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
+    let dir = tempfile::tempdir().unwrap();
+    let directive = "lighthouse:disable-next-line design/no-todo -- tracked";
+    let mut plugins = vec!["\"design\"".to_owned(), "\"core\"".to_owned()];
+    let mut written = 0;
+    for (language, plugin, manifest, name, source) in [
+        (
+            "lang-rust",
+            Some(lighthouse_test_support::lang_rust()),
+            Some((
+                "Cargo.toml",
+                "[package]\nname = \"demo\"\nedition = \"2024\"\n",
+            )),
+            "src/lib.rs",
+            format!("fn run() {{\n    // {directive}\n    // TODO: finish\n}}\n"),
+        ),
+        (
+            "lang-go",
+            lighthouse_test_support::lang_go(),
+            Some(("go.mod", "module example.com/demo\n")),
+            "a.go",
+            format!("package demo\n\nfunc run() {{\n\t//{directive}\n\t// TODO: finish\n}}\n"),
+        ),
+        (
+            "lang-typescript",
+            lighthouse_test_support::lang_typescript(),
+            Some(("tsconfig.json", "{}")),
+            "a.ts",
+            format!("function run() {{\n  // {directive}\n  // TODO: finish\n}}\n"),
+        ),
+        (
+            "lang-python",
+            lighthouse_test_support::lang_python(),
+            None,
+            "a.py",
+            format!("def run():\n    # {directive}\n    # TODO: finish\n    pass\n"),
+        ),
+    ] {
+        let Some(plugin) = plugin else { continue };
+        plugins.push(format!(
+            "{{ id = {language:?}, path = {:?} }}",
+            plugin.to_str().unwrap()
+        ));
+        fs::create_dir_all(dir.path().join("src")).unwrap();
+        for (name, text) in manifest.into_iter().chain([(name, source.as_str())]) {
+            fs::write(dir.path().join(name), text).unwrap();
+        }
+        written += 1;
+    }
+    let config = Config::parse_inline(&format!(
+        "plugins = [{}]\n[rules]\n\"design/no-todo\" = {{ level = \"warn\", params = {{ enabled = true }} }}\n\"core/no-unused-allow\" = \"warn\"\n",
+        plugins.join(", ")
+    ))
+    .unwrap();
+    let mut registry = lighthouse_test_support::registry();
+    lighthouse_rpc::register(&mut registry, &config, dir.path(), dir.path(), &[]).unwrap();
+
+    let outcome = Engine::new(
+        registry,
+        config,
+        lighthouse_test_support::bundled(),
+        dir.path(),
+    )
+    .unwrap()
+    .check(&[], &[])
+    .unwrap();
+
+    assert!(outcome.incomplete.is_empty(), "{:?}", outcome.incomplete);
+    assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
+    assert_eq!(outcome.suppressed.len(), written);
 }

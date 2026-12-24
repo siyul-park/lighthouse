@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": "api::Open#function",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 15,
+            "line": 3
           },
-          "text": "// Open opens."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -49,7 +45,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "api/api.go",
@@ -73,18 +69,14 @@
     {
       "comments": [
         {
-          "attached_to": "api::sink#interface",
-          "span": {
-            "end": {
-              "col": 61,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 61,
+            "line": 3
           },
-          "text": "// sink is an interface only a test of the package declares."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -108,7 +100,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "api/api_test.go",
@@ -193,46 +185,34 @@
     {
       "comments": [
         {
-          "attached_to": "impl::File#type",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 50,
+            "line": 3
           },
-          "text": "// File is a sink that never names the interface."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": "impl::File::Close#method",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
+          "end": {
+            "col": 17,
+            "line": 6
           },
-          "text": "// Close closes."
+          "start": {
+            "col": 1,
+            "line": 6
+          }
         },
         {
-          "attached_to": "impl::File::Flush#method",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 18,
+            "line": 9
           },
-          "text": "// Flush flushes."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         }
       ],
       "file": {
@@ -290,7 +270,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "impl/impl.go",
@@ -326,7 +306,7 @@
             },
             "start": {
               "col": 1,
-              "line": 6
+              "line": 7
             }
           },
           "file": "impl/impl.go",
@@ -359,7 +339,7 @@
             },
             "start": {
               "col": 1,
-              "line": 9
+              "line": 10
             }
           },
           "file": "impl/impl.go",

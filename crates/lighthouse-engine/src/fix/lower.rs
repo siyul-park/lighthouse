@@ -15,7 +15,7 @@ use std::{
 
 use lighthouse_model::{
     LineIndex, Position, Span, eol_of,
-    ucm::{Anchor, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
+    ucm::{Anchor, Comment, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
 };
 
 use lighthouse_graph::Graph;
@@ -556,7 +556,7 @@ impl<'a> Lowerer<'a> {
                 break;
             };
             let between = &text[range.end..head];
-            if comment.is_inner()
+            if Comment::is_inner(&comment.text)
                 || !between.trim().is_empty()
                 || (!apart && between.matches('\n').count() > 1)
             {

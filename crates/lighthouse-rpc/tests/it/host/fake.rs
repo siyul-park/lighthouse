@@ -66,7 +66,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
             sleep) sleep 30;;
             garbage) printf 'Content-Length: 4\r\n\r\nnope';;
             badshape) send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":"x"}}';;
-            badid) unit '"fragments":[{"file":{"path":"a.fake"},"symbols":[{"id":"nope","kind":"function","visibility":"public","file":"a.fake","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}},"name":"x"}]}]';;
+            badid) unit '"fragments":[{"file":{"path":"a.fake"},"symbols":[{"id":"nope","kind":"function","visibility":"public","file":"a.fake","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":1}},"name":"x"}]}]';;
             reject) send '{"jsonrpc":"2.0","id":'"$id"',"error":{"code":-32000,"message":"no thanks"}}';;
             twice)
               region() { printf '{"file":{"path":".lighthouse-snippets/doc.fake.%s"},"symbols":[{"id":"m::x#function","kind":"function","visibility":"public","name":"x","file":"%s","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":3}}}]}' "$1" "$2"; }
@@ -75,6 +75,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
             outside)
               region() { printf '{"file":{"path":".lighthouse-snippets/doc.fake.%s"},"symbols":[{"id":"m::%s#function","kind":"function","visibility":"public","name":"%s","file":".lighthouse-snippets/doc.fake.%s","span":{"start":{"line":%s,"col":1},"end":{"line":%s,"col":3}}}]}' "$1" "$2" "$2" "$1" "$3" "$3"; }
               unit '"fragments":['"$(region 1 kept 1)"','"$(region 2 lost 4)"']';;
+            beyond) unit '"fragments":[{"file":{"path":"a.fake"},"comments":[{"start":{"line":4,"col":2},"end":{"line":4,"col":3}}]}]';;
             unrequested) unit '"fragments":[{"file":{"path":"zzz.fake"}}]';;
             *) unit '"fragments":[]';;
           esac;;

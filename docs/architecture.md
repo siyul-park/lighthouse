@@ -620,8 +620,7 @@ under GFM 0.29 (a comment's text does not contain `--`), and GitHub shows it as 
 that declares no comment syntax has no directive. The code a Markdown document embeds in a
 fence is read with the syntax of its own language. `-next-line` counts
 from the directive's own line; stacked directives each look at the line below
-themselves, and only one on the last line of its comment reaches the symbol
-declared there.
+themselves, and only the last reaches the symbol declared there.
 
 There is no form without ids. A directive applies at every severity, errors included,
 because it is reviewed in the diff, and the report counts what it suppressed (`N allowed`);
@@ -636,9 +635,9 @@ rule a directive names out of the run, nothing is said). A second `lighthouse:di
 inside its open range is redundant and reported the same way. Both rules belong to
 the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
 whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
-mentions a marker mid-line is not a directive. The comments come from the language
-providers, which report them with their text and the symbol they document; a comment
-of several adjacent line comments may hold several directives, one per line.
+mentions a marker mid-line is not a directive. The providers report where the comments
+stand, and the host [joins and attaches them](plugin-protocol.md#comments): a directive
+is a comment of its own, and a block comment may hold several, one per line.
 
 ### Agent output
 

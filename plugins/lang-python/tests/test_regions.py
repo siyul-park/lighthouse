@@ -81,8 +81,7 @@ class RegionTests(unittest.TestCase):
         result = index(LIB, regions=[region("README.md", code, 40)])
         merged = fragment(result, snippet("README.md"))
         self.assertEqual(merged["symbols"][0]["file"], snippet("README.md"))
-        self.assertEqual(merged["comments"][0]["span"]["start"], {"line": 1, "col": 1})
-        self.assertEqual(merged["comments"][0]["attached_to"], merged["symbols"][0]["id"])
+        self.assertEqual(merged["comments"][0]["start"], {"line": 1, "col": 1})
 
 
 if __name__ == "__main__":

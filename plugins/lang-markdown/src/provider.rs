@@ -8,7 +8,7 @@ use comrak::{
     parse_document,
 };
 use lighthouse_protocol::{
-    Comment, Comments, LineIndex, Mapping, Span,
+    Comments, LineIndex, Mapping, Span,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -47,7 +47,7 @@ struct Walk<'t> {
     positions: LineIndex<'t>,
     mapping: BTreeMap<String, Mapping>,
     /// The HTML comments of the document, in source order.
-    comments: Vec<Comment>,
+    comments: Vec<Span>,
 }
 
 impl Walk<'_> {
@@ -111,21 +111,17 @@ impl Walk<'_> {
         Ok(Value::Object(object))
     }
 
-    /// Keeps the HTML comment that lies in `range`: its source text with the
-    /// markers, which is what a directive is read from.
+    /// Keeps the HTML comment that lies in `range`, without the line break
+    /// after it.
     fn comment(&mut self, range: Option<[usize; 2]>) {
         let Some([from, to]) = range else { return };
         let Some(source) = self.lines.text().get(from..to) else {
             return;
         };
-        let text = source.trim_end_matches(['\n', '\r']);
-        self.comments.push(Comment {
-            span: Span {
-                start: self.positions.position(from),
-                end: self.positions.position(from + text.len()),
-            },
-            text: text.to_owned(),
-            attached_to: None,
+        let to = from + source.trim_end_matches(['\n', '\r']).len();
+        self.comments.push(Span {
+            start: self.positions.position(from),
+            end: self.positions.position(to),
         });
     }
 

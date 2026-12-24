@@ -32,7 +32,7 @@
     "cr.ts": {
       "comments": [
         {
-          "attached_to": null,
+          "attached_to": "cr::a#const",
           "span": "1:1-1:5",
           "text": "// a"
         },
@@ -90,7 +90,7 @@
           "text": "// trails"
         },
         {
-          "attached_to": null,
+          "attached_to": "crlf::same#function",
           "span": "8:1-8:8",
           "text": "/* a */"
         },
@@ -140,9 +140,14 @@
           "text": "// xy"
         },
         {
+          "attached_to": null,
+          "span": "23:1-23:27",
+          "text": "/// <reference path=\"a\" />"
+        },
+        {
           "attached_to": "crlf::C#type",
-          "span": "23:1-24:13",
-          "text": "/// <reference path=\"a\" />\n// after ref"
+          "span": "24:1-24:13",
+          "text": "// after ref"
         },
         {
           "attached_to": "crlf::C::f#field",
@@ -252,7 +257,7 @@
           "text": "// trails"
         },
         {
-          "attached_to": null,
+          "attached_to": "edge::same#function",
           "span": "8:1-8:8",
           "text": "/* a */"
         },
@@ -302,9 +307,14 @@
           "text": "// xy"
         },
         {
+          "attached_to": null,
+          "span": "23:1-23:27",
+          "text": "/// <reference path=\"a\" />"
+        },
+        {
           "attached_to": "edge::C#type",
-          "span": "23:1-24:13",
-          "text": "/// <reference path=\"a\" />\n// after ref"
+          "span": "24:1-24:13",
+          "text": "// after ref"
         },
         {
           "attached_to": "edge::C::f#field",
@@ -332,14 +342,19 @@
           "text": "// end"
         },
         {
-          "attached_to": "edge::bang#function",
+          "attached_to": null,
           "span": "34:1-34:9",
           "text": "//! bang"
         },
         {
+          "attached_to": null,
+          "span": "37:1-37:48",
+          "text": "// lighthouse:disable-next-line design/x -- why"
+        },
+        {
           "attached_to": "edge::directed#function",
-          "span": "37:1-38:9",
-          "text": "// lighthouse:disable-next-line design/x -- why\n// prose"
+          "span": "38:1-38:9",
+          "text": "// prose"
         },
         {
           "attached_to": null,
@@ -352,7 +367,7 @@
           "text": "// first"
         },
         {
-          "attached_to": null,
+          "attached_to": "edge::over#function",
           "span": "47:1-47:9",
           "text": "// later"
         }
@@ -416,7 +431,7 @@
         ],
         [
           "edge::bang#function",
-          "34:1-35:32"
+          "35:1-35:32"
         ],
         [
           "edge::directed#function",

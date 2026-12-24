@@ -142,18 +142,14 @@
     {
       "comments": [
         {
-          "attached_to": "pkg::Run#function",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 22,
+            "line": 3
           },
-          "text": "// Run does the work."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -236,7 +232,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "pkg/pkg.go",

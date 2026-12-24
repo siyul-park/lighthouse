@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": "api::Sink#interface",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 37,
+            "line": 3
           },
-          "text": "// Sink takes what is written to it."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -38,7 +34,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "api/api.go",
@@ -123,18 +119,14 @@
     {
       "comments": [
         {
-          "attached_to": "impl::File::Close#method",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 7
-            },
-            "start": {
-              "col": 1,
-              "line": 7
-            }
+          "end": {
+            "col": 17,
+            "line": 7
           },
-          "text": "// Close closes."
+          "start": {
+            "col": 1,
+            "line": 7
+          }
         }
       ],
       "file": {
@@ -334,7 +326,7 @@
             },
             "start": {
               "col": 1,
-              "line": 7
+              "line": 8
             }
           },
           "file": "impl/impl.go",

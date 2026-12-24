@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": "src/box::Box#type",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
+          "end": {
+            "col": 27,
+            "line": 5
           },
-          "text": "/** A box of one value. */"
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         }
       ],
       "file": {
@@ -403,7 +399,7 @@
             },
             "start": {
               "col": 1,
-              "line": 5
+              "line": 6
             }
           },
           "file": "src/box.ts",

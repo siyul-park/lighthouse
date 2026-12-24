@@ -2,19 +2,9 @@
 //! text is scanned directly: strings, raw strings and character literals are
 //! skipped so that `"//"` in a literal is no comment.
 
-use lighthouse_protocol::{Comment, Position, Span, Symbol};
-
-/// Where a line comment run or block comment sits.
-struct Found {
-    start: (u32, u32),
-    end: (u32, u32),
-    text: String,
-    /// Only whitespace precedes the comment on its first line.
-    standalone: bool,
-}
+use lighthouse_protocol::{Position, Span};
 
 struct Cursor<'a> {
-    text: &'a str,
     bytes: &'a [u8],
     at: usize,
     line: u32,
@@ -22,9 +12,9 @@ struct Cursor<'a> {
 }
 
 impl Iterator for Cursor<'_> {
-    type Item = Found;
+    type Item = Span;
 
-    fn next(&mut self) -> Option<Found> {
+    fn next(&mut self) -> Option<Span> {
         while self.at < self.bytes.len() {
             match (self.bytes[self.at], self.peek(1)) {
                 (b'/', Some(b'/')) => return Some(self.line_comment()),
@@ -97,37 +87,30 @@ impl Cursor<'_> {
         (self.peek(at + hashes) == Some(b'"')).then_some((hashes, at + hashes + 1))
     }
 
-    fn line_comment(&mut self) -> Found {
+    fn line_comment(&mut self) -> Span {
         let start = self.location();
-        let standalone = self.standalone();
-        let from = self.at;
         while self.at < self.bytes.len()
             && self.bytes[self.at] != b'\n'
             && !self.bytes[self.at..].starts_with(b"\r\n")
         {
             self.bump();
         }
-        Found {
+        Span {
             start,
             end: self.location(),
-            text: self.text[from..self.at].to_owned(),
-            standalone,
         }
     }
 
-    fn location(&self) -> (u32, u32) {
+    fn location(&self) -> Position {
         let col = self.at - self.line_start + 1;
-        (self.line, u32::try_from(col).unwrap_or(u32::MAX))
+        Position {
+            line: self.line,
+            col: u32::try_from(col).unwrap_or(u32::MAX),
+        }
     }
 
-    fn standalone(&self) -> bool {
-        self.text[self.line_start..self.at].trim().is_empty()
-    }
-
-    fn block_comment(&mut self) -> Found {
+    fn block_comment(&mut self) -> Span {
         let start = self.location();
-        let standalone = self.standalone();
-        let from = self.at;
         let mut depth = 0usize;
         while self.at < self.bytes.len() {
             match (self.bytes[self.at], self.peek(1)) {
@@ -147,11 +130,9 @@ impl Cursor<'_> {
                 _ => self.bump(),
             }
         }
-        Found {
+        Span {
             start,
             end: self.location(),
-            text: self.text[from..self.at].to_owned(),
-            standalone,
         }
     }
 
@@ -194,127 +175,15 @@ impl Cursor<'_> {
     }
 }
 
-/// The comments of `text` in source order; adjacent standalone line comments
-/// form one comment. A comment directly above a symbol, with at most
-/// attributes between them, is attached to the first symbol that starts
-/// there.
-pub(crate) fn scan(text: &str, symbols: &[Symbol]) -> Vec<Comment> {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let cursor = Cursor {
-        text,
+/// The comments of `text` in source order.
+pub(crate) fn scan(text: &str) -> Vec<Span> {
+    Cursor {
         bytes: text.as_bytes(),
         at: 0,
         line: 1,
         line_start: text.len() - text.trim_start_matches('\u{feff}').len(),
-    };
-    merge(cursor.collect())
-        .into_iter()
-        .map(|c| Comment {
-            attached_to: attached(&lines, c.end.0, symbols),
-            span: Span {
-                start: Position {
-                    line: c.start.0,
-                    col: c.start.1,
-                },
-                end: Position {
-                    line: c.end.0,
-                    col: c.end.1,
-                },
-            },
-            text: c.text,
-        })
-        .collect()
-}
-
-/// Draws each symbol's extent up over the comments that lead it: a standalone
-/// comment that ends on the line before the extent starts, again and again,
-/// so a plain comment above doc comments and attributes is the item's too.
-pub(crate) fn widen_extents(text: &str, comments: &[Comment], symbols: &mut [Symbol]) {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let standalone = |c: &Comment| {
-        lines
-            .get(c.span.start.line as usize - 1)
-            .and_then(|l| l.get(..c.span.start.col as usize - 1))
-            .is_some_and(|before| before.trim().is_empty())
-    };
-    for symbol in symbols {
-        let Some(extent) = &mut symbol.extent else {
-            continue;
-        };
-        while let Some(comment) = comments
-            .iter()
-            .find(|c| c.span.end.line + 1 == extent.start.line && standalone(c) && leads(&c.text))
-        {
-            extent.start = comment.span.start;
-        }
     }
-}
-
-/// Whether a comment can belong to the item below it: not an inner doc comment
-/// (`//!`, `/*!`), which documents the module around, and not a banner, whose
-/// line is a run of rule characters or a section marker.
-fn leads(text: &str) -> bool {
-    if text.starts_with("//!") || text.starts_with("/*!") {
-        return false;
-    }
-    let rule = |c: char| "-=*~_+".contains(c);
-    let banner = text.lines().all(|line| {
-        let body = line.trim().trim_start_matches(['/', '*', '#', '!']).trim();
-        let run = body.chars().take_while(|&c| rule(c)).count();
-        body.is_empty() || run >= 3 || body.starts_with("MARK:") || body.starts_with("#region")
-    });
-    !banner
-}
-
-fn attached(lines: &[&str], end_line: u32, symbols: &[Symbol]) -> Option<String> {
-    let end = end_line as usize;
-    let next = symbols
-        .iter()
-        .map(|s| s.span.start.line)
-        .filter(|&l| l as usize > end)
-        .min()?;
-    let between = lines.get(end..next as usize - 1)?;
-    let adjacent = between.iter().all(|l| l.trim_start().starts_with("#["));
-    adjacent
-        .then(|| symbols.iter().find(|s| s.span.start.line == next))
-        .flatten()
-        .map(|s| s.id.clone())
-}
-
-fn merge(found: Vec<Found>) -> Vec<Found> {
-    let mut out: Vec<Found> = Vec::new();
-    for next in found {
-        let joins = out.last().is_some_and(|last| {
-            last.standalone
-                && next.standalone
-                && last.text.starts_with("//")
-                && next.text.starts_with("//")
-                && next.start.0 == last.end.0 + 1
-                && same_kind(&last.text, &next.text)
-        });
-        if joins {
-            let last = out.last_mut().expect("joins implies a previous comment");
-            last.text.push('\n');
-            last.text.push_str(&next.text);
-            last.end = next.end;
-        } else {
-            out.push(next);
-        }
-    }
-    out
-}
-
-/// A `///` run does not join a plain `//` run: the first documents, the
-/// second does not.
-fn same_kind(a: &str, b: &str) -> bool {
-    let kind = |t: &str| {
-        let first = t.lines().next().unwrap_or("");
-        (
-            first.starts_with("///") && !first.starts_with("////"),
-            first.starts_with("//!"),
-        )
-    };
-    kind(a) == kind(b)
+    .collect()
 }
 
 #[cfg(test)]

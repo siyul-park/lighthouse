@@ -3,32 +3,24 @@
     {
       "comments": [
         {
-          "attached_to": ".::Request#type",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 35,
+            "line": 3
           },
-          "text": "// Request is taken by Build only."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Pair#type",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
+          "end": {
+            "col": 35,
+            "line": 15
           },
-          "text": "// Pair is returned by Split only."
+          "start": {
+            "col": 1,
+            "line": 15
+          }
         }
       ],
       "file": {
@@ -144,7 +136,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "signatures.go",
@@ -426,7 +418,7 @@
             },
             "start": {
               "col": 1,
-              "line": 15
+              "line": 16
             }
           },
           "file": "signatures.go",

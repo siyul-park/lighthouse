@@ -155,15 +155,10 @@ func TestProviderIndex(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Len(t, result.Fragments, 1)
-		var spans []sdk.Span
-		for _, c := range result.Fragments[0].Comments {
-			require.NotEmpty(t, c.AttachedTo)
-			spans = append(spans, c.Span)
-		}
 		require.Equal(t, []sdk.Span{
 			{Start: sdk.Position{Line: 3, Col: 1}, End: sdk.Position{Line: 5, Col: 3}},
 			{Start: sdk.Position{Line: 8, Col: 1}, End: sdk.Position{Line: 8, Col: 7}},
-		}, spans)
+		}, result.Fragments[0].Comments)
 	})
 
 	t.Run("classifies entry points the way go test does", func(t *testing.T) {

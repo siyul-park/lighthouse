@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": "layout::add#function",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 22,
+            "line": 1
           },
-          "text": "/// Adds two numbers."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         }
       ],
       "file": {

@@ -14,31 +14,24 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 18,
+            "line": 1
           },
-          "text": "//go:build !arm64"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": ".::Enter#function",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
+          "end": {
+            "col": 33,
+            "line": 5
           },
-          "text": "// Enter is part of the example."
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         }
       ],
       "file": {
@@ -83,7 +76,7 @@
             },
             "start": {
               "col": 1,
-              "line": 5
+              "line": 6
             }
           },
           "file": "enter_other.go",
@@ -246,18 +239,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Extra#function",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 33,
+            "line": 3
           },
-          "text": "// Extra is part of the example."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -301,7 +290,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "util_extra.go",

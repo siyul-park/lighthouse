@@ -1,4 +1,4 @@
-use lighthouse_protocol::{Source, language::HostTree, pointer_value};
+use lighthouse_protocol::{LineIndex, Source, language::HostTree, pointer_value};
 use serde_json::Value;
 
 use crate::provider;
@@ -241,16 +241,17 @@ fn the_language_declares_its_comment_syntax() {
 }
 
 fn comments_of(text: &str) -> Vec<(u32, u32, u32, u32, String)> {
+    let lines = LineIndex::new(text);
     tree_of(text)
         .comments
-        .iter()
-        .map(|c| {
+        .into_iter()
+        .map(|span| {
             (
-                c.span.start.line,
-                c.span.start.col,
-                c.span.end.line,
-                c.span.end.col,
-                c.text.clone(),
+                span.start.line,
+                span.start.col,
+                span.end.line,
+                span.end.col,
+                text[lines.range(span).unwrap()].to_owned(),
             )
         })
         .collect()

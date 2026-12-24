@@ -3,46 +3,34 @@
     {
       "comments": [
         {
-          "attached_to": ".::Public#type",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 39,
+            "line": 3
           },
-          "text": "// Public is used outside the package."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Exported#function",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 11
-            },
-            "start": {
-              "col": 1,
-              "line": 11
-            }
+          "end": {
+            "col": 43,
+            "line": 11
           },
-          "text": "// Exported is a function anyone may call."
+          "start": {
+            "col": 1,
+            "line": 11
+          }
         },
         {
-          "attached_to": ".::Public::Show#method",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 16
-            },
-            "start": {
-              "col": 1,
-              "line": 16
-            }
+          "end": {
+            "col": 37,
+            "line": 16
           },
-          "text": "// Show is a method anyone may call."
+          "start": {
+            "col": 1,
+            "line": 16
+          }
         }
       ],
       "file": {
@@ -201,7 +189,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "visibility.go",
@@ -357,7 +345,7 @@
             },
             "start": {
               "col": 1,
-              "line": 11
+              "line": 12
             }
           },
           "file": "visibility.go",
@@ -420,7 +408,7 @@
             },
             "start": {
               "col": 1,
-              "line": 16
+              "line": 17
             }
           },
           "file": "visibility.go",

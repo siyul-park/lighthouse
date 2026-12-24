@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Custom::Is#method",
-          "span": {
-            "end": {
-              "col": 68,
-              "line": 18
-            },
-            "start": {
-              "col": 1,
-              "line": 18
-            }
+          "end": {
+            "col": 68,
+            "line": 18
           },
-          "text": "// Is compares errors on purpose: it is the method errors.Is calls."
+          "start": {
+            "col": 1,
+            "line": 18
+          }
         }
       ],
       "file": {
@@ -1740,7 +1736,7 @@
             },
             "start": {
               "col": 1,
-              "line": 18
+              "line": 19
             }
           },
           "file": "events.go",
@@ -2660,46 +2656,34 @@
     {
       "comments": [
         {
-          "attached_to": ".::Shielded#type",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 13
-            },
-            "start": {
-              "col": 1,
-              "line": 13
-            }
+          "end": {
+            "col": 50,
+            "line": 13
           },
-          "text": "// Shielded replaces the Close it gets from Base."
+          "start": {
+            "col": 1,
+            "line": 13
+          }
         },
         {
-          "attached_to": ".::Holder#type",
-          "span": {
-            "end": {
-              "col": 69,
-              "line": 22
-            },
-            "start": {
-              "col": 1,
-              "line": 22
-            }
+          "end": {
+            "col": 69,
+            "line": 22
           },
-          "text": "// Holder gets Name from Leaf; the interface is satisfied by Holder."
+          "start": {
+            "col": 1,
+            "line": 22
+          }
         },
         {
-          "attached_to": ".::entry#type",
-          "span": {
-            "end": {
-              "col": 74,
-              "line": 35
-            },
-            "start": {
-              "col": 1,
-              "line": 35
-            }
+          "end": {
+            "col": 74,
+            "line": 35
           },
-          "text": "// entry is only ever used as a value of an interface of another package."
+          "start": {
+            "col": 1,
+            "line": 35
+          }
         }
       ],
       "file": {
@@ -3211,7 +3195,7 @@
             },
             "start": {
               "col": 1,
-              "line": 13
+              "line": 14
             }
           },
           "file": "promoted.go",
@@ -3370,7 +3354,7 @@
             },
             "start": {
               "col": 1,
-              "line": 22
+              "line": 23
             }
           },
           "file": "promoted.go",
@@ -3617,7 +3601,7 @@
             },
             "start": {
               "col": 1,
-              "line": 35
+              "line": 36
             }
           },
           "file": "promoted.go",

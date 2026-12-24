@@ -73,7 +73,7 @@ class AttributeTests(unittest.TestCase):
             {"m.py": "import functools\n\n# note\n@functools.cache\ndef f():\n    '''Doc.\n\n    More.\n    '''\n"}
         )
         symbol = symbols(result, "m.py")["m::f#function"]
-        self.assertEqual(symbol["extent"]["start"], {"line": 3, "col": 1})
+        self.assertEqual(symbol["extent"]["start"], {"line": 4, "col": 1})
         self.assertEqual(symbol["span"]["start"], {"line": 4, "col": 1})
         self.assertEqual(symbol["doc"], "Doc.\n\nMore.")
 
@@ -356,8 +356,8 @@ class FileTests(unittest.TestCase):
 
     def test_every_comment_is_reported_for_the_host_to_read_the_head_of_a_file(self):
         result = index({"a.py": "# @generated\nX = 1\n", "b.py": "X = 1\n# @generated\n"})
-        self.assertEqual([c["text"] for c in fragment(result, "a.py")["comments"]], ["# @generated"])
-        self.assertEqual([c["text"] for c in fragment(result, "b.py")["comments"]], ["# @generated"])
+        self.assertEqual([c["start"]["line"] for c in fragment(result, "a.py")["comments"]], [1])
+        self.assertEqual([c["start"]["line"] for c in fragment(result, "b.py")["comments"]], [2])
         self.assertNotIn("generated", fragment(result, "a.py")["file"])
 
     def test_columns_count_utf8_bytes(self):

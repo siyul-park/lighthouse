@@ -3,58 +3,54 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 9,
+            "line": 1
           },
-          "text": "# banner"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "comments::a#function",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 8,
+            "line": 3
           },
-          "text": "# first\n# second"
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 9
-            },
-            "start": {
-              "col": 8,
-              "line": 9
-            }
+          "end": {
+            "col": 9,
+            "line": 4
           },
-          "text": "# inline"
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         },
         {
-          "attached_to": "comments::b#function",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 16,
+            "line": 9
           },
-          "text": "# attached to b"
+          "start": {
+            "col": 8,
+            "line": 9
+          }
+        },
+        {
+          "end": {
+            "col": 16,
+            "line": 12
+          },
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         }
       ],
       "file": {
@@ -136,7 +132,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 5
             }
           },
           "file": "comments.py",
@@ -158,7 +154,7 @@
         {
           "extent": {
             "end": {
-              "col": 16,
+              "col": 6,
               "line": 9
             },
             "start": {
@@ -194,7 +190,7 @@
             },
             "start": {
               "col": 1,
-              "line": 12
+              "line": 13
             }
           },
           "file": "comments.py",

@@ -1,5 +1,5 @@
 use lighthouse_protocol::{
-    Source, coalesce_text_map,
+    LineIndex, Source, coalesce_text_map,
     language::{HostError, HostTree},
 };
 use serde_json::{Value, json};
@@ -193,11 +193,16 @@ fn the_language_declares_its_comment_syntax() {
     assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
 }
 
+/// Where each comment of `host` starts, and its text.
 fn comments_of(host: &str) -> Vec<(u32, u32, String)> {
+    let lines = LineIndex::new(host);
     tree_of(host)
         .comments
-        .iter()
-        .map(|c| (c.span.start.line, c.span.start.col, c.text.clone()))
+        .into_iter()
+        .map(|span| {
+            let text = host[lines.range(span).unwrap()].to_owned();
+            (span.start.line, span.start.col, text)
+        })
         .collect()
 }
 
@@ -216,13 +221,13 @@ fn a_hash_after_a_blank_outside_every_scalar_is_a_comment() {
 }
 
 #[test]
-fn adjacent_line_comments_are_one_comment_and_a_blank_line_ends_it() {
-    let host = "# one\n# two\n\n# three\nkey: 1\n";
+fn every_line_is_a_comment_of_its_own() {
+    let found = comments_of("# one\n# two\nkey: 1\n");
 
-    let found = comments_of(host);
-
-    assert_eq!(found[0], (1, 1, "# one\n# two".to_owned()));
-    assert_eq!(found[1], (4, 1, "# three".to_owned()));
+    assert_eq!(
+        found,
+        [(1, 1, "# one".to_owned()), (2, 1, "# two".to_owned())]
+    );
 }
 
 #[test]

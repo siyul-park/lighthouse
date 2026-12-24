@@ -36,7 +36,6 @@ type unit struct {
 	internal bool
 	test     bool
 	seen     map[referenceKey]bool
-	cmap     ast.CommentMap
 	blocks   []declBlock
 	// lines are where the lines of src start, when the parser read another file
 	// in its place, as cgo writes one; nil when it read src.
@@ -75,7 +74,6 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 		internal: hasComponent(dir, "internal"),
 		test:     strings.HasSuffix(rel, "_test.go"),
 		seen:     map[referenceKey]bool{},
-		cmap:     ast.NewCommentMap(pkg.Fset, file, file.Comments),
 	}
 	if _, rewritten := sourceFile(pkg, file); rewritten {
 		u.lines = []int{0}
@@ -189,31 +187,18 @@ func (u *unit) imports() {
 	}
 }
 
-// comments reports every comment group of the file. A group that ends on the
-// line before a symbol starts is attached to that symbol.
+// comments reports every comment of the file, in source order.
 func (u *unit) comments() {
-	startingAt := map[int]string{}
-	for _, s := range u.frag.Symbols {
-		if _, taken := startingAt[s.Span.Start.Line]; !taken {
-			startingAt[s.Span.Start.Line] = s.ID
-		}
-	}
+	end := 0
 	for _, group := range u.file.Comments {
-		at, ok := u.commentRange(group)
-		if !ok {
-			continue
+		for _, c := range group.List {
+			// A line directive of a file cgo wrote can lead back to a comment
+			// that was reported already.
+			if at, length, held := u.commentBytes(c); held && at >= end {
+				end = at + length
+				u.frag.Comments = append(u.frag.Comments, u.span(c.Slash, c.Slash+token.Pos(length)))
+			}
 		}
-		span := u.span(at.pos, at.end)
-		lineStart := bytes.LastIndexByte(u.src[:at.from], '\n') + 1
-		attached := ""
-		if len(bytes.TrimSpace(u.src[lineStart:at.from])) == 0 {
-			attached = startingAt[span.End.Line+1]
-		}
-		u.frag.Comments = append(u.frag.Comments, sdk.Comment{
-			Span:       span,
-			Text:       strings.ReplaceAll(string(u.src[at.from:at.to]), "\r\n", "\n"),
-			AttachedTo: attached,
-		})
 	}
 }
 

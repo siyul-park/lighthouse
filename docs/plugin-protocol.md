@@ -1,4 +1,4 @@
-# Plugin protocol 0.19
+# Plugin protocol 0.20
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.19"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.20"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -74,7 +74,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.19",
+{ "protocolVersion": "0.20",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -84,7 +84,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.19",
+{ "protocolVersion": "0.20",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -152,8 +152,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   token and a space, else the block open and a space, and a space and the close after it;
   Go declares `//`, because godoc leaves out only the tight `//lighthouse:`). The host
   reads suppression directives from the comments of a language that declares a token
-  and from no other. A provider emits every comment of its files as a `Comment` with its
-  source text, markers included. There is one line token and one block pair at most.
+  and from no other. There is one line token and one block pair at most.
 - `units` is how the host groups the files of the language into units: `by` is `directory`
   (a Go package), `file` (a module) or `manifest` (the directory of the nearest file named
   `manifest`, a crate). `settings` names the files that decide how every file is read
@@ -416,12 +415,15 @@ The host treats failures as follows, always turning them into
   Python) declares them as one bodyless `function` named `<module>` (CPython's
   name for the code of a module), so that the calls and references they make have
   an owner. Checks do not place it as a declaration.
-- `span`: 1-based `line`, 1-based `col` counted in bytes, `end` exclusive.
-- `extent` (optional, capability `extent`): the whole declaration, from its first
-  leading doc comment, attribute or annotation to its last token. Comments that lead it
-  with no blank line between, and a comment that trails it on its last line, belong to
-  it. A declaration that is one spec of a parenthesized group (a Go `const ( ... )`)
-  has the spec's own lines, which a host never moves out of its group. A symbol whose
+- `span`: 1-based `line`, 1-based `col` counted in bytes, `end` exclusive. Positions are
+  those of the file as an editor counts them: only `\n` ends a line, and a byte order mark
+  stands before line 1 and is no part of it. The host reads the text by them, so a span
+  outside the text leaves the file incomplete.
+- `extent` (optional, capability `extent`): the declaration's own tokens, from its first
+  attribute, annotation or decorator to its last token. The host widens it over the
+  [comments](#comments) around it; a fix that moves or deletes a declaration takes the
+  lines of the widened range. A declaration that is one spec of a parenthesized group (a
+  Go `const ( ... )`) has the spec's own tokens, and a host never moves it out of its group. A symbol whose
   declaration it shares with another (Go `var a, b = 1, 2`; not `v, _ = f()`, which declares one name) has no extent. Moving or
   deleting a declaration takes exactly this range.
 
@@ -631,13 +633,28 @@ arms + logic operators`; cognitive complexity follows Campbell, SonarSource 2018
 
 ### Comments
 
-`comments` holds the comments of the file in source order, which lets rules judge text no symbol
-carries (section banners, commented-out code). Adjacent line comments with nothing else between them
-form one comment. Each entry is `{ span, text, attached_to? }`: `text` is the source text with its
-comment markers, the lines of one comment joined by `\n`; `attached_to` is the id of the symbol the
-comment documents, set when the comment stands alone on the lines directly above that symbol's
-declaration (attributes may sit between). Doc comments appear here too, as written. The field may
-be omitted by a plugin that does not report comments; hosts then see none.
+`comments` holds the span of every comment of the file as the lexer of the language gives
+it, in source order: a line comment without its line end, a block comment with its markers,
+none joined and none inside another. A doc comment is a comment; a docstring is a string.
+A provider of a region leaves out the comments on lines the region hides. The field may be
+omitted by a plugin that does not report comments; hosts then see none.
+
+The host reads the text from the spans and settles the rest by one rule for every language,
+with the `comments` of the manifest. Comments and declarations are connected by a gap of
+blanks (Unicode white space) with at most one line end, and a comment stands alone when
+only blanks and other such comments precede it on its line.
+
+1. Lines that stand alone, connected and of one kind, are one comment. The kinds are inner
+   (`//!`, `/*!`), block, outer (`///`, not `////`), suppression directive and line; a
+   block and a directive never join. The text is the source from its start to its end,
+   `\r\n` as `\n`.
+2. A declaration is led by the connected comments above its own extent (without one, above
+   its line) that stand alone and are not inner, and trailed by those after it on its last
+   line with only blanks between. Its extent covers both.
+3. Of the comments that stand alone and lead a declaration, or stand between its first
+   token and its name, the last is attached to it, and when that is a directive, the last
+   that is not one too. The first declaration that asks keeps a comment, and `<module>`
+   has none.
 
 ### Tests
 
@@ -737,8 +754,8 @@ params. Every plugin of the kind a transcript applies to replays it
 standard library and dependencies included. A method expression's receiver (`T.M(value, x)`), a
 builtin and `f(g())` with a `g` of several results state none.
 
-Reports `extent` (doc comments and the comment groups of the comment map that lead
-the declaration without a blank line, and a comment that trails it). A reference stands
+Reports `extent`. A file is placed by its own offsets, whatever a `//line` directive says,
+except one that cgo wrote, whose directives lead back to the file of the project. A reference stands
 at the identifier of every use `go/types` resolves, selector identifiers included, and an
 import at its import spec; an assigned identifier or selector is a `write`, a type name a
 `type`, a called function a `call`, any other use a `read`. An import is `external`
@@ -837,8 +854,7 @@ call passes no receiver, `Type::method(value, x)` binds `self`. It is absent for
 written as a pattern that names no single binding, for functions declared inside a body, for
 everything outside the project and for macros.
 
-Reports `extent` (from the first outer attribute or doc comment, or the plain
-comment lines above them, to the last token). Its references are syntactic or heuristic,
+Reports `extent` (from the first outer attribute or doc comment to the last token). Its references are syntactic or heuristic,
 so a host does not rename through them; an import stands at its `use` item.
 
 Reads sources with `syn` and `proc-macro2`; it resolves names itself and never
@@ -958,8 +974,8 @@ Rust with a notice.
 (`getResolvedSignature`), external declarations included. A spread argument and the ones after it
 state none unless a rest parameter takes them all.
 
-Reports `semantic-references`, `extent` (from the first decorator, JSDoc or comment line
-above a declaration to its last token) and `overlays`. Language
+Reports `semantic-references`, `extent` (from the first decorator or modifier to the last
+token) and `overlays`. Language
 `typescript`, aliases `typescript`, `ts`, `tsx`, `typescriptreact`, `javascript`, `js`
 and `node` (Linguist's names). It is a Node (24 or newer) process that loads
 TypeScript 6.0.3 from its own `node_modules`, never the one of the project it reads,
@@ -1040,8 +1056,8 @@ signature (any but `staticmethod`, `classmethod`, `abstractmethod`, `override`, 
 and `lru_cache`), for a `*` splat that no `*args` takes and the positionals after it, and for
 `**` splats.
 
-Reports `semantic-references`, `extent` (from the first decorator or the comment lines that lead a declaration, to its last
-token) and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
+Reports `semantic-references`, `extent` (from the first decorator to the last token, or to
+the docstring of an attribute) and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
 (GitHub Linguist's names). It is a Python process (3.11 or newer, standard library only, always `python3 -I`) that reads
 sources with the `ast` and `symtable` of the interpreter that runs it and never imports or executes the project. It does
 not return `source-ast`. Its units are files; the `api` of a unit is its tree without the bodies of the functions of its

@@ -21,7 +21,7 @@
       "extents": [
         [
           "x/bom::bom#function",
-          "1:1-3:16"
+          "1:1-3:24"
         ]
       ]
     },
@@ -55,14 +55,14 @@
         ],
         [
           "x/cr::cr2#function",
-          "4:1-5:12"
+          "4:1-5:17"
         ]
       ]
     },
     "src/crlf.rs": {
       "comments": [
         {
-          "attached_to": "x/crlf::first#function",
+          "attached_to": null,
           "span": "1:1-1:10",
           "text": "//! inner"
         },
@@ -102,7 +102,7 @@
           "text": "/* a */"
         },
         {
-          "attached_to": null,
+          "attached_to": "x/crlf::same#function",
           "span": "16:9-16:16",
           "text": "/* b */"
         },
@@ -122,7 +122,7 @@
           "text": "/// doc"
         },
         {
-          "attached_to": "x/crlf::E::B#variant",
+          "attached_to": null,
           "span": "22:8-22:19",
           "text": "// trails A"
         },
@@ -152,7 +152,7 @@
           "text": "//// four slashes"
         },
         {
-          "attached_to": "x/crlf::S::m#method",
+          "attached_to": null,
           "span": "36:5-36:22",
           "text": "//! inner of impl"
         },
@@ -164,7 +164,7 @@
         {
           "attached_to": null,
           "span": "40:18-41:9",
-          "text": "/* multi\r\n line */"
+          "text": "/* multi\n line */"
         }
       ],
       "extents": [
@@ -178,15 +178,15 @@
         ],
         [
           "x/crlf::S#type",
-          "7:1-14:23"
+          "7:1-14:35"
         ],
         [
           "x/crlf::S::x#field",
-          "13:1-14:21"
+          "14:16-14:21"
         ],
         [
           "x/crlf::same#function",
-          "16:17-16:29"
+          "16:1-16:35"
         ],
         [
           "x/crlf::one#function",
@@ -194,7 +194,7 @@
         ],
         [
           "x/crlf::two#function",
-          "18:13-18:24"
+          "18:13-18:38"
         ],
         [
           "x/crlf::E#type",
@@ -218,18 +218,18 @@
         ],
         [
           "x/crlf::S::m#method",
-          "37:5-37:19"
+          "37:5-37:31"
         ],
         [
           "x/crlf::M#const",
-          "40:1-40:17"
+          "40:1-41:9"
         ]
       ]
     },
     "src/lib.rs": {
       "comments": [
         {
-          "attached_to": "x::first#function",
+          "attached_to": null,
           "span": "1:1-1:10",
           "text": "//! inner"
         },
@@ -269,7 +269,7 @@
           "text": "/* a */"
         },
         {
-          "attached_to": null,
+          "attached_to": "x::same#function",
           "span": "16:9-16:16",
           "text": "/* b */"
         },
@@ -289,7 +289,7 @@
           "text": "/// doc"
         },
         {
-          "attached_to": "x::E::B#variant",
+          "attached_to": null,
           "span": "22:8-22:19",
           "text": "// trails A"
         },
@@ -319,7 +319,7 @@
           "text": "//// four slashes"
         },
         {
-          "attached_to": "x::S::m#method",
+          "attached_to": null,
           "span": "36:5-36:22",
           "text": "//! inner of impl"
         },
@@ -349,7 +349,7 @@
           "text": "/* block beside */"
         },
         {
-          "attached_to": null,
+          "attached_to": "x::gapped#function",
           "span": "51:1-51:34",
           "text": "/// documented, then a blank line"
         },
@@ -364,7 +364,7 @@
           "text": "// above the struct"
         },
         {
-          "attached_to": null,
+          "attached_to": "x::Wide#type",
           "span": "64:1-64:40",
           "text": "/// above an attribute of several lines"
         }
@@ -380,15 +380,15 @@
         ],
         [
           "x::S#type",
-          "7:1-14:23"
+          "7:1-14:35"
         ],
         [
           "x::S::x#field",
-          "13:1-14:21"
+          "14:16-14:21"
         ],
         [
           "x::same#function",
-          "16:17-16:29"
+          "16:1-16:35"
         ],
         [
           "x::one#function",
@@ -396,7 +396,7 @@
         ],
         [
           "x::two#function",
-          "18:13-18:24"
+          "18:13-18:38"
         ],
         [
           "x::E#type",
@@ -420,15 +420,15 @@
         ],
         [
           "x::S::m#method",
-          "37:5-37:19"
+          "37:5-37:31"
         ],
         [
           "x::M#const",
-          "40:1-40:17"
+          "40:1-41:9"
         ],
         [
           "x::block_banner#function",
-          "45:1-45:21"
+          "44:1-45:21"
         ],
         [
           "x::beside#function",
@@ -491,7 +491,7 @@
       "extents": [
         [
           "x/one::one#function",
-          "1:1-2:16"
+          "1:1-2:21"
         ]
       ]
     }

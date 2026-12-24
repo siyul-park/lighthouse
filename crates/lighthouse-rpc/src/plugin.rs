@@ -265,7 +265,7 @@ impl Provider {
                     result,
                     units,
                     &required_asts,
-                    (&self.language, &self.attributes),
+                    (&self.language, &self.attributes, &self.manifest.comments),
                 )
                 .map_err(|e| {
                     format!(

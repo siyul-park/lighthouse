@@ -1,7 +1,6 @@
 import ast
 import unittest
 
-from lang_python.comments import Tokens
 from lang_python.extent import Lines, before, body_of, doc_of, extent_of, position, span, span_for, span_of, start_of
 from tests.support import model_of
 
@@ -23,7 +22,7 @@ SOURCE = (
 
 def declared(name: str, source: str = SOURCE):
     decls = model_of({"m.py": source}).decls("m.py")
-    return next(d for d in decls.list if d.name == name), Tokens(source, Lines(source)), Lines(source)
+    return next(d for d in decls.list if d.name == name), Lines(source)
 
 
 class PositionTests(unittest.TestCase):
@@ -59,31 +58,29 @@ class OrderTests(unittest.TestCase):
 
 class DeclarationTests(unittest.TestCase):
     def test_start_of(self):
-        decl, _, lines = declared("f")
+        decl, lines = declared("f")
         self.assertEqual(start_of(decl.node, lines), (2, 0))
-        plain, _, lines = declared("LIMIT")
+        plain, lines = declared("LIMIT")
         self.assertEqual(start_of(plain.node, lines), (8, 0))
 
     def test_span_for(self):
-        decl, _, lines = declared("f")
+        decl, lines = declared("f")
         self.assertEqual(span_for(decl, lines), span(2, 0, 5, 12))
-        plain, _, lines = declared("LIMIT")
+        plain, lines = declared("LIMIT")
         self.assertEqual(span_for(plain, lines), span(8, 0, 8, 9))
 
     def test_extent_of(self):
-        decl, tokens, lines = declared("f")
-        # From the comment above the decorator to the comment that trails the last statement.
-        self.assertEqual(extent_of(decl, tokens, lines), span(1, 0, 5, 20))
-        limit, tokens, lines = declared("LIMIT")
+        # From the decorator to the last statement; the comments around it are the host's to add.
+        self.assertEqual(extent_of(*declared("f")), span(2, 0, 5, 12))
         # The docstring after a variable belongs to its extent.
-        self.assertEqual(extent_of(limit, tokens, lines), span(8, 0, 9, 16))
-        self.assertEqual(extent_of(declared("g")[0], tokens, lines), span(12, 0, 12, 12))
+        self.assertEqual(extent_of(*declared("LIMIT")), span(8, 0, 9, 16))
+        self.assertEqual(extent_of(*declared("g")), span(12, 0, 12, 12))
 
     def test_extent_of_an_instance_field_is_none(self):
         source = "class A:\n    def __init__(self):\n        self.x = 1\n"
         decls = model_of({"m.py": source}).decls("m.py")
         field = next(d for d in decls.list if d.name == "x")
-        self.assertIsNone(extent_of(field, Tokens(source, Lines(source)), Lines(source)))
+        self.assertIsNone(extent_of(field, Lines(source)))
 
     def test_body_of(self):
         lines = Lines(SOURCE)

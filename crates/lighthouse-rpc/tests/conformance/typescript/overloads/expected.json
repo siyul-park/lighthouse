@@ -3,17 +3,14 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 15,
+            "line": 1
           },
-          "text": "/** Parses. */"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         }
       ],
       "file": {
@@ -247,7 +244,7 @@
             },
             "start": {
               "col": 1,
-              "line": 1
+              "line": 2
             }
           },
           "file": "src/over.ts",

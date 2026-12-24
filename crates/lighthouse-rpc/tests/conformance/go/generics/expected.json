@@ -3,88 +3,64 @@
     {
       "comments": [
         {
-          "attached_to": ".::Number#interface",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 35,
+            "line": 3
           },
-          "text": "// Number is a numeric constraint."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Stack#type",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 8
-            },
-            "start": {
-              "col": 1,
-              "line": 8
-            }
+          "end": {
+            "col": 35,
+            "line": 8
           },
-          "text": "// Stack holds values of one type."
+          "start": {
+            "col": 1,
+            "line": 8
+          }
         },
         {
-          "attached_to": ".::Stack::Push#method",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 13
-            },
-            "start": {
-              "col": 1,
-              "line": 13
-            }
+          "end": {
+            "col": 22,
+            "line": 13
           },
-          "text": "// Push adds an item."
+          "start": {
+            "col": 1,
+            "line": 13
+          }
         },
         {
-          "attached_to": ".::Stack::Len#method",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 16
-            },
-            "start": {
-              "col": 1,
-              "line": 16
-            }
+          "end": {
+            "col": 25,
+            "line": 16
           },
-          "text": "// Len counts the items."
+          "start": {
+            "col": 1,
+            "line": 16
+          }
         },
         {
-          "attached_to": ".::Map#function",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 19
-            },
-            "start": {
-              "col": 1,
-              "line": 19
-            }
+          "end": {
+            "col": 32,
+            "line": 19
           },
-          "text": "// Map applies f to every item."
+          "start": {
+            "col": 1,
+            "line": 19
+          }
         },
         {
-          "attached_to": ".::Sum#function",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 28
-            },
-            "start": {
-              "col": 1,
-              "line": 28
-            }
+          "end": {
+            "col": 21,
+            "line": 28
           },
-          "text": "// Sum adds numbers."
+          "start": {
+            "col": 1,
+            "line": 28
+          }
         }
       ],
       "file": {
@@ -574,7 +550,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "generics.go",
@@ -602,7 +578,7 @@
             },
             "start": {
               "col": 1,
-              "line": 8
+              "line": 9
             }
           },
           "file": "generics.go",
@@ -670,7 +646,7 @@
             },
             "start": {
               "col": 1,
-              "line": 13
+              "line": 14
             }
           },
           "file": "generics.go",
@@ -703,7 +679,7 @@
             },
             "start": {
               "col": 1,
-              "line": 16
+              "line": 17
             }
           },
           "file": "generics.go",
@@ -736,7 +712,7 @@
             },
             "start": {
               "col": 1,
-              "line": 19
+              "line": 20
             }
           },
           "file": "generics.go",
@@ -768,7 +744,7 @@
             },
             "start": {
               "col": 1,
-              "line": 28
+              "line": 29
             }
           },
           "file": "generics.go",

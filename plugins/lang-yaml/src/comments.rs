@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use lighthouse_protocol::{Comment, LineIndex, Span};
+use lighthouse_protocol::{LineIndex, Span};
 use saphyr::{MarkedYaml, YamlData};
 
 use crate::provider::Walk;
@@ -16,49 +16,26 @@ pub(crate) fn of(
     text: &str,
     walk: &Walk<'_>,
     documents: &[MarkedYaml<'_>],
-) -> Result<Vec<Comment>, String> {
+) -> Result<Vec<Span>, String> {
     let mut scalars = Vec::new();
     for document in documents {
         collect(walk, document, &mut scalars)?;
     }
     scalars.sort_by_key(|range| range.start);
-    let mut found: Vec<Range<usize>> = Vec::new();
+    let lines = LineIndex::new(text);
+    let mut found = Vec::new();
     let mut at = 0;
     for line in text.split_inclusive('\n') {
         if let Some(start) = comment_in(line, at, &scalars) {
             let end = at + line.trim_end_matches(['\n', '\r']).len();
-            match found.last_mut() {
-                Some(last)
-                    if text[last.end..start].trim() == "" && lines_between(text, last, start) =>
-                {
-                    last.end = end;
-                }
-                _ => found.push(start..end),
-            }
+            found.push(Span {
+                start: lines.position(start),
+                end: lines.position(end),
+            });
         }
         at += line.len();
     }
-    let lines = LineIndex::new(text);
-    Ok(found
-        .into_iter()
-        .map(|range| Comment {
-            span: Span {
-                start: lines.position(range.start),
-                end: lines.position(range.end),
-            },
-            text: text[range].to_owned(),
-            attached_to: None,
-        })
-        .collect())
-}
-
-/// Whether the comment that starts at `start` is on the line after `last`.
-fn lines_between(text: &str, last: &Range<usize>, start: usize) -> bool {
-    text[last.end..start]
-        .bytes()
-        .filter(|b| *b == b'\n')
-        .count()
-        == 1
+    Ok(found)
 }
 
 /// The offset of the first `#` of `line` (which starts at `at`) that starts a

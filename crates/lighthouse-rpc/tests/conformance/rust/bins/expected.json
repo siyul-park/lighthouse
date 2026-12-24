@@ -186,18 +186,14 @@
     {
       "comments": [
         {
-          "attached_to": "bins::api#function",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 25,
+            "line": 1
           },
-          "text": "/// The library surface."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         }
       ],
       "file": {

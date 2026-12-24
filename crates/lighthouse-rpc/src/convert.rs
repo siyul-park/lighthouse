@@ -12,6 +12,7 @@ use lighthouse_spec::NativeSpec;
 
 use crate::{
     attributes::Attributes,
+    comments::settle,
     regions::{self, Host},
 };
 
@@ -72,7 +73,7 @@ pub(crate) fn indexed(
     result: wire::IndexResult,
     units: &[Unit],
     required_asts: &BTreeSet<PathBuf>,
-    (language, declared): (&str, &[NativeSpec]),
+    (language, declared, syntax): (&str, &[NativeSpec], &Comments),
 ) -> Result<Indexed, String> {
     let checks = Attributes::of(declared)?;
     let asked: BTreeMap<&str, (&Unit, Vec<Host>)> = units
@@ -108,7 +109,12 @@ pub(crate) fn indexed(
             ));
             continue;
         }
-        let fragments = unit_of(unit, (asked, hosts), required_asts, (language, &checks))?;
+        let fragments = unit_of(
+            unit,
+            (asked, hosts),
+            required_asts,
+            (language, &checks, syntax),
+        )?;
         out.units.push(fragments);
     }
     for unit in units.iter().filter(|unit| !answered.contains(unit.id)) {
@@ -144,7 +150,7 @@ fn unit_of(
     result: wire::UnitResult,
     (asked, hosts): (&Unit, &[Host]),
     required_asts: &BTreeSet<PathBuf>,
-    (language, checks): (&str, &Attributes),
+    (language, checks, syntax): (&str, &Attributes, &Comments),
 ) -> Result<Fragments, String> {
     let by_path: BTreeMap<PathBuf, &Source> = asked
         .files
@@ -221,15 +227,25 @@ fn unit_of(
         }
     }
     let mut answer = |path: &Path| offered.remove(path).flatten();
+    let unsettled = |path: &Path, why| {
+        Incomplete::new(path.to_owned(), format!("the {language} provider {why}"))
+    };
     for (path, source) in &by_path {
-        let Some(fragment) = answer(path) else {
+        let Some(mut fragment) = answer(path) else {
             incomplete.insert(unanswered(path));
             continue;
+        };
+        let comments = match settle(path, (source.text, "the text"), syntax, &mut fragment) {
+            Ok(comments) => comments,
+            Err(why) => {
+                incomplete.insert(unsettled(path, why));
+                continue;
+            }
         };
         let attributes = fragment.file.attributes.clone();
         let (stem, syntactic) = (fragment.file.stem.clone(), fragment.file.syntactic);
         methods(&fragment, &mut out.methods)?;
-        let mut converted = fragment_of(fragment)?;
+        let mut converted = fragment_of(fragment, comments)?;
         converted.files = vec![core::File {
             attributes,
             stem,
@@ -241,17 +257,22 @@ fn unit_of(
     for host in hosts {
         let mut answered = Vec::new();
         for (path, region) in &host.regions {
-            let Some(fragment) = answer(Path::new(path)) else {
+            let Some(mut fragment) = answer(Path::new(path)) else {
                 incomplete.insert(unanswered(&host.source.file.path));
                 continue;
             };
-            match host.place(region, fragment) {
+            let within = format!("the region {}", host.label(region));
+            let placed = settle(
+                &host.source.file.path,
+                (&region.text, &within),
+                syntax,
+                &mut fragment,
+            )
+            .and_then(|comments| host.place(region, fragment, comments));
+            match placed {
                 Ok(placed) => answered.push(placed),
                 Err(why) => {
-                    incomplete.insert(Incomplete::new(
-                        host.source.file.path.clone(),
-                        format!("the {language} provider {why}"),
-                    ));
+                    incomplete.insert(unsettled(&host.source.file.path, why));
                 }
             }
         }
@@ -275,14 +296,14 @@ fn unit_of(
 /// An attribute of the file is the one the regions that state it agree on.
 fn merged(
     host: &core::File,
-    regions: Vec<wire::Fragment>,
+    regions: Vec<(wire::Fragment, Vec<core::Comment>)>,
     found: &mut core::Methods,
     notices: &mut Vec<String>,
 ) -> Result<core::Fragment, String> {
     let mut attributes = BTreeMap::new();
     let mut differ = BTreeSet::new();
     let mut whole = core::Fragment::default();
-    for fragment in regions {
+    for (fragment, comments) in regions {
         for (name, value) in &fragment.file.attributes {
             let stated = attributes
                 .entry(name.clone())
@@ -292,7 +313,7 @@ fn merged(
             }
         }
         methods(&fragment, found)?;
-        let part = fragment_of(fragment)?;
+        let part = fragment_of(fragment, comments)?;
         whole.modules.extend(part.modules);
         whole.symbols.extend(part.symbols);
         whole.places.extend(part.places);
@@ -397,8 +418,7 @@ fn incomplete_of(item: wire::Incomplete, hosted: &BTreeMap<String, PathBuf>) -> 
     )
 }
 
-fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {
-    let path = PathBuf::from(&f.file.path);
+fn fragment_of(f: wire::Fragment, comments: Vec<core::Comment>) -> Result<core::Fragment, String> {
     let mut symbols = Vec::new();
     let mut places = Vec::new();
     for wired in f.symbols {
@@ -430,11 +450,7 @@ fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {
             .flatten()
             .collect(),
         functions: functions.into_iter().map(|(summary, _)| summary).collect(),
-        comments: f
-            .comments
-            .into_iter()
-            .map(|c| comment(&path, c))
-            .collect::<Result<_, _>>()?,
+        comments,
     })
 }
 
@@ -616,13 +632,4 @@ fn event(e: wire::Event) -> core::Event {
         operands: e.operands,
         asserts_error: e.asserts_error,
     }
-}
-
-fn comment(file: &std::path::Path, c: wire::Comment) -> Result<core::Comment, String> {
-    Ok(core::Comment {
-        file: file.to_owned(),
-        span: c.span,
-        text: c.text,
-        attached_to: c.attached_to.map(id).transpose()?,
-    })
 }

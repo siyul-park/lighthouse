@@ -1,40 +1,24 @@
 //! The comments of a TOML document, which the parser keeps in the decorations
 //! of its keys and values.
 
-use std::{collections::BTreeSet, ops::Range};
+use std::collections::BTreeSet;
 
-use lighthouse_protocol::{Comment, LineIndex, Span};
+use lighthouse_protocol::{LineIndex, Span};
 use toml_edit::{Decor, Document, Item, RawString, TableLike, Value as TomlValue};
 
 /// The comments TOML's parser retains in the decorations of keys and values.
-pub(crate) fn of(text: &str, document: &Document<&str>) -> Vec<Comment> {
+pub(crate) fn of(text: &str, document: &Document<&str>) -> Vec<Span> {
     let table = document.as_table();
     let mut spans = BTreeSet::<(usize, usize)>::new();
     decorations(table.decor(), text, &mut spans);
     table_comments(table, text, &mut spans);
     raw_comments(document.trailing(), text, &mut spans);
-    let mut grouped: Vec<Range<usize>> = Vec::new();
-    for (start, end) in spans {
-        let span = start..end;
-        if let Some(last) = grouped.last_mut() {
-            let gap = &text[last.end..span.start];
-            if gap == "\n" || gap == "\r\n" {
-                last.end = span.end;
-                continue;
-            }
-        }
-        grouped.push(span);
-    }
     let lines = LineIndex::new(text);
-    grouped
+    spans
         .into_iter()
-        .map(|span| Comment {
-            span: Span {
-                start: lines.position(span.start),
-                end: lines.position(span.end),
-            },
-            text: text[span].to_owned(),
-            attached_to: None,
+        .map(|(start, end)| Span {
+            start: lines.position(start),
+            end: lines.position(end),
         })
         .collect()
 }

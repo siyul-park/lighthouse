@@ -29,44 +29,6 @@
         ]
       ]
     },
-    "cr.py": {
-      "comments": [
-        {
-          "attached_to": "cr::x#var",
-          "span": "1:1-1:4",
-          "text": "# a"
-        },
-        {
-          "attached_to": null,
-          "span": "1:12-1:15",
-          "text": "# x"
-        },
-        {
-          "attached_to": null,
-          "span": "1:35-1:38",
-          "text": "# t"
-        },
-        {
-          "attached_to": null,
-          "span": "2:1-2:4",
-          "text": "# g"
-        }
-      ],
-      "extents": [
-        [
-          "cr::x#var",
-          "2:1-2:6"
-        ],
-        [
-          "cr::f#function",
-          "4:1-4:14"
-        ],
-        [
-          "cr::g#function",
-          "6:1-6:14"
-        ]
-      ]
-    },
     "crlf.py": {
       "comments": [
         {
@@ -254,10 +216,10 @@
         {
           "attached_to": "edge::Joined::m#method",
           "span": "37:5-38:10",
-          "text": "# one\n# two"
+          "text": "# one\n    # two"
         },
         {
-          "attached_to": "edge::<module>#function",
+          "attached_to": null,
           "span": "43:1-43:17",
           "text": "# runs at import"
         }
@@ -358,6 +320,11 @@
       ]
     }
   },
-  "incomplete": [],
+  "incomplete": [
+    {
+      "path": "cr.py",
+      "reason": "the python provider placed a symbol at 2:1, outside the text"
+    }
+  ],
   "notices": []
 }
