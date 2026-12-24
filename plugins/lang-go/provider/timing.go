@@ -21,11 +21,11 @@ type phase struct {
 // Phase names of the breakdown an index request reports to the host, which
 // prints it under `--timings`.
 const (
-	// phasePlan is reading the project's directories for the `api` of the
-	// units asked for and the interfaces that are loaded with them.
+	// phasePlan is reading the project's directories for the `api`, `imports`
+	// and `reads` of the units asked for.
 	phasePlan = "plan"
-	// phaseLoad is the time the analysis waited for the go command to list,
-	// type-check packages.
+	// phaseLoad is the time the analysis waited for packages: the go command
+	// listing them and reading export data, and their type check.
 	phaseLoad = "load"
 	// phaseAnalyse is reading the code model out of the loaded packages.
 	phaseAnalyse = "analyse"

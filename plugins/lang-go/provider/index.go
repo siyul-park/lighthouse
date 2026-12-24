@@ -573,22 +573,12 @@ func nearestModule(dir string, cache map[string]string) (string, bool) {
 	return found, ok
 }
 
-// claimOrder puts external test packages first, then test variants, then
-// plain packages, so each file is read from the variant that sees the most
-// of it. The synthetic package of a test binary has no requested files.
+// claimOrder puts test variants before plain packages, so each file is read
+// from the variant that sees the most of it. The synthetic package of a test
+// binary has no requested files.
 func claimOrder(pkgs []*packages.Package) []*packages.Package {
-	rank := func(p *packages.Package) int {
-		switch {
-		case isExternalTest(p):
-			return 0
-		case p.ForTest != "":
-			return 1
-		default:
-			return 2
-		}
-	}
 	out := slices.Clone(pkgs)
-	sort.SliceStable(out, func(i, j int) bool { return rank(out[i]) < rank(out[j]) })
+	sort.SliceStable(out, func(i, j int) bool { return out[i].ForTest != "" && out[j].ForTest == "" })
 	return out
 }
 
