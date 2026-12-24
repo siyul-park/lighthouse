@@ -79,7 +79,7 @@ fn label_noul(response: &CreateChatCompletionResponse) -> Result<Option<f64>, Er
             .sum()
     };
     let (is_true, is_false) = (mass("true"), mass("false"));
-    Ok((is_true + is_false > 0.0).then(|| is_true / (is_true + is_false)))
+    Ok((is_true + is_false > 0.0).then_some(is_true / (is_true + is_false)))
 }
 
 /// Whether a sampled token is where the answer is: not blank, and not the
