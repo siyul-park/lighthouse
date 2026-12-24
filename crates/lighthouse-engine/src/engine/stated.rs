@@ -11,12 +11,14 @@ use std::{
 use lighthouse_graph::{Error, Graph};
 use lighthouse_model::ucm::{File, stated_files};
 use lighthouse_plugin::Documents;
+use lighthouse_protocol::Span;
 
 #[derive(Debug, Default)]
 pub(super) struct Stated {
     files: Vec<File>,
     tested: BTreeSet<PathBuf>,
     documents: Documents,
+    shared: Vec<(PathBuf, Span)>,
 }
 
 impl Stated {
@@ -37,12 +39,24 @@ impl Stated {
             files,
             tested,
             documents: Documents::none(),
+            shared: Vec::new(),
         })
     }
 
     /// The same with the project's own documents.
     pub(super) fn with_documents(self, documents: Documents) -> Self {
         Self { documents, ..self }
+    }
+
+    /// The same with the `shared` places of the host files.
+    pub(super) fn with_shared(self, shared: Vec<(PathBuf, Span)>) -> Self {
+        Self { shared, ..self }
+    }
+
+    /// The places of host files that more than one region stands on, as a
+    /// YAML anchor and its alias: a finding there is said once.
+    pub(super) fn shared(&self) -> &[(PathBuf, Span)] {
+        &self.shared
     }
 
     /// The file at this exact project-relative path.

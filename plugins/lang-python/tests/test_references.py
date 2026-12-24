@@ -128,7 +128,7 @@ class UsesTests(unittest.TestCase):
         guessed = [
             e
             for e in references
-            if e[1] == "lib/app::use#function" and e[3] == "syntactic" and e[0] == "call" and "#" in e[2]
+            if e[1] == "lib/app::use#function" and e[3] == "heuristic" and e[0] == "read" and "#" in e[2]
         ]
         self.assertEqual(sorted({e[2] for e in guessed}), ["lib/app::Child::run#method", "lib/base::Base::run#method"])
         self.assertTrue(walker.guessed)

@@ -1,4 +1,4 @@
-# Plugin protocol 0.22
+# Plugin protocol 0.23
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.22"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.23"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
@@ -51,7 +51,7 @@ The protocol indexes by unit. A request carries `units`: each is the files of on
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
-The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a descendant `textPointer` for a node's source-text scalar, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
+The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
 
 ## Methods
 
@@ -75,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.22",
+{ "protocolVersion": "0.23",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -85,7 +85,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.22",
+{ "protocolVersion": "0.23",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -172,11 +172,19 @@ file input whose `sourceAst` is true, the provider MUST return a `Source` in
 `IndexResult.sources`. The flag belongs to each file input, not to the whole IndexParams
 batch. Each record holds the physical path, a provider-defined JSON-compatible AST with
 its original structure, and a separate `mapping` from canonical RFC 6901 JSON Pointers to
-source metadata. Each entry may contain a half-open UTF-8 byte `range`, a descendant
+source metadata. Each entry may contain a half-open UTF-8 byte `range`, a
 `textPointer` targeting a string scalar, and an optional `textMap` of extracted-text
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
 by searching for equal source strings.
+
+A `textPointer` names a string inside the node's subtree, except on a string that has no
+text of its own in the file, as a YAML alias. Its entry has no `range` and no `textMap`, and
+its `textPointer` names the string of the same value that holds the text, which MUST have a
+`range` of its own. The host takes the range and the `textMap` from that entry and makes the
+region with the `node_pointer` and the context of the string that was selected, so it is
+checked in its own place on that text. A finding that two such regions report alike (rule,
+file, span and message) is reported once. A selected string with no entry is an error.
 
 The provider may expose several independent logical roots below one AST root, such as a
 YAML stream with a `documents` array. Selectors and identity resolution remain core-owned;
@@ -829,7 +837,8 @@ expose is an `incomplete` entry; its fragment says nothing else.
 - The tree is JSON: a YAML stream is `{"kind": "Stream", "documents": [...]}` and
   a TOML document is its root table. Each mapping entry has the `range` of the
   node; a string also has a `textMap` from its decoded bytes to the host bytes
-  (escapes, line folding and block scalars give several segments).
+  (escapes, line folding and block scalars give several segments). A YAML alias to a
+  string has only a `textPointer` to its anchor's node.
 - YAML plain scalars resolve as the core schema of YAML 1.2; TOML datetimes and
   the floats JSON cannot hold are string nodes of their source text.
 - A document that does not parse, or a string that cannot be mapped to exact
@@ -1099,8 +1108,8 @@ settle are `semantic`.
   classes and their project bases, `self`/`cls`, annotated parameters and locals assigned once from a class call or an
   annotation; `Foo()` calls `__init__` when a project class has one, else references `Foo`; `super().m()` resolves to
   the base. `implements` runs from a class to a project `Protocol` or abstract class among its bases. A use on a receiver of
-  unknown type, and `getattr(x, "name")`, is a `syntactic` reference to each project member that bears the name when at most
-  eight do. Imports of anything outside the project, the standard library included, are `external`, named by their
+  unknown type, and `getattr(x, "name")`, is a `heuristic` reference to each project member that bears the name when at most
+  eight do, a `read` also where the source calls it. Imports of anything outside the project, the standard library included, are `external`, named by their
   dotted path. A call that no declaration of the project answers is named like a TypeScript one: through an import
   `<package>::<name>` and the names after it, aliases undone and one spelling for one call:
   the package is the first segment of the dotted module, and the rest of the module, the imported
@@ -1124,7 +1133,7 @@ settle are `semantic`.
 - Syntax errors are an `incomplete` entry per file (`line:col: message`) and the file keeps an empty fragment.
   `.pyi` files are answered with empty fragments.
 - Fences: a Python region is a module of its own under `<dir>/.lighthouse-snippets/<file>.<n>/snippet.py` that uses the
-  project from outside. A fence with invalid syntax is a notice; names the prose defines are `syntactic` references to the
+  project from outside. A fence with invalid syntax is a notice; names the prose defines are `heuristic` references to the
   project declarations that bear them, counted in one notice. Neither is a gap.
 
 ## `model-http`

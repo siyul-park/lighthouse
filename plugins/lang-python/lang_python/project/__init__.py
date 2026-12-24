@@ -14,7 +14,14 @@ from lang_python.project.resolve import (
     static_all,
     unwrap_annotation,
 )
-from lang_python.project.scopes import COMPREHENSIONS, Scope, ScopeTree, binding_scope
+from lang_python.project.scopes import (
+    COMPREHENSIONS,
+    INNER,
+    Scope,
+    ScopeTree,
+    answering_scope,
+    binding_scope,
+)
 
 __all__ = [
     "COMPREHENSIONS",
@@ -30,6 +37,8 @@ __all__ = [
     "Resolver",
     "Scope",
     "ScopeTree",
+    "INNER",
+    "answering_scope",
     "binding_scope",
     "constants",
     "decode",

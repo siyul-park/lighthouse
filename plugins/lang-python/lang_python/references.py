@@ -10,10 +10,12 @@ from lang_python.project import Model, ParsedFile
 from lang_python.extent import Lines, span, span_of
 from lang_python.project import STDLIB, ModuleLoc
 from lang_python.project import (
+    INNER,
     DeclVal,
     InstanceVal,
     ModuleVal,
     Resolver,
+    answering_scope,
     constants,
     resolver_of,
     static_all,
@@ -435,7 +437,10 @@ class Uses:
         """Whether a bare name is bound by nothing in the file and is no builtin: in a fence, the prose's."""
         if hasattr(builtins, name):
             return False
-        symbol = scope.symbol(name)
+        holder = answering_scope(scope, name)
+        if isinstance(holder.node, INNER):
+            return False
+        symbol = holder.symbol(name)
         return symbol is None or not (symbol.is_local() or symbol.is_parameter() or symbol.is_imported())
 
     def _attribute(self, node: ast.Attribute, scope: Scope, owner: Node, call: bool) -> None:
@@ -486,8 +491,11 @@ class Uses:
         if imported is not None:
             self._reference("call", owner, Target("::".join(imported), external=True), site, "syntactic")
             return
-        symbol = scope.symbol(head.id)
-        if symbol is not None and (symbol.is_local() or symbol.is_parameter() or symbol.is_free()):
+        holder = answering_scope(scope, head.id)
+        symbol = holder.symbol(head.id)
+        if isinstance(holder.node, INNER) or (
+            symbol is not None and (symbol.is_local() or symbol.is_parameter() or symbol.is_free())
+        ):
             if names:
                 self._reference("call", owner, names[-1], site, "unresolved")
             return
@@ -542,7 +550,7 @@ class Uses:
         self.guessed = True
         for decl in candidates:
             if decl.id != owner.get("symbol"):
-                self._to_decl(decl, site, owner, how, "syntactic")
+                self._to_decl(decl, site, owner, "read" if how == "call" else how, "heuristic")
         return any(d.kind in TYPES or d.kind in CALLABLE for d in candidates)
 
     def _to_decl(self, decl: Decl, site: Span, owner: Node, how: Use, resolution: Resolution) -> None:
