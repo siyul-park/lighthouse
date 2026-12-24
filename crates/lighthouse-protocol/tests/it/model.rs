@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use lighthouse_protocol::{
     Answer, Capabilities, Example, ListModelResponse, Model, NOUL, Question, RuleRef, State,
     Subject, SystemOneRequest, artifact_path, content_dir, dataset_path,
-    prompt::{self, json_in, noul_of},
+    prompt::{self, json_in},
 };
 use serde_json::json;
 
@@ -92,15 +92,6 @@ fn system_one_options_are_the_only_optional_top_level_request_key() {
         keys(&serde_json::to_value(&request).unwrap()),
         ["model", "options", "questions", "state"]
     );
-}
-
-#[test]
-fn a_probability_is_read_from_a_system_one_body_or_a_bare_answer() {
-    let body = json!({"model": "m", "answers": {"d": {"type": "noul", "noul": 0.25}}});
-    assert_eq!(noul_of(&body, "d"), Some(0.25));
-    assert_eq!(noul_of(&json!({"noul": 0.5}), "d"), Some(0.5));
-    assert_eq!(noul_of(&json!({"noul": 1.5}), "d"), None);
-    assert_eq!(noul_of(&body, "other"), None);
 }
 
 #[test]
