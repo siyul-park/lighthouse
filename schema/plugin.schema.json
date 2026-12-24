@@ -194,7 +194,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Variables every program Lighthouse runs gets while the plugin is\nloaded (checks, fixes, verification, providers), as static values.\nA program's own `env` overrides them. Not `LIGHTHOUSE_*`, and not a\nname the environment of a program forwards from the user (`PATH`,\n`USER`, `LOGNAME`, `LANG`, `HOME`, `TMPDIR`). Two plugins may not give\none name two values.",
+          "description": "Variables every program Lighthouse runs (checks, fixes, verification,\nproviders) and every plugin process gets while the plugin is loaded,\nas static values.\nA program's own `env` overrides them. Not `LIGHTHOUSE_*`, and not a\nname the environment of a program forwards from the user (`PATH`,\n`USER`, `LOGNAME`, `LANG`, `HOME`, `TMPDIR`). Two plugins may not give\none name two values.",
           "type": "object"
         },
         "generated": {

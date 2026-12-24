@@ -300,3 +300,67 @@ fn a_plugin_that_lists_the_derived_capability_or_declares_empty_tokens_is_refuse
     assert!(message("comments_listed").contains("lists the capability `comments`"));
     assert!(message("comments_empty").contains("`lineComment` is empty"));
 }
+
+#[test]
+fn every_start_of_a_plugin_process_has_the_environment_the_manifests_declare() {
+    let fake = Fake::new("crash");
+    let manifest = fake.path().join("lighthouse-plugin.toml");
+    let text = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        &manifest,
+        format!("{text}[spec.env]\nFAKE_DECLARED = \"manifest\"\nFAKE_OVERRIDDEN = \"manifest\"\n"),
+    )
+    .unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let config = config(&format!(
+        "[{{ id = \"fake\", path = {:?} }}]",
+        fake.path().to_str().unwrap()
+    ));
+    let host = [("FAKE_OVERRIDDEN".to_owned(), "host".to_owned())];
+    let start = || {
+        let options = StartOptions {
+            cache: Some(cache.path()),
+            env: &host,
+        };
+        let registry = Registry::default();
+        let root = fake.path();
+        lighthouse_rpc::start(&registry, &config, root, root, &[], &options).unwrap()
+    };
+
+    // A process started at once, then one put off until a request needs it,
+    // each started again after it crashed.
+    for _ in 0..2 {
+        let started = start();
+        let mut registry = Registry::default();
+        started.register(&mut registry).unwrap();
+        let provider = &registry.languages()[0].provider;
+        index(provider.as_ref(), &ws(&fake), &["a.fake"]);
+        started.revive();
+        index(provider.as_ref(), &ws(&fake), &["a.fake"]);
+    }
+
+    assert_eq!(fake.environments(), ["manifest host"; 4]);
+}
+
+#[test]
+fn another_environment_asks_the_plugin_again_and_changes_what_its_answers_are_kept_by() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let found = lighthouse_rpc::load(fake.path()).unwrap();
+    let identity = |value: &str| {
+        let env = [("FAKE_DECLARED".to_owned(), value.to_owned())];
+        let options = StartOptions {
+            cache: Some(cache.path()),
+            env: &env,
+        };
+        let plugin = RpcPlugin::connect(&found, fake.path(), T, &options).unwrap();
+        plugin.languages()[0].identity()
+    };
+
+    let first = identity("1");
+    assert_eq!(identity("1"), first);
+    assert_eq!(fake.environments().len(), 1, "the answer is kept");
+
+    assert_ne!(identity("2"), first);
+    assert_eq!(fake.environments().len(), 2, "the plugin was asked again");
+}
