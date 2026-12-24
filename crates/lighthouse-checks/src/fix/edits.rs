@@ -70,9 +70,9 @@ enum Edit {
 
 /// What the lowering reads: the project, the file of the finding and its text.
 pub(crate) struct Place<'a> {
-    pub project: &'a dyn CodeModel,
-    pub file: &'a Path,
-    pub text: &'a str,
+    pub(crate) project: &'a dyn CodeModel,
+    pub(crate) file: &'a Path,
+    pub(crate) text: &'a str,
 }
 
 /// The IR operations for the edit values `edits` returned, in order. An

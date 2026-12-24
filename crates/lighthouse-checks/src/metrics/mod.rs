@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 /// The name of the [`Measures`] of a function: the query that pulls those of a
 /// file, and their key in the record of a finding.
-pub const MEASURES: &str = "metrics/function";
+pub(crate) const MEASURES: &str = "metrics/function";
 
 /// What is measured of one function.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

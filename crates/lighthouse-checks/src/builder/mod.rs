@@ -105,9 +105,9 @@ struct Related<'a> {
 /// workspace.
 #[derive(Clone, Copy)]
 pub(crate) struct Over<'a> {
-    pub model: &'a dyn CodeModel,
-    pub indexes: &'a dyn Indexes,
-    pub ws: &'a Workspace,
+    pub(crate) model: &'a dyn CodeModel,
+    pub(crate) indexes: &'a dyn Indexes,
+    pub(crate) ws: &'a Workspace,
 }
 
 impl<'a> Builder<'a> {

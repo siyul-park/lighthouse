@@ -15,24 +15,24 @@ use lighthouse_model::{
 pub(crate) struct Declared<'p> {
     /// The symbol that sorts first by file and position; the findings of a
     /// project rule about the module are reported there.
-    pub anchor: &'p Symbol,
+    pub(crate) anchor: &'p Symbol,
     /// Where the anchor is.
-    pub anchor_span: Span,
+    pub(crate) anchor_span: Span,
     /// Semantic language of the module, distinct from the physical host format.
-    pub language: String,
+    pub(crate) language: String,
     /// The files that declare a symbol of it.
-    pub files: BTreeSet<&'p Path>,
+    pub(crate) files: BTreeSet<&'p Path>,
     /// Lines from the first to the last declaration, summed over the module's
     /// files: file lengths are not part of the code model.
-    pub lines: u32,
+    pub(crate) lines: u32,
     /// The distinct production modules that import the module; examples are
     /// not.
-    pub dependents: BTreeSet<String>,
+    pub(crate) dependents: BTreeSet<String>,
     /// The declarations of the module: types, interfaces, constants,
     /// variables and functions at module level, without `init`.
-    pub symbol_count: usize,
+    pub(crate) symbol_count: usize,
     /// Immediate child modules that declare symbols.
-    pub children: Vec<String>,
+    pub(crate) children: Vec<String>,
 }
 
 /// Every module that declares a symbol, by path, in one pass over the symbols.

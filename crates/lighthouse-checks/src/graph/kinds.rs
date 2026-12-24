@@ -65,7 +65,7 @@ pub(crate) static MEASURED: Query<String, BTreeMap<SymbolId, Measures>> =
 /// The conventions of the languages the attributes follow.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Conventions {
-    pub test_naming: BTreeMap<String, TestNaming>,
+    pub(crate) test_naming: BTreeMap<String, TestNaming>,
 }
 
 /// An index over the whole project.
