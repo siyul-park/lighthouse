@@ -34,7 +34,7 @@ impl Engine {
         only: &[String],
         (overlays, reuse, tally): (&Overlays, bool, Arc<Tally>),
     ) -> Result<Run, Error> {
-        let selected = self.select_rules(only);
+        let selected = self.select_checkers(only);
         let ran: BTreeSet<String> = selected.iter().map(|r| r.manifest().id.clone()).collect();
         let mut run = Run {
             incomplete: self.startup.iter().cloned().chain(parts).collect(),
@@ -68,8 +68,8 @@ impl Engine {
                 "the graph is not open".to_owned(),
             )));
         };
-        if let Some(pulling) = self.registry.pulling() {
-            pulling.inputs(graph, &selected, &workspace)?;
+        if let Some(attribute_source) = self.registry.attribute_source() {
+            attribute_source.inputs(graph, &selected, &workspace)?;
         }
         let refs: Vec<&Input> = inputs.iter().collect();
         let judgment = Judgment {
@@ -185,7 +185,7 @@ impl Engine {
     }
 
     /// The rules a run applies: those named, else every enforced active one.
-    fn select_rules(&self, only: &[String]) -> Vec<&dyn Checker> {
+    fn select_checkers(&self, only: &[String]) -> Vec<&dyn Checker> {
         self.active
             .iter()
             .filter(|id| only.is_empty() || only.contains(id))
@@ -302,8 +302,11 @@ impl Engine {
         run: &mut Run,
     ) -> Result<(), Error> {
         ordinal.extend(distinguish(&mut found, model));
-        let attributes =
-            FindingAttributes::new((model, scene.graph), self.registry.pulling(), scene.inputs);
+        let attributes = FindingAttributes::new(
+            (model, scene.graph),
+            self.registry.attribute_source(),
+            scene.inputs,
+        );
         run.attributes = found
             .iter()
             .map(|d| {

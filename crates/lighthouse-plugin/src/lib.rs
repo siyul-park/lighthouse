@@ -56,7 +56,7 @@ pub use models::{
     request_of,
 };
 pub use notices::Notices;
-pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
+pub use queries::{AttributeSource, Level, NoQueries, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use runtime::{AttributeCounter, Runtime};
 use serde::{Deserialize, Serialize};
@@ -385,9 +385,9 @@ pub trait LanguageProvider: Send + Sync {
 pub struct CheckerManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
-    /// The uid of the catalog rule this compiled rule enforces: what its findings'
+    /// The uid of the catalog rule this checker enforces: what its findings'
     /// fingerprints are seeded with, so that renaming the rule moves none
-    /// of them. `None` for a compiled rule no catalog rule describes.
+    /// of them. `None` for a checker no catalog rule describes.
     pub uid: Option<String>,
     pub severity: Severity,
     pub scope: RunScope,
@@ -520,7 +520,7 @@ pub trait Plugin {
         Vec::new()
     }
     /// What the attributes of rules are pulled with, if the plugin owns them.
-    fn pulling(&self) -> Option<Arc<dyn Pulling>> {
+    fn attribute_source(&self) -> Option<Arc<dyn AttributeSource>> {
         None
     }
     /// The files and the head-of-file markers that tell the generated code of

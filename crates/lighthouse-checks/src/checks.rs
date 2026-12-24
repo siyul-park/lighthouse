@@ -15,7 +15,7 @@ use crate::{
     graph::Pulls,
 };
 
-/// A plugin whose compiled rules and fixers are the catalog rules of one pack.
+/// A plugin whose checkers and fixers are the catalog rules of one pack.
 pub struct Checks {
     pulls: Arc<Pulls>,
     manifest: PluginManifest,
@@ -91,7 +91,7 @@ impl Plugin for Checks {
     }
 
     /// The attributes of the checks, pulled from the graph.
-    fn pulling(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::Pulling>> {
+    fn attribute_source(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::AttributeSource>> {
         Some(self.pulls.clone())
     }
 

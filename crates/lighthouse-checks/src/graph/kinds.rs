@@ -16,7 +16,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::ucm::{CodeModel, Held, SymbolId, View};
-use lighthouse_plugin::{Checker, Pulling, Queries, Reads, TestNaming, Workspace};
+use lighthouse_plugin::{AttributeSource, Checker, Queries, Reads, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -191,7 +191,7 @@ impl Pulls {
     }
 }
 
-impl Pulling for Pulls {
+impl AttributeSource for Pulls {
     fn attribute_params(
         &self,
         graph: &mut Graph,

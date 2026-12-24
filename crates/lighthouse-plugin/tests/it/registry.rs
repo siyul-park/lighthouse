@@ -171,7 +171,7 @@ fn higher_priority_providers_come_first_and_ties_keep_registration_order() {
 }
 
 #[test]
-fn rule_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
+fn checker_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
     let mut meta = manifest("design/new");
     let by_name = meta.fingerprint("pkg::f#function", "snippet");
     assert_eq!(

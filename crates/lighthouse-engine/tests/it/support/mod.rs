@@ -356,20 +356,20 @@ pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capabil
 pub struct Double {
     pub manifest: PluginManifest,
     pub languages: Cell<Vec<Box<dyn LanguageProvider>>>,
-    pub rules: Cell<Vec<Box<dyn Checker>>>,
+    pub checkers: Cell<Vec<Box<dyn Checker>>>,
     pub fixers: Cell<Vec<Box<dyn Fixer>>>,
 }
 
 impl Double {
     /// The plugin `id` of the toy language with `rules` and `fixers`.
-    pub fn new(id: &str, rules: Vec<Box<dyn Checker>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
+    pub fn new(id: &str, checkers: Vec<Box<dyn Checker>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
         Self {
             manifest: PluginManifest {
                 id: id.to_owned(),
                 version: "0".to_owned(),
             },
             languages: Cell::new(vec![Box::new(Toy(toy()))]),
-            rules: Cell::new(rules),
+            checkers: Cell::new(checkers),
             fixers: Cell::new(fixers),
         }
     }
@@ -402,7 +402,7 @@ impl Plugin for Double {
     }
 
     fn checkers(&self) -> Vec<Box<dyn Checker>> {
-        self.rules.take()
+        self.checkers.take()
     }
 
     fn fixers(&self) -> Vec<Box<dyn Fixer>> {

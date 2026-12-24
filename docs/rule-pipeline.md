@@ -450,11 +450,13 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | Concept | Name | Standard |
 | --- | --- | --- |
 | Resource envelope | `apiVersion`, `kind`, `metadata`, `spec` | Kubernetes Resource Model |
-| Rule record and status | `title`, `status` (`proposed`/`accepted`/`rejected`/`deprecated`/`superseded`), `supersedes`, `consequences` | ADR (Nygard), MADR |
+| What was decided, and why: the catalog entry with its severity, check, params, examples and fix; the one authored concept | rule (`Rule`), with `title`, `status` (`proposed`/`accepted`/`rejected`/`deprecated`/`superseded`), `supersedes`, `consequences` | ADR (Nygard), MADR |
+| What the engine builds from a rule's `check` and `fix` and runs; its findings carry the id of the catalog rule | `Checker`, `Fixer` | ruff `Checker` |
+| What the engine knows of the code; the language of a file | code model (`CodeModel`); `language` | LSP `languageId` |
 | Requirement wording | MUST, SHOULD, MAY | RFC 2119 |
 | Severity, and the counts of a run by it | `error`, `warn`, `info` | ESLint levels; mapped to SARIF `error`/`warning`/`note` and LSP Error/Warning/Information |
-| Results | `pass`, `fail`, `notApplicable`, `review` | SARIF `result.kind` |
-| Suppression of a finding | `suppression` (`Suppression`): `inSource`, `external`, `justification` | SARIF suppression |
+| Label on one subject: a judgment, not ground truth, of one meaning version of a rule, and attributed | `pass`, `fail`, `notApplicable`; `review` while open | SARIF `result.kind` |
+| A finding that is right and left in place on purpose | `suppression` (`Suppression`): `inSource` (a directive such as `lighthouse:disable-next-line <rule> -- <reason>`) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise | SARIF suppression |
 | Kept out of a report by a judgment; by a directive or the tool that found it | `suppressed`; `allowed` | none |
 | The judgment on a finding and what it does to it now | `ruling`, with its `standing` | none |
 | Where a finding stands in its life; how a run ended | `status` | none |

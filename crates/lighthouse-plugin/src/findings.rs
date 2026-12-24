@@ -559,8 +559,8 @@ fn outcome(error: PluginError, id: &str) -> Error {
 }
 
 fn queries_of<'g>(graph: &'g Graph, runtime: &'g Runtime) -> Pulled<'g> {
-    let inner: Box<dyn Queries + 'g> = match runtime.registry.pulling() {
-        Some(pulling) => pulling.queries(graph),
+    let inner: Box<dyn Queries + 'g> = match runtime.registry.attribute_source() {
+        Some(attribute_source) => attribute_source.queries(graph),
         None => Box::new(NoQueries),
     };
     Pulled {

@@ -120,7 +120,7 @@ impl Fixer for Done {
     }
 }
 
-fn rules() -> Vec<Box<dyn Checker>> {
+fn checkers() -> Vec<Box<dyn Checker>> {
     let marker = |id: &str, word| -> Box<dyn Checker> {
         Box::new(Marker {
             meta: CheckerManifest {
@@ -147,7 +147,7 @@ fn registry() -> Registry {
         ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
     });
     let done = Done(fixer("fake/marker"));
-    let fake = Double::new("fake", rules(), vec![Box::new(done)]);
+    let fake = Double::new("fake", checkers(), vec![Box::new(done)]);
     registry_of(&[fake.with_languages(vec![Box::new(notes)])])
 }
 

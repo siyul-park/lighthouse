@@ -324,11 +324,11 @@ pub struct Engine {
     projects: Projects,
     /// The models the configuration binds to its rules.
     pub(crate) binding: BoundModels,
-    /// Compiled rules whose catalog rule is not in force (proposed, rejected,
+    /// Checkers whose catalog rule is not in force (proposed, rejected,
     /// deprecated or superseded): they run only when a run selects them by id, such as
     /// `rule test`; configuration and projects never enable them.
     unenforced: BTreeSet<String>,
-    /// Compiled rules whose catalog rule is about the project's own documents (the `spec`
+    /// Checkers whose catalog rule is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
     /// The rules of the catalog as the nodes a suppression directive refers
@@ -426,7 +426,7 @@ impl ModelOptions {
 impl Engine {
     /// `root` is the directory of `lighthouse.toml`; globs match paths relative to it.
     /// `catalog` supplies the projects `extends` names and which rules are
-    /// in force; a compiled rule no catalog rule describes is in force.
+    /// in force; a checker no catalog rule describes is in force.
     pub fn new(
         registry: impl Into<Arc<Registry>>,
         config: Config,

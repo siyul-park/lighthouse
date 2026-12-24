@@ -324,7 +324,7 @@ impl Engine {
     /// relation of a subject may lead to any, and an attribute there takes the
     /// params in force there.
     fn params_in_force(&self, graph: &mut Graph, run: &Judgment) -> Result<(), Error> {
-        let Some(pulling) = self.registry.pulling() else {
+        let Some(attribute_source) = self.registry.attribute_source() else {
             return Ok(());
         };
         // Whatever the run selects, so that what it keeps does not depend on
@@ -352,7 +352,7 @@ impl Engine {
         }
         for ((_, language), (configured, files)) in groups {
             let params = self.resolved_params(&configurable, &configured, language)?;
-            pulling.attribute_params(graph, &files, params)?;
+            attribute_source.attribute_params(graph, &files, params)?;
         }
         Ok(())
     }
@@ -432,12 +432,12 @@ impl Engine {
         let mut nodes = in_pool(|| {
             graph.par_map(keys, move |graph, key| {
                 let found = graph.query(&FINDINGS, key);
-                if let (Some((left, reads)), Some(pulling)) =
-                    (releases.get(&key.1), registry.pulling())
+                if let (Some((left, reads)), Some(attribute_source)) =
+                    (releases.get(&key.1), registry.attribute_source())
                     && left.fetch_sub(1, Ordering::AcqRel) == 1
                 {
                     for (kind, reads) in reads {
-                        pulling.release(graph, (kind, reads), &key.1)?;
+                        attribute_source.release(graph, (kind, reads), &key.1)?;
                     }
                 }
                 found

@@ -26,7 +26,7 @@ use crate::{
     native::class_of,
 };
 
-/// A compiled rule built from a catalog rule and its check blocks.
+/// A checker built from a catalog rule and its check blocks.
 #[derive(Clone)]
 pub(crate) struct RuleChecker {
     meta: CheckerManifest,
@@ -37,7 +37,7 @@ pub(crate) struct RuleChecker {
 
 /// The blocks of a rule, compiled, and which files each judges. A CEL block
 /// (or a model block, which stands on one) is routed by language here; the
-/// command blocks are routed by their own [`CommandRule`].
+/// command blocks are routed by their own [`CommandChecker`].
 struct Kinds {
     /// The rule's own CEL block.
     default: Option<Arc<CelChecker>>,

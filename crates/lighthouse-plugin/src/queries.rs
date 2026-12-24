@@ -17,7 +17,7 @@ pub trait Queries: Sync {
 /// What the attributes of rules are made of, supplied by the plugin that owns them:
 /// the inputs they read, and the queries over the graph of the engine that
 /// answer them.
-pub trait Pulling: Any + Send + Sync {
+pub trait AttributeSource: Any + Send + Sync {
     /// Sets the inputs the attributes of `rules` read.
     fn inputs(
         &self,

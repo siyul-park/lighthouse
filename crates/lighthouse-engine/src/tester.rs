@@ -67,7 +67,7 @@ struct Planting<'a> {
 /// rules and the catalog the rules.
 pub type Plant<'a> = Box<dyn Fn(Files) -> Result<Planted, String> + Send + Sync + 'a>;
 
-/// The compiled rules and the catalog an example plants.
+/// The checkers and the catalog an example plants.
 pub struct Planted {
     pub registry: Registry,
     pub catalog: Catalog,

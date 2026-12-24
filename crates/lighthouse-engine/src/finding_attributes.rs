@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_graph::Graph;
 use lighthouse_model::{Diagnostic, ucm::SymbolId};
-use lighthouse_plugin::Pulling;
+use lighthouse_plugin::AttributeSource;
 use serde_json::{Map, Value, json};
 
 use crate::{Error, engine::Input};
@@ -14,14 +14,14 @@ pub(crate) struct FindingAttributes<'a> {
     project: &'a dyn CodeModel,
     graph: &'a Graph,
     /// What measures the code.
-    measuring: Option<&'a dyn Pulling>,
+    measuring: Option<&'a dyn AttributeSource>,
     lines: BTreeMap<&'a Path, usize>,
 }
 
 impl<'a> FindingAttributes<'a> {
     pub(crate) fn new(
         (project, graph): (&'a dyn CodeModel, &'a Graph),
-        measuring: Option<&'a dyn Pulling>,
+        measuring: Option<&'a dyn AttributeSource>,
         inputs: &'a [Input],
     ) -> Self {
         let lines = inputs
@@ -106,7 +106,9 @@ impl<'a> FindingAttributes<'a> {
 
     fn measures(&self, file: &Path, symbol: &SymbolId) -> Result<Value, Error> {
         let measures = match self.measuring {
-            Some(pulling) => pulling.measures(self.graph, &file.to_string_lossy(), symbol)?,
+            Some(attribute_source) => {
+                attribute_source.measures(self.graph, &file.to_string_lossy(), symbol)?
+            }
             None => Map::new(),
         };
         Ok(Value::Object(measures))

@@ -124,7 +124,7 @@ const RULES: [(&str, Judge); 7] = [
     ("toy/stray", Judge::Stray),
 ];
 
-fn rules() -> Vec<Box<dyn Checker>> {
+fn checkers() -> Vec<Box<dyn Checker>> {
     RULES
         .iter()
         .map(|(id, judge)| -> Box<dyn Checker> {
@@ -152,7 +152,7 @@ fn registry(crash: bool) -> Registry {
         manifest: LanguageManifest::new("rust", vec!["**/*.rs".to_owned()]),
         crash,
     };
-    let toy = Double::new("toy", rules(), Vec::new());
+    let toy = Double::new("toy", checkers(), Vec::new());
     registry_of(&[toy.with_languages(vec![Box::new(provider)])])
 }
 

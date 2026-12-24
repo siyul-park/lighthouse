@@ -479,7 +479,7 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
             .unwrap();
     let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
     let checks = crate::Checks::new(&comp, "local", &local).unwrap();
-    let pulling = lighthouse_plugin::Plugin::pulling(&checks).unwrap();
+    let attribute_source = lighthouse_plugin::Plugin::attribute_source(&checks).unwrap();
     let specs = [spec("m0", &["x"])];
     let options = Options::default().data(runtime());
     let graph = primed(Graph::in_memory(options).unwrap(), &specs);
@@ -495,7 +495,7 @@ fn what_a_rule_releases_of_a_file_is_computed_again_comments_included() {
     graph.take_executed();
 
     for (kind, _) in &pulls {
-        pulling
+        attribute_source
             .release(&graph, (kind.name(), &everything()), &file)
             .unwrap();
     }

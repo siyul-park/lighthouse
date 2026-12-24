@@ -18,9 +18,9 @@ use lighthouse_model::{
     ucm::{Applicability, Fragment},
 };
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error as PluginError, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Unit,
-    Workspace,
+    AttributeSource, Checker, CheckerManifest, Context, Error as PluginError, Fragments, Indexed,
+    LanguageManifest, LanguageProvider, NoQueries, Plugin, PluginManifest, Queries, Reads,
+    Registry, Unit, Workspace,
 };
 use lighthouse_spec::Config;
 use tempfile::TempDir;
@@ -180,7 +180,7 @@ fn symbol_names() -> Reads {
 /// The attributes of the plugin: it has none, and keeps what it is told to drop.
 struct Recorder(Released);
 
-impl Pulling for Recorder {
+impl AttributeSource for Recorder {
     fn inputs(&self, _: &mut Graph, _: &[&dyn Checker], _: &Workspace) -> Result<(), GraphError> {
         Ok(())
     }
@@ -236,7 +236,7 @@ impl Plugin for CountingPlugin {
             Arc::clone(&self.counted.bulk),
         ))]
     }
-    fn pulling(&self) -> Option<Arc<dyn Pulling>> {
+    fn attribute_source(&self) -> Option<Arc<dyn AttributeSource>> {
         Some(Arc::new(Recorder(Arc::clone(&self.counted.released))))
     }
     fn checkers(&self) -> Vec<Box<dyn Checker>> {

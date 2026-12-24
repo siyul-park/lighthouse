@@ -125,7 +125,7 @@ impl Checker for Fake {
 }
 
 /// A rule of each kind of scope and need.
-fn rules() -> Vec<Box<dyn Checker>> {
+fn checkers() -> Vec<Box<dyn Checker>> {
     vec![
         Box::new(Fake {
             meta: meta("fake/each", RunScope::File, &[]),
@@ -186,7 +186,7 @@ fn batched_as(
         crash_on,
         batches: Arc::clone(&batches),
     };
-    let fake = Double::new("fake", rules(), Vec::new()).with_languages(vec![Box::new(any)]);
+    let fake = Double::new("fake", checkers(), Vec::new()).with_languages(vec![Box::new(any)]);
     (registry_of(&[fake]), batches)
 }
 

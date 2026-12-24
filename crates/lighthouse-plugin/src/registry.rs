@@ -7,8 +7,8 @@ use std::{
 use lighthouse_model::GeneratedSpec;
 
 use crate::{
-    CelCatalog, CelLibrary, Checker, Error, Fixer, LanguageManifest, LanguageProvider, ModelClient,
-    Plugin, PluginManifest, Pulling,
+    AttributeSource, CelCatalog, CelLibrary, Checker, Error, Fixer, LanguageManifest,
+    LanguageProvider, ModelClient, Plugin, PluginManifest,
 };
 
 /// The registered plugins and everything they contribute. `register` is atomic,
@@ -23,7 +23,7 @@ pub struct Registry {
     fixers: BTreeMap<String, Box<dyn Fixer>>,
     models: BTreeMap<String, Box<dyn ModelClient>>,
     libraries: Vec<Box<dyn CelLibrary>>,
-    pulling: Option<Arc<dyn Pulling>>,
+    attribute_source: Option<Arc<dyn AttributeSource>>,
 }
 
 impl Registry {
@@ -40,11 +40,11 @@ impl Registry {
         let libraries = plugin.cel_libraries();
         let ignores = plugin.ignores();
         let generated = plugin.generated();
-        let pulling = plugin.pulling();
-        if let (Some(have), Some(new)) = (&self.pulling, &pulling)
+        let attribute_source = plugin.attribute_source();
+        if let (Some(have), Some(new)) = (&self.attribute_source, &attribute_source)
             && !Arc::ptr_eq(have, new)
         {
-            return Err(Error::Pulling(manifest.id));
+            return Err(Error::AttributeSource(manifest.id));
         }
         let id = manifest.id.as_str();
         let own = |model: &str| model == id;
@@ -104,20 +104,20 @@ impl Registry {
         self.models
             .extend(models.into_iter().map(|m| (m.manifest().id.clone(), m)));
         self.libraries.extend(libraries);
-        self.pulling = pulling.or(self.pulling.take());
+        self.attribute_source = attribute_source.or(self.attribute_source.take());
         Ok(())
     }
 
     /// Pulls the attributes with `pulling` from now on, in place of what a plugin
     /// registered: for the plugin that stacks on the others a catalog they
     /// were not made from. Plugins registered after it bring this one.
-    pub fn replace_pulling(&mut self, pulling: Arc<dyn Pulling>) {
-        self.pulling = Some(pulling);
+    pub fn replace_attribute_source(&mut self, attribute_source: Arc<dyn AttributeSource>) {
+        self.attribute_source = Some(attribute_source);
     }
 
     /// What the attributes of the rules are pulled with, when a plugin supplies it.
-    pub fn pulling(&self) -> Option<&dyn Pulling> {
-        self.pulling.as_deref()
+    pub fn attribute_source(&self) -> Option<&dyn AttributeSource> {
+        self.attribute_source.as_deref()
     }
 
     /// The `ignores` of each registered plugin, by plugin id, in the order

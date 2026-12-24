@@ -17,7 +17,7 @@ The spec kinds (Rule, Pack, Project, check and fix specs, params schema) and the
 ## Invariants
 
 - A rule that fails validation is an `Error`, never skipped. The catalogs of plugins and of a project are validated at every load; the bundled one is the text the binary was built with, so the tests validate it and a run does not.
-- Spec only describes; the bridge from a catalog rule to the engine's `Rule` lives in checks.
+- Spec only describes; the bridge from a catalog rule to the engine's `Checker` lives in checks.
 - Kinds live here, their envelope and formats in model; docs rendering lives in report.
 - A rule's meaning version hashes its requirement, severity, scope and params, never its `check`; changing those stops judgments from standing.
 

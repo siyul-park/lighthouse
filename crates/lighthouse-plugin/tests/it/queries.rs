@@ -5,27 +5,28 @@ use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::Graph;
 use lighthouse_plugin::{
-    Checker, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Workspace,
+    AttributeSource, Checker, Level, NoQueries, Plugin, PluginManifest, Queries, Reads, Registry,
+    Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
 }
 
-struct Pulled(PluginManifest, Arc<dyn Pulling>);
+struct Pulled(PluginManifest, Arc<dyn AttributeSource>);
 
 impl Plugin for Pulled {
     fn manifest(&self) -> &PluginManifest {
         &self.0
     }
-    fn pulling(&self) -> Option<Arc<dyn Pulling>> {
+    fn attribute_source(&self) -> Option<Arc<dyn AttributeSource>> {
         Some(self.1.clone())
     }
 }
 
 struct Nothing;
 
-impl Pulling for Nothing {
+impl AttributeSource for Nothing {
     fn attribute_params(
         &self,
         _: &mut lighthouse_graph::Graph,
@@ -88,30 +89,31 @@ fn reads_merge() {
     assert!(!reads.related[0].dynamic);
 }
 
-fn named(id: &str, pulling: &Arc<dyn Pulling>) -> Pulled {
+fn named(id: &str, attribute_source: &Arc<dyn AttributeSource>) -> Pulled {
     Pulled(
         PluginManifest {
             id: id.to_owned(),
             version: "0".to_owned(),
         },
-        pulling.clone(),
+        attribute_source.clone(),
     )
 }
 
 #[test]
 fn registry_pulling() {
     let mut registry = Registry::default();
-    assert!(registry.pulling().is_none());
-    let pulling: Arc<dyn Pulling> = Arc::new(Nothing);
+    assert!(registry.attribute_source().is_none());
+    let attribute_source: Arc<dyn AttributeSource> = Arc::new(Nothing);
 
-    registry.register(&named("t", &pulling)).unwrap();
+    registry.register(&named("t", &attribute_source)).unwrap();
 
-    assert!(registry.pulling().is_some());
+    assert!(registry.attribute_source().is_some());
 }
 
 #[test]
 fn registry_register_takes_plugins_that_pull_the_attributes_the_same_way_and_refuses_another() {
-    let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
+    let (one, other): (Arc<dyn AttributeSource>, Arc<dyn AttributeSource>) =
+        (Arc::new(Nothing), Arc::new(Nothing));
     let mut registry = Registry::default();
     registry.register(&named("first", &one)).unwrap();
 
@@ -119,17 +121,18 @@ fn registry_register_takes_plugins_that_pull_the_attributes_the_same_way_and_ref
     let another = registry.register(&named("third", &other));
 
     assert!(same.is_ok());
-    assert!(matches!(another, Err(lighthouse_plugin::Error::Pulling(id)) if id == "third"));
+    assert!(matches!(another, Err(lighthouse_plugin::Error::AttributeSource(id)) if id == "third"));
     assert!(!registry.has_plugin("third"), "nothing of it is kept");
 }
 
 #[test]
 fn registry_replace_pulling() {
-    let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
+    let (one, other): (Arc<dyn AttributeSource>, Arc<dyn AttributeSource>) =
+        (Arc::new(Nothing), Arc::new(Nothing));
     let mut registry = Registry::default();
     registry.register(&named("first", &one)).unwrap();
 
-    registry.replace_pulling(other.clone());
+    registry.replace_attribute_source(other.clone());
 
     assert!(registry.register(&named("second", &other)).is_ok());
     assert!(registry.register(&named("third", &one)).is_err());
