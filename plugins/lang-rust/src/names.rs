@@ -59,32 +59,32 @@ pub(crate) enum Res {
 /// outside the project.
 #[derive(Default)]
 pub(crate) struct Written {
-    pub path: Vec<String>,
-    pub leaves: bool,
+    pub(crate) path: Vec<String>,
+    pub(crate) leaves: bool,
 }
 
 pub(crate) struct Index<'t> {
-    pub tree: &'t Tree,
-    pub names: Vec<ModNames>,
-    pub externs: Vec<BTreeMap<String, ModId>>,
-    pub fields: HashMap<String, BTreeMap<String, Field>>,
-    pub variants: HashMap<String, BTreeMap<String, Sym>>,
-    pub aliases: HashMap<String, (syn::Type, TyCx)>,
-    pub assoc: HashMap<String, BTreeMap<String, Vec<Assoc>>>,
-    pub trait_impls: HashMap<String, Vec<Sym>>,
+    pub(crate) tree: &'t Tree,
+    pub(crate) names: Vec<ModNames>,
+    pub(crate) externs: Vec<BTreeMap<String, ModId>>,
+    pub(crate) fields: HashMap<String, BTreeMap<String, Field>>,
+    pub(crate) variants: HashMap<String, BTreeMap<String, Sym>>,
+    pub(crate) aliases: HashMap<String, (syn::Type, TyCx)>,
+    pub(crate) assoc: HashMap<String, BTreeMap<String, Vec<Assoc>>>,
+    pub(crate) trait_impls: HashMap<String, Vec<Sym>>,
     /// The project traits each type states that it implements, by id, as the
     /// type's own fragment says them: an impl block counts when it declares a
     /// member or sits in the file of the type's module.
-    pub implementing: HashMap<String, Vec<String>>,
-    pub trait_methods: HashMap<String, BTreeMap<String, Assoc>>,
-    pub sigs: HashMap<String, Sig>,
-    pub variant_owner: HashMap<String, Sym>,
-    pub trait_docs: HashMap<String, String>,
+    pub(crate) implementing: HashMap<String, Vec<String>>,
+    pub(crate) trait_methods: HashMap<String, BTreeMap<String, Assoc>>,
+    pub(crate) sigs: HashMap<String, Sig>,
+    pub(crate) variant_owner: HashMap<String, Sym>,
+    pub(crate) trait_docs: HashMap<String, String>,
     /// Inherent methods by name, with whether each is `pub`: the candidates of
     /// a call whose receiver type is unknown.
-    pub inherent_methods: HashMap<String, Vec<(String, ModId, bool)>>,
-    pub exported: HashSet<String>,
-    pub exported_mods: HashSet<ModId>,
+    pub(crate) inherent_methods: HashMap<String, Vec<(String, ModId, bool)>>,
+    pub(crate) exported: HashSet<String>,
+    pub(crate) exported_mods: HashSet<ModId>,
     children: HashMap<(ModId, String), ModId>,
 }
 
@@ -133,35 +133,35 @@ pub(crate) type ModId = usize;
 /// A declared, nameable item of the project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Sym {
-    pub id: String,
-    pub name: String,
-    pub kind: SymbolKind,
-    pub module: ModId,
-    pub vis: Visibility,
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) kind: SymbolKind,
+    pub(crate) module: ModId,
+    pub(crate) vis: Visibility,
 }
 
 /// Where a type written in source is read: its module, the type `Self` stands
 /// for and the generic parameters in scope.
 #[derive(Clone)]
 pub(crate) struct TyCx {
-    pub module: ModId,
-    pub self_ty: Option<Sym>,
-    pub generics: Generics,
+    pub(crate) module: ModId,
+    pub(crate) self_ty: Option<Sym>,
+    pub(crate) generics: Generics,
 }
 
 /// Generic parameters in scope with the first trait bound of each.
 pub(crate) type Generics = Rc<BTreeMap<String, Option<syn::Path>>>;
 
 pub(crate) struct Field {
-    pub ty: syn::Type,
-    pub cx: TyCx,
-    pub id: String,
+    pub(crate) ty: syn::Type,
+    pub(crate) cx: TyCx,
+    pub(crate) id: String,
 }
 
 pub(crate) struct Assoc {
-    pub id: String,
-    pub kind: SymbolKind,
-    pub via_trait: Option<ViaTrait>,
+    pub(crate) id: String,
+    pub(crate) kind: SymbolKind,
+    pub(crate) via_trait: Option<ViaTrait>,
 }
 
 #[derive(Clone)]
@@ -171,20 +171,20 @@ pub(crate) enum ViaTrait {
 }
 
 pub(crate) struct Sig {
-    pub ret: Option<syn::Type>,
-    pub cx: TyCx,
+    pub(crate) ret: Option<syn::Type>,
+    pub(crate) cx: TyCx,
     /// The name of each parameter in order, `self` for the receiver; `None`
     /// for one written as a pattern that names no single binding.
-    pub params: Vec<Option<String>>,
+    pub(crate) params: Vec<Option<String>>,
     /// The first parameter is the receiver, which a method call does not pass.
-    pub receiver: bool,
+    pub(crate) receiver: bool,
 }
 
 #[derive(Default)]
 pub(crate) struct ModNames {
-    pub types: BTreeMap<String, Def>,
-    pub values: BTreeMap<String, Def>,
-    pub uses: Vec<UseEntry>,
+    pub(crate) types: BTreeMap<String, Def>,
+    pub(crate) values: BTreeMap<String, Def>,
+    pub(crate) uses: Vec<UseEntry>,
 }
 
 #[derive(Debug, Clone)]
@@ -195,13 +195,13 @@ pub(crate) enum Def {
 
 #[derive(Debug, Clone)]
 pub(crate) struct UseEntry {
-    pub vis: Visibility,
-    pub path: Vec<String>,
+    pub(crate) vis: Visibility,
+    pub(crate) path: Vec<String>,
     /// The bound name, `*` for a glob and `_` for an anonymous import.
-    pub name: String,
-    pub module: ModId,
+    pub(crate) name: String,
+    pub(crate) module: ModId,
     /// The `use` item the entry comes from, as written.
-    pub span: Span,
+    pub(crate) span: Span,
 }
 
 pub(crate) fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
