@@ -33,6 +33,7 @@ mod imports;
 mod load_order;
 mod rename;
 mod spacing;
+mod survey;
 
 impl<'a> Sources<'a> {
     /// The texts of a round: the overlays, else the disk.
@@ -209,7 +210,9 @@ impl<'a> Lowerer<'a> {
                 }
             }
         }
-        let separation = self.separation(&text, &block)?;
+        let separation = self
+            .survey(&file)?
+            .separation(block.container, block.scope.as_ref());
         let range = with_blank(&text, block.lines.clone(), Some(separation));
         Ok(vec![TextEdit::delete(file, range)])
     }
@@ -280,7 +283,8 @@ impl<'a> Lowerer<'a> {
             ));
         }
         let text = self.sources.text(&file)?;
-        let separation = self.separation(&text, &moved)?;
+        let survey = self.survey(&file)?;
+        let separation = survey.separation(moved.container, moved.scope.as_ref());
         let removal = with_blank(&text, moved.carried.clone(), Some(separation));
         let eol = eol_of(&text);
         let mut block = text[moved.carried.clone()].to_owned();
@@ -301,7 +305,7 @@ impl<'a> Lowerer<'a> {
             return Err("the target lies inside the moved declaration".to_owned());
         }
         self.keeps_imports(
-            &file,
+            &survey.imports,
             &text,
             &[(moved.lines.start, at, moved.symbol.id.module().to_owned())],
         )?;
@@ -343,7 +347,7 @@ impl<'a> Lowerer<'a> {
         }
         let text = self.sources.text(&file)?;
         let blocks = self.units(blocks)?;
-        let imports = self.imports(&file, &text);
+        let survey = self.survey(&file)?;
         let mut containers: BTreeMap<(Option<usize>, Option<&SymbolId>), Vec<&Block>> =
             BTreeMap::new();
         for block in &blocks {
@@ -375,7 +379,10 @@ impl<'a> Lowerer<'a> {
             let weights: Vec<usize> = current
                 .iter()
                 .map(|b| {
-                    let followed = imports.iter().any(|(site, _)| site.start >= b.lines.end);
+                    let followed = survey
+                        .imports
+                        .iter()
+                        .any(|(site, _)| site.start >= b.lines.end);
                     if b.symbol.kind == SymbolKind::Test && !followed {
                         current.len() + 1
                     } else {
@@ -391,7 +398,7 @@ impl<'a> Lowerer<'a> {
             .iter()
             .map(|p| (p.lines.start, p.at, p.module.clone()))
             .collect();
-        self.keeps_imports(&file, &text, &imports)?;
+        self.keeps_imports(&survey.imports, &text, &imports)?;
         self.keeps_load_order(&file, &text, &places)?;
         Ok(edits)
     }
@@ -523,20 +530,6 @@ impl<'a> Lowerer<'a> {
             scope: self.scope_of(symbol),
             group: container.group,
         })
-    }
-
-    /// The blank lines that set the declarations of the scope of `of` apart.
-    fn separation(&self, text: &str, of: &Block) -> Result<usize, String> {
-        let mut spans: Vec<Range<usize>> = self
-            .project
-            .symbols_in(&of.symbol.file)
-            .filter_map(|s| self.block(&Node::Symbol(s.id.clone())).ok())
-            .filter(|b| b.group.is_none() && b.container == of.container && b.scope == of.scope)
-            .map(|b| b.carried)
-            .collect();
-        spans.sort_by_key(|s| s.start);
-        spans.dedup();
-        Ok(spacing::separation(text, &spans))
     }
 
     /// `at`, moved up over the comments above it that have their lines to
