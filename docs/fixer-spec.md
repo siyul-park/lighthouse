@@ -52,8 +52,12 @@ fix:
   finding of the rule is hidden, by a directive or a judgment, in the finding's file, or in any
   file for `scope: files`; the specs grouped with it stay too. It also leaves in place one that
   the order puts before a declaration of its owner in an earlier block, and a finding about
-  either is left alone, saying why. A preview kept for an application is applied as it was
-  shown.
+  either is left alone, saying why.
+- **A kept preview is applied as it was shown, or nothing is.** An application writes nothing, and
+  says why, when the findings it names were not all shown the same change, or
+  when a change shown is also for a finding that a directive or a judgment hides since. When a later
+  preview replaces the change of all the named findings, that later one is what was shown last, and
+  the command applies the last shown change.
 - **Scope** is one value for a `cel` and a `model` fix: `symbol` (the extent of the finding),
   `file` (its file), `references` (the default: its file and the files that refer to the symbols
   the change touches, transitively, so a changed signature comes with its callers, and a caller

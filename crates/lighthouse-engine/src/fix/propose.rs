@@ -122,8 +122,8 @@ pub(super) struct Proposer<'e> {
     pub(super) models: Option<ModelFixer<'e>>,
     /// Whether the fixes a run withholds are kept for a later run.
     keeping: bool,
-    /// The previews to keep when the run ends, by fingerprint.
-    pending: RefCell<Vec<(Fingerprint, String)>>,
+    /// The previews to keep when the run ends.
+    pending: RefCell<Vec<Proposal>>,
     /// The time the programs of command fixes ran.
     pub(super) command_time: Cell<Duration>,
 }
@@ -696,11 +696,87 @@ impl Proposer<'_> {
 
     /// Keeps `proposal`, which the run withholds, for an application.
     pub(super) fn keep(&self, proposal: &Proposal) {
-        if let (true, Ok(shown)) = (self.keeping, serde_json::to_string(proposal)) {
-            self.pending
-                .borrow_mut()
-                .push((proposal.fingerprint.clone(), shown));
+        if self.keeping {
+            self.pending.borrow_mut().push(proposal.clone());
         }
+    }
+
+    /// The preview kept for the finding `fingerprint`, if the graph has one.
+    fn shown(&self, fingerprint: &Fingerprint) -> Option<Proposal> {
+        let shown = self.keeping.then(|| {
+            let guard = self.engine.lock_graph();
+            let graph = guard.as_ref()?;
+            graph
+                .input(&PREVIEW, &fingerprint.as_str().to_owned())
+                .ok()?
+        });
+        shown
+            .flatten()
+            .and_then(|shown| serde_json::from_str(&shown).ok())
+    }
+
+    /// Why an application of previews writes nothing, if it must not: the
+    /// findings it names no longer share one shown change, or that change is
+    /// also for a finding hidden since it was shown.
+    pub(super) fn unapproved(&self, outcome: &Outcome) -> Vec<DeclinedFix> {
+        if !self.applies_previews() {
+            return Vec::new();
+        }
+        let named: Vec<&Diagnostic> = outcome
+            .diagnostics
+            .iter()
+            .chain(outcome.suppressed.iter().map(|s| &s.diagnostic))
+            .filter(|d| {
+                let print = d.fingerprint.as_str();
+                self.run.fingerprints.iter().any(|p| print.starts_with(p))
+            })
+            .collect();
+        let kept: Vec<Option<Proposal>> =
+            named.iter().map(|d| self.shown(&d.fingerprint)).collect();
+        let Some(first) = kept.iter().flatten().next() else {
+            return Vec::new();
+        };
+        let same = |other: &Proposal| other.edits == first.edits && other.bases == first.bases;
+        let hidden = self.hidden_findings(outcome);
+        let shown_for_hidden = hidden
+            .iter()
+            .any(|(print, _)| self.shown(print).is_some_and(|p| same(&p)));
+        let unshown = named.iter().zip(&kept).any(|(d, p)| {
+            p.is_none()
+                && self
+                    .binding(&d.rule_id)
+                    .is_some_and(|b| b.fixer == FixedBy::Model || b.cap == Safety::Unsafe)
+        });
+        let why = if !kept.iter().flatten().all(same) || unshown {
+            "the findings named were shown different changes, or some none: apply one preview at a time, or fix again"
+        } else if shown_for_hidden || named.iter().any(|d| hidden.contains_key(&d.fingerprint)) {
+            "the change shown is also for a finding that a directive or a judgment hides now: fix again for a new preview"
+        } else {
+            return Vec::new();
+        };
+        named
+            .iter()
+            .map(|d| declining(d, format!("nothing is written: {why}")))
+            .collect()
+    }
+
+    /// The findings a directive or a judgment hides.
+    fn hidden_findings<'o>(
+        &self,
+        outcome: &'o Outcome,
+    ) -> BTreeMap<&'o Fingerprint, &'o Diagnostic> {
+        outcome
+            .suppressed
+            .iter()
+            .map(|s| &s.diagnostic)
+            .chain(
+                outcome
+                    .diagnostics
+                    .iter()
+                    .filter(|d| self.run.skip.contains(&d.fingerprint)),
+            )
+            .map(|d| (&d.fingerprint, d))
+            .collect()
     }
 
     /// The preview kept for the finding `fingerprint`: `None` when none was
@@ -711,17 +787,7 @@ impl Proposer<'_> {
         fingerprint: &Fingerprint,
         sources: &Sources,
     ) -> Result<Option<Proposal>, String> {
-        let shown = self.keeping.then(|| {
-            let guard = self.engine.lock_graph();
-            let graph = guard.as_ref()?;
-            graph
-                .input(&PREVIEW, &fingerprint.as_str().to_owned())
-                .ok()?
-        });
-        let Some(proposal) = shown
-            .flatten()
-            .and_then(|shown| serde_json::from_str::<Proposal>(&shown).ok())
-        else {
+        let Some(proposal) = self.shown(fingerprint) else {
             return Ok(None);
         };
         let stale = proposal.bases.iter().find(|(file, base)| {
@@ -739,19 +805,38 @@ impl Proposer<'_> {
     }
 
     /// Writes what the run kept, and the graph with it; why it could not, if
-    /// it could not.
-    pub(super) fn finish_kept(&self) -> Option<String> {
+    /// it could not. A preview kept for a finding hidden now, of a change that
+    /// is shown again without it, is dropped: the new one is what was shown.
+    pub(super) fn finish_kept(&self, outcome: &Outcome) -> Option<String> {
+        let kept = self.pending.take();
+        let dropped: Vec<&Fingerprint> = self
+            .hidden_findings(outcome)
+            .into_keys()
+            .filter(|print| {
+                self.shown(print).is_some_and(|old| {
+                    kept.iter()
+                        .any(|new| new.edits == old.edits && new.bases == old.bases)
+                })
+            })
+            .collect();
         let mut guard = self.engine.lock_graph();
         let graph = guard.as_mut()?;
-        let kept = self.pending.take();
-        let written = kept.into_iter().try_for_each(|(fingerprint, shown)| {
-            graph.set_input(
-                &PREVIEW,
-                &fingerprint.as_str().to_owned(),
-                shown,
-                Durability::Stable,
+        let written = dropped
+            .into_iter()
+            .map(|print| (print, Ok::<_, serde_json::Error>(String::new())))
+            .chain(
+                kept.iter()
+                    .map(|p| (&p.fingerprint, serde_json::to_string(p))),
             )
-        });
+            .try_for_each(|(fingerprint, shown)| {
+                let Ok(shown) = shown else { return Ok(()) };
+                graph.set_input(
+                    &PREVIEW,
+                    &fingerprint.as_str().to_owned(),
+                    shown,
+                    Durability::Stable,
+                )
+            });
         written
             .and_then(|()| graph.commit())
             .err()
