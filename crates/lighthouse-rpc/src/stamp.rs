@@ -17,7 +17,7 @@ use crate::Found;
 /// more is not read further.
 const MAX_ENTRIES: usize = 20_000;
 /// Directories of a plugin that never change what it answers.
-const SKIPPED: [&str; 4] = ["node_modules", "__pycache__", "rules", ".git"];
+const SKIPPED: [&str; 3] = ["__pycache__", "rules", ".git"];
 
 impl Found {
     /// A stamp that changes with the program the plugin runs as `env` adds to

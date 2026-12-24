@@ -43,15 +43,28 @@ pub(crate) fn map_scalar(
     ))
 }
 
+/// Whether the scalar written as `raw` at `at` is an alias: one `*name`, which
+/// no plain scalar starts with, and not the text of a block scalar.
+pub(crate) fn is_alias(host: &str, raw: &str, at: usize) -> bool {
+    let trim = raw.trim();
+    let leading = raw.len() - raw.trim_start().len();
+    trim.starts_with('*')
+        && !trim.contains(char::is_whitespace)
+        && !follows_block_header(host, at + leading)
+}
+
 /// Whether the text at `at` is the body of a block scalar: it starts its line,
-/// and the line before ends with a block header (`|`, `>-`, `|2+`, optionally
+/// and the last line before that is not blank ends with a block header (`|`, `>-`, `|2+`, optionally
 /// followed by a comment).
 fn follows_block_header(host: &str, at: usize) -> bool {
     let line = host[..at].rfind('\n').map_or(0, |newline| newline + 1);
     if !host[line..at].trim().is_empty() || line == 0 {
         return false;
     }
-    let before = host[..line - 1].rsplit('\n').next().unwrap_or_default();
+    let before = host[..line - 1]
+        .rsplit('\n')
+        .find(|before| !before.trim().is_empty())
+        .unwrap_or_default();
     let code = before.split(" #").next().unwrap_or(before).trim();
     let token = code.rsplit(char::is_whitespace).next().unwrap_or(code);
     token.starts_with(['|', '>'])

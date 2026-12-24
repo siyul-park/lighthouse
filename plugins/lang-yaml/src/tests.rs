@@ -4,7 +4,7 @@ use lighthouse_protocol::{
 };
 use serde_json::{Value, json};
 
-use crate::provider;
+use crate::{provider, regions};
 
 /// The tree of one YAML document, as the host sees it.
 fn tree_of(host: &str) -> HostTree {
@@ -332,4 +332,44 @@ fn a_block_scalar_that_starts_with_a_quote_keeps_its_whole_text() {
 
     assert_eq!(document(host)["k"], "\"x\" # y\n");
     assert!(comment_texts(host).is_empty());
+}
+
+#[test]
+fn the_text_of_a_block_scalar_that_starts_with_a_star_is_no_alias() {
+    for host in [
+        "a: |\n  *x\n",
+        "a: |\n\n  *x\n",
+        "a: >\n\n\n  *x\n",
+        "a: !!str |2\n  *x\n",
+    ] {
+        let at = host.find("*x").unwrap();
+
+        assert!(!regions::is_alias(host, &host[at..], at), "{host:?}");
+    }
+    assert!(regions::is_alias("a: &q x\nb:\n\n  *q\n", "*q\n", 14));
+}
+
+#[test]
+fn an_alias_to_a_scalar_has_its_value_and_no_text_of_its_own() {
+    for (anchored, value) in [
+        ("x", "x"),
+        ("\"x y\"", "x y"),
+        ("|\n  *x\n  y\n", "*x\ny\n"),
+        (">-\n  x\n  y\n", "x y"),
+    ] {
+        let host = format!("a: &a {}\nb: *a\nc: [*a]\n", anchored.trim_end());
+        let tree = tree_of(&host);
+        let root = &tree.ast["documents"][0];
+
+        let block = value.ends_with('\n');
+        let expected = if block { "*x\ny\n" } else { value };
+        assert_eq!(root["b"], expected, "{host:?}");
+        assert_eq!(root["c"][0], expected, "{host:?}");
+        assert!(
+            tree.mapping["/documents/0/a"].text_map.is_some(),
+            "{host:?}"
+        );
+        assert!(!tree.mapping.contains_key("/documents/0/b"), "{host:?}");
+        assert!(!tree.mapping.contains_key("/documents/0/c/0"), "{host:?}");
+    }
 }

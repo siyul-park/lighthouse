@@ -165,14 +165,19 @@ class EdgeTests(unittest.TestCase):
                 "m.py": "class A:\n    def go(self):\n        pass\n\n\ndef f(x):\n    x.go()\n    x.nothing()\n",
             }
         )
-        found = references(result, "m.py", "call")
-        self.assertEqual(
-            found,
-            [
-                ("call", "m::f#function", "m::A::go#method", "syntactic"),
-                ("call", "m::f#function", "nothing", "unresolved"),
-            ],
+        self.assertEqual(references(result, "m.py", "call"), [("call", "m::f#function", "nothing", "unresolved")])
+        self.assertIn(("read", "m::f#function", "m::A::go#method", "heuristic"), references(result, "m.py", "read"))
+
+    def test_a_field_of_a_value_of_unknown_type_is_a_guess(self):
+        result = index(
+            {
+                "m.py": "class Store:\n    width: int\n\n    def __init__(self, node: object):\n"
+                "        self.width = _width(node)\n\n\ndef _width(node: object):\n    return node.width\n"
+            }
         )
+        found = [e for e in references(result, "m.py", "read") if e[1] == "m::_width#function"]
+        self.assertIn(("read", "m::_width#function", "m::Store::width#field", "heuristic"), found)
+        self.assertEqual([e for e in found if e[3] != "heuristic" and e[2].startswith("m::Store")], [])
 
     def test_a_call_outside_the_project_is_named_by_its_import_and_the_call_of_a_local_has_no_name(self):
         result = index(

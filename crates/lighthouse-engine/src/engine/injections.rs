@@ -383,10 +383,11 @@ fn select_rule(
             .value
             .as_str()
             .ok_or_else(|| format!("source pointer {} is not a string scalar", source.pointer))?;
-        let source_entry = source_ast
-            .mapping
-            .get(&source.pointer)
-            .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
+        // A scalar with no entry in the mapping has no text of its own in the
+        // file, as a YAML alias: there is no region to make of it.
+        let Some(source_entry) = source_ast.mapping.get(&source.pointer) else {
+            continue;
+        };
         let source_range = source_entry.range.ok_or_else(|| {
             format!(
                 "source scalar {} has no original source range",

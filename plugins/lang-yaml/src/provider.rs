@@ -88,6 +88,13 @@ impl<'h> Walk<'h> {
                 }
                 Value::Array(values)
             }
+            // An alias repeats its anchor's value and has no text of its own,
+            // so it has no entry in the mapping.
+            YamlData::Value(Scalar::String(text))
+                if regions::is_alias(self.host, &self.host[start..end], start) =>
+            {
+                return Ok(Value::String(text.to_string()));
+            }
             YamlData::Value(Scalar::String(text)) => {
                 let mapped = self.text(node)?;
                 entry.text_map = Some(

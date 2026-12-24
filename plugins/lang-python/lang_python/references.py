@@ -542,7 +542,7 @@ class Uses:
         self.guessed = True
         for decl in candidates:
             if decl.id != owner.get("symbol"):
-                self._to_decl(decl, site, owner, how, "syntactic")
+                self._to_decl(decl, site, owner, "read" if how == "call" else how, "heuristic")
         return any(d.kind in TYPES or d.kind in CALLABLE for d in candidates)
 
     def _to_decl(self, decl: Decl, site: Span, owner: Node, how: Use, resolution: Resolution) -> None:
