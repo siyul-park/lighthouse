@@ -147,8 +147,11 @@ impl Env {
                 request: OnceLock::new(),
             })
         });
-        self.compiled().insert(source.to_owned(), made.clone());
-        made
+        // Another thread may have compiled it meanwhile: the first one stays.
+        self.compiled()
+            .entry(source.to_owned())
+            .or_insert(made)
+            .clone()
     }
 
     /// Whether `name` is the namespace of functions (`regex` of
