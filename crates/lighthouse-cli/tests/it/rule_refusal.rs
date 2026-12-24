@@ -1,16 +1,13 @@
 //! `rule create` and `rule update` refuse a rule that makes
 //! rules contradict that did not, and write nothing.
 
+use crate::support::{lighthouse, read, write};
 use std::{fs, path::Path};
 
 use predicates::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{
-    checks::write,
-    contradictions::{lighthouse, project},
-    mcp::Client,
-};
+use crate::{contradictions::project, mcp::Client};
 
 /// An order rule in Go: the declarations of `first` come before the
 /// others, with examples that pass.
@@ -75,12 +72,10 @@ fn signals(dir: &Path) -> usize {
 
 #[test]
 fn a_contradicting_create_is_refused_and_writes_nothing_by_command_and_tool() {
-    let Some(dir) = project(&[("types-first", &order("types-first", "T", "type"))]) else {
-        return;
-    };
+    let dir = project(&[("types-first", &order("types-first", "T", "type"))]);
     let document = order("functions-first", "F", "function");
     write(dir.path(), "functions-first.yaml", &document);
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let config = read(&dir, "lighthouse.toml");
     let before = files_of(dir.path());
     let recorded = signals(dir.path());
 
@@ -104,21 +99,16 @@ fn a_contradicting_create_is_refused_and_writes_nothing_by_command_and_tool() {
 
     assert_eq!(files_of(dir.path()), before, "no file");
     assert_eq!(signals(dir.path()), recorded, "no store record");
-    assert_eq!(
-        fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap(),
-        config
-    );
+    assert_eq!(read(&dir, "lighthouse.toml"), config);
 }
 
 #[test]
 fn a_compatible_create_is_written() {
-    let Some(dir) = project(&[("types-first", &order("types-first", "T", "type"))]) else {
-        return;
-    };
+    let dir = project(&[("types-first", &order("types-first", "T", "type"))]);
     write(
         dir.path(),
         "types-also.yaml",
-        &order("types-also", "Also", "type"),
+        order("types-also", "Also", "type"),
     );
 
     lighthouse(dir.path())
@@ -136,16 +126,14 @@ fn a_compatible_create_is_written() {
 
 #[test]
 fn an_update_that_introduces_a_contradiction_is_refused() {
-    let Some(dir) = project(&[
+    let dir = project(&[
         ("types-first", &order("types-first", "T", "type")),
         ("order", &order("order", "Before", "type")),
-    ]) else {
-        return;
-    };
+    ]);
     write(
         dir.path(),
         "reversed.yaml",
-        &order("order", "After", "function"),
+        order("order", "After", "function"),
     );
     let path = dir.path().join(".lighthouse/rules/order.yaml");
     let before = fs::read_to_string(&path).unwrap();
@@ -163,16 +151,14 @@ fn an_update_that_introduces_a_contradiction_is_refused() {
 
 #[test]
 fn an_update_that_keeps_a_contradiction_it_had_is_not_refused() {
-    let Some(dir) = project(&[
+    let dir = project(&[
         ("types-first", &order("types-first", "T", "type")),
         ("order", &order("order", "Before", "function")),
-    ]) else {
-        return;
-    };
+    ]);
     write(
         dir.path(),
         "reworded.yaml",
-        &order("order", "Reworded", "function"),
+        order("order", "Reworded", "function"),
     );
 
     lighthouse(dir.path())
@@ -181,7 +167,7 @@ fn an_update_that_keeps_a_contradiction_it_had_is_not_refused() {
         .success()
         .stdout(predicate::str::contains("updated local/order"));
 
-    let written = fs::read_to_string(dir.path().join(".lighthouse/rules/order.yaml")).unwrap();
+    let written = read(&dir, ".lighthouse/rules/order.yaml");
     assert!(written.contains("Reworded"), "{written}");
 }
 
@@ -193,13 +179,11 @@ fn an_update_that_reopens_a_settled_contradiction_is_refused() {
     );
     let superseded =
         order("types-first", "T", "type").replace("  status: accepted\n", "  status: superseded\n");
-    let Some(dir) = project(&[("types-first", &superseded), ("order", &superseding)]) else {
-        return;
-    };
+    let dir = project(&[("types-first", &superseded), ("order", &superseding)]);
     write(
         dir.path(),
         "unsettled.yaml",
-        &order("order", "Unsettled", "function"),
+        order("order", "Unsettled", "function"),
     );
     let path = dir.path().join(".lighthouse/rules/order.yaml");
     let before = fs::read_to_string(&path).unwrap();

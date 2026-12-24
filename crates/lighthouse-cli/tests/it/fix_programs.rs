@@ -4,11 +4,12 @@
 //! machine whose sandbox does not work; the sandbox itself is tested
 //! elsewhere.
 
+use crate::support::{lighthouse, read, write};
 use lighthouse_test_support::executable;
 
 use predicates::prelude::*;
 
-use crate::fix::{UPPERCASE, lighthouse, read, text_project, write};
+use crate::fix::{UPPERCASE, text_project};
 
 /// `text_project`, with the sandbox off so that its command fix runs here.
 fn open_project(rule: &str) -> tempfile::TempDir {
@@ -16,7 +17,7 @@ fn open_project(rule: &str) -> tempfile::TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
         ),
     );
@@ -40,11 +41,7 @@ fn a_change_to_the_configuration_or_the_rules_does_not_stop_a_fix() {
     write(dir.path(), "a.txt", "hello\n");
 
     let config = read(&dir, "lighthouse.toml");
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &format!("{config}# edited\n"),
-    );
+    write(dir.path(), "lighthouse.toml", format!("{config}# edited\n"));
     lighthouse(dir.path())
         .args(["check", "--fix", "--dry-run"])
         .assert()
@@ -60,7 +57,7 @@ fn a_change_to_the_configuration_or_the_rules_does_not_stop_a_fix() {
     write(
         dir.path(),
         ".lighthouse/rules/shout.yaml",
-        &rule.replace("tr a-z A-Z", "tr a-z B-Z"),
+        rule.replace("tr a-z A-Z", "tr a-z B-Z"),
     );
     lighthouse(dir.path())
         .args(["check", "--fix", "--dry-run"])
@@ -74,7 +71,7 @@ fn a_fix_table_in_lighthouse_toml_is_still_refused() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[fix]\ncommands = \"allow\"\n[rules]\n\"local/shout\" = \"error\"\n",
         ),
     );

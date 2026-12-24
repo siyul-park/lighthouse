@@ -1,14 +1,13 @@
 //! Applying what a fix previewed: by fingerprint, as it was shown, once for a
 //! batch, and declined when its base changed.
 
+use crate::support::{lighthouse, read, write};
 use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
-    fix::{lighthouse, read},
     fx::{LONG, PROVIDERS, fix, project},
     mcp::Client,
 };
@@ -176,7 +175,7 @@ fn batched() -> (TempDir, TempDir, TempDir) {
     write(
         dir.path(),
         ".lighthouse/rules/model-two.yaml",
-        &first
+        first
             .replace("name: local/model\n", "name: local/model-two\n")
             .replace("object.lines > 3", "object.lines > 2"),
     );
@@ -184,15 +183,14 @@ fn batched() -> (TempDir, TempDir, TempDir) {
     write(
         dir.path(),
         "lighthouse.toml",
-        &toml
-            .replace(
-                "\"rules\" = [\"local/model\"]",
-                "\"rules\" = [\"local/model\", \"local/model-two\"]",
-            )
-            .replace(
-                "\"rules\" = { ",
-                "\"rules\" = { \"local/model-two\" = \"warn\", ",
-            ),
+        toml.replace(
+            "\"rules\" = [\"local/model\"]",
+            "\"rules\" = [\"local/model\", \"local/model-two\"]",
+        )
+        .replace(
+            "\"rules\" = { ",
+            "\"rules\" = { \"local/model-two\" = \"warn\", ",
+        ),
     );
     (dir, scripts, marks)
 }

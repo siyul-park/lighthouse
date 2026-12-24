@@ -3,50 +3,48 @@
 //! parent skips, and a `rustfmt.toml` below the root, give the same findings
 //! cold and warm.
 
+use crate::support::write;
+use lighthouse_test_support::entry;
 use std::fs;
 
 use serde_json::json;
 use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 /// A crate of two files and a nested one with a `rustfmt.toml` of its own.
 fn project() -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    let plugin = lighthouse_test_support::lang_rust();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\n[rules]\n\"core/formatted\" = \"error\"\n",
-            plugin.to_str().unwrap()
-        )),
+    let config = format!(
+        "plugins = [{}]\n[rules]\n\"core/formatted\" = \"error\"\n",
+        entry(&lighthouse_test_support::lang_rust()),
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[workspace]\nmembers = [\"top\", \"nested\"]\nresolver = \"3\"\n",
+    let dir = crate::support::project(
+        &config,
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"top\", \"nested\"]\nresolver = \"3\"\n",
+            ),
+            (
+                "top/src/lib.rs",
+                "#[rustfmt::skip]\nmod skipped;\nmod plain;\n",
+            ),
+            ("top/src/skipped.rs", "pub fn  a( ) {}\n"),
+            ("top/src/plain.rs", "pub fn b() {}\n"),
+            ("nested/rustfmt.toml", "max_width = 30\n"),
+            (
+                "nested/src/lib.rs",
+                "pub fn call() -> u32 { helper(1, 2, 3) }\nfn helper(a: u32, b: u32, c: u32) -> u32 { a + b + c }\n",
+            ),
+        ],
     );
     for name in ["top", "nested"] {
         write(
-            dir.path(),
-            &format!("{name}/Cargo.toml"),
-            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+            &dir,
+            format!("{name}/Cargo.toml"),
+            format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
         );
     }
-    write(
-        dir.path(),
-        "top/src/lib.rs",
-        "#[rustfmt::skip]\nmod skipped;\nmod plain;\n",
-    );
-    write(dir.path(), "top/src/skipped.rs", "pub fn  a( ) {}\n");
-    write(dir.path(), "top/src/plain.rs", "pub fn b() {}\n");
-    write(dir.path(), "nested/rustfmt.toml", "max_width = 30\n");
-    write(
-        dir.path(),
-        "nested/src/lib.rs",
-        "pub fn call() -> u32 { helper(1, 2, 3) }\nfn helper(a: u32, b: u32, c: u32) -> u32 { a + b + c }\n",
-    );
     dir
 }
 

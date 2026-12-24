@@ -1,8 +1,7 @@
 //! The skill digest comes from the catalog, never from a started plugin: every
 //! rule the engine's registry enables must already be in it.
 
-use std::fs;
-
+use crate::support::write;
 use lighthouse_engine::active;
 use lighthouse_session::{Session, environment::User, skill_for};
 
@@ -11,13 +10,13 @@ fn skill_for_lists_every_rule_the_engines_registry_enables() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path().join(".home");
     lighthouse_test_support::installed(&home, &lighthouse_test_support::lang_rust());
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(
             "plugins = [\"lang-rust\"]\nextends = [\"core/recommended\", \"design/recommended\", \"testing/recommended\"]\n",
         ),
-    )
-    .unwrap();
+    );
     let user = User {
         plugins: Some(home.join("lighthouse/plugins")),
         ..User::default()

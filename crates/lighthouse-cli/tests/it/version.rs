@@ -1,12 +1,11 @@
 //! What `--version` prints, and where an installed executable finds its plugins.
 
+use crate::support::{home, write};
 use lighthouse_test_support::executable;
 use std::{fs, path::Path};
 
 use assert_cmd::Command;
 use predicates::prelude::*;
-
-use crate::checks::home;
 
 #[test]
 fn a_default_build_prints_the_cargo_version_marked_dev() {
@@ -22,11 +21,8 @@ fn a_default_build_prints_the_cargo_version_marked_dev() {
 /// the executable provides; its program does not exist, so finding it is told
 /// from not finding it by the message.
 fn project_with_ghost(dir: &Path) {
-    fs::write(
-        dir.join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = [\"ghost\"]\n"),
-    )
-    .unwrap();
+    let config = lighthouse_test_support::project("plugins = [\"ghost\"]\n");
+    write(dir, "lighthouse.toml", &config);
 }
 
 #[cfg(unix)]
@@ -51,7 +47,7 @@ fn a_symlinked_executable_finds_the_plugins_next_to_its_real_path() {
 
     let project = tempfile::tempdir().unwrap();
     project_with_ghost(project.path());
-    fs::write(project.path().join("a.txt"), "a\n").unwrap();
+    write(&project, "a.txt", "a\n");
     Command::new(bin.join("lighthouse"))
         .current_dir(project.path())
         .envs(home(project.path()))

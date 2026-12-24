@@ -1,8 +1,7 @@
 //! The hooks of a project with the sandbox off: the project is checked, and
 //! a hook blocks on what the check finds, with no trust step in between.
 
-use std::fs;
-
+use crate::support::project;
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -10,16 +9,10 @@ use crate::agent::{BIG, edit, hook, stop};
 
 /// A project that turns the sandbox off and fails files over three lines.
 fn sandbox_off() -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(
-            "[sandbox]\nenabled = false\n[rules]\n\"core/max-lines\" = { level = \"error\", params = { max = 3 } }\n",
-        ),
+    project(
+        "[sandbox]\nenabled = false\n[rules]\n\"core/max-lines\" = { level = \"error\", params = { max = 3 } }\n",
+        &[("big.txt", BIG)],
     )
-    .unwrap();
-    fs::write(dir.path().join("big.txt"), BIG).unwrap();
-    dir
 }
 
 #[test]

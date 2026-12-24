@@ -58,9 +58,7 @@ func TestFileStem(t *testing.T) {
 
 	t.Run("knows every platform of go tool dist list", func(t *testing.T) {
 		out, err := exec.Command("go", "tool", "dist", "list").Output()
-		if err != nil {
-			t.Skip("go tool dist list is unavailable")
-		}
+		require.NoError(t, err)
 		for platform := range strings.FieldsSeq(string(out)) {
 			goos, goarch, _ := strings.Cut(platform, "/")
 			name := "x_" + goos + "_" + goarch + ".go"

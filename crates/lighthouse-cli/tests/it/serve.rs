@@ -1,6 +1,7 @@
 //! `lighthouse serve`: a command run there is the command run here, and a
 //! command is run here whenever no server of this build takes it.
 
+use crate::support::{home, write};
 use std::{
     fs,
     io::BufReader,
@@ -21,7 +22,6 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::agent::{BIG, edit, pre_payload, stop, text_project};
-use crate::checks::home;
 
 /// A directory for sockets, short enough for the path of one.
 pub(crate) fn runtime() -> TempDir {
@@ -153,7 +153,7 @@ fn a_served_run_is_a_local_run() {
                 local,
             ),
         ];
-        fs::write(dir.join("small.txt"), BIG).unwrap();
+        write(dir, "small.txt", BIG);
         seen.push(run_hook(
             dir,
             runtime.path(),

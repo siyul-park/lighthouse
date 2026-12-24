@@ -2,12 +2,13 @@
 //! not read `Cargo.toml`, and `use std::{b, A};` is as rustfmt writes it in the
 //! 2021 edition and not in the 2024 one, which orders the names differently.
 
-use std::fs;
+use crate::support::{read, write};
+use lighthouse_test_support::entry;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 const IMPORT: &str = "use std::{b, A};\n";
 
@@ -21,9 +22,9 @@ fn workspace() -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\n[rules]\n\"core/formatted\" = \"error\"\n",
-            plugin.to_str().unwrap()
+        lighthouse_test_support::project(&format!(
+            "plugins = [{}]\n[rules]\n\"core/formatted\" = \"error\"\n",
+            entry(&plugin)
         )),
     );
     write(
@@ -39,10 +40,10 @@ fn workspace() -> TempDir {
     ] {
         write(
             dir.path(),
-            &format!("{name}/Cargo.toml"),
-            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n{edition}\n"),
+            format!("{name}/Cargo.toml"),
+            format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n{edition}\n"),
         );
-        write(dir.path(), &format!("{name}/src/lib.rs"), IMPORT);
+        write(dir.path(), format!("{name}/src/lib.rs"), IMPORT);
     }
     dir
 }
@@ -70,10 +71,6 @@ fn flagged(dir: &TempDir) -> Vec<String> {
         .unwrap_or_default();
     files.sort();
     files
-}
-
-fn read(dir: &TempDir, name: &str) -> String {
-    fs::read_to_string(dir.path().join(name)).unwrap()
 }
 
 #[test]

@@ -3,12 +3,11 @@
 //! scope check and outcome mapping. Both are small shell scripts here, so no
 //! real tool or agent is run.
 
-use std::fs;
-
+use crate::support::{read, write};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 const ID: &str = "local/pair";
 
@@ -95,17 +94,16 @@ fn project(by: By, scope: &str, script: &str) -> (TempDir, TempDir) {
             ),
         ),
     };
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+    let dir = crate::support::project(
+        &format!(
             "plugins = []\n[rules]\n{ID:?} = \"error\"\n{models}[fix]\nunsafe = true\nrules = [{ID:?}]\n"
-        )),
+        ),
+        &[
+            (".lighthouse/rules/pair.yaml", &pair(&fix)),
+            ("a.txt", "one\ntwo\n"),
+            ("b.txt", "b\n"),
+        ],
     );
-    write(dir.path(), ".lighthouse/rules/pair.yaml", &pair(&fix));
-    write(dir.path(), "a.txt", "one\ntwo\n");
-    write(dir.path(), "b.txt", "b\n");
     (dir, scripts)
 }
 
@@ -124,10 +122,9 @@ fn run(by: By, scope: &str, script: &str) -> Outcome {
     let done: Value = Client::start(dir.path())
         .tool("fix", json!({"rule": [ID]}))
         .unwrap();
-    let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();
     Outcome {
-        a: read("a.txt"),
-        b: read("b.txt"),
+        a: read(&dir, "a.txt"),
+        b: read(&dir, "b.txt"),
         created: dir.path().join("c.txt").exists(),
         applied: done["applied"].as_array().unwrap().len(),
         declined: done["declined"][0]["reason"].as_str().map(str::to_owned),

@@ -1,19 +1,10 @@
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{collections::BTreeMap, fs, path::Path};
 
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{File, Project};
 use lighthouse_plugin::{Registry, Source, Unit, Workspace};
 use lighthouse_spec::Config;
-
-/// The bundled plugins plus the Go plugin built from source; `None` after a
-/// skip message when no Go toolchain is available.
-fn go_plugin() -> Option<PathBuf> {
-    lighthouse_test_support::lang_go()
-}
+use lighthouse_test_support::lang_go;
 
 fn listed(plugin: &Path) -> Config {
     Config::parse_inline(&format!(
@@ -156,7 +147,7 @@ func straight() {}
 
 #[test]
 fn go_cognitive_complexity_matches_the_specification_examples() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let got = measure(&plugin, "cognitive", SPEC);
     let want: BTreeMap<String, u32> = [
         ("sumOfPrimes", 7),
@@ -176,7 +167,7 @@ fn go_cognitive_complexity_matches_the_specification_examples() {
 
 #[test]
 fn go_cyclomatic_complexity_counts_every_decision_point() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let got = measure(&plugin, "cyclomatic", SPEC);
     let want: BTreeMap<String, u32> = [
         ("sumOfPrimes", 4),
@@ -290,7 +281,7 @@ fn engine(plugin: &Path, root: &Path, extra: &str) -> Engine {
 
 #[test]
 fn engine_checks_a_multi_file_go_package() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write(root, "go.mod", "module example.com/app\n");
@@ -378,7 +369,7 @@ fn exported_doc_findings(plugin: &Path, source: &str) -> Vec<(String, String)> {
 
 #[test]
 fn fingerprints_survive_edits_above_a_go_finding() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let before = exported_doc_findings(
         &plugin,
         "package app\n\nfunc Open() {}\n\nfunc Close() {}\n",
@@ -395,7 +386,7 @@ fn fingerprints_survive_edits_above_a_go_finding() {
 
 #[test]
 fn engine_reports_files_with_syntax_errors_as_incomplete() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "go.mod", "module example.com/app\n");
     write(dir.path(), "bad.go", "package p\n\nfunc f( {\n");
@@ -412,7 +403,7 @@ fn engine_reports_files_with_syntax_errors_as_incomplete() {
 
 #[test]
 fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "go.mod", "module example.com/app\n");
     write(
@@ -453,10 +444,7 @@ fn notices(run: &lighthouse_engine::Run) -> Vec<&String> {
 
 #[test]
 fn every_checked_rule_passes_its_catalog_examples() {
-    if go_plugin().is_none() {
-        return;
-    }
-    let config = listed(&go_plugin().expect("checked above"));
+    let config = listed(&lang_go());
     let registry = lighthouse_test_support::pooled(lighthouse_test_support::full_registry, &config);
     // The programs of the rules get the variables the plugin declares for
     // them, as `rule test` gives them: goenv needs one of lang-go's.
@@ -512,7 +500,7 @@ fn findings(plugin: &Path, root: &Path, goarch: &str, only: &[&str]) -> Vec<(Str
 
 #[test]
 fn an_owner_test_in_a_file_the_build_context_excludes_is_an_owner() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write(root, "go.mod", "module example.com/app\n");
@@ -534,7 +522,7 @@ fn an_owner_test_in_a_file_the_build_context_excludes_is_an_owner() {
 
 #[test]
 fn owner_tests_of_variants_that_exclude_each_other_are_no_duplicate() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write(root, "go.mod", "module example.com/app\n");
@@ -587,7 +575,7 @@ const OWNER_FILE: &[&str] = &["testing/owner-file"];
 
 #[test]
 fn a_test_file_pairs_with_the_platform_variants_of_its_source_in_every_build_context() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write_variants(root, "enter_test.go");
@@ -599,7 +587,7 @@ fn a_test_file_pairs_with_the_platform_variants_of_its_source_in_every_build_con
 
 #[test]
 fn a_test_file_named_after_one_variant_is_still_its_literal_pair() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write_variants(root, "enter_other_test.go");
@@ -608,7 +596,7 @@ fn a_test_file_named_after_one_variant_is_still_its_literal_pair() {
 
 #[test]
 fn a_test_of_a_variant_in_the_test_file_of_another_stem_is_misplaced() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write_variants(root, "util_extra_test.go");
@@ -666,7 +654,7 @@ fn report(plugin: &Path, root: &Path, goarch: &str, cache: Option<&Path>) -> Str
 
 #[test]
 fn a_warm_run_in_a_build_context_equals_its_cold_run_whatever_context_ran_before() {
-    let Some(plugin) = go_plugin() else { return };
+    let plugin = lang_go();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     write_variants(root, "util_extra_test.go");

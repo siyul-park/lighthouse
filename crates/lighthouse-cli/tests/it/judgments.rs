@@ -2,12 +2,12 @@
 //! directive in the code hide and show the same findings in a run that records,
 //! a second run, a run that reads the log alone, and SARIF.
 
-use std::fs;
+use crate::support::{lighthouse, read, records, stdout, write};
 
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::review::{HELPER, fingerprint_of, lighthouse, listing, records, rust_project, stdout};
+use crate::review::{HELPER, fingerprint_of, listing, rust_project};
 
 /// The findings a full-detail JSON report carries.
 fn findings_of(out: &str) -> Vec<Value> {
@@ -117,7 +117,7 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
         3,
         "a run without the store applies no judgment, but c's suppression is a directive now"
     );
-    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    let source = read(&dir, "src/lib.rs");
     assert!(
         source.contains(
             "// lighthouse:disable-next-line design/exported-doc -- named policy\npub fn c() {}"
@@ -182,15 +182,14 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     );
 
     // A clone with the committed log and no cache reaches the same standings.
-    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    let log = read(&dir, ".lighthouse/judgments.jsonl");
     assert_eq!(
         log.lines().count(),
         4,
         "four judgments, and no suppression: c's is a directive"
     );
     let clone = rust_project(&[("src/lib.rs", &source)]);
-    fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
-    fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
+    write(&clone, ".lighthouse/judgments.jsonl", &log);
     assert_eq!(reported(&clone, &[]), shown);
     assert_eq!(listing(&clone, "suppressed").len(), 4);
 }

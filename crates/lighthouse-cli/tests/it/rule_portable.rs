@@ -2,13 +2,12 @@
 //! run in projects of their own, so the project that runs them and the plugins
 //! it lists decide only what can run, never what fails.
 
+use crate::support::{lighthouse, read, write};
 use lighthouse_test_support::executable;
-use std::{fs, path::PathBuf, sync::LazyLock};
+use std::{fs, path::PathBuf, sync::OnceLock};
 
 use assert_cmd::assert::Assert;
 use tempfile::TempDir;
-
-use crate::{cache_fixtures::write, fix::lighthouse};
 
 /// A project outside this repository's layout: the plugins installed as a
 /// user installs them and listed, `extends` and whatever else `extra` sets.
@@ -22,7 +21,7 @@ fn project(plugins: &[(&str, PathBuf)], extends: &[&str], extra: &str) -> TempDi
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = [{}]\nextends = [{}]\n{extra}",
             listed.join(", "),
             extends.join(", ")
@@ -43,42 +42,37 @@ fn rule_test(dir: &TempDir, args: &[&str]) -> Assert {
 }
 
 /// What `rule test` says in a project that lists only `lang-go`, and whether
-/// it succeeds; `None` after a skip message when no Go toolchain runs. It runs
-/// every example of the catalog, so the tests of that run share one.
-static GO_ONLY: LazyLock<Option<(String, bool)>> = LazyLock::new(|| {
-    let go = lighthouse_test_support::lang_go()?;
-    let dir = project(
-        &[("lang-go", go)],
-        &["design/recommended", "go/recommended"],
-        "",
-    );
-    let out = lighthouse(dir.path())
-        .args(["rule", "test"])
-        .output()
-        .unwrap();
-    let said = String::from_utf8_lossy(&out.stdout).into_owned();
-    Some((said, out.status.success()))
-});
+/// it succeeds. It runs every example of the catalog, so the tests of that
+/// run share one.
+fn go_only() -> &'static (String, bool) {
+    static SAID: OnceLock<(String, bool)> = OnceLock::new();
+    SAID.get_or_init(|| {
+        let go = lighthouse_test_support::lang_go();
+        let dir = project(
+            &[("lang-go", go)],
+            &["design/recommended", "go/recommended"],
+            "",
+        );
+        let out = lighthouse(dir.path())
+            .args(["rule", "test"])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&out.stdout).into_owned();
+        (said, out.status.success())
+    })
+}
 
 #[test]
 fn a_project_with_only_the_go_plugin_has_no_failing_example() {
-    let Some((out, succeeded)) = GO_ONLY.as_ref() else {
-        return;
-    };
+    let (out, succeeded) = go_only();
     assert!(out.contains(" 0 failure(s)"), "{out}");
-    assert!(succeeded, "{out}");
+    assert!(*succeeded, "{out}");
 }
 
 #[test]
 fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
-    let (Some(go), true) = (
-        lighthouse_test_support::lang_go(),
-        fs::metadata("/bin/sh").is_ok(),
-    ) else {
-        return;
-    };
     let plugins = [
-        ("lang-go", go),
+        ("lang-go", lighthouse_test_support::lang_go()),
         ("lang-markdown", lighthouse_test_support::lang_markdown()),
     ];
     let dir = project(&plugins, &["markdown/recommended"], "");
@@ -115,9 +109,7 @@ fn summary(out: &str) -> &str {
 
 #[test]
 fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
-    let Some((out, _)) = GO_ONLY.as_ref() else {
-        return;
-    };
+    let (out, _) = go_only();
     assert!(
         out.contains("SKIP plugin `lang-yaml` is not available: "),
         "the CEL of rules needs the plugins of core/authoring: {out}"
@@ -135,10 +127,8 @@ fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
 
 #[test]
 fn what_a_project_extends_or_sets_does_not_change_what_its_examples_do() {
-    let (Some((plain, _)), Some(go)) = (GO_ONLY.as_ref(), lighthouse_test_support::lang_go())
-    else {
-        return;
-    };
+    let (plain, _) = go_only();
+    let go = lighthouse_test_support::lang_go();
     let busy = project(
         &[("lang-go", go)],
         &["core/recommended", "design/strict", "go/recommended"],
@@ -301,8 +291,8 @@ fn init_makes_a_project_with_rules_extend_core_authoring() {
     lighthouse(dir.path()).arg("init").assert().success();
     lighthouse(bare.path()).arg("init").assert().success();
 
-    let written = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let written = read(&dir, "lighthouse.toml");
     assert!(written.contains("\"core/authoring\""), "{written}");
-    let plain = fs::read_to_string(bare.path().join("lighthouse.toml")).unwrap();
+    let plain = read(&bare, "lighthouse.toml");
     assert!(!plain.contains("core/authoring"), "{plain}");
 }

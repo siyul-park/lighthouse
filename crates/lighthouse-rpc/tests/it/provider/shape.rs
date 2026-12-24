@@ -39,9 +39,7 @@ func Testing() {}
 
 func helper(t *testing.T) {}
 "#;
-    let Some(f) = Fixture::new(&[("p_test.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p_test.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p_test.go");
     let kinds: Vec<_> = fragment.symbols.iter().map(|s| s.kind.as_str()).collect();
@@ -66,9 +64,7 @@ func f(a, b int, xs ...string) (int, error) {
 	return a + b, nil
 }
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     let s = summary(&fragment, "::f#");
@@ -111,9 +107,7 @@ done:
 	return f(n-1, xs)
 }
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     let s = summary(&fragment, "::f#");
@@ -144,9 +138,7 @@ done:
 #[test]
 fn labeled_jumps_and_method_recursion_are_flow_events() {
     let source = "package p\n\ntype T struct{}\n\nfunc (t *T) walk(n int) {\nouter:\n\tfor i := 0; i < n; i++ {\n\t\tfor {\n\t\t\tcontinue outer\n\t\t}\n\t}\n\tt.walk(n - 1)\n}\n";
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     assert_eq!(
@@ -177,9 +169,7 @@ func f(v any, a, b chan int) {
 	}
 }
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     assert_eq!(
@@ -223,9 +213,7 @@ func reorder(a, b int) { inner(b, a) }
 
 func inner(a int, rest ...int) {}
 "#;
-    let Some(f) = Fixture::new(&[("p.go", source)]) else {
-        return;
-    };
+    let f = Fixture::new(&[("p.go", source)]);
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     let name = summary(&fragment, "::name#");

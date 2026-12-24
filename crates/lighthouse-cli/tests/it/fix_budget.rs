@@ -1,16 +1,15 @@
 //! The classification budget of a fix run: one for all of its checks, and a
 //! finding that cannot be asked about again never looks fixed.
 
+use crate::support::{output, read, write};
 use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
     mcp::Client,
     models::{UNSANDBOXED, project},
-    models_plugin::lighthouse,
 };
 
 /// The one function a model decides about.
@@ -32,7 +31,7 @@ fn budgeted(lib: &str, agent: &str, budget: usize, classifier: Option<&str>) -> 
     let fake = fake.to_str().unwrap();
     let command = match classifier {
         Some(script) => {
-            write(scripts.path(), "classify.sh", &script.replace("FAKE", fake));
+            write(scripts.path(), "classify.sh", script.replace("FAKE", fake));
             format!("[\"sh\", {:?}]", scripts.path().join("classify.sh"))
         }
         None => format!("[{fake:?}, \"command\"]"),
@@ -56,7 +55,7 @@ fn asked(dir: &Path) -> usize {
 }
 
 fn lib(dir: &TempDir) -> String {
-    fs::read_to_string(dir.path().join("src/lib.rs")).unwrap()
+    read(dir, "src/lib.rs")
 }
 
 #[test]
@@ -120,7 +119,7 @@ fn a_fix_asks_once_about_a_subject_it_does_not_change() {
     let source = "pub fn bad_one() {}\npub fn maybe_bad() {}\n";
     let (dir, _scripts) = budgeted(source, RENAME_PLAIN, 100, None);
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "check",
@@ -158,13 +157,13 @@ fn a_new_subject_that_cannot_be_asked_about_is_told() {
 fn a_finding_that_cannot_be_asked_about_is_not_resolved_in_the_store() {
     let (dir, _scripts) = budgeted(DECIDED, "true\n", 1, None);
     let resolved = |dir: &Path| {
-        let out = lighthouse(
+        let out = output(
             dir,
             &["review", "list", "--status", "resolved", "--format", "json"],
         );
         String::from_utf8(out.stdout).unwrap()
     };
-    lighthouse(dir.path(), &["check", "--no-cache"]);
+    output(dir.path(), &["check", "--no-cache"]);
     let before = resolved(dir.path());
     let toml = dir.path().join("lighthouse.toml");
     let bound = fs::read_to_string(&toml).unwrap();
@@ -172,7 +171,7 @@ fn a_finding_that_cannot_be_asked_about_is_not_resolved_in_the_store() {
     assert_ne!(spent, bound);
     fs::write(&toml, spent).unwrap();
 
-    lighthouse(dir.path(), &["check", "--no-cache"]);
+    output(dir.path(), &["check", "--no-cache"]);
 
     assert_eq!(resolved(dir.path()), before);
 }

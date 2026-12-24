@@ -1,15 +1,13 @@
 //! `core/formatted` starts one formatter for the files of a run, and none when
 //! nothing changed: a stand-in `goimports` logs each run it is given.
 
+use crate::support::{lighthouse, write};
+use lighthouse_test_support::entry;
 use lighthouse_test_support::executable;
 use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-
-use assert_cmd::Command;
-
-use crate::{cache_fixtures::write, checks::home};
 
 /// Lists the files that hold the word UNFORMATTED, as `goimports -l` lists those
 /// it would change, and logs the arguments of each run.
@@ -23,32 +21,22 @@ struct Project {
     log: PathBuf,
 }
 
-fn project() -> Option<Project> {
-    let plugin = lighthouse_test_support::lang_go()?;
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-go\", path = {:?} }}]\n[sandbox]\nenabled = false\n[rules]\n\"core/formatted\" = \"error\"\n",
-            plugin.to_str().unwrap()
-        )),
+fn project() -> Project {
+    let config = format!(
+        "plugins = [{}]\n[sandbox]\nenabled = false\n[rules]\n\"core/formatted\" = \"error\"\n",
+        entry(&lighthouse_test_support::lang_go()),
     );
-    write(dir.path(), "go.mod", "module demo\n\ngo 1.22\n");
-    write(
-        dir.path(),
-        "a.go",
-        "package demo\n\n// A is a.\nfunc A() {}\n",
-    );
-    write(
-        dir.path(),
-        "b.go",
-        "package demo\n\n// B is b.\nfunc B() {}\n",
-    );
-    write(
-        dir.path(),
-        "c.go",
-        "package demo\n\n// C is c. UNFORMATTED\nfunc C() {}\n",
+    let dir = crate::support::project(
+        &config,
+        &[
+            ("go.mod", "module demo\n\ngo 1.22\n"),
+            ("a.go", "package demo\n\n// A is a.\nfunc A() {}\n"),
+            ("b.go", "package demo\n\n// B is b.\nfunc B() {}\n"),
+            (
+                "c.go",
+                "package demo\n\n// C is c. UNFORMATTED\nfunc C() {}\n",
+            ),
+        ],
     );
     let tools = tempfile::tempdir().unwrap();
     let log = tools.path().join("goimports.log");
@@ -56,7 +44,7 @@ fn project() -> Option<Project> {
         &tools.path().join("goimports"),
         GOIMPORTS.replace("LOG", log.to_str().unwrap()),
     );
-    Some(Project { dir, tools, log })
+    Project { dir, tools, log }
 }
 
 fn check(project: &Project) -> String {
@@ -71,10 +59,7 @@ fn check_with(project: &Project, args: &[&str]) -> String {
             .chain(env::split_paths(&env::var_os("PATH").unwrap())),
     )
     .unwrap();
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
+    let out = lighthouse(dir)
         .env("PATH", path)
         // The parts of a batch are half as many as the threads, so fixed here.
         .env("RAYON_NUM_THREADS", "4")
@@ -98,7 +83,7 @@ fn runs(log: &Path) -> Vec<String> {
 
 #[test]
 fn one_run_formats_every_file_and_a_run_without_changes_starts_none() {
-    let Some(project) = project() else { return };
+    let project = project();
 
     let first = check(&project);
     let after_first = runs(&project.log);
@@ -140,13 +125,13 @@ fn one_run_formats_every_file_and_a_run_without_changes_starts_none() {
 
 #[test]
 fn a_large_batch_is_formatted_in_parts_side_by_side() {
-    let Some(project) = project() else { return };
+    let project = project();
     let dir = project.dir.path();
     for at in 0..157 {
         write(
             dir,
-            &format!("f{at:03}.go"),
-            &format!("package demo\n\n// F{at} is a.\nfunc F{at}() {{}}\n"),
+            format!("f{at:03}.go"),
+            format!("package demo\n\n// F{at} is a.\nfunc F{at}() {{}}\n"),
         );
     }
     let found = check(&project);
@@ -161,7 +146,7 @@ fn a_large_batch_is_formatted_in_parts_side_by_side() {
 
 #[test]
 fn the_findings_of_a_command_equal_a_fresh_run_after_an_edit_and_its_undo() {
-    let Some(project) = project() else { return };
+    let project = project();
     let dir = project.dir.path();
     let clean = "package demo\n\n// A is a.\nfunc A() {}\n";
     let marked = "package demo\n\n// A is a. UNFORMATTED\nfunc A() {}\n";

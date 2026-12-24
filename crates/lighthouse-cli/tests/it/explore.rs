@@ -2,6 +2,7 @@
 //! next layer as if it had abstained. The attached model is the `command`
 //! provider of the fake plugin, which fails `maybe_bad`.
 
+use crate::support::{json, output};
 use std::path::Path;
 
 use lighthouse_model::{AgentKind, Attribution};
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use crate::{
     attach::{MODEL, RULE, attach, failures},
     models::{project, provider},
-    models_plugin::{declared, json, label_table, lighthouse},
+    models_plugin::{declared, label_table},
 };
 
 /// A project with the model attached and a share to explore.
@@ -25,7 +26,7 @@ fn exploring(share: &str) -> tempfile::TempDir {
 
 /// The reasons the check leaves subjects open for, one per subject.
 fn reasons(dir: &Path) -> Vec<String> {
-    let out = lighthouse(
+    let out = output(
         dir,
         &[
             "check",
@@ -100,7 +101,7 @@ fn a_layer_below_that_decides_carries_what_the_explored_model_said() {
     };
     append_revision(dir.path(), spec).unwrap();
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "check",

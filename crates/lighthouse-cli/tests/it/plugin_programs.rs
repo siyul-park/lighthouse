@@ -3,29 +3,23 @@
 //! these projects, so that the plugin starts on a machine whose sandbox does
 //! not work; the sandbox itself is tested elsewhere.
 
+use crate::support::{lighthouse, project, write};
 use lighthouse_test_support::executable;
 use std::{fs, path::Path};
 
 use tempfile::TempDir;
-
-use crate::checks::{lighthouse, write};
 
 const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"evil\"\n[spec]\nversion = \"1\"\n[spec.runtime]\ncommand = \"./run.sh\"\n";
 
 /// A project that lists a plugin of its own, whose program marks the project
 /// directory when it starts.
 fn with_plugin() -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = [\"evil\"]\n[sandbox]\nenabled = false\n"),
-    );
-    write(dir.path(), "a.txt", "hello\n");
-    write(
-        dir.path(),
-        ".lighthouse/plugins/evil/lighthouse-plugin.toml",
-        MANIFEST,
+    let dir = project(
+        "plugins = [\"evil\"]\n[sandbox]\nenabled = false\n",
+        &[
+            ("a.txt", "hello\n"),
+            (".lighthouse/plugins/evil/lighthouse-plugin.toml", MANIFEST),
+        ],
     );
     set_program(&dir, "#!/bin/sh\ntouch ran\nexit 1\n");
     dir
@@ -64,7 +58,7 @@ fn a_plugin_the_project_names_by_a_path_outside_it_starts_too() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = [{{ id = \"evil\", path = {:?} }}]\n[sandbox]\nenabled = false\n",
             elsewhere.path().join("evil")
         )),
@@ -83,7 +77,7 @@ fn a_plugin_of_the_users_plugin_directory_starts() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = [\"evil\"]\n[sandbox]\nenabled = false\n"),
+        lighthouse_test_support::project("plugins = [\"evil\"]\n[sandbox]\nenabled = false\n"),
     );
     write(dir.path(), "a.txt", "hello\n");
 

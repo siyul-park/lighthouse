@@ -4,16 +4,16 @@
 //! script that edits the files of its working directory, so no real agent is
 //! run.
 
+use crate::support::{output, read, write};
 use std::fs;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
     mcp::Client,
     models::{UNSANDBOXED, project},
-    models_plugin::{fingerprints, lighthouse},
+    models_plugin::fingerprints,
 };
 
 pub(crate) const BAN: &str = "local/naming-ban";
@@ -86,16 +86,12 @@ pub(crate) fn fix(dir: &TempDir, arguments: Value) -> Value {
     Client::start(dir.path()).tool("fix", arguments).unwrap()
 }
 
-pub(crate) fn read(dir: &TempDir, name: &str) -> String {
-    fs::read_to_string(dir.path().join(name)).unwrap()
-}
-
 pub(crate) const ALLOW: &str = "unsafe = true\n";
 
 #[test]
 fn nothing_binds_and_nothing_is_listed_so_a_fix_run_is_what_it_was() {
     let dir = project("");
-    write(&dir.path().join("src"), "lib.rs", "pub fn bad_one() {}\n");
+    write(dir.path().join("src"), "lib.rs", "pub fn bad_one() {}\n");
 
     let fixed = fix(&dir, json!({}));
 
@@ -316,14 +312,14 @@ fn the_brief_of_a_go_finding_carries_its_code_its_imports_and_its_callers() {
     write(
         scripts.path(),
         "agent.sh",
-        &format!("cat > {:?}\n", prompt.to_str().unwrap()),
+        format!("cat > {:?}\n", prompt.to_str().unwrap()),
     );
     let extra = format!(
         "[rules]\n\"{BAN}\" = \"warn\"\n[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{}{UNSANDBOXED}",
         scripts.path().join("agent.sh").to_str().unwrap(),
         listed("", ALLOW)
     );
-    let Some(dir) = crate::fix::go_project(
+    let dir = crate::fix::go_project(
         &[
             (".lighthouse/rules/ban.yaml", GO_BAN),
             (
@@ -336,9 +332,7 @@ fn the_brief_of_a_go_finding_carries_its_code_its_imports_and_its_callers() {
             ),
         ],
         &extra,
-    ) else {
-        return;
-    };
+    );
 
     fix(&dir, json!({}));
 
@@ -429,7 +423,7 @@ fn a_glob_that_matches_no_rule_is_a_warning_naming_it() {
     assert!(!notices.contains("lists `local/naming-ban`"), "{notices}");
 
     // It is said where the project is loaded, so `check` says it too.
-    let out = lighthouse(dir.path(), &["check", "--no-cache"]);
+    let out = output(dir.path(), &["check", "--no-cache"]);
     let text =
         String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
     assert!(text.contains("lists `nonesuch/*`"), "{text}");
@@ -440,7 +434,7 @@ fn review_show_carries_the_brief_and_the_fix_of_a_finding_whose_fix_is_not_safe(
     let (dir, _agent) = with_agent("true\n", &listed("scope = \"symbol\"\n", ""));
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
     assert!(
-        lighthouse(dir.path(), &["check", "--no-cache"])
+        output(dir.path(), &["check", "--no-cache"])
             .status
             .success()
     );
@@ -481,7 +475,7 @@ fn review_show_carries_the_brief_and_the_fix_of_a_finding_whose_fix_is_not_safe(
     let (unlisted, _agent) = with_agent("true\n", "");
     write(unlisted.path(), "src/lib.rs", "pub fn bad_one() {}\n");
     assert!(
-        lighthouse(unlisted.path(), &["check", "--no-cache"])
+        output(unlisted.path(), &["check", "--no-cache"])
             .status
             .success()
     );
@@ -498,7 +492,7 @@ fn check_fix_tells_what_became_of_the_findings_given_to_a_model() {
     let (dir, _agent) = with_agent(FIX_OWN_FILE, &listed("", ALLOW));
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "check",
@@ -525,7 +519,7 @@ fn with_models_off_no_agent_is_asked_to_fix() {
     let (dir, _agent) = with_agent(FIX_OWN_FILE, &listed("", ALLOW));
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &["check", "--fix", "--no-models", "--no-store", "--no-cache"],
     );

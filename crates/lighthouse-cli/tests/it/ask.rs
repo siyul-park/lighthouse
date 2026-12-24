@@ -2,13 +2,13 @@
 //! what-if is the difference of two checks, so the ground truth is a check of
 //! a copy of the project with the edit applied.
 
+use crate::support::{lighthouse, read, write};
+use lighthouse_test_support::entry;
 use std::{collections::BTreeSet, fs, path::Path, process::Output};
 
-use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::checks::home;
 use crate::review::{HELPER, rust_project};
 
 const DOCUMENTED: &str = "/// Runs.\npub fn run(x: u8) -> u8 {\n    x + 1\n}\n";
@@ -18,26 +18,15 @@ const BROKEN: &str = "pub fn run( {\n";
 const BIG: &str = "a\nb\nc\nd\ne\nf\n";
 const SMALL: &str = "a\n";
 
-fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir).envs(home(dir));
-    cmd
-}
-
 /// A text project that fails files over three lines at `level`, with `big.txt`
 /// failing and `small.txt` not.
 fn project(level: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!(
+    crate::support::project(
+        &format!(
             "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"{level}\", params = {{ max = 3 }} }}\n"
-        )),
+        ),
+        &[("big.txt", BIG), ("small.txt", SMALL)],
     )
-    .unwrap();
-    fs::write(dir.path().join("big.txt"), BIG).unwrap();
-    fs::write(dir.path().join("small.txt"), SMALL).unwrap();
-    dir
 }
 
 /// The git-style diff from `old` to `new` for `path`, as one hunk with a line
@@ -144,10 +133,7 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     // `big.txt` fails before and after, but is not what the edit touches.
     assert_eq!(answer["unchanged"], 0);
     // Nothing is written, nothing is remembered.
-    assert_eq!(
-        fs::read_to_string(dir.path().join("small.txt")).unwrap(),
-        SMALL
-    );
+    assert_eq!(read(&dir, "small.txt"), SMALL);
     assert!(
         !dir.path()
             .join(".lighthouse")
@@ -232,11 +218,7 @@ fn the_text_form_is_one_line_per_finding() {
 #[test]
 fn the_edit_comes_from_a_file_too() {
     let dir = project("error");
-    fs::write(
-        dir.path().join("edit.patch"),
-        diff("small.txt", Some(SMALL), BIG),
-    )
-    .unwrap();
+    write(&dir, "edit.patch", diff("small.txt", Some(SMALL), BIG));
     let out = lighthouse(dir.path())
         .args(["rule", "ask", "--edit", "edit.patch", "--format", "json"])
         .output()
@@ -304,7 +286,7 @@ fn an_edit_that_cannot_be_applied_is_a_usage_error_that_names_the_file() {
         assert_eq!(out.status.code(), Some(2), "{patch}: {err}");
         assert!(err.contains(says), "{patch}: {err}");
     }
-    assert_eq!(fs::read_to_string(dir.path().join("big.txt")).unwrap(), BIG);
+    assert_eq!(read(&dir, "big.txt"), BIG);
 }
 
 #[test]
@@ -400,7 +382,7 @@ fn what_if_is_a_check_of_the_patched_copy_diffed_against_a_check_of_the_original
                 continue;
             }
             patch += &diff(path, *old, &new);
-            fs::write(copy.path().join(*path), &new).unwrap();
+            write(&copy, *path, &new);
             scope.insert((*path).to_owned());
         }
         if patch.is_empty() {
@@ -506,8 +488,7 @@ fn a_project_is_asked_without_any_trust_step() {
     for entry in ["lighthouse.toml", "Cargo.toml"] {
         fs::copy(dir.path().join(entry), plain.path().join(entry)).unwrap();
     }
-    fs::create_dir(plain.path().join("src")).unwrap();
-    fs::write(plain.path().join("src/lib.rs"), DOCUMENTED).unwrap();
+    write(&plain, "src/lib.rs", DOCUMENTED);
     let out = ask(
         plain.path(),
         &diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n"),
@@ -547,14 +528,14 @@ fn a_question_leaves_the_next_check_as_a_plain_check_would_find_it() {
 fn gaps_name_the_enabled_rules_only_a_model_decides() {
     let dir = rust_project(&[("src/lib.rs", DOCUMENTED)]);
     let plugin = lighthouse_test_support::lang_rust();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    write(
+        &dir,
+        "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\"]\n[rules]\n\"design/predicate-names\" = \"info\"\n",
-            plugin.to_str().unwrap()
+            "plugins = [{}]\nextends = [\"design/recommended\"]\n[rules]\n\"design/predicate-names\" = \"info\"\n",
+            entry(&plugin)
         )),
-    )
-    .unwrap();
+    );
     let patch = diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n");
     let (answer, _) = answered(dir.path(), &patch, &[]);
     assert_eq!(

@@ -2,16 +2,13 @@
 //! `lighthouse/classify` and `lighthouse/train`, bound to a project, then
 //! evaluated and trained through the command line.
 
+use crate::support::{json, output, read, write};
+use lighthouse_test_support::entry;
 use std::{collections::BTreeMap, fs, path::Path};
 
-use assert_cmd::Command;
 use serde_json::Value;
 
-use crate::{
-    cache_fixtures::write,
-    checks::home,
-    models::{bound, count, project, provider, results},
-};
+use crate::models::{bound, count, project, provider, results};
 
 pub(crate) const RPC: &str = "[models]\nclassification = \"fake/m1\"\n[models.providers.fake]\nplugin = \"fake-model\"\noptions = { tag = 1 }\n";
 
@@ -19,30 +16,14 @@ pub(crate) const RPC: &str = "[models]\nclassification = \"fake/m1\"\n[models.pr
 /// `lighthouse/train`.
 pub(crate) fn with_plugin(dir: &Path) {
     let plugin = lighthouse_test_support::fake_model();
-    let text = fs::read_to_string(dir.join("lighthouse.toml")).unwrap();
-    let text = lighthouse_test_support::listing(
-        &text,
-        &format!(
-            "{{ id = \"fake-model\", path = {:?} }}",
-            plugin.to_str().unwrap()
-        ),
-    );
-    fs::write(dir.join("lighthouse.toml"), text).unwrap();
-}
-
-pub(crate) fn lighthouse(dir: &Path, args: &[&str]) -> std::process::Output {
-    Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
-        .args(args)
-        .output()
-        .unwrap()
+    let text = read(dir, "lighthouse.toml");
+    let text = lighthouse_test_support::listing(&text, &entry(&plugin));
+    write(dir, "lighthouse.toml", text);
 }
 
 /// Fingerprints of the subjects of the rule, by function name.
 pub(crate) fn fingerprints(dir: &Path) -> BTreeMap<String, String> {
-    let out = lighthouse(
+    let out = output(
         dir,
         &[
             "check",
@@ -75,23 +56,18 @@ pub(crate) fn label_table(dir: &Path) {
     write(
         dir,
         "labels.tsv",
-        &format!(
+        format!(
             "fingerprint\trepo\tlocation\tverdict\treason\n{}\tr\tx\tTP\t\n{}\tr\ty\tTP\t\n{}\tr\tz\tFP\t\n",
             fp["bad_one"], fp["maybe_bad"], fp["maybe_unsure"]
         ),
     );
 }
 
-pub(crate) fn json(out: &std::process::Output) -> Value {
-    serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)))
-}
-
 #[test]
 fn a_model_plugin_bound_to_the_project_decides_the_abstentions() {
     let dir = project(RPC);
     with_plugin(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &["check", "--no-store", "--no-cache", "--format", "sarif"],
     );
@@ -105,7 +81,7 @@ fn eval_measures_the_check_with_a_model_plugin_bound() {
     let dir = project(RPC);
     with_plugin(dir.path());
     label_table(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "rule",
@@ -133,7 +109,7 @@ fn eval_measures_the_check_with_a_model_plugin_bound() {
 fn eval_asks_models_only_about_the_labelled_subjects_and_keeps_each_score() {
     let dir = project(&bound());
     label_table(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "rule",
@@ -148,10 +124,7 @@ fn eval_asks_models_only_about_the_labelled_subjects_and_keeps_each_score() {
     let report = json(&out);
     // Two of the three review subjects are labelled; `maybe_good` is not asked.
     assert_eq!(report["current"]["calls"], 2);
-    assert_eq!(
-        fs::read_to_string(dir.path().join("calls")).unwrap().len(),
-        2
-    );
+    assert_eq!(read(&dir, "calls").len(), 2);
     let scores = report["current"]["scores"].as_array().unwrap();
     assert_eq!(scores.len(), 2, "{scores:?}");
     let fingerprints: Vec<_> = scores.iter().map(|s| s["fingerprint"].clone()).collect();
@@ -171,7 +144,7 @@ fn eval_asks_models_only_about_the_labelled_subjects_and_keeps_each_score() {
 fn eval_says_which_models_failed() {
     let dir = project(&provider("fail"));
     label_table(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "rule",
@@ -194,7 +167,7 @@ fn model_train_hands_the_labelled_subjects_to_the_model_and_prints_its_metrics()
     let dir = project(RPC);
     with_plugin(dir.path());
     label_table(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "model",
@@ -240,18 +213,20 @@ fn model_train_hands_the_labelled_subjects_to_the_model_and_prints_its_metrics()
 
     // The model was handed the same lines, and keeps them in the store of
     // models; the result shows its card.
-    let kept = fs::read_to_string(dir.path().join(format!(
-        ".lighthouse/models/sha256/{}.json",
-        made.strip_prefix("sha256:").unwrap()
-    )))
-    .unwrap();
+    let kept = read(
+        &dir,
+        &format!(
+            ".lighthouse/models/sha256/{}.json",
+            made.strip_prefix("sha256:").unwrap()
+        ),
+    );
     let artifact: Value = serde_json::from_str(&kept).unwrap();
     let subjects = artifact["subjects"].as_array().unwrap();
     assert_eq!(subjects.len(), 3);
     assert!(subjects.iter().any(|s| s["weight"] == 1.0));
     assert_eq!(trained["card"]["chosen"], "fake");
 
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "model",
@@ -275,7 +250,7 @@ pub(crate) fn declared() -> String {
 fn eval_grades_a_model_beside_the_check_as_its_first_layer() {
     let dir = project(&declared());
     label_table(dir.path());
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "rule",
@@ -303,7 +278,7 @@ fn eval_grades_a_model_beside_the_check_as_its_first_layer() {
     assert_eq!(report["agreement"]["of"], 4);
     assert!(report.get("proposal").is_none());
 
-    let both = lighthouse(
+    let both = output(
         dir.path(),
         &[
             "rule",

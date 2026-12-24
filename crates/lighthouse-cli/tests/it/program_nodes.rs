@@ -4,14 +4,13 @@
 //! is not kept: what caused them may be outside the project. Stand-ins log
 //! each run, outside the project.
 
+use crate::support::{lighthouse, write};
+use lighthouse_test_support::entry;
 use std::{fs, path::Path};
 
 use tempfile::TempDir;
 
-use super::{
-    checks::{lighthouse, write},
-    serve,
-};
+use super::serve;
 
 /// A local rule that runs `script` under `scope`.
 fn rule(name: &str, scope: &str, script: &str) -> String {
@@ -34,29 +33,29 @@ fn probes() -> Probes {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/steady\" = \"error\"\n\"local/flaky\" = \"error\"\n",
         ),
     );
     write(
         dir.path(),
         ".lighthouse/rules/steady.yaml",
-        &rule("steady", "project", "tools/steady.sh"),
+        rule("steady", "project", "tools/steady.sh"),
     );
     write(
         dir.path(),
         ".lighthouse/rules/flaky.yaml",
-        &rule("flaky", "file", "tools/flaky.sh"),
+        rule("flaky", "file", "tools/flaky.sh"),
     );
     write(
         dir.path(),
         "tools/steady.sh",
-        &format!("echo run >> \"{}\"\n", at("steady.log")),
+        format!("echo run >> \"{}\"\n", at("steady.log")),
     );
     write(
         dir.path(),
         "tools/flaky.sh",
-        &format!(
+        format!(
             "echo run >> \"{}\"\ntest -e \"{}\" || exit 2\n",
             at("flaky.log"),
             at("ready")
@@ -135,7 +134,7 @@ fn configured(dir: &Path, plugins: &str, rules: &str) {
     write(
         dir,
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = [{plugins}]\n[sandbox]\nenabled = false\n[rules]\n{rules}"
         )),
     );
@@ -156,12 +155,12 @@ fn a_finding_is_made_again_when_what_caused_it_is_outside_the_project() {
     write(
         dir,
         ".lighthouse/rules/outside.yaml",
-        &status("outside", "tools/outside.sh", ""),
+        status("outside", "tools/outside.sh", ""),
     );
     write(
         dir,
         "tools/outside.sh",
-        &format!(
+        format!(
             "echo run >> \"{}\"\ntest -e \"{}\"\n",
             log.display(),
             fixed.display()
@@ -195,7 +194,7 @@ fn a_matrix_item_that_takes_a_variable_of_the_host_runs_every_time() {
     write(
         dir,
         ".lighthouse/rules/item.yaml",
-        &status(
+        status(
             "item",
             "tools/item.sh",
             "  params:\n    properties:\n      items: { type: array, default: [], description: Items., items: { type: object } }\n",
@@ -204,7 +203,7 @@ fn a_matrix_item_that_takes_a_variable_of_the_host_runs_every_time() {
     write(
         dir,
         "tools/item.sh",
-        &format!("echo run >> \"{}\"\n", log.display()),
+        format!("echo run >> \"{}\"\n", log.display()),
     );
 
     // `local/flaky` fails, so that no run is answered by the last report.
@@ -229,7 +228,7 @@ fn a_matrix_item_of_a_kept_program_that_takes_a_variable_runs_every_time() {
     write(
         dir,
         ".lighthouse/rules/item.yaml",
-        &status(
+        status(
             "item",
             r#"tools/item.sh, "{{ request.files }}""#,
             "  params:\n    properties:\n      items: { type: array, default: [], description: Items., items: { type: object } }\n",
@@ -240,7 +239,7 @@ fn a_matrix_item_of_a_kept_program_that_takes_a_variable_runs_every_time() {
     write(
         dir,
         "tools/item.sh",
-        &format!("echo run >> \"{}\"\n", log.display()),
+        format!("echo run >> \"{}\"\n", log.display()),
     );
 
     // One server holds the graph, and with it the value the run of the other
@@ -267,9 +266,7 @@ fn a_matrix_item_of_a_kept_program_that_takes_a_variable_runs_every_time() {
 
 #[test]
 fn an_edit_of_a_replaced_module_starts_the_programs_again() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let outer = tempfile::tempdir().unwrap();
     let app = outer.path().join("app");
     let lib = outer.path().join("lib");
@@ -288,23 +285,16 @@ fn an_edit_of_a_replaced_module_starts_the_programs_again() {
         "package demo\n\nimport \"example.com/lib\"\n\n// A is a.\nconst A = lib.N\n",
     );
     write(&app, "a.txt", "a\n");
-    configured(
-        &app,
-        &format!(
-            "{{ id = \"lang-go\", path = {:?} }}",
-            plugin.to_str().unwrap()
-        ),
-        "\"local/probe\" = \"error\"\n",
-    );
+    configured(&app, &entry(&plugin), "\"local/probe\" = \"error\"\n");
     write(
         &app,
         ".lighthouse/rules/probe.yaml",
-        &status("probe", "tools/probe.sh", ""),
+        status("probe", "tools/probe.sh", ""),
     );
     write(
         &app,
         "tools/probe.sh",
-        &format!(
+        format!(
             "echo run >> \"{}\"\n! grep -q BAD ../lib/lib.go\n",
             log.display()
         ),
@@ -312,7 +302,7 @@ fn an_edit_of_a_replaced_module_starts_the_programs_again() {
     let clean = check(&app, &[]);
     assert_eq!(clean.0, Some(0), "{}", clean.1);
 
-    write(&lib, "lib.go", &format!("{source}// BAD\n"));
+    write(&lib, "lib.go", format!("{source}// BAD\n"));
     let found = check(&app, &[]);
 
     assert_eq!(found.0, Some(1), "{}", found.1);
@@ -340,7 +330,7 @@ fn hosted(probes: &Probes, yaml: &str, set: &str) {
     write(
         dir,
         "tools/host.sh",
-        &format!(
+        format!(
             "echo run >> \"{}\"\ntest \"$PROBE\" = ok || {{ echo 'a.txt:1: not ok'; exit 1; }}\n",
             probes.outside.path().join("host.log").display()
         ),

@@ -34,13 +34,16 @@ enum Kind {
 
 /// The plugins to replay against, with what each offers.
 fn plugins() -> Vec<(&'static str, Kind, std::path::PathBuf)> {
-    let go = lighthouse_test_support::lang_go();
-    [
-        ("lang-go", Kind::Language, go),
+    vec![
+        (
+            "lang-go",
+            Kind::Language,
+            lighthouse_test_support::lang_go(),
+        ),
         (
             "lang-rust",
             Kind::Language,
-            Some(lighthouse_test_support::lang_rust()),
+            lighthouse_test_support::lang_rust(),
         ),
         (
             "lang-typescript",
@@ -55,37 +58,34 @@ fn plugins() -> Vec<(&'static str, Kind, std::path::PathBuf)> {
         (
             "lang-yaml",
             Kind::Language,
-            Some(lighthouse_test_support::lang_yaml()),
+            lighthouse_test_support::lang_yaml(),
         ),
         (
             "lang-toml",
             Kind::Language,
-            Some(lighthouse_test_support::lang_toml()),
+            lighthouse_test_support::lang_toml(),
         ),
         (
             "lang-markdown",
             Kind::Language,
-            Some(lighthouse_test_support::lang_markdown()),
+            lighthouse_test_support::lang_markdown(),
         ),
         (
             "fake-model",
             Kind::Model,
-            Some(lighthouse_test_support::fake_model()),
+            lighthouse_test_support::fake_model(),
         ),
         (
             "model-local",
             Kind::Model,
-            Some(lighthouse_test_support::model_local()),
+            lighthouse_test_support::model_local(),
         ),
         (
             "model-http",
             Kind::Model,
-            Some(lighthouse_test_support::model_http()),
+            lighthouse_test_support::model_http(),
         ),
     ]
-    .into_iter()
-    .filter_map(|(name, kind, dir)| dir.map(|dir| (name, kind, dir)))
-    .collect()
 }
 
 fn transcripts() -> Vec<(String, Transcript)> {
