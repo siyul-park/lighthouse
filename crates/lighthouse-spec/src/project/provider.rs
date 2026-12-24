@@ -62,10 +62,10 @@ pub struct ProviderSpec {
     /// or plain text without a `protocol` (it serves `agent`); a `plugin` must
     /// not name one: its handshake says what it serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub protocol: Option<Names>,
+    pub(crate) protocol: Option<Names>,
     /// The reach over HTTP: where requests go.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub url: Option<String>,
+    pub(crate) url: Option<String>,
     /// The reach as a stdio process under the process contract of a program
     /// (see `docs/programs.md`): no shell, its own process group, a time
     /// limit, a cap on output, the one environment plus the declared `env`,
@@ -75,52 +75,52 @@ pub struct ProviderSpec {
     /// program serves `agent`: it runs in a scratch copy of the project and
     /// changes the files there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<Vec<String>>,
+    pub(crate) command: Option<Vec<String>>,
     /// The reach as a listed plugin that offers models.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub plugin: Option<String>,
+    pub(crate) plugin: Option<String>,
     /// HTTP only: headers sent with every request. A value may hold
     /// `${NAME}`, the user's variable `NAME`, which is never written into a
     /// note, a log or a cache key; a variable that is not set fails the
     /// request, naming it. Default at a protocol's own service:
     /// `Authorization: Bearer ${OPENAI_API_KEY}` (`${TYPESAFE_API_KEY}`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub headers: BTreeMap<String, String>,
+    pub(crate) headers: BTreeMap<String, String>,
     /// What one answer costs. Default: 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cost: Option<f64>,
+    pub(crate) cost: Option<f64>,
     /// How long one request may take, such as `90s`: a run of a `command`
     /// (default 2m, 10m for `agent`) or an HTTP request of a `url` provider
     /// (default 2m; reasoning models may need `10m`). A `plugin` provider has
     /// none: a plugin is not told one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout: Option<Duration>,
+    pub(crate) timeout: Option<Duration>,
     /// `command` only: variables the program is given besides the allowlist;
     /// a value may hold `${NAME}` (see `headers`), which is how a key reaches
     /// the program.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub env: BTreeMap<String, String>,
+    pub(crate) env: BTreeMap<String, String>,
     /// `command` only: what the program may reach besides the project's
     /// `[sandbox]`. A provider whose `sandbox.network` lists a host is remote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sandbox: Option<Sandbox>,
+    pub(crate) sandbox: Option<Sandbox>,
     /// `command` with `protocol = "typesafe"` only: RFC 6901 JSON Pointer to
     /// the response inside the printed JSON (stdout is one JSON value), when
     /// the program wraps it in an envelope.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pointer: Option<String>,
+    pub(crate) pointer: Option<String>,
     /// `command` without a `protocol` only: how the JSON lines of the
     /// agent's stdout become the tool events of the fix report, in CEL (see
     /// `EventsSpec`). Without it the report holds no events of this agent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub events: Option<EventsSpec>,
+    pub(crate) events: Option<EventsSpec>,
     /// `plugin` only: what the plugin is told besides the model.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
-    pub options: Map<String, Value>,
+    pub(crate) options: Map<String, Value>,
     /// HTTP only: a JSON object merged shallowly into every request body, its
     /// keys overriding the body's own (the OpenAI SDK's `extra_body`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub body: Option<Map<String, Value>>,
+    pub(crate) body: Option<Map<String, Value>>,
 }
 
 /// A provider as the host runs it, resolved from what the project wrote.

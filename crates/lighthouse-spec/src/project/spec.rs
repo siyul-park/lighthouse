@@ -159,11 +159,11 @@ impl<'de> Deserialize<'de> for PluginEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PluginRefSpec {
-    pub id: String,
+    pub(crate) id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub path: Option<PathBuf>,
+    pub(crate) path: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout: Option<Duration>,
+    pub(crate) timeout: Option<Duration>,
 }
 
 /// The options of one language.
@@ -176,10 +176,10 @@ pub struct ProjectLanguage {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub test_naming: Option<TestNamingSpec>,
+    pub(crate) test_naming: Option<TestNamingSpec>,
     /// Everything else is handed to the language's provider.
     #[serde(flatten)]
-    pub options: Map<String, Value>,
+    pub(crate) options: Map<String, Value>,
 }
 
 /// The parts of a language's test naming convention a project replaces.

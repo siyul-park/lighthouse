@@ -32,11 +32,12 @@ use std::{
 pub use globset::GlobSet;
 
 pub use docs::{DocSpec, is_relative};
-pub use environment::{EnvironmentRule, EnvironmentSpec};
+pub(crate) use environment::EnvironmentRule;
+pub use environment::EnvironmentSpec;
 pub use events::EventsSpec;
 pub use fixing::{FixEnvironment, FixPolicy, FixSpec};
 use globset::{GlobBuilder, GlobSetBuilder};
-pub use layers::{BUNDLED, Entry, Layer, Layers};
+pub use layers::{BUNDLED, Layer, Layers};
 use lighthouse_model::{
     AttributeParams, Duration, Format, Metadata, Params, Resource, Severity, documents, resource,
 };
@@ -50,9 +51,11 @@ use rules::{AttributeSetting, Place};
 pub use rules::{Level, Precedence, RuleConfig, RuleSetting, Rules, Stage, Step};
 pub use sandbox::SandboxSpec;
 use serde_json::{Map, Value};
-pub use signals::{SignalsSpec, Surface};
+pub(crate) use signals::SignalsSpec;
+pub use signals::Surface;
 use spec::PluginEntry;
-pub use spec::{InjectionSpec, OverrideSpec, ProjectSpec, TestNamingSpec};
+pub(crate) use spec::TestNamingSpec;
+pub use spec::{InjectionSpec, OverrideSpec, ProjectSpec};
 
 pub(crate) use standard::standard;
 

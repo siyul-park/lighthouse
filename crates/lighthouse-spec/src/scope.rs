@@ -17,11 +17,11 @@ pub struct Scope {
     pub subject: SubjectKind,
     /// Generated code is a subject too. Default: it is not.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub generated: bool,
+    pub(crate) generated: bool,
     /// Which test code is a subject: `exclude` (the default), `include` or
     /// `only`.
     #[serde(default, skip_serializing_if = "TestScope::is_default")]
-    pub tests: TestScope,
+    pub(crate) tests: TestScope,
     /// Which example code is a subject, the code documentation shows:
     /// `include` (the default), `exclude` or `only`.
     #[serde(default, skip_serializing_if = "ExampleScope::is_default")]

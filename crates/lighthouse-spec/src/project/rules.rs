@@ -15,7 +15,7 @@ pub type Rules = BTreeMap<String, RuleConfig>;
 #[serde(deny_unknown_fields)]
 pub struct AttributeSetting {
     #[serde(default, skip_serializing_if = "Params::is_empty")]
-    pub params: Params,
+    pub(crate) params: Params,
 }
 
 /// What a project says about one rule: a level, and params for it.
@@ -157,25 +157,25 @@ pub struct RuleDetail {
     /// Check generated code with this rule (`true`) or not (`false`),
     /// whatever the rule's scope and the project's `generated.check` say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generated: Option<bool>,
+    pub(crate) generated: Option<bool>,
     /// The model, or the route of several, that judges this rule, before
     /// the project's `models.classification`. When it abstains, the subject is
     /// left to agent review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub classification: Option<Names>,
+    pub(crate) classification: Option<Names>,
     /// The agent, or the route of several, that fixes this rule by
     /// editing files, before the project's `models.agent`. Findings bound to
     /// different agents in one file are fixed by one run each.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent: Option<Names>,
+    pub(crate) agent: Option<Names>,
     /// The safety of every fix of this rule, applied last: `safe` writes
     /// them with `--fix` (the agent writes them here), `unsafe` previews them
     /// until `--unsafe-fixes`. Where layers disagree, `unsafe` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub safety: Option<Safety>,
+    pub(crate) safety: Option<Safety>,
     /// How `lighthouse eval` judges this rule's check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evaluation: Option<Evaluation>,
+    pub(crate) evaluation: Option<Evaluation>,
 }
 
 impl fmt::Display for Stage {
@@ -246,9 +246,9 @@ impl fmt::Display for Level {
 
 /// Where the rules being merged come from: what a [`Step`] records.
 pub(crate) struct Place<'a> {
-    pub stage: Stage,
-    pub source: &'a str,
-    pub matched: Option<String>,
+    pub(crate) stage: Stage,
+    pub(crate) source: &'a str,
+    pub(crate) matched: Option<String>,
 }
 
 /// Later level replaces the earlier one; params merge per key, later wins,

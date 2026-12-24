@@ -18,11 +18,11 @@ pub struct SignalsSpec {
     /// How long a signal is kept, such as `30d`; older ones are purged when a
     /// new one is written. Default: `30d`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retention: Option<Duration>,
+    pub(crate) retention: Option<Duration>,
     /// `shadow` records signals and prints nothing to the agent; `on` tells
     /// it. Default: `shadow`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub surface: Option<Surface>,
+    pub(crate) surface: Option<Surface>,
 }
 
 impl SignalsSpec {

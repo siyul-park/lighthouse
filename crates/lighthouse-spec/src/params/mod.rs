@@ -65,7 +65,7 @@ pub struct ParamsSchema {
     #[schemars(extend("propertyNames" = {"pattern": crate::name::SNAKE_CASE}))]
     pub properties: BTreeMap<String, ParamSchema>,
     #[serde(default)]
-    pub additional_properties: bool,
+    pub(crate) additional_properties: bool,
 }
 
 impl ParamsSchema {
@@ -89,7 +89,7 @@ pub struct ParamSchema {
     pub default: Value,
     pub description: String,
     #[serde(default, rename = "strictDefault")]
-    pub strict_default: bool,
+    pub(crate) strict_default: bool,
 }
 
 impl ParamSchema {
