@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use cel::Value;
-use lighthouse_spec::{Env, children, is_empty_list, root_reads, variable_reads};
+use lighthouse_spec::{Env, children, is_empty_list, root_reads};
 
 fn cel() -> Env {
     lighthouse_test_support::cel()
@@ -149,15 +149,6 @@ fn root_reads_names_the_fields_read_off_a_root_and_whether_it_is_read_whole() {
 }
 
 #[test]
-fn variable_reads_are_the_names_read_off_variables() {
-    let program = cel()
-        .compile("variables.a + object.b + variables.c")
-        .unwrap();
-    let names: Vec<String> = variable_reads(&program).into_iter().collect();
-    assert_eq!(names, ["a", "c"]);
-}
-
-#[test]
 fn compile_shared() {
     let cel = cel();
     let first = cel.compile_shared("1 + 1").unwrap();
@@ -201,20 +192,6 @@ fn program_calls() {
             ("startsWith".to_owned(), None, true, 1),
         ]
     );
-}
-
-#[test]
-fn free_variables() {
-    let cel = cel();
-    let free = |source: &str| {
-        let program = cel.compile(source).unwrap();
-        lighthouse_spec::free_variables(&cel, &program)
-            .into_iter()
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(free("x.exists(e, e > y)"), ["x", "y"]);
-    assert_eq!(free("cel.bind(a, b, a + c)"), ["b", "c"]);
-    assert_eq!(free("glob.matches(m, g)"), ["g", "m"]);
 }
 
 #[test]

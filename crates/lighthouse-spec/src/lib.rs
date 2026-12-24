@@ -42,11 +42,11 @@ pub(crate) use block::{Block, CheckBlock, FixBlock};
 pub(crate) use expression::RootReads;
 pub use expression::{
     Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, TemplatePart, VARIABLES,
-    children, field_reads, free_variables, identifiers, is_empty_list, parse_template,
-    program_calls, program_identifiers, root_reads, variable_reads,
+    children, field_reads, is_empty_list, parse_template, program_calls, program_identifiers,
+    root_reads,
 };
 use lighthouse_model::Schema;
-pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
+pub use origin::{Origin, Origins, is_root, rooted_in};
 pub(crate) use pack::{Pack, Section};
 pub use project::{
     BUNDLED, CommandProtocol, Config, DocSpec, EnvironmentSpec, Evaluation, EventsSpec, FILE_NAME,

@@ -278,16 +278,6 @@ pub fn rooted_in(expr: &IdedExpr, root: &str) -> bool {
     }
 }
 
-/// Whether the expression is the node the check is about: the `object`, or
-/// the file of the run, which is the subject of the file it is read from.
-pub fn is_subject(expr: &IdedExpr) -> bool {
-    match &expr.expr {
-        Expr::Ident(name) => name == OBJECT,
-        Expr::Select(select) => select.field == "file" && is_root(&select.operand, REQUEST),
-        _ => false,
-    }
-}
-
 /// Whether the function is the one that reads a field by key: `a['k']`,
 /// `a[?'k']` or `a.?k`.
 pub(crate) fn is_keyed(name: &str) -> bool {
