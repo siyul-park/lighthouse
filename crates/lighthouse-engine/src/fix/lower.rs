@@ -715,6 +715,7 @@ fn moves(
         removed.push(range);
     }
     let first_kept = current.iter().find(|b| kept.contains(&b.symbol.id));
+    let by_id: BTreeMap<&SymbolId, &Block> = current.iter().map(|b| (&b.symbol.id, *b)).collect();
     let mut after: Option<&Block> = None;
     let mut put: BTreeMap<Option<&SymbolId>, Put> = BTreeMap::new();
     for block in wanted {
@@ -729,7 +730,7 @@ fn moves(
     let mut placed = Vec::new();
     for (anchor, Put { bodies, from }) in put {
         let beside = match anchor {
-            Some(id) => current.iter().find(|b| &b.symbol.id == id),
+            Some(id) => by_id.get(id),
             None => first_kept,
         };
         let Some(beside) = beside else { continue };
@@ -737,7 +738,12 @@ fn moves(
             // The last block of a file that has no line end takes the line end
             // before it with it: what goes in after `beside` goes in before it.
             let end = beside.lines.end;
-            let at = if removed.iter().any(|r| r.start + 1 == end && r.end > end) {
+            // The deletions are of runs apart from each other, in file order.
+            let next = removed.partition_point(|r| r.start + 1 < end);
+            let at = if removed
+                .get(next)
+                .is_some_and(|r| r.start + 1 == end && r.end > end)
+            {
                 end - 1
             } else {
                 end

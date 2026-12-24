@@ -35,6 +35,8 @@ pub struct View<'v> {
     summarized: RefCell<HashMap<PathBuf, &'v [FunctionSummary]>>,
     declared_in: RefCell<HashMap<PathBuf, &'v Declarations>>,
     homes: RefCell<HashMap<SymbolId, Rc<Home<'v>>>>,
+    symbols_by_id: RefCell<HashMap<PathBuf, ById<'v, Symbol>>>,
+    places_by_id: RefCell<HashMap<PathBuf, ById<'v, Place>>>,
     files: RefCell<HashMap<String, Option<&'v File>>>,
     declared: RefCell<HashMap<String, Rc<Vec<usize>>>>,
     commented: RefCell<HashMap<String, Rc<Vec<usize>>>>,
@@ -46,6 +48,9 @@ pub struct View<'v> {
     everything: Everything<'v>,
     failed: RefCell<Option<Error>>,
 }
+
+/// What a file says of its symbols, by id: the first of each.
+type ById<'v, T> = Rc<HashMap<&'v SymbolId, &'v T>>;
 
 /// What a view found of one symbol: where it is declared and what is said of
 /// it, each found when first asked for, for the rest of the view.
@@ -94,6 +99,8 @@ impl<'v> View<'v> {
             summarized: RefCell::default(),
             declared_in: RefCell::default(),
             homes: RefCell::default(),
+            symbols_by_id: RefCell::default(),
+            places_by_id: RefCell::default(),
             files: RefCell::default(),
             declared: RefCell::default(),
             commented: RefCell::default(),
@@ -217,6 +224,27 @@ impl<'v> View<'v> {
     fn paths(&self) -> Vec<String> {
         let paths = self.keep(self.graph.input(&PATHS, &())).flatten();
         paths.map_or_else(Vec::new, |paths| paths.as_ref().clone())
+    }
+
+    /// Finds what the file at `path` says of `id`, among the `listed` of the
+    /// file, which `indexes` holds by id once asked for.
+    fn by_id<T>(
+        indexes: &RefCell<HashMap<PathBuf, ById<'v, T>>>,
+        path: &Path,
+        id: &SymbolId,
+        listed: impl FnOnce() -> Option<&'v [T]>,
+        of: fn(&T) -> &SymbolId,
+    ) -> Option<&'v T> {
+        if let Some(found) = indexes.borrow().get(path) {
+            return found.get(id).copied();
+        }
+        let mut index = HashMap::new();
+        for item in listed()? {
+            index.entry(of(item)).or_insert(item);
+        }
+        let found = index.get(id).copied();
+        indexes.borrow_mut().insert(path.to_owned(), Rc::new(index));
+        found
     }
 
     /// The positions among the symbols of `path`'s slice of those it declares
@@ -378,19 +406,23 @@ impl<'v> Model for View<'v> {
     fn symbol(&self, id: &SymbolId) -> Option<&Symbol> {
         let home = self.home(id);
         *home.symbol.get_or_init(|| {
-            self.declarations(home.file.as_deref()?)?
-                .symbols
-                .iter()
-                .find(|symbol| symbol.id == *id)
+            let path = home.file.as_deref()?;
+            let listed = || Some(&self.declarations(path)?.symbols[..]);
+            Self::by_id(&self.symbols_by_id, path, id, listed, |symbol| &symbol.id)
         })
     }
 
     fn place(&self, id: &SymbolId) -> Option<&Place> {
         let home = self.home(id);
         *home.place.get_or_init(|| {
-            self.places(home.file.as_deref()?)?
-                .iter()
-                .find(|place| place.symbol == *id)
+            let path = home.file.as_deref()?;
+            Self::by_id(
+                &self.places_by_id,
+                path,
+                id,
+                || self.places(path),
+                |place| &place.symbol,
+            )
         })
     }
 
