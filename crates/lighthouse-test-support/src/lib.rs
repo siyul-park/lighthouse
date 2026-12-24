@@ -83,6 +83,24 @@ pub fn pooled(
     }
 }
 
+/// A handful of the rules of `catalog` with examples in `language`: the first
+/// of each type of check over each kind of subject. For what holds of a run
+/// whatever the rule, where the whole catalog takes minutes.
+pub fn one_per_check<'c>(catalog: &'c Catalog, language: &str) -> Vec<&'c Rule> {
+    let mut seen = Vec::new();
+    catalog
+        .rules()
+        .filter(|rule| rule.automated() && rule.applies_to(language))
+        .filter(|rule| {
+            let check = rule.check_in(language).map(|c| discriminant(&c.kind));
+            let kind = (check, rule.scope.subject);
+            let new = !seen.contains(&kind);
+            seen.push(kind);
+            new
+        })
+        .collect()
+}
+
 /// The language plugins of this repository that provide a pack.
 const PACK_PLUGINS: [&str; 3] = ["lang-go", "lang-markdown", "lang-rust"];
 
@@ -123,6 +141,7 @@ use std::{
     collections::BTreeMap,
     env, fs,
     io::Write,
+    mem::discriminant,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::OnceLock,
@@ -132,7 +151,7 @@ use lighthouse_checks::Composition;
 use lighthouse_model::API_VERSION;
 use lighthouse_plugin::Registry;
 use lighthouse_rpc::Started;
-use lighthouse_spec::{Catalog, Config, Env};
+use lighthouse_spec::{Catalog, Config, Env, Rule};
 
 /// The directory inside a test project where the tests keep the user-level
 /// directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`) of the

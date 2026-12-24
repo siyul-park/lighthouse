@@ -241,7 +241,7 @@ fn a_model_that_fails_leaves_its_subjects_to_review_and_the_run_complete() {
 }
 
 #[test]
-fn a_command_model_runs_without_any_trust_step() {
+fn a_command_model_runs() {
     let dir = project(&bound());
     let out = lighthouse(dir.path())
         .env("HOME", dir.path())

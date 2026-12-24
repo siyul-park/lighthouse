@@ -514,7 +514,12 @@ fn a_directory_over_its_limit_comes_back_under_it_and_the_findings_are_the_same(
     .unwrap();
     fs::write(plugin.join("fragments.json"), vec![b'x'; 1 << 20]).unwrap();
     fs::write(plugin.join("initialize-old.json"), "{}").unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(20));
+    fs::File::options()
+        .write(true)
+        .open(plugin.join("initialize-old.json"))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(3600))
+        .unwrap();
     fs::write(plugin.join("initialize-new.json"), "{}").unwrap();
     fs::create_dir_all(kept.join("hooks")).unwrap();
     fs::write(kept.join("hooks/session.json"), "{}").unwrap();

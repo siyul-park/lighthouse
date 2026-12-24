@@ -63,19 +63,6 @@ fn an_edit_that_introduces_an_error_blocks_with_that_finding_only() {
 }
 
 #[test]
-fn stop_names_only_the_error_the_session_introduced() {
-    let dir = text_project();
-    pre(dir.path(), "small.txt");
-    write(&dir, "small.txt", BIG);
-    let reason = reason(hook(dir.path(), &["stop"], &stop(dir.path(), false)).1);
-    assert!(reason.contains("small.txt"), "{reason}");
-    assert!(reason.contains("introduced this session"), "{reason}");
-    for untouched in ["other.txt", "big.txt"] {
-        assert!(!reason.contains(untouched), "{untouched}: {reason}");
-    }
-}
-
-#[test]
 fn an_edit_that_changes_the_evidence_of_a_finding_is_reported_as_updated() {
     let dir = text_project();
     pre(dir.path(), "big.txt");

@@ -30,7 +30,7 @@ fn set_program(dir: &TempDir, text: &str) {
 }
 
 #[test]
-fn a_plugin_of_the_project_starts_without_any_trust_step() {
+fn a_plugin_of_the_project_starts() {
     let dir = with_plugin();
 
     lighthouse(dir.path()).arg("check").output().unwrap();

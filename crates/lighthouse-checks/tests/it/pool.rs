@@ -7,12 +7,7 @@ use std::path::Path;
 use lighthouse_engine::RuleTester;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Config};
-
-/// Every this many of the rules that apply are run: a plugin started for
-/// each example makes the whole catalog take minutes. `rule test` over
-/// the whole catalog, whose output equals that of a run with a plugin per
-/// example, is the proof for all of them.
-const STRIDE: usize = 4;
+use lighthouse_test_support::one_per_check;
 
 /// What running the examples of `rules` found: failures, conflicts, skipped
 /// examples and examples left to review, by rule.
@@ -36,19 +31,6 @@ fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<Strin
         .collect()
 }
 
-/// The rules with examples that run in `language`, every `stride`th.
-fn applying<'c>(
-    catalog: &'c Catalog,
-    language: &str,
-    stride: usize,
-) -> Vec<&'c lighthouse_spec::Rule> {
-    catalog
-        .rules()
-        .filter(|d| d.automated() && d.applies_to(language))
-        .step_by(stride)
-        .collect()
-}
-
 fn fresh(config: &Config) -> impl Fn() -> Registry + '_ {
     move || {
         let mut registry = lighthouse_test_support::registry();
@@ -58,8 +40,12 @@ fn fresh(config: &Config) -> impl Fn() -> Registry + '_ {
     }
 }
 
-fn same(catalog: &Catalog, config: &Config, language: &str, stride: usize) {
-    let rules = applying(catalog, language, stride);
+/// A plugin started for each example makes the whole catalog take minutes, so
+/// the rules are one of each kind of check. `rule test` over the whole
+/// catalog, whose output equals that of a run with a plugin per example, is
+/// the proof for all of them.
+fn same(catalog: &Catalog, config: &Config, language: &str) {
+    let rules = one_per_check(catalog, language);
     assert!(!rules.is_empty(), "no rule applies to {language}");
     let per_example = RuleTester::new(fresh(config), catalog).language(language);
     let pool = RuleTester::new(
@@ -78,7 +64,7 @@ fn a_pooled_rust_run_equals_a_run_with_a_plugin_per_example() {
         plugin.to_str().unwrap()
     ))
     .unwrap();
-    same(lighthouse_test_support::bundled(), &config, "rust", STRIDE);
+    same(lighthouse_test_support::bundled(), &config, "rust");
 }
 
 #[test]
@@ -89,5 +75,5 @@ fn a_pooled_go_run_equals_a_run_with_a_plugin_per_example() {
         plugin.to_str().unwrap()
     ))
     .unwrap();
-    same(lighthouse_test_support::full(), &config, "go", STRIDE);
+    same(lighthouse_test_support::full(), &config, "go");
 }

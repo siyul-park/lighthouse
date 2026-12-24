@@ -1,9 +1,6 @@
 //! The order rules of the bundled catalog held to each other over the
-//! shapes of declarations, in Go and Rust: the contradictions and the incomplete parts it
-//! reports, and what each search costs cold and warm. Not a check: run it in
-//! release with `--ignored --nocapture`.
-
-use std::time::Instant;
+//! shapes of declarations, in Go and Rust: the contradictions and the incomplete
+//! parts it reports. `make rules` runs them in release.
 
 use lighthouse_engine::{Basis, Cell, Oracle};
 use lighthouse_graph::{Graph, Options};
@@ -19,43 +16,6 @@ const ORDER: [&str; 4] = [
     "design/vertical-distance",
     "testing/file-layout",
 ];
-
-#[test]
-#[ignore = "a measurement: run in release with --nocapture"]
-fn the_order_rules_of_the_bundled_catalog() {
-    let oracle = oracle();
-    let catalog = bundled();
-    for language in ["rust", "go"] {
-        for bound in [2, 3] {
-            let rules = ORDER
-                .iter()
-                .map(|id| catalog.rule(id).unwrap())
-                .filter(|rule| rule.applies_to(language))
-                .map(|rule| (rule, Map::new()))
-                .collect();
-            let cell = Cell {
-                language,
-                rules,
-                attributes: Default::default(),
-            };
-            let dir = tempfile::tempdir().unwrap();
-            let db = dir.path().join("graph.db");
-            let open = || Graph::open(&db, Options::default()).unwrap();
-            let cold = Instant::now();
-            let found = oracle.search(&mut open(), &cell, bound);
-            let cold = cold.elapsed();
-            let warm = Instant::now();
-            let again = oracle.search(&mut open(), &cell, bound);
-            let warm = warm.elapsed();
-            println!(
-                "REPORT {language} n={bound} cold={cold:?} warm={warm:?} ran={:?} warm_ran={:?}",
-                found.ran, again.ran
-            );
-            println!("{}", serde_json::to_string_pretty(&found.verdict).unwrap());
-            assert_eq!(found.verdict, again.verdict);
-        }
-    }
-}
 
 #[test]
 #[ignore = "slow: run by `make rules` in release"]

@@ -40,7 +40,6 @@ fn the_design_rules_have_rust_examples() {
     let catalog = lighthouse_test_support::bundled();
     for id in [
         "design/complexity",
-        "design/complexity",
         "design/exported-doc",
         "design/no-redundant-symbol",
     ] {

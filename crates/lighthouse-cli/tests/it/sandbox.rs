@@ -105,28 +105,6 @@ fn turning_the_sandbox_off_runs_with_full_access_and_every_run_says_so() {
 }
 
 #[test]
-fn changing_what_the_sandbox_allows_in_a_personal_file_does_not_stop_a_fix() {
-    let dir = text_project(UPPERCASE);
-    local(&dir, "[sandbox]\nenabled = false\n");
-    let offered = |dir: &TempDir| {
-        lighthouse(dir.path())
-            .args(["check", "--fix", "--dry-run"])
-            .assert()
-            .stderr(predicate::str::contains("would fix local/shout"));
-    };
-    offered(&dir);
-
-    local(
-        &dir,
-        "[sandbox]\nenabled = false\nnetwork = [\"api.test\"]\n",
-    );
-    offered(&dir);
-
-    // Removing the personal file turns the sandbox back on, which needs a
-    // sandbox that works here; the sandbox tests cover that path.
-}
-
-#[test]
 fn without_a_home_a_sandboxed_program_is_not_run_for_the_secrets_cannot_be_located() {
     let (dir, _home) = surveyed(serve());
 

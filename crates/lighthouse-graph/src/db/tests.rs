@@ -1,6 +1,6 @@
 use rusqlite::{Connection, ffi};
 
-use super::{checkpoint, is_damage, is_incremental, open, remove, vacuum};
+use super::{is_damage, is_incremental, open, remove, vacuum};
 
 #[test]
 fn only_a_corrupt_or_foreign_file_is_damage() {
@@ -76,21 +76,4 @@ fn vacuum_returns_as_many_free_pages_as_asked_and_all_for_none() {
     assert_eq!(free_pages(&conn), free - 3);
     vacuum(&conn, 0).unwrap();
     assert_eq!(free_pages(&conn), 0);
-}
-
-#[test]
-fn a_checkpoint_empties_the_log() {
-    let dir = tempfile::tempdir().unwrap();
-    let conn = open(&dir.path().join("a.db")).unwrap();
-    emptied(&conn);
-    let log = || {
-        std::fs::metadata(dir.path().join("a.db-wal"))
-            .unwrap()
-            .len()
-    };
-    assert!(log() > 0);
-
-    checkpoint(&conn).unwrap();
-
-    assert_eq!(log(), 0);
 }

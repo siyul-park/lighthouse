@@ -25,7 +25,7 @@ fn open_project(rule: &str) -> tempfile::TempDir {
 }
 
 #[test]
-fn a_command_fix_runs_without_any_trust_step() {
+fn a_command_fix_runs() {
     let dir = open_project(UPPERCASE);
 
     lighthouse(dir.path())
