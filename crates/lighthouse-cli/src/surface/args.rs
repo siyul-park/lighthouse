@@ -306,7 +306,7 @@ pub struct Attributed {
     /// Who this is attributed to: `person` or `agent`, with an id after a
     /// colon (`agent:claude`). Default: the person from `git config
     /// user.name` on the command line, the client's name through MCP.
-    #[arg(long, value_name = "WHO", env = ATTRIBUTED_TO)]
+    #[arg(long, value_name = "WHO", env = ATTRIBUTED_TO, hide_env_values = true)]
     pub attributed_to: Option<String>,
 }
 

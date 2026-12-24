@@ -1,26 +1,13 @@
 //! Reads one attribute the way a check's expression would, for the tests that hold
 //! what the attributes depend on. Not part of the API.
 
-use lighthouse_model::ucm::{CodeModel, File, Symbol};
+use lighthouse_model::ucm::{CodeModel, File};
 use lighthouse_plugin::{Context, Error, Queries, Text};
 use serde_json::Value;
 
 use lighthouse_spec::Env;
 
 use crate::{Composition, builder::Builder, indexes::Computed, library::Needs};
-
-/// The value of `attribute` of `symbol`, as an expression that mentions it sees it.
-pub fn symbol_native(
-    cel: &Env,
-    (ctx, model): (&Context, &(dyn CodeModel + Sync)),
-    symbol: &Symbol,
-    native: &'static str,
-) -> Result<Value, Error> {
-    let needs = Needs::of(cel, [format!("x.{native}").as_str()], []);
-    let indexes = Computed::new(model);
-    let builder = Builder::new(ctx, &indexes, &needs)?;
-    Ok(builder.symbol(symbol)[native].clone())
-}
 
 /// The value of `attribute` of `file`, whose text is `text`.
 pub fn file_native(

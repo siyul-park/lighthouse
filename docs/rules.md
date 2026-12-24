@@ -92,7 +92,7 @@ Concurrency rules prevent races and leaks by making shared state and shutdown ow
 Errors are contracts: callers should be able to classify failures, preserve causes, and avoid leaking implementation state. [Why](principles/design.md#errors)
 
 - Error checks SHOULD preserve and compare semantic identity: use errors.Is/errors.As and wrap causes with `%w` instead of string formatting. ([`design/error-identity`](rules/design/error-identity.md))
-- Production code SHOULD return errors instead of panicking or unwrapping fallible results, except for explicitly named Must constructors and entry points. ([`design/no-panic`](rules/design/no-panic.md))
+- Production code SHOULD return errors instead of panicking or unwrapping fallible results, except for explicitly named Must constructors and entry points. ([`design/no-panic`](rules/design/no-panic.md), *unchecked*)
 - Failures that callers must distinguish SHOULD use named error values or types rather than repeated ad hoc strings. ([`design/error-categories`](rules/design/error-categories.md), *unchecked*)
 - A layer SHOULD add its own operation context when propagating an error and SHOULD NOT translate errors repeatedly in layers that do not own the boundary. ([`design/error-translation`](rules/design/error-translation.md), *unchecked*)
 - An error SHOULD expose the failed operation and cause, not secrets, mutable internal objects, or private implementation state. ([`design/no-state-in-errors`](rules/design/no-state-in-errors.md), *unchecked*)
@@ -114,7 +114,7 @@ Comments preserve facts that code cannot express; they should not narrate code t
 - Exported symbols SHOULD have doc comments in the language's standard form. ([`design/exported-doc`](rules/design/exported-doc.md))
 - Comments SHOULD NOT label sections, preserve commented-out code, record history, or restate a block closing; prefer code structure and version control. ([`design/no-noise-comment`](rules/design/no-noise-comment.md))
 - A comment that describes a declaration SHOULD be adjacent to it, without intervening blank lines. ([`design/no-detached-comment`](rules/design/no-detached-comment.md))
-- TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed as actionable work, or removed rather than left without a disposition. ([`design/no-todo`](rules/design/no-todo.md))
+- TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed as actionable work, or removed rather than left without a disposition. ([`design/no-todo`](rules/design/no-todo.md), *unchecked*)
 
 ## Testing Rules
 
@@ -153,7 +153,7 @@ Tests are reliable evidence, different test layers prove different facts, and va
 - A polling assertion SHOULD finish before the resource it observes is torn down, and teardown SHOULD NOT race with a still-running poll. ([`testing/no-polling-after-teardown`](rules/testing/no-polling-after-teardown.md), *unchecked*)
 - A polling predicate SHOULD observe state without mutating it or consuming a one-shot result. ([`testing/pure-polling`](rules/testing/pure-polling.md), *unchecked*)
 - The condition passed to a polling function MUST NOT call an assertion; the test asserts after the condition holds. ([`testing/no-assertion-in-poll`](rules/testing/no-assertion-in-poll.md))
-- A test SHOULD NOT pass a failure message to an assertion call. ([`testing/no-assertion-message`](rules/testing/no-assertion-message.md))
+- A test SHOULD NOT pass a failure message to an assertion call. ([`testing/no-assertion-message`](rules/testing/no-assertion-message.md), *unchecked*)
 - Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle, and compatibility dimensions of each public contract. ([`testing/contract-coverage`](rules/testing/contract-coverage.md), *unchecked*)
 - The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries. ([`testing/lowest-layer`](rules/testing/lowest-layer.md), *unchecked*)
 - Architecture-specific contracts SHOULD have evidence that exercises the relevant architecture boundary rather than only a generic success path. ([`testing/specific-evidence`](rules/testing/specific-evidence.md), *unchecked*)

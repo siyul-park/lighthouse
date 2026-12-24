@@ -195,6 +195,18 @@ fn the_same_project_reads_from_yaml_toml_and_json() {
 }
 
 #[test]
+fn config_ignoring() {
+    let config = Config::parse_inline("ignores = [\"gen/\"]").unwrap();
+
+    let ignoring = config.ignoring([".go-version", "a[1]*?"]);
+
+    assert_eq!(
+        ignoring.ignores(),
+        ["gen/", "/.go-version", "/a\\[1]\\*\\?"]
+    );
+}
+
+#[test]
 fn config_languages() {
     let config = Config::parse_inline("[languages.go]\ntags = [\"integration\"]\n").unwrap();
     assert_eq!(options(&config, "go")["tags"][0], "integration");

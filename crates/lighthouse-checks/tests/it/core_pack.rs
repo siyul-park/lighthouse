@@ -88,6 +88,11 @@ fn recommended_preset_derives_levels_from_rule_meta() {
     let want: BTreeMap<_, _> = registry
         .checkers()
         .filter(|r| lighthouse_plugin::plugin_of(&r.manifest().id) == "core")
+        .filter(|r| {
+            lighthouse_test_support::bundled()
+                .rule(&r.manifest().id)
+                .is_some_and(|d| d.recommended)
+        })
         .map(|r| (r.manifest().id.clone(), Some(r.manifest().severity)))
         .collect();
     let got: BTreeMap<_, _> = preset.iter().map(|(id, c)| (id.clone(), c.level)).collect();
@@ -345,7 +350,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         .filter(|id| {
             lighthouse_test_support::bundled()
                 .rule(id)
-                .is_some_and(|d| d.automated())
+                .is_some_and(|d| d.automated() && d.recommended)
         })
         .collect();
     let recommended = preset("design/recommended");
@@ -360,13 +365,13 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         preset("design/strict")["design/no-redundant-qualifier"].params["members"],
         json!(["field", "method", "variant"])
     );
-    assert!(preset("core/recommended")["core/max-len"].params.is_empty());
+    assert!(!preset("core/recommended").contains_key("core/max-len"));
     assert_eq!(
         preset("core/strict")["core/max-len"].params["enabled"],
         json!(true)
     );
     let testing = preset("testing/recommended");
-    assert_eq!(testing.len(), 11);
+    assert_eq!(testing.len(), 10);
     assert_eq!(
         testing["testing/no-missing-owner"].level,
         Some(Severity::Warn)

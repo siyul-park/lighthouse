@@ -265,7 +265,12 @@ impl Needs {
                 let operands = call.target.iter().map(|t| &**t).chain(&call.args);
                 match call.func_name.as_str() {
                     OPT_SELECT | INDEX | OPT_INDEX => self.keyed(operands),
-                    _ => operands.for_each(|operand| self.walk(operand)),
+                    _ => {
+                        if let Some((node, field)) = self.origins.member(call) {
+                            self.read_field(field, node);
+                        }
+                        operands.for_each(|operand| self.walk(operand));
+                    }
                 }
             }
             Expr::Comprehension(comprehension) => self.walk_comprehension(comprehension),

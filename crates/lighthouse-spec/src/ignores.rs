@@ -8,6 +8,20 @@ use ignore::gitignore::{Gitignore, GitignoreBuilder};
 
 use crate::Error;
 
+/// The pattern of the one file at the root-relative path `path`.
+pub(crate) fn literal(path: &str) -> String {
+    let escaped: String = path
+        .chars()
+        .flat_map(|c| {
+            matches!(c, '*' | '?' | '[' | '\\')
+                .then_some('\\')
+                .into_iter()
+                .chain([c])
+        })
+        .collect();
+    format!("/{escaped}")
+}
+
 /// The matcher of `patterns`, in order (a later one wins), rooted at `root`.
 /// A pattern that is not a gitignore line is an error.
 pub fn matcher(root: &Path, patterns: &[String]) -> Result<Gitignore, Error> {

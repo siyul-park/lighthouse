@@ -88,7 +88,7 @@ Do not memorize rule text; ask for it when a finding names a rule.
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.
 
-## Active rules (58)
+## Active rules (55)
 
 A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.
 
@@ -129,7 +129,6 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `design/context-first` (warn) Context is the first parameter
 - `design/no-stored-context` (warn) Types do not store request contexts
 - `design/error-identity` (warn) Error identity survives wrapping
-- `design/no-panic` (warn, fixable: unsafe) Production errors do not panic
 - `design/top-down-order` (warn, fixable: unsafe) Users precede what they use
 - `design/vertical-distance` (warn, fixable: unsafe) Related declarations stay close
 - `design/owner-file` (info) One owner has one cohesive file
@@ -138,7 +137,6 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `design/exported-doc` (warn, fixable: unsafe) Exported symbols are documented
 - `design/no-noise-comment` (warn, fixable: unsafe) Comments add no noise
 - `design/no-detached-comment` (warn, fixable: unsafe) Comments stay attached to declarations
-- `design/no-todo` (info) TODO comments name deferred work
 
 ### go
 
@@ -163,4 +161,3 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `testing/owner-file` (error) The tests of a source file live in its test file
 - `testing/public-boundary` (error) Contract tests live outside the target
 - `testing/no-assertion-in-poll` (warn) A polling condition does not assert
-- `testing/no-assertion-message` (warn) Assertions pass no failure message

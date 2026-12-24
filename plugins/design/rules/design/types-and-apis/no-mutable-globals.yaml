@@ -20,12 +20,13 @@ spec:
     type: cel
     select: symbol
     where: object.kind == "var" && object.owner == null && object.visibility != "private"
-      && object.language in ["go", "typescript"] && !object.name.startsWith("Err")
+      && object.language == "typescript" && !object.name.startsWith("Err")
     abstain: |-
       !object.test && !object.generated && ((object.kind == 'var' && object.owner == null)
           || (object.kind == 'type' && size(object.members) > 0 && !object.data_only))
-    message: exported variable {{ object.name }} is mutable package state anyone can
-      assign; keep it private and expose it through its owner
+    message: "{{ object.visibility != 'private' ? 'exported ' : '' }}variable {{ object.name }}
+      is mutable package state anyone can assign; keep it private and expose it through
+      its owner"
     evidence:
       kind: "'global'"
       kinds: "['global']"
@@ -39,17 +40,16 @@ spec:
     - Martin, Clean Code (2008), ch. 6 Hybrids
     - Martin, Clean Code (2008), ch. 11 Globals, singletons
   examples:
-  - name: global-invalid
+  - name: go-global-is-left-to-review
     language: go
-    kind: invalid
+    kind: valid
     files:
     - path: example.go
       body: |-
         package config
 
+        // Defaults is part of the example.
         var Defaults = map[string]string{}
-    expect:
-    - line: 3
   - name: global-valid
     language: go
     kind: valid

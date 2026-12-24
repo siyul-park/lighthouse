@@ -40,7 +40,6 @@ pub(crate) struct Found {
 struct Unit {
     language: String,
     rule: String,
-    not_applicable: Vec<String>,
     tested: Tested,
 }
 
@@ -111,7 +110,6 @@ fn unit(language: &str, tester: &RuleTester<'_>, rule: &Rule) -> Unit {
     Unit {
         language: language.to_owned(),
         rule: rule.id().to_owned(),
-        not_applicable: tester.not_applicable(rule),
         tested: tester.tested(rule),
     }
 }
@@ -128,7 +126,9 @@ fn merge(units: Vec<Unit>) -> Found {
                 .collect()
         };
         found.skipped.extend(prefixed(unit.tested.skipped));
-        found.not_applicable.extend(prefixed(unit.not_applicable));
+        found
+            .not_applicable
+            .extend(prefixed(unit.tested.not_applicable));
         found.lacking.extend(unit.tested.lacking);
         found.review.extend(prefixed(unit.tested.review));
         found.spent += unit.tested.spent;

@@ -16,7 +16,7 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --detail <DETAIL>
           Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `ruling` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule)
@@ -30,7 +30,7 @@ Options:
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 
