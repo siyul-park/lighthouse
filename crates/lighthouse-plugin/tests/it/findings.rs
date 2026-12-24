@@ -16,8 +16,8 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{
     COMMAND, CheckConfig, Checker, CheckerManifest, Context, Directives, Error, FINDINGS, Findings,
-    Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Runtime, THIS_RUN, Workspace,
-    judge, quiet_report, run_batches, set_check_config, set_run, state_report,
+    Judging, NoModels, Plugin, PluginManifest, Registry, Runtime, Workspace, judge, quiet_report,
+    run_batches, set_check_config, set_run, state_report,
 };
 
 const RULE: &str = "t/found";

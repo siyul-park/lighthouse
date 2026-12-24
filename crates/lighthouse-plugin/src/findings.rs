@@ -203,10 +203,10 @@ impl Queries for Pulled<'_> {
             .into_iter()
             .find(|input| input.name() == kind);
         if let Some(input) = set {
-            if kind == THIS_RUN.name() {
-                if let Some(unkept) = self.unkept {
-                    unkept.store(true, Ordering::Relaxed);
-                }
+            if kind == THIS_RUN.name()
+                && let Some(unkept) = self.unkept
+            {
+                unkept.store(true, Ordering::Relaxed);
             }
             return match self.graph.input(input, &()) {
                 Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
