@@ -19,8 +19,8 @@ const PLATT_C: f64 = 100.0;
 /// A fitted logistic regression: the score of `x` is its logit.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Logit {
-    pub weights: Vec<f64>,
-    pub bias: f64,
+    pub(crate) weights: Vec<f64>,
+    pub(crate) bias: f64,
 }
 
 impl Logit {
@@ -32,8 +32,8 @@ impl Logit {
 /// `p = σ(a·s + b)` for a raw score `s`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Platt {
-    pub a: f64,
-    pub b: f64,
+    pub(crate) a: f64,
+    pub(crate) b: f64,
 }
 
 impl Platt {

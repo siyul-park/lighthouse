@@ -27,19 +27,19 @@ const DIGITS: i32 = 6;
 
 /// What a model reads besides the row's vector: the vectors of the examples.
 pub(crate) struct Examples<'a> {
-    pub invalid: &'a [Vec<f64>],
-    pub valid: &'a [Vec<f64>],
+    pub(crate) invalid: &'a [Vec<f64>],
+    pub(crate) valid: &'a [Vec<f64>],
 }
 
 /// A model read back and verified.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Loaded {
-    pub rule: String,
+    pub(crate) rule: String,
     /// `<name>@<dimension>`, as the embedder calls itself.
-    pub embedder: String,
-    pub model: Model,
-    pub invalid: Vec<Vec<f64>>,
-    pub valid: Vec<Vec<f64>>,
+    pub(crate) embedder: String,
+    pub(crate) model: Model,
+    pub(crate) invalid: Vec<Vec<f64>>,
+    pub(crate) valid: Vec<Vec<f64>>,
 }
 
 /// The card: what was trained on, what was tried and what was measured.
