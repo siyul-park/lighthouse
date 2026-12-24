@@ -3,182 +3,154 @@
     {
       "comments": [
         {
-          "attached_to": ".::Limit#const",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 24,
+            "line": 3
           },
-          "text": "// Limit caps the work.\n//\n// It is documented over several lines."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 61,
-              "line": 8
-            },
-            "start": {
-              "col": 1,
-              "line": 8
-            }
+          "end": {
+            "col": 3,
+            "line": 4
           },
-          "text": "// A detached comment, a blank line away, belongs to nobody."
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 10
-            },
-            "start": {
-              "col": 15,
-              "line": 10
-            }
+          "end": {
+            "col": 40,
+            "line": 5
           },
-          "text": "// trailing note"
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 61,
+            "line": 8
           },
-          "text": "// Mode is a group of constants."
+          "start": {
+            "col": 1,
+            "line": 8
+          }
         },
         {
-          "attached_to": ".::Fast#const",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 14
-            },
-            "start": {
-              "col": 2,
-              "line": 14
-            }
+          "end": {
+            "col": 31,
+            "line": 10
           },
-          "text": "// Fast skips the checks."
+          "start": {
+            "col": 15,
+            "line": 10
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 16
-            },
-            "start": {
-              "col": 7,
-              "line": 16
-            }
+          "end": {
+            "col": 33,
+            "line": 12
           },
-          "text": "// checks everything"
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         },
         {
-          "attached_to": ".::Service#type",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 24
-            },
-            "start": {
-              "col": 1,
-              "line": 24
-            }
+          "end": {
+            "col": 27,
+            "line": 14
           },
-          "text": "// Service does the work."
+          "start": {
+            "col": 2,
+            "line": 14
+          }
         },
         {
-          "attached_to": ".::Service::name#field",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 26
-            },
-            "start": {
-              "col": 2,
-              "line": 26
-            }
+          "end": {
+            "col": 27,
+            "line": 16
           },
-          "text": "// name identifies the service."
+          "start": {
+            "col": 7,
+            "line": 16
+          }
         },
         {
-          "attached_to": ".::Reader#interface",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 31
-            },
-            "start": {
-              "col": 1,
-              "line": 31
-            }
+          "end": {
+            "col": 26,
+            "line": 24
           },
-          "text": "// Reader reads."
+          "start": {
+            "col": 1,
+            "line": 24
+          }
         },
         {
-          "attached_to": ".::Reader::Read#method",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 33
-            },
-            "start": {
-              "col": 2,
-              "line": 33
-            }
+          "end": {
+            "col": 33,
+            "line": 26
           },
-          "text": "// Read reads once."
+          "start": {
+            "col": 2,
+            "line": 26
+          }
         },
         {
-          "attached_to": ".::Service::Run#method",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 37
-            },
-            "start": {
-              "col": 1,
-              "line": 37
-            }
+          "end": {
+            "col": 17,
+            "line": 31
           },
-          "text": "// Run runs the service."
+          "start": {
+            "col": 1,
+            "line": 31
+          }
         },
         {
-          "attached_to": ".::kept#var",
-          "span": {
-            "end": {
-              "col": 44,
-              "line": 42
-            },
-            "start": {
-              "col": 1,
-              "line": 42
-            }
+          "end": {
+            "col": 21,
+            "line": 33
           },
-          "text": "// kept is the one named value of its spec."
+          "start": {
+            "col": 2,
+            "line": 33
+          }
         },
         {
-          "attached_to": ".::Pair#type",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 48
-            },
-            "start": {
-              "col": 2,
-              "line": 48
-            }
+          "end": {
+            "col": 25,
+            "line": 37
           },
-          "text": "// Pair holds two values."
+          "start": {
+            "col": 1,
+            "line": 37
+          }
+        },
+        {
+          "end": {
+            "col": 44,
+            "line": 42
+          },
+          "start": {
+            "col": 1,
+            "line": 42
+          }
+        },
+        {
+          "end": {
+            "col": 27,
+            "line": 48
+          },
+          "start": {
+            "col": 2,
+            "line": 48
+          }
         }
       ],
       "file": {
@@ -391,7 +363,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 6
             }
           },
           "file": "extents.go",
@@ -413,7 +385,7 @@
         {
           "extent": {
             "end": {
-              "col": 31,
+              "col": 14,
               "line": 10
             },
             "start": {
@@ -446,7 +418,7 @@
             },
             "start": {
               "col": 2,
-              "line": 14
+              "line": 15
             }
           },
           "file": "extents.go",
@@ -469,7 +441,7 @@
           "doc": "Mode is a group of constants.",
           "extent": {
             "end": {
-              "col": 27,
+              "col": 6,
               "line": 16
             },
             "start": {
@@ -563,7 +535,7 @@
             },
             "start": {
               "col": 1,
-              "line": 24
+              "line": 25
             }
           },
           "file": "extents.go",
@@ -594,7 +566,7 @@
             },
             "start": {
               "col": 2,
-              "line": 26
+              "line": 27
             }
           },
           "file": "extents.go",
@@ -657,7 +629,7 @@
             },
             "start": {
               "col": 1,
-              "line": 31
+              "line": 32
             }
           },
           "file": "extents.go",
@@ -688,7 +660,7 @@
             },
             "start": {
               "col": 2,
-              "line": 33
+              "line": 34
             }
           },
           "file": "extents.go",
@@ -721,7 +693,7 @@
             },
             "start": {
               "col": 1,
-              "line": 37
+              "line": 38
             }
           },
           "file": "extents.go",
@@ -750,7 +722,7 @@
             },
             "start": {
               "col": 1,
-              "line": 42
+              "line": 43
             }
           },
           "file": "extents.go",
@@ -809,7 +781,7 @@
             },
             "start": {
               "col": 2,
-              "line": 48
+              "line": 49
             }
           },
           "file": "extents.go",

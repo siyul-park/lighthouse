@@ -3,17 +3,14 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 54,
-              "line": 23
-            },
-            "start": {
-              "col": 42,
-              "line": 23
-            }
+          "end": {
+            "col": 54,
+            "line": 23
           },
-          "text": "# noqa: E731"
+          "start": {
+            "col": 42,
+            "line": 23
+          }
         }
       ],
       "file": {

@@ -346,6 +346,22 @@ fn a_span_outside_its_region_loses_that_region_only() {
 }
 
 #[test]
+fn a_comment_outside_the_text_leaves_the_file_incomplete() {
+    let fake = Fake::new("beyond");
+    let provider = fake.provider(T);
+
+    let indexed = index(provider.as_ref(), &ws(&fake), &["a.fake"]);
+
+    let gap = only_gap(&indexed);
+    assert_eq!(gap.path.as_deref(), Some(Path::new("a.fake")));
+    assert_eq!(
+        gap.reason,
+        "the fake provider placed a comment at 4:2, outside the text"
+    );
+    assert!(indexed.fragments.is_empty());
+}
+
+#[test]
 fn a_notice_about_a_region_names_its_host_and_line() {
     let indexed = two_regions("twice");
 

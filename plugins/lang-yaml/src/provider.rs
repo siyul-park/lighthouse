@@ -48,8 +48,11 @@ pub(crate) struct Walk<'h> {
 
 impl<'h> Walk<'h> {
     pub(crate) fn new(host: &'h str) -> Self {
+        // The parser counts the characters of the stream, which a byte order
+        // mark is no part of.
         let byte_offsets = host
             .char_indices()
+            .skip(usize::from(host.starts_with('\u{feff}')))
             .map(|(offset, _)| offset)
             .chain(std::iter::once(host.len()))
             .collect();
@@ -183,8 +186,8 @@ fn key_value(key: &MarkedYaml<'_>) -> Result<String, String> {
 
 /// The tree of `text`: `{"kind": "Stream", "documents": [...]}`.
 pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
-    let documents =
-        MarkedYaml::load_from_str(text).map_err(|error| HostError::Syntax(error.to_string()))?;
+    let documents = MarkedYaml::load_from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|error| HostError::Syntax(error.to_string()))?;
     let whole = range_entry(0, text.len());
     let mut walk = Walk::new(text);
     walk.mapping.insert(String::new(), whole.clone());

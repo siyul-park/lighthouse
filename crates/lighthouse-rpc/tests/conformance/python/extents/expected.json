@@ -3,71 +3,64 @@
     {
       "comments": [
         {
-          "attached_to": "extents::lead#function",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
+          "end": {
+            "col": 18,
+            "line": 4
           },
-          "text": "# leading comment\n# second line"
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 7
-            },
-            "start": {
-              "col": 15,
-              "line": 7
-            }
+          "end": {
+            "col": 14,
+            "line": 5
           },
-          "text": "# trailing"
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 10
-            },
-            "start": {
-              "col": 1,
-              "line": 10
-            }
+          "end": {
+            "col": 25,
+            "line": 7
           },
-          "text": "# detached by a blank line"
+          "start": {
+            "col": 15,
+            "line": 7
+          }
         },
         {
-          "attached_to": "extents::Box::size#field",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 32
-            },
-            "start": {
-              "col": 5,
-              "line": 32
-            }
+          "end": {
+            "col": 27,
+            "line": 10
           },
-          "text": "# attribute comment"
+          "start": {
+            "col": 1,
+            "line": 10
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 33
-            },
-            "start": {
-              "col": 15,
-              "line": 33
-            }
+          "end": {
+            "col": 24,
+            "line": 32
           },
-          "text": "# trailing size"
+          "start": {
+            "col": 5,
+            "line": 32
+          }
+        },
+        {
+          "end": {
+            "col": 30,
+            "line": 33
+          },
+          "start": {
+            "col": 15,
+            "line": 33
+          }
         }
       ],
       "file": {
@@ -224,12 +217,12 @@
           },
           "extent": {
             "end": {
-              "col": 25,
+              "col": 13,
               "line": 7
             },
             "start": {
               "col": 1,
-              "line": 4
+              "line": 6
             }
           },
           "file": "extents.py",
@@ -370,12 +363,12 @@
         {
           "extent": {
             "end": {
-              "col": 30,
+              "col": 13,
               "line": 33
             },
             "start": {
               "col": 5,
-              "line": 32
+              "line": 33
             }
           },
           "file": "extents.py",

@@ -10,7 +10,7 @@ The TOML host-file provider: parses TOML files with `toml_edit` and returns each
 
 - `main.rs`: the entry, `language::serve(HostProvider::new(Toml))`.
 - `provider.rs`: the parser: tables, arrays of tables, inline tables and values as JSON, with a range for every node the parser locates; and the language (`toml`, glob `**/*.toml`).
-- `comments.rs`: the comments `toml_edit` keeps in the decorations of keys and values, grouped by adjacent lines.
+- `comments.rs`: the comments `toml_edit` keeps in the decorations of keys and values.
 - `regions.rs`: the host bytes of each decoded byte of a string: basic and literal, single-line and multi-line, with escapes.
 
 ## Attributes and capabilities

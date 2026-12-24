@@ -3,17 +3,14 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 6
-            },
-            "start": {
-              "col": 18,
-              "line": 6
-            }
+          "end": {
+            "col": 29,
+            "line": 6
           },
-          "text": "# ünïcode"
+          "start": {
+            "col": 18,
+            "line": 6
+          }
         }
       ],
       "file": {
@@ -129,7 +126,7 @@
           },
           "extent": {
             "end": {
-              "col": 29,
+              "col": 16,
               "line": 6
             },
             "start": {

@@ -3,32 +3,24 @@
     {
       "comments": [
         {
-          "attached_to": "cmd/app::Version#var",
-          "span": {
-            "end": {
-              "col": 62,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 62,
+            "line": 9
           },
-          "text": "// Version is exported but nothing can import a main package."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         },
         {
-          "attached_to": "cmd/app::Greeting#function",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 31,
+            "line": 12
           },
-          "text": "// Greeting is built at start."
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         }
       ],
       "file": {
@@ -223,7 +215,7 @@
             },
             "start": {
               "col": 1,
-              "line": 9
+              "line": 10
             }
           },
           "file": "cmd/app/main.go",
@@ -255,7 +247,7 @@
             },
             "start": {
               "col": 1,
-              "line": 12
+              "line": 13
             }
           },
           "file": "cmd/app/main.go",
@@ -310,31 +302,24 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 59,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 59,
+            "line": 1
           },
-          "text": "// Package helpers lives in a directory with another name."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "internal/text::Count#function",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
+          "end": {
+            "col": 23,
+            "line": 4
           },
-          "text": "// Count counts words."
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         }
       ],
       "file": {
@@ -416,7 +401,7 @@
             },
             "start": {
               "col": 1,
-              "line": 4
+              "line": 5
             }
           },
           "file": "internal/text/words.go",

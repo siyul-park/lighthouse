@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.19"
+PROTOCOL_VERSION = "0.20"
 
 
 Implementation = TypedDict(
@@ -290,17 +290,6 @@ Span = TypedDict(
 )
 
 
-Comment = TypedDict(
-    "Comment",
-    {
-        "attached_to": str | None,
-        "span": Required[Span],
-        "text": Required[str],
-    },
-    total=False,
-)
-
-
 FileInfo = TypedDict(
     "FileInfo",
     {
@@ -501,7 +490,7 @@ Symbol = TypedDict(
 Fragment = TypedDict(
     "Fragment",
     {
-        "comments": list[Comment],
+        "comments": list[Span],
         "file": Required[FileInfo],
         "functions": list[FunctionSummary],
         "modules": list[Module],

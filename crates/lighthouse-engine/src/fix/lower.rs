@@ -15,7 +15,7 @@ use std::{
 
 use lighthouse_model::{
     LineIndex, Position, Span, eol_of,
-    ucm::{Anchor, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
+    ucm::{Anchor, Comment, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
 };
 
 use lighthouse_graph::Graph;
@@ -539,17 +539,11 @@ impl<'a> Lowerer<'a> {
         let index = LineIndex::over(text, &starts);
         let mut head = at;
         for comment in self.project.comments_before(file, index.position(at)) {
-            // Only a span that holds the comment's text says which bytes are
-            // the comment: a provider may misplace one, under a line directive.
-            let lines = comment.text.lines().map(str::trim);
-            let Some(range) = index.range(comment.span).filter(|range| {
-                let held = text[range.clone()].lines().map(str::trim);
-                held.eq(lines.clone())
-            }) else {
+            let Some(range) = index.range(comment.span) else {
                 break;
             };
             let between = &text[range.end..head];
-            if comment.is_inner()
+            if Comment::is_inner(&comment.text)
                 || !between.trim().is_empty()
                 || (!apart && between.matches('\n').count() > 1)
             {

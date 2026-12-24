@@ -17,6 +17,7 @@ Providers that run as processes: discovers and starts plugin processes, adapts t
 - Only listed plugins start; manifests of unlisted plugins are never run and, when broken, ignored.
 - An id found in two places, or also built in, is an error and nothing starts.
 - A process that crashes, times out or answers wrongly during `initialize` is `incomplete`, not a configuration error; later calls fail fast.
+- `comments.rs` joins the comments a provider lexed, attaches them and draws the extents over them, for every language ([the rule](../../docs/plugin-protocol.md#comments)).
 - `regions.rs` names the regions of host files on the wire and places each answer in its host file.
 - `convert.rs` is the one place wire types become model types; the protocol `VERSION` and identity must match exactly.
 - A `command` model runs a program, with your privileges, like a build script.

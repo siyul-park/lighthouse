@@ -3,32 +3,24 @@
     {
       "comments": [
         {
-          "attached_to": "tests::add#function",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
+          "end": {
+            "col": 22,
+            "line": 4
           },
-          "text": "/// Adds two numbers."
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         },
         {
-          "attached_to": "tests::sub#function",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 39,
+            "line": 9
           },
-          "text": "/// Subtracts one number from another."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         }
       ],
       "file": {

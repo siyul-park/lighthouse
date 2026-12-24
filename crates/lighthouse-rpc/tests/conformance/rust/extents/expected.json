@@ -3,128 +3,94 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 61,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 61,
+            "line": 1
           },
-          "text": "// A plain comment above the attributes belongs to the item."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "extents::Limit#type",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
+          "end": {
+            "col": 21,
+            "line": 2
           },
-          "text": "/// Holds the limit."
+          "start": {
+            "col": 1,
+            "line": 2
+          }
         },
         {
-          "attached_to": "extents::Limit::count#field",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 5
-            },
-            "start": {
-              "col": 5,
-              "line": 5
-            }
+          "end": {
+            "col": 18,
+            "line": 5
           },
-          "text": "/// How many."
+          "start": {
+            "col": 5,
+            "line": 5
+          }
         },
         {
-          "attached_to": "extents::Kind#type",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 10
-            },
-            "start": {
-              "col": 1,
-              "line": 10
-            }
+          "end": {
+            "col": 19,
+            "line": 10
           },
-          "text": "/// Kinds of work."
+          "start": {
+            "col": 1,
+            "line": 10
+          }
         },
         {
-          "attached_to": "extents::Kind::Fast#variant",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 13
-            },
-            "start": {
-              "col": 5,
-              "line": 13
-            }
+          "end": {
+            "col": 23,
+            "line": 13
           },
-          "text": "/// The quick one."
+          "start": {
+            "col": 5,
+            "line": 13
+          }
         },
         {
-          "attached_to": "extents::extra#function",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 19
-            },
-            "start": {
-              "col": 1,
-              "line": 19
-            }
+          "end": {
+            "col": 27,
+            "line": 19
           },
-          "text": "/// Only with the feature."
+          "start": {
+            "col": 1,
+            "line": 19
+          }
         },
         {
-          "attached_to": "extents::Limit::new#method",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 25
-            },
-            "start": {
-              "col": 5,
-              "line": 25
-            }
+          "end": {
+            "col": 19,
+            "line": 25
           },
-          "text": "/// Makes one."
+          "start": {
+            "col": 5,
+            "line": 25
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 36
-            },
-            "start": {
-              "col": 24,
-              "line": 36
-            }
+          "end": {
+            "col": 40,
+            "line": 36
           },
-          "text": "// trailing note"
+          "start": {
+            "col": 24,
+            "line": 36
+          }
         },
         {
-          "attached_to": "extents/tests::new_starts_at_zero#test",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 42
-            },
-            "start": {
-              "col": 5,
-              "line": 42
-            }
+          "end": {
+            "col": 28,
+            "line": 42
           },
-          "text": "/// Checks the default."
+          "start": {
+            "col": 5,
+            "line": 42
+          }
         }
       ],
       "file": {
@@ -345,7 +311,7 @@
             },
             "start": {
               "col": 1,
-              "line": 1
+              "line": 2
             }
           },
           "file": "src/lib.rs",

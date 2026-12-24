@@ -135,32 +135,24 @@
     {
       "comments": [
         {
-          "attached_to": "core_lib::Thing#type",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 13,
+            "line": 1
           },
-          "text": "/// A thing."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "core_lib::make#function",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 10
-            },
-            "start": {
-              "col": 1,
-              "line": 10
-            }
+          "end": {
+            "col": 19,
+            "line": 10
           },
-          "text": "/// Makes a thing."
+          "start": {
+            "col": 1,
+            "line": 10
+          }
         }
       ],
       "file": {

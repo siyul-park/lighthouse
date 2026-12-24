@@ -3,74 +3,64 @@
     {
       "comments": [
         {
-          "attached_to": "guesses::common#function",
-          "span": {
-            "end": {
-              "col": 53,
-              "line": 26
-            },
-            "start": {
-              "col": 1,
-              "line": 26
-            }
+          "end": {
+            "col": 53,
+            "line": 26
           },
-          "text": "/// Five private `run` methods: too common to guess."
+          "start": {
+            "col": 1,
+            "line": 26
+          }
         },
         {
-          "attached_to": "guesses::few#function",
-          "span": {
-            "end": {
-              "col": 59,
-              "line": 31
-            },
-            "start": {
-              "col": 1,
-              "line": 31
-            }
+          "end": {
+            "col": 59,
+            "line": 31
           },
-          "text": "/// Two private `tick` methods: both are possible targets."
+          "start": {
+            "col": 1,
+            "line": 31
+          }
         },
         {
-          "attached_to": "guesses::single#function",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 36
-            },
-            "start": {
-              "col": 1,
-              "line": 36
-            }
+          "end": {
+            "col": 31,
+            "line": 36
           },
-          "text": "/// One private `once` method."
+          "start": {
+            "col": 1,
+            "line": 36
+          }
         },
         {
-          "attached_to": "guesses::exact#function",
-          "span": {
-            "end": {
-              "col": 72,
-              "line": 41
-            },
-            "start": {
-              "col": 1,
-              "line": 41
-            }
+          "end": {
+            "col": 72,
+            "line": 41
           },
-          "text": "/// The receiver is known, so the call is exact and nothing is guessed."
+          "start": {
+            "col": 1,
+            "line": 41
+          }
         },
         {
-          "attached_to": "guesses::exercise#function",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 57
-            },
-            "start": {
-              "col": 1,
-              "line": 56
-            }
+          "end": {
+            "col": 77,
+            "line": 56
           },
-          "text": "/// Two `pub` `register` methods: a call on an unknown receiver may exercise\n/// either, which is what an owner test looks for."
+          "start": {
+            "col": 1,
+            "line": 56
+          }
+        },
+        {
+          "end": {
+            "col": 51,
+            "line": 57
+          },
+          "start": {
+            "col": 1,
+            "line": 57
+          }
         }
       ],
       "file": {

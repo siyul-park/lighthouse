@@ -2,13 +2,8 @@
 //! and the vocabulary that tells a declaration's owner and visibility. Order
 //! keys registered by other plugins use the same vocabulary.
 
-use lighthouse_model::ucm::{File, Model, Symbol, SymbolKind, Visibility};
+use lighthouse_model::ucm::{File, MODULE_BODY, Model, Symbol, SymbolKind, Visibility};
 use lighthouse_plugin::Context;
-
-/// The name of the function that stands for the statements a module runs when
-/// it loads. A provider declares it so that the uses those statements make have
-/// an owner; it is no declaration to place.
-pub const MODULE_BODY: &str = "<module>";
 
 /// Declarations of the focused file in source order, one list per module the
 /// file declares (an inline module is a module of its own). A declaration is a

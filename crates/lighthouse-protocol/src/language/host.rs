@@ -11,9 +11,8 @@ use serde_json::Value;
 
 use super::provider::LanguageProvider;
 use crate::{
-    Comment, Comments, Conventions, ErrorObject, FileInfo, FileRef, Fragment, Incomplete,
-    IndexParams, IndexResult, LanguageManifest, Mapping, Region, Source, UnitRef, UnitResult,
-    Units, hash,
+    Comments, Conventions, ErrorObject, FileInfo, FileRef, Fragment, Incomplete, IndexParams,
+    IndexResult, LanguageManifest, Mapping, Region, Source, Span, UnitRef, UnitResult, Units, hash,
 };
 
 /// The capability of a provider that exposes syntax trees.
@@ -33,7 +32,7 @@ pub struct HostTree {
     pub ast: Value,
     pub mapping: BTreeMap<String, Mapping>,
     /// Comments the parser can locate in the host document.
-    pub comments: Vec<Comment>,
+    pub comments: Vec<Span>,
 }
 
 /// Why a file has no tree.
@@ -145,7 +144,7 @@ impl<P: HostParser> HostProvider<P> {
     }
 
     /// The tree of the file at `path` with `text`, or what is missing of it.
-    fn tree(&self, path: &str, text: &str) -> Result<(Source, Vec<Comment>), Incomplete> {
+    fn tree(&self, path: &str, text: &str) -> Result<(Source, Vec<Span>), Incomplete> {
         let name = self.language.title;
         let gap = |reason: String| Incomplete {
             path: Some(path.to_owned()),
@@ -244,7 +243,7 @@ pub struct HostLanguage {
 
 /// The fragment of a host file: the file alone, since the provider has no code
 /// model, so that file rules see it whether or not its tree is wanted.
-fn fragment_of(file: &FileRef, comments: Vec<Comment>) -> Fragment {
+fn fragment_of(file: &FileRef, comments: Vec<Span>) -> Fragment {
     Fragment {
         file: FileInfo {
             path: file.path.clone(),

@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Greet#function",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 17,
+            "line": 3
           },
-          "text": "// Greet greets."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -63,7 +59,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "roles.go",

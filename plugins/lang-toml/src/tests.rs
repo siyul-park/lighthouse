@@ -1,5 +1,5 @@
 use lighthouse_protocol::{
-    Source, coalesce_text_map,
+    LineIndex, Source, coalesce_text_map,
     language::{HostError, HostTree},
 };
 use serde_json::json;
@@ -86,6 +86,19 @@ fn escapes_and_multiline_strings_map_to_their_source_bytes() {
     .unwrap();
 }
 
+/// Where each comment of `host` starts, and its text.
+fn comments_of(host: &str) -> Vec<(u32, u32, &str)> {
+    let lines = LineIndex::new(host);
+    tree_of(host)
+        .comments
+        .into_iter()
+        .map(|span| {
+            let text = &host[lines.range(span).unwrap()];
+            (span.start.line, span.start.col, text)
+        })
+        .collect()
+}
+
 #[test]
 fn comments_are_read_from_decorations_with_host_spans() {
     let host = "# lighthouse:allow test
@@ -93,29 +106,24 @@ fn comments_are_read_from_decorations_with_host_spans() {
 [section] # section note
 key = \"value\" # inline note
 ";
-    let tree = tree_of(host);
-    let comments = tree.comments;
-    assert_eq!(comments.len(), 3, "{comments:?}");
     assert_eq!(
-        comments[0].text,
-        "# lighthouse:allow test\n# because this fixture is intentional"
+        comments_of(host),
+        [
+            (1, 1, "# lighthouse:allow test"),
+            (2, 1, "# because this fixture is intentional"),
+            (3, 11, "# section note"),
+            (4, 15, "# inline note"),
+        ]
     );
-    assert_eq!(comments[0].span.start.line, 1);
-    assert_eq!(comments[0].span.start.col, 1);
-    assert_eq!(comments[0].span.end.line, 2);
-    assert_eq!(comments[1].text, "# section note");
-    assert_eq!(comments[1].span.start.line, 3);
-    assert_eq!(comments[2].text, "# inline note");
-    assert_eq!(comments[2].span.start.line, 4);
 }
 
 #[test]
 fn comments_at_the_end_of_the_file_and_inside_arrays_are_read() {
     let host = "list = [\n  1, # one\n  # last\n]\n# the end\n";
-    let comments = tree_of(host).comments;
-    let texts: Vec<&str> = comments.iter().map(|c| c.text.as_str()).collect();
-    assert_eq!(texts, ["# one", "# last", "# the end"], "{comments:?}");
-    assert_eq!(comments[2].span.start.line, 5);
+    assert_eq!(
+        comments_of(host),
+        [(2, 6, "# one"), (3, 3, "# last"), (5, 1, "# the end")]
+    );
 }
 
 #[test]

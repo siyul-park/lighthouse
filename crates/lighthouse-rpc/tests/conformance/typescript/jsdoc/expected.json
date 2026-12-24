@@ -3,73 +3,54 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 4,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 4,
+            "line": 5
           },
-          "text": "/**\n * @typedef {object} Point\n * @property {number} x\n * @property {number} y\n */"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "src/shapes::move#function",
-          "span": {
-            "end": {
-              "col": 4,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 7
-            }
+          "end": {
+            "col": 4,
+            "line": 12
           },
-          "text": "/**\n * Moves a point.\n * @param {Point} point the point\n * @param {number} dx\n * @returns {Point}\n */"
+          "start": {
+            "col": 1,
+            "line": 7
+          }
         },
         {
-          "attached_to": "src/shapes::Grid::constructor#method",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 18
-            },
-            "start": {
-              "col": 3,
-              "line": 18
-            }
+          "end": {
+            "col": 30,
+            "line": 18
           },
-          "text": "/** @param {number} size */"
+          "start": {
+            "col": 3,
+            "line": 18
+          }
         },
         {
-          "attached_to": "src/shapes::Grid::cells#field",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 20
-            },
-            "start": {
-              "col": 5,
-              "line": 20
-            }
+          "end": {
+            "col": 27,
+            "line": 20
           },
-          "text": "/** @type {Point[]} */"
+          "start": {
+            "col": 5,
+            "line": 20
+          }
         },
         {
-          "attached_to": "src/shapes::Grid::count#method",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 25
-            },
-            "start": {
-              "col": 3,
-              "line": 25
-            }
+          "end": {
+            "col": 27,
+            "line": 25
           },
-          "text": "/** @returns {number} */"
+          "start": {
+            "col": 3,
+            "line": 25
+          }
         }
       ],
       "file": {
@@ -250,7 +231,7 @@
             },
             "start": {
               "col": 1,
-              "line": 7
+              "line": 13
             }
           },
           "file": "src/shapes.js",
@@ -309,7 +290,7 @@
             },
             "start": {
               "col": 3,
-              "line": 18
+              "line": 19
             }
           },
           "file": "src/shapes.js",
@@ -338,7 +319,7 @@
             },
             "start": {
               "col": 5,
-              "line": 20
+              "line": 21
             }
           },
           "file": "src/shapes.js",
@@ -405,7 +386,7 @@
             },
             "start": {
               "col": 3,
-              "line": 25
+              "line": 26
             }
           },
           "file": "src/shapes.js",

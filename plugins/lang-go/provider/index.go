@@ -3,6 +3,7 @@ package provider
 import (
 	"errors"
 	"fmt"
+	"go/ast"
 	"go/token"
 	"os"
 	"path"
@@ -353,7 +354,8 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			rel, ok := r.rel(pkg.Fset.Position(file.Package).Filename)
+			name, _ := sourceFile(pkg, file)
+			rel, ok := r.rel(name)
 			if !ok || r.claimed[rel] || !r.isRequested(rel) {
 				continue
 			}
@@ -496,7 +498,29 @@ func (l *loader) next() loaded {
 // usesCgo reports whether the go command compiles a file of p that is not one
 // of p's own.
 func usesCgo(p *packages.Package) bool {
-	return slices.ContainsFunc(p.CompiledGoFiles, func(f string) bool { return !slices.Contains(p.GoFiles, f) })
+	return slices.ContainsFunc(p.CompiledGoFiles, func(f string) bool { return writtenFor(p, f) })
+}
+
+// writtenFor reports whether the go command wrote the file name in place of one
+// of p's own, as cgo does.
+func writtenFor(p *packages.Package, name string) bool {
+	return !slices.Contains(p.GoFiles, name)
+}
+
+// sourceFile is the name of the file of p that file was parsed from, and
+// whether the parser read one that cgo wrote in its place: only its line
+// directives name it then. A file read as written keeps its own name, whatever
+// a line directive above its package clause says.
+func sourceFile(p *packages.Package, file *ast.File) (name string, rewritten bool) {
+	// A file whose package clause cannot be parsed has no position, and no name.
+	parsed := p.Fset.File(file.Pos())
+	if parsed == nil {
+		return "", false
+	}
+	if read := parsed.Name(); !writtenFor(p, read) {
+		return read, false
+	}
+	return p.Fset.Position(file.Package).Filename, true
 }
 
 // positionFile strips the trailing :line:col of a position.
@@ -529,7 +553,7 @@ func emptyFragment(file sdk.FileInfo) *sdk.Fragment {
 		Symbols:    []sdk.Symbol{},
 		References: []sdk.Holder{},
 		Functions:  []sdk.FunctionSummary{},
-		Comments:   []sdk.Comment{},
+		Comments:   []sdk.Span{},
 	}
 }
 

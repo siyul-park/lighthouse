@@ -23,7 +23,7 @@ The Python language provider: parses each file with the `ast` of the interpreter
 | `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `semantic` where scopes, imports and annotations settle the name, else `syntactic`; a call of what the project does not declare is `external` through its import (`pytest::mark::parametrize`) or `unresolved` (a builtin as written, a method by its name) |
 | `functions` | flow, nesting, statements, tokens, parameters, returns, signature, `forwards_to`, `implementation`, `constructs` |
 | `tests` | `test_*` functions, `Test*` classes, `unittest.TestCase` methods, symbols of kind `test` |
-| `comments` | every comment (the host reads the `@generated` and `DO NOT EDIT` headers) |
+| `comments` | the span of every comment (the host reads the `@generated` and `DO NOT EDIT` headers) |
 
 Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `calls`, `extent`, `overlays`.
 

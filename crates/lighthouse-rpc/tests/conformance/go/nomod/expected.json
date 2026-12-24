@@ -57,18 +57,14 @@
     {
       "comments": [
         {
-          "attached_to": "pkg::A#function",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 18,
+            "line": 3
           },
-          "text": "// A is exported."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -103,7 +99,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "pkg/a.go",

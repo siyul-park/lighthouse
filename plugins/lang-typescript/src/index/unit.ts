@@ -115,7 +115,7 @@ export class Unit implements ReferenceSink {
       symbols,
       references: this.references,
       functions,
-      comments: commentsOf(this.file, this.lines, symbols),
+      comments: commentsOf(this.file, this.lines),
     };
     return { fragment, unresolved: this.unresolved };
   }

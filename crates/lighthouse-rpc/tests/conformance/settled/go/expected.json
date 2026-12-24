@@ -1,5 +1,30 @@
 {
   "files": {
+    "bom.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:17",
+          "text": "// Package x is."
+        },
+        {
+          "attached_to": ".::Bom#function",
+          "span": "4:1-4:11",
+          "text": "// Bom is."
+        },
+        {
+          "attached_to": null,
+          "span": "5:15-5:22",
+          "text": "// é t"
+        }
+      ],
+      "extents": [
+        [
+          ".::Bom#function",
+          "4:1-5:22"
+        ]
+      ]
+    },
     "cgo/c.go": {
       "comments": [
         {
@@ -58,23 +83,96 @@
         ]
       ]
     },
-    "cgo/line.go": {
+    "cgo/types.go": {
       "comments": [
         {
-          "attached_to": "cgo::Relined#function",
-          "span": "1:1-2:11",
-          "text": "// top\n// earlier"
+          "attached_to": null,
+          "span": "3:1-5:3",
+          "text": "/*\ntypedef struct { int x; } point;\n*/"
         },
         {
           "attached_to": null,
-          "span": "7:1-8:12",
-          "text": "// later\n//line :2:1"
+          "span": "19:43-19:48",
+          "text": "// é"
         }
       ],
       "extents": [
         [
-          "cgo::Relined#function",
-          "7:1-3:18"
+          "cgo::Point#type",
+          "8:1-8:19"
+        ],
+        [
+          "cgo::Size#var",
+          "10:1-10:18"
+        ],
+        [
+          "cgo::Zero#var",
+          "12:1-12:24"
+        ],
+        [
+          "cgo::Held#type",
+          "14:1-17:2"
+        ],
+        [
+          "cgo::Held::At#field",
+          "15:2-15:14"
+        ],
+        [
+          "cgo::Held::Size#field",
+          "16:2-16:15"
+        ],
+        [
+          "cgo::held#function",
+          "19:1-19:48"
+        ]
+      ]
+    },
+    "clause.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:18",
+          "text": "//line other.y:10"
+        },
+        {
+          "attached_to": ".::clause#function",
+          "span": "4:1-4:23",
+          "text": "// generated elsewhere"
+        }
+      ],
+      "extents": [
+        [
+          ".::clause#function",
+          "4:1-5:17"
+        ]
+      ]
+    },
+    "cr.go": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "3:1-3:10",
+          "text": "/* a\rb */"
+        },
+        {
+          "attached_to": ".::Cr#function",
+          "span": "5:1-5:15",
+          "text": "// Cr is\rmore."
+        },
+        {
+          "attached_to": null,
+          "span": "8:15-8:19",
+          "text": "// t"
+        }
+      ],
+      "extents": [
+        [
+          ".::Cr#function",
+          "5:1-6:13"
+        ],
+        [
+          ".::Cr2#function",
+          "8:1-8:19"
         ]
       ]
     },
@@ -91,9 +189,19 @@
           "text": "// far"
         },
         {
+          "attached_to": null,
+          "span": "8:1-8:20",
+          "text": "// two /* blocks */"
+        },
+        {
+          "attached_to": null,
+          "span": "9:1-10:11",
+          "text": "/* block\n   more */"
+        },
+        {
           "attached_to": ".::cmixed#function",
-          "span": "8:1-11:9",
-          "text": "// two /* blocks */\n/* block\n   more */\n// three"
+          "span": "11:1-11:9",
+          "text": "// three"
         },
         {
           "attached_to": null,
@@ -101,7 +209,7 @@
           "text": "// trails mixed"
         },
         {
-          "attached_to": null,
+          "attached_to": ".::csame#function",
           "span": "14:1-14:11",
           "text": "/* lead */"
         },
@@ -132,8 +240,13 @@
         },
         {
           "attached_to": null,
-          "span": "23:8-23:20",
-          "text": "/* x */ // y"
+          "span": "23:8-23:15",
+          "text": "/* x */"
+        },
+        {
+          "attached_to": null,
+          "span": "23:16-23:20",
+          "text": "// y"
         },
         {
           "attached_to": null,
@@ -142,8 +255,13 @@
         },
         {
           "attached_to": ".::cdirected#function",
-          "span": "27:1-29:47",
-          "text": "// doc\n//\n//lighthouse:disable-next-line design/x -- why"
+          "span": "27:1-28:3",
+          "text": "// doc\n//"
+        },
+        {
+          "attached_to": ".::cdirected#function",
+          "span": "29:1-29:47",
+          "text": "//lighthouse:disable-next-line design/x -- why"
         },
         {
           "attached_to": ".::CC#const",
@@ -201,7 +319,7 @@
         ],
         [
           ".::CS::A#field",
-          "20:18-22:19"
+          "21:2-22:19"
         ],
         [
           ".::CS::B#field",
@@ -238,9 +356,19 @@
           "text": "// far"
         },
         {
+          "attached_to": null,
+          "span": "8:1-8:20",
+          "text": "// two /* blocks */"
+        },
+        {
+          "attached_to": null,
+          "span": "9:1-9:12",
+          "text": "/* block */"
+        },
+        {
           "attached_to": ".::mixed#function",
-          "span": "8:1-10:9",
-          "text": "// two /* blocks */\n/* block */\n// three"
+          "span": "10:1-10:9",
+          "text": "// three"
         },
         {
           "attached_to": null,
@@ -248,7 +376,7 @@
           "text": "// trails mixed"
         },
         {
-          "attached_to": null,
+          "attached_to": ".::same#function",
           "span": "13:1-13:11",
           "text": "/* lead */"
         },
@@ -279,8 +407,13 @@
         },
         {
           "attached_to": null,
-          "span": "22:8-22:20",
-          "text": "/* x */ // y"
+          "span": "22:8-22:15",
+          "text": "/* x */"
+        },
+        {
+          "attached_to": null,
+          "span": "22:16-22:20",
+          "text": "// y"
         },
         {
           "attached_to": null,
@@ -289,8 +422,13 @@
         },
         {
           "attached_to": ".::directed#function",
-          "span": "26:1-28:47",
-          "text": "// doc\n//\n//lighthouse:disable-next-line design/x -- why"
+          "span": "26:1-27:3",
+          "text": "// doc\n//"
+        },
+        {
+          "attached_to": ".::directed#function",
+          "span": "28:1-28:47",
+          "text": "//lighthouse:disable-next-line design/x -- why"
         },
         {
           "attached_to": ".::C#const",
@@ -308,19 +446,29 @@
           "text": "// dangling"
         },
         {
-          "attached_to": ".::slashes#function",
-          "span": "38:1-39:7",
-          "text": "/// three slashes\n// two"
+          "attached_to": null,
+          "span": "38:1-38:18",
+          "text": "/// three slashes"
         },
         {
-          "attached_to": ".::bang#function",
+          "attached_to": ".::slashes#function",
+          "span": "39:1-39:7",
+          "text": "// two"
+        },
+        {
+          "attached_to": null,
           "span": "42:1-42:9",
           "text": "//! bang"
         },
         {
+          "attached_to": null,
+          "span": "45:1-45:8",
+          "text": "// line"
+        },
+        {
           "attached_to": ".::beside#function",
-          "span": "45:1-46:19",
-          "text": "// line\n/* block beside */"
+          "span": "46:1-46:19",
+          "text": "/* block beside */"
         },
         {
           "attached_to": null,
@@ -363,7 +511,7 @@
         ],
         [
           ".::S::A#field",
-          "19:17-21:19"
+          "20:2-21:19"
         ],
         [
           ".::S::B#field",
@@ -387,7 +535,7 @@
         ],
         [
           ".::bang#function",
-          "42:1-43:15"
+          "43:1-43:15"
         ],
         [
           ".::beside#function",
@@ -395,7 +543,7 @@
         ],
         [
           ".::E#const",
-          "49:9-50:7"
+          "50:2-50:7"
         ]
       ]
     },
@@ -413,12 +561,12 @@
         },
         {
           "attached_to": ".::lined#function",
-          "span": "901:0-901:0",
+          "span": "8:1-8:23",
           "text": "// after the directive"
         },
         {
           "attached_to": null,
-          "span": "902:0-902:0",
+          "span": "9:17-9:26",
           "text": "// trails"
         }
       ],
@@ -429,11 +577,16 @@
         ],
         [
           ".::lined#function",
-          "901:0-902:0"
+          "8:1-9:26"
         ]
       ]
     }
   },
-  "incomplete": [],
+  "incomplete": [
+    {
+      "path": "cgo/line.go",
+      "reason": "the go provider placed a symbol at 3:1, outside the text"
+    }
+  ],
   "notices": []
 }

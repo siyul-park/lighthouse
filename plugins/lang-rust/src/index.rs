@@ -656,8 +656,7 @@ pub(crate) fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
             symbol.implements = traits.clone();
         }
     }
-    out.frag.comments = comments::scan(&src.text, &out.frag.symbols);
-    comments::widen_extents(&src.text, &out.frag.comments, &mut out.frag.symbols);
+    out.frag.comments = comments::scan(&src.text);
     (out.frag, out.stats)
 }
 

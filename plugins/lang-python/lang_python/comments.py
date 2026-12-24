@@ -3,10 +3,9 @@
 import bisect
 import io
 import tokenize
-from dataclasses import dataclass
 
 from lang_python.extent import Lines, span
-from lang_python.sdk.wire import Comment, Span
+from lang_python.sdk.wire import Span
 
 SKIPPED = {
     tokenize.COMMENT,
@@ -21,25 +20,12 @@ STRING_STARTS = {getattr(tokenize, name) for name in ("FSTRING_START", "TSTRING_
 STRING_ENDS = {getattr(tokenize, name) for name in ("FSTRING_END", "TSTRING_END") if hasattr(tokenize, name)}
 
 
-@dataclass(frozen=True)
-class _CommentToken:
-    """A `#` comment: where it starts and ends on its line, its text, and whether it stands alone."""
-
-    line: int
-    col: int
-    """The 0-based byte column of the `#`."""
-    end_col: int
-    text: str
-    alone: bool
-    """Whether nothing but blanks precedes it on its line."""
-
-
 class Tokens:
     """The comments and the significant tokens of a source text, read once."""
 
     def __init__(self, text: str, lines: Lines):
         self.lines = lines
-        self.comments: list[_CommentToken] = []
+        self.comments: list[Span] = []
         self.starts: list[tuple[int, int]] = []
         depth = 0
         try:
@@ -56,54 +42,15 @@ class Tokens:
                     self.starts.append(self._start(token))
         except (tokenize.TokenError, SyntaxError):
             pass
-        self.by_line = {c.line: c for c in self.comments}
 
     def _start(self, token: tokenize.TokenInfo) -> tuple[int, int]:
         return token.start[0], self.lines.byte_col(*token.start)
 
-    def _comment(self, token: tokenize.TokenInfo) -> _CommentToken:
+    def _comment(self, token: tokenize.TokenInfo) -> Span:
         line, col = token.start
-        alone = token.line[:col].strip() == ""
-        return _CommentToken(
-            line, self.lines.byte_col(line, col), self.lines.byte_col(line, token.end[1]), token.string, alone
-        )
+        return span(line, self.lines.byte_col(line, col), line, self.lines.byte_col(line, token.end[1]))
 
     def count(self, start: tuple[int, int], end: tuple[int, int]) -> int:
         """The significant tokens that start in [start, end): comments and layout excluded, a string with
         replacement fields one token."""
         return bisect.bisect_left(self.starts, end) - bisect.bisect_left(self.starts, start)
-
-    def leading(self, line: int) -> _CommentToken | None:
-        """The first of the comment lines that stand alone right above a line, with no blank line between."""
-        first = None
-        current = line - 1
-        while True:
-            comment = self.by_line.get(current)
-            if comment is None or not comment.alone:
-                return first
-            first = comment
-            current -= 1
-
-    def trailing(self, line: int, after_col: int) -> _CommentToken | None:
-        """The comment that follows code on a line, after a column."""
-        comment = self.by_line.get(line)
-        return comment if comment is not None and not comment.alone and comment.col >= after_col else None
-
-    def grouped(self, symbols_at: dict[int, str]) -> list[Comment]:
-        """Every comment, adjacent line comments that stand alone joined, with the symbol each documents."""
-        groups: list[list[_CommentToken]] = []
-        for comment in self.comments:
-            previous = groups[-1][-1] if groups else None
-            if previous is not None and previous.alone and comment.alone and comment.line == previous.line + 1:
-                groups[-1].append(comment)
-            else:
-                groups.append([comment])
-        result: list[Comment] = []
-        for group in groups:
-            first, last = group[0], group[-1]
-            where: Span = span(first.line, first.col, last.line, last.end_col)
-            entry: Comment = {"span": where, "text": "\n".join(c.text for c in group)}
-            if first.alone and last.line + 1 in symbols_at:
-                entry["attached_to"] = symbols_at[last.line + 1]
-            result.append(entry)
-        return result

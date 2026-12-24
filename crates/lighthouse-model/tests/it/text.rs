@@ -37,3 +37,12 @@ fn the_line_ending_of_a_text_is_the_one_most_of_its_lines_end_in() {
     assert_eq!(eol_of("no break"), "\n");
     assert_eq!(eol_of(""), "\n");
 }
+
+#[test]
+fn a_column_of_the_first_line_does_not_count_the_byte_order_mark() {
+    let text = "\u{feff}é x\n";
+    let (bytes, units) = (at(1, 4), at(1, 3));
+
+    assert_eq!(utf16_position(text, bytes), units);
+    assert_eq!(byte_position(text, units, ColumnUnit::Utf16), bytes);
+}

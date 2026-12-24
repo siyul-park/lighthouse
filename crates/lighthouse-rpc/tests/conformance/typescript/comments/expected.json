@@ -3,85 +3,74 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 21,
+            "line": 1
           },
-          "text": "// ---- Helpers ----"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "src/c::run#function",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 23,
+            "line": 3
           },
-          "text": "// Run runs the thing.\n// It returns one."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 6
-            },
-            "start": {
-              "col": 16,
-              "line": 6
-            }
+          "end": {
+            "col": 19,
+            "line": 4
           },
-          "text": "// trailing"
+          "start": {
+            "col": 1,
+            "line": 4
+          }
         },
         {
-          "attached_to": "src/c::block#const",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 10
-            },
-            "start": {
-              "col": 1,
-              "line": 10
-            }
+          "end": {
+            "col": 27,
+            "line": 6
           },
-          "text": "/* block comment */"
+          "start": {
+            "col": 16,
+            "line": 6
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 13
-            },
-            "start": {
-              "col": 1,
-              "line": 13
-            }
+          "end": {
+            "col": 20,
+            "line": 10
           },
-          "text": "// not attached"
+          "start": {
+            "col": 1,
+            "line": 10
+          }
         },
         {
-          "attached_to": "src/c::Last#type",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
+          "end": {
+            "col": 16,
+            "line": 13
           },
-          "text": "/** doc for last */"
+          "start": {
+            "col": 1,
+            "line": 13
+          }
+        },
+        {
+          "end": {
+            "col": 20,
+            "line": 15
+          },
+          "start": {
+            "col": 1,
+            "line": 15
+          }
         }
       ],
       "file": {
@@ -123,7 +112,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 5
             }
           },
           "file": "src/c.ts",
@@ -150,7 +139,7 @@
             },
             "start": {
               "col": 1,
-              "line": 10
+              "line": 11
             }
           },
           "file": "src/c.ts",
@@ -178,7 +167,7 @@
             },
             "start": {
               "col": 1,
-              "line": 15
+              "line": 16
             }
           },
           "file": "src/c.ts",

@@ -21,9 +21,13 @@ impl<'a> LineIndex<'a> {
     }
 
     /// The offsets where the lines of `text` start, to index the text again
-    /// with [`LineIndex::over`] without finding them each time.
+    /// with [`LineIndex::over`] without finding them each time. A byte order
+    /// mark stands before the first line and is no part of it.
     pub fn starts_of(text: &str) -> Vec<usize> {
-        let mut starts = vec![0];
+        let bom = text
+            .strip_prefix('\u{feff}')
+            .map_or(0, |rest| text.len() - rest.len());
+        let mut starts = vec![bom];
         starts.extend(text.match_indices('\n').map(|(at, _)| at + 1));
         starts
     }
@@ -65,13 +69,13 @@ impl<'a> LineIndex<'a> {
         let start = self.starts[line.saturating_sub(1)];
         Position {
             line: u32::try_from(line.max(1)).unwrap_or(u32::MAX),
-            col: u32::try_from(offset - start + 1).unwrap_or(u32::MAX),
+            col: u32::try_from(offset.saturating_sub(start) + 1).unwrap_or(u32::MAX),
         }
     }
 
     /// The offset where the line holding `offset` starts.
     pub fn line_start(&self, offset: usize) -> usize {
-        self.starts[self.line_of(offset).saturating_sub(1)]
+        self.starts[self.line_of(offset).saturating_sub(1)].min(offset)
     }
 
     /// The offset just past the newline that ends the line holding `offset`,

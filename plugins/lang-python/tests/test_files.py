@@ -85,6 +85,8 @@ class DeclaredRootsTests(unittest.TestCase):
 
     def test_source_bytes_honour_coding_cookies_and_byte_order_marks(self):
         self.assertEqual(decode("﻿x = 1\r\n".encode("utf-8")), "x = 1\n")
+        # Only the mark that starts the file: the host reads comments by their places in it.
+        self.assertEqual(decode("x = '\ufeff'  # \ufeff\n".encode()), "x = '\ufeff'  # \ufeff\n")
         self.assertEqual(decode("# -*- coding: latin-1 -*-\nx = 'é'\n".encode("latin-1")).splitlines()[1], "x = 'é'")
 
 

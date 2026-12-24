@@ -14,7 +14,8 @@ use std::{
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Comment, FunctionSummary, LoadNeed, Model, Node, Reference, Symbol, SymbolId, SymbolKind,
+        Comment, FunctionSummary, LoadNeed, MODULE_BODY, Model, Node, Reference, Symbol, SymbolId,
+        SymbolKind,
     },
 };
 use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
@@ -22,12 +23,7 @@ use lighthouse_spec::{AttributeRef, SubjectKind};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    attribute, base,
-    indexes::Indexes,
-    layout::{self, MODULE_BODY},
-    library::Needs,
-    naming::Tests,
-    native::Data,
+    attribute, base, indexes::Indexes, layout, library::Needs, naming::Tests, native::Data,
 };
 
 mod api;

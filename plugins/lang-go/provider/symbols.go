@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -55,7 +56,8 @@ func (r *run) collectSources(pkgs []*packages.Package) {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			rel, ok := r.rel(pkg.Fset.Position(file.Package).Filename)
+			name, _ := sourceFile(pkg, file)
+			rel, ok := r.rel(name)
 			if !ok || !r.astRequested[rel] || seen[rel] {
 				continue
 			}
@@ -261,9 +263,11 @@ func target(module string, parts ...string) string {
 	return module + "::" + strings.Join(parts, "::")
 }
 
-// span covers from..to inside from's file.
-func span(fset *token.FileSet, from, to token.Pos) sdk.Span {
-	return sdk.Span{Start: position(fset, from), End: position(fset, within(fset, from, to))}
+// span covers from..to inside from's file, whose text is src, by the offsets
+// of the file as it is read.
+func span(fset *token.FileSet, src []byte, from, to token.Pos) sdk.Span {
+	at := func(pos token.Pos) sdk.Position { return placed(fset.PositionFor(pos, false), src) }
+	return sdk.Span{Start: at(from), End: at(within(fset, from, to))}
 }
 
 // within is to, no earlier than from and inside its file. After a syntax error
@@ -276,8 +280,12 @@ func within(fset *token.FileSet, from, to token.Pos) token.Pos {
 	return max(to, from)
 }
 
-func position(fset *token.FileSet, pos token.Pos) sdk.Position {
-	p := fset.Position(pos)
+// placed is p in the text src as editors count it: a byte order mark stands
+// before the first line and is no part of it.
+func placed(p token.Position, src []byte) sdk.Position {
+	if p.Line == 1 && bytes.HasPrefix(src, []byte("\ufeff")) {
+		p.Column -= len("\ufeff")
+	}
 	return sdk.Position{Line: p.Line, Col: p.Column}
 }
 

@@ -6,6 +6,7 @@ mod agent;
 mod attributes;
 mod client;
 mod command;
+mod comments;
 mod convert;
 mod error;
 mod events;
