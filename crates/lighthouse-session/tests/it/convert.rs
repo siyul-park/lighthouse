@@ -1,14 +1,11 @@
 //! The one-time conversion of external suppressions to directives.
 
-use lighthouse_model::{AgentKind, Attribution, Judgment};
+use lighthouse_model::Judgment;
 use lighthouse_session::environment::User;
 use lighthouse_session::review::{self, NewJudgment};
 
+use crate::fixture::kim;
 use crate::fixture::{project, session};
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
-}
 
 #[test]
 fn convert() {

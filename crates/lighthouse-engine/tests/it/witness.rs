@@ -9,11 +9,13 @@ use lighthouse_model::{
     ucm::Applicability,
 };
 use lighthouse_plugin::{
-    Context, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest,
-    Registry, Rule, RuleManifest, Unit, Workspace,
+    Context, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Registry, Rule,
+    RuleManifest, Unit, Workspace,
 };
 use lighthouse_spec::{self as spec, Catalog};
 use serde_json::{Map, Value};
+
+use crate::support::{Double, registry_of};
 
 /// Claims the Rust files and reads nothing of them; or fails when it must.
 struct Provider {
@@ -111,11 +113,6 @@ impl Rule for Toy {
     }
 }
 
-struct Plug {
-    manifest: PluginManifest,
-    crash: bool,
-}
-
 /// The toy rules: id, and how it judges.
 const RULES: [(&str, Judge); 7] = [
     ("toy/pub-then-priv", Judge::Above("pub fn ", "fn ")),
@@ -127,53 +124,36 @@ const RULES: [(&str, Judge); 7] = [
     ("toy/stray", Judge::Stray),
 ];
 
-impl Plugin for Plug {
-    fn manifest(&self) -> &PluginManifest {
-        &self.manifest
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Provider {
-            manifest: LanguageManifest::new("rust", vec!["**/*.rs".to_owned()]),
-            crash: self.crash,
-        })]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        RULES
-            .iter()
-            .map(|(id, judge)| -> Box<dyn Rule> {
-                Box::new(Toy {
-                    manifest: RuleManifest {
-                        id: (*id).to_owned(),
-                        uid: None,
-                        severity: Severity::Error,
-                        scope: RunScope::File,
-                        description: String::new(),
-                        docs: String::new(),
-                        capabilities: Vec::new(),
-                        applicability: Applicability::default(),
-                        revision: None,
-                        tools: Vec::new(),
-                    },
-                    judge: *judge,
-                })
+fn rules() -> Vec<Box<dyn Rule>> {
+    RULES
+        .iter()
+        .map(|(id, judge)| -> Box<dyn Rule> {
+            Box::new(Toy {
+                manifest: RuleManifest {
+                    id: (*id).to_owned(),
+                    uid: None,
+                    severity: Severity::Error,
+                    scope: RunScope::File,
+                    description: String::new(),
+                    docs: String::new(),
+                    capabilities: Vec::new(),
+                    applicability: Applicability::default(),
+                    revision: None,
+                    tools: Vec::new(),
+                },
+                judge: *judge,
             })
-            .collect()
-    }
+        })
+        .collect()
 }
 
 fn registry(crash: bool) -> Registry {
-    let mut registry = Registry::default();
-    let plugin = Plug {
-        manifest: PluginManifest {
-            id: "toy".to_owned(),
-            version: "1".to_owned(),
-        },
+    let provider = Provider {
+        manifest: LanguageManifest::new("rust", vec!["**/*.rs".to_owned()]),
         crash,
     };
-    registry.register(&plugin).unwrap();
-    registry
+    let toy = Double::new("toy", rules(), Vec::new());
+    registry_of(&[toy.with_languages(vec![Box::new(provider)])])
 }
 
 /// The pack `toy` with a rule for each rule; `variant` is in the

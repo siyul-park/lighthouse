@@ -675,3 +675,14 @@ fn bundled() {
     assert!(first.rule("core/max-lines").is_some());
     assert!(std::ptr::eq(first, second), "validated once");
 }
+
+/// The names of the functions of `w` for which `condition` holds, in a rule
+/// written over them.
+pub fn names(w: &World, condition: &str) -> Vec<String> {
+    let plugin = local(
+        "symbol",
+        &format!("select: function\nwhere: \"{condition}\"\nmessage: '{{{{ object.name }}}}'"),
+    )
+    .unwrap();
+    w.names(&found(&plugin, w))
+}

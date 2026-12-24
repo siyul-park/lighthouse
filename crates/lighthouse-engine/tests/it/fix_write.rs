@@ -2,17 +2,12 @@
 
 use std::fs;
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy};
-use lighthouse_model::ucm::Requirements;
+use lighthouse_engine::{Engine, FixPlan, FixRun};
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{
-    Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider, Plugin,
-    PluginManifest, Registry, Rule,
-};
-use lighthouse_spec::Config;
+use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
 use lighthouse_spec::FixScope;
 
 use crate::support::*;
@@ -63,64 +58,19 @@ impl Fixer for Both {
     }
 }
 
-struct Pair(PluginManifest);
-
-impl Plugin for Pair {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![Box::new(Word::new("pair/todo", "TODO"))]
-    }
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        vec![Box::new(Both(FixerManifest {
-            id: "pair/both".to_owned(),
-            requires: Vec::new(),
-        }))]
-    }
-}
-
 fn pair(dir: &tempfile::TempDir, extra: &str) -> (Engine, FixPlan) {
-    let mut registry = Registry::default();
-    registry
-        .register(&Pair(PluginManifest {
-            id: "pair".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    let config = Config::parse_inline(&format!(
-        "plugins = [\"pair\"]\n[rules]\n\"pair/todo\" = \"error\"\n{extra}"
-    ))
-    .unwrap();
-    let mut plan = FixPlan::default();
-    plan.insert(
-        "pair/todo",
-        FixBinding {
-            fixer: FixedBy::Fixer("pair/both".to_owned()),
-            cap: Safety::Safe,
-            languages: Vec::new(),
-            rule: FixRule {
-                id: "pair/todo".to_owned(),
-                requirement: String::new(),
-                context: String::new(),
-            },
-            requirements: Requirements::default(),
-            by: "cel",
-        },
+    let plugin = Double::new(
+        "pair",
+        vec![Box::new(Word::new("pair/todo", "TODO"))],
+        vec![Box::new(Both(fixer("pair/both")))],
     );
-    (
-        Engine::new(
-            registry,
-            config,
-            lighthouse_test_support::bundled(),
-            dir.path(),
-        )
-        .unwrap(),
-        plan.with_scope("pair/todo", FixScope::Files),
-    )
+    let engine = engine_of(
+        dir,
+        &[plugin],
+        &format!("\"pair/todo\" = \"error\"\n{extra}"),
+    );
+    let plan = plan_of("pair/todo", "pair/both", Safety::Safe);
+    (engine, plan.with_scope("pair/todo", FixScope::Files))
 }
 
 fn two_files() -> tempfile::TempDir {
@@ -215,57 +165,13 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
             })
         }
     }
-    struct Nested(PluginManifest);
-    impl Plugin for Nested {
-        fn manifest(&self) -> &PluginManifest {
-            &self.0
-        }
-        fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-            vec![Box::new(Toy(toy()))]
-        }
-        fn rules(&self) -> Vec<Box<dyn Rule>> {
-            vec![Box::new(Word::new("nested/todo", "TODO"))]
-        }
-        fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-            vec![Box::new(Sub(FixerManifest {
-                id: "nested/todo".to_owned(),
-                requires: Vec::new(),
-            }))]
-        }
-    }
-    let mut registry = Registry::default();
-    registry
-        .register(&Nested(PluginManifest {
-            id: "nested".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    let config =
-        Config::parse_inline("plugins = [\"nested\"]\n[rules]\n\"nested/todo\" = \"error\"\n")
-            .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
-    let mut plan = FixPlan::default();
-    plan.insert(
-        "nested/todo",
-        FixBinding {
-            fixer: FixedBy::Fixer("nested/todo".to_owned()),
-            cap: Safety::Safe,
-            languages: Vec::new(),
-            rule: FixRule {
-                id: "nested/todo".to_owned(),
-                requirement: String::new(),
-                context: String::new(),
-            },
-            requirements: Requirements::default(),
-            by: "cel",
-        },
+    let plugin = Double::new(
+        "nested",
+        vec![Box::new(Word::new("nested/todo", "TODO"))],
+        vec![Box::new(Sub(fixer("nested/todo")))],
     );
+    let engine = engine_of(&dir, &[plugin], r#""nested/todo" = "error""#);
+    let plan = plan_of("nested/todo", "nested/todo", Safety::Safe);
 
     let plan = plan.with_scope("nested/todo", FixScope::Files);
 
@@ -291,61 +197,17 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
 
 #[test]
 fn a_file_whose_provider_does_not_analyze_overlays_is_not_fixed() {
-    struct Plain(PluginManifest);
-    impl Plugin for Plain {
-        fn manifest(&self) -> &PluginManifest {
-            &self.0
-        }
-        fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-            vec![Box::new(Toy(lighthouse_plugin::LanguageManifest::new(
-                "toy",
-                vec!["**/*.toy".to_owned()],
-            )))]
-        }
-        fn rules(&self) -> Vec<Box<dyn Rule>> {
-            vec![Box::new(Word::new("plain/todo", "TODO"))]
-        }
-        fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-            vec![Box::new(Both(FixerManifest {
-                id: "plain/todo".to_owned(),
-                requires: Vec::new(),
-            }))]
-        }
-    }
     let dir = two_files();
-    let mut registry = Registry::default();
-    registry
-        .register(&Plain(PluginManifest {
-            id: "plain".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    let config =
-        Config::parse_inline("plugins = [\"plain\"]\n[rules]\n\"plain/todo\" = \"error\"\n")
-            .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
+    let plugin = Double::new(
+        "plain",
+        vec![Box::new(Word::new("plain/todo", "TODO"))],
+        vec![Box::new(Both(fixer("plain/todo")))],
     )
-    .unwrap();
-    let mut plan = FixPlan::default();
-    plan.insert(
-        "plain/todo",
-        FixBinding {
-            fixer: FixedBy::Fixer("plain/todo".to_owned()),
-            cap: Safety::Safe,
-            languages: Vec::new(),
-            rule: FixRule {
-                id: "plain/todo".to_owned(),
-                requirement: String::new(),
-                context: String::new(),
-            },
-            requirements: Requirements::default(),
-            by: "cel",
-        },
-    );
+    .with_languages(vec![Box::new(Toy(
+        lighthouse_plugin::LanguageManifest::new("toy", vec!["**/*.toy".to_owned()]),
+    ))]);
+    let engine = engine_of(&dir, &[plugin], r#""plain/todo" = "error""#);
+    let plan = plan_of("plain/todo", "plain/todo", Safety::Safe);
 
     let report = engine.fix(&plan, &FixRun::default()).unwrap();
 

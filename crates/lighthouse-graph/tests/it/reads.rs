@@ -17,10 +17,6 @@ fn project() -> Project {
     project
 }
 
-fn known(project: &Project) -> Vec<String> {
-    project.files.keys().cloned().collect()
-}
-
 /// The files `attributes` of `a` read, or moved to read, between two revisions.
 fn files_of(
     graph: &Graph,
@@ -32,12 +28,6 @@ fn files_of(
     let mut files = reads.keys::<String>(FILE.name());
     files.sort();
     files
-}
-
-fn edited(project: &Project, path: &str, text: &str) -> Project {
-    let mut project = project.clone();
-    project.files.insert(path.to_owned(), text.to_owned());
-    project
 }
 
 #[test]

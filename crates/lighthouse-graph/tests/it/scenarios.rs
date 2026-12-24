@@ -19,10 +19,6 @@ fn project() -> Project {
     project
 }
 
-fn known(project: &Project) -> Vec<String> {
-    project.files.keys().cloned().collect()
-}
-
 fn executed(graph: &Graph) -> BTreeSet<String> {
     graph.take_executed().into_iter().collect()
 }

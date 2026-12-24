@@ -1,6 +1,7 @@
 //! What a plugin answered to `initialize`, kept between runs: a run that
 //! finds no file the plugin claims then never starts its process. The answer
-//! is kept per build of the plugin, so a rebuilt plugin is asked again. Only
+//! is kept per build of the plugin and per environment its process is given, so
+//! a rebuilt plugin, or one started otherwise, is asked again. Only
 //! the newest file of a plugin outlives a cache over its size limit (see
 //! `lighthouse_engine::cache`); nothing else is kept in a plugin's directory.
 
@@ -31,11 +32,17 @@ pub(crate) struct Kept {
 }
 
 impl Kept {
-    /// The place for the answer of `found`, started in `root`, under `base`;
+    /// The place for the answer of `found`, started in `root` with `env`,
+    /// under `base`;
     /// `None` when the build cannot be identified (a bare command found on the
     /// `PATH`, an unreadable binary, a directory too large to stamp).
-    pub(crate) fn of(base: &Path, found: &Found, root: &Path) -> Option<Self> {
-        let key = build_key(found, root)?;
+    pub(crate) fn of(
+        base: &Path,
+        found: &Found,
+        root: &Path,
+        env: &[(String, String)],
+    ) -> Option<Self> {
+        let key = build_key(found, root, env)?;
         let path = base
             .join(found.id())
             .join(format!("initialize-{}.json", &key[..KEY_CHARS]));
@@ -77,8 +84,9 @@ impl Kept {
 /// A key that changes with the binary the plugin runs, the files beside it
 /// (a plugin that is a script runs files other than the one it is started by),
 /// the files of `root` its arguments name, its manifest version and the
-/// protocol and host that read its answer.
-fn build_key(found: &Found, root: &Path) -> Option<String> {
+/// protocol and host that read its answer, and with the environment `env`
+/// adds to its process.
+fn build_key(found: &Found, root: &Path, env: &[(String, String)]) -> Option<String> {
     let mut hash = Hasher::new();
     hash.update(found.program_stamp()?.as_bytes());
     hash.update([0]);
@@ -90,6 +98,7 @@ fn build_key(found: &Found, root: &Path) -> Option<String> {
         hash.update(part.as_bytes());
         hash.update([0]);
     }
+    hash.update(format!("{env:?}"));
     let mut seen = 0;
     stamp(&found.dir, &found.dir, &mut hash, &mut seen)?;
     let root = root.canonicalize().ok()?;

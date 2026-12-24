@@ -3,17 +3,15 @@
 
 use std::{fs, path::Path};
 
-use lighthouse_engine::{Engine, FixBinding, FixReport, FixRun, FixedBy};
+use lighthouse_engine::{FixBinding, FixReport, FixRun, FixedBy};
 use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
     Diagnostic, Fingerprint, LineIndex, Params, Safety, Severity, Span,
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider,
-    Plugin, PluginManifest, Registry, Rule, RuleManifest,
+    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, Rule, RuleManifest,
 };
-use lighthouse_spec::Config;
 
 use crate::support::*;
 
@@ -144,47 +142,26 @@ impl Fixer for Declaring {
 
 /// The toy plugin with the rule above, and a fix that declares `z`; with `murky`,
 /// the rule leaves an incomplete part in `ghost.toy` instead of a finding.
-struct Haunted {
-    murky: bool,
-    reads: Reads,
-}
-
-impl Plugin for Haunted {
-    fn manifest(&self) -> &PluginManifest {
-        &PLUGIN
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        let reads = self.reads;
-        let ghost: Box<dyn Rule> = if self.murky {
-            let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
-            manifest.revision = Some("0".to_owned());
-            Box::new(Murk { manifest, reads })
-        } else {
-            Box::new(Ghost::new(reads))
-        };
-        vec![
-            Box::new(Word::new("fake/todo", "TODO")),
-            Box::new(Word::new("fake/bad", "BAD")),
-            ghost,
-        ]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
+fn ghost_plugin(murky: bool, reads: Reads) -> Double {
+    let ghost: Box<dyn Rule> = if murky {
+        let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
+        manifest.revision = Some("0".to_owned());
+        Box::new(Murk { manifest, reads })
+    } else {
+        Box::new(Ghost::new(reads))
+    };
+    let mut rules = words();
+    rules.push(ghost);
+    Double::new(
+        "fake",
+        rules,
         vec![
             Box::new(rewrite("fake/declare", "fn z", Safety::Safe, &[])),
             Box::new(rewrite("fake/declare-bad", "fn z BAD", Safety::Safe, &[])),
             Box::new(rewrite("fake/exorcise", "", Safety::Safe, &[])),
-            Box::new(Declaring(FixerManifest {
-                id: "fake/declare-own".to_owned(),
-                requires: Vec::new(),
-            })),
-        ]
-    }
+            Box::new(Declaring(fixer("fake/declare-own"))),
+        ],
+    )
 }
 
 /// Fixes the `TODO` of `a.toy` with `fixer`, which declares `z`; `ghost.toy` is
@@ -216,19 +193,8 @@ fn haunting(
     for name in also {
         fs::write(dir.path().join(name), "fn b\nTODO\n").unwrap();
     }
-    let mut registry = Registry::default();
-    registry.register(&Haunted { murky, reads }).unwrap();
-    let config = Config::parse_inline(
-        "plugins = [\"fake\"]\n[rules]\n\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"\n\"fake/ghost\" = \"error\"\n",
-    )
-    .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"\n\"fake/ghost\" = \"error\"";
+    let engine = engine_of(&dir, &[ghost_plugin(murky, reads)], levels);
     let mut plan = plan(fixer, Safety::Safe);
     if repair {
         plan.insert(
@@ -360,51 +326,19 @@ impl Fixer for Selective {
     }
 }
 
-struct Unrelated;
-
-impl Plugin for Unrelated {
-    fn manifest(&self) -> &PluginManifest {
-        &PLUGIN
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![
-            Box::new(Word::new("fake/todo", "TODO")),
-            Box::new(Word::new("fake/bad", "BAD")),
-        ]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        vec![Box::new(Selective(FixerManifest {
-            id: "fake/selective".to_owned(),
-            requires: Vec::new(),
-        }))]
-    }
-}
-
 #[test]
 fn of_unrelated_sources_only_the_one_whose_fix_broke_its_own_file_is_rolled_back() {
     let dir = project("fn a\nTODO\n");
     for file in ["b.toy", "c.toy"] {
         fs::write(dir.path().join(file), "fn x\nTODO\n").unwrap();
     }
-    let mut registry = Registry::default();
-    registry.register(&Unrelated).unwrap();
-    let config = Config::parse_inline(
-        "plugins = [\"fake\"]\n[rules]\n\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"\n",
-    )
-    .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    let unrelated = Double::new(
+        "fake",
+        words(),
+        vec![Box::new(Selective(fixer("fake/selective")))],
+    );
+    let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
+    let engine = engine_of(&dir, &[unrelated], levels);
 
     let report = engine
         .fix(&plan("fake/selective", Safety::Safe), &FixRun::default())

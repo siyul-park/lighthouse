@@ -8,14 +8,11 @@ use lighthouse_session::{
 };
 use serde_json::{Value, json};
 
+use crate::fixture::kim;
 use crate::fixture::{canonical, project, project_with, session};
 
 const DIRECTIVE: &str = "From now on, never use unwrap() in library code.";
 const SECOND: &str = "Always return errors with context from now on.";
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
-}
 
 fn hook() -> Attribution {
     Attribution::new(AgentKind::SoftwareAgent, Some("hook".to_owned()))

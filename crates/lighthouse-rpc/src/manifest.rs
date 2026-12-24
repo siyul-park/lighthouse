@@ -138,8 +138,9 @@ pub struct PluginSpec {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub version_files: Vec<String>,
-    /// Variables every program Lighthouse runs gets while the plugin is
-    /// loaded (checks, fixes, verification, providers), as static values.
+    /// Variables every program Lighthouse runs (checks, fixes, verification,
+    /// providers) and every plugin process gets while the plugin is loaded,
+    /// as static values.
     /// A program's own `env` overrides them. Not `LIGHTHOUSE_*`, and not a
     /// name the environment of a program forwards from the user (`PATH`,
     /// `USER`, `LOGNAME`, `LANG`, `HOME`, `TMPDIR`). Two plugins may not give

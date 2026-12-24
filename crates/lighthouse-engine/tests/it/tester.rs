@@ -3,14 +3,16 @@ use std::time::Duration;
 use lighthouse_engine::{ExampleRun, ModelOptions, RuleTester, Spent};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, Safety, Severity, Span,
-    ucm::{Capability, EditOp, FixOutcome, Fragment},
+    ucm::{Capability, EditOp, FixOutcome},
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, FixRequest, Fixer, FixerManifest, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Unit, Workspace,
+    Context, Error, FixRequest, Fixer, FixerManifest, Indexed, LanguageManifest, LanguageProvider,
+    Registry, Rule, RuleManifest, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
+
+use crate::support::{Double, blank, fixer, registry_of};
 
 struct Notes(LanguageManifest);
 
@@ -19,24 +21,7 @@ impl LanguageProvider for Notes {
         &self.0
     }
     fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, Error> {
-        Ok(Indexed {
-            units: units
-                .iter()
-                .map(|unit| {
-                    Fragments::new(
-                        unit.id,
-                        unit.files
-                            .iter()
-                            .map(|s| Fragment {
-                                files: vec![s.file.clone()],
-                                ..Fragment::default()
-                            })
-                            .collect(),
-                    )
-                })
-                .collect(),
-            ..Indexed::default()
-        })
+        Ok(blank(units))
     }
 }
 
@@ -135,58 +120,35 @@ impl Fixer for Done {
     }
 }
 
-struct Fake(PluginManifest);
-
-impl Plugin for Fake {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Notes(LanguageManifest {
-            capabilities: vec![Capability::Overlays],
-            ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
-        }))]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        vec![Box::new(Done(FixerManifest {
-            id: "fake/marker".to_owned(),
-            requires: Vec::new(),
-        }))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        let marker = |id: &str, word| -> Box<dyn Rule> {
-            Box::new(Marker {
-                meta: RuleManifest {
-                    id: id.to_owned(),
-                    uid: None,
-                    severity: Severity::Warn,
-                    scope: RunScope::File,
-                    description: String::new(),
-                    docs: String::new(),
-                    capabilities: Vec::new(),
-                    applicability: Applicability::default(),
-                    revision: None,
-                    tools: Vec::new(),
-                },
-                word,
-            })
-        };
-        vec![marker("fake/marker", "TODO"), marker("fake/wip", "WIP")]
-    }
+fn rules() -> Vec<Box<dyn Rule>> {
+    let marker = |id: &str, word| -> Box<dyn Rule> {
+        Box::new(Marker {
+            meta: RuleManifest {
+                id: id.to_owned(),
+                uid: None,
+                severity: Severity::Warn,
+                scope: RunScope::File,
+                description: String::new(),
+                docs: String::new(),
+                capabilities: Vec::new(),
+                applicability: Applicability::default(),
+                revision: None,
+                tools: Vec::new(),
+            },
+            word,
+        })
+    };
+    vec![marker("fake/marker", "TODO"), marker("fake/wip", "WIP")]
 }
 
 fn registry() -> Registry {
-    let mut registry = Registry::default();
-    registry
-        .register(&Fake(PluginManifest {
-            id: "fake".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    registry
+    let notes = Notes(LanguageManifest {
+        capabilities: vec![Capability::Overlays],
+        ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
+    });
+    let done = Done(fixer("fake/marker"));
+    let fake = Double::new("fake", rules(), vec![Box::new(done)]);
+    registry_of(&[fake.with_languages(vec![Box::new(notes)])])
 }
 
 fn catalog(examples: &str) -> Catalog {

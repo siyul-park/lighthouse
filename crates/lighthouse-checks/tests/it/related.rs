@@ -8,6 +8,7 @@ use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
+use crate::rules::names;
 use crate::{
     func_attributes::flagged,
     rules::{found, local},
@@ -24,15 +25,6 @@ fn world() -> World {
     w.edge(ReferenceKind::Call, &caller, &used);
     w.edge(ReferenceKind::Call, &entry, &caller);
     w
-}
-
-fn names(w: &World, condition: &str) -> Vec<String> {
-    let plugin = local(
-        "symbol",
-        &format!("select: function\nwhere: \"{condition}\"\nmessage: '{{{{ object.name }}}}'"),
-    )
-    .unwrap();
-    w.names(&found(&plugin, w))
 }
 
 #[test]

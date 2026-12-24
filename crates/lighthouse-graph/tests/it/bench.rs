@@ -3,7 +3,9 @@
 
 use std::time::Instant;
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
+
+use crate::open;
 
 static LEAF_IN: Input<u32, String> = Input::new("leaf-in");
 static LEAF: Query<u32, usize> = Query::new("leaf", |graph, key| {
@@ -24,14 +26,6 @@ fn size() -> u32 {
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(10_000)
-}
-
-fn open(path: &std::path::Path) -> Graph {
-    let options = Options {
-        verify: 0,
-        ..Options::default()
-    };
-    Graph::open(path, options).expect("open")
 }
 
 fn set_all(graph: &mut Graph, count: u32, edited: Option<u32>) {

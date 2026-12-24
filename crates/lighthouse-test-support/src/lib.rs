@@ -47,6 +47,16 @@ pub fn with_packs(files: lighthouse_spec::Files) -> Registry {
     lighthouse_checks::registry_of(shared(), &catalog, libraries()).expect("the packs build")
 }
 
+/// [`registry`] with the plugins `config` lists, started for this registry
+/// alone.
+pub fn started(config: &Config) -> Registry {
+    let mut registry = registry();
+    let here = Path::new(".");
+    lighthouse_rpc::register(&mut registry, config, here, here, &[])
+        .expect("the listed plugins start");
+    registry
+}
+
 /// How many times [`pooled`] starts the plugins, so that workers need not
 /// wait for one another: a started plugin answers one request at a time.
 const STARTS: usize = 4;

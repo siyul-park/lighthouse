@@ -171,3 +171,11 @@ fn adjacent_methods_of_an_owner_are_not_flagged() {
 
     assert!(contiguity(&w, &json!({})).is_empty());
 }
+
+/// The names of the functions of `world` for which `condition` holds.
+pub fn flagged_names(world: &World, condition: &str) -> Vec<String> {
+    let found: Vec<_> = flagged(world, "function", condition, &json!({}))
+        .into_iter()
+        .collect();
+    world.names(&found)
+}

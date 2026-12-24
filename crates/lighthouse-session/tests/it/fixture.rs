@@ -9,6 +9,7 @@ use std::{
     sync::Mutex,
 };
 
+use lighthouse_model::{AgentKind, Attribution};
 use lighthouse_session::{Session, environment::User};
 use tempfile::TempDir;
 
@@ -157,4 +158,9 @@ pub fn repo(severity: &str) -> TempDir {
 
 pub fn canonical(path: &Path) -> PathBuf {
     path.canonicalize().unwrap()
+}
+
+/// The person who judges.
+pub fn kim() -> Attribution {
+    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }

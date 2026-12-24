@@ -10,7 +10,6 @@ use lighthouse_checks::metrics::{
 };
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol, SymbolKind};
-use lighthouse_plugin::Registry;
 use lighthouse_spec::Config;
 
 use crate::support::World;
@@ -183,13 +182,12 @@ fn indexed(id: &str, plugin: &Path, files: &[(&str, &str)]) -> System {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    let mut registry: Registry = lighthouse_test_support::registry();
     let config = Config::parse_inline(&format!(
         "plugins = [{{ id = {id:?}, path = {:?} }}, \"design\"]",
         plugin.to_str().unwrap()
     ))
     .unwrap();
-    lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
+    let registry = lighthouse_test_support::started(&config);
     let outcome = Engine::new(
         registry,
         config,

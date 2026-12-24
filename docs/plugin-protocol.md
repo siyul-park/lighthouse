@@ -699,8 +699,9 @@ ecosystem reads to choose a toolchain (`.go-version` of goenv, `rust-toolchain.t
 has the key and meaning of the project's `versionFiles`, which is merged with it: `rule test`
 copies those that exist at the project root into each example's directory, so that a manager's shim
 finds the toolchain there as it does in the project. `spec.env` (optional, a table of static values)
-is given to every program Lighthouse runs while the plugin is listed (`GOENV_DISABLE_GOCACHE` of
-goenv). A program's own `env` overrides it; `LIGHTHOUSE_*` and inherited names (`PATH`, `HOME`, ...)
+is given, while the plugin is listed, to every program Lighthouse runs and to every plugin process,
+over what the process inherits from the user (`GOENV_DISABLE_GOCACHE` of goenv). A program's own
+`env` overrides it; `LIGHTHOUSE_*` and inherited names (`PATH`, `HOME`, ...)
 are refused, as is one name with two values. `[spec.generated]` (optional) has the shape of the
 project's `[generated]`: `files` patterns and `markers` (regular expressions searched in the head
 comments of any file), for the generated code of the plugin's ecosystem.

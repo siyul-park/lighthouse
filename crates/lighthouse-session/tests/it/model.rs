@@ -8,11 +8,12 @@ use std::{fs, path::Path};
 
 use lighthouse_engine::ModelOptions;
 use lighthouse_session::{
-    AgentKind, Attribution, CheckRequest,
+    CheckRequest,
     model::{Binding, EvalRequest, Labelling, RebuildRequest, Repo, TrainRequest},
 };
 use tempfile::TempDir;
 
+use crate::fixture::kim;
 use crate::fixture::{canonical, in_dir, session, write};
 
 const RULE: &str = "local/naming-ban";
@@ -143,10 +144,6 @@ fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
         model: model.map(str::to_owned),
         audit: None,
     }
-}
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }
 
 /// The model trained on the labels, as `<provider>/<model>@<digest>`.

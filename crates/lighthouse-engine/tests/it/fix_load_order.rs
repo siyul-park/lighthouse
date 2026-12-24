@@ -3,49 +3,24 @@
 
 use lighthouse_engine::{Engine, FixRun};
 use lighthouse_model::Safety;
-use lighthouse_plugin::{Fixer, Plugin, PluginManifest, Registry};
-use lighthouse_spec::Config;
 
 use crate::support::*;
 
-/// A plugin whose fixers write `load` lines, a use as the file loads.
-struct Loads(PluginManifest);
-
-impl Plugin for Loads {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
+/// A project of `text` with a plugin whose fixers write `load` lines, a use as
+/// the file loads.
+fn loads(text: &str) -> (tempfile::TempDir, Engine) {
+    let dir = project(text);
+    let loads = Double::new(
+        "loads",
+        Vec::new(),
         vec![
             Box::new(rewrite("loads/below", "load b", Safety::Safe, &[])),
             Box::new(rewrite("loads/above", "load a", Safety::Safe, &[])),
             Box::new(rewrite("loads/call", "call b", Safety::Safe, &[])),
-        ]
-    }
-}
-
-fn loads(text: &str) -> (tempfile::TempDir, Engine) {
-    let dir = project(text);
-    let mut registry = Registry::default();
-    registry.register(&Fake(PLUGIN.clone())).unwrap();
-    registry
-        .register(&Loads(PluginManifest {
-            id: "loads".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    let config = Config::parse_inline(
-        "plugins = [\"fake\", \"loads\"]\n[rules]\n\"fake/todo\" = \"error\"\n",
+        ],
     )
-    .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    .with_languages(Vec::new());
+    let engine = engine_of(&dir, &[fake(), loads], r#""fake/todo" = "error""#);
     (dir, engine)
 }
 

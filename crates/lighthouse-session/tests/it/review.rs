@@ -10,6 +10,7 @@ use lighthouse_session::{
 };
 use lighthouse_spec::Level;
 
+use crate::fixture::kim;
 use crate::fixture::{LONG, UNSANDBOXED, project, project_with, repo, session, write};
 
 fn remember(session: &Session) -> Vec<String> {
@@ -32,10 +33,6 @@ fn remember(session: &Session) -> Vec<String> {
 /// The fingerprint of the one finding of a checked project.
 pub(crate) fn remember_one(root: &Path) -> String {
     remember(&session(root)).remove(0)
-}
-
-fn kim() -> Attribution {
-    Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }
 
 fn judgment(fingerprint: &str, judgment: Judgment) -> NewJudgment {

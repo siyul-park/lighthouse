@@ -16,12 +16,13 @@ use lighthouse_model::{
 use lighthouse_model::{RunScope, TestScope, ucm::Applicability};
 use lighthouse_plugin::{
     Context, Conventions, Error as PluginError, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Source, Unit,
-    Workspace,
+    LanguageProvider, Registry, Rule, RuleManifest, Source, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
 use tempfile::TempDir;
+
+use crate::support::{Double, blank, registry_of};
 
 /// Records the size of every batch it is asked to index.
 type Batches = Arc<Mutex<Vec<usize>>>;
@@ -123,55 +124,35 @@ impl Rule for Fake {
     }
 }
 
-struct FakePlugin {
-    manifest: PluginManifest,
-    language: LanguageManifest,
-    fail_on: &'static str,
-    crash_on: &'static str,
-    batches: Batches,
-}
-
-impl Plugin for FakePlugin {
-    fn manifest(&self) -> &PluginManifest {
-        &self.manifest
-    }
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Any {
-            manifest: self.language.clone(),
-            fail_on: self.fail_on,
-            crash_on: self.crash_on,
-            batches: Arc::clone(&self.batches),
-        })]
-    }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![
-            Box::new(Fake {
-                meta: meta("fake/each", RunScope::File, &[]),
-            }),
-            Box::new(Fake {
-                meta: meta("fake/all", RunScope::Project, &[]),
-            }),
-            Box::new(Fake {
-                meta: RuleManifest {
-                    applicability: Applicability {
-                        tests: TestScope::Only,
-                        ..Applicability::default()
-                    },
-                    ..meta("fake/tests", RunScope::File, &[])
+/// A rule of each kind of scope and need.
+fn rules() -> Vec<Box<dyn Rule>> {
+    vec![
+        Box::new(Fake {
+            meta: meta("fake/each", RunScope::File, &[]),
+        }),
+        Box::new(Fake {
+            meta: meta("fake/all", RunScope::Project, &[]),
+        }),
+        Box::new(Fake {
+            meta: RuleManifest {
+                applicability: Applicability {
+                    tests: TestScope::Only,
+                    ..Applicability::default()
                 },
-            }),
-            Box::new(Fake {
-                meta: meta(
-                    "fake/semantic",
-                    RunScope::File,
-                    &[Capability::SemanticReferences],
-                ),
-            }),
-            Box::new(Fake {
-                meta: meta("fake/calls", RunScope::File, &[Capability::Calls]),
-            }),
-        ]
-    }
+                ..meta("fake/tests", RunScope::File, &[])
+            },
+        }),
+        Box::new(Fake {
+            meta: meta(
+                "fake/semantic",
+                RunScope::File,
+                &[Capability::SemanticReferences],
+            ),
+        }),
+        Box::new(Fake {
+            meta: meta("fake/calls", RunScope::File, &[Capability::Calls]),
+        }),
+    ]
 }
 
 fn registry(fail_on: &'static str) -> Registry {
@@ -199,24 +180,14 @@ fn batched_as(
     crash_on: &'static str,
 ) -> (Registry, Batches) {
     let batches = Batches::default();
-    let mut registry = Registry::default();
-    registry
-        .register(&FakePlugin {
-            manifest: plugin_manifest("fake"),
-            language,
-            fail_on,
-            crash_on,
-            batches: Arc::clone(&batches),
-        })
-        .unwrap();
-    (registry, batches)
-}
-
-fn plugin_manifest(id: &str) -> PluginManifest {
-    PluginManifest {
-        id: id.to_owned(),
-        version: "0".to_owned(),
-    }
+    let any = Any {
+        manifest: language,
+        fail_on,
+        crash_on,
+        batches: Arc::clone(&batches),
+    };
+    let fake = Double::new("fake", rules(), Vec::new()).with_languages(vec![Box::new(any)]);
+    (registry_of(&[fake]), batches)
 }
 
 /// A fallback provider, as a plain-text plugin would be.
@@ -236,35 +207,7 @@ impl LanguageProvider for Fallback {
         &self.0
     }
     fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
-        Ok(Indexed {
-            units: units
-                .iter()
-                .map(|unit| {
-                    Fragments::new(
-                        unit.id,
-                        unit.files
-                            .iter()
-                            .map(|s| Fragment {
-                                files: vec![s.file.clone()],
-                                ..Fragment::default()
-                            })
-                            .collect(),
-                    )
-                })
-                .collect(),
-            ..Indexed::default()
-        })
-    }
-}
-
-struct FallbackPlugin(PluginManifest);
-
-impl Plugin for FallbackPlugin {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Fallback::new())]
+        Ok(blank(units))
     }
 }
 
@@ -482,12 +425,10 @@ fn unreadable_and_unindexed_files_are_incomplete_not_notices() {
 #[test]
 fn non_utf8_data_claimed_only_by_a_fallback_provider_is_a_notice() {
     let dir = project(&[("ok.txt", b"1"), ("image.png", &[0xff, 0xfe])]);
-    let mut registry = Registry::default();
-    registry
-        .register(&FallbackPlugin(plugin_manifest("bin")))
-        .unwrap();
+    let bin =
+        Double::new("bin", Vec::new(), Vec::new()).with_languages(vec![Box::new(Fallback::new())]);
     let engine = Engine::new(
-        registry,
+        registry_of(&[bin]),
         Config::parse_inline("plugins = [\"bin\"]").unwrap(),
         lighthouse_test_support::bundled(),
         dir.path(),

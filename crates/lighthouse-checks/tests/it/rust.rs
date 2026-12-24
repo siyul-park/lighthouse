@@ -1,7 +1,7 @@
 //! The bundled rules through the Rust provider. That their Rust examples pass
 //! is `rule test`'s to say, which the gate runs.
 
-use std::{fs, path::Path};
+use std::fs;
 
 use lighthouse_engine::Engine;
 use lighthouse_model::Fingerprint;
@@ -18,10 +18,7 @@ fn config() -> Config {
 }
 
 fn registry() -> Registry {
-    let mut registry = lighthouse_test_support::registry();
-    let config = config();
-    lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
-    registry
+    lighthouse_test_support::started(&config())
 }
 
 #[test]
@@ -83,8 +80,7 @@ fn exported_doc_findings(source: &str) -> Vec<(String, Fingerprint)> {
         plugin.to_str().unwrap()
     ))
     .unwrap();
-    let mut registry = lighthouse_test_support::registry();
-    lighthouse_rpc::register(&mut registry, &config, dir.path(), dir.path(), &[]).unwrap();
+    let registry = lighthouse_test_support::started(&config);
     let engine = Engine::new(
         registry,
         config,
