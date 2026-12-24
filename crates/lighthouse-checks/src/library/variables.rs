@@ -49,6 +49,10 @@ pub(crate) struct Variables {
     /// Per value variable, whether the expressions reach it: the others are
     /// not evaluated.
     pub(crate) used: Vec<bool>,
+    /// Whether the expressions and the variables they reach read nothing of the
+    /// selected node or of the finding: what they give is the same for every
+    /// finding of one file.
+    pub(crate) per_file: bool,
     /// Whether the expressions or the variables they reach read the `object`.
     pub(crate) reads_object: bool,
     /// What the expressions and the variables they reach read of the code
@@ -112,17 +116,14 @@ pub(crate) fn variables(
     check_calls(comp, id, &library, programs(&read))?;
     let names: Vec<&str> = values.iter().map(|(name, _)| name.as_str()).collect();
     check_roots(id, &names, &read, role)?;
-    let shared = tainted(&values, |program| {
-        reads_object(program)
-            || reads_module(program)
-            || program.request().fields.contains("finding")
-    })
-    .into_iter()
-    .map(|tainted| !tainted)
-    .collect();
+    let shared = tainted(&values, reads_finding_or_node)
+        .into_iter()
+        .map(|tainted| !tainted)
+        .collect();
     let used = reached(&values, roots);
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
+    let per_file = !reached.iter().any(|program| reads_finding_or_node(program));
     let absent = Absent::new(cel.natives(), attributes.clone());
     let needs = Needs::natives(cel).reading_attributed(programs(&reached), attributes);
     if needs.hops() > MAX_HOPS {
@@ -141,6 +142,7 @@ pub(crate) fn variables(
         level,
         shared,
         used,
+        per_file,
         reads_object: object,
         needs,
         libraries,
@@ -175,6 +177,11 @@ fn tainted(
 /// The programs of `compiled`, as what reads a program takes them.
 fn programs<'p>(compiled: &[&'p SharedProgram]) -> impl Iterator<Item = &'p cel::Program> {
     compiled.iter().map(|compiled| &***compiled)
+}
+
+/// Whether the program reads the selected node or the finding.
+fn reads_finding_or_node(program: &SharedProgram) -> bool {
+    reads_object(program) || reads_module(program) || program.request().fields.contains("finding")
 }
 
 /// Whether the program reads `request.module`: the module of the node

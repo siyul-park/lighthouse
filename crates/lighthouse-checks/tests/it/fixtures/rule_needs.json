@@ -79,28 +79,32 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "b87f517603c0f864",
+      "class": "7ebbe46adc625678",
       "reads": {
         "dynamic": false,
         "fields": [
-          "before",
-          "declaration",
-          "evidence",
-          "symbols"
+          "constructor_named",
+          "id",
+          "module",
+          "name",
+          "owner_key",
+          "pos",
+          "symbols",
+          "visibility"
         ],
         "related": [
           {
             "attributes": [],
             "dynamic": false,
             "fields": [
-              "before",
-              "declaration",
-              "evidence",
+              "constructor_named",
               "id",
               "kind",
               "module",
               "name",
-              "pos"
+              "owner_key",
+              "pos",
+              "visibility"
             ]
           }
         ]

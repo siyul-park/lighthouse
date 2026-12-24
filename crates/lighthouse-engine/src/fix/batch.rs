@@ -14,9 +14,10 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
-use lighthouse_model::{Diagnostic, Fingerprint, Safety};
+use lighthouse_model::{Diagnostic, Safety};
 use lighthouse_protocol::hash;
 use lighthouse_spec::FixScope;
 
@@ -187,7 +188,7 @@ impl Proposer<'_> {
 /// findings, all with the one edit that replaces each file the run changed,
 /// over the text the run started from.
 fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Proposal> {
-    let edits: Vec<TextEdit> = run
+    let edits: Arc<Vec<TextEdit>> = run
         .files
         .iter()
         .map(|(file, (before, after))| TextEdit {
@@ -196,18 +197,14 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
             text: after.clone(),
             rank: 0,
         })
-        .collect();
+        .collect::<Vec<_>>()
+        .into();
     let bases: BTreeMap<PathBuf, String> = run
         .files
         .iter()
         .map(|(file, (before, _))| (file.clone(), hash::sha256(before)))
         .collect();
     let files: Vec<PathBuf> = run.files.keys().cloned().collect();
-    let batch: Vec<Fingerprint> = run
-        .findings
-        .iter()
-        .map(|finding| finding.fingerprint.clone())
-        .collect();
     run.findings
         .iter()
         .map(|finding| Proposal {
@@ -224,7 +221,6 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
             aim: Aim::File,
             chain: number,
             bases: bases.clone(),
-            batch: batch.clone(),
             moves_only: false,
         })
         .collect()
