@@ -5,7 +5,7 @@ import posixpath
 from lang_python.symbols import Decl, is_dunder
 from lang_python.project import Model
 from lang_python.modules import is_private_module, module_path
-from lang_python.project import SNIPPETS_DIR, DeclVal, Resolver, resolver_of, static_all
+from lang_python.project import REGIONS_DIR, DeclVal, Resolver, resolver_of, static_all
 from lang_python.sdk.wire import Visibility
 
 RANK: dict[Visibility, int] = {"private": 0, "internal": 1, "public": 2}
@@ -49,7 +49,7 @@ class Reach:
         lifted = decl.name in self._reexports(rel)
         if names is not None:
             public = decl.name in names or lifted
-        elif SNIPPETS_DIR in rel.split("/"):
+        elif REGIONS_DIR in rel.split("/"):
             # A fence is an example nothing imports: it exports only what its own `__all__` lists.
             public = False
         else:

@@ -54,10 +54,10 @@ class Sink:
         self.loads.append((kind, source.get("symbol") or source["module"], to.id))
 
 
-def uses(rel: str = "lib/app.py", fence: bool = False, files: dict[str, str] | None = None):
+def uses(rel: str = "lib/app.py", in_region: bool = False, files: dict[str, str] | None = None):
     model = model_of(files or FILES)
     sink = Sink()
-    walker = Uses(model, model.file(rel), sink, fence)
+    walker = Uses(model, model.file(rel), sink, in_region)
     walker.run()
     return sink.references, walker
 

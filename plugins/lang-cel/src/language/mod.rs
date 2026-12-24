@@ -14,7 +14,7 @@ mod analysis;
 mod source;
 
 use analysis::{Analysis, external_module, function_catalog};
-use source::{FileDraft, Part, Snippet, VariableDecl, host_span};
+use source::{FileDraft, Part, RegionExpression, VariableDecl, host_span};
 
 pub(crate) struct Language {
     manifest: LanguageManifest,
@@ -95,9 +95,9 @@ fn index_embedded_sources(
     for draft in &drafts {
         let mut fragment = draft.fragment.clone();
         let blocks: BTreeSet<String> = draft
-            .snippets
+            .expressions
             .iter()
-            .map(|snippet| snippet.scope.clone())
+            .map(|expression| expression.scope.clone())
             .chain(
                 draft
                     .variables
@@ -107,7 +107,7 @@ fn index_embedded_sources(
             .collect();
         let mut analysis = Analysis::new(&draft.variables, libraries, &mut external).blocks(blocks);
         declare_variables(&mut fragment, draft);
-        index_snippets(&env, &mut analysis, &mut fragment, draft, output);
+        index_expressions(&env, &mut analysis, &mut fragment, draft, output);
         output.fragments.push(fragment);
     }
     if external.is_empty() {
@@ -212,7 +212,7 @@ fn add_source<'a>(
                 "expression",
                 lighthouse_model::ucm::SymbolKind::Function,
             );
-            draft.snippets.push(Snippet {
+            draft.expressions.push(RegionExpression {
                 doc_id: document.clone(),
                 scope: scope.clone(),
                 id,
@@ -227,7 +227,7 @@ fn add_source<'a>(
             });
         }
     } else {
-        draft.snippets.push(Snippet {
+        draft.expressions.push(RegionExpression {
             doc_id: document,
             scope,
             id,
@@ -425,15 +425,15 @@ fn declare_variables(fragment: &mut Fragment, draft: &FileDraft) {
     }
 }
 
-fn index_snippets(
+fn index_expressions(
     env: &Env,
     analysis: &mut Analysis<'_>,
     fragment: &mut Fragment,
     draft: &FileDraft,
     output: &mut Output,
 ) {
-    for snippet in &draft.snippets {
-        if let Err(reason) = index_snippet(env, analysis, fragment, draft, snippet) {
+    for expression in &draft.expressions {
+        if let Err(reason) = index_expression(env, analysis, fragment, draft, expression) {
             output
                 .incomplete
                 .push(Incomplete::new(draft.file.path.clone(), reason));
@@ -442,32 +442,35 @@ fn index_snippets(
 }
 
 /// Adds what one expression declares and refers to; why it cannot otherwise.
-fn index_snippet(
+fn index_expression(
     env: &Env,
     analysis: &mut Analysis<'_>,
     fragment: &mut Fragment,
     draft: &FileDraft,
-    snippet: &Snippet,
+    expression: &RegionExpression,
 ) -> Result<(), String> {
-    if snippet.declared {
-        declare(fragment, snippet.symbol(&draft.file)?);
+    if expression.declared {
+        declare(fragment, expression.symbol(&draft.file)?);
     }
-    match env.compile(snippet.source.text) {
+    match env.compile(expression.source.text) {
         Ok(program) => {
             let (summary, references) = analysis.run(
                 &program,
-                &snippet.source,
-                &snippet.id,
-                (&snippet.doc_id, &snippet.scope),
+                &expression.source,
+                &expression.id,
+                (&expression.doc_id, &expression.scope),
             )?;
-            if snippet.summarized {
+            if expression.summarized {
                 fragment.functions.push(summary);
             }
             fragment.references.extend(references);
             Ok(())
         }
         Err(error) => {
-            let at = snippet.source.span(0, snippet.source.text.len())?.start;
+            let at = expression
+                .source
+                .span(0, expression.source.text.len())?
+                .start;
             Err(format!(
                 "CEL expression at {}:{} does not parse: {error}",
                 at.line, at.col

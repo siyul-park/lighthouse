@@ -4,7 +4,7 @@ import type * as sdk from "./sdk/server.ts";
 import { digest } from "./api.ts";
 import { type Found, index } from "./index.ts";
 import { isDeclarationFile, slashed } from "./project/paths.ts";
-import { planSnippets } from "./regions.ts";
+import { planRegions } from "./regions.ts";
 import type {
   Fragment,
   Incomplete,
@@ -58,7 +58,7 @@ export class Provider implements sdk.Provider {
     const refs = params.units.flatMap((unit) => unit.files ?? []);
     const files = refs.filter((file) => file.region == null).map((file) => file.path);
     const requested = run.admit(files);
-    const snippets = planSnippets(refs);
+    const regions = planRegions(refs);
     const { root, overlays, found } = run;
     const tests = new Set(params.tests ?? []);
     const regionFragments = index({
@@ -67,12 +67,12 @@ export class Provider implements sdk.Provider {
       requested,
       listed: params.files ?? files,
       // A region is a test where the host takes the file that holds it for one.
-      tests: new Set([...tests, ...snippets.filter((s) => tests.has(s.path)).map((s) => s.rel)]),
-      snippets,
+      tests: new Set([...tests, ...regions.filter((s) => tests.has(s.path)).map((s) => s.rel)]),
+      regions,
       result: found,
     });
-    const fenced = snippets.map((snippet) => regionFragments.get(snippet) ?? emptyFragment(snippet.path));
-    return { units: run.units(params.units, fenced), notices: [], incomplete: [] };
+    const answered = regions.map((region) => regionFragments.get(region) ?? emptyFragment(region.path));
+    return { units: run.units(params.units, answered), notices: [], incomplete: [] };
   }
 }
 
@@ -108,8 +108,8 @@ class Indexing {
   }
 
   /** The answers for the units: what was found is grouped by path once, for all of them. */
-  units(units: readonly UnitRef[], fenced: readonly Fragment[]): UnitResult[] {
-    const fragments = Map.groupBy([...this.found.fragments, ...this.bare, ...fenced], (f) => f.file.path);
+  units(units: readonly UnitRef[], answered: readonly Fragment[]): UnitResult[] {
+    const fragments = Map.groupBy([...this.found.fragments, ...this.bare, ...answered], (f) => f.file.path);
     const gaps = Map.groupBy([...this.found.incomplete, ...this.gaps], (gap) => gap.path);
     return units.map((unit) => this.unit(unit, fragments, gaps));
   }

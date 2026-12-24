@@ -1,6 +1,6 @@
 """The project: its files and import roots, the parsed files and scopes, and names resolved to declarations."""
 
-from lang_python.project.files import SNIPPETS_DIR, STDLIB, ModuleLoc, Project, decode, declared_roots
+from lang_python.project.files import REGIONS_DIR, STDLIB, ModuleLoc, Project, decode, declared_roots
 from lang_python.project.files import is_stub
 from lang_python.project.model import Model, ParsedFile
 from lang_python.project.resolve import (
@@ -18,7 +18,7 @@ from lang_python.project.scopes import COMPREHENSIONS, Scope, ScopeTree, binding
 
 __all__ = [
     "COMPREHENSIONS",
-    "SNIPPETS_DIR",
+    "REGIONS_DIR",
     "STDLIB",
     "DeclVal",
     "InstanceVal",

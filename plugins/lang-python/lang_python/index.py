@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from lang_python.symbols import MODULE_BODY, Decl
 from lang_python.extent import body_of, doc_of, extent_of, span_for
 from lang_python.project import Model, ParsedFile
-from lang_python.project import SNIPPETS_DIR
+from lang_python.project import REGIONS_DIR
 from lang_python.modules import directory_of, tested_module
 from lang_python.extent import span_of
 from lang_python.project import Resolver, resolver_of
@@ -58,7 +58,7 @@ class Unit:
         self.decls = parsed.decls
         self.rel = parsed.rel
         self.test = parsed.rel in model.project.tests
-        self.fence = SNIPPETS_DIR in parsed.rel.split("/")
+        self.in_region = REGIONS_DIR in parsed.rel.split("/")
         self.resolver: Resolver = resolver_of(model, parsed)
         self.module_scope = parsed.scopes().module(parsed.tree)
         self.references: list[Holder] = []
@@ -99,7 +99,7 @@ class Unit:
         """The fragment of the file, with the count of imports that resolved nowhere and whether names were guessed."""
         decls = self.decls
         symbols = [self._symbol(decl) for decl in decls.list]
-        self.uses = Uses(self.model, self.parsed, self, self.fence)
+        self.uses = Uses(self.model, self.parsed, self, self.in_region)
         self.uses.run()
         for symbol in symbols:
             implemented = self.implemented.get(symbol["id"])

@@ -9,7 +9,7 @@ from lang_python.sdk.wire import FileRef, UnitRef, UnitResult
 from lang_python.project import is_stub
 from lang_python.modules import module_path
 from lang_python.project import Project
-from lang_python.regions import Snippet, plan_snippets
+from lang_python.regions import RegionUnit, plan_regions
 from lang_python.functions import Types
 from lang_python import api
 from lang_python.index import Indexed, Unit
@@ -92,12 +92,12 @@ class _Indexing:
         self.units = params["units"]
         asked = [file for unit in self.units for file in unit.get("files") or []]
         self.files = [file["path"] for file in asked if file.get("region") is None]
-        self.snippets = plan_snippets(asked)
+        self.regions = plan_regions(asked)
         # A fence is a test where the host takes its path for one.
         listed = set(params.get("tests", []))
-        tests = [*listed, *(s.rel for s in self.snippets if s.path in listed)]
+        tests = [*listed, *(s.rel for s in self.regions if s.path in listed)]
         self.project = Project(
-            self.root, overlays, {s.rel: s.text for s in self.snippets}, params.get("files") or self.files, tests
+            self.root, overlays, {s.rel: s.text for s in self.regions}, params.get("files") or self.files, tests
         )
         self.model = Model(self.project)
         self.reach = Reach(self.model)
@@ -108,12 +108,12 @@ class _Indexing:
         self.notices: list[str] = []
 
     def run(self) -> IndexResult:
-        fenced = self._fences()
+        region_fragments = self._region_fragments()
         gaps = self.incomplete
-        units = [self._unit(unit, fenced, gaps) for unit in self.units]
+        units = [self._unit(unit, region_fragments, gaps) for unit in self.units]
         return {"units": units, "notices": [], "incomplete": []}
 
-    def _unit(self, unit: UnitRef, fenced: dict[str, Fragment], gaps: list[Incomplete]) -> UnitResult:
+    def _unit(self, unit: UnitRef, region_fragments: dict[str, Fragment], gaps: list[Incomplete]) -> UnitResult:
         """The answer for one unit: its files, or its fences."""
         asked = unit.get("files") or []
         files = [file for file in asked if file.get("region") is None]
@@ -121,7 +121,7 @@ class _Indexing:
         self.incomplete = []
         found = [self._file(file["path"]) for file in files]
         fragments = [fragment for fragment in found if fragment is not None]
-        fragments.extend(fenced[file["path"]] for file in regions)
+        fragments.extend(region_fragments[file["path"]] for file in regions)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
             "%s: %d relative import(s) resolve to no file; their references are syntactic"
@@ -189,22 +189,22 @@ class _Indexing:
             )
         return None
 
-    def _fences(self) -> dict[str, Fragment]:
+    def _region_fragments(self) -> dict[str, Fragment]:
         """One fragment per fence, in the fence's coordinates and under the path the host gave it."""
-        return {snippet.path: self._fence(snippet) for snippet in self.snippets}
+        return {region.path: self._region_fragment(region) for region in self.regions}
 
-    def _fence(self, snippet: Snippet) -> Fragment:
-        parsed = self.model.file(snippet.rel)
+    def _region_fragment(self, region: RegionUnit) -> Fragment:
+        parsed = self.model.file(region.rel)
         if parsed is None or parsed.tree is None:
-            self.notices.append("%s: the Python fence is not valid Python and is not analysed" % snippet.label)
-            return _empty_fragment(snippet.path)
-        indexed = self._analyze(snippet.rel, snippet.path)
+            self.notices.append("%s: the Python fence is not valid Python and is not analysed" % region.label)
+            return _empty_fragment(region.path)
+        indexed = self._analyze(region.rel, region.path)
         if indexed is None:
-            return _empty_fragment(snippet.path)
+            return _empty_fragment(region.path)
         if indexed.guessed:
             self.guessed += 1
-        symbols = [{**symbol, "file": snippet.path} for symbol in indexed.fragment.get("symbols", [])]
-        return {**indexed.fragment, "file": {"path": snippet.path}, "symbols": symbols}
+        symbols = [{**symbol, "file": region.path} for symbol in indexed.fragment.get("symbols", [])]
+        return {**indexed.fragment, "file": {"path": region.path}, "symbols": symbols}
 
 
 def _unknown_option(options: Any) -> str | None:

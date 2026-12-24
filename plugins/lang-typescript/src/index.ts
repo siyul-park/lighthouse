@@ -4,7 +4,7 @@ import { Model } from "./model.ts";
 import { slashed } from "./project/paths.ts";
 import { type Built, Workspace } from "./project.ts";
 import { syntaxProblem } from "./index/diagnostics.ts";
-import { type Snippet } from "./regions.ts";
+import { type RegionUnit } from "./regions.ts";
 import { Types } from "./functions/signature.ts";
 import { type Services, Unit } from "./index/unit.ts";
 import { Reach } from "./visibility.ts";
@@ -30,7 +30,7 @@ export interface Request {
   listed: readonly string[];
   /** Those of the listed files and fences that are tests, as the host decided. */
   tests: ReadonlySet<string>;
-  snippets: readonly Snippet[];
+  regions: readonly RegionUnit[];
   result: Found;
 }
 
@@ -38,28 +38,28 @@ export interface Request {
 interface Group {
   config: string | undefined;
   files: Map<string, string>;
-  snippets: Snippet[];
+  regions: RegionUnit[];
 }
 
 /** One index request in progress: its workspace, the fragments of its fences and what it could not resolve. */
 class Analysis {
   private readonly workspace: Workspace;
-  private readonly fenced = new Map<Snippet, Fragment>();
+  private readonly regionFragments = new Map<RegionUnit, Fragment>();
   private readonly subjects: ReadonlySet<string>;
   private shapes: Shapes | undefined;
   private untyped = 0;
 
   constructor(private readonly request: Request) {
     const overlays = new Map(request.overlays);
-    for (const snippet of request.snippets) overlays.set(this.absolute(snippet.rel), snippet.text);
+    for (const region of request.regions) overlays.set(this.absolute(region.rel), region.text);
     this.workspace = new Workspace(request.root, overlays);
-    this.subjects = new Set([...request.listed, ...request.snippets.map((s) => s.rel)]);
+    this.subjects = new Set([...request.listed, ...request.regions.map((s) => s.rel)]);
   }
 
-  index(): Map<Snippet, Fragment> {
+  index(): Map<RegionUnit, Fragment> {
     for (const members of this.groups()) this.indexGroup(members);
     this.summarize();
-    return this.fenced;
+    return this.regionFragments;
   }
 
   private absolute(rel: string): string {
@@ -73,7 +73,7 @@ class Analysis {
       const key = config ?? "";
       let found = groups.get(key);
       if (found === undefined) {
-        found = { config, files: new Map(), snippets: [] };
+        found = { config, files: new Map(), regions: [] };
         groups.set(key, found);
       }
       return found;
@@ -82,15 +82,15 @@ class Analysis {
       const abs = this.absolute(rel);
       group(this.workspace.ownerOf(abs)).files.set(abs, rel);
     }
-    for (const snippet of this.request.snippets) {
-      group(this.workspace.nearestConfig(this.absolute(snippet.rel))).snippets.push(snippet);
+    for (const region of this.request.regions) {
+      group(this.workspace.nearestConfig(this.absolute(region.rel))).regions.push(region);
     }
     return [...groups.values()];
   }
 
   private indexGroup(members: Group): void {
     const { result } = this.request;
-    const abs = [...members.files.keys(), ...members.snippets.map((s) => this.absolute(s.rel))];
+    const abs = [...members.files.keys(), ...members.regions.map((s) => this.absolute(s.rel))];
     let built;
     try {
       built = this.workspace.build(members.config, abs);
@@ -110,9 +110,9 @@ class Analysis {
     for (const [file, rel] of members.files) {
       this.indexFile(built, this.unitOf(services, file, rel), rel);
     }
-    for (const snippet of members.snippets) {
-      const unit = this.unitOf(services, this.absolute(snippet.rel), snippet.rel);
-      this.indexSnippet(built.program, unit, snippet);
+    for (const region of members.regions) {
+      const unit = this.unitOf(services, this.absolute(region.rel), region.rel);
+      this.indexRegion(built.program, unit, region);
     }
   }
 
@@ -139,20 +139,20 @@ class Analysis {
     result.fragments.push(indexed.fragment);
   }
 
-  private indexSnippet(program: ts.Program, unit: Unit | undefined, snippet: Snippet): void {
+  private indexRegion(program: ts.Program, unit: Unit | undefined, region: RegionUnit): void {
     if (unit === undefined) return;
     if (syntaxProblem(program, unit.file) !== undefined) {
       this.request.result.notices.push(
-        `${snippet.label}: the ${language(snippet)} fence is not valid ${language(snippet)} and is not analysed`,
+        `${region.label}: the ${language(region)} fence is not valid ${language(region)} and is not analysed`,
       );
       return;
     }
     if (program.getSemanticDiagnostics(unit.file).length > 0) this.untyped++;
     const { fragment } = unit.index();
-    this.fenced.set(snippet, {
+    this.regionFragments.set(region, {
       ...fragment,
-      file: { path: snippet.path },
-      symbols: (fragment.symbols ?? []).map((symbol) => ({ ...symbol, file: snippet.path })),
+      file: { path: region.path },
+      symbols: (fragment.symbols ?? []).map((symbol) => ({ ...symbol, file: region.path })),
     });
   }
 
@@ -169,9 +169,9 @@ class Analysis {
 /**
  * Loads one program per project and indexes the requested files and fences
  * through it. The fragments of files go into the result; those of fences
- * come back by snippet, in the coordinates of its region.
+ * come back by region unit, in its coordinates.
  */
-export function index(request: Request): Map<Snippet, Fragment> {
+export function index(request: Request): Map<RegionUnit, Fragment> {
   return new Analysis(request).index();
 }
 
@@ -179,6 +179,6 @@ function unresolvedNotice(count: number): string {
   return `${count} import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their references are syntactic`;
 }
 
-function language(snippet: Snippet): string {
-  return snippet.rel.endsWith(".js") ? "JavaScript" : "TypeScript";
+function language(region: RegionUnit): string {
+  return region.rel.endsWith(".js") ? "JavaScript" : "TypeScript";
 }
