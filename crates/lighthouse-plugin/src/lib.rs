@@ -127,7 +127,7 @@ pub struct Context<'a> {
     /// are out before the rule runs; a rule drops the symbols that are.
     pub applies: Applicability,
     /// The batch the focused file is in, for a rule that
-    /// [`batches`](Rule::batches); empty for another.
+    /// [`batches`](Checker::batches); empty for another.
     pub batch: &'a Batch,
     /// The project's own documents, found by the engine for the rules that are
     /// about them.
@@ -433,7 +433,7 @@ pub trait Checker: Send + Sync {
     }
     /// Whether the rule runs one program over a batch of files, the files of
     /// the unit (or the directory) of the file it judges, and takes what the
-    /// program says of the file from the answer for the batch ([`Rule::batch`]).
+    /// program says of the file from the answer for the batch ([`Checker::batch`]).
     fn batches(&self) -> bool {
         false
     }

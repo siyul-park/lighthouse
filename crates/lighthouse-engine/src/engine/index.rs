@@ -152,8 +152,7 @@ impl Engine {
         let manifest = provider.manifest();
         let mut hasher = Hasher::new();
         let mut part = |text: &str| {
-            hasher.update((text.len() as u64).to_le_bytes());
-            hasher.update(text);
+            hasher.part(text);
         };
         part(&crate::cache::build_identity());
         part(lighthouse_protocol::VERSION);
@@ -294,8 +293,7 @@ impl Engine {
         }
         let mut hasher = Hasher::new();
         let mut part = |bytes: &[u8]| {
-            hasher.update((bytes.len() as u64).to_le_bytes());
-            hasher.update(bytes);
+            hasher.part(bytes);
         };
         part(self.provider_of(language).identity.as_bytes());
         for file in regions {

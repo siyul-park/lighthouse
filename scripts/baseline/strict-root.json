@@ -121,7 +121,7 @@
         "lighthouse_checks/builder/unit",
         "lighthouse_checks/bundled",
         "lighthouse_checks/bundled/core_pack",
-        "lighthouse_checks/cel_rule",
+        "lighthouse_checks/cel_checker",
         "lighthouse_checks/check",
         "lighthouse_checks/checks",
         "lighthouse_checks/command",

@@ -19,7 +19,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Composition, Error,
-    cel_rule::CelChecker,
+    cel_checker::CelChecker,
     command::{self, CommandChecker},
     library::{self, Absent},
     manifest::{checker_manifest, rule_params, validate_params},
@@ -57,7 +57,7 @@ impl RuleChecker {
             return Ok(None);
         }
         let default = match &rule.check {
-            Some(check) => cel_rule(comp, rule, check, "")?,
+            Some(check) => cel_checker(comp, rule, check, "")?,
             None => None,
         };
         let mut languages = BTreeMap::new();
@@ -69,7 +69,7 @@ impl RuleChecker {
                 continue;
             }
             if let Some(check) = rule.check_in(language) {
-                languages.insert(language.clone(), cel_rule(comp, rule, check, language)?);
+                languages.insert(language.clone(), cel_checker(comp, rule, check, language)?);
             }
         }
         let command = match command::Arms::new(rule)? {
@@ -119,7 +119,7 @@ impl RuleChecker {
             }
         }
         library::with_macros(comp, &macro_source, &mut libraries);
-        let revision = digest(rule, &libraries)
+        let digest = digest(rule, &libraries)
             .map_err(|e| Error::invalid(id, format!("the rule cannot be hashed: {e}")))?;
         // The findings of a rule are a node of the graph. Those of a rule that
         // reads the directives, which depend on what every other rule found,
@@ -131,7 +131,7 @@ impl RuleChecker {
                 .command
                 .as_ref()
                 .is_some_and(|command| command.has_env());
-        meta.digest = (!uncached).then_some(revision);
+        meta.digest = (!uncached).then_some(digest);
         Ok(Some(Self {
             meta,
             rule: rule.clone(),
@@ -399,7 +399,7 @@ pub(crate) fn digest(
 /// The CEL block `check` of `rule` runs as: its own, or the one a model check
 /// stands on; `None` for a command, and for a model check nothing here runs
 /// (the subjects of the others stay with agent review).
-fn cel_rule(
+fn cel_checker(
     comp: &Composition,
     rule: &spec::Rule,
     check: &spec::Check,

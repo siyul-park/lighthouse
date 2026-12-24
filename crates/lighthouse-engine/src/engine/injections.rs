@@ -129,8 +129,7 @@ impl<'a> Injecting<'a> {
             serde_json::to_string(injections).unwrap_or_default(),
             languages.to_owned(),
         ] {
-            hasher.update((part.len() as u64).to_le_bytes());
-            hasher.update(part);
+            hasher.part(part);
         }
         Self {
             rules,
@@ -164,8 +163,7 @@ impl<'a> Injecting<'a> {
             &stored.payload[..],
             self.identity.as_bytes(),
         ] {
-            hasher.update((part.len() as u64).to_le_bytes());
-            hasher.update(part);
+            hasher.part(part);
         }
         let key = hasher.hex();
         if let Ok(Some(kept)) = graph.input(&INJECTED, at)

@@ -247,7 +247,7 @@ impl Engine {
     }
 
     /// What the way `rule` judges depends on besides the code: the plugins,
-    /// how the languages are configured, and the rule's own revision. The
+    /// how the languages are configured, and the checker's digest. The
     /// build is the `binary` version, which every node reads.
     pub(super) fn rule_setting(&self, rule: &dyn Checker) -> String {
         let mut hasher = Hasher::new();

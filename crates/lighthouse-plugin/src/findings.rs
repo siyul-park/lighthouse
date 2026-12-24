@@ -79,8 +79,8 @@ pub struct CheckConfig {
     pub params: String,
     pub applies: Applicability,
     /// What the way the rule judges depends on besides the code: the build,
-    /// the plugins, the conventions of the languages and the rule's own
-    /// revision. A change moves exactly the findings of the rule.
+    /// the plugins, the conventions of the languages and the checker's
+    /// digest. A change moves exactly the findings of the rule.
     pub environment: String,
     /// The params of the attributes the rule reads, as the configuration
     /// resolved them, by attribute id.
