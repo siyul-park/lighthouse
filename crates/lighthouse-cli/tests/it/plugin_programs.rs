@@ -1,5 +1,5 @@
-//! A plugin the repository brings is a program, so it starts without any
-//! trust step, and a change to it changes what runs. The sandbox is off in
+//! A plugin the repository brings is a program, so it starts as it is
+//! written, and a change to it changes what runs. The sandbox is off in
 //! these projects, so that the plugin starts on a machine whose sandbox does
 //! not work; the sandbox itself is tested elsewhere.
 

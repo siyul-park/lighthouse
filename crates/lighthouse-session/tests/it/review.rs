@@ -184,8 +184,7 @@ fn show_with_brief() {
     let dir = project_with("warn", UNSANDBOXED);
     let fingerprint = remember(&session(dir.path())).remove(0);
 
-    // The fix runs without any trust step; an `unsafe` fix still asks for
-    // a brief.
+    // The fix runs; an `unsafe` fix still asks for a brief.
     let session = session(dir.path());
     let shown =
         review::show_with_brief(dir.path(), Some(&session), &fingerprint, Detail::Compact).unwrap();

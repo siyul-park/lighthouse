@@ -1,4 +1,4 @@
-//! The commands a fix runs: they run without any trust step, and a change to
+//! The commands a fix runs: they run as written, and a change to
 //! the configuration, the rules or a program inside the project does not stop
 //! them. The sandbox is off in these projects, so that the fix runs on a
 //! machine whose sandbox does not work; the sandbox itself is tested
@@ -101,7 +101,7 @@ fn a_program_inside_the_project_runs_as_written() {
         .stderr(predicate::str::contains("would fix local/shout"));
 
     // Editing the program changes what the fix does: the program runs as
-    // written, with no trust step in between. The script is idempotent, so
+    // written. The script is idempotent, so
     // the fix converges: the check fires on any non-empty file, and a script
     // that appended on every run would never stop.
     executable(

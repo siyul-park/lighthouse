@@ -1,7 +1,7 @@
 //! The sandbox through the binary: a command check cannot read the secrets of
 //! the home it runs for, cannot write there, and reaches the network only
-//! through the hosts the project lists; and turning the sandbox off, or
-//! changing what it allows, needs no trust step. The "internet" is a server on
+//! through the hosts the project lists; and turning the sandbox off says so.
+//! The "internet" is a server on
 //! the loopback of the test.
 
 use crate::support::{lighthouse, write};

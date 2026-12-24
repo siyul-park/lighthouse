@@ -8,6 +8,8 @@ use lighthouse_model::{
 };
 use lighthouse_spec::{Config, Models};
 
+use crate::support::*;
+
 /// The models a project binds: an agent that edits, a classifier of the
 /// plugin that serves `local`, and `extra` besides.
 fn models(extra: &str) -> Models {
@@ -89,6 +91,25 @@ fn a_budget_of_none_stops_the_models_that_cost() {
         why(&none, &classify()),
         Ok(()),
         "a model that costs nothing needs no budget"
+    );
+}
+
+#[test]
+fn an_engine_with_the_sandbox_off_runs_a_program() {
+    let dir = project("TODO\n");
+
+    // The sandbox is off, so availability does not depend on it working here.
+    let engine = engine(&dir, "[sandbox]\nenabled = false\n");
+
+    let place = Place {
+        rule: "a/b",
+        language: None,
+    };
+    assert_eq!(
+        engine
+            .host()
+            .satisfies(&place, &needs(Requirement::Program("sh".to_owned()))),
+        Ok(())
     );
 }
 

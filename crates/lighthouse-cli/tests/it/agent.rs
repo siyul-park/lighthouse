@@ -256,7 +256,7 @@ fn init_for_claude_code_merges_without_overwriting_and_is_idempotent() {
     assert_eq!(settings["permissions"]["allow"][0], "Bash(ls)");
     assert!(
         settings["permissions"]["deny"].is_null(),
-        "no deny rule is written: there is no trust step for an agent to bypass"
+        "no deny rule is written"
     );
     let post = settings["hooks"]["PostToolUse"].as_array().unwrap();
     assert_eq!(post.len(), 2);

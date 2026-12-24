@@ -155,7 +155,6 @@ fn engine_with_commands_builds_the_command_models_of_the_project() {
         Some(Box::new(echo()) as Box<dyn ModelClient>)
     }));
 
-    // The project's programs run without any trust step.
     assert_eq!(engine.model("prog/m").unwrap().manifest().id, "echo");
 }
 
