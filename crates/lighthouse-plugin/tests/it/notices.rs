@@ -1,6 +1,6 @@
 use std::thread;
 
-use lighthouse_plugin::Notices;
+use lighthouse_plugin::{NOT_APPLICABLE, Notices};
 
 #[test]
 fn notices() {
@@ -24,4 +24,14 @@ fn notices_take_keeps_what_rules_running_together_push() {
         }
     });
     assert_eq!(notices.take().len(), 8);
+}
+
+#[test]
+fn notices_not_applicable() {
+    let notices = Notices::default();
+
+    notices.not_applicable("p/a", "rust", "blocks");
+
+    let expected = format!("p/a{NOT_APPLICABLE}rust subjects, which have no `blocks`");
+    assert_eq!(notices.take(), [expected]);
 }

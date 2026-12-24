@@ -70,8 +70,12 @@ spec:
       object.language != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
            && (object.conventional_method
                || (params.exempt_interface_methods && object.implementation && !object.test)))
-      && !object.documented
-    message: exported {{ object.kind }} {{ object.name }} must have a doc comment
+      && (!object.documented || (object.language == 'go' && object.kind in ['function', 'method', 'type', 'interface']
+          && !regex.matches(object.doc, (object.kind in ['type', 'interface'] ? '^\\s*((A|An|The|This) )?' : '^\\s*') + object.name + '\\b')))
+    message: |-
+      {{ !object.documented || object.doc.startsWith('Deprecated:')
+         ? 'exported ' + object.kind + ' ' + object.name + ' must have a doc comment'
+         : 'comment on exported ' + object.kind + ' ' + object.name + ' should be of the form "' + object.name + ' ..."' }}
     evidence:
       symbol: object.id
     identity:
@@ -107,6 +111,51 @@ spec:
     - line: 7
     - line: 9
     - line: 11
+  - name: comment-not-in-the-form
+    language: go
+    kind: invalid
+    files:
+    - path: sample.go
+      body: |-
+        package sample
+
+        // Keeps values.
+        type Store struct{}
+
+        // Returns the size.
+        func (s *Store) Size() int { return 0 }
+
+        // Deprecated: use Size.
+        func (s *Store) Len() int { return 0 }
+    expect:
+    - line: 4
+      message: comment on exported type Store should be of the form "Store ..."
+    - line: 7
+      message: comment on exported method Size should be of the form "Size ..."
+    - line: 10
+      message: exported method Len must have a doc comment
+  - name: comment-in-the-form
+    language: go
+    kind: valid
+    files:
+    - path: sample.go
+      body: |-
+        package sample
+
+        // A Store holds values.
+        type Store struct{}
+
+        // Size returns the size.
+        //
+        // Deprecated: use Len.
+        func (s *Store) Size() int { return 0 }
+
+        // Limits bound the store.
+        const (
+        	// The least.
+        	Min = 1
+        	Max = 3
+        )
   - name: well-known-methods
     language: go
     kind: valid

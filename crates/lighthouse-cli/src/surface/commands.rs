@@ -126,6 +126,7 @@ pub struct Process {
     #[arg(
         long,
         env = "LIGHTHOUSE_NO_SERVE",
+            hide_env_values = true,
         value_parser = clap::builder::BoolishValueParser::new(),
         action = clap::ArgAction::SetTrue
     )]
@@ -248,7 +249,7 @@ pub enum RuleCommand {
     /// example runs in a project of its own, so it does not depend on the
     /// project that runs it, but for the `versionFiles` that exist at the
     /// project root, which each example gets so that a version manager's shim
-    /// finds its toolchain. One that cannot run here (a plugin that is not
+    /// finds its toolchain; no rule of the example judges those copies. One that cannot run here (a plugin that is not
     /// available, a command that is not installed) is reported as SKIP with
     /// the reason and counted in `skipped`; it is not a failure. No model is
     /// asked: the subject a model would judge is asserted as selected and

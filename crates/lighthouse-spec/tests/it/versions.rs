@@ -32,6 +32,7 @@ mod write {
             supersedes: Vec::new(),
             consequences: Some("More tests.".into()),
             severity: Some(Severity::Warn),
+            recommended: true,
             params: Some(ParamsSchema::new(
                 [(
                     "max".to_owned(),

@@ -352,7 +352,7 @@ fn the_attributes_of_an_example_reach_the_attribute() {
         "  value:\n    type: cel\n    expression: '{TENFOLD}'\n"
     ));
     let rule = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n{reads}  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: {{ local/size: {{ scale: 3 }} }}\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}, {{ line: 1 }}]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n{reads}  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: {{ local/size: {{ scale: 3 }} }}\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let local = Catalog::from_local(
         BTreeMap::from([
@@ -586,7 +586,7 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
     let attribute = size(&format!(
         "  value:\n    type: cel\n    expression: '{TENFOLD}'\n"
     ));
-    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10 && object.lines == 1'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, request.file.size == 30 ? 'ok\\\\n' : 'wrong\\\\n')]\"\n  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }, { line: 1 }]\n      fixed: [{ path: a.txt, body: \"ok\\nx\" }]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10 && object.lines == 1'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, request.file.size == 30 ? 'ok\\\\n' : 'wrong\\\\n')]\"\n  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n      fixed: [{ path: a.txt, body: \"ok\\nx\" }]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
         BTreeMap::from([
             ("size.yaml".to_owned(), attribute),

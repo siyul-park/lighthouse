@@ -23,12 +23,12 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 
@@ -90,7 +90,7 @@ Options:
       --no-serve
           Run the check in this process even when a `lighthouse serve` is running for the project
           
-          [env: LIGHTHOUSE_NO_SERVE=]
+          [env: LIGHTHOUSE_NO_SERVE]
 
       --fix
           Fix what the catalog's fixers can fix, then report what is left. Only safe fixes are written, whatever makes them (a rule, a command, a plugin); unsafe ones, which every fix by a model is, are shown as previews with how to apply them. Each fix is verified (re-checked, with the safe fixes of what it introduced) and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed

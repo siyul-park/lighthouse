@@ -68,3 +68,50 @@ fn an_example_fails_when_the_project_root_has_no_version_file() {
         .assert()
         .failure();
 }
+
+/// A local rule about any file: the copy of the project's version file is not
+/// of the example, and a file of that name the example writes is.
+const JUDGES_EVERY_FILE: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: local/pinned
+spec:
+  title: Pinned
+  context: No file names the toolchain.
+  scope: { subject: file }
+  requirement: A file MUST NOT name the toolchain.
+  severity: error
+  check:
+    type: cel
+    where: request.file.text.contains('go1.22')
+    message: names the toolchain
+  examples:
+    - name: the-copy-is-not-judged
+      language: text
+      kind: valid
+      files: [{ path: good.txt, body: bye }]
+    - name: its-own-is-judged
+      language: text
+      kind: invalid
+      files: [{ path: .go-version, body: go1.22 }]
+      expect: [{ line: 1 }]
+    - name: its-own-below-the-root-is-judged
+      language: text
+      kind: invalid
+      files: [{ path: sub/.go-version, body: go1.22 }]
+      expect: [{ path: sub/.go-version, line: 1 }]
+";
+
+#[test]
+fn a_rule_does_not_judge_the_version_file_an_example_gets() {
+    let dir = crate::support::project(
+        "plugins = []\nversionFiles = [\".go-version\"]\n[rules]\n\"local/pinned\" = \"error\"\n",
+        &[(".lighthouse/rules/pinned.yaml", JUDGES_EVERY_FILE)],
+    );
+    write(&dir, VERSION_FILE, "go1.22\n");
+
+    lighthouse(dir.path())
+        .args(["rule", "test", "local/pinned"])
+        .assert()
+        .success();
+}

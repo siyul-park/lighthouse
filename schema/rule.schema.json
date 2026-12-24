@@ -1113,6 +1113,10 @@
           "$ref": "#/$defs/Provenance",
           "description": "Where the rule comes from."
         },
+        "recommended": {
+          "description": "Whether `<pack>/recommended` holds the rule, as ESLint's\n`meta.docs.recommended` says of a rule; `<pack>/strict` holds every\nrule. No meaning version depends on it.",
+          "type": "boolean"
+        },
         "requirement": {
           "description": "What the rule demands, in RFC 2119 words.",
           "type": "string"
