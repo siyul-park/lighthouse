@@ -25,7 +25,7 @@ const (
 	// units asked for and the interfaces that are loaded with them.
 	phasePlan = "plan"
 	// phaseLoad is the time the analysis waited for the go command to list,
-	// compile and type-check packages.
+	// type-check packages.
 	phaseLoad = "load"
 	// phaseAnalyse is reading the code model out of the loaded packages.
 	phaseAnalyse = "analyse"
