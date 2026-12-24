@@ -100,7 +100,7 @@ fn named(id: &str, attribute_source: &Arc<dyn AttributeSource>) -> Pulled {
 }
 
 #[test]
-fn registry_pulling() {
+fn registry_attribute_source() {
     let mut registry = Registry::default();
     assert!(registry.attribute_source().is_none());
     let attribute_source: Arc<dyn AttributeSource> = Arc::new(Nothing);
@@ -126,7 +126,7 @@ fn registry_register_takes_plugins_that_pull_the_attributes_the_same_way_and_ref
 }
 
 #[test]
-fn registry_replace_pulling() {
+fn registry_replace_attribute_source() {
     let (one, other): (Arc<dyn AttributeSource>, Arc<dyn AttributeSource>) =
         (Arc::new(Nothing), Arc::new(Nothing));
     let mut registry = Registry::default();
