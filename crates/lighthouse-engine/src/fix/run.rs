@@ -129,6 +129,25 @@ impl Orchestrator<'_> {
         Ok((kept, declined))
     }
 
+    /// The check of a run that writes nothing because the previews it is to
+    /// apply do not stand as they were shown; each finding it names says why.
+    fn unapproved(&mut self) -> Result<Option<Outcome>, Error> {
+        if !self.proposer.applies_previews() {
+            return Ok(None);
+        }
+        let outcome = match self.proposer.run.initial.clone() {
+            Some(outcome) => outcome,
+            None => self.recheck()?,
+        };
+        let declined = self.proposer.unapproved(&outcome);
+        if declined.is_empty() {
+            return Ok(None);
+        }
+        self.declined
+            .extend(declined.into_iter().map(|d| (d.fingerprint.clone(), d)));
+        Ok(Some(outcome))
+    }
+
     /// The rounds that apply what the run may write, then the verification
     /// of what it may not, over the state the rounds left: the run of the last
     /// check. Candidates live in memory only, so an error leaves the disk as it
@@ -159,7 +178,7 @@ impl Orchestrator<'_> {
             };
             let outcome = self.watch(outcome, round)?;
             let start = self.state_hash();
-            if !seen.insert(start.clone()) {
+            if !seen.insert(start) {
                 self.notices.push(format!(
                     "stopped after {} rounds: the texts are as they were at the start of an earlier round",
                     round - 1
@@ -177,10 +196,7 @@ impl Orchestrator<'_> {
             checked = self.apply_round(&outcome, proposals, round)?;
             if checked.is_none() && self.rounds == round - 1 {
                 // Everything this round was rolled back: stop rather than repeat it.
-                // The texts are those `outcome` checked, so it is their check.
-                if self.state_hash() == start {
-                    return Ok((outcome, None));
-                }
+                // The graph still holds the index of the texts that were undone.
                 return Ok((self.recheck()?, None));
             }
             if round == MAX_ROUNDS {
@@ -392,9 +408,12 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         timings: FixTimings::default(),
         round: 0,
     };
-    let outcome = orchestrator
-        .rounds()
-        .and_then(|outcome| orchestrator.model_round(outcome));
+    let outcome = match orchestrator.unapproved()? {
+        Some(outcome) => Ok(outcome),
+        None => orchestrator
+            .rounds()
+            .and_then(|outcome| orchestrator.model_round(outcome)),
+    };
     let report = orchestrator.write(outcome);
     let trimmed = crate::cache::fit(engine.cache.as_ref(), engine.lock_graph().as_mut());
     report.map(|mut report| {
