@@ -159,7 +159,7 @@ impl Orchestrator<'_> {
             };
             let outcome = self.watch(outcome, round)?;
             let start = self.state_hash();
-            if !seen.insert(start.clone()) {
+            if !seen.insert(start) {
                 self.notices.push(format!(
                     "stopped after {} rounds: the texts are as they were at the start of an earlier round",
                     round - 1
@@ -177,10 +177,7 @@ impl Orchestrator<'_> {
             checked = self.apply_round(&outcome, proposals, round)?;
             if checked.is_none() && self.rounds == round - 1 {
                 // Everything this round was rolled back: stop rather than repeat it.
-                // The texts are those `outcome` checked, so it is their check.
-                if self.state_hash() == start {
-                    return Ok((outcome, None));
-                }
+                // The graph still holds the index of the texts that were undone.
                 return Ok((self.recheck()?, None));
             }
             if round == MAX_ROUNDS {

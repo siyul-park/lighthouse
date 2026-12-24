@@ -101,21 +101,25 @@ impl Orchestrator<'_> {
         let mut verdict = Verdict::default();
         // The files whose fixes answer the change are verified with it.
         let scope: Vec<PathBuf> = changed.iter().chain(joined.prior.keys()).cloned().collect();
+        let mut narrowed = false;
         if let Some(after) = &after {
             let blame = Blame::new(self.proposer.engine, (before, after), &scope);
             failed.extend(worse(&blame));
+            narrowed = blame.narrowed();
             for (file, why) in displaced {
                 failed.entry(file).or_insert(why);
             }
             verdict = judge(&kept, &merged, before, after);
             failed.extend(verdict.files.clone());
         }
-        let rolled = close_over(&kept, &joined.causes, failed);
         prior.extend(joined.prior.clone());
+        let (rolled, checked) = self.roll_back(
+            before,
+            (&scope, prior),
+            (&kept, &joined),
+            (failed, narrowed),
+        )?;
         for (file, reason) in &rolled {
-            if let Some(text) = prior.remove(file) {
-                self.restore_text(file, text);
-            }
             self.note_rolled(file, reason, (&kept, &merged), &joined);
         }
         self.keep_previews((&kept, &merged), (&rolled, &verdict), &candidates.bases);
@@ -127,17 +131,60 @@ impl Orchestrator<'_> {
                 (base, hash)
             });
         }
-        if self.account(
+        let stood = self.account(
             (&kept, &merged),
             &rolled,
             &verdict,
             &candidates.unchanged,
             round,
-        ) {
+        );
+        if stood {
             self.rounds = round;
         }
         self.report_follow_ups(followed, (&kept, &joined), &rolled, round);
-        Ok(if rolled.is_empty() { after } else { None })
+        Ok(if rolled.is_empty() {
+            after
+        } else {
+            checked.filter(|_| stood)
+        })
+    }
+
+    /// Puts back the texts `prior` holds of the files that got worse, `failed`
+    /// and those that answer them. When a charge was narrowed to the nearest
+    /// changed files, what is left of `scope` is checked and what that still
+    /// charges goes too. What was rolled back and why, and the last such check
+    /// that found nothing more.
+    fn roll_back(
+        &mut self,
+        before: &Outcome,
+        (scope, mut prior): (&[PathBuf], BTreeMap<PathBuf, Option<String>>),
+        (kept, joined): (&[Proposal], &Joined),
+        (mut failed, mut narrowed): (BTreeMap<PathBuf, String>, bool),
+    ) -> Result<(BTreeMap<PathBuf, String>, Option<Outcome>), Error> {
+        let mut rolled = BTreeMap::new();
+        loop {
+            for (file, reason) in close_over(kept, &joined.causes, failed) {
+                if let Some(text) = prior.remove(&file) {
+                    self.restore_text(&file, text);
+                }
+                rolled.entry(file).or_insert(reason);
+            }
+            let rest: Vec<PathBuf> = scope
+                .iter()
+                .filter(|f| !rolled.contains_key(*f))
+                .cloned()
+                .collect();
+            if !narrowed || rest.is_empty() {
+                return Ok((rolled, None));
+            }
+            let after = self.recheck()?;
+            let blame = Blame::new(self.proposer.engine, (before, &after), &rest);
+            failed = worse(&blame);
+            narrowed = blame.narrowed();
+            if failed.is_empty() {
+                return Ok((rolled, Some(after)));
+            }
+        }
     }
 
     /// `kept` without the proposals that move declarations in a file whose
