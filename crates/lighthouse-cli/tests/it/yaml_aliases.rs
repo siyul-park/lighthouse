@@ -52,7 +52,7 @@ fn an_alias_selected_without_its_anchor_is_incomplete() {
 
     let said = found["incomplete"].to_string();
     assert!(
-        said.contains("anchor that the selector does not select"),
+        said.contains("no region of its language and context"),
         "{found}"
     );
 }

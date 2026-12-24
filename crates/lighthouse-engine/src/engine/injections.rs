@@ -372,7 +372,9 @@ fn select_rule(
 ) -> Result<Selection, String> {
     let spec = rule.spec;
     let mut output: Vec<Region> = Vec::new();
-    // The selected scalars with no text of their own, by pointer and value.
+    // What each region was selected from, and the selected scalars with no
+    // text of their own.
+    let mut made = Vec::new();
     let mut textless = Vec::new();
     for candidate in evaluate_selector(source_ast, "", &rule.select)? {
         let provider = if let Some(provider) = &spec.language {
@@ -393,7 +395,6 @@ fn select_rule(
             provider
         };
 
-        let context = resolve_context(spec, source_ast, &candidate)?;
         let source = resolve_source(spec, source_ast, &candidate)?;
         let source_text = source
             .value
@@ -404,11 +405,14 @@ fn select_rule(
             .get(&source.pointer)
             .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
         // An entry with no range says that the scalar has no text of its own,
-        // as a YAML alias: it is checked where its text is.
+        // as a YAML alias: no region is made of it, and its context holds no
+        // positions.
+        let context = resolve_context(spec, source_ast, &candidate, source_entry.range.is_some())?;
         let Some(source_range) = source_entry.range else {
-            textless.push((source.pointer, source_text));
+            textless.push((candidate, source.pointer, provider, context, source_text));
             continue;
         };
+        made.push(candidate.clone());
 
         let path = &source_ast.path;
         let id = format!(
@@ -431,14 +435,27 @@ fn select_rule(
             text_map: source_entry.text_map.clone(),
         });
     }
-    let unchecked = textless
-        .iter()
-        .find(|(_, text)| output.iter().all(|region| region.text != *text))
-        .map(|(pointer, _)| {
-            format!(
-                "{pointer} has no text of its own: it is the text of an anchor that the selector does not select, so it is not checked"
-            )
-        });
+    // Such a scalar is checked where a region holds its text for the same
+    // provider to judge in the same way.
+    let mut unchecked = None;
+    if !textless.is_empty() {
+        let judged = made
+            .iter()
+            .map(|candidate| resolve_context(spec, source_ast, candidate, false))
+            .collect::<Result<Vec<_>, _>>()?;
+        unchecked = textless
+            .iter()
+            .find(|(_, _, provider, context, text)| {
+                !output.iter().zip(&judged).any(|(region, judged)| {
+                    region.provider == *provider && region.text == *text && judged == context
+                })
+            })
+            .map(|(_, pointer, ..)| {
+                format!(
+                    "{pointer} has no text of its own, and no region of its language and context holds that text, so it is not checked"
+                )
+            });
+    }
     Ok(Selection {
         regions: output,
         unchecked,
@@ -508,10 +525,13 @@ fn resolve_source<'a>(
     })
 }
 
+/// The context the provider of a region is told. With `placed`, it says where
+/// the name and the selected value lie; without, only how the text is judged.
 fn resolve_context(
     rule: &InjectionSpec,
     source_ast: &Source,
     candidate: &Selected<'_>,
+    placed: bool,
 ) -> Result<Value, String> {
     let Some(configured) = rule.context.as_ref().and_then(Value::as_object) else {
         return Ok(Value::Object(Map::new()));
@@ -527,7 +547,7 @@ fn resolve_context(
         if let Some(value) = configured.get(key) {
             context.insert(
                 key.to_owned(),
-                resolve_variable(source_ast, candidate, key, value)?,
+                resolve_variable(source_ast, candidate, key, value, placed)?,
             );
         }
     }
@@ -576,6 +596,7 @@ fn resolve_variable(
     candidate: &Selected<'_>,
     context_key: &str,
     value: &Value,
+    placed: bool,
 ) -> Result<Value, String> {
     let variable = value
         .as_object()
@@ -598,10 +619,12 @@ fn resolve_variable(
                     ));
                 }
                 let value = scalar(values[0].value)?;
-                let range = source_range(source_ast, &values[0].pointer)?;
                 resolved.insert(field.clone(), value);
-                resolved.insert("nameStart".to_owned(), Value::from(range[0]));
-                resolved.insert("nameEnd".to_owned(), Value::from(range[1]));
+                if placed {
+                    let range = source_range(source_ast, &values[0].pointer)?;
+                    resolved.insert("nameStart".to_owned(), Value::from(range[0]));
+                    resolved.insert("nameEnd".to_owned(), Value::from(range[1]));
+                }
             }
             _ => {
                 resolved.insert(field.clone(), setting.clone());
@@ -615,9 +638,11 @@ fn resolve_variable(
     {
         resolved.insert("name".to_owned(), Value::from(key));
     }
-    let extent = source_range(source_ast, &candidate.pointer)?;
-    resolved.insert("extentStart".to_owned(), Value::from(extent[0]));
-    resolved.insert("extentEnd".to_owned(), Value::from(extent[1]));
+    if placed {
+        let extent = source_range(source_ast, &candidate.pointer)?;
+        resolved.insert("extentStart".to_owned(), Value::from(extent[0]));
+        resolved.insert("extentEnd".to_owned(), Value::from(extent[1]));
+    }
     Ok(Value::Object(resolved))
 }
 

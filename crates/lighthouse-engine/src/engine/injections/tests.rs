@@ -254,9 +254,75 @@ fn an_alias_without_its_anchor_is_said_to_be_unchecked() {
     assert!(found.regions.is_empty());
     let said = found.unchecked.unwrap_or_default();
     assert!(
-        said.contains("anchor that the selector does not select"),
+        said.contains("no region of its language and context"),
         "{said}"
     );
+}
+
+/// Two blocks of the same code, the second written as an alias of the first,
+/// each naming its own language and a setting.
+fn aliased_blocks(languages: [&str; 2], settings: [u32; 2]) -> Source {
+    let block =
+        |at: usize| serde_json::json!({"lang": languages[at], "level": settings[at], "code": "x"});
+    Source {
+        path: "doc.yaml".to_owned(),
+        ast: serde_json::json!({"a": block(0), "b": block(1)}),
+        mapping: BTreeMap::from([
+            ("/a".to_owned(), entry([0, 9])),
+            ("/a/code".to_owned(), entry([1, 2])),
+            ("/b".to_owned(), entry([10, 19])),
+            ("/b/code".to_owned(), lighthouse_plugin::Mapping::default()),
+        ]),
+    }
+}
+
+/// An injection of the blocks of [`aliased_blocks`].
+fn blocks_rule() -> InjectionSpec {
+    InjectionSpec {
+        language: None,
+        language_from: Some("$.lang".to_owned()),
+        context: Some(serde_json::json!({
+            "variable": {"value": "$.code"},
+            "level": {"select": "$.level"},
+        })),
+        ..selecting("$['a','b']")
+    }
+}
+
+#[test]
+fn an_alias_is_checked_only_by_a_region_of_its_language_and_context() {
+    let named = |name: &str| Some(name.to_owned());
+    for (languages, settings, checked) in [
+        (["go", "go"], [1, 1], true),
+        (["go", "python"], [1, 1], false),
+        (["go", "go"], [1, 2], false),
+    ] {
+        let rule = blocks_rule();
+        let ast = aliased_blocks(languages, settings);
+
+        let found = select_rule(&Injection::new(&rule), &ast, &named).unwrap();
+
+        assert_eq!(found.regions.len(), 1, "{languages:?} {settings:?}");
+        assert_eq!(
+            found.unchecked.is_none(),
+            checked,
+            "{languages:?} {settings:?}"
+        );
+    }
+}
+
+#[test]
+fn an_alias_that_is_declared_under_its_own_name_keeps_the_anchors_region() {
+    let rule = InjectionSpec {
+        context: Some(serde_json::json!({"declaration": {}})),
+        ..selecting("$['anchor','alias']")
+    };
+
+    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
+
+    assert_eq!(found.regions.len(), 1);
+    assert_eq!(found.regions[0].context["declaration"]["name"], "anchor");
+    assert!(found.unchecked.is_some());
 }
 
 #[test]

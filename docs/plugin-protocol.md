@@ -178,8 +178,9 @@ ranges to host-source ranges. Entries do not repeat their pointer; the pointer i
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
 by searching for equal source strings. A string that has no text of its own in the file, as
 a YAML alias, has an entry with no `range`, `textPointer` or `textMap`. A selector reads its
-value and no region is made of it; an injection that selects it and no region of the same text
-is `incomplete`, as that text is not checked. A selected string with no entry is an error.
+value and no region is made of it. An injection that selects it is `incomplete`, as that text
+is not checked, unless it makes a region of the same text for the same provider and the same
+context, positions aside. A selected string with no entry is an error.
 
 The provider may expose several independent logical roots below one AST root, such as a
 YAML stream with a `documents` array. Selectors and identity resolution remain core-owned;
