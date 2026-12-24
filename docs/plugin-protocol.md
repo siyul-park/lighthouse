@@ -778,7 +778,7 @@ than their sources), and the unit lists every one of them as imported, so an edi
 settled in one round. So is each directory of a module's package that is imported and holds none,
 so that the unit is asked again when the package appears. Its `reads` are its directory, its Go files
 that are not listed (`testdata`, `vendor`, ignored), the directories its `//go:embed` patterns look in,
-those of every imported directory that is no unit, the vendored ones included, and what lies outside the
+the same of every imported directory that is no unit (a vendored one among them), reached through no other unit, and what lies outside the
 project that a module builds with (`replace` targets, workspace members, `vendor/modules.txt`). Only the directories asked for are loaded. A type that satisfies an interface
 of a package its unit does not import is settled by the host from the method sets the unit states
 (see "Method sets"). `go.mod`, `go.sum`, `go.work`, `go.work.sum` and the `go env` values that

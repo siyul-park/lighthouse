@@ -133,13 +133,20 @@ func (pl *planner) linkVendored(u *directory, path string) {
 // unitReads are the files the answer of d depends on that are not in the key of
 // a unit: those outside the project, and in it what the host did not list. A
 // directory stands for the names it holds. A dependency the host lists no file
-// of is no unit, so d states what it reads of it.
+// of is no unit, so d states what it reads of it; what lies behind a unit, that
+// unit states, and its `api` tells d.
 func (pl *planner) unitReads(d *directory) []string {
 	out := slices.Concat(pl.reads, d.reads)
-	for _, dep := range closure(d) {
-		if !dep.listed {
-			out = append(out, dep.reads...)
+	seen := map[*directory]bool{d: true}
+	for stack := slices.Clone(d.deps); len(stack) > 0; {
+		dep := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[dep] || dep.listed {
+			continue
 		}
+		seen[dep] = true
+		out = append(out, dep.reads...)
+		stack = append(stack, dep.deps...)
 	}
 	slices.Sort(out)
 	return slices.Compact(out)

@@ -43,6 +43,7 @@ var unlistedFixture = map[string]string{
 	"secret.cfg": "s\n",
 	"a.go": "package m\n\nimport (\n\t\"embed\"\n\n\t\"example.com/dep\"\n\t\"example.com/m/gen\"\n\t\"example.com/m/hid\"\n)\n\n" +
 		"//go:embed all:static secret.cfg\nvar Text embed.FS\n\nfunc A() int { return gen.One() + hid.One() + dep.One() }\n",
+	"use/use.go":                            "package use\n\nimport \"example.com/m\"\n\nfunc B() int { return m.A() }\n",
 	"static/sub/a.txt":                      "a\n",
 	"gen/gen.go":                            "package gen\n",
 	"gen/ignored.go":                        "package gen\n\nfunc One() int { return 1 }\n",
@@ -357,7 +358,7 @@ func TestProviderStatesUnlistedReads(t *testing.T) {
 		root := t.TempDir()
 		writeTree(t, root, unlistedFixture)
 
-		units := byID(unitsListing(t, root, "a.go", "gen/gen.go"))
+		units := byID(unitsListing(t, root, "a.go", "gen/gen.go", "use/use.go"))
 
 		require.Subset(t, units["."].Reads, under(root,
 			"static", "static/sub", "hid", "hid/hid.go",
@@ -368,6 +369,7 @@ func TestProviderStatesUnlistedReads(t *testing.T) {
 		require.Subset(t, units["gen"].Reads, under(root, "gen", "gen/ignored.go"))
 		require.NotContains(t, units["gen"].Reads, filepath.Join(root, "gen", "gen.go"))
 		require.Equal(t, []string{"gen", "hid"}, units["."].Imports, "a vendored package is no unit")
+		require.NotContains(t, units["use"].Reads, filepath.Join(root, "hid", "hid.go"), "the unit of the root states it")
 	})
 }
 
