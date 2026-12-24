@@ -437,11 +437,6 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Whether the reorder leaves `id` where it is.
-    fn stays(&self, id: &SymbolId) -> bool {
-        self.held.contains(id) || self.left.borrow().contains_key(id)
-    }
-
     /// `blocks` as the reorder moves them, without those that stay. A declaration directly inside a `(`
     /// container is one of a grouped declaration, as Go's `const ( ... )`
     /// (providers of other languages report no symbol there). The specs of
@@ -547,6 +542,11 @@ impl<'a> Lowerer<'a> {
             group: None,
             ..spec
         })
+    }
+
+    /// Whether the reorder leaves `id` where it is.
+    fn stays(&self, id: &SymbolId) -> bool {
+        self.held.contains(id) || self.left.borrow().contains_key(id)
     }
 
     fn block(&self, node: &Node) -> Result<Block, String> {
