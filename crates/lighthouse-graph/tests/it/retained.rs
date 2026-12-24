@@ -19,16 +19,6 @@ fn project() -> Project {
     project
 }
 
-fn known(project: &Project) -> Vec<String> {
-    project.files.keys().cloned().collect()
-}
-
-fn edited(project: &Project, path: &str, text: &str) -> Project {
-    let mut project = project.clone();
-    project.files.insert(path.to_owned(), text.to_owned());
-    project
-}
-
 #[test]
 fn a_revert_takes_the_earlier_values_back_and_runs_nothing() {
     let before = project();

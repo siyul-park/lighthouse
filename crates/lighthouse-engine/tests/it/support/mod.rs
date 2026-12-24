@@ -1,8 +1,6 @@
 //! What the engine tests share. A toy language: lines of `fn name` are symbols,
 //! `TODO` and `BAD` are findings, and `BROKEN` makes a file unanalyzable. A
 //! plugin double of what a test gives it.
-#![allow(dead_code)]
-
 use std::{cell::Cell, fs, path::Path};
 
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};

@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 
-use crate::reopen;
+use crate::open;
 
 static LEAF_IN: Input<u32, String> = Input::new("leaf-in");
 static LEAF: Query<u32, usize> = Query::new("leaf", |graph, key| {
@@ -53,7 +53,7 @@ fn bench_validation_and_reopen() {
     let count = size();
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("graph.db");
-    let mut graph = reopen(&path);
+    let mut graph = open(&path);
     set_all(&mut graph, count, None);
     let cold = timed("cold run", count, || {
         *graph.query(&TOTAL, &count).expect("total")
@@ -72,7 +72,7 @@ fn bench_validation_and_reopen() {
     });
     drop(graph);
 
-    let mut graph = reopen(&path);
+    let mut graph = open(&path);
     let reopened = timed("reopen and validate all green", count, || {
         set_all(&mut graph, count, Some(0));
         *graph.query(&TOTAL, &count).expect("total")

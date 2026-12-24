@@ -13,7 +13,7 @@ mod toy;
 use lighthouse_graph::{Graph, Options};
 
 /// The graph kept at `path`, verifying no node again.
-pub fn reopen(path: &std::path::Path) -> Graph {
+pub fn open(path: &std::path::Path) -> Graph {
     let options = Options {
         verify: 0,
         ..Options::default()
