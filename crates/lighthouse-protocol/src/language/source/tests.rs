@@ -404,3 +404,20 @@ fn a_map_the_host_or_the_text_does_not_bear_out_is_refused() {
     assert!(gap.unwrap_err().contains("textMap at /key"));
     assert!(backwards.unwrap_err().contains("textMap at /key"));
 }
+
+#[test]
+fn an_entry_without_metadata_says_a_string_has_no_text_of_its_own() {
+    let entry_of = |value: serde_json::Value| Source {
+        path: "host.yaml".to_owned(),
+        ast: serde_json::json!({"a": value}),
+        mapping: BTreeMap::from([("/a".to_owned(), Mapping::default())]),
+    };
+
+    assert_eq!(entry_of("x".into()).validate("*a"), Ok(()));
+    assert!(
+        entry_of(1.into())
+            .validate("*a")
+            .unwrap_err()
+            .contains("has no mapping metadata")
+    );
+}

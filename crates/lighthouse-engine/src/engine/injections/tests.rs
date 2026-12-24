@@ -106,7 +106,9 @@ fn source_projection_uses_text_pointer_without_searching_values() {
         syntax: None,
         context: None,
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
+    let result = select_rule(&Injection::new(&rule), &ast, &|_| None)
+        .unwrap()
+        .regions;
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].node_pointer, "/expr-node");
     assert_eq!(result[0].text, "x > 1");
@@ -142,7 +144,9 @@ fn context_selectors_use_the_documented_scopes() {
             "declared": true
         })),
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
+    let result = select_rule(&Injection::new(&rule), &ast, &|_| None)
+        .unwrap()
+        .regions;
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].provider, "cel");
     assert_eq!(result[0].text, "x > 1");
@@ -205,6 +209,67 @@ fn unsupported_composite_candidates_are_errors_not_empty_success() {
     );
 }
 
+/// A YAML-shaped AST of an anchor and an alias of it: the alias has an entry
+/// with no range, the statement that it has no text of its own.
+fn aliased() -> Source {
+    Source {
+        path: "doc.yaml".to_owned(),
+        ast: serde_json::json!({"anchor": "x", "alias": "x"}),
+        mapping: BTreeMap::from([
+            ("/anchor".to_owned(), entry([11, 12])),
+            ("/alias".to_owned(), lighthouse_plugin::Mapping::default()),
+        ]),
+    }
+}
+
+fn selecting(select: &str) -> InjectionSpec {
+    InjectionSpec {
+        id: "code".to_owned(),
+        files: vec!["*.yaml".to_owned()],
+        select: select.to_owned(),
+        language: Some("go".to_owned()),
+        language_from: None,
+        syntax: None,
+        context: None,
+    }
+}
+
+#[test]
+fn an_alias_beside_its_anchor_is_no_region_of_its_own() {
+    let rule = selecting("$['anchor','alias']");
+
+    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
+
+    assert_eq!(found.regions.len(), 1);
+    assert_eq!(found.regions[0].node_pointer, "/anchor");
+    assert_eq!(found.unchecked, None);
+}
+
+#[test]
+fn an_alias_without_its_anchor_is_said_to_be_unchecked() {
+    let rule = selecting("$.alias");
+
+    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
+
+    assert!(found.regions.is_empty());
+    let said = found.unchecked.unwrap_or_default();
+    assert!(
+        said.contains("anchor that the selector does not select"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_scalar_with_no_entry_is_an_error_of_the_provider() {
+    let mut ast = aliased();
+    ast.mapping.remove("/alias");
+    let rule = selecting("$['anchor','alias']");
+
+    let said = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap_err();
+
+    assert!(said.contains("has no source-map entry"), "{said}");
+}
+
 /// A markdown-shaped AST: the code blocks of a document, each with the
 /// language and info string of its fence and the text of its body.
 fn document(blocks: &[(&str, &str, &[&str])]) -> Source {
@@ -265,6 +330,7 @@ fn analysed(blocks: &[(&str, &str, &[&str])]) -> Vec<(String, Value)> {
     let rule = markdown_rule();
     select_rule(&Injection::new(&rule), &document(blocks), &named)
         .unwrap()
+        .regions
         .into_iter()
         .map(|source| (source.provider, source.context))
         .collect()
@@ -330,7 +396,9 @@ fn a_fence_in_a_list_is_found_below_the_top_of_the_document() {
     };
     let rule = markdown_rule();
 
-    let found = select_rule(&Injection::new(&rule), &ast, &named).unwrap();
+    let found = select_rule(&Injection::new(&rule), &ast, &named)
+        .unwrap()
+        .regions;
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].node_pointer, "/children/0/children/0");

@@ -79,6 +79,14 @@ type Hosts = Vec<(PathBuf, Vec<Region>)>;
 /// has enabled declares it.
 pub(super) type Named<'a> = &'a (dyn Fn(&str) -> Option<String> + Sync);
 
+/// What an injection selects of a file.
+#[derive(Debug)]
+struct Selection {
+    regions: Vec<Region>,
+    /// Why a selected scalar is in no region, if one is not.
+    unchecked: Option<String>,
+}
+
 #[derive(Clone)]
 struct Selected<'a> {
     value: &'a Value,
@@ -232,13 +240,19 @@ impl<'a> Injecting<'a> {
                 let (mut selected, mut incomplete) = (Vec::new(), Vec::new());
                 for index in self.matching(path) {
                     let rule = &self.rules[index];
-                    match select_rule(rule, source_ast, self.named) {
-                        Ok(regions) => selected.extend(regions),
-                        Err(reason) => incomplete.push(Incomplete::new(
+                    let reason = match select_rule(rule, source_ast, self.named) {
+                        Ok(found) => {
+                            selected.extend(found.regions);
+                            found.unchecked
+                        }
+                        Err(reason) => Some(reason),
+                    };
+                    incomplete.extend(reason.map(|reason| {
+                        Incomplete::new(
                             path.clone(),
                             format!("injection {}: {reason}", rule.spec.id),
-                        )),
-                    }
+                        )
+                    }));
                 }
                 (path.clone(), selected, incomplete)
             })
@@ -355,9 +369,11 @@ fn select_rule(
     rule: &Injection<'_>,
     source_ast: &Source,
     named: Named<'_>,
-) -> Result<Vec<Region>, String> {
+) -> Result<Selection, String> {
     let spec = rule.spec;
-    let mut output = Vec::new();
+    let mut output: Vec<Region> = Vec::new();
+    // The selected scalars with no text of their own, by pointer and value.
+    let mut textless = Vec::new();
     for candidate in evaluate_selector(source_ast, "", &rule.select)? {
         let provider = if let Some(provider) = &spec.language {
             provider.clone()
@@ -383,17 +399,16 @@ fn select_rule(
             .value
             .as_str()
             .ok_or_else(|| format!("source pointer {} is not a string scalar", source.pointer))?;
-        // A scalar with no entry in the mapping has no text of its own in the
-        // file, as a YAML alias: there is no region to make of it.
-        let Some(source_entry) = source_ast.mapping.get(&source.pointer) else {
+        let source_entry = source_ast
+            .mapping
+            .get(&source.pointer)
+            .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
+        // An entry with no range says that the scalar has no text of its own,
+        // as a YAML alias: it is checked where its text is.
+        let Some(source_range) = source_entry.range else {
+            textless.push((source.pointer, source_text));
             continue;
         };
-        let source_range = source_entry.range.ok_or_else(|| {
-            format!(
-                "source scalar {} has no original source range",
-                source.pointer
-            )
-        })?;
 
         let path = &source_ast.path;
         let id = format!(
@@ -416,7 +431,18 @@ fn select_rule(
             text_map: source_entry.text_map.clone(),
         });
     }
-    Ok(output)
+    let unchecked = textless
+        .iter()
+        .find(|(_, text)| output.iter().all(|region| region.text != *text))
+        .map(|(pointer, _)| {
+            format!(
+                "{pointer} has no text of its own: it is the text of an anchor that the selector does not select, so it is not checked"
+            )
+        });
+    Ok(Selection {
+        regions: output,
+        unchecked,
+    })
 }
 
 fn resolve_source<'a>(

@@ -61,7 +61,12 @@ impl Source {
                 .map(|range| validate_source_range(range, host, pointer))
                 .transpose()?;
 
-            if entry.text_pointer.is_none() && entry.text_map.is_none() && entry.range.is_none() {
+            // A string with an empty entry has no text of its own in the file.
+            if entry.text_pointer.is_none()
+                && entry.text_map.is_none()
+                && entry.range.is_none()
+                && !value.is_string()
+            {
                 return Err(format!(
                     "source-map entry {pointer} has no mapping metadata"
                 ));

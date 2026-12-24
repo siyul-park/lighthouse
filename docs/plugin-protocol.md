@@ -177,7 +177,9 @@ source metadata. Each entry may contain a half-open UTF-8 byte `range`, a descen
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
 by searching for equal source strings. A string that has no text of its own in the file, as
-a YAML alias, has no entry: a selector reads its value, and no region is made of it.
+a YAML alias, has an entry with no `range`, `textPointer` or `textMap`. A selector reads its
+value and no region is made of it; an injection that selects it and no region of the same text
+is `incomplete`, as that text is not checked. A selected string with no entry is an error.
 
 The provider may expose several independent logical roots below one AST root, such as a
 YAML stream with a `documents` array. Selectors and identity resolution remain core-owned;
@@ -824,7 +826,7 @@ expose is an `incomplete` entry; its fragment says nothing else.
   a TOML document is its root table. Each mapping entry has the `range` of the
   node; a string also has a `textMap` from its decoded bytes to the host bytes
   (escapes, line folding and block scalars give several segments). A YAML alias to a
-  string has no entry: the text is the anchor's.
+  string has an entry with none of them: the text is the anchor's.
 - YAML plain scalars resolve as the core schema of YAML 1.2; TOML datetimes and
   the floats JSON cannot hold are string nodes of their source text.
 - A document that does not parse, or a string that cannot be mapped to exact

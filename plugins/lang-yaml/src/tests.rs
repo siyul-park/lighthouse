@@ -369,7 +369,7 @@ fn an_alias_to_a_scalar_has_its_value_and_no_text_of_its_own() {
             tree.mapping["/documents/0/a"].text_map.is_some(),
             "{host:?}"
         );
-        assert!(!tree.mapping.contains_key("/documents/0/b"), "{host:?}");
-        assert!(!tree.mapping.contains_key("/documents/0/c/0"), "{host:?}");
+        assert_eq!(tree.mapping["/documents/0/b"].range, None, "{host:?}");
+        assert_eq!(tree.mapping["/documents/0/c/0"].range, None, "{host:?}");
     }
 }
