@@ -34,7 +34,8 @@ type loading struct {
 // make the go command build the export data of each, the project's included.
 // The go command looks into embed patterns only when their files are asked for.
 const metadataMode = packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
-	packages.NeedImports | packages.NeedModule | packages.NeedTypesSizes | packages.NeedEmbedFiles
+	packages.NeedImports | packages.NeedModule | packages.NeedTypesSizes | packages.NeedEmbedFiles |
+	packages.NeedForTest
 
 // checking holds one slot per CPU for parsing and type-checking.
 var checking = make(chan struct{}, runtime.GOMAXPROCS(0))

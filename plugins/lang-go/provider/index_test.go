@@ -102,6 +102,18 @@ func TestProviderCgo(t *testing.T) {
 	}
 }
 
+func TestProviderReadsAFileFromItsTestVariant(t *testing.T) {
+	t.Run("sees the interfaces that the tests of the package declare", func(t *testing.T) {
+		got := indexCopy(t, map[string]string{
+			"go.mod":      testModule,
+			"p/p.go":      "package p\n\ntype T struct{}\n\nfunc (T) Extra() {}\n",
+			"p/p_test.go": "package p\n\ntype tester interface{ Extra() }\n\nvar _ tester = T{}\n",
+		}, nil)
+
+		require.Contains(t, got, `"implementation":true`)
+	})
+}
+
 // indexCopy writes files to a new directory and indexes all of it.
 func indexCopy(t *testing.T, files map[string]string, options map[string]json.RawMessage) string {
 	t.Helper()
