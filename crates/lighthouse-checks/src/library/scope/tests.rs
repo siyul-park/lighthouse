@@ -79,24 +79,19 @@ fn a_variable_that_fails_for_one_node_fails_that_node_only() {
 }
 
 #[test]
-fn file_scope_found() {
+fn file_scope_shared() {
     let (variables, _) = compiled(&[("a", "params.k"), ("b", "variables.a + 1")]);
-    let found = |names: &[&str]| {
-        let values = names
-            .iter()
-            .map(|name| ((*name).to_owned(), cel_var(&json!(7))))
-            .collect();
+    let shared = |name: &str| {
+        let values = json!({ "variables": { name: 7 } });
         let request = Request::new("test/scope", "", "");
-        FileScope::found(&variables, cel_var(&json!({})), request, values)
+        FileScope::shared(&variables, cel_var(&json!({})), request, Arc::new(values))
     };
 
-    let held = found(&["a"]).unwrap().held_values().unwrap();
-    let unknown = found(&["c"]).err();
-    let twice = found(&["a", "a"]).err();
+    let held = shared("a").unwrap().held_values().unwrap();
+    let unknown = shared("c").err();
 
     assert_eq!(serde_json::Value::Object(held), json!({ "a": 7 }));
     assert_eq!(unknown.as_deref(), Some("variable `c` is not declared"));
-    assert_eq!(twice.as_deref(), Some("variable `a` is found twice"));
 }
 
 #[test]

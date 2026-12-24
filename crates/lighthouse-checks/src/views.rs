@@ -87,6 +87,9 @@ impl<F: Fields> Indexer for View<F> {
 pub(crate) struct Request {
     /// Shared by the copies for the modules: a file holds all its symbols.
     file: Arc<OnceLock<Var>>,
+    /// What the fixes of the file share as JSON, whose `file` is converted
+    /// when an expression first reads it.
+    shared: Option<Arc<Value>>,
     /// The module of the subject judged, when it has one.
     module: Option<Var>,
     rule: Var,
@@ -101,6 +104,7 @@ impl Request {
     pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
         Self {
             file: Arc::default(),
+            shared: None,
             module: None,
             rule: cel_var(&json!({ "id": id, "severity": severity })),
             language: cel_var(&Value::String(language.to_owned())),
@@ -112,6 +116,13 @@ impl Request {
     /// The same request about `finding`, the one a fix is asked for.
     pub(crate) fn about(mut self, finding: Var) -> Self {
         self.finding = Some(finding);
+        self
+    }
+
+    /// The same request, its file as `shared` states it.
+    #[must_use]
+    pub(crate) fn sharing(mut self, shared: Arc<Value>) -> Self {
+        self.shared = Some(shared);
         self
     }
 
@@ -127,6 +138,7 @@ impl Request {
     fn clone_whole(&self) -> Self {
         Self {
             file: self.file.clone(),
+            shared: self.shared.clone(),
             module: self.module.clone(),
             rule: self.rule.clone(),
             language: self.language.clone(),
@@ -138,6 +150,13 @@ impl Request {
     /// The language of the run.
     pub(crate) fn language(&self) -> &str {
         &self.lang
+    }
+
+    fn file(&self) -> Option<&Var> {
+        let stated = || self.shared.as_ref()?.get("file").filter(|f| !f.is_null());
+        self.file
+            .get()
+            .or_else(|| stated().map(|file| self.file.get_or_init(|| cel_var(file))))
     }
 
     /// Holds the file of the run, once.
@@ -188,7 +207,7 @@ impl Indexer for Request {
             });
         };
         let found = match name.inner() {
-            "file" => self.file.get(),
+            "file" => self.file(),
             "module" => self.module.as_ref(),
             "rule" => Some(&self.rule),
             "language" => Some(&self.language),

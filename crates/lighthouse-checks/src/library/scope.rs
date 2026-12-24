@@ -6,7 +6,7 @@
 
 use std::{
     collections::BTreeMap,
-    sync::{Mutex, OnceLock, PoisonError},
+    sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
 use cel::{
@@ -19,7 +19,7 @@ use serde_json::{Map, Value};
 
 use super::Variables;
 use crate::{
-    eval::{Var, to_json},
+    eval::{Var, cel_var, to_json},
     views::{Fields, Request, View},
 };
 
@@ -134,6 +134,9 @@ pub(crate) struct FileScope<'a> {
     /// `failed` says why.
     cells: Vec<OnceLock<Found>>,
     failed: OnceLock<String>,
+    /// What the fixes of the file share as JSON, whose `variables` are
+    /// converted when first read.
+    shared: Option<Arc<Value>>,
     /// The modules of the nodes judged, by path, as the file's judgments
     /// found them: none for a module the project does not know.
     modules: Mutex<BTreeMap<String, Option<Var>>>,
@@ -154,33 +157,31 @@ impl<'a> FileScope<'a> {
             held,
             cells: variables.values.iter().map(|_| OnceLock::new()).collect(),
             failed: OnceLock::new(),
+            shared: None,
             modules: Mutex::default(),
         }
     }
 
-    /// The file holds the variables `found`, with the values already found;
-    /// one that is not declared, or found twice, is refused.
-    pub(crate) fn found(
+    /// The file and the variables as `shared` states them, `{"file": ...,
+    /// "variables": {name: value}}`, each converted when first read; one that
+    /// is not declared is refused.
+    pub(crate) fn shared(
         variables: &'a Variables,
         params: Var,
         request: Request,
-        found: Vec<(String, Var)>,
+        shared: Arc<Value>,
     ) -> Result<Self, String> {
-        let held: Vec<bool> = variables
-            .values
-            .iter()
-            .map(|(name, _)| found.iter().any(|(held, _)| held == name))
-            .collect();
-        let scope = Self::new(variables, params, request, held);
-        for (name, value) in found {
+        let mut held = vec![false; variables.values.len()];
+        for name in shared_variables(&shared).into_iter().flat_map(Map::keys) {
             let at = variables
-                .index(&name)
+                .index(name)
                 .ok_or_else(|| format!("variable `{name}` is not declared"))?;
-            scope.cells[at]
-                .set(Ok(value))
-                .map_err(|_| format!("variable `{name}` is found twice"))?;
+            held[at] = true;
         }
-        Ok(scope)
+        Ok(Self {
+            shared: Some(Arc::clone(&shared)),
+            ..Self::new(variables, params, request.sharing(shared), held)
+        })
     }
 
     /// The value of the held variable `name`, found when first read.
@@ -190,15 +191,17 @@ impl<'a> FileScope<'a> {
             .index(name)
             .filter(|at| self.held[*at] && self.variables.used[*at])
             .ok_or_else(|| ExecutionError::no_such_key(name))?;
+        let stated = || shared_variables(self.shared.as_ref()?)?.get(name);
         found(
-            self.cells[at].get_or_init(|| {
-                compute(
+            self.cells[at].get_or_init(|| match stated() {
+                Some(value) => Ok(cel_var(value)),
+                None => compute(
                     self.variables,
                     at,
                     self,
                     &self.failed,
                     self.request.language(),
-                )
+                ),
             }),
             name,
             self.variables,
@@ -207,7 +210,7 @@ impl<'a> FileScope<'a> {
 
     /// The variables the file holds and the expressions reach, as JSON by
     /// name, found as the expressions find them; why one could not be found
-    /// is the error. The inverse of [`found`](Self::found).
+    /// is the error. The inverse of [`shared`](Self::shared).
     pub(crate) fn held_values(&self) -> Result<Map<String, Value>, String> {
         let mut values = Map::new();
         for (at, (name, _)) in self.variables.values.iter().enumerate() {
@@ -282,6 +285,11 @@ enum Missing {
     Absent(String),
     /// It failed: `failed` says why.
     Failed,
+}
+
+/// The `variables` that `shared` states, by name.
+fn shared_variables(shared: &Value) -> Option<&Map<String, Value>> {
+    shared.get("variables").and_then(Value::as_object)
 }
 
 /// The variable a read of `variables.<name>` names. CEL asks a resolver for
