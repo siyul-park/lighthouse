@@ -106,6 +106,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
                         limit: Some(limit),
                         tool_form: true,
                         descriptors: descriptors.as_ref(),
+                        unrecorded: false,
                     };
                     let entries = tasks.findings.iter().map(entry).collect();
                     ReviewList::Compact {

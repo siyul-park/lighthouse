@@ -123,9 +123,8 @@ func (u *unit) sourceEnds() map[token.Pos]sdk.Position {
 			return true
 		})
 	}
-	fset := token.NewFileSet()
 	// What src cannot be parsed into is not paired.
-	parsed, _ := parser.ParseFile(fset, "", u.src, parser.SkipObjectResolution)
+	fset, parsed, _ := asWritten(u.src)
 	written := map[start]sdk.Position{}
 	declarations(parsed, func(n ast.Node) {
 		at := start{fset.PositionFor(n.Pos(), false).Offset, reflect.TypeOf(n)}
@@ -665,4 +664,12 @@ func named(names []*ast.Ident) int {
 		}
 	}
 	return count
+}
+
+// asWritten parses src itself, for a file the go command compiles another in
+// place of: the positions of this tree are offsets of src.
+func asWritten(src []byte) (*token.FileSet, *ast.File, error) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "", src, parser.ParseComments|parser.SkipObjectResolution)
+	return fset, file, err
 }

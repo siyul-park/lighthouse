@@ -30,6 +30,7 @@ Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`
 
 ## Project model
 
+- `source-ast` is the tree of the file as it is written. For a file that imports C, `go/types` reads another the go command writes, so the tree is parsed from the file itself; a node outside the text makes the file incomplete.
 - Edges come from `go/types`, not from names; the fragment cache in `provider/cache_*.go` is keyed by file text and package context.
 - `sdk` is the Go twin of `lighthouse-protocol`. The wire types and `ProtocolVersion` in `sdk/wire.go` are generated from `protocol/schema` by `sdk/gen` (`go generate ./sdk`); `make lint` fails when the file is stale.
 - The tests of `sdk` and `provider` validate results against the protocol JSON Schema; the transcripts in `protocol/conformance` are replayed against the serve loop.

@@ -21,13 +21,13 @@ pub struct Run {
     pub reported: Vec<String>,
     /// The rules that ran.
     pub ran: Vec<String>,
+    /// The rules among them whose model check did not run: what a model said
+    /// or was asked of them is left as it is.
+    pub unjudged: Vec<String>,
     /// Every rule the configuration enables; remembered findings of any
     /// other rule become inactive.
     pub active: Vec<String>,
     pub unchecked: Unchecked,
-    /// The fingerprints of the subjects no model could be asked about: what
-    /// is remembered of them is not resolved.
-    pub unasked: Vec<String>,
     /// The commit and whether the working tree differed from it.
     pub commit: Option<String>,
     pub dirty: bool,
@@ -103,6 +103,23 @@ pub struct Observed {
     /// it, and the directive kept it out of the report.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suppression: Option<Suppression>,
+    /// What part a model has in the finding; a record does not show it.
+    #[serde(skip)]
+    pub route: Route,
+}
+
+/// What part a model has in a finding.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Route {
+    /// A check decided it.
+    #[default]
+    Check,
+    /// A model decided it, or left it open.
+    Model,
+    /// A model was to be asked and could not be: the budget was spent or it
+    /// failed. That says nothing of the subject, so what is remembered of it
+    /// stands.
+    Refused,
 }
 
 impl Observed {
@@ -128,6 +145,12 @@ impl Observed {
             model_version: diagnostic.model_version.clone(),
             rule_hash: None,
             suppression: None,
+            route: match &diagnostic.review {
+                Some(why) if why.refused() => Route::Refused,
+                Some(_) => Route::Model,
+                None if diagnostic.model_version.is_some() => Route::Model,
+                None => Route::Check,
+            },
         }
     }
 

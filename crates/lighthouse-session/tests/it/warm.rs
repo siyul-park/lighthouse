@@ -138,6 +138,7 @@ fn loads_again_at(dir: &Path, at: &Path) {
     write(dir, "tool/lighthouse-plugin.toml", manifest);
     write(dir, "tool/rules/p/pack.yaml", pack);
     write(dir, "tool/run", "a");
+    write(dir, "tool/module.py", "a");
     write(
         dir,
         "lighthouse.toml",
@@ -151,6 +152,8 @@ fn loads_again_at(dir: &Path, at: &Path) {
 
     for (file, text) in [
         ("tool/run", "b".to_owned()),
+        // A launcher runs other files of the plugin's directory.
+        ("tool/module.py", "bb".to_owned()),
         (
             "tool/lighthouse-plugin.toml",
             manifest.replace("\"0\"", "\"1\""),

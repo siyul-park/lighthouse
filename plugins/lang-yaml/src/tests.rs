@@ -268,3 +268,68 @@ fn a_byte_order_mark_is_no_text_before_a_comment() {
         [(1, 17, "# z".to_owned())]
     );
 }
+
+/// The texts of the comments of `host`.
+fn comment_texts(host: &str) -> Vec<String> {
+    comments_of(host).into_iter().map(|c| c.2).collect()
+}
+
+#[test]
+fn a_comment_after_a_quoted_scalar_is_read() {
+    let cases = [
+        "k: \"x\" # z\n",
+        "k: 'x' # z\n",
+        "k: \"x # y\" # z\n",
+        "k: 'it''s # y' # z\n",
+        "k: \"a \\\" # y\" # z\n",
+        "- \"x\" # z\n- y\n",
+        "\"k\" : # z\n  1\n",
+        "\"k\": \"v\" # z\nl: 1\n",
+        "k: \"a\n  b\" # z\n",
+        "[\"x\", 'y'] # z\n",
+        "{\"a\": \"b\"} # z\n",
+        "k: [\"x\" # z\n  , y]\n",
+        "k: &a \"x\" # z\nl: 1\n",
+        "k: !t \"x\" # z\n",
+    ];
+
+    for host in cases {
+        assert_eq!(comment_texts(host), ["# z"], "{host:?}");
+    }
+}
+
+#[test]
+fn a_comment_beside_a_block_or_flow_collection_is_read() {
+    let cases = [
+        "k: | # z\n  text\n",
+        "k: |\n  text\n# z\nl: 1\n",
+        "a:\n  k: >\n    text\n # z\n",
+        "k: # z\n",
+        "k: !t {a: 1, # z\n  b: 2}\n",
+        "k: !t [a, # z\n  b]\n",
+        "k: &a [a, # z\n  b]\n",
+    ];
+
+    for host in cases {
+        assert_eq!(comment_texts(host), ["# z"], "{host:?}");
+    }
+}
+
+#[test]
+fn the_range_of_a_quoted_scalar_ends_at_its_quote() {
+    let host = "k: \"x\" # z\nl: 'y' # w\n";
+    let tree = tree_of(host);
+
+    for (pointer, text) in [("/documents/0/k", "\"x\""), ("/documents/0/l", "'y'")] {
+        let [start, end] = tree.mapping[pointer].range.unwrap();
+        assert_eq!(&host[start as usize..end as usize], text);
+    }
+}
+
+#[test]
+fn a_block_scalar_that_starts_with_a_quote_keeps_its_whole_text() {
+    let host = "k: |\n  \"x\" # y\n";
+
+    assert_eq!(document(host)["k"], "\"x\" # y\n");
+    assert!(comment_texts(host).is_empty());
+}

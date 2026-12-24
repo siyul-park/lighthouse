@@ -123,6 +123,9 @@ pub struct Run {
     /// The rules that ran; a finding of any other rule says nothing about
     /// the code in this run.
     pub ran: Vec<String>,
+    /// The rules among them whose model check did not run: their subjects were
+    /// not looked for.
+    pub unjudged: Vec<String>,
     /// What the analysis knew about each finding's subject (language, symbol
     /// shape, function summary, measures), by fingerprint.
     pub attributes: BTreeMap<Fingerprint, Value>,

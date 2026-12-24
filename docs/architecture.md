@@ -230,7 +230,7 @@ three levels map to SARIF (`error`, `warning`, `note`). Exit code: `1` if any er
 a warning fails only with `--strict` or past `--max-warnings N`; `info` never
 fails; an incomplete analysis is `3`.
 
-Needing review follows the *authored* severity: `error` is definitive (no review, only a directive in the code suppresses it, its fix may be `safe`); `warn` and `info` are review tasks whatever level the configuration reports them at, until a judgment stands for them (`needs_review`: a non-error authored severity and no judgment).
+Needing review follows the *authored* severity: `error` is definitive (no review, only a directive in the code suppresses it, its fix may be `safe`); `warn` and `info` are review tasks whatever level the configuration reports them at, until a judgment stands for them (`needs_review`: a non-error authored severity and no judgment). A subject no model decided is no verdict: it waits for a judgment, which can hide it, whatever its rule authored.
 `review list`, the MCP `review_list` tool, the JSON output and the hooks select by
 that property. A checker with no catalog entry is treated by its severity.
 

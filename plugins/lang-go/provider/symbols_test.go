@@ -4,12 +4,24 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/provider"
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
 	"github.com/stretchr/testify/require"
 )
+
+// written is a file that calls C: the go command compiles another in its place,
+// with the C names replaced, so no offset of that one is an offset of this.
+const written = "package m\n\n" +
+	"// static int twice(int x) { return 2 * x; }\n" +
+	"import \"C\"\n\n" +
+	"// Twice doubles v.\n" +
+	"func Twice(v int) int { return int(C.twice(C.int(v))) + 1 }\n\n" +
+	"var after = \"after\"\n"
 
 func TestSourceSerializesNestedGoSyntaxAndRanges(t *testing.T) {
 	host := "package p\nfunc greet() { _ = \"snow: \\u96ea\" }\n"
@@ -56,4 +68,71 @@ func indexSource(t *testing.T, host string) (sdk.Source, answer) {
 	require.NoError(t, err)
 	require.Len(t, result.Sources, 1, "incomplete=%+v", result.Incomplete)
 	return result.Sources[0], result
+}
+
+func TestSourceRangesAreThoseOfTheFileAsItIsRead(t *testing.T) {
+	cases := map[string]string{
+		"a file that calls C": written,
+		"a file a line directive says is elsewhere": "package m\n\n//line other.y:100\n" +
+			"func Twice(v int) int { return 2*v + 1 }\n\nvar after = \"after\"\n",
+	}
+	for name, host := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			writeTree(t, root, map[string]string{"go.mod": testModule, "c.go": host})
+
+			result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+				Project:  sdk.ProjectRef{Root: root},
+				Language: "go",
+				Units:    oneUnit([]sdk.FileRef{{Path: "c.go", Hash: "test", SourceAST: true}}),
+				Files:    []string{"c.go"},
+				Context:  sdk.Context{Options: cgoEnabled(t)},
+			})
+
+			require.NoError(t, err)
+			require.Empty(t, result.Incomplete, "cgo needs a working C compiler (`go env CC`)")
+			require.Len(t, result.Sources, 1)
+			source := result.Sources[0]
+			var tree any
+			require.NoError(t, json.Unmarshal(source.AST, &tree))
+			var texts []string
+			var check func(node any, pointer string)
+			check = func(node any, pointer string) {
+				switch node := node.(type) {
+				case map[string]any:
+					if entry, ok := source.Mapping[pointer]; ok && entry.Range != nil {
+						text := host[entry.Range[0]:entry.Range[1]]
+						switch node["kind"] {
+						case "Ident":
+							require.Equal(t, node["Name"], text, pointer)
+						case "BasicLit":
+							require.Equal(t, node["Value"], text, pointer)
+						case "FuncDecl", "GenDecl":
+							texts = append(texts, text)
+						}
+					}
+					for key, child := range node {
+						check(child, pointer+"/"+key)
+					}
+				case []any:
+					for i, child := range node {
+						check(child, pointer+"/"+strconv.Itoa(i))
+					}
+				}
+			}
+			check(tree, "")
+			require.Contains(t, texts, "var after = \"after\"")
+			require.True(t, slices.ContainsFunc(texts, func(text string) bool {
+				return strings.HasPrefix(text, "func Twice") && strings.HasSuffix(text, "+ 1 }")
+			}), "%q", texts)
+		})
+	}
+}
+
+// cgoEnabled are the options of a run that compiles C.
+func cgoEnabled(t *testing.T) map[string]json.RawMessage {
+	t.Helper()
+	data, err := json.Marshal(map[string]any{"env": map[string]string{"CGO_ENABLED": "1"}})
+	require.NoError(t, err)
+	return map[string]json.RawMessage{"go": data}
 }

@@ -118,8 +118,11 @@ impl Engine {
             let held = Held::default();
             let view = View::new(graph, &held)?;
             // A finding's identity is given before any directive takes it out, so
-            // that it is the same whether or not one allows it or its equals.
+            // that it is the same whether or not one allows it or its equals, and
+            // whether or not a model decided it or its equals.
             let ordinal = distinguish(&mut found, &view);
+            let (reviews, found) = found.into_iter().partition(|d| d.review.is_some());
+            run.reviews = reviews;
             let found = self.suppress(
                 found,
                 (&scene, &view),
@@ -133,7 +136,8 @@ impl Engine {
             }
             run.timings.fingerprints = started.elapsed();
         }
-        run.notices.extend(models.unjudged(&selected));
+        run.unjudged = models.unjudged(&selected);
+        run.notices.extend(models.notice(&run.unjudged));
         Self::conclude(&mut run, &models);
         run.incomplete.sort();
         run.incomplete.dedup();
@@ -248,9 +252,7 @@ impl Engine {
         run.timings.add_rules(applied.times);
         run.notices.extend(applied.notices);
         run.incomplete.extend(applied.incomplete);
-        let (reviews, found) = applied.found.into_iter().partition(|d| d.review.is_some());
-        run.reviews = reviews;
-        Ok((found, applied.unsettled))
+        Ok((applied.found, applied.unsettled))
     }
 
     /// Takes out what an `allow` directive waives and what lies outside the
@@ -293,8 +295,8 @@ impl Engine {
     }
 
     /// Gives the findings made after suppression their identity, and each
-    /// finding the attributes and params it was judged with, and puts them in
-    /// the run.
+    /// finding and subject left to review the attributes and params it was
+    /// judged with, and puts them in the run.
     fn describe(
         &self,
         (mut found, mut ordinal): (Vec<Diagnostic>, BTreeSet<Fingerprint>),
@@ -307,8 +309,8 @@ impl Engine {
             self.registry.attribute_source(),
             scene.inputs,
         );
-        run.attributes = found
-            .iter()
+        let described = || found.iter().chain(&run.reviews);
+        run.attributes = described()
             .map(|d| {
                 let mut attributes = attributes.of(d)?;
                 if ordinal.contains(&d.fingerprint) {
@@ -317,16 +319,16 @@ impl Engine {
                 Ok((d.fingerprint.clone(), attributes))
             })
             .collect::<Result<_, Error>>()?;
-        run.params = self.params_of(&found, scene.stated)?;
+        run.params = self.params_of(described(), scene.stated)?;
         run.diagnostics = found;
         Ok(())
     }
 
     /// The params the configuration resolves for each finding's rule at its
     /// file (project-scope rules at the project).
-    fn params_of(
+    fn params_of<'d>(
         &self,
-        found: &[Diagnostic],
+        found: impl Iterator<Item = &'d Diagnostic>,
         stated: &Stated,
     ) -> Result<BTreeMap<Fingerprint, Params>, Error> {
         let mut params = BTreeMap::new();

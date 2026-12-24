@@ -232,7 +232,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             ]
           },
           "resolve": {
-            "description": "How a judgment is recorded, said once for all groups; present when a\nshown finding asks for review.",
+            "description": "How a judgment is recorded, said once for all groups; present when a\nshown finding of a recorded run asks for review.",
             "type": [
               "string",
               "null"

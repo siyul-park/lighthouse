@@ -12,8 +12,8 @@ use rusqlite::{
 use serde_json::{Value, json};
 
 use crate::{
-    Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Standing, Status,
-    SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
+    Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Route, Standing,
+    Status, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
@@ -256,6 +256,12 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         model_version: row.get("model_version")?,
         rule_hash: row.get("rule_hash")?,
         suppression: suppression(row)?,
+        // What is remembered was seen: its evidence is the one to compare.
+        route: if row.get("by_model")? {
+            Route::Model
+        } else {
+            Route::Check
+        },
     };
     let ruling = standings.ruling(&observed);
     let standing = if observed.suppression.is_some() {

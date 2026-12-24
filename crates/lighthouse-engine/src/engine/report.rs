@@ -24,6 +24,7 @@ struct Body {
     incomplete: Vec<Incomplete>,
     reported: Vec<PathBuf>,
     ran: Vec<String>,
+    unjudged: Vec<String>,
     attributes: Vec<(Fingerprint, Value)>,
     params: Vec<(Fingerprint, Params)>,
     active: Vec<String>,
@@ -101,6 +102,7 @@ impl Engine {
         run.incomplete = kept.incomplete;
         run.reported = kept.reported;
         run.ran = kept.ran;
+        run.unjudged = kept.unjudged;
         run.attributes = kept.attributes.into_iter().collect::<BTreeMap<_, _>>();
         run.params = kept.params.into_iter().collect::<BTreeMap<_, _>>();
         run.active = kept.active;
@@ -124,6 +126,7 @@ impl Engine {
             incomplete: run.incomplete.clone(),
             reported: run.reported.clone(),
             ran: run.ran.clone(),
+            unjudged: run.unjudged.clone(),
             attributes: run.attributes.clone().into_iter().collect(),
             params: run.params.clone().into_iter().collect(),
             active: run.active.clone(),

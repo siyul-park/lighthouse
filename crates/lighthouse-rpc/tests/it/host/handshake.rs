@@ -364,3 +364,64 @@ fn another_environment_asks_the_plugin_again_and_changes_what_its_answers_are_ke
     assert_ne!(identity("2"), first);
     assert_eq!(fake.environments().len(), 2, "the plugin was asked again");
 }
+
+/// A plugin whose launcher runs other files of its directory answers by them
+/// too: editing one is another build.
+#[test]
+fn editing_a_file_beside_the_command_changes_what_its_answers_are_kept_by() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let module = fake.path().join("module.py");
+    fs::write(&module, "A = 1\n").unwrap();
+    let identity = || fake.connect_kept(cache.path()).unwrap().languages()[0].identity();
+
+    let first = identity();
+    assert_eq!(identity(), first);
+    fs::write(&module, "A = 22\n").unwrap();
+
+    assert_ne!(identity(), first);
+}
+
+/// A bare command is the program the `PATH` of the process finds: it has one
+/// identity between starts, and another program found first is another build.
+#[test]
+fn a_bare_command_is_identified_by_the_program_the_path_finds() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let places = tempfile::tempdir().unwrap();
+    let (first, second) = (places.path().join("first"), places.path().join("second"));
+    let script = fs::read_to_string(fake.path().join("plugin.sh")).unwrap();
+    let install = |place: &Path| {
+        fs::create_dir_all(place).unwrap();
+        lighthouse_test_support::executable(&place.join("fake-plugin"), &script);
+    };
+    install(&second);
+    fs::write(
+        fake.path().join("lighthouse-plugin.toml"),
+        super::plugin_document(
+            "fake",
+            "fake-plugin",
+            &format!("args = [\"ok\", {:?}]\n", fake.logs().join("log")),
+        ),
+    )
+    .unwrap();
+    let found = lighthouse_rpc::load(fake.path()).unwrap();
+    let path = format!("{}:{}:/usr/bin:/bin", first.display(), second.display());
+    let env = [("PATH".to_owned(), path)];
+    let identity = || {
+        let options = StartOptions {
+            cache: Some(cache.path()),
+            env: &env,
+        };
+        let plugin = RpcPlugin::connect(&found, fake.path(), T, &options).unwrap();
+        plugin.languages()[0].identity()
+    };
+
+    let kept = identity();
+    assert_eq!(identity(), kept);
+    assert_eq!(fake.environments().len(), 1, "the answer is kept");
+    install(&first);
+
+    assert_ne!(identity(), kept);
+    assert_eq!(fake.environments().len(), 2, "the plugin was asked again");
+}

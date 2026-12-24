@@ -15,7 +15,7 @@ pub(crate) fn map_scalar(
     value: &str,
 ) -> Result<MappedScalar, String> {
     let leading = raw.len() - raw.trim_start().len();
-    let trim = quoted_extent(raw.trim());
+    let trim = raw.trim();
     let at = start + leading;
     // The span of a block scalar starts at its text, after the header: its
     // style is the header's, whatever the first character of the text is.
@@ -61,13 +61,16 @@ fn follows_block_header(host: &str, at: usize) -> bool {
             .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-'))
 }
 
-/// A quoted scalar up to its closing quote: the parser ends the span of one
-/// at the next token, so a comment after it is in the span. Anything else is
-/// returned as it is.
-fn quoted_extent(trim: &str) -> &str {
-    let Some(quote) = trim.chars().next().filter(|ch| matches!(ch, '"' | '\'')) else {
-        return trim;
-    };
+/// How many bytes of `raw`, which starts at `at`, a quoted scalar takes: up
+/// to its closing quote. `None` for any other scalar, a block scalar whose text
+/// starts with a quote among them.
+pub(crate) fn quoted_length(host: &str, raw: &str, at: usize) -> Option<usize> {
+    let leading = raw.len() - raw.trim_start().len();
+    let trim = &raw[leading..];
+    let quote = trim.chars().next().filter(|ch| matches!(ch, '"' | '\''))?;
+    if follows_block_header(host, at + leading) {
+        return None;
+    }
     let mut chars = trim.char_indices().skip(1);
     while let Some((at, ch)) = chars.next() {
         match ch {
@@ -79,13 +82,13 @@ fn quoted_extent(trim: &str) -> &str {
                 if quote == '\'' && next == Some('\'') {
                     chars.next();
                 } else {
-                    return &trim[..at + 1];
+                    return Some(leading + at + 1);
                 }
             }
             _ => {}
         }
     }
-    trim
+    None
 }
 
 fn mapped(text: &str, offsets: TextOffsets) -> MappedScalar {

@@ -245,6 +245,7 @@ impl Checked {
             attributes: Some(&self.run.attributes),
             notes: Some(&self.remembered.notes),
             judged: Some(&self.remembered.judged),
+            unrecorded: !self.remembered.recorded,
             suppressed: self.remembered.suppressed,
             allowed: self.run.suppressed.len(),
             suppressions: Some(&self.suppressions),

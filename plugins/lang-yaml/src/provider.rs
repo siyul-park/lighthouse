@@ -65,9 +65,11 @@ impl<'h> Walk<'h> {
 
     /// The JSON value of `node` at `pointer`, with its place in the mapping.
     pub(crate) fn value(&mut self, node: &MarkedYaml<'_>, pointer: &str) -> Result<Value, String> {
-        let (start, end) = self
-            .range(node)
-            .map_err(|reason| format!("{reason} at {pointer}"))?;
+        let (start, end) = match node.data {
+            YamlData::Mapping(_) | YamlData::Sequence(_) => self.range(node),
+            _ => self.scalar_range(node),
+        }
+        .map_err(|reason| format!("{reason} at {pointer}"))?;
         let mut entry = range_entry(start, end);
         let value = match &node.data {
             YamlData::Mapping(mapping) => {
@@ -104,19 +106,28 @@ impl<'h> Walk<'h> {
     }
 
     /// The decoded text of the string scalar `node`, with where each byte came
-    /// from. A scalar after a mapping separator starts past it.
+    /// from.
     fn text(&self, node: &MarkedYaml<'_>) -> Result<MappedScalar, String> {
         let value = node
             .data
             .as_str()
             .ok_or_else(|| "selected node is not a string scalar".to_owned())?;
-        let (mut start, mut end) = self.range(node)?;
-        let mut raw = self
+        let (start, end) = self.scalar_range(node)?;
+        let raw = self
             .host
             .get(start..end)
             .ok_or_else(|| "invalid YAML source span".to_owned())?;
+        regions::map_scalar(self.host, raw, start, value)
+    }
+
+    /// The bytes of the scalar `node`. The parser's span can start at a
+    /// mapping separator, and it ends a quoted scalar at the next token, past
+    /// the comments before it.
+    pub(crate) fn scalar_range(&self, node: &MarkedYaml<'_>) -> Result<(usize, usize), String> {
+        let (mut start, mut end) = self.range(node)?;
+        let mut raw = &self.host[start..end];
         let leading = raw.len() - raw.trim_start().len();
-        if raw[leading..].starts_with(':') {
+        if node.data.as_str().is_some() && raw[leading..].starts_with(':') {
             let separator = raw[leading..]
                 .find(|ch: char| !ch.is_whitespace() && ch != ':')
                 .unwrap_or(raw.len() - leading);
@@ -128,7 +139,10 @@ impl<'h> Walk<'h> {
                 .get(start..end)
                 .ok_or_else(|| "invalid YAML scalar span after mapping separator".to_owned())?;
         }
-        regions::map_scalar(self.host, raw, start, value)
+        if let Some(length) = regions::quoted_length(self.host, raw, start) {
+            end = start + length;
+        }
+        Ok((start, end))
     }
 
     /// A scalar the parser resolved, as the core schema of YAML 1.2 has it. A

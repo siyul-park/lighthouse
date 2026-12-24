@@ -48,7 +48,9 @@ var (
 
 var testEntryPrefixes = []string{"Test", "Benchmark", "Fuzz", "Example"}
 
-// collectSources serializes the same parsed Go AST used by native analysis.
+// collectSources serializes the syntax tree of each file asked for: the parsed
+// one native analysis reads, or for a file cgo wrote another in place of, the
+// tree of the file itself.
 func (r *run) collectSources(pkgs []*packages.Package) {
 	seen := map[string]bool{}
 	for _, pkg := range pkgs {
@@ -56,7 +58,7 @@ func (r *run) collectSources(pkgs []*packages.Package) {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			name, _ := sourceFile(pkg, file)
+			name, rewritten := sourceFile(pkg, file)
 			rel, ok := r.rel(name)
 			if !ok || !r.astRequested[rel] || seen[rel] {
 				continue
@@ -73,7 +75,15 @@ func (r *run) collectSources(pkgs []*packages.Package) {
 					continue
 				}
 			}
-			source, err := sourceAST(rel, file, pkg.Fset, string(host))
+			fset, tree := pkg.Fset, file
+			var err error
+			if rewritten {
+				fset, tree, err = asWritten(host)
+			}
+			var source sdk.Source
+			if err == nil {
+				source, err = sourceAST(rel, tree, fset, string(host))
+			}
 			if err != nil {
 				r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{
 					Path: rel, Reason: fmt.Sprintf("cannot expose Go source AST: %v", err),
@@ -126,9 +136,13 @@ func astValue(value reflect.Value, pointer string, fset *token.FileSet, host str
 			if err != nil {
 				return nil, err
 			}
-			start, end, ok := astRange(node, fset, host)
-			if ok {
-				rangeValue := [2]uint32{uint32(start), uint32(end)}
+			at, err := astRange(node, fset, host)
+			if err != nil {
+				return nil, err
+			}
+			if at != nil {
+				rangeValue := *at
+				start, end := rangeValue[0], rangeValue[1]
 				textPointer := pointer + "/source"
 				sourceMap[pointer] = sdk.Mapping{
 					Range: &rangeValue, TextPointer: textPointer,
@@ -229,20 +243,22 @@ func omitASTField(name string, fieldType reflect.Type) bool {
 	return false
 }
 
-func astRange(node ast.Node, fset *token.FileSet, host string) (int, int, bool) {
+// astRange is where node lies in host, nil for a node with no position. A node
+// placed outside host is an error: the tree is not that of host.
+func astRange(node ast.Node, fset *token.FileSet, host string) (*[2]uint32, error) {
 	if _, ok := node.(*ast.File); ok {
-		return 0, len(host), true
+		return &[2]uint32{0, uint32(len(host))}, nil
 	}
 	if !node.Pos().IsValid() || !node.End().IsValid() {
-		return 0, 0, false
+		return nil, nil
 	}
 	start := fset.PositionFor(node.Pos(), false).Offset
 	end := fset.PositionFor(node.End(), false).Offset
 	if start < 0 || end < start || end > len(host) ||
 		!hostIsBoundary(host, start) || !hostIsBoundary(host, end) {
-		return 0, 0, false
+		return nil, fmt.Errorf("%T lies at %d..%d, outside the text", node, start, end)
 	}
-	return start, end, true
+	return &[2]uint32{uint32(start), uint32(end)}, nil
 }
 
 func hostIsBoundary(host string, offset int) bool {

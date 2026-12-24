@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use lighthouse_model::{Abstained, Diagnostic, Fingerprint, Incomplete, Position, Severity, Span};
-use lighthouse_report::{Briefing, Format, counts, render};
+use lighthouse_report::{Briefing, Format, counts, deciding_severity, render};
 
 use crate::plain;
 use serde_json::json;
@@ -46,6 +46,41 @@ fn counts_leave_what_nothing_decided_out_of_the_severities() {
     let counted = counts(&found, &Briefing::default());
 
     assert_eq!((counted.error, counted.warn, counted.review), (1, 0, 1));
+}
+
+#[test]
+fn deciding_severity_is_the_authored_one_except_for_a_subject_nothing_decided() {
+    let probe = "  title: Probe
+  context: none
+  scope: { subject: file }
+  requirement: A file MUST NOT hold a probe.
+  severity: error
+  check: { type: model }
+  examples:
+    - name: bad
+      language: text
+      kind: invalid
+      files: [{ path: a.txt, body: x }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: text
+      kind: valid
+      files: [{ path: a.txt, body: y }]
+";
+    let local = lighthouse_spec::Catalog::from_local(
+        lighthouse_test_support::catalog::files(&[(
+            "probe.yaml",
+            lighthouse_test_support::catalog::rule("local/probe", probe),
+        )]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let rule = local.rule("local/probe");
+    let mut found = at(Severity::Info);
+    assert_eq!(deciding_severity(&found, rule), Severity::Error);
+    found.review = Some(Abstained::Undecided);
+
+    assert_eq!(deciding_severity(&found, rule), Severity::Info);
 }
 
 #[test]

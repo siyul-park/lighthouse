@@ -187,7 +187,7 @@ impl Stamp {
             named.update(fs::read(file).unwrap_or_default());
         }
         for plugin in &session.plugins {
-            stamp_plugin(&mut named, plugin);
+            stamp_plugin(&mut named, plugin, &session.root);
         }
         Self {
             watched,
@@ -258,7 +258,7 @@ fn watch(dir: &Path, config: Option<&Path>, user: &User) -> String {
     match discover(&search_dirs(root, user.plugins.as_deref())) {
         Ok(found) => {
             for plugin in &found.found {
-                stamp_plugin(&mut hash, plugin);
+                stamp_plugin(&mut hash, plugin, root);
             }
             for broken in found.broken {
                 field(&mut hash, "broken", broken.to_string().as_bytes());
@@ -277,8 +277,8 @@ fn field(hash: &mut Hasher, name: &str, value: &[u8]) {
 }
 
 /// Adds what loading takes from one plugin: where it is, its manifest, and
-/// the builds of its program and catalog.
-fn stamp_plugin(hash: &mut Hasher, plugin: &Found) {
+/// its build and catalog.
+fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) {
     field(hash, "plugin", plugin.dir.as_os_str().as_encoded_bytes());
     let manifest = plugin.manifest_path();
     field(
@@ -286,8 +286,8 @@ fn stamp_plugin(hash: &mut Hasher, plugin: &Found) {
         "manifest",
         &manifest.map_or_else(Vec::new, |p| read(&p)),
     );
-    let program = plugin.program_stamp().unwrap_or_default();
-    field(hash, "program", program.as_bytes());
+    let build = plugin.build_stamp(root, &[]).unwrap_or_default();
+    field(hash, "build", build.as_bytes());
     if let Some(catalog) = plugin.catalog_dir() {
         field(hash, "catalog", stamp_tree(&catalog).as_bytes());
     }
