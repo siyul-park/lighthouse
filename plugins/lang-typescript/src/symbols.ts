@@ -390,7 +390,7 @@ class Collector {
 }
 
 /** The text of the name of a member or declaration, or undefined when it is computed. */
-export function nameText(name: ts.Node | undefined): string | undefined {
+function nameText(name: ts.Node | undefined): string | undefined {
   if (name === undefined) return undefined;
   if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) return name.text;
   if (ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) return name.text;
@@ -407,7 +407,7 @@ export function functionInitializer(
 }
 
 /** The class an initializer is, through parentheses and assertions. */
-export function classInitializer(init: ts.Expression | undefined): ts.ClassExpression | undefined {
+function classInitializer(init: ts.Expression | undefined): ts.ClassExpression | undefined {
   const inner = init === undefined ? undefined : unwrap(init);
   return inner !== undefined && ts.isClassExpression(inner) ? inner : undefined;
 }

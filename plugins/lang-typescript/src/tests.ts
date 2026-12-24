@@ -8,7 +8,7 @@ const SUITE_NAMES = new Set(["describe", "suite", "context"]);
 const RUNNERS = new Set(["vitest", "@jest/globals", "mocha", "node:test", "bun:test", "@playwright/test", "ava"]);
 
 /** A call of a test framework that declares a test, a suite or a table of them. */
-export interface TestCall {
+interface TestCall {
   title: string;
   callback: FunctionBody | undefined;
   each: boolean;
@@ -17,7 +17,7 @@ export interface TestCall {
 }
 
 /** What the callee of a call says it is: `describe`, `it.skip`, `test.each(rows)`; none when it is no test call. */
-export function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
+function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
   let each = false;
   let suite = false;
   let current: ts.Expression = call.expression;

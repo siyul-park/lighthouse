@@ -140,7 +140,7 @@ class Indexing {
   }
 }
 
-export function emptyFragment(rel: string): Fragment {
+function emptyFragment(rel: string): Fragment {
   return { file: { path: rel }, modules: [], symbols: [], references: [], functions: [], comments: [] };
 }
 

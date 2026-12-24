@@ -21,7 +21,7 @@ export interface Found {
 }
 
 /** What one index request asks to analyze. */
-export interface Request {
+interface Request {
   root: string;
   overlays: Map<string, string>;
   /** Project-relative paths of the files to analyze. */
