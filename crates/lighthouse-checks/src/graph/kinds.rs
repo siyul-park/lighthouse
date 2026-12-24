@@ -16,7 +16,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::ucm::{CodeModel, Held, SymbolId, View};
-use lighthouse_plugin::{Pulling, Queries, Reads, Rule, TestNaming, Workspace};
+use lighthouse_plugin::{Checker, Pulling, Queries, Reads, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -201,7 +201,12 @@ impl Pulling for Pulls {
         crate::attribute::set_params(graph, files, params)
     }
 
-    fn inputs(&self, graph: &mut Graph, rules: &[&dyn Rule], ws: &Workspace) -> Result<(), Error> {
+    fn inputs(
+        &self,
+        graph: &mut Graph,
+        rules: &[&dyn Checker],
+        ws: &Workspace,
+    ) -> Result<(), Error> {
         self.attributes.declare(graph)?;
         let classes: BTreeMap<String, Reads> = rules
             .iter()

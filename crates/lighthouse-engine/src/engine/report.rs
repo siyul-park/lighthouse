@@ -45,7 +45,7 @@ impl Engine {
     /// reports is not a function of the graph: a rule asks a model.
     pub(super) fn reporting(
         &self,
-        selected: &[&dyn Rule],
+        selected: &[&dyn Checker],
         (scopes, only): (&Scopes, &[String]),
         (models, run): (&dyn lighthouse_plugin::Models, &Run),
     ) -> Option<Reporting> {

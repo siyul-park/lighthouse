@@ -23,7 +23,7 @@ use std::{
 
 use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
 use lighthouse_plugin::{
-    Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest, THIS_RUN,
+    CheckerManifest, Context, Error as PluginError, PATHS, PROJECT_STATE, THIS_RUN,
 };
 use lighthouse_process::{
     Environment, Home, Job, Policy, Ran, context, copy_project, expand, referenced,
@@ -46,7 +46,7 @@ const ARGUMENT_BUDGET: usize = 96 * 1024;
 const STATUS_SHOWN: usize = 400;
 
 /// A `command` check, compiled.
-pub(crate) struct CommandRule {
+pub(crate) struct CommandChecker {
     arms: Arms,
     /// What the rule says when a line only names a file.
     title: String,
@@ -64,7 +64,7 @@ pub(crate) struct CommandRule {
 /// The params of a language over the rule's own (`None`: the rule's).
 pub(crate) type ParamsIn<'a> = dyn Fn(Option<&str>) -> Result<Map<String, Value>, PluginError> + 'a;
 
-impl CommandRule {
+impl CommandChecker {
     pub(crate) fn new(arms: Arms, title: &str, bundled: bool, absent: Absent) -> Self {
         Self {
             arms,
@@ -79,7 +79,7 @@ impl CommandRule {
     /// `params_in` gives the params of a language over the rule's own.
     pub(crate) fn check(
         &self,
-        meta: &RuleManifest,
+        meta: &CheckerManifest,
         ctx: &Context,
         params_in: &ParamsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
@@ -100,7 +100,7 @@ impl CommandRule {
     /// What the programs of the rule find, run as the scope asks.
     fn run_programs(
         &self,
-        meta: &RuleManifest,
+        meta: &CheckerManifest,
         ctx: &Context,
         params_in: &ParamsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
@@ -198,7 +198,7 @@ impl CommandRule {
     /// batch tells.
     pub(crate) fn batch(
         &self,
-        meta: &RuleManifest,
+        meta: &CheckerManifest,
         ctx: &Context,
         params: &Map<String, Value>,
         files: &[PathBuf],
@@ -211,7 +211,7 @@ impl CommandRule {
     fn invocations<'a>(
         &'a self,
         program: &'a Program,
-        check: (&'a RuleManifest, &'a Context<'a>, &Map<String, Value>),
+        check: (&'a CheckerManifest, &'a Context<'a>, &Map<String, Value>),
         root: &Path,
     ) -> Result<Vec<Invocation<'a>>, PluginError> {
         let Some(name) = &program.matrix else {
@@ -248,7 +248,7 @@ impl CommandRule {
     fn invocation<'a>(
         &'a self,
         program: &'a Program,
-        (meta, ctx, params): (&'a RuleManifest, &'a Context<'a>, &Map<String, Value>),
+        (meta, ctx, params): (&'a CheckerManifest, &'a Context<'a>, &Map<String, Value>),
         root: &Path,
         item: Option<BTreeMap<String, String>>,
     ) -> Result<Invocation<'a>, PluginError> {
@@ -460,7 +460,7 @@ struct Invocation<'a> {
     program: &'a Program,
     /// What the rule says when a line only names a file.
     title: &'a str,
-    meta: &'a RuleManifest,
+    meta: &'a CheckerManifest,
     ctx: &'a Context<'a>,
     environment: Environment,
     /// The `KEY=value` pairs of the item of the matrix this run is for, or

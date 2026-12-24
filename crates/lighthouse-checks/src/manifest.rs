@@ -2,7 +2,7 @@
 //! and the params a run resolves for it.
 
 use lighthouse_model::Params;
-use lighthouse_plugin::{Error, RuleManifest};
+use lighthouse_plugin::{CheckerManifest, Error};
 use lighthouse_spec::Rule;
 use serde_json::{Map, Value};
 
@@ -10,9 +10,9 @@ use serde_json::{Map, Value};
 /// `model` check is run by the rule that puts its subjects to the models, so
 /// it has a manifest too, but it is not automated: presets leave it off.
 /// Capabilities belong to the check.
-pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
+pub(crate) fn checker_manifest(rule: &Rule) -> Option<CheckerManifest> {
     rule.has_check().then_some(())?;
-    Some(RuleManifest {
+    Some(CheckerManifest {
         id: rule.id().to_owned(),
         uid: rule.uid().map(str::to_owned),
         severity: rule.severity?,
@@ -21,7 +21,7 @@ pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
         docs: rule.requirement.clone(),
         capabilities: Vec::new(),
         applicability: rule.applicability(),
-        revision: None,
+        digest: None,
         tools: Vec::new(),
     })
 }

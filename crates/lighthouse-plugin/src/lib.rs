@@ -382,7 +382,7 @@ pub trait LanguageProvider: Send + Sync {
 /// Static description of a rule: its identity, default severity, scope and
 /// the provider capabilities it depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RuleManifest {
+pub struct CheckerManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
     /// The uid of the catalog rule this compiled rule enforces: what its findings'
@@ -401,13 +401,13 @@ pub struct RuleManifest {
     /// findings of the old way are not used. `None` for a rule whose findings
     /// are no node of the graph and are made again every run, such as one that
     /// reads more than the code model.
-    pub revision: Option<String>,
+    pub digest: Option<String>,
     /// The programs the findings come from, by name: their identity is an
     /// input of the findings.
     pub tools: Vec<String>,
 }
 
-impl RuleManifest {
+impl CheckerManifest {
     /// The fingerprint of a finding of this rule about `symbol_path` with
     /// `snippet`, seeded by the rule's uid; a rule without a uid is
     /// seeded by its id.
@@ -422,8 +422,8 @@ impl RuleManifest {
 
 /// A check that turns attributes into diagnostics. `validate` rejects bad params
 /// before any run; `check` must report only for the scope in `manifest()`.
-pub trait Rule: Send + Sync {
-    fn manifest(&self) -> &RuleManifest;
+pub trait Checker: Send + Sync {
+    fn manifest(&self) -> &CheckerManifest;
     fn validate(&self, params: &Params) -> Result<(), Error>;
     fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, Error>;
     /// Whether the rule puts subjects to models (an `abstain` route). Its findings
@@ -499,7 +499,7 @@ pub trait Plugin {
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         Vec::new()
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         Vec::new()
     }
     /// The fixers of the plugin's rules; see [`Fixer`].

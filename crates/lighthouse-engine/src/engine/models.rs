@@ -159,7 +159,7 @@ impl<'a> RunModels<'a> {
     /// model is bound to them, or models are off. Their subjects are not
     /// counted, for finding them takes the `abstain` of each, which a run that
     /// asks no model does not evaluate.
-    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Rule]) -> Option<String> {
+    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Checker]) -> Option<String> {
         let mut ids: Vec<&str> = rules
             .iter()
             .filter(|rule| rule.reviews())

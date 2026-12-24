@@ -12,7 +12,7 @@ use lighthouse_model::{
     ModelRef, Task, Unavailable,
     ucm::{Capability, Requirement, Requirements, Unmet},
 };
-use lighthouse_plugin::Rule;
+use lighthouse_plugin::Checker;
 use lighthouse_process::{sandbox_available, which};
 use lighthouse_spec::{ModelProvider, Models};
 
@@ -50,7 +50,7 @@ impl Engine {
     /// Whether `rule` can judge the files of `language` here, else every
     /// capability of the provider that it lacks. What a run decides before it
     /// judges a file; see `gated`.
-    pub fn gate(&self, rule: &dyn Rule, language: &str) -> Result<(), Vec<Unmet>> {
+    pub fn gate(&self, rule: &dyn Checker, language: &str) -> Result<(), Vec<Unmet>> {
         let place = Place {
             rule: &rule.manifest().id,
             language: Some(language),

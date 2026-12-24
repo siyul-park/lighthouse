@@ -47,7 +47,7 @@ pub(super) struct FilePlan<'s> {
 
 /// One rule over one file (the project when there is none).
 pub(super) struct Task<'r> {
-    rule: &'r dyn Rule,
+    rule: &'r dyn Checker,
     level: Severity,
     config: CheckConfig,
     variant: String,
@@ -57,7 +57,7 @@ pub(super) struct Task<'r> {
 
 /// What is known of a run that every rule is judged with.
 pub(super) struct Judgment<'a> {
-    pub rules: &'a [&'a dyn Rule],
+    pub rules: &'a [&'a dyn Checker],
     pub inputs: &'a [&'a Input],
     pub project: &'a Stated,
     pub models: &'a dyn lighthouse_plugin::Models,
@@ -197,14 +197,14 @@ impl Engine {
     fn task<'s>(
         &self,
         run: &Judgment<'s>,
-        rule: &'s dyn Rule,
+        rule: &'s dyn Checker,
         (params, level, applies): (&Params, Severity, Applicability),
         attributes: BTreeMap<String, Params>,
     ) -> Task<'s> {
         let meta = rule.manifest();
         let config =
             CheckConfig::of(params, applies, self.rule_setting(rule)).with_attributes(attributes);
-        let node = meta.revision.is_some()
+        let node = meta.digest.is_some()
             // Texts that stand in place of files are not in the state of the
             // project, and a node would read the files of one file alone.
             && !(run.overlaid && rule.reads_project())
@@ -249,10 +249,10 @@ impl Engine {
     /// What the way `rule` judges depends on besides the code: the plugins,
     /// how the languages are configured, and the rule's own revision. The
     /// build is the `binary` version, which every node reads.
-    pub(super) fn rule_setting(&self, rule: &dyn Rule) -> String {
+    pub(super) fn rule_setting(&self, rule: &dyn Checker) -> String {
         let mut hasher = Hasher::new();
         hasher.update(self.setting());
-        hasher.update(rule.manifest().revision.as_deref().unwrap_or_default());
+        hasher.update(rule.manifest().digest.as_deref().unwrap_or_default());
         hasher.hex()
     }
 

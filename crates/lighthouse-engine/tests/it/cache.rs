@@ -18,8 +18,8 @@ use lighthouse_model::{
     ucm::{Applicability, Fragment},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider,
-    NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule, RuleManifest, Unit,
+    Checker, CheckerManifest, Context, Error as PluginError, Fragments, Indexed, LanguageManifest,
+    LanguageProvider, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Unit,
     Workspace,
 };
 use lighthouse_spec::Config;
@@ -88,7 +88,7 @@ impl LanguageProvider for Files {
 
 /// A rule that counts the times it runs and says what it saw.
 struct Counting {
-    meta: RuleManifest,
+    meta: CheckerManifest,
     runs: Arc<AtomicUsize>,
     /// Whether a run takes a while, as a rule's does.
     slow: Arc<AtomicBool>,
@@ -99,8 +99,8 @@ struct Counting {
     reads_symbols: bool,
 }
 
-impl Rule for Counting {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Counting {
+    fn manifest(&self) -> &CheckerManifest {
         &self.meta
     }
     fn reads(&self) -> Option<(&'static str, Reads)> {
@@ -181,7 +181,7 @@ fn symbol_names() -> Reads {
 struct Recorder(Released);
 
 impl Pulling for Recorder {
-    fn inputs(&self, _: &mut Graph, _: &[&dyn Rule], _: &Workspace) -> Result<(), GraphError> {
+    fn inputs(&self, _: &mut Graph, _: &[&dyn Checker], _: &Workspace) -> Result<(), GraphError> {
         Ok(())
     }
     fn attribute_params(
@@ -239,8 +239,8 @@ impl Plugin for CountingPlugin {
     fn pulling(&self) -> Option<Arc<dyn Pulling>> {
         Some(Arc::new(Recorder(Arc::clone(&self.counted.released))))
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        let meta = |id: &str, scope| RuleManifest {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
+        let meta = |id: &str, scope| CheckerManifest {
             id: id.to_owned(),
             uid: None,
             severity: Severity::Warn,
@@ -249,7 +249,7 @@ impl Plugin for CountingPlugin {
             docs: String::new(),
             capabilities: Vec::new(),
             applicability: Applicability::default(),
-            revision: Some("1".to_owned()),
+            digest: Some("1".to_owned()),
             tools: Vec::new(),
         };
         vec![

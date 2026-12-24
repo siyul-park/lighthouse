@@ -552,7 +552,7 @@ fn the_query_holds_of_the_subjects_the_rule_reports_on_the_source_of_its_example
             write(dir.path(), example);
             let files = lighthouse_engine::local_rules(example);
             let reads = pool()
-                .rule(&p.probe)
+                .checker(&p.probe)
                 .is_some_and(|r| !r.reads_documents().is_empty());
             let engine = if reads && !files.is_empty() {
                 planted_engine(

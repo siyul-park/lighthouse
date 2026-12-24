@@ -7,8 +7,8 @@ use std::{
 use lighthouse_model::GeneratedSpec;
 
 use crate::{
-    CelCatalog, CelLibrary, Error, Fixer, LanguageManifest, LanguageProvider, ModelClient, Plugin,
-    PluginManifest, Pulling, Rule,
+    CelCatalog, CelLibrary, Checker, Error, Fixer, LanguageManifest, LanguageProvider, ModelClient,
+    Plugin, PluginManifest, Pulling,
 };
 
 /// The registered plugins and everything they contribute. `register` is atomic,
@@ -19,7 +19,7 @@ pub struct Registry {
     ignores: Vec<(String, Vec<String>)>,
     generated: Vec<(String, GeneratedSpec)>,
     languages: Vec<Language>,
-    rules: BTreeMap<String, Box<dyn Rule>>,
+    checkers: BTreeMap<String, Box<dyn Checker>>,
     fixers: BTreeMap<String, Box<dyn Fixer>>,
     models: BTreeMap<String, Box<dyn ModelClient>>,
     libraries: Vec<Box<dyn CelLibrary>>,
@@ -34,7 +34,7 @@ impl Registry {
             return Err(Error::Duplicate(manifest.id));
         }
         let languages = plugin.languages();
-        let rules = plugin.rules();
+        let rules = plugin.checkers();
         let fixers = plugin.fixers();
         let models = plugin.models();
         let libraries = plugin.cel_libraries();
@@ -61,7 +61,7 @@ impl Registry {
         claim(
             rules.iter().map(|r| r.manifest().id.as_str()),
             qualified,
-            |r| self.rules.contains_key(r),
+            |r| self.checkers.contains_key(r),
             &mut seen,
             id,
         )?;
@@ -97,7 +97,7 @@ impl Registry {
                 }),
             )
         });
-        self.rules
+        self.checkers
             .extend(rules.into_iter().map(|r| (r.manifest().id.clone(), r)));
         self.fixers
             .extend(fixers.into_iter().map(|f| (f.manifest().id.clone(), f)));
@@ -272,13 +272,13 @@ impl Registry {
     }
 
     /// The rule with this qualified id.
-    pub fn rule(&self, id: &str) -> Option<&dyn Rule> {
-        self.rules.get(id).map(Box::as_ref)
+    pub fn checker(&self, id: &str) -> Option<&dyn Checker> {
+        self.checkers.get(id).map(Box::as_ref)
     }
 
     /// Sorted by id.
-    pub fn rules(&self) -> impl Iterator<Item = &dyn Rule> {
-        self.rules.values().map(Box::as_ref)
+    pub fn checkers(&self) -> impl Iterator<Item = &dyn Checker> {
+        self.checkers.values().map(Box::as_ref)
     }
 }
 

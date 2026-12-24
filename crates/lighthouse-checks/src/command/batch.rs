@@ -24,11 +24,11 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, RunScope};
-use lighthouse_plugin::{BATCHED, Batched, Context, Error as PluginError, RuleManifest};
+use lighthouse_plugin::{BATCHED, Batched, CheckerManifest, Context, Error as PluginError};
 use lighthouse_spec::{Batching, Stdin};
 use serde_json::{Map, Value};
 
-use super::{CommandRule, Invocation, Launch, Printed, chunks};
+use super::{CommandChecker, Invocation, Launch, Printed, chunks};
 
 /// The fewest files of a part of a batch run side by side with the others:
 /// enough that a part costs more than the start of its program.
@@ -48,9 +48,9 @@ enum Answer {
 }
 
 /// What a check needs to run a program: its rule, context and params.
-type Check<'a> = (&'a RuleManifest, &'a Context<'a>, &'a Map<String, Value>);
+type Check<'a> = (&'a CheckerManifest, &'a Context<'a>, &'a Map<String, Value>);
 
-impl CommandRule {
+impl CommandChecker {
     /// Whether the findings for a file come from batches: the programs are
     /// bundled and take their files as arguments, with nothing else to read.
     pub(crate) fn batched(&self, scope: RunScope) -> bool {

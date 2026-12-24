@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use lighthouse_graph::Graph;
 use lighthouse_model::ucm::SymbolId;
 
-use crate::{Error, Rule, Workspace};
+use crate::{Checker, Error, Workspace};
 
 /// What a run may ask of the query graph of the engine that runs it: the value
 /// of the kind `kind` at `key`, which the caller knows the type of.
@@ -22,7 +22,7 @@ pub trait Pulling: Any + Send + Sync {
     fn inputs(
         &self,
         graph: &mut Graph,
-        rules: &[&dyn Rule],
+        rules: &[&dyn Checker],
         ws: &Workspace,
     ) -> Result<(), lighthouse_graph::Error>;
 

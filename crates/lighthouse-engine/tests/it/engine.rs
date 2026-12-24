@@ -15,8 +15,8 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, TestScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Conventions, Error as PluginError, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Registry, Rule, RuleManifest, Source, Unit, Workspace,
+    Checker, CheckerManifest, Context, Conventions, Error as PluginError, Fragments, Indexed,
+    LanguageManifest, LanguageProvider, Registry, Source, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
@@ -72,11 +72,11 @@ impl LanguageProvider for Any {
 }
 
 struct Fake {
-    meta: RuleManifest,
+    meta: CheckerManifest,
 }
 
-fn meta(id: &str, scope: RunScope, capabilities: &[Capability]) -> RuleManifest {
-    RuleManifest {
+fn meta(id: &str, scope: RunScope, capabilities: &[Capability]) -> CheckerManifest {
+    CheckerManifest {
         id: id.to_owned(),
         uid: None,
         severity: Severity::Warn,
@@ -85,13 +85,13 @@ fn meta(id: &str, scope: RunScope, capabilities: &[Capability]) -> RuleManifest 
         docs: String::new(),
         capabilities: capabilities.to_vec(),
         applicability: Applicability::default(),
-        revision: None,
+        digest: None,
         tools: Vec::new(),
     }
 }
 
-impl Rule for Fake {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Fake {
+    fn manifest(&self) -> &CheckerManifest {
         &self.meta
     }
     fn validate(&self, params: &Params) -> Result<(), PluginError> {
@@ -125,7 +125,7 @@ impl Rule for Fake {
 }
 
 /// A rule of each kind of scope and need.
-fn rules() -> Vec<Box<dyn Rule>> {
+fn rules() -> Vec<Box<dyn Checker>> {
     vec![
         Box::new(Fake {
             meta: meta("fake/each", RunScope::File, &[]),
@@ -134,7 +134,7 @@ fn rules() -> Vec<Box<dyn Rule>> {
             meta: meta("fake/all", RunScope::Project, &[]),
         }),
         Box::new(Fake {
-            meta: RuleManifest {
+            meta: CheckerManifest {
                 applicability: Applicability {
                     tests: TestScope::Only,
                     ..Applicability::default()
@@ -359,7 +359,7 @@ fn the_run_skips_exactly_the_rules_the_gate_refuses() {
     let rules = registry("!");
     let mut refused = 0;
     for id in ["fake/each", "fake/all", "fake/semantic"] {
-        let rule = rules.rule(id).unwrap();
+        let rule = rules.checker(id).unwrap();
         let gate = engine.gate(rule, "any");
         let out = engine.check(&root(&dir), &[id.to_owned()]).unwrap();
         let skipped = out

@@ -12,24 +12,24 @@ use std::{
 
 use lighthouse_model::{Diagnostic, Params, RunScope, ucm::Requirements};
 
-use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
+use lighthouse_plugin::{Checker, CheckerManifest, Context, Error as PluginError, Reads};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{self as spec, SubjectKind};
 use serde_json::{Map, Value};
 
 use crate::{
     Composition, Error,
-    cel_rule::CelRule,
-    command::{self, CommandRule},
+    cel_rule::CelChecker,
+    command::{self, CommandChecker},
     library::{self, Absent},
-    manifest::{rule_manifest, rule_params, validate_params},
+    manifest::{checker_manifest, rule_params, validate_params},
     native::class_of,
 };
 
 /// A compiled rule built from a catalog rule and its check blocks.
 #[derive(Clone)]
-pub(crate) struct Check {
-    meta: RuleManifest,
+pub(crate) struct RuleChecker {
+    meta: CheckerManifest,
     rule: spec::Rule,
     kinds: Arc<Kinds>,
     libraries: BTreeMap<String, String>,
@@ -40,15 +40,15 @@ pub(crate) struct Check {
 /// command blocks are routed by their own [`CommandRule`].
 struct Kinds {
     /// The rule's own CEL block.
-    default: Option<Arc<CelRule>>,
+    default: Option<Arc<CelChecker>>,
     /// The CEL block of each language that gives a block of its own, `None`
     /// when that block is no CEL one (a command, or a model nothing runs): the
     /// rule's own then does not judge the language.
-    languages: BTreeMap<String, Option<Arc<CelRule>>>,
-    command: Option<Arc<CommandRule>>,
+    languages: BTreeMap<String, Option<Arc<CelChecker>>>,
+    command: Option<Arc<CommandChecker>>,
 }
 
-impl Check {
+impl RuleChecker {
     /// Compiles the blocks of `rule`'s check; `None` for a rule that no
     /// program checks here (`judged`) or that has none.
     pub(crate) fn new(comp: &Composition, rule: &spec::Rule) -> Result<Option<Self>, Error> {
@@ -78,7 +78,7 @@ impl Check {
                     comp.bundled()
                         .map_err(|e| Error::invalid(id, e.to_string()))?,
                 );
-                Some(Arc::new(CommandRule::new(
+                Some(Arc::new(CommandChecker::new(
                     arms,
                     &rule.title,
                     bundled,
@@ -91,7 +91,7 @@ impl Check {
         if kinds.cels().next().is_none() && kinds.command.is_none() {
             return Ok(None);
         }
-        let mut meta = rule_manifest(rule)
+        let mut meta = checker_manifest(rule)
             .ok_or_else(|| Error::invalid(id, "the rule has no severity or check"))?;
         for check in rule.checks() {
             for capability in &check.requires {
@@ -119,7 +119,7 @@ impl Check {
             }
         }
         library::with_macros(comp, &macro_source, &mut libraries);
-        let revision = revision(rule, &libraries)
+        let revision = digest(rule, &libraries)
             .map_err(|e| Error::invalid(id, format!("the rule cannot be hashed: {e}")))?;
         // The findings of a rule are a node of the graph. Those of a rule that
         // reads the directives, which depend on what every other rule found,
@@ -131,7 +131,7 @@ impl Check {
                 .command
                 .as_ref()
                 .is_some_and(|command| command.has_env());
-        meta.revision = (!uncached).then_some(revision);
+        meta.digest = (!uncached).then_some(revision);
         Ok(Some(Self {
             meta,
             rule: rule.clone(),
@@ -232,9 +232,9 @@ impl Check {
     }
 }
 
-impl Rule for Check {
+impl Checker for RuleChecker {
     /// The metadata of the rule the rule was built from.
-    fn manifest(&self) -> &RuleManifest {
+    fn manifest(&self) -> &CheckerManifest {
         &self.meta
     }
 
@@ -329,15 +329,15 @@ impl Kinds {
     /// one class, the class of what they read together, which is what the
     /// rule registers.
     fn of(
-        default: Option<CelRule>,
-        languages: BTreeMap<String, Option<CelRule>>,
-        command: Option<Arc<CommandRule>>,
+        default: Option<CelChecker>,
+        languages: BTreeMap<String, Option<CelChecker>>,
+        command: Option<Arc<CommandChecker>>,
     ) -> Self {
         let mut all: Option<Reads> = None;
         for (_, reads) in default
             .iter()
             .chain(languages.values().filter_map(Option::as_ref))
-            .map(CelRule::reads)
+            .map(CelChecker::reads)
             .filter(|(kind, _)| kind.is_symbol())
         {
             match &mut all {
@@ -346,7 +346,7 @@ impl Kinds {
             }
         }
         let class = all.as_ref().map(class_of);
-        let shared = |block: CelRule| Arc::new(block.classed(class.as_deref()));
+        let shared = |block: CelChecker| Arc::new(block.classed(class.as_deref()));
         Self {
             default: default.map(shared),
             languages: languages
@@ -358,7 +358,7 @@ impl Kinds {
     }
 
     /// The CEL block that judges the files of `language`.
-    fn cel_in(&self, language: &str) -> Option<&Arc<CelRule>> {
+    fn cel_in(&self, language: &str) -> Option<&Arc<CelChecker>> {
         match self.languages.get(language) {
             Some(own) => own.as_ref(),
             None => self.default.as_ref(),
@@ -366,7 +366,7 @@ impl Kinds {
     }
 
     /// Every CEL block.
-    fn cels(&self) -> impl Iterator<Item = &Arc<CelRule>> {
+    fn cels(&self) -> impl Iterator<Item = &Arc<CelChecker>> {
         self.default
             .iter()
             .chain(self.languages.values().filter_map(Option::as_ref))
@@ -376,7 +376,7 @@ impl Kinds {
 /// What the findings of `rule` depend on besides the code: the way it
 /// judges (check, scope, severity, params, language values) and the ids and
 /// versions of the CEL libraries its expressions call.
-pub(crate) fn revision(
+pub(crate) fn digest(
     rule: &spec::Rule,
     libraries: &BTreeMap<String, String>,
 ) -> Result<String, serde_json::Error> {
@@ -404,7 +404,7 @@ fn cel_rule(
     rule: &spec::Rule,
     check: &spec::Check,
     block: &str,
-) -> Result<Option<CelRule>, Error> {
+) -> Result<Option<CelChecker>, Error> {
     let kind = check.kind.block();
     let Some(cel) = kind.as_cel(rule.scope.subject) else {
         return Ok(None);
@@ -412,12 +412,12 @@ fn cel_rule(
     // The subjects of a model check that a file does not hold stay with agent
     // review.
     if !kind.deterministic()
-        && (rule_manifest(rule).is_none()
+        && (checker_manifest(rule).is_none()
             || cel.selects(rule.scope.subject).map(SubjectKind::scope) != Some(RunScope::File))
     {
         return Ok(None);
     }
-    Ok(Some(CelRule::new(comp, rule, &cel, block)?))
+    Ok(Some(CelChecker::new(comp, rule, &cel, block)?))
 }
 
 /// Whether the engine runs the rule now over the directives of the focused

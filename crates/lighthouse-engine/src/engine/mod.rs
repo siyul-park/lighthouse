@@ -25,7 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, CodeModel, File, Project},
 };
 use lighthouse_plugin::{
-    Directives, Findings, HostFile, LanguageProvider, Registry, Rule, Source, Workspace,
+    Checker, Directives, Findings, HostFile, LanguageProvider, Registry, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -223,7 +223,7 @@ pub type Overlays = BTreeMap<PathBuf, String>;
 struct Scene<'a> {
     /// The project's, with the texts the run stands in place of files.
     workspace: &'a Workspace,
-    rules: &'a [&'a dyn Rule],
+    rules: &'a [&'a dyn Checker],
     inputs: &'a [Input],
     /// What the files state, and the documents.
     stated: &'a Stated,

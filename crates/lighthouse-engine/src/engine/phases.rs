@@ -396,7 +396,7 @@ impl Engine {
     pub(super) fn judged<'a>(
         &'a self,
         stated: &Stated,
-        rule: &dyn Rule,
+        rule: &dyn Checker,
         resolved: &'a lighthouse_spec::Rules,
         file: &File,
         gathered: &mut Gathered,
@@ -427,7 +427,7 @@ impl Engine {
     /// [`Applicability::judged_languages`]).
     fn lacking(
         &self,
-        rule: &dyn Rule,
+        rule: &dyn Checker,
         applies: &Applicability,
         file: &File,
     ) -> Option<(String, Capability)> {

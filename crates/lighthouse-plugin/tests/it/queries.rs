@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::Graph;
 use lighthouse_plugin::{
-    Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule, Workspace,
+    Checker, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
@@ -38,7 +38,7 @@ impl Pulling for Nothing {
     fn inputs(
         &self,
         _: &mut Graph,
-        _: &[&dyn Rule],
+        _: &[&dyn Checker],
         _: &Workspace,
     ) -> Result<(), lighthouse_graph::Error> {
         Ok(())

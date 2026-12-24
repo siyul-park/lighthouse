@@ -10,7 +10,8 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, Rule, RuleManifest,
+    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, FixRule, Fixer,
+    FixerManifest,
 };
 
 use crate::support::*;
@@ -39,20 +40,20 @@ impl Reads {
 /// Reports an error in `ghost.toy` for as long as `fn z` is declared: a finding
 /// that appears in a file nobody edited, at the `BOO` it holds if it does.
 struct Ghost {
-    manifest: RuleManifest,
+    manifest: CheckerManifest,
     reads: Reads,
 }
 
 impl Ghost {
     fn new(reads: Reads) -> Self {
         let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
-        manifest.revision = Some("0".to_owned());
+        manifest.digest = Some("0".to_owned());
         Self { manifest, reads }
     }
 }
 
-impl Rule for Ghost {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Ghost {
+    fn manifest(&self) -> &CheckerManifest {
         &self.manifest
     }
 
@@ -88,12 +89,12 @@ impl Rule for Ghost {
 /// Cannot judge `ghost.toy` for as long as `fn z` is declared: an incomplete part that
 /// appears in a file nobody edited.
 struct Murk {
-    manifest: RuleManifest,
+    manifest: CheckerManifest,
     reads: Reads,
 }
 
-impl Rule for Murk {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Murk {
+    fn manifest(&self) -> &CheckerManifest {
         &self.manifest
     }
 
@@ -143,9 +144,9 @@ impl Fixer for Declaring {
 /// The toy plugin with the rule above, and a fix that declares `z`; with `murky`,
 /// the rule leaves an incomplete part in `ghost.toy` instead of a finding.
 fn ghost_plugin(murky: bool, reads: Reads) -> Double {
-    let ghost: Box<dyn Rule> = if murky {
+    let ghost: Box<dyn Checker> = if murky {
         let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
-        manifest.revision = Some("0".to_owned());
+        manifest.digest = Some("0".to_owned());
         Box::new(Murk { manifest, reads })
     } else {
         Box::new(Ghost::new(reads))

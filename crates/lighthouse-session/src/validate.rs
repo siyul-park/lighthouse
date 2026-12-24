@@ -447,7 +447,7 @@ fn known_rules<'a>(
 ) {
     for id in rules {
         let in_process = registry.has_plugin(plugin_of(id));
-        if in_process && registry.rule(id).is_none() && bundled.rule(id).is_none() {
+        if in_process && registry.checker(id).is_none() && bundled.rule(id).is_none() {
             problems.push(problem(
                 path,
                 format!("rule `{id}` is not registered by its plugin"),

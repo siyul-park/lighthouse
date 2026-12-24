@@ -7,8 +7,8 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, FixRequest, Fixer, FixerManifest, Indexed, LanguageManifest, LanguageProvider,
-    Registry, Rule, RuleManifest, Unit, Workspace,
+    Checker, CheckerManifest, Context, Error, FixRequest, Fixer, FixerManifest, Indexed,
+    LanguageManifest, LanguageProvider, Registry, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
 
@@ -27,12 +27,12 @@ impl LanguageProvider for Notes {
 
 /// Flags every line containing the configured word (default `TODO`).
 struct Marker {
-    meta: RuleManifest,
+    meta: CheckerManifest,
     word: &'static str,
 }
 
-impl Rule for Marker {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Marker {
+    fn manifest(&self) -> &CheckerManifest {
         &self.meta
     }
 
@@ -120,10 +120,10 @@ impl Fixer for Done {
     }
 }
 
-fn rules() -> Vec<Box<dyn Rule>> {
-    let marker = |id: &str, word| -> Box<dyn Rule> {
+fn rules() -> Vec<Box<dyn Checker>> {
+    let marker = |id: &str, word| -> Box<dyn Checker> {
         Box::new(Marker {
-            meta: RuleManifest {
+            meta: CheckerManifest {
                 id: id.to_owned(),
                 uid: None,
                 severity: Severity::Warn,
@@ -132,7 +132,7 @@ fn rules() -> Vec<Box<dyn Rule>> {
                 docs: String::new(),
                 capabilities: Vec::new(),
                 applicability: Applicability::default(),
-                revision: None,
+                digest: None,
                 tools: Vec::new(),
             },
             word,
