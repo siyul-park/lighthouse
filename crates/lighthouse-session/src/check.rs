@@ -129,11 +129,7 @@ impl Checked {
     /// change the exit code.
     pub fn findings(&self) -> Vec<Diagnostic> {
         let run = &self.run;
-        run.diagnostics
-            .iter()
-            .chain(&run.reviews)
-            .cloned()
-            .collect()
+        run.found().cloned().collect()
     }
 
     /// The report in `format`, at most `limit` findings of the agent format.
@@ -352,13 +348,7 @@ pub(crate) fn check_with(
         .cloned()
         .collect();
     let fixing = Fixing::of(session)?;
-    let descriptors = fixing.all(
-        &catalog,
-        run.diagnostics
-            .iter()
-            .chain(&run.reviews)
-            .map(|d| d.rule_id.as_str()),
-    );
+    let descriptors = fixing.all(&catalog, run.found().map(|d| d.rule_id.as_str()));
     Ok(Checked {
         run,
         catalog,
