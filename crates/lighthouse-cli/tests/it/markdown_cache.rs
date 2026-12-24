@@ -12,9 +12,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Fails (exit 1) on a file that holds the word BAD, as the real tools do on a
-/// finding, and logs the arguments of each run.
-const STAND_IN: &str = "#!/bin/sh\necho \"$*\" >> \"LOG\"\nfor f in \"$@\"; do\n  case $f in -*) continue ;; esac\n  grep -q BAD \"$f\" && exit 1\ndone\nexit 0\n";
+/// Fails (exit 1) on a file that holds the word BAD and says so, on both
+/// streams, as the real tools do on a finding (markdownlint on stderr, lychee
+/// on stdout), and logs the arguments of each run.
+const STAND_IN: &str = "#!/bin/sh\necho \"$*\" >> \"LOG\"\nfor f in \"$@\"; do\n  case $f in -*) continue ;; esac\n  grep -q BAD \"$f\" && { echo \"$f is BAD\"; echo \"$f is BAD\" >&2; exit 1; }\ndone\nexit 0\n";
 
 struct Project {
     dir: tempfile::TempDir,

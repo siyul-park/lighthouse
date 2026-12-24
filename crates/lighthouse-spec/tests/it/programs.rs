@@ -1,7 +1,7 @@
 //! The programs a rule binds per language: `core/formatted` gives one check
 //! and one fix for Go and another for Rust, each a full block of its own.
 
-use lighthouse_spec::{CheckKind, FixKind, Point, Program, Rule, Stream};
+use lighthouse_spec::{CheckKind, FixKind, Point, Program, Rule};
 
 fn formatted() -> &'static Rule {
     lighthouse_test_support::bundled()
@@ -60,28 +60,27 @@ fn parsed(table: &str) -> Program {
 }
 
 #[test]
-fn stream_stderr_is_refused_unless_a_check_reads_lines() {
+fn a_stream_is_refused_unless_a_check_reads_lines_or_a_status() {
     let status = parsed("output: status\nstream: stderr\n");
     let lines = parsed("output: lines\nstream: stderr\n");
+    let sarif = parsed("output: sarif\nstream: stdout\n");
     let fix = parsed("output: files\nstream: stderr\n");
 
-    assert!(status.problem(Point::Check).unwrap().contains("stream"));
+    assert!(sarif.problem(Point::Check).unwrap().contains("stream"));
     assert!(fix.problem(Point::Fix).unwrap().contains("stream"));
     assert!(lines.problem(Point::Verify).unwrap().contains("stream"));
     assert_eq!(lines.problem(Point::Check), None);
+    assert_eq!(status.problem(Point::Check), None);
 }
 
 #[test]
-fn the_default_stream_is_stdout_and_is_not_written() {
-    let program = parsed("output: lines\n");
+fn a_stream_is_written_only_when_it_is_named() {
+    let written = serde_json::to_value(parsed("output: lines\n")).unwrap();
 
-    let written = serde_json::to_value(&program).unwrap();
-
-    assert_eq!(program.stream, Stream::Stdout);
     assert!(written.get("stream").is_none(), "{written}");
     assert_eq!(
-        serde_json::to_value(parsed("stream: stderr\n")).unwrap()["stream"],
-        "stderr"
+        serde_json::to_value(parsed("stream: stdout\n")).unwrap()["stream"],
+        "stdout"
     );
 }
 

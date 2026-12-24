@@ -8,7 +8,7 @@
 
 go.mod and go.sum MUST equal what `go mod tidy` writes.
 
-Consequences: `-diff` needs Go 1.23 or later. The check reads the exit status alone (`output: status`), so every failure of the tool reads as a finding: an older Go, a missing module cache, no network for a module that is not cached. The fix adds the requirements the code imports at their latest versions, so it is `unsafe`; review its diff. Without Go on `PATH` the analysis is incomplete, never clean.
+Consequences: `-diff` needs Go 1.23 or later. Only a diff on stdout is a finding: every failure of the tool (an older Go, a missing module cache, no network for a module that is not cached) leaves the analysis incomplete. The fix adds the requirements the code imports at their latest versions, so it is `unsafe`; review its diff. Without Go on `PATH` the analysis is incomplete, never clean.
 
 Derived from: go mod tidy: https://go.dev/ref/mod#go-mod-tidy (`-diff` since Go 1.23; examples verified with Go 1.26.4); Go FAQ, keeping go.mod tidy: https://go.dev/doc/modules/managing-dependencies#tidy
 
