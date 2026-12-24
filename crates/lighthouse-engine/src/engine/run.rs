@@ -416,7 +416,7 @@ mod tests {
     fn once_keeps_what_says_something_else_of_a_place() {
         let said = |message: &str, review: Option<Abstained>| {
             let fingerprint = Fingerprint::new("a/b", "s", message);
-            let span = Span::default();
+            let span = Span::at(1, 1);
             let mut found =
                 Diagnostic::new("a/b", Severity::Warn, message, "f.yaml", span, fingerprint);
             found.review = review;
