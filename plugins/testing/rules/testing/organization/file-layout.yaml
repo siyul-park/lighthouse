@@ -30,8 +30,7 @@ spec:
     for the source side.
 
     Scope: the rule is about test code (`tests: only`), which is a symbol
-    of a test file or of a module that exists to test another, such as a
-    `#[cfg(test)]` module in a production file.
+    of a test file or of a module that exists to test another.
   scope:
     subject: test
     tests: only
