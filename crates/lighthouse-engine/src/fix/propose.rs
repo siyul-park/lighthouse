@@ -31,7 +31,7 @@ use super::{
     edits::TextEdit,
     lower::Sources,
     model::{Class, Event, ModelFixer},
-    node::{Ask, FIX, FIXING, Fixed, Fixing, Made, Subject},
+    node::{Ask, FIX, FIXING, Fixed, Fixing, Made, NO_CHANGE, Subject},
     program::is_filter,
 };
 use crate::{Engine, Error, Outcome, Overlays, Place, engine::Scopes, tools};
@@ -590,6 +590,10 @@ impl<'e> Proposer<'e> {
         let subject = finding.symbol.as_deref().and_then(SymbolId::parse);
         if let Some(why) = subject.and_then(|id| made.left.get(&id)) {
             return Err(why.clone());
+        }
+        // The fix left declarations where they are and edits nothing else.
+        if made.edits.is_empty() && !made.left.is_empty() {
+            return Err(NO_CHANGE.to_owned());
         }
         let safety = self.plan.safety(&finding.rule_id, made.safety, binding.cap);
         if safety == Safety::Unsafe && self.applies_previews() {

@@ -599,6 +599,28 @@ fn a_late_constructor_of_another_impl_block_is_declined_and_stays() {
     assert_eq!(findings(&dir, "design/declaration-groups"), 1);
 }
 
+/// Two types, the constructor of each in another `impl` block than its first
+/// method, and nothing else to move.
+const TWO_ACROSS: &str = "pub struct Store;\n\npub struct Cache;\n\nimpl Store {\n    pub fn get(&self) {}\n}\n\nimpl Store {\n    pub fn new() -> Self {\n        Store\n    }\n}\n\nimpl Cache {\n    pub fn len(&self) {}\n}\n\nimpl Cache {\n    pub fn new() -> Self {\n        Cache\n    }\n}\n";
+
+#[test]
+fn each_declaration_a_reorder_leaves_is_told_its_own_reason() {
+    let dir = rust_project(TWO_ACROSS, "");
+
+    lighthouse(dir.path())
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "src/lib.rs:10 design/declaration-groups: `new` and `get` are not",
+        ))
+        .stderr(predicate::str::contains(
+            "src/lib.rs:20 design/declaration-groups: `new` and `len` are not",
+        ));
+
+    assert_eq!(read(&dir, "src/lib.rs"), TWO_ACROSS);
+}
+
 /// A warning, which a judgment can hide, with an `unsafe` reorder by name.
 const BY_NAME: &str = r#"apiVersion: lighthouse/v1alpha1
 kind: Rule

@@ -39,6 +39,9 @@ use super::{
     rewrite::{Base, Bounds, Change, Changes, accept},
 };
 
+/// Why a fix whose operations edit nothing is not proposed.
+pub(super) const NO_CHANGE: &str = "the fix changes nothing";
+
 /// How the fix of a rule is made. Set by the host for each rule with a fix of
 /// its own. `Stable`.
 pub(super) static FIXING: Input<String, Fixing> = Input::new("fixing");
@@ -314,7 +317,9 @@ fn proposed(
             safety,
         } => {
             let Lowered { edits, bases, left } = lowered(&ops, &ask.held, runtime, view, sources)?;
-            within(fixing.scope, &ask.subject, &edits, (view, sources))?;
+            if !edits.is_empty() {
+                within(fixing.scope, &ask.subject, &edits, (view, sources))?;
+            }
             Ok(Made {
                 description,
                 safety,
@@ -425,9 +430,9 @@ fn lowered(
                 .map_err(|why| format!("{}: {why}", op_name(op)))?,
         );
     }
-    if edits.is_empty() {
-        let why = lowerer.into_left().into_values().next();
-        return Err(why.unwrap_or_else(|| "the fix changes nothing".to_owned()));
+    let left = lowerer.into_left();
+    if edits.is_empty() && left.is_empty() {
+        return Err(NO_CHANGE.to_owned());
     }
     if self_overlap(&edits) {
         return Err("the edits of the fix overlap each other".to_owned());
@@ -447,11 +452,7 @@ fn lowered(
             );
         }
     }
-    Ok(Lowered {
-        edits,
-        bases,
-        left: lowerer.into_left(),
-    })
+    Ok(Lowered { edits, bases, left })
 }
 
 /// Whether the provider of `language` declares `capability`.
