@@ -31,9 +31,8 @@ use thiserror::Error;
 
 pub use command::CommandModel;
 pub use error::Error;
-pub use manifest::{
-    Discovered, FILE_NAME, Found, PluginSpec, Provides, discover, load, search_dirs,
-};
+pub(crate) use manifest::Discovered;
+pub use manifest::{FILE_NAME, Found, PluginSpec, Provides, discover, load, search_dirs};
 pub use plugin::{RpcPlugin, StartOptions};
 
 /// Per-request limit unless the plugin entry sets `timeout`; generous because
