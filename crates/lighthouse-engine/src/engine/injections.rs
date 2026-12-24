@@ -1,4 +1,5 @@
 use std::{
+    cell::LazyCell,
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Arc,
@@ -303,7 +304,7 @@ impl<'a> Injecting<'a> {
 pub(super) fn shared(hosts: &[HostFile]) -> Vec<(PathBuf, Span)> {
     let mut shared = Vec::new();
     for host in hosts {
-        let lines = LineIndex::new(&host.text);
+        let lines = LazyCell::new(|| LineIndex::new(&host.text));
         let mut ranges: Vec<_> = host.regions.iter().map(|r| r.source_range).collect();
         ranges.sort_unstable();
         ranges.dedup_by(|later, first| {
