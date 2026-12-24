@@ -3,15 +3,15 @@
 
 use lighthouse_engine::{Engine, FixRun};
 use lighthouse_model::{Diagnostic, Params, Safety};
-use lighthouse_plugin::{Context, Error as PluginError, Rule, RuleManifest};
+use lighthouse_plugin::{Checker, CheckerManifest, Context, Error as PluginError};
 
 use crate::support::*;
 
 /// Flags `WARN`, each as a finding of the symbol (`fn` line) it follows.
 struct Owned(Word);
 
-impl Rule for Owned {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Owned {
+    fn manifest(&self) -> &CheckerManifest {
         self.0.manifest()
     }
 

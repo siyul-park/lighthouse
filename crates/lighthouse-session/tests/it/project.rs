@@ -57,8 +57,8 @@ fn session_load_or_default() {
 fn session_registry() {
     let dir = project("error");
     let (registry, registered) = session(dir.path()).registry().unwrap();
-    assert!(registry.rule("local/short").is_some());
-    assert!(registry.rule("core/max-lines").is_some());
+    assert!(registry.checker("local/short").is_some());
+    assert!(registry.checker("core/max-lines").is_some());
     assert!(registered.incomplete.is_empty());
 }
 
@@ -72,7 +72,7 @@ fn session_registry_from_started_plugins() {
     // Registries made from one start are alike and need no process of their own.
     let first = session.registry_from(&started).unwrap();
     let second = session.registry_from(&started).unwrap();
-    assert!(first.rule("local/short").is_some());
+    assert!(first.checker("local/short").is_some());
     assert_eq!(first.manifests(), second.manifests());
 }
 
@@ -127,8 +127,8 @@ fn session_engine_kept() {
 fn session_in_process_registry() {
     let dir = project("error");
     let registry = session(dir.path()).in_process_registry().unwrap();
-    assert!(registry.rule("local/short").is_some());
-    assert!(registry.rule("no/such-rule").is_none());
+    assert!(registry.checker("local/short").is_some());
+    assert!(registry.checker("no/such-rule").is_none());
 }
 
 #[test]

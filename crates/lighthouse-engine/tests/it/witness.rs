@@ -9,8 +9,8 @@ use lighthouse_model::{
     ucm::Applicability,
 };
 use lighthouse_plugin::{
-    Context, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Registry, Rule,
-    RuleManifest, Unit, Workspace,
+    Checker, CheckerManifest, Context, Error, Fragments, Indexed, LanguageManifest,
+    LanguageProvider, Registry, Unit, Workspace,
 };
 use lighthouse_spec::{self as spec, Catalog};
 use serde_json::{Map, Value};
@@ -67,12 +67,12 @@ enum Judge {
 }
 
 struct Toy {
-    manifest: RuleManifest,
+    manifest: CheckerManifest,
     judge: Judge,
 }
 
-impl Rule for Toy {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Toy {
+    fn manifest(&self) -> &CheckerManifest {
         &self.manifest
     }
 
@@ -124,12 +124,12 @@ const RULES: [(&str, Judge); 7] = [
     ("toy/stray", Judge::Stray),
 ];
 
-fn rules() -> Vec<Box<dyn Rule>> {
+fn checkers() -> Vec<Box<dyn Checker>> {
     RULES
         .iter()
-        .map(|(id, judge)| -> Box<dyn Rule> {
+        .map(|(id, judge)| -> Box<dyn Checker> {
             Box::new(Toy {
-                manifest: RuleManifest {
+                manifest: CheckerManifest {
                     id: (*id).to_owned(),
                     uid: None,
                     severity: Severity::Error,
@@ -138,7 +138,7 @@ fn rules() -> Vec<Box<dyn Rule>> {
                     docs: String::new(),
                     capabilities: Vec::new(),
                     applicability: Applicability::default(),
-                    revision: None,
+                    digest: None,
                     tools: Vec::new(),
                 },
                 judge: *judge,
@@ -152,7 +152,7 @@ fn registry(crash: bool) -> Registry {
         manifest: LanguageManifest::new("rust", vec!["**/*.rs".to_owned()]),
         crash,
     };
-    let toy = Double::new("toy", rules(), Vec::new());
+    let toy = Double::new("toy", checkers(), Vec::new());
     registry_of(&[toy.with_languages(vec![Box::new(provider)])])
 }
 

@@ -56,7 +56,7 @@ pub use models::{
     request_of,
 };
 pub use notices::Notices;
-pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
+pub use queries::{AttributeSource, Level, NoQueries, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
 pub use runtime::{AttributeCounter, Runtime};
 use serde::{Deserialize, Serialize};
@@ -127,7 +127,7 @@ pub struct Context<'a> {
     /// are out before the rule runs; a rule drops the symbols that are.
     pub applies: Applicability,
     /// The batch the focused file is in, for a rule that
-    /// [`batches`](Rule::batches); empty for another.
+    /// [`batches`](Checker::batches); empty for another.
     pub batch: &'a Batch,
     /// The project's own documents, found by the engine for the rules that are
     /// about them.
@@ -382,12 +382,12 @@ pub trait LanguageProvider: Send + Sync {
 /// Static description of a rule: its identity, default severity, scope and
 /// the provider capabilities it depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RuleManifest {
+pub struct CheckerManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
-    /// The uid of the catalog rule this compiled rule enforces: what its findings'
+    /// The uid of the catalog rule this checker enforces: what its findings'
     /// fingerprints are seeded with, so that renaming the rule moves none
-    /// of them. `None` for a compiled rule no catalog rule describes.
+    /// of them. `None` for a checker no catalog rule describes.
     pub uid: Option<String>,
     pub severity: Severity,
     pub scope: RunScope,
@@ -401,13 +401,13 @@ pub struct RuleManifest {
     /// findings of the old way are not used. `None` for a rule whose findings
     /// are no node of the graph and are made again every run, such as one that
     /// reads more than the code model.
-    pub revision: Option<String>,
+    pub digest: Option<String>,
     /// The programs the findings come from, by name: their identity is an
     /// input of the findings.
     pub tools: Vec<String>,
 }
 
-impl RuleManifest {
+impl CheckerManifest {
     /// The fingerprint of a finding of this rule about `symbol_path` with
     /// `snippet`, seeded by the rule's uid; a rule without a uid is
     /// seeded by its id.
@@ -422,8 +422,8 @@ impl RuleManifest {
 
 /// A check that turns attributes into diagnostics. `validate` rejects bad params
 /// before any run; `check` must report only for the scope in `manifest()`.
-pub trait Rule: Send + Sync {
-    fn manifest(&self) -> &RuleManifest;
+pub trait Checker: Send + Sync {
+    fn manifest(&self) -> &CheckerManifest;
     fn validate(&self, params: &Params) -> Result<(), Error>;
     fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, Error>;
     /// Whether the rule puts subjects to models (an `abstain` route). Its findings
@@ -433,7 +433,7 @@ pub trait Rule: Send + Sync {
     }
     /// Whether the rule runs one program over a batch of files, the files of
     /// the unit (or the directory) of the file it judges, and takes what the
-    /// program says of the file from the answer for the batch ([`Rule::batch`]).
+    /// program says of the file from the answer for the batch ([`Checker::batch`]).
     fn batches(&self) -> bool {
         false
     }
@@ -499,7 +499,7 @@ pub trait Plugin {
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         Vec::new()
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         Vec::new()
     }
     /// The fixers of the plugin's rules; see [`Fixer`].
@@ -520,7 +520,7 @@ pub trait Plugin {
         Vec::new()
     }
     /// What the attributes of rules are pulled with, if the plugin owns them.
-    fn pulling(&self) -> Option<Arc<dyn Pulling>> {
+    fn attribute_source(&self) -> Option<Arc<dyn AttributeSource>> {
         None
     }
     /// The files and the head-of-file markers that tell the generated code of

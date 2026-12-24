@@ -47,7 +47,7 @@ pub(super) struct FilePlan<'s> {
 
 /// One rule over one file (the project when there is none).
 pub(super) struct Task<'r> {
-    rule: &'r dyn Rule,
+    rule: &'r dyn Checker,
     level: Severity,
     config: CheckConfig,
     variant: String,
@@ -57,7 +57,7 @@ pub(super) struct Task<'r> {
 
 /// What is known of a run that every rule is judged with.
 pub(super) struct Judgment<'a> {
-    pub rules: &'a [&'a dyn Rule],
+    pub rules: &'a [&'a dyn Checker],
     pub inputs: &'a [&'a Input],
     pub project: &'a Stated,
     pub models: &'a dyn lighthouse_plugin::Models,
@@ -197,14 +197,14 @@ impl Engine {
     fn task<'s>(
         &self,
         run: &Judgment<'s>,
-        rule: &'s dyn Rule,
+        rule: &'s dyn Checker,
         (params, level, applies): (&Params, Severity, Applicability),
         attributes: BTreeMap<String, Params>,
     ) -> Task<'s> {
         let meta = rule.manifest();
         let config =
             CheckConfig::of(params, applies, self.rule_setting(rule)).with_attributes(attributes);
-        let node = meta.revision.is_some()
+        let node = meta.digest.is_some()
             // Texts that stand in place of files are not in the state of the
             // project, and a node would read the files of one file alone.
             && !(run.overlaid && rule.reads_project())
@@ -247,12 +247,12 @@ impl Engine {
     }
 
     /// What the way `rule` judges depends on besides the code: the plugins,
-    /// how the languages are configured, and the rule's own revision. The
+    /// how the languages are configured, and the checker's digest. The
     /// build is the `binary` version, which every node reads.
-    pub(super) fn rule_setting(&self, rule: &dyn Rule) -> String {
+    pub(super) fn rule_setting(&self, rule: &dyn Checker) -> String {
         let mut hasher = Hasher::new();
         hasher.update(self.setting());
-        hasher.update(rule.manifest().revision.as_deref().unwrap_or_default());
+        hasher.update(rule.manifest().digest.as_deref().unwrap_or_default());
         hasher.hex()
     }
 
@@ -324,7 +324,7 @@ impl Engine {
     /// relation of a subject may lead to any, and an attribute there takes the
     /// params in force there.
     fn params_in_force(&self, graph: &mut Graph, run: &Judgment) -> Result<(), Error> {
-        let Some(pulling) = self.registry.pulling() else {
+        let Some(attribute_source) = self.registry.attribute_source() else {
             return Ok(());
         };
         // Whatever the run selects, so that what it keeps does not depend on
@@ -352,7 +352,7 @@ impl Engine {
         }
         for ((_, language), (configured, files)) in groups {
             let params = self.resolved_params(&configurable, &configured, language)?;
-            pulling.attribute_params(graph, &files, params)?;
+            attribute_source.attribute_params(graph, &files, params)?;
         }
         Ok(())
     }
@@ -432,12 +432,12 @@ impl Engine {
         let mut nodes = in_pool(|| {
             graph.par_map(keys, move |graph, key| {
                 let found = graph.query(&FINDINGS, key);
-                if let (Some((left, reads)), Some(pulling)) =
-                    (releases.get(&key.1), registry.pulling())
+                if let (Some((left, reads)), Some(attribute_source)) =
+                    (releases.get(&key.1), registry.attribute_source())
                     && left.fetch_sub(1, Ordering::AcqRel) == 1
                 {
                     for (kind, reads) in reads {
-                        pulling.release(graph, (kind, reads), &key.1)?;
+                        attribute_source.release(graph, (kind, reads), &key.1)?;
                     }
                 }
                 found

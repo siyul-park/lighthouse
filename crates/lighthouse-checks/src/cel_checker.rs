@@ -11,7 +11,7 @@ use lighthouse_model::{
     Diagnostic, Position, Span,
     ucm::{File, Node, Reference, Symbol, SymbolId},
 };
-use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
+use lighthouse_plugin::{CheckerManifest, Context, Error as PluginError, Queries, Reads};
 use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, SharedProgram, SubjectKind};
 use serde_json::{Map, Value};
 
@@ -37,7 +37,7 @@ struct Anchor {
     symbol: Option<SymbolId>,
 }
 
-impl CelRule {
+impl CelChecker {
     /// Compiles `check` for `rule`. The rule's scope has been checked
     /// against what the check selects when the catalog was validated.
     ///
@@ -157,7 +157,7 @@ impl CelRule {
 
     pub(crate) fn check(
         &self,
-        meta: &RuleManifest,
+        meta: &CheckerManifest,
         ctx: &Context,
         params: &Map<String, Value>,
         focus: Option<&str>,
@@ -217,12 +217,12 @@ impl CelRule {
 }
 
 struct Evaluation<'a> {
-    rule: &'a CelRule,
+    rule: &'a CelChecker,
     /// The values of the attributes the rule reads, in the file it judges.
     attributes: Values,
     /// Whether the `abstain` route is evaluated: the run asks the models of this rule.
     reviewing: bool,
-    meta: &'a RuleManifest,
+    meta: &'a CheckerManifest,
     builder: Builder<'a>,
     queries: &'a dyn Queries,
     /// The language a run of a file with code in several is about: its
@@ -238,7 +238,7 @@ struct Evaluation<'a> {
 }
 
 /// A CEL check with every expression compiled.
-pub(crate) struct CelRule {
+pub(crate) struct CelChecker {
     /// The attributes the expressions read.
     attributes: Vec<AttributeRef>,
     select: SubjectKind,

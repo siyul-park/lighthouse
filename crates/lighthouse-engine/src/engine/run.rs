@@ -34,7 +34,7 @@ impl Engine {
         only: &[String],
         (overlays, reuse, tally): (&Overlays, bool, Arc<Tally>),
     ) -> Result<Run, Error> {
-        let selected = self.select_rules(only);
+        let selected = self.select_checkers(only);
         let ran: BTreeSet<String> = selected.iter().map(|r| r.manifest().id.clone()).collect();
         let mut run = Run {
             incomplete: self.startup.iter().cloned().chain(parts).collect(),
@@ -68,8 +68,8 @@ impl Engine {
                 "the graph is not open".to_owned(),
             )));
         };
-        if let Some(pulling) = self.registry.pulling() {
-            pulling.inputs(graph, &selected, &workspace)?;
+        if let Some(attribute_source) = self.registry.attribute_source() {
+            attribute_source.inputs(graph, &selected, &workspace)?;
         }
         let refs: Vec<&Input> = inputs.iter().collect();
         let judgment = Judgment {
@@ -174,7 +174,7 @@ impl Engine {
     /// Rejects a rule that is unknown or not enabled.
     pub(super) fn validate_only(&self, only: &[String]) -> Result<(), Error> {
         for id in only {
-            if self.registry.rule(id).is_none() {
+            if self.registry.checker(id).is_none() {
                 return Err(Error::UnknownRule(id.clone()));
             }
             if !self.active.contains(id) {
@@ -185,11 +185,11 @@ impl Engine {
     }
 
     /// The rules a run applies: those named, else every enforced active one.
-    fn select_rules(&self, only: &[String]) -> Vec<&dyn Rule> {
+    fn select_checkers(&self, only: &[String]) -> Vec<&dyn Checker> {
         self.active
             .iter()
             .filter(|id| only.is_empty() || only.contains(id))
-            .filter_map(|id| self.registry.rule(id))
+            .filter_map(|id| self.registry.checker(id))
             .filter(|rule| {
                 let id = &rule.manifest().id;
                 !self.unenforced.contains(id) || only.contains(id)
@@ -201,7 +201,7 @@ impl Engine {
     /// own documents when a selected rule is about them.
     fn load(
         &self,
-        selected: &[&dyn Rule],
+        selected: &[&dyn Checker],
         overlays: &Overlays,
         (reporting, run): (Option<&report::Reporting>, &mut Run),
     ) -> Result<Option<Loaded>, Error> {
@@ -302,8 +302,11 @@ impl Engine {
         run: &mut Run,
     ) -> Result<(), Error> {
         ordinal.extend(distinguish(&mut found, model));
-        let attributes =
-            FindingAttributes::new((model, scene.graph), self.registry.pulling(), scene.inputs);
+        let attributes = FindingAttributes::new(
+            (model, scene.graph),
+            self.registry.attribute_source(),
+            scene.inputs,
+        );
         run.attributes = found
             .iter()
             .map(|d| {
@@ -330,7 +333,7 @@ impl Engine {
         for d in found {
             let project_scope = self
                 .registry
-                .rule(&d.rule_id)
+                .checker(&d.rule_id)
                 .is_some_and(|r| r.manifest().scope == RunScope::Project);
             let (path, lang) = match stated.file(&d.file) {
                 Some(file) if !project_scope => (file.path.as_path(), file.language.as_str()),

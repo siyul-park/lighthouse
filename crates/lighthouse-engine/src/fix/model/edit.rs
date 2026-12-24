@@ -14,13 +14,13 @@ use std::{
 use lighthouse_model::{Diagnostic, Span, Unavailable, slashed};
 use lighthouse_plugin::{EditRequest, Edited, FixRule, Model, ModelClient};
 use lighthouse_protocol::ToolEvent;
-use lighthouse_protocol::hash;
+use lighthouse_protocol::hash::{self, Hasher};
 use lighthouse_spec::FixScope;
 use serde::{Deserialize, Serialize};
 
 use super::{BatchTrace, Class, Event, ModelFixer};
 use crate::{
-    cache::{Digest, KeyBuilder, digest_of},
+    cache::{Digest, digest_of},
     engine::{Refusal, named},
     fix::{
         brief::{Localized, Target, brief},
@@ -301,7 +301,7 @@ fn run(model: &dyn ModelClient, prompt: &str, world: &World<'_>) -> Result<Attem
 /// The key of a run: the model at its version, the prompt, and the files the
 /// agent may read.
 fn key(model: &str, prompt: &Digest, files: &Digest) -> Digest {
-    let mut key = KeyBuilder::new();
+    let mut key = Hasher::new();
     key.part("edit-answer").part(model).part(prompt).part(files);
     key.finish()
 }

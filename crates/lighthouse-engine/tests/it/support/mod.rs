@@ -13,9 +13,9 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, Fragments, Indexed,
-    LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Unit,
-    Workspace,
+    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, FixRule, Fixer,
+    FixerManifest, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest,
+    Registry, Unit, Workspace,
 };
 use lighthouse_spec::Config;
 use tempfile::TempDir;
@@ -153,14 +153,14 @@ impl LanguageProvider for Toy {
 
 /// Flags every occurrence of a word as an error.
 pub struct Word {
-    manifest: RuleManifest,
+    manifest: CheckerManifest,
     word: &'static str,
 }
 
 impl Word {
     pub fn new(id: &str, word: &'static str) -> Self {
         Self {
-            manifest: RuleManifest {
+            manifest: CheckerManifest {
                 id: id.to_owned(),
                 uid: None,
                 severity: Severity::Error,
@@ -169,7 +169,7 @@ impl Word {
                 docs: String::new(),
                 capabilities: Vec::new(),
                 applicability: Applicability::default(),
-                revision: None,
+                digest: None,
                 tools: Vec::new(),
             },
             word,
@@ -183,8 +183,8 @@ impl Word {
     }
 }
 
-impl Rule for Word {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Word {
+    fn manifest(&self) -> &CheckerManifest {
         &self.manifest
     }
 
@@ -356,20 +356,20 @@ pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capabil
 pub struct Double {
     pub manifest: PluginManifest,
     pub languages: Cell<Vec<Box<dyn LanguageProvider>>>,
-    pub rules: Cell<Vec<Box<dyn Rule>>>,
+    pub checkers: Cell<Vec<Box<dyn Checker>>>,
     pub fixers: Cell<Vec<Box<dyn Fixer>>>,
 }
 
 impl Double {
     /// The plugin `id` of the toy language with `rules` and `fixers`.
-    pub fn new(id: &str, rules: Vec<Box<dyn Rule>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
+    pub fn new(id: &str, checkers: Vec<Box<dyn Checker>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
         Self {
             manifest: PluginManifest {
                 id: id.to_owned(),
                 version: "0".to_owned(),
             },
             languages: Cell::new(vec![Box::new(Toy(toy()))]),
-            rules: Cell::new(rules),
+            checkers: Cell::new(checkers),
             fixers: Cell::new(fixers),
         }
     }
@@ -401,8 +401,8 @@ impl Plugin for Double {
         self.languages.take()
     }
 
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        self.rules.take()
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
+        self.checkers.take()
     }
 
     fn fixers(&self) -> Vec<Box<dyn Fixer>> {
@@ -411,7 +411,7 @@ impl Plugin for Double {
 }
 
 /// The rules `fake/todo` and `fake/bad`.
-pub fn words() -> Vec<Box<dyn Rule>> {
+pub fn words() -> Vec<Box<dyn Checker>> {
     vec![
         Box::new(Word::new("fake/todo", "TODO")),
         Box::new(Word::new("fake/bad", "BAD")),

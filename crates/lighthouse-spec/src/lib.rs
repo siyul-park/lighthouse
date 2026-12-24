@@ -71,9 +71,7 @@ pub use generated::markers as generated_markers;
 pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;
 use kinds::{CONFIG, ENTRIES, Stamped};
-pub use kinds::{
-    CONTENT, Content, FILES, Hash, Held, OVERLAY, ROOT, Readable, STAT, TREE, key, text,
-};
+pub use kinds::{CONTENT, Content, FILES, Held, OVERLAY, ROOT, Readable, STAT, TREE, key, text};
 pub use model_check::ModelCheck;
 pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
 use pack::{PackSpec, SectionSpec};

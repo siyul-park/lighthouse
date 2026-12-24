@@ -10,7 +10,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixRequest, Fixer, FixerManifest, Rule, RuleManifest,
+    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
 };
 
 use crate::support::*;
@@ -248,9 +248,9 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
 fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
     // One rule flags TODO and BAD alike and its fixer turns each into the
     // other: no round makes anything worse, and the texts repeat.
-    struct Either(RuleManifest);
-    impl Rule for Either {
-        fn manifest(&self) -> &RuleManifest {
+    struct Either(CheckerManifest);
+    impl Checker for Either {
+        fn manifest(&self) -> &CheckerManifest {
             &self.0
         }
         fn validate(&self, _: &Params) -> Result<(), PluginError> {

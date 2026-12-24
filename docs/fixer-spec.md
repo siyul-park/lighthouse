@@ -2,7 +2,7 @@
 
 The `fix:` block of a rule is declarative and selects one fixer *kind*; every kind
 compiles into a provider of the single `Fixer` interface, the way declarative rules
-compile into `Rule`, and bundled fixers are such specs registered by their plugin through
+compile into `Checker`, and bundled fixers are such specs registered by their plugin through
 `Plugin::fixers()` under the rule's id. Local rules in `.lighthouse/rules/*.yaml` carry
 a `fix:` too.
 

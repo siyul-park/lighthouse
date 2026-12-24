@@ -10,7 +10,7 @@ use lighthouse_spec::SubjectKind;
 use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
-use super::{CelRule, FileScope, Frame, NodeScope};
+use super::{CelChecker, FileScope, Frame, NodeScope};
 use crate::{eval::cel_var, manifest::rule_params, native::Selected, views::Request};
 
 const SAMPLES: usize = 300;
@@ -354,7 +354,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                 continue;
             }
         };
-        let cel = CelRule::new(&comp, rule, check, "").unwrap();
+        let cel = CelChecker::new(&comp, rule, check, "").unwrap();
         let languages: Vec<Option<String>> = match rule.languages.keys().next() {
             None => vec![None],
             Some(_) => rule.languages.keys().cloned().map(Some).collect(),
@@ -488,7 +488,7 @@ fn the_forms_production_parses_are_translated() {
 /// What the CEL says of the subject, `None` when it fails on it (an
 /// execution error is no verdict).
 fn judge(
-    rule: &CelRule,
+    rule: &CelChecker,
     id: &str,
     select: SubjectKind,
     (value, file, module): (&Value, &Value, &Value),

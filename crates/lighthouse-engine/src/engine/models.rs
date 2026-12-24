@@ -16,13 +16,13 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use crate::cache::{Cache, Digest, Error as CacheError, KeyBuilder, digest_of};
+use crate::cache::{Cache, Digest, Error as CacheError, digest_of};
 use lighthouse_model::{Diagnostic, ModelRef, Task};
 use lighthouse_plugin::{
     Abstained, Answered, Ask, Decided, Explored, Model, ModelClient, Models, Question, Settle,
     Subject, fails, request_of,
 };
-use lighthouse_protocol::hash::sha256;
+use lighthouse_protocol::hash::{Hasher, sha256};
 use rayon::prelude::*;
 
 use super::{Scopes, client::Clients};
@@ -159,7 +159,7 @@ impl<'a> RunModels<'a> {
     /// model is bound to them, or models are off. Their subjects are not
     /// counted, for finding them takes the `abstain` of each, which a run that
     /// asks no model does not evaluate.
-    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Rule]) -> Option<String> {
+    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Checker]) -> Option<String> {
         let mut ids: Vec<&str> = rules
             .iter()
             .filter(|rule| rule.reviews())
@@ -247,7 +247,7 @@ impl<'a> RunModels<'a> {
     /// what the model reads of the subject and what it is asked. The band is
     /// not part of it: the cache holds the raw probability.
     fn key(model: &Model, item: &Pending<'a>, i: usize) -> Digest {
-        let mut key = KeyBuilder::new();
+        let mut key = Hasher::new();
         key.part("model-answer")
             .part(&item.ask.revision)
             .part(named(model))

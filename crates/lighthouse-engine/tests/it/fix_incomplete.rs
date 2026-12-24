@@ -5,7 +5,7 @@ use std::{fs, path::Path};
 
 use lighthouse_engine::{FixReport, FixRun};
 use lighthouse_model::Safety;
-use lighthouse_plugin::{Rule, RuleManifest};
+use lighthouse_plugin::{Checker, CheckerManifest};
 use tempfile::TempDir;
 
 use crate::support::*;
@@ -22,8 +22,8 @@ enum Reads {
 
 /// The fake plugin with the `fake/todo` rule as a node of the graph.
 fn reading(reads: Reads) -> Double {
-    let mut manifest: RuleManifest = Word::new("fake/todo", "TODO").manifest().clone();
-    manifest.revision = Some("0".to_owned());
+    let mut manifest: CheckerManifest = Word::new("fake/todo", "TODO").manifest().clone();
+    manifest.digest = Some("0".to_owned());
     Double::new(
         "fake",
         vec![Box::new(Declared(manifest, reads))],
@@ -32,10 +32,10 @@ fn reading(reads: Reads) -> Double {
 }
 
 /// `Word` with a manifest of its own, which reads what `Reads` says.
-struct Declared(RuleManifest, Reads);
+struct Declared(CheckerManifest, Reads);
 
-impl Rule for Declared {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Declared {
+    fn manifest(&self) -> &CheckerManifest {
         &self.0
     }
 

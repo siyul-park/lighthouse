@@ -1,13 +1,13 @@
 use lighthouse_model::{Diagnostic, Params, RunScope};
 use lighthouse_plugin::{
-    Context, Error, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry,
-    Rule, RuleManifest, Unit, Workspace,
+    Checker, CheckerManifest, Context, Error, Indexed, LanguageManifest, LanguageProvider, Plugin,
+    PluginManifest, Registry, Unit, Workspace,
 };
 
-struct Named(RuleManifest);
+struct Named(CheckerManifest);
 
-impl Rule for Named {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Named {
+    fn manifest(&self) -> &CheckerManifest {
         &self.0
     }
     fn validate(&self, _: &Params) -> Result<(), Error> {
@@ -18,8 +18,8 @@ impl Rule for Named {
     }
 }
 
-fn manifest(id: &str) -> RuleManifest {
-    RuleManifest {
+fn manifest(id: &str) -> CheckerManifest {
+    CheckerManifest {
         id: id.to_owned(),
         uid: None,
         severity: lighthouse_model::Severity::Warn,
@@ -28,7 +28,7 @@ fn manifest(id: &str) -> RuleManifest {
         docs: String::new(),
         capabilities: Vec::new(),
         applicability: lighthouse_model::ucm::Applicability::default(),
-        revision: None,
+        digest: None,
         tools: Vec::new(),
     }
 }
@@ -54,10 +54,10 @@ impl Plugin for Rules {
     fn manifest(&self) -> &PluginManifest {
         &self.manifest
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         self.ids
             .iter()
-            .map(|id| Box::new(Named(manifest(id))) as Box<dyn Rule>)
+            .map(|id| Box::new(Named(manifest(id))) as Box<dyn Checker>)
             .collect()
     }
 }
@@ -171,7 +171,7 @@ fn higher_priority_providers_come_first_and_ties_keep_registration_order() {
 }
 
 #[test]
-fn rule_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
+fn checker_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
     let mut meta = manifest("design/new");
     let by_name = meta.fingerprint("pkg::f#function", "snippet");
     assert_eq!(
@@ -183,7 +183,7 @@ fn rule_manifest_fingerprints_are_seeded_by_the_uid_so_a_rename_moves_none() {
     meta.uid = Some("5d6b1c1e-2b0e-4a43-9a3e-0f1b6f5d2a11".to_owned());
     let current = meta.fingerprint("pkg::f#function", "snippet");
     assert_ne!(current, by_name);
-    let renamed = lighthouse_plugin::RuleManifest {
+    let renamed = lighthouse_plugin::CheckerManifest {
         id: "design/newer".to_owned(),
         ..meta
     };

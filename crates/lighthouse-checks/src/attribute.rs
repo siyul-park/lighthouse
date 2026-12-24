@@ -472,8 +472,8 @@ pub(crate) fn related_attributes(needs: &Needs) -> BTreeSet<String> {
 pub(crate) fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
     Runtime::of(graph)?
         .registry()
-        .pulling()
-        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
+        .attribute_source()
+        .and_then(|attribute_source| (attribute_source as &dyn Any).downcast_ref::<Pulls>())
         .map(Pulls::attributes)
         .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
 }

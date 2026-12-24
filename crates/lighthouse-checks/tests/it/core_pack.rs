@@ -55,26 +55,29 @@ fn run_rule(text: &str, params: &Params) -> Result<Vec<lighthouse_model::Diagnos
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
     };
-    registry.rule("core/max-lines").unwrap().check(&ctx, params)
+    registry
+        .checker("core/max-lines")
+        .unwrap()
+        .check(&ctx, params)
 }
 
 #[test]
 fn registry_exposes_core() {
     let registry = lighthouse_test_support::registry();
     assert!(registry.has_plugin("core"));
-    let meta = registry.rule("core/max-lines").unwrap().manifest();
+    let meta = registry.checker("core/max-lines").unwrap().manifest();
     assert_eq!(meta.scope, RunScope::File);
 }
 
 #[test]
 fn a_rule_exists_for_a_rule_a_program_checks() {
     let registry = lighthouse_test_support::registry();
-    let meta = registry.rule("core/max-lines").unwrap().manifest();
+    let meta = registry.checker("core/max-lines").unwrap().manifest();
     assert_eq!(meta.id, "core/max-lines");
     assert_eq!(meta.severity, Severity::Info);
     assert_eq!(meta.scope, RunScope::File);
     for annotation in ["core/allow-reason", "core/no-unused-allow"] {
-        assert!(registry.rule(annotation).is_some(), "{annotation}");
+        assert!(registry.checker(annotation).is_some(), "{annotation}");
     }
 }
 
@@ -83,7 +86,7 @@ fn recommended_preset_derives_levels_from_rule_meta() {
     let registry = lighthouse_test_support::registry();
     let preset = preset("core/recommended");
     let want: BTreeMap<_, _> = registry
-        .rules()
+        .checkers()
         .filter(|r| lighthouse_plugin::plugin_of(&r.manifest().id) == "core")
         .map(|r| (r.manifest().id.clone(), Some(r.manifest().severity)))
         .collect();
@@ -99,7 +102,7 @@ fn the_standard_projects_hold_exactly_the_rules_the_registry_has() {
     let projects = catalog.projects();
     for pack in catalog.packs() {
         let ours: Vec<String> = registry
-            .rules()
+            .checkers()
             .filter(|r| lighthouse_plugin::plugin_of(&r.manifest().id) == pack.id)
             .map(|r| r.manifest().id.clone())
             // A model check a project may enable is a rule the presets leave out.
@@ -131,7 +134,7 @@ fn rule_reports_lines_beyond_the_limit() {
 #[test]
 fn rule_validates_params() {
     let registry = lighthouse_test_support::registry();
-    let rule = registry.rule("core/max-lines").unwrap();
+    let rule = registry.checker("core/max-lines").unwrap();
     rule.validate(&Params::new()).unwrap();
     rule.validate(&params(5)).unwrap();
     let bad: Params = serde_json::from_value(json!({ "mx": 5 })).unwrap();
@@ -144,8 +147,10 @@ fn registered_rules_are_exactly_the_automated_catalog_rules() {
 
     let registry = lighthouse_test_support::registry();
     let catalog = lighthouse_test_support::bundled();
-    let registered: std::collections::BTreeSet<_> =
-        registry.rules().map(|r| r.manifest().id.clone()).collect();
+    let registered: std::collections::BTreeSet<_> = registry
+        .checkers()
+        .map(|r| r.manifest().id.clone())
+        .collect();
     for id in &registered {
         let rule = catalog
             .rule(id)
@@ -189,7 +194,7 @@ fn every_fix_names_a_registered_fixer_and_the_registry_holds_no_other() {
         }
         let id = &rule.id().to_owned();
         fixable.insert(id.clone());
-        assert!(registry.rule(id).is_some(), "{id} has a fix but no rule");
+        assert!(registry.checker(id).is_some(), "{id} has a fix but no rule");
         let fixer = registry
             .fixer(id)
             .unwrap_or_else(|| panic!("{id} has a fix but no registered fixer"));
@@ -265,7 +270,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         .collect();
     assert_eq!(languages, ["cel", "text"]);
     let design: Vec<_> = registry
-        .rules()
+        .checkers()
         .filter(|r| lighthouse_plugin::plugin_of(&r.manifest().id) == "design")
         .map(|r| r.manifest().id.clone())
         .collect();

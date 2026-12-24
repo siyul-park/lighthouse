@@ -48,9 +48,9 @@ out-of-process plugins satisfy the same traits. Every kind describes itself thro
 
 | Kind | Manifest | Behavior |
 | --- | --- | --- |
-| `Plugin` | `PluginManifest { id, version }` | `languages`, `rules`, `fixers`, `cel_libraries` |
+| `Plugin` | `PluginManifest { id, version }` | `languages`, `checkers`, `fixers`, `cel_libraries` |
 | `LanguageProvider` | `LanguageManifest { id, globs, conventions, capabilities, fallback, priority }` | `index` |
-| `Rule` | `RuleManifest { id, severity, scope, description, docs, capabilities, applicability }` | `validate`, `check` |
+| `Checker` | `CheckerManifest { id, severity, scope, description, docs, capabilities, applicability }` | `validate`, `check` |
 | `Fixer` | `FixerManifest { id, requires }` | `fix` |
 | `CelLibrary` | `CelLibraryManifest { id, version, functions }` (in-process only) | `register` |
 
@@ -60,7 +60,7 @@ The `initialize` result of a plugin process is its `PluginManifest` plus one
 
 Dependencies point down only (see [Crates](#crates)): `spec` and `plugin` never depend on each other, `plugin` knows no configuration, and protocol stays dependency-free.
 The wire types are separate from the UCM: renaming a UCM field is not a
-protocol change. The bridge from a catalog rule to the engine's `Rule` (`rule_manifest`, param
+protocol change. The bridge from a catalog rule to the engine's `Checker` (`checker_manifest`, param
 resolution) lives in `checks`; `spec` only describes. `engine` takes the catalog it runs
 over, for the projects `extends` names and for which rules are in force.
 
@@ -136,12 +136,7 @@ generators of its ecosystem write `@generated` (protobuf-es, Relay) or the Go ma
 
 ## Terms
 
-| Term | Means |
-| --- | --- |
-| **rule** | What was decided and why: the catalog entry (`Rule`), with its severity, check, params, examples and fix. The one authored concept. |
-| **compiled rule** | What the engine builds from a rule's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its catalog rule). |
-| **judgment** | A recorded label on one subject, as SARIF's `result.kind` says it: `pass`, `fail` or `notApplicable`. Not ground truth. It belongs to a rule's meaning version and is attributed (PROV `wasAttributedTo`, `generatedAtTime`). |
-| **suppression** | A finding that is right and is left in place on purpose, as SARIF says it: `inSource` (a directive in the code: `lighthouse:disable-next-line <rule> -- <reason>` or another form) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise. |
+See [Vocabulary](rule-pipeline.md#vocabulary).
 
 ## Resource model
 
@@ -237,7 +232,7 @@ fails; an incomplete analysis is `3`.
 
 Needing review follows the *authored* severity: `error` is definitive (no review, only a directive in the code suppresses it, its fix may be `safe`); `warn` and `info` are review tasks whatever level the configuration reports them at, until a judgment stands for them (`needs_review`: a non-error authored severity and no judgment).
 `review list`, the MCP `review_list` tool, the JSON output and the hooks select by
-that property. A compiled rule with no catalog entry is treated by its severity.
+that property. A checker with no catalog entry is treated by its severity.
 
 Hiding follows the same property, not the severity: a judgment can hide a finding of a
 `warn` or `info` rule even when the project configured it as `error`, and never one
@@ -482,7 +477,7 @@ moves when an identical finding appears before it. A finding that stops collidin
 back to its undistinguished fingerprint.
 
 **Seeding by uid.** The rule's uid seeds the hash, so a rename moves no fingerprint
-and no judgment. A compiled rule with no catalog entry (and so no uid) is seeded by its id.
+and no judgment. A checker with no catalog entry (and so no uid) is seeded by its id.
 
 ### Meaning version
 

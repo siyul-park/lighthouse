@@ -18,8 +18,8 @@ mod plugins;
 mod store;
 
 pub(crate) use fit::fit;
+pub use key::Digest;
 pub(crate) use key::digest_of;
-pub use key::{Digest, KeyBuilder};
 pub use store::{Cache, DEFAULT_LIMIT};
 
 /// Name of the cache directory under `.lighthouse`.

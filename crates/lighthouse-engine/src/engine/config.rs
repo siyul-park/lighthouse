@@ -76,7 +76,7 @@ pub(super) fn validate_config(
     let entries = config.entries(projects)?;
     for (id, config) in entries {
         let rule = registry
-            .rule(id)
+            .checker(id)
             .ok_or_else(|| Error::UnknownRule(id.to_owned()))?;
         if !listed(id) {
             return Err(Error::PluginNotListed(id.to_owned()));

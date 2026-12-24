@@ -15,18 +15,18 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, ucm::Applicability,
 };
 use lighthouse_plugin::{
-    COMMAND, CheckConfig, Context, Directives, Error, FINDINGS, Findings, Judging, NoModels,
-    Plugin, PluginManifest, Queries, Registry, Rule, RuleManifest, Runtime, THIS_RUN, Workspace,
+    COMMAND, CheckConfig, Checker, CheckerManifest, Context, Directives, Error, FINDINGS, Findings,
+    Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Runtime, THIS_RUN, Workspace,
     judge, quiet_report, run_batches, set_check_config, set_run, state_report,
 };
 
 const RULE: &str = "t/found";
 
-struct Found(RuleManifest);
+struct Found(CheckerManifest);
 
 impl Found {
     fn new() -> Self {
-        Self(RuleManifest {
+        Self(CheckerManifest {
             id: RULE.to_owned(),
             uid: None,
             severity: Severity::Warn,
@@ -35,14 +35,14 @@ impl Found {
             docs: String::new(),
             capabilities: Vec::new(),
             applicability: Applicability::default(),
-            revision: Some("1".to_owned()),
+            digest: Some("1".to_owned()),
             tools: Vec::new(),
         })
     }
 }
 
-impl Rule for Found {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Found {
+    fn manifest(&self) -> &CheckerManifest {
         &self.0
     }
     fn validate(&self, _: &Params) -> Result<(), Error> {
@@ -64,10 +64,10 @@ impl Rule for Found {
 }
 
 /// Counts the runs of its program over a batch.
-struct Batching(RuleManifest, AtomicUsize);
+struct Batching(CheckerManifest, AtomicUsize);
 
-impl Rule for Batching {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Batching {
+    fn manifest(&self) -> &CheckerManifest {
         &self.0
     }
     fn validate(&self, _: &Params) -> Result<(), Error> {
@@ -96,7 +96,7 @@ impl Plugin for Bundle {
     fn manifest(&self) -> &PluginManifest {
         &self.0
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         vec![Box::new(Found::new())]
     }
 }
@@ -200,7 +200,7 @@ fn runtime_registry() {
     let graph = graph();
     let runtime = Runtime::of(&graph).unwrap();
 
-    assert!(runtime.registry().rule(RULE).is_some());
+    assert!(runtime.registry().checker(RULE).is_some());
 }
 
 #[test]
@@ -359,8 +359,8 @@ struct Shared(PluginManifest, Arc<Batching>);
 
 struct Delegate(Arc<Batching>);
 
-impl Rule for Delegate {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Delegate {
+    fn manifest(&self) -> &CheckerManifest {
         self.0.manifest()
     }
     fn validate(&self, params: &Params) -> Result<(), Error> {
@@ -386,7 +386,7 @@ impl Plugin for Shared {
     fn manifest(&self) -> &PluginManifest {
         &self.0
     }
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         vec![Box::new(Delegate(self.1.clone()))]
     }
 }

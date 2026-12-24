@@ -340,7 +340,7 @@ fn declarative_bundled_rules() {
             lighthouse_test_support::bundled(),
         )
         .unwrap()
-        .rules()
+        .checkers()
     };
     assert!(!rules("design").is_empty());
     assert!(rules("elsewhere").is_empty());

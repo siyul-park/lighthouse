@@ -10,7 +10,7 @@ use serde_json::Value;
 /// once every other rule has run: for each rule a directive names, the rule,
 /// the reason, and whether it suppressed a finding. The engine puts them in
 /// the run's [`Memo`](crate::Memo) before it runs the rules that read them
-/// (a rule for which [`Rule::after_suppression`](crate::Rule::after_suppression)
+/// (a rule for which [`Checker::after_suppression`](crate::Checker::after_suppression)
 /// is true).
 #[derive(Default)]
 pub struct Directives {

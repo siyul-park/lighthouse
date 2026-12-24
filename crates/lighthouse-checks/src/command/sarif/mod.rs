@@ -12,7 +12,7 @@ pub mod words;
 use std::path::{Path, PathBuf};
 
 use lighthouse_model::{ColumnUnit, Diagnostic, Position, Span, Suppression, byte_position};
-use lighthouse_plugin::{Context, RuleManifest};
+use lighthouse_plugin::{CheckerManifest, Context};
 use lighthouse_spec::{Sarif, SarifColumns};
 
 use crate::glob::slashed;
@@ -31,7 +31,7 @@ pub(super) struct Reading<'a> {
     pub ctx: &'a Context<'a>,
     /// Where the program ran: the project, or its copy with overlays.
     pub root: &'a Path,
-    pub meta: &'a RuleManifest,
+    pub meta: &'a CheckerManifest,
     /// How the program's log is read; its column unit wins over the log's
     /// `columnKind`.
     pub sarif: Option<&'a Sarif>,

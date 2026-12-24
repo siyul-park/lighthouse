@@ -35,6 +35,6 @@ pub fn with_local(
         return Ok(());
     }
     // The attributes are pulled with the attributes of the whole catalog from here.
-    registry.replace_pulling(pulls);
+    registry.replace_attribute_source(pulls);
     registry.register(&rules).map_err(|e| e.to_string())
 }

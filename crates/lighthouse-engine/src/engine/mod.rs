@@ -25,7 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, CodeModel, File, Project},
 };
 use lighthouse_plugin::{
-    Directives, Findings, HostFile, LanguageProvider, Registry, Rule, Source, Workspace,
+    Checker, Directives, Findings, HostFile, LanguageProvider, Registry, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -223,7 +223,7 @@ pub type Overlays = BTreeMap<PathBuf, String>;
 struct Scene<'a> {
     /// The project's, with the texts the run stands in place of files.
     workspace: &'a Workspace,
-    rules: &'a [&'a dyn Rule],
+    rules: &'a [&'a dyn Checker],
     inputs: &'a [Input],
     /// What the files state, and the documents.
     stated: &'a Stated,
@@ -324,11 +324,11 @@ pub struct Engine {
     projects: Projects,
     /// The models the configuration binds to its rules.
     pub(crate) binding: BoundModels,
-    /// Compiled rules whose catalog rule is not in force (proposed, rejected,
+    /// Checkers whose catalog rule is not in force (proposed, rejected,
     /// deprecated or superseded): they run only when a run selects them by id, such as
     /// `rule test`; configuration and projects never enable them.
     unenforced: BTreeSet<String>,
-    /// Compiled rules whose catalog rule is about the project's own documents (the `spec`
+    /// Checkers whose catalog rule is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
     /// The rules of the catalog as the nodes a suppression directive refers
@@ -426,7 +426,7 @@ impl ModelOptions {
 impl Engine {
     /// `root` is the directory of `lighthouse.toml`; globs match paths relative to it.
     /// `catalog` supplies the projects `extends` names and which rules are
-    /// in force; a compiled rule no catalog rule describes is in force.
+    /// in force; a checker no catalog rule describes is in force.
     pub fn new(
         registry: impl Into<Arc<Registry>>,
         config: Config,

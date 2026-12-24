@@ -60,7 +60,7 @@ impl Orchestrator<'_> {
         let judges = |id: &String| {
             engine
                 .registry
-                .rule(id)
+                .checker(id)
                 .is_some_and(|rule| rule.after_suppression())
         };
         if changed || asked.is_empty() || asked.iter().any(judges) {

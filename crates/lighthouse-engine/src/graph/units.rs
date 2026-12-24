@@ -14,11 +14,11 @@ use std::{
 
 #[cfg(test)]
 use lighthouse_graph::Durability;
-use lighthouse_graph::{Error, Graph, Input, Query};
+use lighthouse_graph::{Digest, Error, Graph, Input, Query};
 #[cfg(test)]
 use lighthouse_model::ucm::{Fragment, Host, key};
 use lighthouse_plugin::UnitsBy;
-use lighthouse_spec::{CONTENT, FILES, Hash};
+use lighthouse_spec::{CONTENT, FILES};
 use serde::{Deserialize, Serialize};
 
 /// An import that stands for every unit of the language: a provider whose
@@ -41,8 +41,8 @@ pub(crate) static CLAIMED: Input<String, Vec<String>> = Input::new("claimed");
 /// finds the unit's key as it was takes it and starts no provider.
 pub(crate) static FRAGMENT: Input<(String, String), Stored> = Input::new("fragment").persisted();
 pub(crate) static UNITS: Query<String, Vec<Unit>> = Query::new("units", units);
-pub(crate) static SETTINGS: Query<String, Hash> = Query::new("settings", settings);
-pub(crate) static UNIT: Query<(String, String), Hash> = Query::new("unit", unit);
+pub(crate) static SETTINGS: Query<String, Digest> = Query::new("settings", settings);
+pub(crate) static UNIT: Query<(String, String), Digest> = Query::new("unit", unit);
 pub(crate) static API: Query<(String, String), String> = Query::new("api", api);
 
 /// What decides the answers of a language's provider besides the files, and
@@ -246,7 +246,7 @@ fn root_of(roots: &BTreeSet<String>, path: &str) -> String {
 }
 
 /// The content of every settings file of the language, by path.
-fn settings(graph: &Graph, language: &String) -> Result<Hash, Error> {
+fn settings(graph: &Graph, language: &String) -> Result<Digest, Error> {
     let mut hasher = blake3::Hasher::new();
     let Some(provider) = graph.input(&PROVIDER, language)? else {
         return Ok(hasher.finalize().into());
@@ -269,7 +269,7 @@ fn settings(graph: &Graph, language: &String) -> Result<Hash, Error> {
 
 /// The key of a unit: the provider's identity, the settings files, and its
 /// member paths with their content.
-fn unit(graph: &Graph, (language, id): &(String, String)) -> Result<Hash, Error> {
+fn unit(graph: &Graph, (language, id): &(String, String)) -> Result<Digest, Error> {
     let mut hasher = blake3::Hasher::new();
     let provider = graph.input(&PROVIDER, language)?;
     if let Some(provider) = &provider {

@@ -11,7 +11,7 @@ mod abstain;
 mod base;
 mod builder;
 mod bundled;
-mod cel_rule;
+mod cel_checker;
 mod check;
 mod checks;
 mod compose;

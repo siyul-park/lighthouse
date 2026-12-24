@@ -5,16 +5,16 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, Suppression,
     SuppressionKind, ucm::Applicability,
 };
-use lighthouse_plugin::{Context, Error as PluginError, Rule, RuleManifest};
+use lighthouse_plugin::{Checker, CheckerManifest, Context, Error as PluginError};
 
 use crate::support::{Double, engine_of, project};
 
 /// Reports one finding the tool suppressed itself and one it did not, and
 /// says what it left out.
-struct Wrapped(RuleManifest);
+struct Wrapped(CheckerManifest);
 
-impl Rule for Wrapped {
-    fn manifest(&self) -> &RuleManifest {
+impl Checker for Wrapped {
+    fn manifest(&self) -> &CheckerManifest {
         &self.0
     }
 
@@ -43,7 +43,7 @@ impl Rule for Wrapped {
 }
 
 fn tool() -> Double {
-    let wrapped = Wrapped(RuleManifest {
+    let wrapped = Wrapped(CheckerManifest {
         id: "tool/wrapped".to_owned(),
         uid: None,
         severity: Severity::Error,
@@ -52,7 +52,7 @@ fn tool() -> Double {
         docs: String::new(),
         capabilities: Vec::new(),
         applicability: Applicability::default(),
-        revision: None,
+        digest: None,
         tools: Vec::new(),
     });
     Double::new("tool", vec![Box::new(wrapped)], Vec::new())

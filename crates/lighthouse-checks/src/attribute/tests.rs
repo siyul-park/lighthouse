@@ -56,7 +56,7 @@ fn graph() -> Graph {
     );
     let mut graph = Graph::in_memory(Options::default().data(Arc::new(runtime))).unwrap();
     checks
-        .pulling()
+        .attribute_source()
         .unwrap()
         .inputs(&mut graph, &[], &Workspace::new(""))
         .unwrap();

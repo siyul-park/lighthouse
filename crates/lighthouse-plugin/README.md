@@ -8,7 +8,7 @@ The in-process plugin SPI: the traits and the registry through which rules, fixe
 
 ## Entry points
 
-- `Plugin`, `Rule`, `LanguageProvider`: the traits a plugin implements (bundled code in checks, processes through rpc).
+- `Plugin`, `Checker`, `LanguageProvider`: the traits a plugin implements (bundled code in checks, processes through rpc).
 - `Fixer`: fix proposals.
 - `Registry`, `plugin_of`: registration and lookup.
 - `Memo`: values the rules of one run share.

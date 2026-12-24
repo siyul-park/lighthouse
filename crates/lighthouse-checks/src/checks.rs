@@ -4,22 +4,22 @@
 use std::sync::Arc;
 
 use lighthouse_model::GeneratedSpec;
-use lighthouse_plugin::{LanguageProvider, Plugin, PluginManifest, Rule};
+use lighthouse_plugin::{Checker, LanguageProvider, Plugin, PluginManifest};
 use lighthouse_spec::Catalog;
 
 use crate::{
     Composition, Error,
     bundled::{CORE, core_pack},
-    check::Check,
+    check::RuleChecker,
     fix::Fixer,
     graph::Pulls,
 };
 
-/// A plugin whose compiled rules and fixers are the catalog rules of one pack.
+/// A plugin whose checkers and fixers are the catalog rules of one pack.
 pub struct Checks {
     pulls: Arc<Pulls>,
     manifest: PluginManifest,
-    checks: Vec<Check>,
+    checks: Vec<RuleChecker>,
     fixers: Vec<Fixer>,
     languages: fn() -> Vec<Box<dyn LanguageProvider>>,
 }
@@ -58,7 +58,7 @@ impl Checks {
         let mut checks = Vec::new();
         let mut fixers = Vec::new();
         for rule in catalog.rules().filter(|d| d.id().starts_with(&prefix)) {
-            checks.extend(Check::new(comp, rule)?);
+            checks.extend(RuleChecker::new(comp, rule)?);
             fixers.extend(Fixer::new(comp, rule)?);
         }
         let languages: fn() -> _ = if id == CORE {
@@ -91,7 +91,7 @@ impl Plugin for Checks {
     }
 
     /// The attributes of the checks, pulled from the graph.
-    fn pulling(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::Pulling>> {
+    fn attribute_source(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::AttributeSource>> {
         Some(self.pulls.clone())
     }
 
@@ -110,11 +110,11 @@ impl Plugin for Checks {
     }
 
     /// One rule per check, in catalog order.
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
+    fn checkers(&self) -> Vec<Box<dyn Checker>> {
         self.checks
             .iter()
             .cloned()
-            .map(|c| Box::new(c) as Box<dyn Rule>)
+            .map(|c| Box::new(c) as Box<dyn Checker>)
             .collect()
     }
 

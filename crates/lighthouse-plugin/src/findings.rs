@@ -28,8 +28,8 @@ use lighthouse_model::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Batch, Context, Directives, Documents, Error as PluginError, Models, NO_DOCUMENTS, NoModels,
-    Notices, Queries, Rule, Runtime, Text, Workspace, queries::NoQueries,
+    Batch, Checker, Context, Directives, Documents, Error as PluginError, Models, NO_DOCUMENTS,
+    NoModels, Notices, Queries, Runtime, Text, Workspace, queries::NoQueries,
 };
 
 /// The kind of the answer of a batch, as a rule pulls it.
@@ -79,8 +79,8 @@ pub struct CheckConfig {
     pub params: String,
     pub applies: Applicability,
     /// What the way the rule judges depends on besides the code: the build,
-    /// the plugins, the conventions of the languages and the rule's own
-    /// revision. A change moves exactly the findings of the rule.
+    /// the plugins, the conventions of the languages and the checker's
+    /// digest. A change moves exactly the findings of the rule.
     pub environment: String,
     /// The params of the attributes the rule reads, as the configuration
     /// resolved them, by attribute id.
@@ -229,7 +229,7 @@ pub fn judge(
     judging: &Judging,
 ) -> Result<Findings, Error> {
     let runtime = Runtime::of(graph)?;
-    let rule = rule_of(runtime, id)?;
+    let rule = checker_of(runtime, id)?;
     let params = params_of(config, id)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
@@ -353,7 +353,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
     for ((rule, variant), keys) in by_rule {
         let config = configuration(graph, rule, variant)?;
         let params = params_of(&config, rule)?;
-        let rule = rule_of(runtime, rule)?;
+        let rule = checker_of(runtime, rule)?;
         let held = Held::default();
         let view = View::new(graph, &held)?;
         let mut workspace = runtime.workspace.clone();
@@ -411,7 +411,7 @@ fn findings(
 /// Whether the rule of the node has tools, the programs it starts.
 fn runs_tools(graph: &Graph, (rule, _, _): &(String, String, String)) -> bool {
     Runtime::of(graph)
-        .and_then(|runtime| rule_of(runtime, rule))
+        .and_then(|runtime| checker_of(runtime, rule))
         .is_ok_and(|rule| !rule.manifest().tools.is_empty())
 }
 
@@ -420,7 +420,7 @@ fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
     let config = configuration(graph, rule, variant)?;
     let runtime = Runtime::of(graph)?;
-    let rule = rule_of(runtime, rule)?;
+    let rule = checker_of(runtime, rule)?;
     let identity = tools(graph, rule)?;
     let mut workspace = runtime.workspace.clone();
     let held = Held::default();
@@ -476,7 +476,7 @@ fn batch_paths(
 /// what it said besides.
 fn run_batch(
     graph: &Graph,
-    rule: &dyn Rule,
+    rule: &dyn Checker,
     (config, params): (&CheckConfig, &Params),
     paths: &[PathBuf],
     workspace: &Workspace,
@@ -530,10 +530,10 @@ fn configuration(graph: &Graph, rule: &str, variant: &str) -> Result<Arc<CheckCo
         .ok_or_else(|| Error::Encode(format!("{rule}: no configuration `{variant}`")))
 }
 
-fn rule_of<'r>(runtime: &'r Runtime, id: &str) -> Result<&'r dyn Rule, Error> {
+fn checker_of<'r>(runtime: &'r Runtime, id: &str) -> Result<&'r dyn Checker, Error> {
     runtime
         .registry
-        .rule(id)
+        .checker(id)
         .ok_or_else(|| Error::Encode(format!("no rule `{id}` is registered")))
 }
 
@@ -543,7 +543,7 @@ fn params_of(config: &CheckConfig, id: &str) -> Result<Params, Error> {
 }
 
 /// The identity of the programs the rule runs, each read as an input.
-fn tools(graph: &Graph, rule: &dyn Rule) -> Result<Vec<Arc<String>>, Error> {
+fn tools(graph: &Graph, rule: &dyn Checker) -> Result<Vec<Arc<String>>, Error> {
     rule.manifest()
         .tools
         .iter()
@@ -559,8 +559,8 @@ fn outcome(error: PluginError, id: &str) -> Error {
 }
 
 fn queries_of<'g>(graph: &'g Graph, runtime: &'g Runtime) -> Pulled<'g> {
-    let inner: Box<dyn Queries + 'g> = match runtime.registry.pulling() {
-        Some(pulling) => pulling.queries(graph),
+    let inner: Box<dyn Queries + 'g> = match runtime.registry.attribute_source() {
+        Some(attribute_source) => attribute_source.queries(graph),
         None => Box::new(NoQueries),
     };
     Pulled {

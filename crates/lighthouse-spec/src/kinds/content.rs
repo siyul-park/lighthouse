@@ -2,11 +2,11 @@
 
 use std::{fs::File, io::Read, path::Path};
 
-use lighthouse_graph::{Error, Graph};
+use lighthouse_graph::{Digest, Error, Graph};
 use lighthouse_protocol::hash;
 use serde::{Deserialize, Serialize};
 
-use super::{CONTENT, Hash, OVERLAY, ROOT, STAT};
+use super::{CONTENT, OVERLAY, ROOT, STAT};
 
 const CHUNK: usize = 256 << 10;
 
@@ -18,7 +18,7 @@ const IGNORE_FILES: [&str; 2] = [".gitignore", ".gitattributes"];
 /// SHA-256 of text in memory.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Content {
-    pub blake3: Hash,
+    pub blake3: Digest,
     pub sha256: String,
     pub readable: Readable,
     /// The text of an ignore file, which the walk parses, or of an overlay.

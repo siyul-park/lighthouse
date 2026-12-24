@@ -15,7 +15,7 @@ use std::{
 
 use lighthouse_graph::{Graph, Options as GraphOptions};
 use lighthouse_model::{Document, Params};
-use lighthouse_plugin::{Documents, Registry, Rule};
+use lighthouse_plugin::{Checker, Documents, Registry};
 use lighthouse_spec::{self as spec, AttributeParams, Catalog, Rules};
 use serde_json::{Map, Value, json};
 
@@ -309,7 +309,7 @@ impl Engine {
     /// (`candidates`).
     pub(super) fn document_attributes(
         &self,
-        (selected, inputs): (&[&dyn Rule], &[Input]),
+        (selected, inputs): (&[&dyn Checker], &[Input]),
         documents: &[Document],
         notices: &mut BTreeSet<String>,
     ) -> BTreeMap<String, Value> {

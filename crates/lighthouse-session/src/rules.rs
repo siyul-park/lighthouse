@@ -183,7 +183,7 @@ pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleR
             });
         }
     }
-    for rule in registry.rules() {
+    for rule in registry.checkers() {
         let meta = rule.manifest();
         if all && catalog.rule(&meta.id).is_some() {
             continue;
@@ -261,7 +261,7 @@ pub fn rule_text(session: &Session, id: &str) -> Result<String> {
 /// status, then the rule's capabilities.
 pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<String> {
     let rule = catalog.rule(id);
-    let runtime = registry.rule(id);
+    let runtime = registry.checker(id);
     let mut out = String::new();
     match (rule, runtime) {
         (Some(rule), _) => {
@@ -466,7 +466,7 @@ fn may_not_apply(out: &mut String, catalog: &Catalog, rule: &Rule) {
 fn status(rule: &Rule, registry: &Registry) -> Implementation {
     if rule.has_check() && !rule.status.enforced() {
         Implementation::NotEnforced
-    } else if registry.rule(rule.id()).is_some() && rule.has_check() == rule.automated() {
+    } else if registry.checker(rule.id()).is_some() && rule.has_check() == rule.automated() {
         // A model check has a rule too, but a model judges it: it stays `judged`.
         Implementation::Implemented
     } else if !rule.has_check() {

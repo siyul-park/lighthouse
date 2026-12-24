@@ -49,7 +49,7 @@ pub fn revision(
     rule: &lighthouse_spec::Rule,
     versions: impl Fn(&str) -> Option<String>,
 ) -> Result<(std::collections::BTreeMap<String, String>, String), String> {
-    let check = crate::check::Check::new(comp, rule)
+    let check = crate::check::RuleChecker::new(comp, rule)
         .map_err(|e| e.to_string())?
         .ok_or("the rule has no program check")?;
     let used = check.libraries();
@@ -57,7 +57,7 @@ pub fn revision(
         .iter()
         .map(|(id, version)| (id.clone(), versions(id).unwrap_or_else(|| version.clone())))
         .collect();
-    let revision = crate::check::revision(rule, &shown).map_err(|e| e.to_string())?;
+    let revision = crate::check::digest(rule, &shown).map_err(|e| e.to_string())?;
     Ok((used, revision))
 }
 
@@ -79,7 +79,7 @@ pub fn needs(
         })
     };
     if let Some(rule) = catalog.rules().find(|rule| rule.id() == id) {
-        let check = crate::check::Check::new(comp, rule)
+        let check = crate::check::RuleChecker::new(comp, rule)
             .map_err(|e| e.to_string())?
             .ok_or("the rule has no program check")?;
         let mut found = serde_json::Map::new();

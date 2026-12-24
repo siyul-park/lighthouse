@@ -2,7 +2,7 @@
 
 The cel and command checks, the bundled pack plugins and the composition logic. Layer L2. Never: a concrete plugin.
 
-The checks of the bundled rule packs and the machinery that compiles a rule's `check` and `fix` into a `Rule` and a `Fixer`.
+The checks of the bundled rule packs and the machinery that compiles a rule's `check` and `fix` into a `Checker` and a `Fixer`.
 
 **Depends on:** `lighthouse-model`, `lighthouse-plugin`, `lighthouse-process`, `lighthouse-protocol`, `lighthouse-spec`.
 
