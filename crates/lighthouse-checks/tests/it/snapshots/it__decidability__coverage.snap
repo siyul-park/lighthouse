@@ -21,7 +21,7 @@ design/consumer-interfaces	undecided	model
 design/context-first	undecided	outside-fragment:ternary
 design/coupling	undecided	outside-fragment:ternary
 design/declaration-blocks	undecided	outside-fragment:flatten
-design/declaration-groups	order	fix:move
+design/declaration-groups	order	fix:reorder
 design/encapsulated-platform	undecided	model
 design/encapsulated-state	undecided	model
 design/error-categories	undecided	model

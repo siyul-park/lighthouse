@@ -68,8 +68,9 @@ pub(super) struct Orchestrator<'e> {
 /// A fix that stands applied in the texts of the run.
 struct Previewable {
     proposal: Proposal,
-    /// What it changes, or why that cannot be shown.
-    shown: Result<Preview, DeclinedFix>,
+    /// What it changes, `None` when that is shown for another finding of the
+    /// same change, or why it cannot be shown.
+    shown: Result<Option<Preview>, DeclinedFix>,
 }
 
 impl Orchestrator<'_> {

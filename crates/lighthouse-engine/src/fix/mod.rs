@@ -399,6 +399,8 @@ pub struct PreviewedFix {
     /// model is made for all the findings of a file, and applied for them
     /// all.
     pub batch: Vec<Fingerprint>,
+    /// How many findings the change is for, this one among them.
+    pub findings: usize,
 }
 
 /// A file's text before and after the run.
@@ -427,6 +429,9 @@ pub struct DeclinedFix {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedFix {
     pub fingerprint: Fingerprint,
+    /// The change it is part of, named by the first finding it was applied
+    /// for: findings that one change of a `round` fixes share it.
+    pub fix: Fingerprint,
     pub rule_id: String,
     pub fixer: FixedBy,
     pub description: String,
@@ -435,7 +440,7 @@ pub struct AppliedFix {
     pub files: Vec<PathBuf>,
     pub round: usize,
     /// What the fix changes, kept only in a dry run, where no fix is written:
-    /// `None` when it could not be shown.
+    /// `None` when it is shown for another finding of the fix, or cannot be.
     pub preview: Option<Preview>,
     /// Whether it is a safe fix of what the change of others introduced, in a
     /// file several of them edited: what it writes belongs to no one of them.

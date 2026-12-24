@@ -149,7 +149,7 @@ pub(super) fn proposal(finding: &Diagnostic) -> Proposal {
         description: "model fix".to_owned(),
         safety: Safety::Unsafe,
         priority: 0,
-        edits: Vec::new(),
+        edits: Vec::new().into(),
         files: vec![finding.file.clone()],
         aim: Aim::Finding,
         chain: 0,

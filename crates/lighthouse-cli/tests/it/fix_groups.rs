@@ -512,3 +512,24 @@ fn proposals_of_two_order_rules_over_several_impl_blocks_keep_every_declaration(
         .unwrap();
     assert_eq!(read(&dir, "src/lib.rs"), fixed, "the second fix is a no-op");
 }
+
+/// A constant after its type and a constructor after a method: two findings,
+/// of which the constructor's is the late one.
+const LATE: &str = "pub struct Store;\n\nconst LIMIT: u8 = 3;\n\nimpl Store {\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n\n    /// New.\n    #[must_use]\n    pub fn new() -> Self {\n        Store\n    }\n}\n";
+const LATE_ORDERED: &str = "const LIMIT: u8 = 3;\n\npub struct Store;\n\nimpl Store {\n    /// New.\n    #[must_use]\n    pub fn new() -> Self {\n        Store\n    }\n\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n}\n";
+
+#[test]
+fn a_late_constructor_is_placed_by_the_one_fix_of_its_file() {
+    let dir = rust_project(LATE, "");
+
+    lighthouse(dir.path())
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("(2 findings)"))
+        .stderr(predicate::str::contains(
+            "1 fix(es) applied for 2 findings, 0 left alone",
+        ));
+
+    assert_eq!(read(&dir, "src/lib.rs"), LATE_ORDERED);
+}

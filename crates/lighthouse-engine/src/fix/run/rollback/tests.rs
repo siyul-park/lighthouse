@@ -17,7 +17,7 @@ fn moving(key: &str, edits: Vec<TextEdit>) -> Proposal {
         description: "tidy".to_owned(),
         safety: Safety::Safe,
         priority: 0,
-        edits,
+        edits: edits.into(),
         files: vec!["f.rs".into()],
         aim: Aim::Finding,
         chain: 0,

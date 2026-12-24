@@ -104,7 +104,7 @@ impl Proposer<'_> {
         let made = Made {
             description: fix.description.clone(),
             safety: Safety::Safe,
-            edits,
+            edits: edits.into(),
             bases,
             moves_only: false,
         };

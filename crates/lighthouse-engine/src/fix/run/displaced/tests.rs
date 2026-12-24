@@ -143,7 +143,7 @@ fn proposal(key: &str, edits: Vec<TextEdit>) -> Proposal {
         safety: Safety::Safe,
         priority: 0,
         files: edits.iter().map(|e| e.file.clone()).collect(),
-        edits,
+        edits: edits.into(),
         aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),

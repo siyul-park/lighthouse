@@ -23,7 +23,7 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::Program;
+use lighthouse_spec::{FixScope, Program};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -31,7 +31,7 @@ use super::{
     edits::TextEdit,
     lower::Sources,
     model::{Class, Event, ModelFixer},
-    node::{Ask, FIX, FIXING, Fixed, Fixing, Made},
+    node::{Ask, FIX, FIXING, Fixed, Fixing, Made, Subject},
     program::is_filter,
 };
 use crate::{Engine, Error, Outcome, Overlays, Place, engine::Scopes, tools};
@@ -61,7 +61,8 @@ pub(super) struct Proposal {
     pub(super) safety: Safety,
     /// Which proposal wins when those of a round overlap: the higher.
     pub(super) priority: i32,
-    pub(super) edits: Vec<TextEdit>,
+    /// Shared by the proposals of one node.
+    pub(super) edits: Arc<Vec<TextEdit>>,
     /// The files the edits are in, sorted.
     pub(super) files: Vec<PathBuf>,
     pub(super) aim: Aim,
@@ -400,7 +401,17 @@ impl<'e> Proposer<'e> {
             ));
         }
         sources.text(&finding.file)?;
-        Ok(Some(self.asked(outcome, finding, None)))
+        let mut ask = self.asked(outcome, finding, None);
+        let name = self.run.fixer.as_deref().unwrap_or(&finding.rule_id);
+        if fixer.per_file(analysis) && self.plan.scope(name) != FixScope::Symbol {
+            // The findings of the file then ask one thing, which the graph
+            // answers once.
+            ask.subject = Subject::File {
+                rule: finding.rule_id.clone(),
+                file: finding.file.clone(),
+            };
+        }
+        Ok(Some(ask))
     }
 
     /// What a fix by a command is asked, or why it cannot be; `None` for a
@@ -431,12 +442,14 @@ impl<'e> Proposer<'e> {
 
     fn asked(&self, outcome: &Outcome, finding: &Diagnostic, program: Option<Program>) -> Ask {
         Ask {
-            finding: finding.clone(),
-            attributes: outcome
-                .attributes
-                .get(&finding.fingerprint)
-                .cloned()
-                .unwrap_or_default(),
+            subject: Subject::Finding {
+                finding: Box::new(finding.clone()),
+                attributes: outcome
+                    .attributes
+                    .get(&finding.fingerprint)
+                    .cloned()
+                    .unwrap_or_default(),
+            },
             params: outcome
                 .params
                 .get(&finding.fingerprint)
@@ -463,7 +476,7 @@ impl<'e> Proposer<'e> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .set_overlays(graph, overlays)?;
-        let rules: BTreeSet<&str> = asks.iter().map(|a| a.finding.rule_id.as_str()).collect();
+        let rules: BTreeSet<&str> = asks.iter().map(|a| a.subject.rule()).collect();
         for rule in rules {
             if let Some(fixing) = self.fixing(rule) {
                 graph.set_input(&FIXING, &rule.to_owned(), fixing, Durability::Stable)?;

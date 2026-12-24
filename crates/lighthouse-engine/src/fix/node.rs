@@ -1,4 +1,5 @@
-//! Fixes as queries: `fix(rule, finding)` is the edits of one finding, lowered
+//! Fixes as queries: `fix(rule, finding)` is the edits of one finding, or of
+//! one file when the fix reads nothing of a finding, lowered
 //! to text and held to the scope of its fix. What the fixer reads of the code
 //! model, of the indexes and of the text of the file is recorded as the
 //! dependencies of the node, so a round whose edits moved none of them
@@ -8,14 +9,15 @@
 //! file or the program moves, and a query that starts a program says so, as
 //! the check of a command does.
 //!
-//! What the node is asked is its key: the finding with the attributes and the
-//! params it was judged with, and for a command the program. How the fix of
+//! What the node is asked is its key: the finding with the attributes it was
+//! judged with, or the file alone, with the params, and for a command the program. How the fix of
 //! the rule is made is the input `fixing`, set by the host each round: it
 //! moves exactly the nodes of the rule.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use lighthouse_graph::{Error, Graph, Input, Query, VERSION};
@@ -41,8 +43,8 @@ use super::{
 /// its own. `Stable`.
 pub(super) static FIXING: Input<String, Fixing> = Input::new("fixing");
 
-/// The fix of a finding, by the rule and the finding as [`Ask`] states it in
-/// JSON.
+/// The fix of a finding or of a file, by the rule and what is asked as
+/// [`Ask`] states it in JSON.
 pub(super) static FIX: Query<(String, String), Fixed> =
     Query::new("fix", fix).starting_program(runs_program);
 
@@ -51,11 +53,6 @@ pub(super) static FIX: Query<(String, String), Fixed> =
 /// JSON: built once, whatever the findings, and pulled by the node of each.
 /// `Null` when the fixer shares nothing.
 pub(super) static VALUES: Query<(String, String), Value> = Query::new("values", values).transient();
-
-/// The reorder of a file as lowered, by its operations: every finding of the
-/// file asks for the same one, which is lowered once for them.
-static REORDERED: Query<Operations, Result<Lowered, String>> =
-    Query::new("reordered", reordered).transient();
 
 /// The file the values of a rule are of, and the params the rule ran with.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,11 +70,6 @@ impl Where {
         )
     }
 }
-
-/// The operations of a fix in JSON, as a key of the graph, whose own encoding
-/// cannot hold them.
-#[derive(Debug, Serialize, Deserialize)]
-struct Operations(String);
 
 /// The text edits of operations, and the digest of each file they are in as
 /// they were made over it.
@@ -99,23 +91,57 @@ pub(super) struct Fixing {
     pub(super) revision: String,
 }
 
-/// What a fix is asked for: a finding as the check judged it.
+/// What a fix is asked for.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Ask {
-    pub(super) finding: Diagnostic,
-    /// What the analysis knew about the finding's subject.
-    pub(super) attributes: Value,
-    /// The params the finding's rule ran with.
+    pub(super) subject: Subject,
+    /// The params the rule ran with.
     pub(super) params: Params,
     /// The program of a fix by a command, for the language of the file.
     pub(super) program: Option<Program>,
 }
 
+/// What is to be fixed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) enum Subject {
+    /// A finding as the check judged it, with what the analysis knew about its
+    /// subject.
+    Finding {
+        finding: Box<Diagnostic>,
+        attributes: Value,
+    },
+    /// Every finding a rule has in a file, for a fix that reads none of them.
+    File { rule: String, file: PathBuf },
+}
+
+impl Subject {
+    pub(super) fn rule(&self) -> &str {
+        match self {
+            Self::Finding { finding, .. } => &finding.rule_id,
+            Self::File { rule, .. } => rule,
+        }
+    }
+
+    fn file(&self) -> &Path {
+        match self {
+            Self::Finding { finding, .. } => &finding.file,
+            Self::File { file, .. } => file,
+        }
+    }
+
+    fn finding(&self) -> Option<&Diagnostic> {
+        match self {
+            Self::Finding { finding, .. } => Some(finding),
+            Self::File { .. } => None,
+        }
+    }
+}
+
 impl Ask {
-    /// The key of the node that answers this for the rule `rule`.
+    /// The key of the node that answers this.
     pub(super) fn key(&self) -> (String, String) {
         (
-            self.finding.rule_id.clone(),
+            self.subject.rule().to_owned(),
             serde_json::to_string(self).unwrap_or_default(),
         )
     }
@@ -134,7 +160,8 @@ pub(super) struct Made {
     pub(super) description: String,
     /// The safety the fixer claims, before the project's word.
     pub(super) safety: Safety,
-    pub(super) edits: Vec<TextEdit>,
+    /// Shared by the proposals of every finding the node answers for.
+    pub(super) edits: Arc<Vec<TextEdit>>,
     /// The digest of each file the edits are in, as the fix was made over it.
     pub(super) bases: BTreeMap<PathBuf, String>,
     /// The edits come from operations that only move declarations.
@@ -152,7 +179,7 @@ impl Base for NodeBase<'_> {
         self.view
     }
 
-    fn text(&self, path: &std::path::Path) -> Option<String> {
+    fn text(&self, path: &Path) -> Option<String> {
         self.sources.text(path).ok().map(|text| text.to_string())
     }
 }
@@ -228,14 +255,14 @@ fn proposed(
     fixing: &Fixing,
     (runtime, view, sources): (&Runtime, &dyn CodeModel, &Sources),
 ) -> Result<Made, String> {
-    let finding = &ask.finding;
+    let (rule_id, file) = (ask.subject.rule(), ask.subject.file());
     let fixer = runtime
         .registry()
         .fixer(&fixing.fixer)
         .ok_or_else(|| format!("fixer `{}` is not registered", fixing.fixer))?;
-    let text = sources.text(&finding.file)?;
+    let text = sources.text(file)?;
     let rule = FixRule {
-        id: finding.rule_id.clone(),
+        id: rule_id.to_owned(),
         requirement: fixing.requirement.clone(),
         context: fixing.context.clone(),
     };
@@ -244,15 +271,19 @@ fn proposed(
         .query(
             &VALUES,
             &Where {
-                file: finding.file.clone(),
+                file: file.to_owned(),
                 params: ask.params.clone(),
             }
-            .key(&finding.rule_id),
+            .key(rule_id),
         )
         .map_err(|e| format!("{e}"))?;
     let request = FixRequest {
-        finding,
-        attributes: &ask.attributes,
+        file,
+        finding: ask.subject.finding(),
+        attributes: match &ask.subject {
+            Subject::Finding { attributes, .. } => attributes,
+            Subject::File { .. } => &Value::Null,
+        },
         rule: &rule,
         params: &ask.params,
         project: view,
@@ -271,39 +302,17 @@ fn proposed(
             ops,
             safety,
         } => {
-            let reorders = ops.iter().any(|op| matches!(op, EditOp::Reorder { .. }));
-            let (edits, bases) = if reorders {
-                let key = Operations(serde_json::to_string(&ops).map_err(|e| format!("{e}"))?);
-                let shared = graph.query(&REORDERED, &key).map_err(|e| format!("{e}"))?;
-                (*shared).clone()?
-            } else {
-                lowered(&ops, runtime, view, sources)?
-            };
-            within(fixing.scope, finding, &edits, (view, sources))?;
+            let (edits, bases) = lowered(&ops, runtime, view, sources)?;
+            within(fixing.scope, &ask.subject, &edits, (view, sources))?;
             Ok(Made {
                 description,
                 safety,
-                edits,
+                edits: edits.into(),
                 bases,
                 moves_only: moves_only(&ops),
             })
         }
     }
-}
-
-fn reordered(graph: &Graph, ops: &Operations) -> Result<Result<Lowered, String>, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
-    let ops: Vec<EditOp> = serde_json::from_str(&ops.0)
-        .map_err(|e| Error::Encode(format!("the operations cannot be read: {e}")))?;
-    let runtime = Runtime::of(graph)?;
-    let held = Held::default();
-    let view = View::new(graph, &held)?;
-    let sources = Sources::graph(&runtime.workspace().root, &view, graph);
-    let made = lowered(&ops, runtime, &view, &sources);
-    if let Some(error) = view.failure() {
-        return Err(error);
-    }
-    Ok(made)
 }
 
 /// The fix of a program that prints the new text of the file.
@@ -312,7 +321,7 @@ fn commanded(
     fixing: &Fixing,
     (runtime, view, sources): (&Runtime, &dyn CodeModel, &Sources),
 ) -> Result<Made, String> {
-    let (finding, Some(program)) = (&ask.finding, &ask.program) else {
+    let (Some(finding), Some(program)) = (ask.subject.finding(), &ask.program) else {
         return Err("the fix has no program".to_owned());
     };
     let text = sources.text(&finding.file)?;
@@ -343,7 +352,7 @@ fn commanded(
     Ok(Made {
         description: fixing.description.clone(),
         safety: Safety::Safe,
-        edits,
+        edits: edits.into(),
         bases,
         moves_only: false,
     })
@@ -353,7 +362,7 @@ fn commanded(
 /// the same check as for the files a command or an agent changed.
 fn within(
     scope: FixScope,
-    finding: &Diagnostic,
+    subject: &Subject,
     edits: &[TextEdit],
     (view, sources): (&dyn CodeModel, &Sources),
 ) -> Result<(), String> {
@@ -366,19 +375,18 @@ fn within(
         let of_file: Vec<&TextEdit> = edits.iter().filter(|e| &e.file == file).collect();
         changes.insert(file.clone(), Change::Text(apply(&old, &of_file)?));
     }
-    let extents = if scope == FixScope::Symbol {
-        vec![choose_extent(
+    let extents = match subject.finding() {
+        Some(finding) if scope == FixScope::Symbol => vec![choose_extent(
             view,
             finding,
             sources.text(&finding.file)?.as_str(),
-        )?]
-    } else {
-        Vec::new()
+        )?],
+        _ => Vec::new(),
     };
     let bounds = Bounds {
         who: "the fix",
         scope,
-        file: &finding.file,
+        file: subject.file(),
         extents: &extents,
     };
     accept(changes, &bounds, &NodeBase { view, sources })

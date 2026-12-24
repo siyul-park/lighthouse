@@ -14,6 +14,7 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use lighthouse_model::{Diagnostic, Fingerprint, Safety};
@@ -187,7 +188,7 @@ impl Proposer<'_> {
 /// findings, all with the one edit that replaces each file the run changed,
 /// over the text the run started from.
 fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Proposal> {
-    let edits: Vec<TextEdit> = run
+    let edits: Arc<Vec<TextEdit>> = run
         .files
         .iter()
         .map(|(file, (before, after))| TextEdit {
@@ -196,7 +197,8 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
             text: after.clone(),
             rank: 0,
         })
-        .collect();
+        .collect::<Vec<_>>()
+        .into();
     let bases: BTreeMap<PathBuf, String> = run
         .files
         .iter()

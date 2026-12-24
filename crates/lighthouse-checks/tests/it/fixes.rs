@@ -186,7 +186,8 @@ fn run(
         text,
     })?;
     fixer.fix(&FixRequest {
-        finding,
+        file: &finding.file,
+        finding: Some(finding),
         attributes: &natives,
         rule: &rule,
         params: &params,
@@ -726,4 +727,47 @@ fn a_fix_whose_file_variable_reads_one_that_fails_names_the_one_that_failed() {
         error.starts_with("local/probe: fix: variable `broken`: "),
         "{error}"
     );
+}
+
+#[test]
+fn a_fix_that_reads_nothing_of_a_finding_is_the_files() {
+    let per_file = |edits: &str| {
+        let fix = format!("safety: unsafe\ntype: cel\nedits: \"{edits}\"");
+        local(&fix).per_file("rust")
+    };
+
+    assert!(per_file("[reorder(request.file.symbols)]"));
+    assert!(!per_file("[remove(request.finding.span)]"));
+    assert!(!per_file("[remove(object)]"));
+    assert!(!per_file(
+        "request.module.path == '' ? [] : [reorder(request.file.symbols)]"
+    ));
+}
+
+#[test]
+fn only_errors_which_no_judgment_hides_are_fixed_for_the_whole_file() {
+    // Such a fix moves what every finding of the file is about, also one that
+    // a judgment would hide, so it is for errors, which none hides.
+    let catalog = lighthouse_test_support::bundled();
+    let mut whole = Vec::new();
+    for pack in ["core", "design", "testing"] {
+        let plugin = Checks::new(&lighthouse_test_support::composition(), pack, catalog).unwrap();
+        whole.extend(
+            plugin
+                .fixers()
+                .iter()
+                .filter(|fixer| {
+                    ["go", "rust"]
+                        .iter()
+                        .any(|language| fixer.per_file(language))
+                })
+                .map(|fixer| fixer.manifest().id.clone()),
+        );
+    }
+
+    assert_eq!(whole, ["design/declaration-groups", "testing/file-layout"]);
+    for id in whole {
+        let rule = catalog.rule(&id).unwrap();
+        assert_eq!(rule.severity, Some(Severity::Error), "{id}");
+    }
 }

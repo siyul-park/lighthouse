@@ -22,6 +22,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use lighthouse_model::{Fingerprint, Preview, Safety};
@@ -119,13 +120,16 @@ pub(super) fn fold(
             }
             let model = kept[index].fixer == FixedBy::Model;
             let edit = restated(&file, base, end, model);
+            let mut edits = Vec::clone(&kept[index].edits);
+            edits.retain(|e| e.file != file);
+            edits.extend(edit);
+            let edits = Arc::new(edits);
             let sharing = merged
                 .iter_mut()
                 .filter(|(_, into)| *into == fingerprint)
                 .map(|(p, _)| p);
             for p in std::iter::once(&mut kept[index]).chain(sharing) {
-                p.edits.retain(|e| e.file != file);
-                p.edits.extend(edit.clone());
+                p.edits = Arc::clone(&edits);
             }
         }
     }
@@ -363,6 +367,7 @@ impl Orchestrator<'_> {
                 None
             };
             self.applied.push(AppliedFix {
+                fix: p.fingerprint.clone(),
                 fingerprint: p.fingerprint,
                 rule_id: p.rule_id,
                 fixer: p.fixer,
@@ -389,7 +394,7 @@ impl Orchestrator<'_> {
             .collect();
         let whole = Proposal {
             files: files.to_vec(),
-            edits,
+            edits: edits.into(),
             ..p.clone()
         };
         preview_of(&whole, |file| {
