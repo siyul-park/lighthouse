@@ -8,7 +8,7 @@ use std::{borrow::Cow, sync::LazyLock};
 use regex::Regex;
 
 /// What a secret is replaced with.
-pub const REDACTED: &str = "[REDACTED]";
+pub(crate) const REDACTED: &str = "[REDACTED]";
 
 /// `(name, pattern, replacement)`: a replacement may keep the part before the
 /// secret (`$1`).

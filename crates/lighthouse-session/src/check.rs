@@ -103,11 +103,11 @@ pub enum CheckReport {
 /// A finished run with what the store decided about it.
 pub struct Checked {
     pub run: Run,
-    pub catalog: Arc<Catalog>,
+    pub(crate) catalog: Arc<Catalog>,
     pub remembered: Remembered,
     /// Every suppressed finding with its suppression, the ones a directive in
     /// the code declares and the ones recorded outside it.
-    pub suppressions: Vec<Suppressed>,
+    pub(crate) suppressions: Vec<Suppressed>,
     /// What the user should know, in the order it happened.
     pub notices: Vec<String>,
     /// The project root, to read the files SARIF columns are measured in.
