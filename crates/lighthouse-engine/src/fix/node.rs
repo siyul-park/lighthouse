@@ -23,7 +23,7 @@ use std::{
 use lighthouse_graph::{Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Diagnostic, Params, Safety,
-    ucm::{Capability, CodeModel, EditOp, FixOutcome, Held, View},
+    ucm::{Capability, CodeModel, EditOp, FixOutcome, Held, SymbolId, View},
 };
 use lighthouse_plugin::{FixRequest, FixRule, Runtime, ValuesRequest};
 use lighthouse_protocol::hash;
@@ -73,7 +73,12 @@ impl Where {
 
 /// The text edits of operations, and the digest of each file they are in as
 /// they were made over it.
-type Lowered = (Vec<TextEdit>, BTreeMap<PathBuf, String>);
+struct Lowered {
+    edits: Vec<TextEdit>,
+    bases: BTreeMap<PathBuf, String>,
+    /// The declarations a reorder could not bring where its order wants them.
+    left: BTreeMap<SymbolId, String>,
+}
 
 /// How the fix of one rule is made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,6 +104,9 @@ pub(super) struct Ask {
     pub(super) params: Params,
     /// The program of a fix by a command, for the language of the file.
     pub(super) program: Option<Program>,
+    /// The declarations of the file a finding of the rule about which is
+    /// hidden, sorted: a reorder leaves them where they are.
+    pub(super) held: Vec<SymbolId>,
 }
 
 /// What is to be fixed.
@@ -166,6 +174,9 @@ pub(super) struct Made {
     pub(super) bases: BTreeMap<PathBuf, String>,
     /// The edits come from operations that only move declarations.
     pub(super) moves_only: bool,
+    /// The declarations the fix leaves where they are against its order, and
+    /// why: a finding about one is not fixed by it.
+    pub(super) left: BTreeMap<SymbolId, String>,
 }
 
 /// The project as the node reads it, for the scope of a fix.
@@ -302,7 +313,7 @@ fn proposed(
             ops,
             safety,
         } => {
-            let (edits, bases) = lowered(&ops, runtime, view, sources)?;
+            let Lowered { edits, bases, left } = lowered(&ops, &ask.held, runtime, view, sources)?;
             within(fixing.scope, &ask.subject, &edits, (view, sources))?;
             Ok(Made {
                 description,
@@ -310,6 +321,7 @@ fn proposed(
                 edits: edits.into(),
                 bases,
                 moves_only: moves_only(&ops),
+                left,
             })
         }
     }
@@ -355,6 +367,7 @@ fn commanded(
         edits: edits.into(),
         bases,
         moves_only: false,
+        left: BTreeMap::new(),
     })
 }
 
@@ -397,12 +410,13 @@ fn within(
 /// The text edits of `ops`, lowered over `view`.
 fn lowered(
     ops: &[EditOp],
+    held: &[SymbolId],
     runtime: &Runtime,
     view: &dyn CodeModel,
     sources: &Sources,
 ) -> Result<Lowered, String> {
     let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);
-    let lowerer = Lowerer::new(view, sources, &complete);
+    let lowerer = Lowerer::new(view, sources, &complete).holding(held);
     let mut edits = Vec::new();
     for op in ops {
         edits.extend(
@@ -412,7 +426,8 @@ fn lowered(
         );
     }
     if edits.is_empty() {
-        return Err("the fix changes nothing".to_owned());
+        let why = lowerer.into_left().into_values().next();
+        return Err(why.unwrap_or_else(|| "the fix changes nothing".to_owned()));
     }
     if self_overlap(&edits) {
         return Err("the edits of the fix overlap each other".to_owned());
@@ -432,7 +447,11 @@ fn lowered(
             );
         }
     }
-    Ok((edits, bases))
+    Ok(Lowered {
+        edits,
+        bases,
+        left: lowerer.into_left(),
+    })
 }
 
 /// Whether the provider of `language` declares `capability`.

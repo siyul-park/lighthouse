@@ -11,7 +11,7 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -19,7 +19,7 @@ use std::{
 use lighthouse_graph::{Durability, Graph, Input};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Safety,
-    ucm::{Capability, Requirements, Unmet},
+    ucm::{Capability, Requirements, SymbolId, Unmet},
 };
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
@@ -72,9 +72,6 @@ pub(super) struct Proposal {
     /// The digest of each file the edits are in, as the fix was made over it:
     /// the edits apply only over that text.
     pub(super) bases: BTreeMap<PathBuf, String>,
-    /// The findings the fix was made for, this one among them: a run of an
-    /// agent is for all the findings of a file.
-    pub(super) batch: Vec<Fingerprint>,
     /// The edits come from operations that only move declarations, so that the
     /// edits of a round on one file must keep its declarations together.
     pub(super) moves_only: bool,
@@ -111,6 +108,9 @@ pub(super) enum Taking<'a> {
         findings: &'a BTreeSet<Fingerprint>,
     },
 }
+
+/// The declarations of the hidden findings of each rule and file.
+type Hidden<'o> = BTreeMap<(&'o str, &'o Path), BTreeSet<SymbolId>>;
 
 /// What a fix run asks of fixers: the findings it takes up and the proposals
 /// the fixers make of them.
@@ -181,7 +181,8 @@ impl<'e> Proposer<'e> {
             declined.insert(finding.fingerprint.clone(), declining(finding, reason));
         };
         let (scopes, _) = Scopes::new(&self.run.paths, &self.engine.ws.root)?;
-        let mut asks = Vec::new();
+        let mut asks: Vec<Ask> = Vec::new();
+        let hidden = self.hidden(outcome);
         for finding in self.select(outcome, &scopes, taking) {
             let binding = self.binding(&finding.rule_id);
             let model = binding.as_ref().is_some_and(|b| b.fixer == FixedBy::Model);
@@ -228,6 +229,12 @@ impl<'e> Proposer<'e> {
                 continue;
             }
             let slot = self.slot(outcome, finding, &binding, (&sources, overlays), &mut asks);
+            if let Slot::Asked(at) = slot
+                && asks[at].program.is_none()
+                && let Some(held) = hidden.get(&(finding.rule_id.as_str(), finding.file.as_path()))
+            {
+                asks[at].held = held.iter().cloned().collect();
+            }
             slots.push((finding, binding, slot));
         }
         let fixed = self.pull(outcome, overlays, &asks)?;
@@ -291,6 +298,30 @@ impl<'e> Proposer<'e> {
             .filter(|d| !self.run.skip.contains(&d.fingerprint))
             .filter(|d| explicit || self.binding(&d.rule_id).is_some())
             .collect()
+    }
+
+    /// The declarations a finding about which is hidden, by a directive or a
+    /// judgment, by rule and file.
+    fn hidden<'o>(&self, outcome: &'o Outcome) -> Hidden<'o> {
+        let judged = outcome
+            .diagnostics
+            .iter()
+            .filter(|d| self.run.skip.contains(&d.fingerprint));
+        let mut hidden = Hidden::new();
+        for d in outcome
+            .suppressed
+            .iter()
+            .map(|s| &s.diagnostic)
+            .chain(judged)
+        {
+            if let Some(id) = d.symbol.as_deref().and_then(SymbolId::parse) {
+                hidden
+                    .entry((d.rule_id.as_str(), d.file.as_path()))
+                    .or_default()
+                    .insert(id);
+            }
+        }
+        hidden
     }
 
     fn binding(&self, rule: &str) -> Option<FixBinding> {
@@ -456,6 +487,7 @@ impl<'e> Proposer<'e> {
                 .cloned()
                 .unwrap_or_default(),
             program,
+            held: Vec::new(),
         }
     }
 
@@ -555,6 +587,10 @@ impl<'e> Proposer<'e> {
         binding: &FixBinding,
         made: &Made,
     ) -> Result<Proposal, String> {
+        let subject = finding.symbol.as_deref().and_then(SymbolId::parse);
+        if let Some(why) = subject.and_then(|id| made.left.get(&id)) {
+            return Err(why.clone());
+        }
         let safety = self.plan.safety(&finding.rule_id, made.safety, binding.cap);
         if safety == Safety::Unsafe && self.applies_previews() {
             return Err(NOT_KEPT.to_owned());
@@ -573,7 +609,6 @@ impl<'e> Proposer<'e> {
             aim: Aim::Finding,
             chain: 0,
             bases: made.bases.clone(),
-            batch: vec![finding.fingerprint.clone()],
             moves_only: made.moves_only,
         })
     }

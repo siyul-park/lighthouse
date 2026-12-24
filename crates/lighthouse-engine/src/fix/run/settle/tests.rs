@@ -20,7 +20,6 @@ fn proposal(file: &str, edits: Vec<TextEdit>) -> Proposal {
         aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
-        batch: Vec::new(),
         moves_only: false,
     }
 }

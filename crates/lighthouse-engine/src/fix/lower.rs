@@ -154,7 +154,21 @@ impl<'a> Lowerer<'a> {
             project,
             sources,
             complete,
+            held: &[],
+            left: RefCell::default(),
         }
+    }
+
+    /// The same, whose reorders leave `held` where they are.
+    pub(crate) fn holding(mut self, held: &'a [SymbolId]) -> Self {
+        self.held = held;
+        self
+    }
+
+    /// The declarations a reorder left where they are against its order, and
+    /// why.
+    pub(crate) fn into_left(self) -> BTreeMap<SymbolId, String> {
+        self.left.into_inner()
     }
 
     /// The text edits of one operation, or why it cannot be lowered.
@@ -277,10 +291,7 @@ impl<'a> Lowerer<'a> {
             ));
         }
         if moved.container != beside.container || moved.scope != beside.scope {
-            return Err(format!(
-                "`{}` and `{}` are not in the same block, so moving one next to the other would change what it belongs to",
-                moved.symbol.name, beside.symbol.name
-            ));
+            return Err(apart(&moved.symbol.name, &beside.symbol.name));
         }
         let text = self.sources.text(&file)?;
         let survey = self.survey(&file)?;
@@ -346,6 +357,7 @@ impl<'a> Lowerer<'a> {
             return Err("the declarations to reorder do not share the named owner".to_owned());
         }
         let text = self.sources.text(&file)?;
+        self.split_off(&blocks);
         let blocks = self.units(blocks)?;
         let survey = self.survey(&file)?;
         let mut containers: BTreeMap<(Option<usize>, Option<&SymbolId>), Vec<&Block>> =
@@ -403,24 +415,70 @@ impl<'a> Lowerer<'a> {
         Ok(edits)
     }
 
-    /// `blocks` as the reorder moves them. A declaration directly inside a `(`
+    /// Leaves where it is each declaration of `blocks`, listed in the order
+    /// wanted, that is to go before one of its owner in a block that opens
+    /// earlier, as a method does in another `impl`: moving it within its own
+    /// block would change the file and not bring it there.
+    fn split_off(&self, blocks: &[Block]) {
+        let mut earliest: BTreeMap<&SymbolId, &Block> = BTreeMap::new();
+        for block in blocks.iter().rev() {
+            let Some(owner) = &block.symbol.owner else {
+                continue;
+            };
+            match earliest.get(owner) {
+                Some(other) if other.container < block.container => {
+                    let why = apart(&block.symbol.name, &other.symbol.name);
+                    self.left.borrow_mut().insert(block.symbol.id.clone(), why);
+                }
+                _ => {
+                    earliest.insert(owner, block);
+                }
+            }
+        }
+    }
+
+    /// Whether the reorder leaves `id` where it is.
+    fn stays(&self, id: &SymbolId) -> bool {
+        self.held.contains(id) || self.left.borrow().contains_key(id)
+    }
+
+    /// `blocks` as the reorder moves them, without those that stay. A declaration directly inside a `(`
     /// container is one of a grouped declaration, as Go's `const ( ... )`
     /// (providers of other languages report no symbol there). The specs of
     /// one are a single block, the declaration from its first line, with the
     /// comments that lead it, to its closing paren, put where its first spec
     /// is listed. The reorder is declined when the order would split it: its
     /// specs are not listed together and in file order, or one is not listed.
+    /// One whose finding is hidden keeps the whole declaration where it is.
     fn units(&self, blocks: Vec<Block>) -> Result<Vec<Block>, String> {
         let listed: BTreeSet<SymbolId> = blocks.iter().map(|b| b.symbol.id.clone()).collect();
+        let held: BTreeMap<usize, String> = blocks
+            .iter()
+            .filter(|b| self.held.contains(&b.symbol.id))
+            .filter_map(|b| Some((b.group.and(b.container)?, b.symbol.name.clone())))
+            .collect();
         let mut units = Vec::new();
         let mut first: BTreeMap<usize, String> = BTreeMap::new();
         let mut previous: Option<(usize, usize, String)> = None;
         for block in blocks {
             let Some(open) = block.group.and(block.container) else {
-                units.push(block);
+                if !self.stays(&block.symbol.id) {
+                    units.push(block);
+                }
                 previous = None;
                 continue;
             };
+            if let Some(held) = held.get(&open) {
+                if !self.held.contains(&block.symbol.id) {
+                    let why = format!(
+                        "`{}` is declared together with `{held}`, whose finding is hidden, so they stay where they are",
+                        block.symbol.name
+                    );
+                    self.left.borrow_mut().insert(block.symbol.id.clone(), why);
+                }
+                previous = None;
+                continue;
+            }
             let last = previous.replace((open, block.lines.start, block.symbol.name.clone()));
             let Some(head) = first.get(&open) else {
                 first.insert(open, block.symbol.name.clone());
@@ -592,6 +650,11 @@ pub(crate) struct Lowerer<'a> {
     sources: &'a Sources<'a>,
     /// Whether the provider of a language declares `complete-references`.
     complete: &'a dyn Fn(&str) -> bool,
+    /// The declarations a reorder is not to move: a finding about each is
+    /// hidden.
+    held: &'a [SymbolId],
+    /// Those a reorder left where they are against its order, and why.
+    left: RefCell<BTreeMap<SymbolId, String>>,
 }
 
 /// The texts of the files an operation touches: the overlay of the round, else
@@ -657,6 +720,13 @@ fn code_follows(rest: &str) -> bool {
         return false;
     }
     !(rest.starts_with("/*") && rest.find("*/") == rest.len().checked_sub(2))
+}
+
+/// Why `a` is not put next to `b`.
+fn apart(a: &str, b: &str) -> String {
+    format!(
+        "`{a}` and `{b}` are not in the same block, so moving one next to the other would change what it belongs to"
+    )
 }
 
 /// The edits that move the blocks of `current` (in file order) that are not in

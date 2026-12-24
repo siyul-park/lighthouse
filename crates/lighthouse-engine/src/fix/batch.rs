@@ -17,7 +17,7 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_model::{Diagnostic, Fingerprint, Safety};
+use lighthouse_model::{Diagnostic, Safety};
 use lighthouse_protocol::hash;
 use lighthouse_spec::FixScope;
 
@@ -205,11 +205,6 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
         .map(|(file, (before, _))| (file.clone(), hash::sha256(before)))
         .collect();
     let files: Vec<PathBuf> = run.files.keys().cloned().collect();
-    let batch: Vec<Fingerprint> = run
-        .findings
-        .iter()
-        .map(|finding| finding.fingerprint.clone())
-        .collect();
     run.findings
         .iter()
         .map(|finding| Proposal {
@@ -226,7 +221,6 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
             aim: Aim::File,
             chain: number,
             bases: bases.clone(),
-            batch: batch.clone(),
             moves_only: false,
         })
         .collect()

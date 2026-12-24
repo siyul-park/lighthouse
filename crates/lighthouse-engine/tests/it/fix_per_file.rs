@@ -132,7 +132,7 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
         .fix(&whole(Safety::Unsafe), &FixRun::default())
         .unwrap();
     assert_eq!(shown.previews.len(), 1, "{:?}", shown.declined);
-    assert_eq!(shown.previews[0].findings, FINDINGS);
+    assert_eq!(shown.previews[0].batch.len(), FINDINGS);
     let other = shown.finished.diagnostics[FINDINGS / 2].fingerprint.clone();
     assert_ne!(other, shown.previews[0].preview.fingerprint);
     assert_eq!(shown.previews[0].batch.len(), FINDINGS);
@@ -168,7 +168,7 @@ fn a_fix_with_a_follow_up_is_still_shown_once() {
     let report = fixture.engine.fix(&both, &run).unwrap();
 
     assert_eq!(report.previews.len(), 1, "{:?}", report.declined);
-    assert_eq!(report.previews[0].findings, 3);
+    assert_eq!(report.previews[0].batch.len(), 3);
     let hunks = &report.previews[0].preview.files[0].hunks;
     assert!(hunks.contains("+DONE") && !hunks.contains("BAD"), "{hunks}");
 }

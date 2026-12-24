@@ -203,8 +203,8 @@ impl Orchestrator<'_> {
                 .iter()
                 .filter(|(_, into)| *into == proposal.fingerprint)
                 .map(|(p, _)| p);
-            // The first of them that is applied names the change they share.
-            let mut fix = None;
+            // Those of them that are applied share the number of the change.
+            self.changes += 1;
             for p in std::iter::once(proposal).chain(covered) {
                 let model = p.fixer == FixedBy::Model;
                 // A finding the edit of a file did not fix is declined while
@@ -228,7 +228,7 @@ impl Orchestrator<'_> {
                     .and_then(|standing| standing.shown.clone().ok().flatten());
                 self.applied.push(AppliedFix {
                     fingerprint: p.fingerprint.clone(),
-                    fix: fix.get_or_insert_with(|| p.fingerprint.clone()).clone(),
+                    fix: self.changes,
                     rule_id: p.rule_id.clone(),
                     fixer: p.fixer.clone(),
                     description: p.description.clone(),

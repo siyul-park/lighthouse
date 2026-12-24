@@ -366,8 +366,9 @@ impl Orchestrator<'_> {
             } else {
                 None
             };
+            self.changes += 1;
             self.applied.push(AppliedFix {
-                fix: p.fingerprint.clone(),
+                fix: self.changes,
                 fingerprint: p.fingerprint,
                 rule_id: p.rule_id,
                 fixer: p.fixer,

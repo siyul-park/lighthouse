@@ -20,7 +20,6 @@ fn fix(key: &str, file: &str, range: std::ops::Range<usize>) -> Proposal {
         aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
-        batch: Vec::new(),
         moves_only: false,
     }
 }

@@ -252,7 +252,7 @@ fn a_finding_fixed_in_two_rounds_is_two_fixes_of_one_finding_each() {
 
     assert_eq!(read(dir.path(), "a.txt"), "a\nb\n");
     assert_eq!(done.applied.len(), 2, "{:?}", done.lines());
-    assert!(done.applied.iter().all(|a| a.fix.is_none()));
+    assert_ne!(done.applied[0].fix, done.applied[1].fix);
     let lines = done.lines();
     assert_eq!(
         lines.iter().filter(|l| l.starts_with("fixed ")).count(),

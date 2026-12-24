@@ -194,10 +194,9 @@ pub struct Applied {
     /// edited it is part of that fix.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub follow_up: bool,
-    /// The number of the fix, when it is for several findings: the entries
-    /// with one number are one fix.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fix: Option<usize>,
+    /// The number of the fix: the entries with one number are one fix, for
+    /// several findings.
+    pub fix: usize,
 }
 
 impl Fixed {
@@ -218,20 +217,14 @@ impl Fixed {
         let mut lines = self.notices.clone();
         // One line for the findings of a rule that one change fixes.
         let verb = if self.dry_run { "would fix" } else { "fixed" };
-        let mut shared: BTreeMap<(usize, &str), usize> = BTreeMap::new();
-        for fix in self.applied.iter().filter(|fix| !fix.follow_up) {
-            if let Some(number) = fix.fix {
-                *shared.entry((number, &fix.rule)).or_default() += 1;
-            }
+        let mut shares: BTreeMap<(usize, &str), usize> = BTreeMap::new();
+        for fix in &self.applied {
+            *shares.entry((fix.fix, &fix.rule)).or_default() += 1;
         }
         for fix in &self.applied {
-            let count = match fix.fix.filter(|_| !fix.follow_up) {
-                None => 1,
-                // The first line of a rule's share tells of all of it.
-                Some(number) => match shared.remove(&(number, fix.rule.as_str())) {
-                    Some(count) => count,
-                    None => continue,
-                },
+            // The first line of a rule's share tells of all of it.
+            let Some(count) = shares.remove(&(fix.fix, fix.rule.as_str())) else {
+                continue;
             };
             let follow = if fix.follow_up { " (follow-up)" } else { "" };
             lines.push(format!(
@@ -315,12 +308,7 @@ impl Fixed {
         };
         let follow_ups = self.applied.iter().filter(|fix| fix.follow_up).count();
         let own = || self.applied.iter().filter(|fix| !fix.follow_up);
-        let alone = own().filter(|fix| fix.fix.is_none()).count();
-        let fixes = alone
-            + own()
-                .filter_map(|fix| fix.fix)
-                .collect::<BTreeSet<_>>()
-                .len();
+        let fixes = own().map(|fix| fix.fix).collect::<BTreeSet<_>>().len();
         let for_findings = of_findings(fixes, own().count());
         let tidied = if follow_ups == 0 {
             String::new()
@@ -370,7 +358,7 @@ impl Previewed {
             files: preview.files.iter().map(|f| f.path.clone()).collect(),
             diff,
             apply: Apply::of(Aim::Findings(&batch), true),
-            findings: (fix.findings > 1).then_some(fix.findings),
+            findings: (fix.batch.len() > 1).then_some(fix.batch.len()),
         }
     }
 }
@@ -386,7 +374,7 @@ impl Applied {
             description: fix.description.clone(),
             files: fix.files.iter().map(|f| slashed(f)).collect(),
             follow_up: fix.follow_up,
-            fix: None,
+            fix: fix.fix,
         }
     }
 }
@@ -434,42 +422,25 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
         .map(|c| unified_diff(&c.path, &c.before, &c.after))
         .collect();
     let prefixes = shortest(&report);
-    // A fix is the change one round made: how many findings each is for, and
-    // the number of each that is for several.
-    let change = |fix: &AppliedFix| (fix.round, fix.fix.clone());
-    let mut shared: BTreeMap<(usize, Fingerprint), usize> = BTreeMap::new();
-    for fix in report.applied.iter().filter(|fix| !fix.follow_up) {
-        *shared.entry(change(fix)).or_default() += 1;
+    // How many findings each change is for.
+    let mut shares: BTreeMap<usize, usize> = BTreeMap::new();
+    for fix in &report.applied {
+        *shares.entry(fix.fix).or_default() += 1;
     }
-    let numbers: BTreeMap<&(usize, Fingerprint), usize> = shared
-        .iter()
-        .filter(|(_, findings)| **findings > 1)
-        .zip(1..)
-        .map(|((change, _), number)| (change, number))
-        .collect();
     let applied = report
         .applied
         .iter()
-        .map(|fix| Applied {
-            fix: numbers
-                .get(&change(fix))
-                .copied()
-                .filter(|_| !fix.follow_up),
-            ..Applied::new(fix, &plan)
-        })
+        .map(|fix| Applied::new(fix, &plan))
         .collect();
     let shown = report
         .applied
         .iter()
-        .filter_map(|fix| {
-            let findings = shared.get(&change(fix)).copied().unwrap_or(1);
-            Some((fix.preview.clone()?, findings))
-        })
+        .filter_map(|fix| Some((fix.preview.clone()?, shares[&fix.fix])))
         .chain(
             report
                 .previews
                 .iter()
-                .map(|fix| (fix.preview.clone(), fix.findings)),
+                .map(|fix| (fix.preview.clone(), fix.batch.len())),
         )
         .map(|(mut preview, findings)| {
             preview.description = serving(&preview.description, findings);

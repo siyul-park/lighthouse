@@ -47,6 +47,8 @@ pub(super) struct Orchestrator<'e> {
     /// The texts each file passed through, to stop an oscillation.
     trail: Trail,
     applied: Vec<AppliedFix>,
+    /// The changes numbered so far, the number of [`AppliedFix::fix`].
+    changes: usize,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     notices: Vec<String>,
     /// What the checks that fixes were drawn from could not analyze.
@@ -379,6 +381,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         original: BTreeMap::new(),
         trail: Trail::default(),
         applied: Vec::new(),
+        changes: 0,
         declined: BTreeMap::new(),
         notices: Vec::new(),
         incomplete: BTreeSet::new(),

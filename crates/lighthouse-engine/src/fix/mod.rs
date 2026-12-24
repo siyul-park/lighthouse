@@ -395,12 +395,9 @@ pub struct PreviewedFix {
     pub preview: Preview,
     /// The digest of each file the fix changes, as it was verified over.
     pub bases: BTreeMap<PathBuf, String>,
-    /// The findings the fix was made for, this one among them: a run of a
-    /// model is made for all the findings of a file, a fix of a file for all
-    /// that share it, and applied for them all.
+    /// The findings the change is for, this one among them: an application
+    /// is for them all.
     pub batch: Vec<Fingerprint>,
-    /// How many findings the change is for, this one among them.
-    pub findings: usize,
 }
 
 /// A file's text before and after the run.
@@ -429,9 +426,9 @@ pub struct DeclinedFix {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedFix {
     pub fingerprint: Fingerprint,
-    /// The change it is part of, named by the first finding it was applied
-    /// for: findings that one change of a `round` fixes share it.
-    pub fix: Fingerprint,
+    /// The number of the change it is part of, in the run: the findings one
+    /// change fixes share it.
+    pub fix: usize,
     pub rule_id: String,
     pub fixer: FixedBy,
     pub description: String,

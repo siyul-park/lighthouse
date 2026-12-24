@@ -1,7 +1,7 @@
 //! The safe reorder of `design/declaration-groups` over Go files with
 //! parenthesized declarations, which it moves as one unit or declines to move.
 
-use crate::support::{lighthouse, read};
+use crate::support::{lighthouse, read, write};
 use predicates::prelude::*;
 
 use crate::fix::{go_project, rust_project};
@@ -532,4 +532,166 @@ fn a_late_constructor_is_placed_by_the_one_fix_of_its_file() {
         ));
 
     assert_eq!(read(&dir, "src/lib.rs"), LATE_ORDERED);
+}
+
+/// `LATE` with its constructor's finding allowed by a directive.
+const ALLOWED: &str = "pub struct Store;\n\nconst LIMIT: u8 = 3;\n\nimpl Store {\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n\n    /// New.\n    #[must_use]\n    // lighthouse:disable-next-line design/declaration-groups -- kept\n    pub fn new() -> Self {\n        Store\n    }\n}\n";
+const ALLOWED_ORDERED: &str = "const LIMIT: u8 = 3;\n\npub struct Store;\n\nimpl Store {\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n\n    /// New.\n    #[must_use]\n    // lighthouse:disable-next-line design/declaration-groups -- kept\n    pub fn new() -> Self {\n        Store\n    }\n}\n";
+
+#[test]
+fn a_declaration_whose_finding_a_directive_allows_stays_until_the_directive_goes() {
+    let dir = rust_project(ALLOWED, "");
+    let fix = ["check", "--fix", "--rule", "design/declaration-groups"];
+
+    lighthouse(dir.path()).args(fix).assert().success();
+
+    assert_eq!(read(&dir, "src/lib.rs"), ALLOWED_ORDERED);
+    assert_eq!(findings(&dir, "design/declaration-groups"), 0);
+
+    let free = ALLOWED_ORDERED.replace(
+        "    // lighthouse:disable-next-line design/declaration-groups -- kept\n",
+        "",
+    );
+    write(dir.path(), "src/lib.rs", &free);
+    lighthouse(dir.path()).args(fix).assert().success();
+
+    assert_eq!(read(&dir, "src/lib.rs"), LATE_ORDERED);
+}
+
+/// A group of constants between a function and the types, the finding of one
+/// spec of which is allowed.
+const ALLOWED_SPEC: &str = "package demo\n\nfunc Public() int { return 1 }\n\nconst (\n\tModeA = \"a\"\n\t// lighthouse:disable-next-line design/declaration-groups -- kept\n\tModeB = \"b\"\n)\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n";
+const ALLOWED_SPEC_ORDERED: &str = "package demo\n\nconst (\n\tModeA = \"a\"\n\t// lighthouse:disable-next-line design/declaration-groups -- kept\n\tModeB = \"b\"\n)\n\ntype One struct{}\n\ntype Two struct{}\n\ntype Three struct{}\n\nfunc Public() int { return 1 }\n";
+
+#[test]
+fn a_grouped_declaration_with_an_allowed_spec_stays_as_one() {
+    let dir = go_project(&[("grouped.go", ALLOWED_SPEC)], "");
+
+    lighthouse(dir.path())
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "`ModeA` is declared together with `ModeB`, whose finding is hidden",
+        ));
+
+    assert_eq!(read(&dir, "grouped.go"), ALLOWED_SPEC_ORDERED);
+}
+
+/// The constructor is in another `impl` block than the first method.
+const ACROSS: &str = "pub struct Store;\n\nconst LIMIT: u8 = 3;\n\nimpl Store {\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n}\n\nimpl Store {\n    pub fn other(&self) -> u8 {\n        1\n    }\n\n    pub fn new() -> Self {\n        Store\n    }\n}\n";
+const ACROSS_ORDERED: &str = "const LIMIT: u8 = 3;\n\npub struct Store;\n\nimpl Store {\n    pub fn get(&self) -> u8 {\n        LIMIT\n    }\n}\n\nimpl Store {\n    pub fn other(&self) -> u8 {\n        1\n    }\n\n    pub fn new() -> Self {\n        Store\n    }\n}\n";
+
+#[test]
+fn a_late_constructor_of_another_impl_block_is_declined_and_stays() {
+    let dir = rust_project(ACROSS, "");
+
+    lighthouse(dir.path())
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "`new` and `get` are not in the same block",
+        ))
+        .stderr(predicate::str::contains("the fix changes nothing").not());
+
+    assert_eq!(read(&dir, "src/lib.rs"), ACROSS_ORDERED);
+    assert_eq!(findings(&dir, "design/declaration-groups"), 1);
+}
+
+/// A warning, which a judgment can hide, with an `unsafe` reorder by name.
+const BY_NAME: &str = r#"apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: local/by-name
+spec:
+  title: Functions are ordered by name
+  context: A reader finds a function by its name.
+  scope: { subject: symbol }
+  requirement: Functions SHOULD be ordered by name.
+  severity: warn
+  check:
+    type: cel
+    select: function
+    where: >-
+      request.file.symbols.exists(s, s.kind == "function" && s.pos > object.pos && s.name < object.name)
+    message: "{{ object.name }} comes after a later name"
+  fix:
+    type: cel
+    safety: unsafe
+    edits: '[reorder(request.file.symbols.filter(s, s.kind == "function").sortBy(s, s.name))]'
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files:
+        - { path: go.mod, body: "module example.com/demo\n\ngo 1.26\n" }
+        - { path: a.go, body: "package demo\n\nfunc b() {}\n\nfunc a() {}\n" }
+      expect: [{ line: 3, path: a.go }]
+      fixed:
+        - { path: a.go, body: "package demo\n\nfunc a() {}\n\nfunc b() {}\n" }
+    - name: good
+      language: go
+      kind: valid
+      files:
+        - { path: go.mod, body: "module example.com/demo\n\ngo 1.26\n" }
+        - { path: a.go, body: "package demo\n\nfunc a() {}\n\nfunc b() {}\n" }
+"#;
+
+#[test]
+fn a_declaration_whose_finding_a_judgment_hides_stays_in_a_reorder() {
+    let source = "package demo\n\nfunc Cc() {}\n\nfunc Bb() {}\n\nfunc Aa() {}\n";
+    let dir = go_project(
+        &[("a.go", source)],
+        "[rules]\n\"local/by-name\" = \"warn\"\n",
+    );
+    write(dir.path(), ".lighthouse/rules/by-name.yaml", BY_NAME);
+    let found = lighthouse(dir.path())
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--detail",
+            "full",
+            "--rule",
+            "local/by-name",
+        ])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&found.stdout)
+        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&found.stderr)));
+    let first = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["message"] == "Cc comes after a later name")
+        .unwrap_or_else(|| panic!("{report}"));
+    lighthouse(dir.path())
+        .args([
+            "review",
+            "resolve",
+            first["fingerprint"].as_str().unwrap(),
+            "--judgment",
+            "pass",
+            "--reason",
+            "read first",
+        ])
+        .assert()
+        .success();
+
+    lighthouse(dir.path())
+        .args([
+            "check",
+            "--fix",
+            "--unsafe-fixes",
+            "--rule",
+            "local/by-name",
+        ])
+        .assert()
+        .success();
+
+    assert_eq!(
+        read(&dir, "a.go"),
+        "package demo\n\nfunc Cc() {}\n\nfunc Aa() {}\n\nfunc Bb() {}\n"
+    );
 }

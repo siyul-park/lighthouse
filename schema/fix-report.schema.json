@@ -20,13 +20,10 @@
             "type": "string"
           },
           "fix": {
-            "description": "The number of the fix, when it is for several findings: the entries\nwith one number are one fix.",
+            "description": "The number of the fix: the entries with one number are one fix, for\nseveral findings.",
             "format": "uint",
             "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": "integer"
           },
           "fixer": {
             "type": "string"
@@ -48,7 +45,8 @@
           "fixer",
           "safety",
           "description",
-          "files"
+          "files",
+          "fix"
         ],
         "type": "object"
       },
