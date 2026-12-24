@@ -15,6 +15,9 @@ use super::{Lowerer, Reading, Sources, spacing};
 /// The survey of a file, by its path.
 static SURVEY: Query<String, Survey> = Query::new("survey", survey).transient();
 
+/// The bracket and the declaration a scope is in.
+type Scope = (Option<usize>, Option<SymbolId>);
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Survey {
     /// Per scope of the file, by the bracket and the declaration it is in.
@@ -47,8 +50,7 @@ impl Lowerer<'_> {
 
     fn surveyed(&self, file: &Path) -> Result<Survey, String> {
         let text = self.sources.text(file)?;
-        let mut scopes: BTreeMap<(Option<usize>, Option<SymbolId>), Vec<Range<usize>>> =
-            BTreeMap::new();
+        let mut scopes: BTreeMap<Scope, Vec<Range<usize>>> = BTreeMap::new();
         for symbol in self.project.symbols_in(file) {
             let Ok(block) = self.block(&Node::Symbol(symbol.id.clone())) else {
                 continue;

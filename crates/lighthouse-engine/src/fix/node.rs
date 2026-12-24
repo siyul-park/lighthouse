@@ -52,9 +52,9 @@ pub(super) static FIX: Query<(String, String), Fixed> =
 /// `Null` when the fixer shares nothing.
 pub(super) static VALUES: Query<(String, String), Value> = Query::new("values", values).transient();
 
-/// The reorder of a file as lowered, by its operations in JSON: every finding
-/// of the file asks for the same one, which is lowered once for them.
-static REORDERED: Query<String, Result<Lowered, String>> =
+/// The reorder of a file as lowered, by its operations: every finding of the
+/// file asks for the same one, which is lowered once for them.
+static REORDERED: Query<Operations, Result<Lowered, String>> =
     Query::new("reordered", reordered).transient();
 
 /// The file the values of a rule are of, and the params the rule ran with.
@@ -73,6 +73,10 @@ impl Where {
         )
     }
 }
+
+/// The operations of a fix, as a key of the graph.
+#[derive(Debug, Serialize, Deserialize)]
+struct Operations(Vec<EditOp>);
 
 /// The text edits of operations, and the digest of each file they are in as
 /// they were made over it.
@@ -268,8 +272,8 @@ fn proposed(
         } => {
             let reorders = ops.iter().any(|op| matches!(op, EditOp::Reorder { .. }));
             let (edits, bases) = if reorders {
-                let ops = serde_json::to_string(&ops).map_err(|e| format!("{e}"))?;
-                let shared = graph.query(&REORDERED, &ops).map_err(|e| format!("{e}"))?;
+                let key = Operations(ops.clone());
+                let shared = graph.query(&REORDERED, &key).map_err(|e| format!("{e}"))?;
                 (*shared).clone()?
             } else {
                 lowered(&ops, runtime, view, sources)?
@@ -286,15 +290,13 @@ fn proposed(
     }
 }
 
-fn reordered(graph: &Graph, ops: &String) -> Result<Result<Lowered, String>, Error> {
+fn reordered(graph: &Graph, ops: &Operations) -> Result<Result<Lowered, String>, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
-    let ops: Vec<EditOp> = serde_json::from_str(ops)
-        .map_err(|e| Error::Encode(format!("the operations cannot be read: {e}")))?;
     let runtime = Runtime::of(graph)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let sources = Sources::graph(&runtime.workspace().root, &view, graph);
-    let made = lowered(&ops, runtime, &view, &sources);
+    let made = lowered(&ops.0, runtime, &view, &sources);
     if let Some(error) = view.failure() {
         return Err(error);
     }
@@ -342,17 +344,6 @@ fn commanded(
         bases,
         moves_only: false,
     })
-}
-
-/// Whether the provider of `language` declares `capability`.
-fn provides(runtime: &Runtime, language: &str, capability: Capability) -> bool {
-    runtime
-        .registry()
-        .languages()
-        .iter()
-        .map(|l| l.provider.as_ref())
-        .find(|provider| provider.manifest().id == language)
-        .is_some_and(|provider| provider.manifest().capabilities.contains(&capability))
 }
 
 /// Whether the edits of a fix stay within its scope, else why they do not:
@@ -431,6 +422,17 @@ fn lowered(
         }
     }
     Ok((edits, bases))
+}
+
+/// Whether the provider of `language` declares `capability`.
+fn provides(runtime: &Runtime, language: &str, capability: Capability) -> bool {
+    runtime
+        .registry()
+        .languages()
+        .iter()
+        .map(|l| l.provider.as_ref())
+        .find(|provider| provider.manifest().id == language)
+        .is_some_and(|provider| provider.manifest().capabilities.contains(&capability))
 }
 
 /// Whether `ops` only move declarations.
