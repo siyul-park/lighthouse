@@ -64,10 +64,10 @@ spec:
         ? 'a dependency hub' : (variables.metrics.fan_out >= params.hub.coordinator_fan_out
            && variables.metrics.fan_in <= params.hub.coordinator_max_fan_in
            && variables.metrics.statements >= params.hub.coordinator_statements
-           && !object.flat_dispatch)
+           && object.dispatch != 'flat')
         ? 'a high fan-out coordinator' : ''
     - name: found
-      expression: 'variables.metrics.measured && !object.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.metrics.fan_in,''max'':params.hub.fan_in,''hint'':'''',''value'':variables.metrics.fan_in}]
+      expression: 'variables.metrics.measured && object.dispatch != ''table'' && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.metrics.fan_in,''max'':params.hub.fan_in,''hint'':'''',''value'':variables.metrics.fan_in}]
         : []'
     - name: first
       expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'':'''',''what'':'''',''own'':0,''max'':0,''hint'':'''',''value'':0}'

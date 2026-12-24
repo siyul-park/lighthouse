@@ -1,4 +1,4 @@
-//! `function.flow`, and `design/dispatcher` and `design/flat-dispatch` over it.
+//! `function.flow`, and `design/dispatch` over it.
 
 use lighthouse_model::ucm::{Condition, Flow, FlowKind, FlowKind::*, Then};
 use serde_json::json;
@@ -106,7 +106,8 @@ fn dispatchers_are_single_switches_whose_arms_only_return() {
         returning: true,
         ..at(Switch, 0)
     };
-    let dispatcher = |top_level, flow: &[Flow]| holds("object.dispatcher", 1, top_level, flow);
+    let dispatcher =
+        |top_level, flow: &[Flow]| holds("object.dispatch == 'table'", 1, top_level, flow);
     assert!(dispatcher(1, &[table.clone(), at(Logic, 1)]));
     assert!(!dispatcher(2, std::slice::from_ref(&table)));
     assert!(!dispatcher(
@@ -129,7 +130,7 @@ fn dispatchers_are_single_switches_whose_arms_only_return() {
 
 #[test]
 fn flat_dispatch_is_one_top_level_switch_nested_at_most_two_levels_among_early_exits() {
-    let flat = |nesting, flow: &[Flow]| holds("object.flat_dispatch", nesting, 1, flow);
+    let flat = |nesting, flow: &[Flow]| holds("object.dispatch == 'flat'", nesting, 1, flow);
     let arms = [at(Switch, 0), at(If, 1), at(Logic, 1), at(Loop, 2)];
     assert!(flat(2, &arms));
     assert!(!flat(3, &arms));
