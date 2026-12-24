@@ -83,15 +83,11 @@ impl CommandChecker {
         ctx: &Context,
         params_in: &ParamsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
-        let unstated = !self.cacheable(meta.scope);
-        if unstated {
-            ctx.queries.pull(PROJECT_STATE.name(), "")?;
-        }
         let found = self.run_programs(meta, ctx, params_in)?;
         // What the program read is not known, so only a clean answer is kept:
         // one that finds something may be the doing of something outside the
         // project, which nothing here would see change.
-        if unstated && !found.is_empty() {
+        if !self.cacheable(meta.scope) && !found.is_empty() {
             ctx.queries.pull(THIS_RUN.name(), "")?;
         }
         Ok(found)
@@ -265,6 +261,11 @@ impl CommandChecker {
                 .collect::<Vec<_>>()
                 .join(" ");
             declared.extend(item);
+        }
+        // A program whose findings may not be stored may read any file of the
+        // project.
+        if !self.cacheable(meta.scope) {
+            ctx.queries.pull(PROJECT_STATE.name(), "")?;
         }
         // A variable taken from the host is not in any key.
         if !referenced(&declared).is_empty() {

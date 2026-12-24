@@ -5,9 +5,10 @@
 //! in, `part` makes the fragments of a file as the host stamps them, `slice`
 //! qualifies them, `declared` is the modules a file declares and `declarations` what
 //! the table takes of a slice, `symbols` is the table of all declarations,
-//! `resolved` the slice with its targets resolved against it, `places` and
-//! `references_in` the parts of it that a read of the whole project takes of a
-//! file, `relations` the reverse maps of all references, `sites` where they refer from and
+//! `home` and `modules` what a view asks of it and of them, `resolved` the slice
+//! with its targets resolved against it, `places` and `references_in` the parts
+//! of it that a read of the whole project takes of a file, `relations` the
+//! reverse maps of all references, `sites` where they refer from and
 //! `incoming` what the rest of the project says of the symbols of one file. `project` puts the files
 //! together; it is held in memory only.
 //!
@@ -26,9 +27,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     CodeModel, Declarations, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed,
-    Markers, Methods, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice, Symbol,
-    SymbolId, SymbolKind, Table, View, ambiguity, collisions, declared, merge::duplicate_notice,
-    methods,
+    Markers, Methods, Module, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice,
+    Symbol, SymbolId, SymbolKind, Table, View, ambiguity, collisions, declared,
+    merge::duplicate_notice, methods, table::reconcile,
 };
 
 /// The id of the unit that holds the regions selected in the project's files.
@@ -75,6 +76,14 @@ pub static DECLARATIONS: Query<String, Declarations> = Query::new("declarations"
 pub static DUPLICATED: Query<(), BTreeSet<SymbolId>> = Query::new("duplicated", duplicated);
 /// The table of all declarations.
 pub(crate) static SYMBOLS: Query<(), Table> = Query::new("symbols", symbols);
+/// The file that declares a symbol: a projection of `symbols`, so that an edit
+/// that declares another leaves what asked for this one green; held in memory
+/// only.
+pub(crate) static HOME: Query<SymbolId, Option<PathBuf>> = Query::new("home", home).transient();
+/// The reconciled modules of the project by path, apart from the table for the
+/// same reason; held in memory only.
+pub(crate) static MODULES: Query<(), BTreeMap<String, Module>> =
+    Query::new("modules", modules).transient();
 /// A slice with its targets resolved against the table.
 pub static RESOLVED: Query<String, Resolved> = Query::new("resolved", resolved);
 /// Where the symbols of a file are, by id, with what the file says of each:
@@ -310,6 +319,8 @@ pub fn register(graph: &Graph) -> Result<(), Error> {
     DECLARATIONS.register(graph)?;
     DUPLICATED.register(graph)?;
     SYMBOLS.register(graph)?;
+    HOME.register(graph)?;
+    MODULES.register(graph)?;
     RESOLVED.register(graph)?;
     PLACES.register(graph)?;
     FUNCTIONS.register(graph)?;
@@ -416,6 +427,23 @@ fn duplicated(graph: &Graph, _: &()) -> Result<BTreeSet<SymbolId>, Error> {
 fn symbols(graph: &Graph, _: &()) -> Result<Table, Error> {
     let declared = each(graph, |graph, path| graph.query(&DECLARATIONS, path))?;
     Ok(Table::new(declared.iter().map(Arc::as_ref)))
+}
+
+fn home(graph: &Graph, id: &SymbolId) -> Result<Option<PathBuf>, Error> {
+    let table = graph.query(&SYMBOLS, &())?;
+    Ok(table.entry(id).map(|entry| entry.file.clone()))
+}
+
+fn modules(graph: &Graph, _: &()) -> Result<BTreeMap<String, Module>, Error> {
+    let declared = each(graph, |graph, path| graph.query(&DECLARATIONS, path))?;
+    let mut modules: BTreeMap<String, Module> = BTreeMap::new();
+    for module in declared.iter().flat_map(|declared| &declared.modules) {
+        modules
+            .entry(module.path.clone())
+            .and_modify(|kept| reconcile(kept, module))
+            .or_insert_with(|| module.clone());
+    }
+    Ok(modules)
 }
 
 fn resolved(graph: &Graph, path: &String) -> Result<Resolved, Error> {
