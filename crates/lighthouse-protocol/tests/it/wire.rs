@@ -44,7 +44,7 @@ fn comments_are_left_out_of_a_manifest_that_declares_none() {
     assert_eq!(plain, serde_json::json!({}));
     assert_eq!(
         serde_json::to_value(&go).unwrap(),
-        serde_json::json!({ "line_comment": "//", "block_comment": ["/*", "*/"], "directive": "//" })
+        serde_json::json!({ "lineComment": "//", "blockComment": ["/*", "*/"], "directive": "//" })
     );
     assert_eq!(
         serde_json::from_value::<Comments>(plain).unwrap(),
@@ -58,11 +58,11 @@ fn problem_names_an_empty_token_and_a_directive_without_a_token() {
     assert_eq!(Comments::default().problem(), None);
     assert_eq!(
         Comments::line(" ").problem(),
-        Some("`line_comment` is empty")
+        Some("`lineComment` is empty")
     );
     assert_eq!(
         Comments::default().with_block("<!--", "").problem(),
-        Some("`block_comment` has an empty token")
+        Some("`blockComment` has an empty token")
     );
     assert_eq!(
         Comments::line("#").with_directive("").problem(),

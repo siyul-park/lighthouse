@@ -20,7 +20,7 @@ The fragment of a host file is the file alone (so file rules see it) and its com
 
 | Attribute | Source |
 | --- | --- |
-| `source` | the stream tree and its map, for files asked with `source_ast` |
+| `source` | the stream tree and its map, for files asked with `sourceAst` |
 | `comments` | the span of every comment |
 
 Capabilities: `source-ast`, `overlays`.

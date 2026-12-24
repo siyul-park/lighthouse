@@ -102,7 +102,7 @@
           "statements": 1,
           "symbol": ".::Mode#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

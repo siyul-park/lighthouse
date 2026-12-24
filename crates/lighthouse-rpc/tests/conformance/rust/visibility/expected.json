@@ -13,19 +13,19 @@
           "statements": 0,
           "symbol": "visibility::open#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility::crate_wide#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility::private#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "returns": 1,
@@ -40,7 +40,7 @@
           "statements": 1,
           "symbol": "visibility::Open::get#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -55,7 +55,7 @@
           "statements": 1,
           "symbol": "visibility::Open::soft#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -70,69 +70,69 @@
           "statements": 1,
           "symbol": "visibility::Open::hide#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
           "statements": 0,
           "symbol": "visibility::Open::Tr::m#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::exposed_internal#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::scoped#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::reexported#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::up#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::deep#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::parent#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::own#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/tests::helper#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
-          "forwards_to": "visibility/tests::helper#function",
+          "forwardsTo": "visibility/tests::helper#function",
           "statements": 1,
           "symbol": "visibility/tests::t#test",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -151,7 +151,7 @@
         {
           "name": "tests",
           "path": "visibility/tests",
-          "test_of": "visibility"
+          "testOf": "visibility"
         }
       ],
       "references": [
@@ -323,7 +323,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u8"
           },
           "visibility": "public"
@@ -354,7 +354,7 @@
               "line": 3
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u8"
           },
           "visibility": "internal"
@@ -385,7 +385,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u8"
           },
           "visibility": "private"

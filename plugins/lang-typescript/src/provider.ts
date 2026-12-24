@@ -34,12 +34,12 @@ export class Provider implements sdk.Provider {
         globs: [SOURCE_GLOB],
         priority: 0,
         conventions: {
-          test_globs: [`**/*.test.${TEST_EXTENSIONS}`, `**/*.spec.${TEST_EXTENSIONS}`, "**/__tests__/**"],
-          test_naming: { prefix: "", snake_case: false, variants: false, ancestors: false },
+          testGlobs: [`**/*.test.${TEST_EXTENSIONS}`, `**/*.spec.${TEST_EXTENSIONS}`, "**/__tests__/**"],
+          testNaming: { prefix: "", snakeCase: false, variants: false, ancestors: false },
         },
-        comments: { line_comment: "//", block_comment: ["/*", "*/"] },
+        comments: { lineComment: "//", blockComment: ["/*", "*/"] },
         capabilities: ["semantic-references", "calls", "extent", "overlays"],
-        ordered_declarations: true,
+        orderedDeclarations: true,
         units: { by: "file", settings: ["tsconfig.json", "jsconfig.json", "package.json"] },
       },
     ];

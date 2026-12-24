@@ -125,7 +125,7 @@ class Unit:
             return {"path": module}
         project = self.model.project
         named = tested_module(module, project.modules, project.sources)
-        return {"path": module, "test_of": named if named is not None else directory_of(module)}
+        return {"path": module, "testOf": named if named is not None else directory_of(module)}
 
     # symbols
 
@@ -152,13 +152,13 @@ class Unit:
             body = body_of(decl.body, lines)
             symbol["body"] = body["start"]
             if body["end"] != symbol["span"]["end"]:
-                symbol["body_end"] = body["end"]
+                symbol["bodyEnd"] = body["end"]
         if type(decl.node).__name__ == "TypeAlias":
-            symbol["type_ref"] = self.types.ref(decl.node.value, self.resolver, self.module_scope)  # type: ignore[attr-defined]
+            symbol["typeRef"] = self.types.ref(decl.node.value, self.resolver, self.module_scope)  # type: ignore[attr-defined]
         if decl.kind == "field":
             field = self.types.field(decl, self.resolver, self.module_scope)
             if field is not None:
-                symbol["type_ref"] = field[0]
+                symbol["typeRef"] = field[0]
                 if field[1]:
                     symbol["optional"] = True
         return symbol

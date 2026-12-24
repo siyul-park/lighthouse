@@ -20,10 +20,10 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 
 | Attribute | Source |
 | --- | --- |
-| `modules` | one per package, with `test_of` for external test packages |
-| `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests (`Test*`, `Benchmark*`, `Fuzz*` and `Example*` functions, of kind `test`; `t.Run` is a call reference); `extent`, `doc`, `optional`, `type_ref` of fields and of types that are no struct or interface; `body`; `provides` of a type, `requires` and `implementable` of an interface (method sets the host settles) |
+| `modules` | one per package, with `testOf` for external test packages |
+| `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests (`Test*`, `Benchmark*`, `Fuzz*` and `Example*` functions, of kind `test`; `t.Run` is a call reference); `extent`, `doc`, `optional`, `typeRef` of fields and of types that are no struct or interface; `body`; `provides` of a type, `requires` and `implementable` of an interface (method sets the host settles) |
 | `references` | `call`, `read`, `write`, `type`, `import` from `go/types`, each at its identifier; `external` for an import outside the module and for a call of what the module does not declare (`testing::T::Run`, builtin `panic`); `syntactic` for names the prose of a fence defines |
-| `functions` | flow, nesting, statements, tokens, signature, `events` (error comparisons and assertions, what `fmt.Errorf` does with an error), `forwards_to`, `implementation`, `pending`, `constructs` |
+| `functions` | flow, nesting, statements, tokens, signature, `events` (error comparisons and assertions, what `fmt.Errorf` does with an error), `forwardsTo`, `implementation`, `pending`, `constructs` |
 | `comments` | the span of every comment (the host reads the `Code generated ... DO NOT EDIT.` header) |
 
 Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`.

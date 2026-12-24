@@ -22,7 +22,7 @@
           "statements": 1,
           "symbol": "closed::Handle::id#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -109,7 +109,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "internal"
@@ -177,7 +177,7 @@
           "statements": 1,
           "symbol": "consumer::identify#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -288,7 +288,7 @@
           "statements": 1,
           "symbol": "open::Handle::id#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -375,7 +375,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"
@@ -436,7 +436,7 @@
           "statements": 1,
           "symbol": "shared::Handle::id#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -523,7 +523,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "internal"

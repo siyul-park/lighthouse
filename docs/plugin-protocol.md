@@ -1,4 +1,4 @@
-# Plugin protocol 0.20
+# Plugin protocol 0.21
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,12 +28,13 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.20"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.21"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
-fields. Fields of protocol messages are camelCase (`protocolVersion`,
-`clientInfo`, `workspaceFolders`); fields of the code model keep the model's snake_case names
-(`test_of`, `max_nesting`).
+fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
+`workspaceFolders`, `maxNesting`); enum values keep the case they have. The objects
+that are OpenAI's keep the names of its API (see "Model methods"), and keys that are
+data (`params`, the names of attributes) are whoever states them.
 
 `extent` on symbols and the capability `extent` are optional: a plugin that sends
 none of them remains valid, and hosts ignore what they do not know. They make
@@ -46,11 +47,11 @@ run verifies candidate edits this way, and writes only after they pass. `lang-go
 passes them to `go/packages` as its `Overlay`, `lang-rust` reads them in place of the
 files.
 
-The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or, in the unit with the id `#regions`, the regions the core selected in host files, each a file with a `region` (see "Regions of host files"). A region that is not valid in its language is a notice; a provider MUST reject one it cannot analyze otherwise as incomplete rather than silently dropping it.
+The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `sourceAst` asking for the selectable AST of a file) or, in the unit with the id `#regions`, the regions the core selected in host files, each a file with a `region` (see "Regions of host files"). A region that is not valid in its language is a notice; a provider MUST reject one it cannot analyze otherwise as incomplete rather than silently dropping it.
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
-The `source_ast` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a descendant `text_pointer` for a node's source-text scalar, and optional `text_map` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
+The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a descendant `textPointer` for a node's source-text scalar, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
 
 ## Methods
 
@@ -74,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.20",
+{ "protocolVersion": "0.21",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -84,12 +85,12 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.20",
+{ "protocolVersion": "0.21",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
-                    "conventions": { "test_globs": ["**/*_test.go"],
-                                     "test_naming": { "prefix": "Test", "snake_case": false, "variants": true, "ancestors": false } },
+                    "conventions": { "testGlobs": ["**/*_test.go"],
+                                     "testNaming": { "prefix": "Test", "snakeCase": false, "variants": true, "ancestors": false } },
                     "capabilities": ["semantic-references"] }] } }
 ```
 
@@ -103,13 +104,13 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
 - `ignores` (optional) are gitignore lines, rooted at the project, of files the language does not
   claim although its `globs` match (Go: `_*/`, `.*/`). They are the plugin manifest's `ignores`
   scoped to this language; another language still sees those files.
-- `conventions.test_globs` mark test files for the whole host: rules skip or
+- `conventions.testGlobs` mark test files for the whole host: rules skip or
   target them by this flag. The host alone reads them: an index request names the
   test files (`tests`), and a provider MUST NOT decide it from a name of its own
   (a test file that its language defines, as Go's `_test.go`, is that language's).
-- `conventions.test_naming` is how a top-level test is named after the public symbol it
+- `conventions.testNaming` is how a top-level test is named after the public symbol it
   owns, for `testing/no-missing-owner` and `testing/no-duplicate-owner`: `prefix` (`Test` in Go, none in Rust; a test without it is
-  no owner), `snake_case` (names compared in snake case, as Rust tests are written),
+  no owner), `snakeCase` (names compared in snake case, as Rust tests are written),
   `variants` (`TestGet_Missing` is a second owner of `Get`, not a case of it) and
   `ancestors` (the tests of a module that tests an ancestor module count for the nested
   one: the integration tests of a crate test all of it). A provider that declares none
@@ -117,7 +118,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   `[languages.<id>] testNaming = { prefix, snakeCase, variants, ancestors }`.
 - Each entry of `capabilities.languages` is the language's **language manifest**
   (`LanguageManifest`): `id`, `aliases` (the names a document gives the language, in any case; no two languages of a registry share one), `globs`, `ignores`, `priority`, `fallback`, `conventions`, `comments`, `capabilities` and
-  `ordered_declarations` and `units`. It is what the host's `LanguageProvider::manifest()` returns, field
+  `orderedDeclarations` and `units`. It is what the host's `LanguageProvider::manifest()` returns, field
   for field; the plugin's own identity (`serverInfo`) is the plugin manifest.
 - The `capabilities` of a language list what its provider guarantees. `semantic-references`: the
   references of the language (`call`, `read`, `write`, `type`) are resolved by the
@@ -131,7 +132,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   files on disk; a host declines fixes in files of a provider without it (bundled
   providers declare it).
   `source-ast`: the provider can expose its serialized AST and per-pointer `mapping`
-  when `source_ast` is requested. The provider parses and maps; core evaluates selectors,
+  when `sourceAst` is requested. The provider parses and maps; core evaluates selectors,
   filters and context projections.
   `complete-references`: every reference to a symbol, in signatures, fields and
   receivers too, is stated, so a rename cannot miss one; no bundled
@@ -145,8 +146,8 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   guesses), which makes its caller and reference sets lower bounds; no separate
   capability announces that.
 - `comments` is the comment syntax of the language, in the shape of VS Code's language
-  configuration (`comments.lineComment`, `comments.blockComment`): `line_comment` is the
-  token that starts a comment to the end of the line, `block_comment` the pair
+  configuration (`comments.lineComment`, `comments.blockComment`): `lineComment` is the
+  token that starts a comment to the end of the line, `blockComment` the pair
   `[open, close]` of a comment that may span lines, and `directive` the exact text the host
   writes before `lighthouse:` when it adds a suppression directive (by default the line
   token and a space, else the block open and a space, and a space and the close after it;
@@ -159,7 +160,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   (`go.mod`, `tsconfig.json`) and `env` the environment variables that do (`GOOS`): their
   content and values are part of the key of every unit, as are the plugin's identity, the
   options of the language and its globs. A provider is not asked how to group.
-- `ordered_declarations` (default false) says the language evaluates the declarations of a
+- `orderedDeclarations` (default false) says the language evaluates the declarations of a
   file in the order they are written (Python, JavaScript, TypeScript; Go and Rust have
   order-free package scope). The host then never moves a declaration above a binding that
   code needs as the file loads (see `when` of a reference), and rejects a fix that does.
@@ -167,12 +168,12 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
 ### Common source selection
 
 A provider that advertises `source-ast` supports the shared AST contract. For each
-file input whose `source_ast` is true, the provider MUST return a `Source` in
+file input whose `sourceAst` is true, the provider MUST return a `Source` in
 `IndexResult.sources`. The flag belongs to each file input, not to the whole IndexParams
 batch. Each record holds the physical path, a provider-defined JSON-compatible AST with
 its original structure, and a separate `mapping` from canonical RFC 6901 JSON Pointers to
 source metadata. Each entry may contain a half-open UTF-8 byte `range`, a descendant
-`text_pointer` targeting a string scalar, and an optional `text_map` of extracted-text
+`textPointer` targeting a string scalar, and an optional `textMap` of extracted-text
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
 by searching for equal source strings.
@@ -234,7 +235,7 @@ Params:
   "context": { "options": { "go": { "tags": ["integration"] } } } }
 ```
 
-`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `source_ast` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` whose `files` are the regions. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds the paths of `files`, and of the regions of host files, that are tests. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
+`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `sourceAst` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` whose `files` are the regions. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds the paths of `files`, and of the regions of host files, that are tests. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
 `context.options` holds the `spec.languages.<id>` tables of `lighthouse.toml`
 for every language, as JSON; a provider reads its own entry and MUST reject
 unknown keys in it (as an `incomplete` entry, see below).
@@ -273,7 +274,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
 - `imports`: the ids of the units the analysis of this one read, and of those it looked for and did not find, sorted; `*` stands for every unit, when what any other declares is read (a name looked up in the whole project). The host asks the unit again when the `api` of one of them is not what it was; a unit the project does not hold has the `api` `""`, so a file that appears or goes moves it. A unit of regions is read against the whole project: the host takes `*` for it, whatever is answered.
 - `notices`: messages about the unit that leave the analysis complete (for example files
   excluded by build constraints); the host shows them again when it takes the unit as it is.
-- `sources`: provider-defined `Source` records for file inputs with `source_ast = true`.
+- `sources`: provider-defined `Source` records for file inputs with `sourceAst = true`.
   Such requests are accepted only from providers advertising `source-ast`; the core
   evaluates selection rules and later sends chosen regions to a destination provider.
 - `incomplete`: `{ path?, reason }` for every file, or without `path` every
@@ -396,7 +397,7 @@ The host treats failures as follows, always turning them into
 - Paths are project-relative with `/`. A **module** is a package, directory or
   namespace; its `path` identifies it project-wide. Go: the package directory
   relative to the root (`.` for the root), plus `[test]` for an external test
-  package, whose module has `test_of` set to the module it tests.
+  package, whose module has `testOf` set to the module it tests.
 - A **symbol id** is the single stable identity of a declaration:
 
   ```text
@@ -496,7 +497,7 @@ the module executes (the initializer of a variable or a static or class field, a
 class base, a Python default argument, a Python class body, a top-level statement, the callback
 of a test suite that runs at load), `call` when it runs only if the code that holds it is
 called (a function body, a test body). The host closes `load` uses over the functions they
-call. A provider of a language with `ordered_declarations` reports it on every `call`,
+call. A provider of a language with `orderedDeclarations` reports it on every `call`,
 `read`, `write` and `type` reference it can.
 
 `resolution` is `semantic` when the target comes from type information,
@@ -533,15 +534,15 @@ name, the declaring package when the name is not exported, and the signature).
 A function, method or test symbol has `body` when it has a body: the position where it
 starts, delimiters included, as the parser states it (the `{` of a block; without one, the
 first statement or the expression, such as the statements of a Python `def` or the expression
-of an arrow function or a lambda). The body ends, exclusive, where `span` does; `body_end`
+of an arrow function or a lambda). The body ends, exclusive, where `span` does; `bodyEnd`
 states the end only where it does not.
 
-`functions` holds one summary per function or method with a body; `max_nesting`, `params`,
+`functions` holds one summary per function or method with a body; `maxNesting`, `params`,
 `returns` and `flow` are left out when 0 or empty:
-`max_nesting` (deepest nesting level, a flat body is 0), `statements` (all
-statements in the body, case clauses counting as statements), `top_level`
+`maxNesting` (deepest nesting level, a flat body is 0), `statements` (all
+statements in the body, case clauses counting as statements), `topLevel`
 (statements directly in the body), `params`, `returns`, `tokens` (leaf tokens of
-the body) and `forwards_to` (set when the body is one call that passes the
+the body) and `forwardsTo` (set when the body is one call that passes the
 receiver and every parameter on, in order, naming the callee).
 
 `params` counts the declared parameters, receiver excluded; `returns` counts the
@@ -575,8 +576,8 @@ tuple result is one entry). A
   unexported type counts as exported); Rust: declared `pub`.
 
 A type symbol that is no struct, class, interface or enum body (a Go defined type or alias,
-a Rust `type`, a TypeScript type alias, a Python `type` statement) carries `type_ref`, the
-type it is written with. A field symbol carries the same `type_ref` for the type of the field, and may carry
+a Rust `type`, a TypeScript type alias, a Python `type` statement) carries `typeRef`, the
+type it is written with. A field symbol carries the same `typeRef` for the type of the field, and may carry
 `optional: true`: a caller may leave it out (Go pointer, slice, map, function,
 channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field;
 TypeScript `?`, or a union with `undefined` or `null`; Python a nullable annotation, or
@@ -584,7 +585,7 @@ a dataclass field with a default).
 
 `events` (optional) lists what a function body does that a rule may flag and that needs the
 type of an operand, which a reference does not have (a panic or an unwrap is a call, and a
-reference), in source order, each `{ kind, span, detail?, operands?, asserts_error? }`. The kinds
+reference), in source order, each `{ kind, span, detail?, operands?, assertsError? }`. The kinds
 are the same for every language and each is reported only where the language has it; only a
 function with a body has events, and a plugin that reports none leaves the field out. Closures
 count for the function that contains them; functions declared inside a body have summaries of
@@ -593,7 +594,7 @@ their own.
 | kind | maps |
 | --- | --- |
 | `error-compare` | Go: `==` or `!=` between an operand of type `error` and one that is not `nil`, or a `switch` on an error with such a case. `detail` is the text of the compared or switched error. `operands` are the qualified names of the operands in source order (for a switch its tag, then its cases other than `nil`), `''` for one that names no package-level variable; left out when every one is `''` |
-| `error-assert` | Go: a type assertion or a type switch on an `error` value. `detail` is the text of the asserted type, or of the switched operand. `asserts_error` says whether the one asserted type implements `error`; left out where no one type is asserted |
+| `error-assert` | Go: a type assertion or a type switch on an `error` value. `detail` is the text of the asserted type, or of the switched operand. `assertsError` says whether the one asserted type implements `error`; left out where no one type is asserted |
 | `error-format` | Go: a call of `fmt.Errorf` with a constant format, without argument indexes, that formats at least one argument implementing `error`; `detail` is the verbs of those arguments, in order, joined by a space (`%w`, `%v %w`) |
 
 `flow` lists control-flow constructs in source order, each with the number of
@@ -811,7 +812,7 @@ Host-file providers: they advertise `source-ast` and `overlays` (globs
 only a fragment for every requested file (so file rules such as
 `core/max-lines` see it) with the comments the parser retains (TOML: `toml_edit`
 keeps them; YAML: the parser drops them, so none) and, for each file whose
-`source_ast` is true, its `Source`. The core selects the regions other providers analyze (the CEL
+`sourceAst` is true, its `Source`. The core selects the regions other providers analyze (the CEL
 expressions of a rule, for `lang-cel`) from the tree, so the provider only
 parses and maps; the answers to `initialize` and `index` are the same for all
 (`HostProvider::new(parser)` served by `lighthouse_protocol::language::serve`). Of a region (see "Regions of host files") the provider reads
@@ -820,7 +821,7 @@ expose is an `incomplete` entry; its fragment says nothing else.
 
 - The tree is JSON: a YAML stream is `{"kind": "Stream", "documents": [...]}` and
   a TOML document is its root table. Each mapping entry has the `range` of the
-  node; a string also has a `text_map` from its decoded bytes to the host bytes
+  node; a string also has a `textMap` from its decoded bytes to the host bytes
   (escapes, line folding and block scalars give several segments).
 - YAML plain scalars resolve as the core schema of YAML 1.2; TOML datetimes and
   the floats JSON cannot hold are string nodes of their source text.
@@ -831,7 +832,7 @@ expose is an `incomplete` entry; its fragment says nothing else.
   CommonMark and GFM nodes, each with a `kind`. A `code_block` carries the fence
   `info` as written, the `lang` (its first word), the `attributes` (the rest, split on
   spaces and commas as rustdoc and mdBook read them). Which language the `lang` names is the
-  core's to say (`languageFrom`, the aliases of the manifests). Its `text_pointer` names the body, whose `text_map` runs through the
+  core's to say (`languageFrom`, the aliases of the manifests). Its `textPointer` names the body, whose `textMap` runs through the
   indentation of a list item or a block quote and the line endings of the file. The
   descendant segment `..` of the selector grammar reaches a block at any depth. Markdown
   has no subjects of its own yet: it is a language of files only.
@@ -897,8 +898,8 @@ Rust with a notice.
   the package name (`lighthouse_model`), its modules `lighthouse_model/ucm`;
   other targets are `pkg[bin:name]`, `pkg[test:name]`, `pkg[example:name]`,
   `pkg[bench:name]` and `pkg[build:build-script]`. A `[test:...]` module has
-  `test_of` set to the library. A `#[cfg(test)] mod` is a module of its own
-  (a `tests` module inside its parent) with `test_of` set to the module around
+  `testOf` set to the library. A `#[cfg(test)] mod` is a module of its own
+  (a `tests` module inside its parent) with `testOf` set to the module around
   it, so its symbols count as test code for rules even though its file is not a
   test file; files under `tests/` and `tests.rs` are test files by convention.
   A function is a test when an attribute's whole path is one of `test`,
@@ -995,7 +996,7 @@ subject it is named after or the files that would be it. `tsconfig.json`,
   project says. `.d.ts` files are sent by the host and answered with empty fragments;
   `node_modules` is in the `ignores` of the manifest.
 - Modules: one per file, its path without extension (`src/util`). A test file
-  (`.test.`, `.spec.`, `__tests__/`) has `test_of` set to the module it tests by
+  (`.test.`, `.spec.`, `__tests__/`) has `testOf` set to the module it tests by
   name, else its directory.
 - Symbols: functions (a `const` bound to a function or arrow is a `function`;
   an arrow in a class property is a `method`), classes and type aliases (`type`),
@@ -1034,7 +1035,7 @@ subject it is named after or the files that would be it. `tsconfig.json`,
 - Tests: top-level `describe`/`it`/`test`/`suite`/`context`/`specify` calls
   (with `.each`, `.skip`, `.only`) in test files or in files that import a known
   runner; the symbol name is the title; the calls inside a test, nested `describe` and `it`
-  among them, are held by it. `conventions.test_naming` is declared with no prefix.
+  among them, are held by it. `conventions.testNaming` is declared with no prefix.
 - Syntax errors are an `incomplete` entry per file (`line:col: message (and N more)`)
   and the file still has a fragment; type errors are not gaps.
 - Fences: a TypeScript or JavaScript region is a module of its own under
@@ -1071,7 +1072,7 @@ settle are `semantic`.
   statically (`[tool.setuptools]`, `[tool.hatch]`), and the directory above the topmost package of the importing file.
   Regular packages and modules win over PEP 420 namespace packages. A relative import resolves against the package.
 - Modules: one per file, its path without extension; a package's `__init__.py` is its directory. A test file
-  (`test_*.py`, `*_test.py`, `conftest.py`, under `tests/` or `test/`) has `test_of` set to the module it names by
+  (`test_*.py`, `*_test.py`, `conftest.py`, under `tests/` or `test/`) has `testOf` set to the module it names by
   stripping the marker. In a `tests/` or `test/` directory the name mirrors the layout beside it: `a/tests/test_b.py`
   names `a/b`, else the one module `b` anywhere below `a` (`tests/sub/test_b.py` names `sub/b`); a name that points at
   none or at several is the directory above `tests`.
@@ -1109,8 +1110,8 @@ settle are `semantic`.
   and no `events`. `tokens` counts a string with replacement fields as one token, whatever the interpreter version.
 - Tests: pytest `test_*` functions of test files and `test_*` methods of `Test*` classes without `__init__`;
   `unittest.TestCase` methods starting with `test`. The symbol is kind `test`.
-  `conventions.test_naming` is `test_` in snake case.
-- Types: `signature` and `type_ref` come from annotations (`Any` where there is none); `returns` counts a returned or
+  `conventions.testNaming` is `test_` in snake case.
+- Types: `signature` and `typeRef` come from annotations (`Any` where there is none); `returns` counts a returned or
   yielded value of an unannotated function. `implementation` marks a method that overrides one of a project base class,
   protocol or abstract class, or carries `@override`; `constructs` marks `__init__` and defs that return their own class.
 - Syntax errors are an `incomplete` entry per file (`line:col: message`) and the file keeps an empty fragment.

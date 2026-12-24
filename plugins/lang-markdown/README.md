@@ -21,7 +21,7 @@ The fragment of a host file is the file alone (so file rules see it) and its com
 
 | Attribute | Source |
 | --- | --- |
-| `source` | the document tree and its map, for files asked with `source_ast` |
+| `source` | the document tree and its map, for files asked with `sourceAst` |
 | `comments` | the span of every HTML comment |
 
 Capabilities: `source-ast`, `overlays`.
@@ -47,8 +47,8 @@ A fence's info string is read as rustdoc and mdBook read it: words separated by 
 ### The map
 
 - Each node has a `range`: the bytes from its first to its last, from the parser's line and column positions (columns count bytes).
-- A `code_block` has `text_pointer` to its `text` scalar, whose entry has the `range` of the body (from the first byte kept of its first line to the end of its last line) and a `text_map` from the bytes of the text to the bytes of the document. The parser strips the indentation of lists and blockquotes, a fence's offset and an indented block's four columns; each line of the text is matched to its line of the document by its end, so the map holds each line from where the stripping stopped, line breaks included (`\r\n` stays). A fence the document ends without a line break has a zero-width segment at the end of the text for the break the parser adds.
-- A body that cannot be matched line by line (a tab the parser expanded) has the whole lines as its `range` and no `text_map`: a destination provider then anchors to the whole body, never to a guessed place.
+- A `code_block` has `textPointer` to its `text` scalar, whose entry has the `range` of the body (from the first byte kept of its first line to the end of its last line) and a `textMap` from the bytes of the text to the bytes of the document. The parser strips the indentation of lists and blockquotes, a fence's offset and an indented block's four columns; each line of the text is matched to its line of the document by its end, so the map holds each line from where the stripping stopped, line breaks included (`\r\n` stays). A fence the document ends without a line break has a zero-width segment at the end of the text for the break the parser adds.
+- A body that cannot be matched line by line (a tab the parser expanded) has the whole lines as its `range` and no `textMap`: a destination provider then anchors to the whole body, never to a guessed place.
 - An open fence runs to the end of its last line.
 
 ## Project model

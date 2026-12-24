@@ -10,10 +10,10 @@
           "statements": 0,
           "symbol": "src/calls.test::local#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 2,
           "signature": {
             "params": [
@@ -29,13 +29,13 @@
           "statements": 10,
           "symbol": "src/calls.test::run#function",
           "tokens": 77,
-          "top_level": 9
+          "topLevel": 9
         }
       ],
       "modules": [
         {
           "path": "src/calls.test",
-          "test_of": "src"
+          "testOf": "src"
         }
       ],
       "references": [

@@ -10,7 +10,7 @@
           "statements": 0,
           "symbol": ".::Root#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -64,7 +64,7 @@
           "statements": 0,
           "symbol": "tools::Tool#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [

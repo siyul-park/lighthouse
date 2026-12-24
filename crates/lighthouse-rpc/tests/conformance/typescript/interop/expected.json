@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "src/esm::fromEsm#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -81,7 +81,7 @@
           "statements": 1,
           "symbol": "src/legacy::Legacy::run#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -195,7 +195,7 @@
           "statements": 1,
           "symbol": "src/main::both#function",
           "tokens": 20,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -377,7 +377,7 @@
           "statements": 1,
           "symbol": "src/shared::fromCjs#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

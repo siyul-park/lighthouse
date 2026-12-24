@@ -23,7 +23,7 @@
               "kind": "if"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -41,7 +41,7 @@
           "statements": 1,
           "symbol": "src/over::parse#function",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -57,7 +57,7 @@
           "statements": 0,
           "symbol": "src/over::Writer::constructor#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 1,
@@ -72,13 +72,13 @@
           "statements": 1,
           "symbol": "src/over::Writer::write#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 2,
           "symbol": "src/over::use#function",
           "tokens": 18,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -348,7 +348,7 @@
               "line": 11
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string | number"
           },
           "visibility": "public"

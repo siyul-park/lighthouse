@@ -90,7 +90,7 @@
           "statements": 2,
           "symbol": "src/c::run#function",
           "tokens": 10,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -184,7 +184,7 @@
               "line": 16
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"

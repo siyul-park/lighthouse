@@ -65,7 +65,7 @@
           "statements": 1,
           "symbol": ".::Custom::Error#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -111,7 +111,7 @@
           "statements": 1,
           "symbol": ".::Custom::Is#method",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -134,7 +134,7 @@
           "statements": 1,
           "symbol": ".::Fetch#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -163,7 +163,7 @@
           "statements": 1,
           "symbol": ".::Open#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -172,7 +172,7 @@
               "then": "throw"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -190,7 +190,7 @@
           "statements": 3,
           "symbol": ".::Must#function",
           "tokens": 14,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "events": [
@@ -230,7 +230,7 @@
           "statements": 1,
           "symbol": ".::Compare#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -250,7 +250,7 @@
           "statements": 1,
           "symbol": ".::NotNil#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -290,7 +290,7 @@
           "statements": 1,
           "symbol": ".::AtEnd#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -326,7 +326,7 @@
           "statements": 1,
           "symbol": ".::Wrapped#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -362,7 +362,7 @@
           "statements": 1,
           "symbol": ".::Wrapping#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -382,12 +382,12 @@
           "statements": 1,
           "symbol": ".::Plain#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
             {
-              "asserts_error": true,
+              "assertsError": true,
               "detail": "*Custom",
               "kind": "error-assert",
               "span": {
@@ -409,7 +409,7 @@
               "then": "return"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -427,7 +427,7 @@
           "statements": 3,
           "symbol": ".::Assert#function",
           "tokens": 25,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "events": [
@@ -453,7 +453,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -471,7 +471,7 @@
           "statements": 4,
           "symbol": ".::Kind#function",
           "tokens": 18,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "events": [
@@ -501,7 +501,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -519,7 +519,7 @@
           "statements": 4,
           "symbol": ".::Choose#function",
           "tokens": 13,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "events": [
@@ -542,7 +542,7 @@
               }
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -560,7 +560,7 @@
           "statements": 2,
           "symbol": ".::Closure#function",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -596,7 +596,7 @@
           "statements": 1,
           "symbol": ".::ConstFormat#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -632,7 +632,7 @@
           "statements": 1,
           "symbol": ".::Concat#function",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -655,7 +655,7 @@
           "statements": 1,
           "symbol": ".::Dynamic#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -675,7 +675,7 @@
           "statements": 1,
           "symbol": ".::Indexed#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -714,7 +714,7 @@
           "statements": 1,
           "symbol": ".::Star#function",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -729,7 +729,7 @@
           "statements": 1,
           "symbol": ".::NoArgs#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -769,7 +769,7 @@
           "statements": 1,
           "symbol": ".::Reversed#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -800,7 +800,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -818,7 +818,7 @@
           "statements": 6,
           "symbol": ".::Mixed#function",
           "tokens": 20,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "events": [
@@ -857,7 +857,7 @@
           "statements": 1,
           "symbol": ".::Local#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
@@ -896,12 +896,12 @@
           "statements": 1,
           "symbol": ".::Both#function",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "events": [
             {
-              "asserts_error": false,
+              "assertsError": false,
               "detail": "interface{ Timeout() bool }",
               "kind": "error-assert",
               "span": {
@@ -933,7 +933,7 @@
           "statements": 2,
           "symbol": ".::Timeout#function",
           "tokens": 19,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -1810,7 +1810,7 @@
               "line": 22
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "context.Context"
           },
           "visibility": "private"
@@ -1841,7 +1841,7 @@
               "line": 23
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"
@@ -1873,7 +1873,7 @@
               "line": 24
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": false,
             "symbol": ".::secret",
             "text": "*example.com/events.secret"
@@ -2704,7 +2704,7 @@
           "statements": 1,
           "symbol": ".::Base::Close#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2720,7 +2720,7 @@
           "statements": 1,
           "symbol": ".::Shielded::Close#method",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2736,7 +2736,7 @@
           "statements": 1,
           "symbol": ".::Leaf::Name#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -2758,7 +2758,7 @@
           "statements": 1,
           "symbol": ".::Use#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -2773,7 +2773,7 @@
           "statements": 1,
           "symbol": ".::Pass#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -2794,7 +2794,7 @@
           "statements": 1,
           "symbol": ".::Simple::Other#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2810,7 +2810,7 @@
           "statements": 1,
           "symbol": ".::entry::Name#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2826,7 +2826,7 @@
           "statements": 1,
           "symbol": ".::entry::Size#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2842,7 +2842,7 @@
           "statements": 1,
           "symbol": ".::entry::Mode#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2858,7 +2858,7 @@
           "statements": 1,
           "symbol": ".::entry::ModTime#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2874,7 +2874,7 @@
           "statements": 1,
           "symbol": ".::entry::IsDir#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -2890,7 +2890,7 @@
           "statements": 1,
           "symbol": ".::entry::Sys#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -2899,7 +2899,7 @@
               "then": "return"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "returns": 1,
           "signature": {
             "params": [],
@@ -2912,7 +2912,7 @@
           "statements": 4,
           "symbol": ".::Stat#function",
           "tokens": 24,
-          "top_level": 3
+          "topLevel": 3
         }
       ],
       "modules": [
@@ -3244,7 +3244,7 @@
               "line": 14
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Base",
             "text": "example.com/events.Base"
@@ -3403,7 +3403,7 @@
               "line": 23
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Leaf",
             "text": "example.com/events.Leaf"

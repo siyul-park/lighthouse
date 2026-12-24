@@ -20,7 +20,7 @@
           "statements": 0,
           "symbol": "src/ns::Shapes::Circle::constructor#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "implementation": true,
@@ -36,7 +36,7 @@
           "statements": 1,
           "symbol": "src/ns::Shapes::Circle::area#method",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -54,7 +54,7 @@
           "statements": 1,
           "symbol": "src/ns::Shapes::unit#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -497,7 +497,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"

@@ -230,7 +230,7 @@ fn serve_answers_the_handshake_and_an_index_request_until_exit() {
             json!({
                 "project": { "root": "/p" },
                 "language": "lines",
-                "units": [{ "id": "a.lines", "key": "", "files": [{ "path": "a.lines", "hash": "", "source_ast": true }] }],
+                "units": [{ "id": "a.lines", "key": "", "files": [{ "path": "a.lines", "hash": "", "sourceAst": true }] }],
                 "context": { "overlays": [{ "path": "a.lines", "text": "x=1" }] },
             }),
         )

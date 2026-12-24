@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "refs::Engine::start#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -34,7 +34,7 @@
           "statements": 1,
           "symbol": "refs::Engine::stop#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -49,7 +49,7 @@
           "statements": 1,
           "symbol": "refs::Boat::start#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -72,7 +72,7 @@
           "statements": 3,
           "symbol": "refs::dynamic#function",
           "tokens": 18,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "params": 1,
@@ -89,7 +89,7 @@
           "statements": 2,
           "symbol": "refs::typed#function",
           "tokens": 10,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "returns": 1,
@@ -104,7 +104,7 @@
           "statements": 3,
           "symbol": "refs::inferred#function",
           "tokens": 12,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "returns": 1,
@@ -119,7 +119,7 @@
           "statements": 1,
           "symbol": "refs::cached#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -134,13 +134,13 @@
           "statements": 1,
           "symbol": "refs::value#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 3,
           "symbol": "refs::advance#function",
           "tokens": 7,
-          "top_level": 3
+          "topLevel": 3
         }
       ],
       "modules": [

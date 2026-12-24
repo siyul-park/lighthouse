@@ -25,7 +25,7 @@
           "statements": 1,
           "symbol": "calls::Counter::new#method",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -40,7 +40,7 @@
           "statements": 2,
           "symbol": "calls::Counter::bump#method",
           "tokens": 13,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "returns": 1,
@@ -55,10 +55,10 @@
           "statements": 1,
           "symbol": "calls::Counter::double#method",
           "tokens": 12,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "calls::Counter::read#method",
+          "forwardsTo": "calls::Counter::read#method",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -76,7 +76,7 @@
           "statements": 1,
           "symbol": "calls::Counter::load#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -96,10 +96,10 @@
           "statements": 1,
           "symbol": "calls::Counter::read#method",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "calls::Counter::load#method",
+          "forwardsTo": "calls::Counter::load#method",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -117,7 +117,7 @@
           "statements": 1,
           "symbol": "calls::Counter::get#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -137,10 +137,10 @@
           "statements": 1,
           "symbol": "calls::helper#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "calls::helper#function",
+          "forwardsTo": "calls::helper#function",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -158,7 +158,7 @@
           "statements": 1,
           "symbol": "calls::wrapper#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -178,7 +178,7 @@
           "statements": 1,
           "symbol": "calls::apply#function",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -193,7 +193,7 @@
           "statements": 1,
           "symbol": "calls::unknown#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -211,7 +211,7 @@
           "statements": 2,
           "symbol": "calls::literal#function",
           "tokens": 22,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "returns": 1,
@@ -226,7 +226,7 @@
           "statements": 1,
           "symbol": "calls::map#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -248,7 +248,7 @@
           "statements": 1,
           "symbol": "calls::typed#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -263,7 +263,7 @@
           "statements": 3,
           "symbol": "calls::chain#function",
           "tokens": 21,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "flow": [
@@ -274,7 +274,7 @@
               "to": "std::panic!"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -295,10 +295,10 @@
           "statements": 9,
           "symbol": "calls::outside#function",
           "tokens": 80,
-          "top_level": 8
+          "topLevel": 8
         },
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -316,7 +316,7 @@
           "statements": 2,
           "symbol": "calls::arguments#function",
           "tokens": 27,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "params": 1,
@@ -336,7 +336,7 @@
           "statements": 1,
           "symbol": "calls/math::square#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -1218,7 +1218,7 @@
               "line": 17
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "private"
@@ -1249,7 +1249,7 @@
               "line": 18
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "String"
           },
           "visibility": "private"

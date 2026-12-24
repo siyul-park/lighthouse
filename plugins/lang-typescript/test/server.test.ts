@@ -70,7 +70,7 @@ describe("the protocol loop", () => {
           id: string;
           aliases: string[];
           capabilities: string[];
-          ordered_declarations?: boolean;
+          orderedDeclarations?: boolean;
           comments?: unknown;
         }[];
       };
@@ -80,8 +80,8 @@ describe("the protocol loop", () => {
     assert.equal(language?.id, "typescript");
     assert.deepEqual(language?.aliases, ["typescript", "ts", "tsx", "typescriptreact", "javascript", "js", "node"]);
     assert.deepEqual(language?.capabilities, ["semantic-references", "calls", "extent", "overlays"]);
-    assert.equal(language?.ordered_declarations, true);
-    assert.deepEqual(language?.comments, { line_comment: "//", block_comment: ["/*", "*/"] });
+    assert.equal(language?.orderedDeclarations, true);
+    assert.deepEqual(language?.comments, { lineComment: "//", blockComment: ["/*", "*/"] });
   });
 
   it("refuses a request before initialize, another protocol version and unknown methods", async () => {

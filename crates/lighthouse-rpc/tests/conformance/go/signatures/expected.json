@@ -50,7 +50,7 @@
           "statements": 1,
           "symbol": ".::Build#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -71,7 +71,7 @@
           "statements": 1,
           "symbol": ".::Split#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -181,7 +181,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -212,7 +212,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -244,7 +244,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "[]string"
           },
           "visibility": "public"
@@ -276,7 +276,7 @@
               "line": 8
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "*int"
           },
           "visibility": "public"
@@ -308,7 +308,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "func()"
           },
           "visibility": "public"
@@ -340,7 +340,7 @@
               "line": 10
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "any"
           },
           "visibility": "public"
@@ -372,7 +372,7 @@
               "line": 11
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "chan int"
           },
           "visibility": "public"
@@ -404,7 +404,7 @@
               "line": 12
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "map[string]int"
           },
           "visibility": "public"
@@ -453,7 +453,7 @@
               "line": 16
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -474,7 +474,7 @@
               "line": 16
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"

@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "models::Color::describe#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -34,13 +34,13 @@
           "statements": 1,
           "symbol": "models::Shape::area#method",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "models::Base::run#method",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -55,14 +55,14 @@
           "statements": 1,
           "symbol": "models::Base::helper#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
           "statements": 1,
           "symbol": "models::Square::run#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -78,7 +78,7 @@
           "statements": 1,
           "symbol": "models::Square::helper#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -94,7 +94,7 @@
           "statements": 1,
           "symbol": "models::Square::area#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -110,7 +110,7 @@
           "statements": 1,
           "symbol": "models::Circle::area#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -126,7 +126,7 @@
           "statements": 1,
           "symbol": "models::Circle::other#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -146,7 +146,7 @@
           "statements": 1,
           "symbol": "models::parse#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -483,7 +483,7 @@
               "line": 11
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -515,7 +515,7 @@
               "line": 12
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -547,7 +547,7 @@
               "line": 13
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "list"
           },
           "visibility": "public"
@@ -579,7 +579,7 @@
               "line": 14
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Optional[str]"
           },
           "visibility": "public"
@@ -752,7 +752,7 @@
               "line": 27
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -783,7 +783,7 @@
               "line": 28
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -841,7 +841,7 @@
               "line": 32
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "str"
           },
           "visibility": "public"

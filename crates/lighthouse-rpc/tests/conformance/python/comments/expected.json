@@ -70,7 +70,7 @@
           "statements": 1,
           "symbol": "comments::a#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -85,7 +85,7 @@
           "statements": 1,
           "symbol": "comments::b#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

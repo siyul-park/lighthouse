@@ -10,7 +10,7 @@
           "statements": 0,
           "symbol": "other::B#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -75,7 +75,7 @@
           "statements": 0,
           "symbol": "pkg::A#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [

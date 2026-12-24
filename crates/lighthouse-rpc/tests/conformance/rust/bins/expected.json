@@ -10,11 +10,11 @@
       },
       "functions": [
         {
-          "forwards_to": "bins::api#function",
+          "forwardsTo": "bins::api#function",
           "statements": 1,
           "symbol": "bins[bin:tool]::main#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -116,7 +116,7 @@
           "statements": 1,
           "symbol": "bins[bin:bins]/cli::run#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -216,7 +216,7 @@
           "statements": 1,
           "symbol": "bins::api#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -274,7 +274,7 @@
           "statements": 2,
           "symbol": "bins[bin:bins]::main#function",
           "tokens": 20,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [

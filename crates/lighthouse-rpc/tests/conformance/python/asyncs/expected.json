@@ -24,7 +24,7 @@
           "statements": 2,
           "symbol": "asyncs::fetch#function",
           "tokens": 9,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -32,7 +32,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -50,7 +50,7 @@
           "statements": 6,
           "symbol": "asyncs::gather#function",
           "tokens": 39,
-          "top_level": 4
+          "topLevel": 4
         },
         {
           "returns": 1,
@@ -65,13 +65,13 @@
           "statements": 1,
           "symbol": "asyncs::stream#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "asyncs::lock#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

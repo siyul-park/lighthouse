@@ -77,7 +77,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 3,
+          "maxNesting": 3,
           "params": 3,
           "returns": 1,
           "signature": {
@@ -101,7 +101,7 @@
           "statements": 33,
           "symbol": "src/flow::shapes#function",
           "tokens": 241,
-          "top_level": 11
+          "topLevel": 11
         },
         {
           "flow": [
@@ -111,7 +111,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -129,7 +129,7 @@
           "statements": 7,
           "symbol": "src/flow::pick#function",
           "tokens": 25,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -141,7 +141,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -159,7 +159,7 @@
           "statements": 1,
           "symbol": "src/flow::fact#function",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -179,7 +179,7 @@
           "statements": 1,
           "symbol": "src/flow::arrow#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -236,7 +236,7 @@
               "to": "ready"
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "params": 3,
           "returns": 1,
           "signature": {
@@ -260,7 +260,7 @@
           "statements": 12,
           "symbol": "src/flow::branches#function",
           "tokens": 108,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -607,7 +607,7 @@
               "line": 86
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"

@@ -30,7 +30,7 @@
           "statements": 1,
           "symbol": ".::Fine#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -137,7 +137,7 @@
           "statements": 1,
           "symbol": ".::broken#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

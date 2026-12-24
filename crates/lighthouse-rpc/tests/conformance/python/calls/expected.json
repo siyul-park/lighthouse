@@ -10,7 +10,7 @@
           "statements": 1,
           "symbol": "calls::local#function",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -28,19 +28,19 @@
           "statements": 8,
           "symbol": "calls::run#function",
           "tokens": 39,
-          "top_level": 8
+          "topLevel": 8
         },
         {
           "statements": 1,
           "symbol": "calls::Walker::step#method",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "calls::Runner::step#method",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -55,7 +55,7 @@
           "statements": 1,
           "symbol": "calls::move#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

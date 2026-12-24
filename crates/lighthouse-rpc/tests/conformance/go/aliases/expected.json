@@ -71,7 +71,7 @@
           "statements": 1,
           "symbol": ".::Store::Read#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -91,7 +91,7 @@
           "statements": 1,
           "symbol": ".::use#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -113,7 +113,7 @@
           "statements": 1,
           "symbol": ".::count#function",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -246,7 +246,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "map[string]int"
           },
           "visibility": "private"
@@ -277,7 +277,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Store",
             "text": "example.com/aliases.Store"
@@ -310,7 +310,7 @@
               "line": 10
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "func(string) error"
           },
           "visibility": "public"

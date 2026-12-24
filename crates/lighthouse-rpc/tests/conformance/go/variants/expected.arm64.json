@@ -31,7 +31,7 @@
           "statements": 1,
           "symbol": ".::Enter#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -101,7 +101,7 @@
               "to": "testing::T::Fatal"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -114,7 +114,7 @@
           "statements": 2,
           "symbol": ".::TestEnter#test",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -256,7 +256,7 @@
           "statements": 1,
           "symbol": ".::Extra#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

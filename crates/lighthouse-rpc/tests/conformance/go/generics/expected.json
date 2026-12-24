@@ -86,7 +86,7 @@
           "statements": 1,
           "symbol": ".::Stack::Push#method",
           "tokens": 14,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -107,7 +107,7 @@
           "statements": 1,
           "symbol": ".::Stack::Len#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -115,7 +115,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -136,7 +136,7 @@
           "statements": 4,
           "symbol": ".::Map#function",
           "tokens": 39,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "flow": [
@@ -144,7 +144,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -162,10 +162,10 @@
           "statements": 4,
           "symbol": ".::Sum#function",
           "tokens": 19,
-          "top_level": 3
+          "topLevel": 3
         },
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -183,7 +183,7 @@
           "statements": 2,
           "symbol": ".::lengths#function",
           "tokens": 26,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -198,7 +198,7 @@
           "statements": 1,
           "symbol": ".::total#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -213,7 +213,7 @@
           "statements": 3,
           "symbol": ".::fill#function",
           "tokens": 23,
-          "top_level": 3
+          "topLevel": 3
         }
       ],
       "modules": [
@@ -628,7 +628,7 @@
               "line": 10
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "[]T"
           },
           "visibility": "private"

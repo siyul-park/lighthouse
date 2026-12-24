@@ -19,10 +19,10 @@
           "statements": 1,
           "symbol": "src/u::日本語#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "src/u::日本語#function",
+          "forwardsTo": "src/u::日本語#function",
           "returns": 1,
           "signature": {
             "params": [],
@@ -35,7 +35,7 @@
           "statements": 1,
           "symbol": "src/u::after#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

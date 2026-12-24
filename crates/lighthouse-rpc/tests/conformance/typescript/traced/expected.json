@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "src/use::twice#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

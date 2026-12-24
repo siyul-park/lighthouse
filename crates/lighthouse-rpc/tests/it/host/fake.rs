@@ -28,9 +28,9 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
     }
     languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["semantic-references","future-thing"]}]'
     case "$mode" in
-      comments) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":"//","block_comment":["/*","*/"],"directive":"//"}}]';;
-      comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"line_comment":"//"}}]';;
-      comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
+      comments) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"lineComment":"//","blockComment":["/*","*/"],"directive":"//"}}]';;
+      comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"lineComment":"//"}}]';;
+      comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"lineComment":""}}]';;
     esac
     initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-__VERSION__}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
     fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[]}'

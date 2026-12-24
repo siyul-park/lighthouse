@@ -51,7 +51,7 @@
           "statements": 1,
           "symbol": "tests::add#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -74,7 +74,7 @@
           "statements": 1,
           "symbol": "tests::sub#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -164,14 +164,14 @@
           "statements": 1,
           "symbol": "tests/tests::adds_two_numbers#test",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "tests",
           "path": "tests/tests",
-          "test_of": "tests"
+          "testOf": "tests"
         }
       ],
       "references": [
@@ -292,14 +292,14 @@
           "statements": 1,
           "symbol": "tests[test:it]::subtracts_two_numbers#test",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "tests[test:it]",
           "path": "tests[test:it]",
-          "test_of": "tests"
+          "testOf": "tests"
         }
       ],
       "references": [

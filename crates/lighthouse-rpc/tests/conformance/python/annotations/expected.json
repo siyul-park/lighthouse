@@ -28,7 +28,7 @@
           "statements": 1,
           "symbol": "annotations::Node::link#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -55,7 +55,7 @@
           "statements": 1,
           "symbol": "annotations::build#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -232,7 +232,7 @@
               "line": 2
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "annotations::Node",
             "text": "Node | None"

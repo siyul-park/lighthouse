@@ -164,7 +164,7 @@ class FunctionsTests(unittest.TestCase):
         world = World()
         summary = world.functions.summary(world.decls["fact#function"], world.scope)
         self.assertEqual(
-            (summary["params"], summary["returns"], summary["statements"], summary["top_level"]), (1, 1, 1, 1)
+            (summary["params"], summary["returns"], summary["statements"], summary["topLevel"]), (1, 1, 1, 1)
         )
         self.assertEqual([f["kind"] for f in summary["flow"]], ["if", "recursion"])
         self.assertEqual(summary["signature"]["params"][0]["text"], "int")
@@ -179,18 +179,18 @@ class FunctionsTests(unittest.TestCase):
     def test_functions_summary_says_what_a_body_forwards_to(self):
         world = World()
         self.assertEqual(
-            world.functions.summary(world.decls["forward#function"], world.scope)["forwards_to"], "m::load#function"
+            world.functions.summary(world.decls["forward#function"], world.scope)["forwardsTo"], "m::load#function"
         )
         self.assertEqual(
             world.functions.summary(world.decls["Store::fetch#method"], world.scope_of("Store::fetch#method"))[
-                "forwards_to"
+                "forwardsTo"
             ],
             "m::Store::lookup#method",
         )
         self.assertEqual(
-            world.functions.summary(world.decls["load#function"], world.scope)["forwards_to"], "m::Store#type"
+            world.functions.summary(world.decls["load#function"], world.scope)["forwardsTo"], "m::Store#type"
         )
-        self.assertNotIn("forwards_to", world.functions.summary(world.decls["fact#function"], world.scope))
+        self.assertNotIn("forwardsTo", world.functions.summary(world.decls["fact#function"], world.scope))
         self.assertTrue(world.functions.summary(world.decls["load#function"], world.scope)["constructs"])
 
 

@@ -13,7 +13,7 @@
           "statements": 3,
           "symbol": "app[bin:app]::main#function",
           "tokens": 27,
-          "top_level": 3
+          "topLevel": 3
         }
       ],
       "modules": [
@@ -175,7 +175,7 @@
           "statements": 1,
           "symbol": "core_lib::Thing::size#method",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -193,7 +193,7 @@
           "statements": 1,
           "symbol": "core_lib::make#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

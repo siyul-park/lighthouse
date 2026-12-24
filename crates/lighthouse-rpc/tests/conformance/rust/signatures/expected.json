@@ -32,7 +32,7 @@
           "statements": 1,
           "symbol": "signatures::build#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 2,
@@ -47,7 +47,7 @@
           "statements": 1,
           "symbol": "signatures::split#function",
           "tokens": 19,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -65,7 +65,7 @@
           "statements": 1,
           "symbol": "signatures::Server::new#method",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -84,7 +84,7 @@
           "statements": 1,
           "symbol": "signatures::Server::Default::default#method",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -290,7 +290,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"
@@ -321,7 +321,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "String"
           },
           "visibility": "public"
@@ -353,7 +353,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Option<u32>"
           },
           "visibility": "public"
@@ -385,7 +385,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Vec<String>"
           },
           "visibility": "public"
@@ -417,7 +417,7 @@
               "line": 8
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "HashMap<String,u32>"
           },
           "visibility": "public"
@@ -449,7 +449,7 @@
               "line": 10
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"
@@ -507,7 +507,7 @@
               "line": 14
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"
@@ -538,7 +538,7 @@
               "line": 15
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u32"
           },
           "visibility": "public"
