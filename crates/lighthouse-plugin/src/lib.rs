@@ -361,8 +361,8 @@ pub struct Unit<'a> {
 pub trait LanguageProvider: Send + Sync {
     fn manifest(&self) -> &LanguageManifest;
     /// What besides its manifest decides what the provider answers: the
-    /// digest of the binary of a plugin process, so that a rebuilt plugin is
-    /// asked again. Empty for a provider that is part of the host, whose
+    /// digest of the binary and the environment of a plugin process, so that
+    /// a rebuilt or otherwise started plugin is asked again. Empty for a provider that is part of the host, whose
     /// build the host's own identity covers.
     fn identity(&self) -> String {
         String::new()
