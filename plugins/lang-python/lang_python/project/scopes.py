@@ -5,6 +5,8 @@ import symtable
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 
+from lang_python.symbols import bound_names
+
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 # The scopes whose names are read from the syntax: `symtable` has no table for an inlined comprehension
 # (3.12 on) and names the tables of the others by version.
@@ -44,7 +46,8 @@ class Scope:
             args = node.args
             every = [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]
             return name in {a.arg for a in every if a is not None} or name in _walruses(node.body)
-        return any(_stores(generator.target, name) for generator in getattr(node, "generators", ()))
+        generators = getattr(node, "generators", ())
+        return any(n.id == name for generator in generators for n in bound_names(generator.target))
 
     def symbol(self, name: str) -> symtable.Symbol | None:
         """The `symtable` symbol of a name in this scope; None when the scope has no table or the name is unknown."""
@@ -92,10 +95,6 @@ class ScopeTree:
     def _take(self, name: str | None, line: int) -> symtable.SymbolTable | None:
         queue = self.queues.get((name, line)) if name is not None else None
         return queue.popleft() if queue else None
-
-
-def _stores(node: ast.AST, name: str) -> bool:
-    return any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id == name for n in ast.walk(node))
 
 
 def _walruses(body: ast.expr) -> set[str]:

@@ -71,7 +71,11 @@ fn follows_block_header(host: &str, at: usize) -> bool {
         .rsplit('\n')
         .find(|before| !before.trim().is_empty())
         .unwrap_or_default();
-    let code = before.split(" #").next().unwrap_or(before).trim();
+    // A comment starts at a `#` after white space, a tab as well.
+    let comment = before
+        .match_indices('#')
+        .find(|(at, _)| before[..*at].ends_with([' ', '\t']));
+    let code = comment.map_or(before, |(at, _)| &before[..at]).trim();
     let token = code.rsplit(char::is_whitespace).next().unwrap_or(code);
     token.starts_with(['|', '>'])
         && token.len() <= 3

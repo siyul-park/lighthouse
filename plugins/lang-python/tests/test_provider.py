@@ -207,6 +207,15 @@ class EdgeTests(unittest.TestCase):
         found = {e[1] for e in references(result, "m.py", "call") if e[2] == "m::helper#function"}
         self.assertEqual(found, {"m::comprehension_target#function", "m::nested_walrus#function"})
 
+    def test_the_target_of_a_comprehension_binds_its_names_not_what_it_subscripts(self):
+        source = (
+            "def helper():\n    pass\n\n\n"
+            "def use(xs, slots):\n    return [helper() for slots[(lambda: (helper := 0))()] in xs]\n"
+        )
+        result = index({"m.py": source})
+        found = [e[1] for e in references(result, "m.py", "call") if e[2] == "m::helper#function"]
+        self.assertEqual(found, ["m::use#function"])
+
     def test_a_function_named_as_the_table_of_an_inner_scope_keeps_its_own(self):
         # Before 3.12 every comprehension has a table, and later some do: a function on the
         # same line with the same name must not be given that one.

@@ -4,7 +4,7 @@
 //! project again each time.
 
 use std::{
-    fmt, fs, io,
+    fmt, fs,
     path::{Path, PathBuf},
     time::{Instant, SystemTime},
 };
@@ -303,12 +303,15 @@ fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) -> bool {
     build.is_some()
 }
 
-/// The content of a file, or why it has none.
+/// The content of a file, or why it has none, each told from the other by
+/// the first byte: no content reads as an absence.
 fn read(path: &Path) -> Vec<u8> {
     match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => b"absent".to_vec(),
-        Err(e) => e.to_string().into_bytes(),
+        Ok(mut bytes) => {
+            bytes.insert(0, b'+');
+            bytes
+        }
+        Err(e) => format!("-{e}").into_bytes(),
     }
 }
 

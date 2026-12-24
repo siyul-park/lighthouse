@@ -341,6 +341,8 @@ fn the_text_of_a_block_scalar_that_starts_with_a_star_is_no_alias() {
         "a: |\n\n  *x\n",
         "a: >\n\n\n  *x\n",
         "a: !!str |2\n  *x\n",
+        "a: |\t# why\n  *x\n",
+        "a: >- \t# why\n  *x\n",
     ] {
         let at = host.find("*x").unwrap();
 

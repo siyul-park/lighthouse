@@ -142,6 +142,11 @@ fn a_plugin_that_cannot_be_identified_is_loaded_again_each_time() {
     write(dir.path(), "tool/closed/module.py", "a");
     let closed = dir.path().join("tool/closed");
     fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).unwrap();
+    // The mode does not close it to every user.
+    if fs::read_dir(&closed).is_ok() {
+        fs::set_permissions(&closed, fs::Permissions::from_mode(0o755)).unwrap();
+        return;
+    }
     let mut warm = Warm::new(User::default());
     let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
 
@@ -151,6 +156,26 @@ fn a_plugin_that_cannot_be_identified_is_loaded_again_each_time() {
     assert!(!Arc::ptr_eq(&first, &second));
     let identified = catalog();
     assert!(Arc::ptr_eq(&identified, &catalog()));
+}
+
+/// No content of a file reads as its absence.
+#[test]
+fn a_program_file_that_says_absent_is_seen_to_go() {
+    let dir = project("error");
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project("[fix]\nverify = [[\"true\", \"list.txt\"]]\n"),
+    );
+    write(dir.path(), "list.txt", "absent");
+    let mut warm = Warm::new(User::default());
+    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+    let loaded = catalog();
+    assert!(Arc::ptr_eq(&loaded, &catalog()), "nothing changed");
+
+    std::fs::remove_file(dir.path().join("list.txt")).unwrap();
+
+    assert!(!Arc::ptr_eq(&loaded, &catalog()));
 }
 
 /// Writes a plugin listed by `path` into the project at `dir`; answers its
