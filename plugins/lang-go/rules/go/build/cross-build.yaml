@@ -18,7 +18,8 @@ spec:
     package and its test binary for the target, `-exec=true` runs nothing
     foreign, and `-run=^$` matches no test on the host. `go vet` is turned off
     (`-vet=off`) because its findings are those of the checks of the project,
-    not of the platform. A package without tests is compiled too. The platforms are
+    not of the platform. `-trimpath` lets a second copy of a tree use the
+    build cache of the first. A package without tests is compiled too. The platforms are
     the option `platforms`; with none the rule has nothing to run and is
     clean.
   scope:
@@ -61,7 +62,7 @@ spec:
     type: command
     files: ["**/go.mod"]
     cwd: file
-    command: [go, test, -exec=true, -vet=off, "-run=^$", ./...]
+    command: [go, test, -exec=true, -vet=off, -trimpath, "-run=^$", ./...]
     matrix: platforms
     output: lines
     stream: stderr
