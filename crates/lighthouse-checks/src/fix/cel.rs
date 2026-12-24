@@ -15,7 +15,7 @@ use super::{
 use crate::{
     Composition, Error, attribute,
     builder::{Builder, Over, span},
-    eval::{Var, cel_var, compile, to_json},
+    eval::{cel_var, compile, to_json},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     manifest::rule_params,
@@ -31,12 +31,6 @@ pub(crate) struct EditsFixer {
     rule: Rule,
     /// The attributes the expressions read.
     attributes: Vec<AttributeRef>,
-}
-
-/// The file as a value and the variables that read nothing of the finding.
-struct FileValues {
-    file: Option<Var>,
-    variables: Vec<(String, Var)>,
 }
 
 impl EditsFixer {
@@ -110,10 +104,12 @@ impl EditsFixer {
         };
         let builder = Builder::over(over, &self.variables.needs, language.unwrap_or_default())
             .with_attributes(&self.attributes, request.queries);
-        let FileValues {
-            file: file_value,
-            variables: found,
-        } = file_values(request.values);
+        // `object` of a file is the file itself; else the file is converted
+        // only when an expression reads `request.file`.
+        let file_value = (self.object == Some(Object::File))
+            .then(|| request.values.get("file").filter(|f| !f.is_null()))
+            .flatten()
+            .map(cel_var);
         let read = attribute::read(request.queries, &self.attributes, &finding.file)?;
         let object = self
             .object
@@ -143,14 +139,11 @@ impl EditsFixer {
             "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
             "fingerprint": finding.fingerprint.as_str(),
         })));
-        if let Some(file_value) = file_value {
-            asked.set_file(file_value);
-        }
-        let file = FileScope::found(
+        let file = FileScope::shared(
             &self.variables,
             cel_var(&Value::Object(params)),
             asked,
-            found,
+            Arc::clone(request.values),
         )
         .map_err(fail)?;
         let of = finding
@@ -254,19 +247,4 @@ impl EditsFixer {
         }
         Ok(json!({ "file": file, "variables": variables }))
     }
-}
-
-/// The values of [`EditsFixer::values`] as the CEL runtime reads them.
-fn file_values(values: &Value) -> FileValues {
-    let file = values.get("file").filter(|f| !f.is_null()).map(cel_var);
-    let variables = values
-        .get("variables")
-        .and_then(Value::as_object)
-        .map(|vars| {
-            vars.iter()
-                .map(|(name, value)| (name.clone(), cel_var(value)))
-                .collect()
-        })
-        .unwrap_or_default();
-    FileValues { file, variables }
 }

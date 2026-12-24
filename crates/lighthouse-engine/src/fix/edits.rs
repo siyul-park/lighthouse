@@ -138,12 +138,23 @@ pub(crate) fn apply(text: &str, edits: &[&TextEdit]) -> Result<String, String> {
     Ok(out)
 }
 
-/// Whether any two of the edits of one file collide.
+/// Whether any two of the edits of one file collide, as [`overlap`] has it.
 pub(crate) fn self_overlap(edits: &[TextEdit]) -> bool {
-    edits.iter().enumerate().any(|(n, a)| {
-        edits[n + 1..]
-            .iter()
-            .any(|b| a.file == b.file && overlap(&a.range, &b.range))
+    let mut order: Vec<&TextEdit> = edits.iter().collect();
+    order.sort_by(|a, b| {
+        (&a.file, a.range.start, a.range.end).cmp(&(&b.file, b.range.start, b.range.end))
+    });
+    // By start, an edit collides with an earlier one when a range that
+    // replaces text reaches past where it starts.
+    order.chunk_by(|a, b| a.file == b.file).any(|of_file| {
+        let mut reached = 0;
+        of_file.iter().any(|e| {
+            let collides = reached > e.range.start;
+            if !e.range.is_empty() {
+                reached = reached.max(e.range.end);
+            }
+            collides
+        })
     })
 }
 
