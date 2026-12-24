@@ -268,9 +268,17 @@ impl Session {
     /// language plugins the config lists, which are started here. A plugin that serves models is started
     /// in the store.
     pub fn registry(&self) -> Result<(Registry, Registered)> {
-        let started = self.start_plugins(&StartOptions::default())?;
-        let registry = self.registry_from(&started)?;
+        let (registry, started) = self.started_registry(&StartOptions::default())?;
         Ok((registry, started.registered))
+    }
+
+    /// [`start_plugins`](Self::start_plugins) and the registry with them,
+    /// built once for both.
+    fn started_registry(&self, options: &StartOptions<'_>) -> Result<(Registry, Started)> {
+        let mut registry = self.in_process_registry()?;
+        let started = self.start_beside(&registry, options)?;
+        started.register(&mut registry)?;
+        Ok((registry, started))
     }
 
     /// The language plugins the config lists, started once. Any number of
@@ -280,10 +288,15 @@ impl Session {
     /// With a cache directory in `options` a plugin it holds the answer of is
     /// not started until a request needs it.
     pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<Started> {
+        self.start_beside(&self.in_process_registry()?, options)
+    }
+
+    /// Starts the listed plugins, none of which may have the id of one of
+    /// `in_process`.
+    fn start_beside(&self, in_process: &Registry, options: &StartOptions<'_>) -> Result<Started> {
         let search = self.plugin_dirs();
-        let in_process = self.in_process_registry()?;
         Ok(lighthouse_rpc::start(
-            &in_process,
+            in_process,
             &self.config,
             &self.root,
             &self.store,
@@ -354,8 +367,7 @@ impl Session {
             cache,
             ..StartOptions::default()
         };
-        let started = self.start_plugins(&options)?;
-        let registry = self.registry_from(&started)?;
+        let (registry, started) = self.started_registry(&options)?;
         self.require_packs(true, |pack| registry.has_plugin(pack))?;
         let config = self.enabled_in(&registry);
         let engine = self
