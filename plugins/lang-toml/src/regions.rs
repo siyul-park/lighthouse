@@ -32,12 +32,15 @@ impl Mapping<'_> {
         let next = *bytes
             .get(*at + 1)
             .ok_or_else(|| "unfinished TOML escape".to_owned())?;
-        if self.multiline && matches!(next, b'\n' | b'\r') {
-            *at += if next == b'\r' && bytes.get(*at + 2) == Some(&b'\n') {
-                3
-            } else {
-                2
-            };
+        // A backslash that ends its line, blanks after it or not, trims the
+        // break and the blanks before the next text.
+        let ends_line = self.multiline
+            && bytes[*at + 1..self.end]
+                .iter()
+                .find(|byte| !matches!(byte, b' ' | b'\t' | b'\r'))
+                == Some(&b'\n');
+        if ends_line {
+            *at += 1;
             while *at < self.end && bytes[*at].is_ascii_whitespace() {
                 *at += 1;
             }
@@ -107,12 +110,10 @@ pub(crate) fn map(host: &str, range: Range<usize>, value: &str) -> Result<TextOf
             .chars()
             .next()
             .ok_or_else(|| "invalid UTF-8 in TOML string".to_owned())?;
-        at += if ch == '\r' && raw[at..].starts_with("\r\n") {
-            2
-        } else {
-            ch.len_utf8()
-        };
-        let decoded = if ch == '\r' { '\n' } else { ch };
+        // A carriage return is part of the line break the parser decoded.
+        let carriage = ch == '\r' && mapping.next() == Some('\n') && raw[at..].starts_with("\r\n");
+        let decoded = if carriage { '\n' } else { ch };
+        at += if carriage { 2 } else { ch.len_utf8() };
         if mapping.next() != Some(decoded) {
             return Err(format!(
                 "TOML decoded value differs at source byte {}: expected {:?}",

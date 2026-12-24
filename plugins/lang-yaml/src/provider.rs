@@ -3,18 +3,15 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Comments, Mapping, TextMapSegment,
+    Comments, Mapping, TextMapSegment, TextOffsets,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
-use saphyr::{LoadableYamlNode, MarkedYaml, Scalar, YamlData};
-use saphyr_parser::{Event, Parser};
+use saphyr::{MarkedYaml, Scalar, YamlData, YamlLoader};
+use saphyr_parser::{Event, Parser, ScalarStyle, ScanError, Span, SpannedEventReceiver};
 use serde_json::{Number, Value, json};
 
-use crate::{
-    comments,
-    regions::{self, MappedScalar},
-};
+use crate::{comments, regions};
 
 /// A walk over the nodes of a document, which records where each lies.
 pub(crate) struct Yaml;
@@ -44,9 +41,7 @@ pub(crate) struct Walk<'h> {
     host: &'h str,
     /// The byte offset of each character index the parser reports.
     byte_offsets: Vec<usize>,
-    /// The aliases of the stream, by the character index each is written at:
-    /// the index of the anchored scalar, none for the alias of a collection.
-    aliases: BTreeMap<usize, Option<usize>>,
+    written: Written,
     /// The pointer of each string read so far, by the character index it is
     /// written at. A node an alias repeats is read again after its own place.
     strings: BTreeMap<usize, String>,
@@ -66,7 +61,7 @@ impl<'h> Walk<'h> {
         Self {
             host,
             byte_offsets,
-            aliases: BTreeMap::new(),
+            written: Written::default(),
             strings: BTreeMap::new(),
             mapping: BTreeMap::new(),
         }
@@ -99,7 +94,7 @@ impl<'h> Walk<'h> {
             }
             // An alias repeats its anchor's value: its text is there.
             YamlData::Value(Scalar::String(text))
-                if self.aliases.contains_key(&node.span.start.index()) =>
+                if self.written.aliases.contains_key(&node.span.start.index()) =>
             {
                 entry = Mapping {
                     range: None,
@@ -109,10 +104,9 @@ impl<'h> Walk<'h> {
                 Value::String(text.to_string())
             }
             YamlData::Value(Scalar::String(text)) => {
-                let mapped = self.text(node)?;
-                let map = mapped
-                    .offsets
-                    .text_map(&mapped.text)
+                let map = self
+                    .offsets(node, text)?
+                    .text_map(text)
                     .ok_or_else(|| format!("invalid YAML text map at {pointer}"))?;
                 entry = covering(start, end, map);
                 self.strings
@@ -129,7 +123,8 @@ impl<'h> Walk<'h> {
 
     /// The pointer of the anchored string the alias `node` stands for.
     fn anchored(&self, node: &MarkedYaml<'_>, pointer: &str) -> Result<String, String> {
-        self.aliases
+        self.written
+            .aliases
             .get(&node.span.start.index())
             .copied()
             .flatten()
@@ -138,41 +133,30 @@ impl<'h> Walk<'h> {
             .ok_or_else(|| format!("the anchor of the alias at {pointer} is no value of the tree"))
     }
 
-    /// The decoded text of the string scalar `node`, with where each byte came
-    /// from.
-    fn text(&self, node: &MarkedYaml<'_>) -> Result<MappedScalar, String> {
-        let value = node
-            .data
-            .as_str()
-            .ok_or_else(|| "selected node is not a string scalar".to_owned())?;
-        let (start, end) = self.scalar_range(node)?;
-        let raw = self
-            .host
-            .get(start..end)
-            .ok_or_else(|| "invalid YAML source span".to_owned())?;
-        regions::map_scalar(self.host, raw, start, value)
+    /// Where each byte of `text`, the string scalar `node`, came from.
+    fn offsets(&self, node: &MarkedYaml<'_>, text: &str) -> Result<TextOffsets, String> {
+        let at = self.scalar_range(node)?;
+        regions::map_scalar(self.host, at, self.style(node), text)
     }
 
-    /// The bytes of the scalar `node`. The parser's span can start at a
-    /// mapping separator, and it ends a quoted scalar at the next token, past
-    /// the comments before it.
+    /// How the scalar `node` is written.
+    fn style(&self, node: &MarkedYaml<'_>) -> ScalarStyle {
+        self.written
+            .styles
+            .get(&node.span.start.index())
+            .copied()
+            .unwrap_or(ScalarStyle::Plain)
+    }
+
+    /// The bytes of the scalar `node`. The parser's span ends a quoted scalar
+    /// at the next token, past the comments before it.
     pub(crate) fn scalar_range(&self, node: &MarkedYaml<'_>) -> Result<(usize, usize), String> {
-        let (mut start, mut end) = self.range(node)?;
-        let mut raw = &self.host[start..end];
-        let leading = raw.len() - raw.trim_start().len();
-        if node.data.as_str().is_some() && raw[leading..].starts_with(':') {
-            let separator = raw[leading..]
-                .find(|ch: char| !ch.is_whitespace() && ch != ':')
-                .unwrap_or(raw.len() - leading);
-            let prefix = leading + separator;
-            start += prefix;
-            end = end.saturating_add(prefix).min(self.host.len());
-            raw = self
-                .host
-                .get(start..end)
-                .ok_or_else(|| "invalid YAML scalar span after mapping separator".to_owned())?;
-        }
-        if let Some(length) = regions::quoted_length(self.host, raw, start) {
+        let (start, mut end) = self.range(node)?;
+        let quoted = matches!(
+            self.style(node),
+            ScalarStyle::SingleQuoted | ScalarStyle::DoubleQuoted
+        );
+        if quoted && let Some(length) = regions::quoted_length(&self.host[start..end]) {
             end = start + length;
         }
         Ok((start, end))
@@ -224,6 +208,49 @@ impl<'h> Walk<'h> {
     }
 }
 
+/// What the tree does not say of its nodes, by the character index each is
+/// written at.
+#[derive(Default)]
+struct Written {
+    styles: BTreeMap<usize, ScalarStyle>,
+    /// The index of the scalar each alias stands for, none for the alias of a
+    /// collection.
+    aliases: BTreeMap<usize, Option<usize>>,
+}
+
+/// The loader of the tree, which notes on the way how each node is written.
+#[derive(Default)]
+struct Noting<'input> {
+    tree: YamlLoader<'input, MarkedYaml<'input>>,
+    /// Where each anchored scalar is written, by the parser's anchor.
+    anchored: BTreeMap<usize, usize>,
+    written: Written,
+}
+
+impl<'input> SpannedEventReceiver<'input> for Noting<'input> {
+    fn on_event(&mut self, event: Event<'input>, span: Span) {
+        let at = span.start.index();
+        match &event {
+            Event::Scalar(text, style, anchor, _) => {
+                // A null written as nothing lies where the next token does, and
+                // a block with no text where the next scalar does.
+                if !(text.is_empty() && *style == ScalarStyle::Plain) {
+                    self.written.styles.entry(at).or_insert(*style);
+                }
+                if *anchor > 0 {
+                    self.anchored.insert(*anchor, at);
+                }
+            }
+            Event::Alias(anchor) => {
+                let scalar = self.anchored.get(anchor).copied();
+                self.written.aliases.insert(at, scalar);
+            }
+            _ => {}
+        }
+        self.tree.on_event(event, span);
+    }
+}
+
 fn key_value(key: &MarkedYaml<'_>) -> Result<String, String> {
     key.data
         .as_str()
@@ -234,11 +261,11 @@ fn key_value(key: &MarkedYaml<'_>) -> Result<String, String> {
 /// The tree of `text`: `{"kind": "Stream", "documents": [...]}`.
 pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
     let stream = text.trim_start_matches('\u{feff}');
-    let documents =
-        MarkedYaml::load_from_str(stream).map_err(|error| HostError::Syntax(error.to_string()))?;
+    let (documents, written) =
+        load(stream).map_err(|error| HostError::Syntax(error.to_string()))?;
     let whole = range_entry(0, text.len());
     let mut walk = Walk::new(text);
-    walk.aliases = aliases(stream)?;
+    walk.written = written;
     walk.mapping.insert(String::new(), whole.clone());
     walk.mapping.insert("/documents".to_owned(), whole);
     let mut values = Vec::with_capacity(documents.len());
@@ -254,28 +281,14 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
     })
 }
 
-/// The aliases of `stream`, by where each is written, with where the scalar it
-/// stands for is. The tree does not say which of its nodes are aliases, so the
-/// parser is asked.
-fn aliases(stream: &str) -> Result<BTreeMap<usize, Option<usize>>, HostError> {
-    let mut anchored = BTreeMap::new();
-    let mut aliases = BTreeMap::new();
-    // An alias is written with a `*`: most streams have none to ask for.
-    if !stream.contains('*') {
-        return Ok(aliases);
+/// The documents of `stream`, and how their nodes are written.
+fn load(stream: &str) -> Result<(Vec<MarkedYaml<'_>>, Written), ScanError> {
+    let mut noting = Noting::default();
+    Parser::new_from_str(stream).load(&mut noting, true)?;
+    match noting.tree.error() {
+        Some(error) => Err(error.clone()),
+        None => Ok((noting.tree.into_documents(), noting.written)),
     }
-    for event in Parser::new_from_str(stream) {
-        match event.map_err(|error| HostError::Syntax(error.to_string()))? {
-            (Event::Scalar(_, _, anchor, _), span) if anchor > 0 => {
-                anchored.insert(anchor, span.start.index());
-            }
-            (Event::Alias(anchor), span) => {
-                aliases.insert(span.start.index(), anchored.get(&anchor).copied());
-            }
-            _ => {}
-        }
-    }
-    Ok(aliases)
 }
 
 /// The entry of a string at `start..end` whose bytes `map` places: the range
