@@ -3,8 +3,8 @@
 
 use crate::support::{json, lighthouse, project};
 
-/// A rule whose checks are its languages' own, each with `limit` and `spare`,
-/// and whose one fix, for both, reads `limit` alone.
+/// A rule whose checks are its languages' own, and whose one fix, which reads
+/// `limit`, serves all of them but `python`, which has a fix of its own.
 const RULE: &str = r#"apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
@@ -31,6 +31,17 @@ spec:
           - name: limit
             expression: "2"
         where: "true"
+    python:
+      check:
+        type: cel
+        variables:
+          - name: limit
+            expression: "3"
+        where: "true"
+      fix:
+        safety: safe
+        type: cel
+        edits: "[]"
 "#;
 
 #[test]
@@ -56,5 +67,5 @@ fn a_variable_only_the_fix_of_every_language_reads_is_used() {
         .iter()
         .map(|finding| finding["location"]["line"].clone())
         .collect();
-    assert_eq!(lines, [17], "{found}");
+    assert_eq!(lines, [17, 31], "{found}");
 }

@@ -593,6 +593,11 @@ fn every_string_of_every_style_is_mapped() {
             "a: !!str |\n  one\nb: !t \"two\"\nc: !!str   three\n",
             "a: &x !!str \"one\"\nb: *x\n",
             "a:\n\"b\": >\n  one\nc: [d,\n  e\n  f]\n",
+            "a: !!str\nb: 1\n",
+            "a: !!str # why\n",
+            "a: &x !!str\nb: *x\n",
+            "- !!str\n- &y !!str\n- *y\n",
+            "{a: !!str, b: !!str}\n",
         ]
         .map(str::to_owned),
     );

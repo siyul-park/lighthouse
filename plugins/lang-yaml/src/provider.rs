@@ -93,8 +93,11 @@ impl<'h> Walk<'h> {
                 Value::Array(values)
             }
             // An alias repeats its anchor's value: its text is there.
+            // An empty string written as nothing lies where the next node
+            // does, an alias maybe; as an alias it has no text to find.
             YamlData::Value(Scalar::String(text))
-                if self.written.aliases.contains_key(&node.span.start.index()) =>
+                if !text.is_empty()
+                    && self.written.aliases.contains_key(&node.span.start.index()) =>
             {
                 entry = Mapping {
                     range: None,

@@ -125,7 +125,7 @@ impl<'a> Analysis<'a> {
     /// The blocks whose variables an expression in `scope` reads: its own,
     /// and for a fix the check of its language, else the rule's own check, as
     /// `check_in` chooses. The rule's own fix serves every language, so it
-    /// reads from each of their checks.
+    /// reads from the check of each that has no fix of its own.
     fn effective(&self, scope: &str) -> Vec<String> {
         let Some(base) = scope.strip_suffix("/fix") else {
             return vec![scope.to_owned()];
@@ -139,10 +139,13 @@ impl<'a> Analysis<'a> {
             }];
         }
         let languages = format!("{base}/languages/");
-        let checks = self
-            .blocks
-            .iter()
-            .filter(|block| block.starts_with(&languages) && block.ends_with("/check"));
+        let checks = self.blocks.iter().filter(|block| {
+            // A language's own fix replaces the rule's.
+            block
+                .strip_suffix("/check")
+                .filter(|language| language.starts_with(&languages))
+                .is_some_and(|language| !self.blocks.contains(&format!("{language}/fix")))
+        });
         std::iter::once(own).chain(checks.cloned()).collect()
     }
 
@@ -176,6 +179,11 @@ impl<'a> Analysis<'a> {
         (doc_id, scopes): (&'s str, &'s [String]),
         kind: SymbolKind,
     ) -> impl Iterator<Item = SymbolId> + 's {
+        // A param is the document's, not a block's: it is found once.
+        let scopes = match kind {
+            SymbolKind::Var => scopes,
+            _ => &scopes[..scopes.len().min(1)],
+        };
         scopes.iter().filter_map(move |scope| {
             self.variables
                 .iter()

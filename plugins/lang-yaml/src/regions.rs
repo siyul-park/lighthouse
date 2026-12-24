@@ -96,6 +96,10 @@ pub(crate) fn map_scalar(
     style: ScalarStyle,
     value: &str,
 ) -> Result<TextOffsets, String> {
+    // A tag alone writes an empty string, whose span holds other syntax.
+    if value.is_empty() {
+        return Ok(TextOffsets::with_capacity(0));
+    }
     match style {
         ScalarStyle::Literal | ScalarStyle::Folded => {
             block_map(host, (start, end), style == ScalarStyle::Folded, value)
