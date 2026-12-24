@@ -268,28 +268,29 @@ impl Session {
     /// language plugins the config lists, which are started here. A plugin that serves models is started
     /// in the store.
     pub fn registry(&self) -> Result<(Registry, Registered)> {
-        let started = self.start_plugins(&StartOptions::default())?;
-        let registry = self.registry_from(&started)?;
+        let (registry, started) = self.start_plugins(&StartOptions::default())?;
         Ok((registry, started.registered))
     }
 
-    /// The language plugins the config lists, started once. Any number of
-    /// registries can be built from them with [`registry_from`](Self::registry_from);
-    /// they share the processes, which end with the returned value.
+    /// The language plugins the config lists, started once, and the registry
+    /// with them. More registries can be built from them with
+    /// [`registry_from`](Self::registry_from); they share the processes, which
+    /// end with the returned value.
     ///
     /// With a cache directory in `options` a plugin it holds the answer of is
     /// not started until a request needs it.
-    pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<Started> {
-        let search = self.plugin_dirs();
-        let in_process = self.in_process_registry()?;
-        Ok(lighthouse_rpc::start(
-            &in_process,
+    pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<(Registry, Started)> {
+        let mut registry = self.in_process_registry()?;
+        let started = lighthouse_rpc::start(
+            &registry,
             &self.config,
             &self.root,
             &self.store,
-            &search,
+            &self.plugin_dirs(),
             options,
-        )?)
+        )?;
+        started.register(&mut registry)?;
+        Ok((registry, started))
     }
 
     /// A registry of the bundled and local plugins and the `started` ones; no
@@ -354,8 +355,7 @@ impl Session {
             cache,
             ..StartOptions::default()
         };
-        let started = self.start_plugins(&options)?;
-        let registry = self.registry_from(&started)?;
+        let (registry, started) = self.start_plugins(&options)?;
         self.require_packs(true, |pack| registry.has_plugin(pack))?;
         let config = self.enabled_in(&registry);
         let engine = self
