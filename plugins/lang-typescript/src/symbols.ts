@@ -407,7 +407,7 @@ export function functionInitializer(
 }
 
 /** The class an initializer is, through parentheses and assertions. */
-function classInitializer(init: ts.Expression | undefined): ts.ClassExpression | undefined {
+export function classInitializer(init: ts.Expression | undefined): ts.ClassExpression | undefined {
   const inner = init === undefined ? undefined : unwrap(init);
   return inner !== undefined && ts.isClassExpression(inner) ? inner : undefined;
 }

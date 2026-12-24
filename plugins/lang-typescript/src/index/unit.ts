@@ -25,7 +25,7 @@ import type {
 } from "../sdk/wire.ts";
 
 /** What indexing a file gave: its fragment and how many of its imports resolve nowhere. */
-interface Indexed {
+export interface Indexed {
   fragment: Fragment;
   unresolved: number;
 }

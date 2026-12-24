@@ -8,7 +8,7 @@ const SUITE_NAMES = new Set(["describe", "suite", "context"]);
 const RUNNERS = new Set(["vitest", "@jest/globals", "mocha", "node:test", "bun:test", "@playwright/test", "ava"]);
 
 /** A call of a test framework that declares a test, a suite or a table of them. */
-interface TestCall {
+export interface TestCall {
   title: string;
   callback: FunctionBody | undefined;
   each: boolean;
