@@ -58,8 +58,8 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
             Ok(FixOutcome::Proposed {
                 description: "meddle".to_owned(),
                 ops: vec![EditOp::Replace {
-                    file: request.finding.file.clone(),
-                    span: request.finding.span,
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
                     text: "DONE".to_owned(),
                 }],
                 safety: Safety::Safe,
@@ -211,8 +211,8 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
         }
         fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
             let edit = |text: &str| EditOp::Replace {
-                file: request.finding.file.clone(),
-                span: request.finding.span,
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
                 text: text.to_owned(),
             };
             Ok(FixOutcome::Proposed {
@@ -276,8 +276,8 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
             Ok(FixOutcome::Proposed {
                 description: format!("flip to {to}"),
                 ops: vec![EditOp::Replace {
-                    file: request.finding.file.clone(),
-                    span: request.finding.span,
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
                     text: to.to_owned(),
                 }],
                 safety: Safety::Safe,
@@ -373,7 +373,7 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
                 description: "reach".to_owned(),
                 ops: vec![EditOp::Replace {
                     file: self.1.into(),
-                    span: request.finding.span,
+                    span: request.finding.unwrap().span,
                     text: "pwned".to_owned(),
                 }],
                 safety: Safety::Safe,

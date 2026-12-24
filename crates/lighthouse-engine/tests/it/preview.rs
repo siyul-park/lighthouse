@@ -70,12 +70,12 @@ impl Fixer for Spoiling {
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let broken = request.finding.file == Path::new("b.toy");
+        let broken = request.file == Path::new("b.toy");
         Ok(FixOutcome::Proposed {
             description: "replace".to_owned(),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
-                span: request.finding.span,
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
                 text: if broken { "BAD" } else { "DONE" }.to_owned(),
             }],
             safety: Safety::Unsafe,

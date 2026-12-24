@@ -87,7 +87,7 @@ impl Fixer for Done {
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, Error> {
-        let line = request.finding.span.start.line;
+        let line = request.finding.unwrap().span.start.line;
         let text = request
             .text
             .lines()
@@ -100,7 +100,7 @@ impl Fixer for Done {
         Ok(FixOutcome::Proposed {
             description: "done".to_owned(),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
+                file: request.file.to_owned(),
                 span: Span {
                     start: at(0),
                     end: at(text.len()),

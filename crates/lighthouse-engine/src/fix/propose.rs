@@ -11,7 +11,7 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -19,11 +19,11 @@ use std::{
 use lighthouse_graph::{Durability, Graph, Input};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Safety,
-    ucm::{Capability, Requirements, Unmet},
+    ucm::{Capability, Requirements, SymbolId, Unmet},
 };
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::Program;
+use lighthouse_spec::{FixScope, Program};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -31,7 +31,7 @@ use super::{
     edits::TextEdit,
     lower::Sources,
     model::{Class, Event, ModelFixer},
-    node::{Ask, FIX, FIXING, Fixed, Fixing, Made},
+    node::{Ask, FIX, FIXING, Fixed, Fixing, Made, NO_CHANGE, Subject},
     program::is_filter,
 };
 use crate::{Engine, Error, Outcome, Overlays, Place, engine::Scopes, tools};
@@ -61,7 +61,8 @@ pub(super) struct Proposal {
     pub(super) safety: Safety,
     /// Which proposal wins when those of a round overlap: the higher.
     pub(super) priority: i32,
-    pub(super) edits: Vec<TextEdit>,
+    /// Shared by the proposals of one node.
+    pub(super) edits: Arc<Vec<TextEdit>>,
     /// The files the edits are in, sorted.
     pub(super) files: Vec<PathBuf>,
     pub(super) aim: Aim,
@@ -71,9 +72,6 @@ pub(super) struct Proposal {
     /// The digest of each file the edits are in, as the fix was made over it:
     /// the edits apply only over that text.
     pub(super) bases: BTreeMap<PathBuf, String>,
-    /// The findings the fix was made for, this one among them: a run of an
-    /// agent is for all the findings of a file.
-    pub(super) batch: Vec<Fingerprint>,
     /// The edits come from operations that only move declarations, so that the
     /// edits of a round on one file must keep its declarations together.
     pub(super) moves_only: bool,
@@ -110,6 +108,9 @@ pub(super) enum Taking<'a> {
         findings: &'a BTreeSet<Fingerprint>,
     },
 }
+
+/// The declarations of the hidden findings of each rule and file.
+type Hidden<'o> = BTreeMap<(&'o str, &'o Path), BTreeSet<SymbolId>>;
 
 /// What a fix run asks of fixers: the findings it takes up and the proposals
 /// the fixers make of them.
@@ -180,8 +181,13 @@ impl<'e> Proposer<'e> {
             declined.insert(finding.fingerprint.clone(), declining(finding, reason));
         };
         let (scopes, _) = Scopes::new(&self.run.paths, &self.engine.ws.root)?;
-        let mut asks = Vec::new();
-        for finding in self.select(outcome, &scopes, taking) {
+        let mut asks: Vec<Ask> = Vec::new();
+        let hidden = self.hidden(outcome);
+        let selected = self.select(outcome, &scopes, taking);
+        // A named finding stands for every finding its file's fix is for.
+        let named = matches!(taking, Taking::Selected) && !self.run.fingerprints.is_empty();
+        let mut taken: BTreeSet<&Fingerprint> = selected.iter().map(|d| &d.fingerprint).collect();
+        for finding in selected {
             let binding = self.binding(&finding.rule_id);
             let model = binding.as_ref().is_some_and(|b| b.fixer == FixedBy::Model);
             if model != (phase == Phase::Models) {
@@ -206,7 +212,15 @@ impl<'e> Proposer<'e> {
             }
             match self.applied_preview(finding, &binding, &sources) {
                 Some(Ok(proposal)) => {
+                    let edits = proposal.edits.clone();
                     proposals.push(proposal);
+                    if named {
+                        let others = siblings(outcome, finding, &self.run.skip, &mut taken);
+                        proposals.extend(others.into_iter().filter_map(|other| {
+                            let kept = self.applied_preview(other, &binding, &sources)?.ok()?;
+                            (kept.edits == edits).then_some(kept)
+                        }));
+                    }
                     continue;
                 }
                 Some(Err((class, reason))) => {
@@ -226,21 +240,39 @@ impl<'e> Proposer<'e> {
                 asked_to_edit.push((finding, binding));
                 continue;
             }
-            let slot = self.slot(outcome, finding, &binding, (&sources, overlays), &mut asks);
+            let at = (&sources, overlays, &hidden);
+            let slot = self.slot(outcome, finding, &binding, at, &mut asks);
             slots.push((finding, binding, slot));
         }
         let fixed = self.pull(outcome, overlays, &asks)?;
-        for (finding, binding, made) in slots {
-            let made = match made {
+        for (finding, binding, slot) in slots {
+            let mut of_file = None;
+            let made = match slot {
                 Slot::Asked(at) => match fixed[at].as_deref() {
-                    Ok(Fixed::Made(made)) => self.assembled(finding, &binding, made),
+                    Ok(Fixed::Made(made)) => {
+                        if named && matches!(asks[at].subject, Subject::File { .. }) {
+                            of_file = Some(made);
+                        }
+                        self.assembled(finding, &binding, made)
+                    }
                     Ok(Fixed::Declined(reason)) | Err(reason) => Err(reason.clone()),
                 },
                 Slot::Done(made) => *made,
             };
             match made {
                 Ok(proposal) => proposals.push(proposal),
-                Err(reason) => decline(finding, reason),
+                Err(reason) => {
+                    decline(finding, reason);
+                    continue;
+                }
+            }
+            if let Some(made) = of_file {
+                let others = siblings(outcome, finding, &self.run.skip, &mut taken);
+                proposals.extend(
+                    others
+                        .into_iter()
+                        .filter_map(|other| self.assembled(other, &binding, made).ok()),
+                );
             }
         }
         proposals.extend(self.propose_edits(
@@ -290,6 +322,30 @@ impl<'e> Proposer<'e> {
             .filter(|d| !self.run.skip.contains(&d.fingerprint))
             .filter(|d| explicit || self.binding(&d.rule_id).is_some())
             .collect()
+    }
+
+    /// The declarations a finding about which is hidden, by a directive or a
+    /// judgment, by rule and file.
+    fn hidden<'o>(&self, outcome: &'o Outcome) -> Hidden<'o> {
+        let judged = outcome
+            .diagnostics
+            .iter()
+            .filter(|d| self.run.skip.contains(&d.fingerprint));
+        let mut hidden = Hidden::new();
+        for d in outcome
+            .suppressed
+            .iter()
+            .map(|s| &s.diagnostic)
+            .chain(judged)
+        {
+            if let Some(id) = d.symbol.as_deref().and_then(SymbolId::parse) {
+                hidden
+                    .entry((d.rule_id.as_str(), d.file.as_path()))
+                    .or_default()
+                    .insert(id);
+            }
+        }
+        hidden
     }
 
     fn binding(&self, rule: &str) -> Option<FixBinding> {
@@ -348,7 +404,7 @@ impl<'e> Proposer<'e> {
         outcome: &Outcome,
         finding: &Diagnostic,
         binding: &FixBinding,
-        (sources, overlays): (&Sources, &Overlays),
+        (sources, overlays, hidden): (&Sources, &Overlays, &Hidden),
         asks: &mut Vec<Ask>,
     ) -> Slot {
         let program = self
@@ -359,7 +415,10 @@ impl<'e> Proposer<'e> {
             None => self.ask_fixer(outcome, finding, binding, sources),
         };
         match (made, program) {
-            (Ok(Some(ask)), _) => {
+            (Ok(Some(mut ask)), _) => {
+                if program.is_none() {
+                    ask.held = self.held(hidden, finding);
+                }
                 asks.push(ask);
                 Slot::Asked(asks.len() - 1)
             }
@@ -370,6 +429,22 @@ impl<'e> Proposer<'e> {
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
             (Err(reason), _) => Slot::Done(Box::new(Err(reason))),
         }
+    }
+
+    /// The declarations a reorder asked for `finding` leaves where they are:
+    /// those `hidden` of its rule in its file, or in every file for a fix
+    /// that may change any.
+    fn held(&self, hidden: &Hidden, finding: &Diagnostic) -> Vec<SymbolId> {
+        let name = self.run.fixer.as_deref().unwrap_or(&finding.rule_id);
+        let everywhere = self.plan.scope(name) == FixScope::Files;
+        let ids: BTreeSet<&SymbolId> = hidden
+            .iter()
+            .filter(|((rule, file), _)| {
+                *rule == finding.rule_id && (everywhere || *file == finding.file)
+            })
+            .flat_map(|(_, ids)| ids)
+            .collect();
+        ids.into_iter().cloned().collect()
     }
 
     /// What a fix by a registered fixer is asked, or why it cannot be.
@@ -400,7 +475,17 @@ impl<'e> Proposer<'e> {
             ));
         }
         sources.text(&finding.file)?;
-        Ok(Some(self.asked(outcome, finding, None)))
+        let mut ask = self.asked(outcome, finding, None);
+        let name = self.run.fixer.as_deref().unwrap_or(&finding.rule_id);
+        if fixer.per_file(analysis) && self.plan.scope(name) != FixScope::Symbol {
+            // The findings of the file then ask one thing, which the graph
+            // answers once.
+            ask.subject = Subject::File {
+                rule: finding.rule_id.clone(),
+                file: finding.file.clone(),
+            };
+        }
+        Ok(Some(ask))
     }
 
     /// What a fix by a command is asked, or why it cannot be; `None` for a
@@ -431,18 +516,21 @@ impl<'e> Proposer<'e> {
 
     fn asked(&self, outcome: &Outcome, finding: &Diagnostic, program: Option<Program>) -> Ask {
         Ask {
-            finding: finding.clone(),
-            attributes: outcome
-                .attributes
-                .get(&finding.fingerprint)
-                .cloned()
-                .unwrap_or_default(),
+            subject: Subject::Finding {
+                finding: Box::new(finding.clone()),
+                attributes: outcome
+                    .attributes
+                    .get(&finding.fingerprint)
+                    .cloned()
+                    .unwrap_or_default(),
+            },
             params: outcome
                 .params
                 .get(&finding.fingerprint)
                 .cloned()
                 .unwrap_or_default(),
             program,
+            held: Vec::new(),
         }
     }
 
@@ -463,7 +551,7 @@ impl<'e> Proposer<'e> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .set_overlays(graph, overlays)?;
-        let rules: BTreeSet<&str> = asks.iter().map(|a| a.finding.rule_id.as_str()).collect();
+        let rules: BTreeSet<&str> = asks.iter().map(|a| a.subject.rule()).collect();
         for rule in rules {
             if let Some(fixing) = self.fixing(rule) {
                 graph.set_input(&FIXING, &rule.to_owned(), fixing, Durability::Stable)?;
@@ -542,6 +630,14 @@ impl<'e> Proposer<'e> {
         binding: &FixBinding,
         made: &Made,
     ) -> Result<Proposal, String> {
+        let subject = finding.symbol.as_deref().and_then(SymbolId::parse);
+        if let Some(why) = subject.and_then(|id| made.left.get(&id)) {
+            return Err(why.clone());
+        }
+        // The fix left declarations where they are and edits nothing else.
+        if made.edits.is_empty() && !made.left.is_empty() {
+            return Err(NO_CHANGE.to_owned());
+        }
         let safety = self.plan.safety(&finding.rule_id, made.safety, binding.cap);
         if safety == Safety::Unsafe && self.applies_previews() {
             return Err(NOT_KEPT.to_owned());
@@ -560,7 +656,6 @@ impl<'e> Proposer<'e> {
             aim: Aim::Finding,
             chain: 0,
             bases: made.bases.clone(),
-            batch: vec![finding.fingerprint.clone()],
             moves_only: made.moves_only,
         })
     }
@@ -698,3 +793,19 @@ fn not_open() -> Error {
 
 #[cfg(test)]
 mod tests;
+
+/// The findings of the rule of `of` in its file that are neither `taken`,
+/// which they are then, nor hidden.
+fn siblings<'o>(
+    outcome: &'o Outcome,
+    of: &Diagnostic,
+    skip: &BTreeSet<Fingerprint>,
+    taken: &mut BTreeSet<&'o Fingerprint>,
+) -> Vec<&'o Diagnostic> {
+    outcome
+        .diagnostics
+        .iter()
+        .filter(|d| d.rule_id == of.rule_id && d.file == of.file)
+        .filter(|d| !skip.contains(&d.fingerprint) && taken.insert(&d.fingerprint))
+        .collect()
+}

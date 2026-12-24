@@ -23,23 +23,27 @@ pub struct FixerManifest {
     pub requires: Vec<Capability>,
 }
 
-/// Everything a fixer may read to answer for one finding. The project is the
+/// Everything a fixer may read to answer for one finding, or for one file
+/// when its fix is [`per_file`](Fixer::per_file). The project is the
 /// code model as the graph holds it, and the indexes over it are pulled from
 /// the graph: what the fixer reads of them is recorded as what its answer
 /// depends on.
 pub struct FixRequest<'a> {
-    pub finding: &'a Diagnostic,
-    /// What the analysis knew about the finding's subject.
+    /// The file to fix.
+    pub file: &'a Path,
+    /// The finding to fix; `None` when the fix is the file's.
+    pub finding: Option<&'a Diagnostic>,
+    /// What the analysis knew about the finding's subject; `Null` without one.
     pub attributes: &'a Value,
     pub rule: &'a FixRule,
-    /// The params the finding's rule ran with.
+    /// The params the rule ran with on the file.
     pub params: &'a Params,
     pub project: &'a dyn CodeModel,
     pub queries: &'a dyn Queries,
     pub workspace: &'a Workspace,
-    /// The text of `finding.file`.
+    /// The text of `file`.
     pub text: &'a str,
-    /// What the fixer built for the file of the finding with
+    /// What the fixer built for the file with
     /// [`Fixer::values`], once for all its findings; `Null` when it builds none.
     pub values: &'a Arc<Value>,
 }
@@ -77,6 +81,12 @@ pub trait Fixer: Send + Sync {
     /// capabilities its manifest declares.
     fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
         std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().requires))
+    }
+
+    /// Whether the fix of a file in `language` reads nothing of a finding: it
+    /// is then asked for once per file, without one.
+    fn per_file(&self, _language: &str) -> bool {
+        false
     }
 
     /// What the fixes of one file share, which depends on the file and not on

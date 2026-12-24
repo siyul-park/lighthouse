@@ -30,7 +30,7 @@ struct Shape {
 pub(super) fn moved_files(kept: &[Proposal]) -> BTreeSet<&PathBuf> {
     let mut only: BTreeMap<&PathBuf, bool> = BTreeMap::new();
     for p in kept {
-        for edit in &p.edits {
+        for edit in p.edits.iter() {
             *only.entry(&edit.file).or_insert(true) &= p.moves_only;
         }
     }

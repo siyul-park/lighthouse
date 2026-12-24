@@ -236,8 +236,8 @@ impl Fixer for Rewrite {
         Ok(FixOutcome::Proposed {
             description: format!("replace with {}", self.with),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
-                span: request.finding.span,
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
                 text: self.with.to_owned(),
             }],
             safety: self.safety,
@@ -255,7 +255,7 @@ impl Fixer for Line {
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let line = request.finding.span.start.line;
+        let line = request.finding.unwrap().span.start.line;
         let text = request
             .text
             .lines()
@@ -268,7 +268,7 @@ impl Fixer for Line {
         Ok(FixOutcome::Proposed {
             description: "rewrite the line".to_owned(),
             ops: vec![EditOp::Replace {
-                file: request.finding.file.clone(),
+                file: request.file.to_owned(),
                 span: Span {
                     start: at(0),
                     end: at(text.len()),
@@ -305,8 +305,8 @@ impl Fixer for Spread {
             text: text.to_owned(),
         };
         let mut ops = vec![EditOp::Replace {
-            file: request.finding.file.clone(),
-            span: request.finding.span,
+            file: request.file.to_owned(),
+            span: request.finding.unwrap().span,
             text: "DONE".to_owned(),
         }];
         ops.extend(

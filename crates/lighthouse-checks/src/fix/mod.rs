@@ -122,7 +122,7 @@ impl lighthouse_plugin::Fixer for Fixer {
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
         let language = request
             .project
-            .file(&request.finding.file)
+            .file(request.file)
             .map(File::analysis_language)
             .unwrap_or_default();
         let Some(arm) = self.arms.of(language) else {
@@ -145,6 +145,10 @@ impl lighthouse_plugin::Fixer for Fixer {
         self.arms
             .of(language)
             .map_or_else(Default::default, |arm| Cow::Borrowed(&arm.requires))
+    }
+
+    fn per_file(&self, language: &str) -> bool {
+        self.arms.of(language).is_some_and(|arm| arm.fix.per_file())
     }
 
     fn values(&self, request: &ValuesRequest) -> Result<serde_json::Value, PluginError> {

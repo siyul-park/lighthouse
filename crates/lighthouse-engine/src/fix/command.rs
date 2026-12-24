@@ -9,7 +9,7 @@
 //! the program said as the reason.
 
 use lighthouse_model::ucm::CodeModel;
-use std::time::Instant;
+use std::{collections::BTreeMap, time::Instant};
 
 use lighthouse_model::{Diagnostic, Safety};
 use lighthouse_spec::{FixScope, Output, Point};
@@ -104,9 +104,10 @@ impl Proposer<'_> {
         let made = Made {
             description: fix.description.clone(),
             safety: Safety::Safe,
-            edits,
+            edits: edits.into(),
             bases,
             moves_only: false,
+            left: BTreeMap::new(),
         };
         self.assembled(finding, binding, &made)
             .map_err(|reason| (Class::Unanswered, reason))

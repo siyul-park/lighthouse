@@ -237,3 +237,30 @@ fn fixed_lines() {
     assert_eq!(read(dir.path(), "a.txt"), "a\nb\n");
     assert_eq!(read(dir.path(), "b.txt"), "a\nb\n");
 }
+
+#[test]
+fn a_finding_fixed_in_two_rounds_is_two_fixes_of_one_finding_each() {
+    let dir = project_with("error", UNSANDBOXED);
+    // One line goes each round, and the finding stays until two are left.
+    let rule = read(dir.path(), ".lighthouse/rules/short.yaml")
+        .replace("head -n 2 \\\"$1\\\"", "sed '$d' \\\"$1\\\"");
+    write(dir.path(), ".lighthouse/rules/short.yaml", &rule);
+    write(dir.path(), "a.txt", "a\nb\nc\nd\n");
+    let session = session(dir.path());
+
+    let done = fix::run(&session, &everything(&session.root, false)).unwrap();
+
+    assert_eq!(read(dir.path(), "a.txt"), "a\nb\n");
+    assert_eq!(done.applied.len(), 2, "{:?}", done.lines());
+    assert_ne!(done.applied[0].fix, done.applied[1].fix);
+    let lines = done.lines();
+    assert_eq!(
+        lines.iter().filter(|l| l.starts_with("fixed ")).count(),
+        2,
+        "{lines:?}"
+    );
+    assert!(
+        lines.iter().any(|l| l == "2 fix(es) applied, 0 left alone"),
+        "{lines:?}"
+    );
+}

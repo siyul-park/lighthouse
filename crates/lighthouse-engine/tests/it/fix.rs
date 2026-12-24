@@ -45,7 +45,7 @@ fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engin
             Ok(FixOutcome::Proposed {
                 description: "grow".to_owned(),
                 ops: vec![EditOp::Replace {
-                    file: request.finding.file.clone(),
+                    file: request.file.to_owned(),
                     span: lighthouse_model::Span {
                         start: at(col),
                         end: at(col + "TODO".len()),

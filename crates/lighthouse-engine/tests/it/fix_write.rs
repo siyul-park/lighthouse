@@ -43,8 +43,8 @@ impl Fixer for Both {
             description: "both".to_owned(),
             ops: vec![
                 EditOp::Replace {
-                    file: request.finding.file.clone(),
-                    span: request.finding.span,
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
                     text: "DONE".to_owned(),
                 },
                 EditOp::Replace {
@@ -151,8 +151,8 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
                 description: "sub".to_owned(),
                 ops: vec![
                     EditOp::Replace {
-                        file: request.finding.file.clone(),
-                        span: request.finding.span,
+                        file: request.file.to_owned(),
+                        span: request.finding.unwrap().span,
                         text: "DONE".to_owned(),
                     },
                     EditOp::Replace {

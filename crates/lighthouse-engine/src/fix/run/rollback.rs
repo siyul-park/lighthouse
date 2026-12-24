@@ -118,7 +118,7 @@ impl Orchestrator<'_> {
             }
             self.note_rolled(file, reason, (&kept, &merged), &joined);
         }
-        self.keep_previews(&kept, &merged, &rolled, &candidates.bases);
+        self.keep_previews((&kept, &merged), (&rolled, &verdict), &candidates.bases);
         candidates.bases.extend(joined.bases.clone());
         for file in scope.iter().filter(|f| !rolled.contains_key(*f)) {
             self.original.entry(file.clone()).or_insert_with(|| {
@@ -203,6 +203,8 @@ impl Orchestrator<'_> {
                 .iter()
                 .filter(|(_, into)| *into == proposal.fingerprint)
                 .map(|(p, _)| p);
+            // Those of them that are applied share the number of the change.
+            self.changes += 1;
             for p in std::iter::once(proposal).chain(covered) {
                 let model = p.fixer == FixedBy::Model;
                 // A finding the edit of a file did not fix is declined while
@@ -223,10 +225,10 @@ impl Orchestrator<'_> {
                 let preview = self
                     .previewable
                     .get(&p.fingerprint)
-                    .and_then(|standing| standing.shown.as_ref().ok())
-                    .cloned();
+                    .and_then(|standing| standing.shown.clone().ok().flatten());
                 self.applied.push(AppliedFix {
                     fingerprint: p.fingerprint.clone(),
+                    fix: self.changes,
                     rule_id: p.rule_id.clone(),
                     fixer: p.fixer.clone(),
                     description: p.description.clone(),
@@ -243,38 +245,50 @@ impl Orchestrator<'_> {
 
     /// Keeps what every standing fix changes, in case the run may not write it
     /// and leaves it for a hand to apply, or why it has none; in a dry run, of
-    /// every fix, because none is written. `bases` holds the
-    /// texts the round changed; a file it left as it was has the text it
+    /// every fix, because none is written. A change that several findings
+    /// share is shown once, for the first of them that stands. `bases` holds
+    /// the texts the round changed; a file it left as it was has the text it
     /// stands in for.
     fn keep_previews(
         &mut self,
-        kept: &[Proposal],
-        merged: &[(Proposal, Fingerprint)],
-        rolled: &BTreeMap<PathBuf, String>,
+        (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
+        (rolled, verdict): (&BTreeMap<PathBuf, String>, &Verdict),
         bases: &BTreeMap<PathBuf, String>,
     ) {
-        let standing: Vec<&Proposal> = kept
+        let standing: Vec<(&Proposal, &Fingerprint)> = kept
             .iter()
-            .chain(merged.iter().map(|(p, _)| p))
-            .filter(|p| {
+            .map(|p| (p, &p.fingerprint))
+            .chain(merged.iter().map(|(p, into)| (p, into)))
+            .filter(|(p, _)| {
                 (self.proposer.run.dry_run || !self.permits(p.safety))
                     && !p.files.iter().any(|f| rolled.contains_key(f))
+                    && !verdict.own.contains_key(&p.fingerprint)
             })
             .collect();
-        for p in standing {
-            let shown = preview_of(p, |file| {
-                bases
-                    .get(file)
-                    .cloned()
-                    .or_else(|| self.standing_text(file))
-            })
-            .ok_or_else(|| DeclinedFix {
-                fingerprint: p.fingerprint.clone(),
-                rule_id: p.rule_id.clone(),
-                file: p.file.clone(),
-                line: p.line,
-                reason: "left for review: its change could not be shown as a preview".to_owned(),
-            });
+        let mut told = BTreeSet::new();
+        for (p, into) in standing {
+            let shown = if told.contains(into) {
+                Ok(None)
+            } else {
+                preview_of(p, |file| {
+                    bases
+                        .get(file)
+                        .cloned()
+                        .or_else(|| self.standing_text(file))
+                })
+                .map(Some)
+                .ok_or_else(|| DeclinedFix {
+                    fingerprint: p.fingerprint.clone(),
+                    rule_id: p.rule_id.clone(),
+                    file: p.file.clone(),
+                    line: p.line,
+                    reason: "left for review: its change could not be shown as a preview"
+                        .to_owned(),
+                })
+            };
+            if matches!(shown, Ok(Some(_))) {
+                told.insert(into);
+            }
             self.previewable.insert(
                 p.fingerprint.clone(),
                 Previewable {
@@ -330,7 +344,7 @@ pub(super) fn scattering(
 ) -> BTreeMap<PathBuf, String> {
     let moved = moved_files(kept);
     let mut by_file: BTreeMap<&PathBuf, Vec<&TextEdit>> = BTreeMap::new();
-    for edit in kept.iter().flat_map(|p| &p.edits) {
+    for edit in kept.iter().flat_map(|p| p.edits.iter()) {
         if moved.contains(&edit.file) {
             by_file.entry(&edit.file).or_default().push(edit);
         }
@@ -366,6 +380,12 @@ pub(super) fn kept_proposals(
     let mut merged = Vec::new();
     let mut dropped = Vec::new();
     for proposal in proposals {
+        // The proposals of one node share their edits, which are equal without
+        // being looked at.
+        if let Some((same, _)) = kept.iter().find(|(k, _)| k.edits == proposal.edits) {
+            merged.push((proposal, same.fingerprint.clone()));
+            continue;
+        }
         let order = placed(&proposal);
         let same = kept.iter().find(|(k, kept_order)| {
             kept_order.len() == order.len()
@@ -380,7 +400,7 @@ pub(super) fn kept_proposals(
         }
         let collides = proposal.edits.iter().any(|e| {
             kept.iter()
-                .flat_map(|(k, _)| &k.edits)
+                .flat_map(|(k, _)| k.edits.iter())
                 .any(|k| k.file == e.file && overlap(&k.range, &e.range))
         });
         if collides {

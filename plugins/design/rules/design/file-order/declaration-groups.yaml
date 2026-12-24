@@ -152,11 +152,18 @@ spec:
                 j < 0 ? [] : cel.bind(o, others[j],
                   o[4] < c[4] ? [[c[0], -1, o[1], o[0], true, 0]] : [])))
               .flatten()))
-      # The declarations of the file in the order of their places, the argument
-      # of the reorder that fixes every finding of the file at once.
-      - name: ordered
+      # The declarations of the file in the order of their places.
+      - name: placed_order
         expression: >-
           variables.laid.filter(r, r[1] >= 0).sortBy(r, r[1]).map(r, r[2])
+      - name: late_ids
+        expression: variables.late.map(l, l[0])
+      # The order of the file with each late constructor before the method it is
+      # to precede: the reorder that fixes every finding of the file at once.
+      - name: ordered
+        expression: >-
+          variables.placed_order.filter(i, !(i in variables.late_ids)).map(i,
+            variables.late.filter(l, l[3] == i).map(l, l[0]) + [i]).flatten()
       # The anchor of each placed declaration: the first declaration above it in
       # its module whose place is greater, with its id, name, line and place;
       # empty when none is. Only a `peak`, with no greater place above it, can
@@ -279,10 +286,7 @@ spec:
   fix:
     safety: safe
     type: cel
-    edits: >-
-      request.finding.evidence.before != ''
-      ? [move(request.finding.evidence.declaration, before(request.finding.evidence.before))]
-      : [reorder(variables.ordered)]
+    edits: "[reorder(variables.ordered)]"
   provenance:
     wasDerivedFrom:
       - "Martin, Clean Code (2008), G24 Follow Standard Conventions"
