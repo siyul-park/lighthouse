@@ -79,6 +79,9 @@ func (pl *planner) workspace(dir string, add func(string), module func(dir, path
 		return
 	}
 	base := filepath.Dir(work)
+	// A workspace builds with its own vendor directory, not those of its
+	// modules.
+	clear(pl.vendors)
 	pl.vendor(base, add)
 	if _, inside := pl.r.rel(work); !inside {
 		add(work)
@@ -109,22 +112,41 @@ func (pl *planner) elsewhere(base, path string) (string, bool) {
 	return target, err == nil && info.IsDir()
 }
 
-// vendor notes the vendor directory of dir, when the go command reads one.
+// vendor notes what the go command reads in the vendor directory of dir. Its
+// list of packages is a read even when there is none: it may appear.
 func (pl *planner) vendor(dir string, add func(string)) {
-	if modules := filepath.Join(dir, "vendor", "modules.txt"); fileExists(modules) {
-		pl.vendors = append(pl.vendors, dir)
-		add(modules)
+	modules := filepath.Join(dir, "vendor", "modules.txt")
+	add(modules)
+	data, err := os.ReadFile(modules)
+	if err != nil {
+		return
 	}
+	packages := map[string]bool{}
+	for line := range strings.Lines(string(data)) {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			packages[line] = true
+		}
+	}
+	pl.vendors[dir] = packages
 }
 
-// linkVendored links u to the vendored package of an import path, if a module
-// of the project vendors it.
+// linkVendored links u to the vendored package of an import path, from the
+// nearest vendor directory above it that lists the package; one that is listed
+// and not there is a read, since it may appear.
 func (pl *planner) linkVendored(u *directory, path string) {
-	for _, root := range pl.vendors {
-		dir := filepath.Join(root, "vendor", filepath.FromSlash(path))
-		if dep := pl.unit(dir); dep != nil && dep != u {
-			dep.vendored = true
-			u.deps = append(u.deps, dep)
+	for root := u.abs; ; root = filepath.Dir(root) {
+		if pl.vendors[root][path] {
+			dir := filepath.Join(root, "vendor", filepath.FromSlash(path))
+			switch dep := pl.unit(dir); {
+			case dep == nil:
+				u.reads = append(u.reads, dir)
+			case dep != u:
+				dep.vendored = true
+				u.deps = append(u.deps, dep)
+			}
+			return
+		}
+		if root == filepath.Dir(root) {
 			return
 		}
 	}
@@ -185,11 +207,6 @@ func walkSources(dir string, add func(string)) {
 		}
 		return nil
 	})
-}
-
-func fileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && !info.IsDir()
 }
 
 // embedPatterns are the patterns of the `//go:embed` lines of src.

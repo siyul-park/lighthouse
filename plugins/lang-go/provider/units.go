@@ -37,8 +37,9 @@ type planner struct {
 	reads []string
 	// listed are the files the host listed: it sees the content of each.
 	listed map[string]bool
-	// vendors are the directories whose `vendor` the go command reads.
-	vendors []string
+	// vendors are the packages vendored by the `vendor` directory of each
+	// directory whose one the go command reads.
+	vendors map[string]map[string]bool
 }
 
 // directory is a package directory, the unit of the host. Its `api` covers its
@@ -217,6 +218,8 @@ func (pl *planner) link(u *directory) {
 		}
 		switch dep := pl.unit(dir); {
 		case dep == nil:
+			// A module vendored from below this path.
+			pl.linkVendored(u, path)
 			if rel, inside := pl.r.rel(dir); inside {
 				u.missing = append(u.missing, rel)
 				u.reads = append(u.reads, dir)
@@ -255,7 +258,7 @@ func (d *dirDigest) seal(u *directory) {
 // plan reads the directories asked for, and those they import, to tell the
 // host what each imports and what an importer sees of it.
 func (r *run) plan(params sdk.IndexParams) *shape {
-	pl := &planner{r: r, dirs: map[string]*directory{}, listed: map[string]bool{}}
+	pl := &planner{r: r, dirs: map[string]*directory{}, listed: map[string]bool{}, vendors: map[string]map[string]bool{}}
 	for _, path := range params.Files {
 		pl.listed[path] = true
 	}

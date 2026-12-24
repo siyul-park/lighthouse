@@ -48,6 +48,28 @@ const FILES: &[(&str, &str)] = &[
         "vendor/example.com/dep/inner/inner.go",
         "package inner\n\ntype N = int\n\nfunc One() N { return 1 }\n",
     ),
+    // Imports the root package, so that what only it reads reaches another unit.
+    (
+        "use/use.go",
+        "// Package use uses it.\npackage use\n\nimport \"example.com/app\"\n\n// Twice doubles it.\nfunc Twice() int { return 2 * app.Sum() }\n",
+    ),
+    // A second module that vendors the same path.
+    (
+        "other/go.mod",
+        "module example.com/other\n\ngo 1.26\n\nrequire example.com/dep v1.0.0\n",
+    ),
+    (
+        "other/other.go",
+        "// Package other is another.\npackage other\n\nimport \"example.com/dep\"\n\n// Sum sums it.\nfunc Sum() int { return dep.One() }\n",
+    ),
+    (
+        "other/vendor/modules.txt",
+        "# example.com/dep v1.0.0\n## explicit; go 1.22\nexample.com/dep\n",
+    ),
+    (
+        "other/vendor/example.com/dep/dep.go",
+        "package dep\n\nfunc One() int { return 1 }\n",
+    ),
 ];
 
 /// What one run printed, the exit code first.
@@ -216,6 +238,40 @@ const STEPS: &[Step] = &[
                 d,
                 "vendor/example.com/dep/inner/inner.go",
                 "package inner\n\ntype N = int\n\nfunc One() N { return 1 }\n",
+            )
+        },
+        false,
+    ),
+    (
+        "vendored package gone",
+        |d| rename(d, "vendor/example.com/dep", "dep.saved"),
+        true,
+    ),
+    (
+        "back",
+        |d| rename(d, "dep.saved", "vendor/example.com/dep"),
+        false,
+    ),
+    ("vendor gone", |d| rename(d, "vendor", "vendor.saved"), true),
+    ("back", |d| rename(d, "vendor.saved", "vendor"), false),
+    (
+        "vendored file of the second module changed",
+        |d| {
+            write(
+                d,
+                "other/vendor/example.com/dep/dep.go",
+                "package dep\n\nfunc One() string { return \"\" }\n",
+            )
+        },
+        true,
+    ),
+    (
+        "back",
+        |d| {
+            write(
+                d,
+                "other/vendor/example.com/dep/dep.go",
+                "package dep\n\nfunc One() int { return 1 }\n",
             )
         },
         false,
