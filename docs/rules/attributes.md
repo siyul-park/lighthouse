@@ -92,11 +92,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `method_homes` | cel |  |  | all |  |  |  | design/method-homes |
-| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
+| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements and max-params | 4 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
 | `movable` | cel |  |  | all |  |  |  | design/movable |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `optional` | native | observation | `{"type":"boolean"}` | all |  | Go spec, The zero value; TypeScript handbook, Optional Properties; Python dataclasses, default values; serde, `default` | 1 | host |
 | `owned` | cel |  |  | all |  |  |  | testing/owned |
@@ -167,7 +166,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `module`: the module the declaration belongs to
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
 - `name`: the declared name
-- `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
 - `optional`: whether a field may be left out where its type is built, as `docs/plugin-protocol.md` lists for each language; false for any other kind
 - `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
@@ -219,7 +217,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
 | `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
 | `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
-| `top_level` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
+| `top_level_statements` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
 - `body`: the range of the body of a function, method or test, delimiters included, as the parser states it, the end exclusive; a body without delimiters is the range of its statements or expression. Null without a body
 - `dispatch`: The shape of a body that dispatches, else empty. `table`: one multi-way branch whose every arm is a single return, a table in code form, long but not complex. `flat`: the only branching at the top level of the body is one multi-way branch, nested at most two levels, many paths of one shape; an `if` that only jumps does not count.
@@ -228,7 +226,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
 - `tokens`: the number of leaf tokens of the body
-- `top_level`: the statements at the top level of the body
+- `top_level_statements`: the statements at the top level of the body
 
 ## comment
 

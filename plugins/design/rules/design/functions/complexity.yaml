@@ -114,9 +114,9 @@ spec:
         variables.judged.filter(r, r.kind in params.kinds && (r.own > r.max || (variables.folds && r.all > r.max)))
           .map(r, {'kind': r.kind, 'what': r.what, 'own': r.own, 'max': r.max,
                    'hint': r.hint, 'folded': r.own <= r.max, 'value': r.own > r.max ? r.own : r.all})
-        + (variables.metrics.measured && 'nesting' in params.kinds && variables.role_limits.nesting >= 0 && variables.metrics.depth > variables.role_limits.nesting
-           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': variables.metrics.depth, 'max': variables.role_limits.nesting,
-               'hint': 'extract nested blocks or return early', 'folded': false, 'value': variables.metrics.depth}] : [])
+        + (variables.metrics.measured && 'nesting' in params.kinds && variables.role_limits.nesting >= 0 && object.max_nesting > variables.role_limits.nesting
+           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': object.max_nesting, 'max': variables.role_limits.nesting,
+               'hint': 'extract nested blocks or return early', 'folded': false, 'value': object.max_nesting}] : [])
     - name: first
       expression: |-
         size(variables.found) > 0 ? variables.found[0] : {'kind': '', 'what': '', 'own': 0, 'max': 0, 'hint': '', 'folded': false, 'value': 0}

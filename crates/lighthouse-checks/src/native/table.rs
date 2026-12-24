@@ -56,14 +56,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Symbol,
-        "name_key",
-        r#"{"type":"string"}"#,
-        "the `words` of the name joined by `_`",
-        "Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP)",
-        NativeKind::Measure,
-    ),
-    row(
-        SubjectKind::Symbol,
         "kind",
         r#"{"type":"string"}"#,
         "`function`, `method`, `type`, `field`, `variant`, `const`, `var`, `interface` or `test`",
@@ -375,12 +367,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Symbol,
         "metrics",
-        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
+        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
         "size and complexity measures of the body, with `measured` telling whether the body is one that is measured; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
-        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params",
+        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements and max-params",
         NativeKind::Measure,
     )
-    .revised(3),
+    .revised(4),
     row(
         SubjectKind::Symbol,
         "sole_callees",
@@ -466,7 +458,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Function,
-        "top_level",
+        "top_level_statements",
         r#"{"type":"integer"}"#,
         "the statements at the top level of the body",
         "go/ast, BlockStmt.List",

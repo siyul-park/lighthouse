@@ -5,7 +5,6 @@ expression: "rows.join(\"\\n\")"
 symbol.id v1 {"type":"string"}
 symbol.qualified_name v1 {"type":"string"}
 symbol.name v1 {"type":"string"}
-symbol.name_key v1 {"type":"string"}
 symbol.kind v1 {"type":"string"}
 symbol.visibility v1 {"type":"string"}
 symbol.owner_kind v1 {"type":"string"}
@@ -43,7 +42,7 @@ symbol.owner v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.prev v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.next v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.function v2 {"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}
-symbol.metrics v3 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
+symbol.metrics v4 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
 symbol.sole_callees v1 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}
 symbol.type_references v1 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"line":{"type":"integer"}},"type":"object"},"type":"array"}
@@ -54,7 +53,7 @@ symbol.homonyms v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
 function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}
-function.top_level v1 {"type":"integer"}
+function.top_level_statements v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
 function.flow v2 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"condition":{"enum":["","comparison","value"],"type":"string"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"enum":["","return","break","continue","goto","throw","call"],"type":"string"},"to":{"additionalProperties":false,"properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}},"type":"object"},"type":"array"}

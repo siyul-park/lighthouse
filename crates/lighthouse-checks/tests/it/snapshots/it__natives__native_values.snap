@@ -113,7 +113,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "line": 4,
     "module": "m",
     "name": "Run",
-    "name_key": "run",
     "owner_key": "",
     "owner_kind": "",
     "owner_visibility": "",
@@ -311,7 +310,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "function.max_nesting": 0,
   "function.statements": 1,
   "function.tokens": 0,
-  "function.top_level": 1,
+  "function.top_level_statements": 1,
   "module.children": [
     "m/sub"
   ],
@@ -423,7 +422,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "metrics": {
       "cognitive": 0,
       "cyclomatic": 1,
-      "depth": 0,
       "fan_in": 1,
       "fan_out": 0,
       "lines": 1,
@@ -434,7 +432,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     },
     "module": "m",
     "name": "Put",
-    "name_key": "put",
     "next": {
       "id": "m::Run#function"
     },
@@ -469,7 +466,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "test": false,
     "tests": [],
     "tokens": 0,
-    "top_level": 1,
+    "top_level_statements": 1,
     "type": {
       "exported": false,
       "index": 0,
@@ -510,7 +507,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.metrics": {
     "cognitive": 0,
     "cyclomatic": 0,
-    "depth": 0,
     "fan_in": 0,
     "fan_out": 0,
     "lines": 0,
@@ -521,7 +517,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "symbol.module": "m",
   "symbol.name": "Store",
-  "symbol.name_key": "store",
   "symbol.next": {
     "id": "m::Sink#interface"
   },

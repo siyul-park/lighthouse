@@ -15,7 +15,7 @@ spec:
     variables:
       - name: table
         expression: >-
-          object.top_level == 1 && size(object.flow) > 0 && object.flow[0].kind == 'switch'
+          object.top_level_statements == 1 && size(object.flow) > 0 && object.flow[0].kind == 'switch'
             && object.flow[0].nesting == 0 && object.flow[0].returning
       - name: branches
         expression: >-

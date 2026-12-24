@@ -15,7 +15,6 @@ use lighthouse_model::{
 use crate::{
     layout::{is_declaration, owner_key},
     modules::Declared,
-    text,
 };
 use serde_json::{Value, json};
 
@@ -124,7 +123,7 @@ pub(crate) fn function(
         symbol(project, s),
         json!({
         "statements": summary.statements,
-        "top_level": summary.top_level,
+        "top_level_statements": summary.top_level,
         "max_nesting": summary.max_nesting,
         "tokens": summary.tokens,
         }),
@@ -321,7 +320,6 @@ fn shaped(project: &dyn CodeModel, s: &Symbol, placed: bool, want: &dyn Fn(&str)
     put("id", &|| json!(s.id.as_str()));
     put("qualified_name", &|| json!(s.id.qualified()));
     put("name", &|| json!(s.name));
-    put("name_key", &|| json!(text::key(&s.name)));
     put("kind", &|| json!(s.kind.as_str()));
     put("visibility", &|| json!(visibility(s.visibility)));
     put("owner_kind", &|| {

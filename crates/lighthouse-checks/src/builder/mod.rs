@@ -710,7 +710,6 @@ impl<'a> Builder<'a> {
             "statements": measures.statements,
             "cyclomatic": measures.cyclomatic,
             "cognitive": measures.cognitive,
-            "depth": measures.nesting,
             "params": summary.map_or(0, |s| s.params),
             "results": summary.map_or(0, |s| s.returns),
             "fan_in": measures.fan_in,
