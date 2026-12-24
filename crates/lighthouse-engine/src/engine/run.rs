@@ -7,6 +7,7 @@ use super::*;
 use lighthouse_graph::Durability;
 use lighthouse_model::ucm::{CodeModel, Held, View};
 use lighthouse_plugin::{PROJECT_STATE, Runtime, THIS_RUN};
+use lighthouse_protocol::Span;
 use lighthouse_protocol::hash::Hasher;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -130,7 +131,7 @@ impl Engine {
             // A finding's identity is given before any directive takes it out, so
             // that it is the same whether or not one allows it or its equals, and
             // whether or not a model decided it or its equals.
-            let ordinal = distinguish(&mut found, &view);
+            let ordinal = distinguish(&mut found, &view, stated.shared());
             // Nothing was looked for by a rule whose model check did not run,
             // so none of its directives is known to be unused.
             run.unjudged = models.unjudged(&selected);
@@ -326,7 +327,7 @@ impl Engine {
         (scene, model): (&Scene, &dyn CodeModel),
         run: &mut Run,
     ) -> Result<(), Error> {
-        ordinal.extend(distinguish(&mut found, model));
+        ordinal.extend(distinguish(&mut found, model, scene.stated.shared()));
         let attributes = FindingAttributes::new(
             (model, scene.graph),
             self.registry.attribute_source(),
@@ -379,62 +380,79 @@ fn in_order(found: &mut [Diagnostic]) {
     });
 }
 
-/// Orders the findings, says each once and makes their fingerprints unique,
-/// returning those that rest on an ordinal. A finding that is unique already
-/// keeps its own.
-fn distinguish(found: &mut Vec<Diagnostic>, model: &dyn CodeModel) -> BTreeSet<Fingerprint> {
+/// Orders the findings, says once those of a `shared` place and makes their
+/// fingerprints unique, returning those that rest on an ordinal. A finding
+/// that is unique already keeps its own.
+fn distinguish(
+    found: &mut Vec<Diagnostic>,
+    model: &dyn CodeModel,
+    shared: &[(PathBuf, Span)],
+) -> BTreeSet<Fingerprint> {
     in_order(found);
-    once(found);
+    once(found, shared);
     Diagnostic::disambiguate(found, |d| model.discriminator(d))
 }
 
-/// Keeps the first of the findings that say the same of the same place, a
-/// finding, a subject left to review and one a tool suppressed apart: two
-/// regions on one text, as of a YAML anchor and its alias, find the same in it.
-fn once(found: &mut Vec<Diagnostic>) {
+/// Keeps the first of the findings that say the same of the same place of a
+/// text that two regions or more stand on, each of which finds it: a finding,
+/// a subject left to review and one a tool suppressed apart. Elsewhere two
+/// findings alike are two findings.
+fn once(found: &mut Vec<Diagnostic>, shared: &[(PathBuf, Span)]) {
     let mut said = BTreeSet::new();
     found.retain(|d| {
-        said.insert((
-            d.rule_id.clone(),
-            d.file.clone(),
-            d.span,
-            d.message.clone(),
-            d.review.is_some(),
-            d.suppression.is_some(),
-        ))
+        let within = |(path, place): &(PathBuf, Span)| {
+            *path == d.file && place.start <= d.span.start && d.span.end <= place.end
+        };
+        !shared.iter().any(within)
+            || said.insert((
+                d.rule_id.clone(),
+                d.file.clone(),
+                d.span,
+                d.message.clone(),
+                d.review.is_some(),
+                d.suppression.is_some(),
+            ))
     });
 }
 
 #[cfg(test)]
 mod tests {
     use lighthouse_model::{Abstained, Severity};
-    use lighthouse_protocol::Span;
 
     use super::*;
 
     #[test]
-    fn once_keeps_what_says_something_else_of_a_place() {
-        let said = |message: &str, review: Option<Abstained>| {
+    fn once_keeps_what_says_something_else_and_what_no_two_regions_stand_on() {
+        let said = |line: u32, message: &str, review: Option<Abstained>| {
             let fingerprint = Fingerprint::new("a/b", "s", message);
-            let span = Span::at(1, 1);
+            let span = Span::at(line, 1);
             let mut found =
                 Diagnostic::new("a/b", Severity::Warn, message, "f.yaml", span, fingerprint);
             found.review = review;
             found
         };
         let mut found = vec![
-            said("one", Some(Abstained::Undecided)),
-            said("one", None),
-            said("one", None),
-            said("another", None),
+            said(1, "one", Some(Abstained::Undecided)),
+            said(1, "one", None),
+            said(1, "one", None),
+            said(1, "another", None),
+            said(9, "one", None),
+            said(9, "one", None),
         ];
 
-        once(&mut found);
+        once(&mut found, &[("f.yaml".into(), Span::at(1, 1))]);
 
         let kept: Vec<_> = found
             .iter()
-            .map(|d| (d.message.as_str(), d.review.is_some()))
+            .map(|d| (d.span.start.line, d.message.as_str(), d.review.is_some()))
             .collect();
-        assert_eq!(kept, [("one", true), ("one", false), ("another", false)]);
+        let expected = [
+            (1, "one", true),
+            (1, "one", false),
+            (1, "another", false),
+            (9, "one", false),
+            (9, "one", false),
+        ];
+        assert_eq!(kept, expected);
     }
 }

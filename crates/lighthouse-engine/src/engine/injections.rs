@@ -11,11 +11,11 @@ use lighthouse_model::{
     ucm::{PAYLOAD, Payload},
 };
 use lighthouse_plugin::{HostFile, Region};
+use lighthouse_protocol::{LineIndex, Source, Span, hash::Hasher};
 use lighthouse_protocol::{
     Selector, SelectorComparison, SelectorFilter, SelectorMember, SelectorPart, pointer_child,
     pointer_tokens, pointer_value,
 };
-use lighthouse_protocol::{Source, hash::Hasher};
 use lighthouse_spec::InjectionSpec;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -297,6 +297,28 @@ impl<'a> Injecting<'a> {
         }
         output
     }
+}
+
+/// The places of `hosts` that two regions or more stand on.
+pub(super) fn shared(hosts: &[HostFile]) -> Vec<(PathBuf, Span)> {
+    let mut shared = Vec::new();
+    for host in hosts {
+        let lines = LineIndex::new(&host.text);
+        let mut ranges: Vec<_> = host.regions.iter().map(|r| r.source_range).collect();
+        ranges.sort_unstable();
+        ranges.dedup_by(|later, first| {
+            let same = later == first;
+            if same {
+                let span = Span {
+                    start: lines.position(first[0] as usize),
+                    end: lines.position(first[1] as usize),
+                };
+                shared.push((host.file.path.clone(), span));
+            }
+            same
+        });
+    }
+    shared
 }
 
 /// The source ASTs a unit returned that can be used: for a file of the unit,
