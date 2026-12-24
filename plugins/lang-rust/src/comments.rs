@@ -101,15 +101,16 @@ impl Cursor<'_> {
         let start = self.location();
         let standalone = self.standalone();
         let from = self.at;
-        while self.at < self.bytes.len() && self.bytes[self.at] != b'\n' {
+        while self.at < self.bytes.len()
+            && self.bytes[self.at] != b'\n'
+            && !self.bytes[self.at..].starts_with(b"\r\n")
+        {
             self.bump();
         }
-        let mut body = &self.text[from..self.at];
-        body = body.strip_suffix('\r').unwrap_or(body);
         Found {
             start,
             end: self.location(),
-            text: body.to_owned(),
+            text: self.text[from..self.at].to_owned(),
             standalone,
         }
     }
@@ -204,7 +205,7 @@ pub(crate) fn scan(text: &str, symbols: &[Symbol]) -> Vec<Comment> {
         bytes: text.as_bytes(),
         at: 0,
         line: 1,
-        line_start: 0,
+        line_start: text.len() - text.trim_start_matches('\u{feff}').len(),
     };
     merge(cursor.collect())
         .into_iter()

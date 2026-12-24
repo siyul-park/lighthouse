@@ -1,6 +1,16 @@
 {
   "markdown": {
     "files": {
+      "bom.md": {
+        "comments": [
+          {
+            "attached_to": null,
+            "span": "1:1-1:11",
+            "text": "<!-- a -->"
+          }
+        ],
+        "extents": []
+      },
       "p.md": {
         "comments": [
           {
@@ -71,6 +81,21 @@
           }
         ],
         "extents": []
+      },
+      "bom.toml": {
+        "comments": [
+          {
+            "attached_to": null,
+            "span": "1:1-1:4",
+            "text": "# a"
+          },
+          {
+            "attached_to": null,
+            "span": "2:7-2:10",
+            "text": "# t"
+          }
+        ],
+        "extents": []
       }
     },
     "incomplete": [],
@@ -101,6 +126,10 @@
             "text": "# far\n# lighthouse:disable-next-line x/y -- z\n# prose"
           }
         ],
+        "extents": []
+      },
+      "bom.yaml": {
+        "comments": [],
         "extents": []
       }
     },

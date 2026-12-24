@@ -77,7 +77,7 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 		seen:     map[referenceKey]bool{},
 		cmap:     ast.NewCommentMap(pkg.Fset, file, file.Comments),
 	}
-	if pkg.Fset.File(file.Pos()).Name() != pkg.Fset.Position(file.Package).Filename {
+	if _, rewritten := sourceFile(pkg, file); rewritten {
 		u.lines = []int{0}
 		for at, b := range src {
 			if b == '\n' {
@@ -103,20 +103,21 @@ func (u *unit) place(s *snippet) {
 	}
 }
 
-// position is where pos lies. In a region it is the line of the text, after the
-// head of the plugin's own, whatever a line directive of the text says.
+// position is where pos lies. A file read as written is placed by its own
+// offsets, whatever a line directive says; one that cgo wrote by its line
+// directives, which lead back to src; a region by the line of its text, after
+// the head of the plugin's own.
 func (u *unit) position(pos token.Pos) sdk.Position {
-	s := u.snippet
-	if s == nil {
-		return position(u.fset, pos)
+	if s := u.snippet; s != nil {
+		p := u.fset.PositionFor(pos, false)
+		return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
 	}
-	p := u.fset.PositionFor(pos, false)
-	return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+	return placed(u.fset.PositionFor(pos, u.lines != nil), u.src)
 }
 
 // offset is where pos lies in src, and false when it lies outside it. The
 // offsets of a file written in place of src are not those of src: there the
-// line directives, which position obeys, lead back to it.
+// line directives lead back to it.
 func (u *unit) offset(pos token.Pos) (int, bool) {
 	if u.lines == nil {
 		at := u.fset.PositionFor(pos, false).Offset

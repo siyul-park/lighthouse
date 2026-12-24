@@ -1,5 +1,72 @@
 {
   "files": {
+    "bom.ts": {
+      "comments": [
+        {
+          "attached_to": "bom::bom#function",
+          "span": "1:1-1:9",
+          "text": "// first"
+        },
+        {
+          "attached_to": null,
+          "span": "2:32-2:39",
+          "text": "// é t"
+        },
+        {
+          "attached_to": "bom::b#const",
+          "span": "3:1-3:7",
+          "text": "// two"
+        }
+      ],
+      "extents": [
+        [
+          "bom::bom#function",
+          "1:1-2:39"
+        ],
+        [
+          "bom::b#const",
+          "3:1-4:20"
+        ]
+      ]
+    },
+    "cr.ts": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:5",
+          "text": "// a"
+        },
+        {
+          "attached_to": null,
+          "span": "1:26-1:31",
+          "text": "// aa"
+        },
+        {
+          "attached_to": null,
+          "span": "1:61-1:65",
+          "text": "// f"
+        },
+        {
+          "attached_to": "cr::g#function",
+          "span": "2:1-2:5",
+          "text": "// g"
+        }
+      ],
+      "extents": [
+        [
+          "cr::a#const",
+          "1:1-1:31"
+        ],
+        [
+          "cr::f#function",
+          "1:32-1:65"
+        ],
+        [
+          "cr::g#function",
+          "2:1-3:29"
+        ]
+      ]
+    },
     "crlf.ts": {
       "comments": [
         {
@@ -362,6 +429,78 @@
         [
           "edge::over#function",
           "45:1-49:42"
+        ]
+      ]
+    },
+    "ls.ts": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:16-1:22",
+          "text": "// one"
+        },
+        {
+          "attached_to": null,
+          "span": "1:25-1:31",
+          "text": "// two"
+        },
+        {
+          "attached_to": null,
+          "span": "2:30-2:34",
+          "text": "// g"
+        },
+        {
+          "attached_to": "ls::h#function",
+          "span": "3:1-3:5",
+          "text": "// h"
+        }
+      ],
+      "extents": [
+        [
+          "ls::s#const",
+          "1:1-1:31"
+        ],
+        [
+          "ls::g#function",
+          "2:1-2:34"
+        ],
+        [
+          "ls::h#function",
+          "3:1-4:29"
+        ]
+      ]
+    },
+    "nb.ts": {
+      "comments": [
+        {
+          "attached_to": "nb::g#function",
+          "span": "2:3-2:8",
+          "text": "// nb"
+        }
+      ],
+      "extents": [
+        [
+          "nb::s#const",
+          "1:1-1:13"
+        ],
+        [
+          "nb::g#function",
+          "2:3-3:31"
+        ]
+      ]
+    },
+    "one.ts": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:32-1:36",
+          "text": "// t"
+        }
+      ],
+      "extents": [
+        [
+          "one::one#function",
+          "1:1-1:36"
         ]
       ]
     }

@@ -1,40 +1,99 @@
 {
   "files": {
+    "src/bom.rs": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:9",
+          "text": "// first"
+        },
+        {
+          "attached_to": "x/bom::bom#function",
+          "span": "2:1-2:8",
+          "text": "/// Bom"
+        },
+        {
+          "attached_to": null,
+          "span": "3:17-3:24",
+          "text": "// é t"
+        }
+      ],
+      "extents": [
+        [
+          "x/bom::bom#function",
+          "1:1-3:16"
+        ]
+      ]
+    },
+    "src/cr.rs": {
+      "comments": [
+        {
+          "attached_to": null,
+          "span": "1:1-1:5",
+          "text": "// a"
+        },
+        {
+          "attached_to": "x/cr::cr#function",
+          "span": "2:1-2:10",
+          "text": "/* b\rc */"
+        },
+        {
+          "attached_to": "x/cr::cr2#function",
+          "span": "4:1-4:5",
+          "text": "// d"
+        },
+        {
+          "attached_to": null,
+          "span": "5:13-5:17",
+          "text": "// t"
+        }
+      ],
+      "extents": [
+        [
+          "x/cr::cr#function",
+          "1:1-3:11"
+        ],
+        [
+          "x/cr::cr2#function",
+          "4:1-5:12"
+        ]
+      ]
+    },
     "src/crlf.rs": {
       "comments": [
         {
           "attached_to": "x/crlf::first#function",
-          "span": "1:1-1:11",
+          "span": "1:1-1:10",
           "text": "//! inner"
         },
         {
           "attached_to": "x/crlf::banner#function",
-          "span": "4:1-4:21",
+          "span": "4:1-4:20",
           "text": "// ---- banner ----"
         },
         {
           "attached_to": null,
-          "span": "7:1-7:10",
+          "span": "7:1-7:9",
           "text": "// plain"
         },
         {
           "attached_to": null,
-          "span": "8:1-8:9",
+          "span": "8:1-8:8",
           "text": "/// doc"
         },
         {
           "attached_to": null,
-          "span": "9:1-9:12",
+          "span": "9:1-9:11",
           "text": "// between"
         },
         {
           "attached_to": "x/crlf::S#type",
-          "span": "13:1-13:11",
+          "span": "13:1-13:10",
           "text": "// inside"
         },
         {
           "attached_to": null,
-          "span": "14:24-14:36",
+          "span": "14:24-14:35",
           "text": "// trails S"
         },
         {
@@ -49,57 +108,57 @@
         },
         {
           "attached_to": null,
-          "span": "16:30-16:36",
+          "span": "16:30-16:35",
           "text": "// t1"
         },
         {
           "attached_to": null,
-          "span": "18:25-18:39",
+          "span": "18:25-18:38",
           "text": "// trails two"
         },
         {
           "attached_to": "x/crlf::E::A#variant",
-          "span": "21:5-21:13",
+          "span": "21:5-21:12",
           "text": "/// doc"
         },
         {
           "attached_to": "x/crlf::E::B#variant",
-          "span": "22:8-22:20",
+          "span": "22:8-22:19",
           "text": "// trails A"
         },
         {
           "attached_to": null,
-          "span": "23:8-23:20",
+          "span": "23:8-23:19",
           "text": "// trails B"
         },
         {
           "attached_to": null,
-          "span": "24:5-24:13",
+          "span": "24:5-24:12",
           "text": "// last"
         },
         {
           "attached_to": null,
-          "span": "27:1-27:49",
+          "span": "27:1-27:48",
           "text": "// lighthouse:disable-next-line design/x -- why"
         },
         {
           "attached_to": "x/crlf::directed#function",
-          "span": "28:1-28:16",
+          "span": "28:1-28:15",
           "text": "/// documented"
         },
         {
           "attached_to": "x/crlf::four#function",
-          "span": "32:1-32:19",
+          "span": "32:1-32:18",
           "text": "//// four slashes"
         },
         {
           "attached_to": "x/crlf::S::m#method",
-          "span": "36:5-36:23",
+          "span": "36:5-36:22",
           "text": "//! inner of impl"
         },
         {
           "attached_to": null,
-          "span": "37:20-37:32",
+          "span": "37:20-37:31",
           "text": "// trails m"
         },
         {
@@ -394,6 +453,45 @@
         [
           "x::Wide#type",
           "64:1-68:13"
+        ]
+      ]
+    },
+    "src/nb.rs": {
+      "comments": [
+        {
+          "attached_to": "x/nb::nb#function",
+          "span": "2:6-2:11",
+          "text": "// nb"
+        }
+      ],
+      "extents": [
+        [
+          "x/nb::a#function",
+          "1:1-1:10"
+        ],
+        [
+          "x/nb::nb#function",
+          "2:6-3:14"
+        ]
+      ]
+    },
+    "src/one.rs": {
+      "comments": [
+        {
+          "attached_to": "x/one::one#function",
+          "span": "1:1-1:8",
+          "text": "/// One"
+        },
+        {
+          "attached_to": null,
+          "span": "2:17-2:21",
+          "text": "// t"
+        }
+      ],
+      "extents": [
+        [
+          "x/one::one#function",
+          "1:1-2:16"
         ]
       ]
     }

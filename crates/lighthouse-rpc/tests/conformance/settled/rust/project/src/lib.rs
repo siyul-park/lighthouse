@@ -66,3 +66,8 @@ struct F {
     Debug,
 )]
 struct Wide;
+
+mod bom;
+mod cr;
+mod nb;
+mod one;
