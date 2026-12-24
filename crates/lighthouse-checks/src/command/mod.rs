@@ -114,10 +114,7 @@ impl CommandChecker {
             // A command line that names what the language of the file has not
             // is not applicable to it.
             if let Some(field) = self.lacking(&block.program, language) {
-                ctx.notices.push(format!(
-                    "{}: not applicable to {language} subjects, which have no `{field}`",
-                    meta.id
-                ));
+                ctx.notices.not_applicable(&meta.id, language, field);
                 return Ok(Vec::new());
             }
             let params = params_in(Some(language))?;

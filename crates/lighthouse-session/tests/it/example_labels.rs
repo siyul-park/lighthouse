@@ -167,17 +167,19 @@ fn example_labels_run_with_the_params_the_example_sets() {
 }
 
 #[test]
-fn example_labels_run_with_the_version_files_of_the_project() {
-    let own = "    - name: versioned\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"x\\n\" }]\n      expect: [{ line: 1 }]\n";
+fn example_labels_do_not_judge_the_version_files_of_the_project() {
     let dir = project_of(
         "versionFiles = [\".nvmrc\"]\n[rules]\n\"local/naming-ban\" = \"warn\"\n",
-        &selecting("object.path == '.nvmrc'", own),
+        &selecting(
+            "object.path == '.nvmrc' || object.path == 'a.txt'",
+            &invalid("own", "a.txt", &[1]),
+        ),
     );
+    let bare = eval(dir.path(), None).labelled;
+
     write(dir.path(), ".nvmrc", "22\n");
 
-    let report = eval(dir.path(), None);
-
-    assert_eq!(rate(report.current.metrics.recall), (1, 1));
+    assert_eq!(eval(dir.path(), None).labelled, bare);
 }
 
 #[test]

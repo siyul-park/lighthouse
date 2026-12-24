@@ -734,6 +734,30 @@ fn rule_test_fails_when_an_example_does_not_hold() {
 }
 
 #[test]
+fn rule_test_says_not_applicable_only_when_an_example_read_what_its_language_lacks() {
+    let dir =
+        |condition: &str| local_project(&LOCAL_RULE.replace("where: 'object.lines > 3", condition));
+    let test =
+        |dir: &TempDir| crate::support::output(dir.path(), &["rule", "test", "local/long-file"]);
+    // `file.blocks` is a native of Go: the examples are of plain text.
+    let reads = dir("where: 'size(request.file.blocks) > 0 || object.lines > 3");
+    let guarded = dir(
+        "where: '(request.file.language == \"go\" && size(request.file.blocks) > 0) || object.lines > 3",
+    );
+
+    let reads = String::from_utf8(test(&reads).stdout).unwrap();
+    let guarded = String::from_utf8(test(&guarded).stdout).unwrap();
+
+    assert!(
+        reads.contains(
+            "local/long-file short: not applicable to text subjects, which have no `blocks`"
+        ),
+        "{reads}"
+    );
+    assert!(!guarded.contains("N/A"), "{guarded}");
+}
+
+#[test]
 fn rule_test_rejects_unknown_ids() {
     let dir = local_project(LOCAL_RULE);
     lighthouse(dir.path())

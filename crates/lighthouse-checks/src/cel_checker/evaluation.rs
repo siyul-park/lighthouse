@@ -66,10 +66,7 @@ impl Evaluation<'_> {
     pub(super) fn tell_skipped(&self, ctx: &Context) {
         let language = self.shared.request().language();
         for field in self.skipped.take() {
-            ctx.notices.push(format!(
-                "{}: not applicable to {language} subjects, which have no `{field}`",
-                self.meta.id
-            ));
+            ctx.notices.not_applicable(&self.meta.id, language, &field);
         }
     }
 
