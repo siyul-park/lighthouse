@@ -1,6 +1,6 @@
 # lang-go
 
-The Go language provider: loads packages with `go/packages`, type-checks with `go/types`, and speaks the plugin protocol on stdin and stdout.
+The Go language provider: lists packages with `go/packages`, type-checks them with `go/types`, and speaks the plugin protocol on stdin and stdout.
 
 ## Role
 
@@ -13,7 +13,7 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 - `cmd/lang-go`: the entry, `sdk.Serve(os.Stdin, os.Stdout, provider.New(...))`.
 - `sdk/`: the part no language shapes: frames (`frame.go`), the serve loop and `Provider` (`server.go`), result encoding (`result.go`), protocol constants (`protocol.go`) and the wire types (`wire.go`, generated).
 - `provider/provider.go`: the `Provider` (manifest, `Index`); `index.go`, `index_unit.go`: one request and one unit to a `Fragment`.
-- `project_*.go`: the resolver and the options; `cache_*.go`: the fragment cache.
+- `project_*.go`: the loader, the resolver and the options; `cache_*.go`: the fragment cache.
 - Roles, named after the `Fragment` field they fill: `symbols*.go`, `references*.go`, `functions_*.go` (events, forwarding), `flow.go`, `tests*.go`, `comments.go`, `regions*.go`; and `extent.go`, `generated.go`.
 
 ## Attributes and capabilities
@@ -30,6 +30,8 @@ Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`
 
 ## Project model
 
+- A request compiles no package of the project. `go list` gives the packages and their imports, the project's are type-checked from source in the order of those imports, and the rest are read from the export data of the go command (`project_load.go`). The project's are those asked for, those of a module with no version (the main module, a workspace, a `replace` by a directory) and every package that imports one of them.
+- `incomplete` means the source could not be analyzed. What only the compiler refuses is for the build, the tests, `go/compiler-assertions` and `go/cross-build`: a body-less function, `//go:embed` without `embed`, `//go:linkname` without `unsafe`, a misplaced `//go:noescape`, a bad assembly instruction.
 - `source-ast` is the tree of the file as it is written. For a file that imports C, `go/types` reads another the go command writes, so the tree is parsed from the file itself; a node outside the text makes the file incomplete.
 - Edges come from `go/types`, not from names; the fragment cache in `provider/cache_*.go` is keyed by file text and package context.
 - `sdk` is the Go twin of `lighthouse-protocol`. The wire types and `ProtocolVersion` in `sdk/wire.go` are generated from `protocol/schema` by `sdk/gen` (`go generate ./sdk`); `make lint` fails when the file is stale.
@@ -37,7 +39,7 @@ Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`
 
 ### Fences of host files
 
-A Go fence of a Markdown file is a unit of its own, as an importer sees the module around the file: an overlay `<md dir>/.lighthouse-snippets/<md name>.<n>/snippet.go`, one package. Every unit of a module goes through the one `packages.Load` of that module, so N fences cost one load (`RunStats.Loads`).
+A Go fence of a Markdown file is a unit of its own, as an importer sees the module around the file: an overlay `<md dir>/.lighthouse-snippets/<md name>.<n>/snippet.go`, one package. Every unit of a module goes through the one load of that module, so N fences cost one load (`RunStats.Loads`).
 
 - A fence with a `package` clause is a file as it is; declarations get `package main`; statements go in `func main`. What the plugin adds to read the fence declares nothing on the page: the wrapper function is left out, and what it called is the unit's module's. An added import stands at the start of the fence.
 - Imports the fence uses and does not write are settled by name: a name the standard library or the module holds once, or the root package of a requirement in the module cache, at once; goimports (`golang.org/x/tools/imports`) is asked once for the module, for the names with several candidates or that only a requirement's sub-package may have. A name no one knows is left unresolved: prose defines names.

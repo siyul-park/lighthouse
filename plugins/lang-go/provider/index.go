@@ -86,9 +86,6 @@ type answer struct {
 	Incomplete []sdk.Incomplete
 }
 
-const loadMode = packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
-	packages.NeedImports | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo
-
 // syntheticModule names the module assumed for Go files with no go.mod.
 const syntheticModule = "lighthouse.invalid/workspace"
 
@@ -289,7 +286,7 @@ func (r *run) unpack(b *batch, l loaded) ([]*packages.Package, bool) {
 // nothing in it.
 func (r *run) loadPackages(b *batch) ([]*packages.Package, error) {
 	cfg := &packages.Config{
-		Mode:       loadMode,
+		Mode:       metadataMode,
 		Dir:        b.dir,
 		Env:        r.opts.environ(),
 		BuildFlags: r.opts.buildFlags(true),
@@ -313,6 +310,9 @@ func (r *run) loadPackages(b *batch) ([]*packages.Package, error) {
 			// given the files of this one.
 			cfg.BuildFlags, cfg.Fset = r.opts.buildFlags(false), token.NewFileSet()
 			pkgs, err = packages.Load(cfg, b.patterns(r.root)...)
+		}
+		if err == nil {
+			err = typecheck(cfg, pkgs)
 		}
 	})
 	if err == nil && len(pkgs) == 0 && len(b.files) > 0 {

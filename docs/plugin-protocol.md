@@ -767,8 +767,9 @@ import at its import spec; an assigned identifier or selector is a `write`, a ty
 `type`, a called function a `call`, any other use a `read`. An import is `external`
 when its package is outside the module.
 
-Loads packages with `golang.org/x/tools/go/packages` (tests included) and
-type-checks with `go/types`.
+Lists packages with `golang.org/x/tools/go/packages` (tests included) and
+type-checks with `go/types`: those of the project from source, the others from export data, so
+that a request compiles no package of the project.
 
 - Units: a package directory (all its variants, tests included). The `api` of a unit is
 its text without function and method bodies and the `api` of every project directory it imports,
@@ -810,7 +811,8 @@ and a call of a function value name no function and are left out.
 - `package main` makes every symbol `private`; exported symbols under an
   `internal` directory are `internal`.
 - Load, parse and type errors become `incomplete` entries per file, with
-  `line:col: message`.
+  `line:col: message`. An entry says that the source could not be analyzed: what only the
+  compiler refuses is not one.
 
 ## `lang-yaml`, `lang-toml` and `lang-markdown`
 
