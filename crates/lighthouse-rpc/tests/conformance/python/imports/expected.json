@@ -33,7 +33,7 @@
           "statements": 1,
           "symbol": "app/star::use#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -234,7 +234,7 @@
           "statements": 1,
           "symbol": "app/sub/leaf::Leaf::go#method",
           "tokens": 12,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -431,7 +431,7 @@
           "statements": 1,
           "symbol": "app/util::double#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -451,7 +451,7 @@
           "statements": 1,
           "symbol": "app/util::triple#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -471,7 +471,7 @@
           "statements": 1,
           "symbol": "app/util::quad#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -633,7 +633,7 @@
           "statements": 6,
           "symbol": "main::main#function",
           "tokens": 40,
-          "top_level": 6
+          "topLevel": 6
         }
       ],
       "modules": [

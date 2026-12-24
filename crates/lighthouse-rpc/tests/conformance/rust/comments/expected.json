@@ -63,7 +63,7 @@
           "statements": 2,
           "symbol": "comments::run#function",
           "tokens": 8,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [

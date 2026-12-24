@@ -10,13 +10,13 @@
           "statements": 2,
           "symbol": "app::app::init#method",
           "tokens": 14,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "app::app::defaults#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -25,7 +25,7 @@
               "kind": "if"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "returns": 1,
           "signature": {
             "params": [],
@@ -38,7 +38,7 @@
           "statements": 1,
           "symbol": "app::app::path#method",
           "tokens": 21,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -155,7 +155,7 @@
             "col": 28,
             "line": 5
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 8
           },
@@ -191,7 +191,7 @@
             "col": 36,
             "line": 10
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 12
           },
@@ -227,7 +227,7 @@
             "col": 28,
             "line": 14
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 16
           },
@@ -279,7 +279,7 @@
           "statements": 1,
           "symbol": "lib::lib#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -294,7 +294,7 @@
             "col": 33,
             "line": 3
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 5
           },
@@ -428,7 +428,7 @@
           "statements": 1,
           "symbol": "run::usedAtLoad#function",
           "tokens": 12,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -443,7 +443,7 @@
           "statements": 1,
           "symbol": "run::neverUsed#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -658,17 +658,17 @@
       },
       "functions": [
         {
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "run.test::run#test",
           "tokens": 20,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "run.test",
-          "test_of": "run"
+          "testOf": "run"
         }
       ],
       "references": [
@@ -796,7 +796,7 @@
             "col": 29,
             "line": 5
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 2,
             "line": 9
           },

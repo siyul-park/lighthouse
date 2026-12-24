@@ -71,7 +71,7 @@
           "statements": 1,
           "symbol": "impls::Stack::new#method",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -86,13 +86,13 @@
           "statements": 2,
           "symbol": "impls::Stack::push#method",
           "tokens": 17,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "impls::Stack::check#method",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -113,7 +113,7 @@
           "statements": 1,
           "symbol": "impls::Stack::Display::fmt#method",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -128,7 +128,7 @@
           "statements": 1,
           "symbol": "impls::Named::shout#method",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -144,7 +144,7 @@
           "statements": 1,
           "symbol": "impls::Dog::Named::name#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -160,10 +160,10 @@
           "statements": 1,
           "symbol": "impls::Dog::Aged::name#method",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "impls::Named::shout#method",
+          "forwardsTo": "impls::Named::shout#method",
           "returns": 1,
           "signature": {
             "params": [],
@@ -176,7 +176,7 @@
           "statements": 1,
           "symbol": "impls::Dog::bark#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -200,7 +200,7 @@
           "statements": 1,
           "symbol": "impls::Meters::From<f64>::from#method",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -224,7 +224,7 @@
           "statements": 1,
           "symbol": "impls::Meters::From<u32>::from#method",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -240,7 +240,7 @@
           "statements": 1,
           "symbol": "impls::T::Summary::summary#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -256,7 +256,7 @@
           "statements": 1,
           "symbol": "impls::String::Named::name#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "implementation": true,
@@ -272,7 +272,7 @@
           "statements": 1,
           "symbol": "impls::Marker::Summary::summary#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -290,13 +290,13 @@
           "statements": 3,
           "symbol": "impls::build#function",
           "tokens": 21,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "statements": 0,
           "symbol": "impls::Dog::wag#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -832,7 +832,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "Vec<T>"
           },
           "visibility": "private"
@@ -863,7 +863,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "usize"
           },
           "visibility": "public"

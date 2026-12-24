@@ -85,13 +85,13 @@
           "statements": 1,
           "symbol": ".::Exported#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::unexported#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "pending": {
@@ -112,7 +112,7 @@
           "statements": 1,
           "symbol": ".::Public::Show#method",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -124,7 +124,7 @@
           "statements": 0,
           "symbol": ".::Public::hide#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -238,7 +238,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -269,7 +269,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "private"
@@ -327,7 +327,7 @@
               "line": 9
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"

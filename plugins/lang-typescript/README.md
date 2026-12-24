@@ -19,9 +19,9 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | Attribute | Source |
 | --- | --- |
 | `modules` | one per file (its path without extension) |
-| `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields and type aliases; `body` |
+| `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `typeRef` of fields and type aliases; `body` |
 | `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; every other call too, named by its import (`vitest::it::each`, `external`, `syntactic`) or `unresolved` (a global as written, a method by its name); `syntactic` otherwise only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
-| `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs` |
+| `functions` | flow, nesting, statements, tokens, signature, `forwardsTo`, `implementation`, `constructs` |
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...); the outermost one is a test symbol that holds the calls inside it |
 | `comments` | the span of every comment (the host reads the `@generated` header) |
 

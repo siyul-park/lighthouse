@@ -69,7 +69,7 @@ class UnitTests(unittest.TestCase):
             "tests/test_shape.py": "def test_f():\n    assert 1\n",
         }
         fragment = unit(files, "tests/test_shape.py").index().fragment
-        self.assertEqual(fragment["modules"], [{"path": "tests/test_shape", "test_of": "pkg/shape"}])
+        self.assertEqual(fragment["modules"], [{"path": "tests/test_shape", "testOf": "pkg/shape"}])
         self.assertEqual(fragment["symbols"][0]["visibility"], "private")
 
     def test_unit_index_reports_every_comment_for_the_host_to_join(self):

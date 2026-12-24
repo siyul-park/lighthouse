@@ -80,7 +80,7 @@
           "statements": 1,
           "symbol": "extents::lead#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -95,7 +95,7 @@
           "statements": 1,
           "symbol": "extents::detached#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -115,7 +115,7 @@
           "statements": 1,
           "symbol": "extents::decorated#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -130,7 +130,7 @@
           "statements": 1,
           "symbol": "extents::Box::method#method",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

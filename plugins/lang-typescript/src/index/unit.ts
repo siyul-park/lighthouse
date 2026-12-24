@@ -120,11 +120,11 @@ export class Unit implements ReferenceSink {
     return { fragment, unresolved: this.unresolved };
   }
 
-  private moduleRecord(module: string): { path: string; test_of?: string } {
+  private moduleRecord(module: string): { path: string; testOf?: string } {
     if (!this.test) return { path: module };
     const held = subjectFiles(module).some((file) => this.model.isSubject(file));
     const testOf = held ? testedModule(module) : directoryOf(module);
-    return { path: module, test_of: testOf };
+    return { path: module, testOf };
   }
 
   private symbol(decl: Decl): Sym {
@@ -146,15 +146,15 @@ export class Unit implements ReferenceSink {
     if (body !== undefined) {
       const at = this.lines.span(body.getStart(this.file), body.end);
       symbol.body = at.start;
-      if (body.end !== node.end) symbol.body_end = at.end;
+      if (body.end !== node.end) symbol.bodyEnd = at.end;
     }
     if (decl.kind === "type" && ts.isTypeAliasDeclaration(decl.node) && !ts.isTypeLiteralNode(decl.node.type)) {
-      symbol.type_ref = this.types.alias(decl.node.type);
+      symbol.typeRef = this.types.alias(decl.node.type);
     }
     if (decl.kind === "field") {
       const field = this.types.field(decl.node);
       if (field !== undefined) {
-        symbol.type_ref = field.ref;
+        symbol.typeRef = field.ref;
         if (field.optional) symbol.optional = true;
       }
     }
@@ -178,15 +178,15 @@ export class Unit implements ReferenceSink {
     const summary: FunctionSummary = {
       symbol: decl.id,
       statements: walker.count,
-      top_level: ts.isBlock(body) ? statementCount(body.statements) : 1,
+      topLevel: ts.isBlock(body) ? statementCount(body.statements) : 1,
       tokens: countTokens(body, this.file),
     };
-    if (walker.deepest > 0) summary.max_nesting = walker.deepest;
+    if (walker.deepest > 0) summary.maxNesting = walker.deepest;
     if (params > 0) summary.params = params;
     if (returns > 0) summary.returns = returns;
     if (walker.events.length > 0) summary.flow = walker.events;
     const forwards = forwardTarget(this.model, decl);
-    if (forwards !== undefined) summary.forwards_to = forwards;
+    if (forwards !== undefined) summary.forwardsTo = forwards;
     if (signature !== undefined) summary.signature = signature;
     if (this.implementation(decl)) summary.implementation = true;
     if (this.types.constructs(decl)) summary.constructs = true;

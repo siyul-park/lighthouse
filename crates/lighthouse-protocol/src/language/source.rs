@@ -20,6 +20,7 @@ pub struct Source {
 /// Location metadata for one AST value. Missing fields are meaningful only for
 /// synthetic AST values; source-bearing scalars must have a range.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Mapping {
     /// Original host UTF-8 byte extent, half-open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -34,6 +35,7 @@ pub struct Mapping {
 
 /// One half-open UTF-8 byte range in the extracted source and its original text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct TextMapSegment {
     pub text_range: [u32; 2],
     pub source_range: [u32; 2],
@@ -67,10 +69,10 @@ impl Source {
 
             if let Some(segments) = &entry.text_map {
                 let range =
-                    range.ok_or_else(|| format!("text_map at {pointer} has no source range"))?;
+                    range.ok_or_else(|| format!("textMap at {pointer} has no source range"))?;
                 let text = value
                     .as_str()
-                    .ok_or_else(|| format!("text_map at {pointer} must address a string scalar"))?;
+                    .ok_or_else(|| format!("textMap at {pointer} must address a string scalar"))?;
                 validate_text_map(segments, text, host, Some(range), pointer)?;
             }
 
@@ -78,10 +80,10 @@ impl Source {
                 let owner_range = range
                     .ok_or_else(|| format!("source-bearing node {pointer} has no source range"))?;
                 let target_tokens = pointer_tokens(target)
-                    .ok_or_else(|| format!("non-canonical text_pointer {target} at {pointer}"))?;
+                    .ok_or_else(|| format!("non-canonical textPointer {target} at {pointer}"))?;
                 if !pointer_tokens_below(&target_tokens, &tokens) {
                     return Err(format!(
-                        "text_pointer {target} is not inside the subtree at {pointer}"
+                        "textPointer {target} is not inside the subtree at {pointer}"
                     ));
                 }
                 if pointer_value(&self.ast, target)
@@ -89,20 +91,20 @@ impl Source {
                     .is_none()
                 {
                     return Err(format!(
-                        "text_pointer {target} does not resolve to a string scalar"
+                        "textPointer {target} does not resolve to a string scalar"
                     ));
                 }
                 let target_entry = self
                     .mapping
                     .get(target)
-                    .ok_or_else(|| format!("text_pointer {target} has no source-map entry"))?;
+                    .ok_or_else(|| format!("textPointer {target} has no source-map entry"))?;
                 let target_range = target_entry
                     .range
-                    .ok_or_else(|| format!("text_pointer {target} has no source range"))?;
+                    .ok_or_else(|| format!("textPointer {target} has no source range"))?;
                 let target_range = validate_source_range(target_range, host, target)?;
                 if target_range[0] < owner_range[0] || target_range[1] > owner_range[1] {
                     return Err(format!(
-                        "text_pointer {target} range is outside the source-bearing node {pointer}"
+                        "textPointer {target} range is outside the source-bearing node {pointer}"
                     ));
                 }
             }
@@ -386,7 +388,7 @@ fn validate_text_map(
             || !text.is_char_boundary(text_end)
         {
             return Err(format!(
-                "text_map at {pointer} has a gap, overlap, invalid range, or UTF-8 split"
+                "textMap at {pointer} has a gap, overlap, invalid range, or UTF-8 split"
             ));
         }
         if source_start > source_end
@@ -397,7 +399,7 @@ fn validate_text_map(
             || enclosing_range.is_some_and(|[start, end]| source_start < start || source_end > end)
         {
             return Err(format!(
-                "text_map at {pointer} has invalid source range {source_start}..{source_end} (previous end {prior_source_end:?}, enclosing range {enclosing_range:?}, host length {})",
+                "textMap at {pointer} has invalid source range {source_start}..{source_end} (previous end {prior_source_end:?}, enclosing range {enclosing_range:?}, host length {})",
                 host.len()
             ));
         }
@@ -406,7 +408,7 @@ fn validate_text_map(
     }
     if text_offset != text.len() {
         return Err(format!(
-            "text_map at {pointer} covers {text_offset} of {} UTF-8 bytes",
+            "textMap at {pointer} covers {text_offset} of {} UTF-8 bytes",
             text.len()
         ));
     }

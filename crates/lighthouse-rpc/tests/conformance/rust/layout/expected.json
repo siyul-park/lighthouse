@@ -41,7 +41,7 @@
           "statements": 1,
           "symbol": "layout::add#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -61,13 +61,13 @@
           "statements": 1,
           "symbol": "layout::private_sum#function",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout/tests::adds#test",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -75,17 +75,17 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "layout/tests::adds_many#test",
           "tokens": 43,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout/tests::sums_privately#test",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -96,7 +96,7 @@
         {
           "name": "tests",
           "path": "layout/tests",
-          "test_of": "layout"
+          "testOf": "layout"
         }
       ],
       "references": [
@@ -466,14 +466,14 @@
           "statements": 1,
           "symbol": "layout/more::from_a_file_module#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "more",
           "path": "layout/more",
-          "test_of": "layout"
+          "testOf": "layout"
         }
       ],
       "references": [
@@ -588,14 +588,14 @@
           "statements": 1,
           "symbol": "layout[test:integration]/common::two#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "common",
           "path": "layout[test:integration]/common",
-          "test_of": "layout"
+          "testOf": "layout"
         }
       ],
       "references": [],
@@ -646,7 +646,7 @@
           "statements": 1,
           "symbol": "layout[test:integration]::through_the_public_api#test",
           "tokens": 19,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -654,17 +654,17 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 3,
           "symbol": "layout[test:integration]::table_of_structs#test",
           "tokens": 55,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "layout[test:integration]::async_case#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -679,10 +679,10 @@
           "statements": 1,
           "symbol": "layout[test:integration]::cases_by_attribute#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "layout::add#function",
+          "forwardsTo": "layout::add#function",
           "params": 2,
           "signature": {
             "params": [
@@ -698,7 +698,7 @@
           "statements": 1,
           "symbol": "layout[test:integration]::test_case_by_path#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -713,20 +713,20 @@
           "statements": 1,
           "symbol": "layout[test:integration]::one_case_is_a_scenario#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout[test:integration]::not_a_test_by_path#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "layout[test:integration]",
           "path": "layout[test:integration]",
-          "test_of": "layout"
+          "testOf": "layout"
         }
       ],
       "references": [
@@ -1175,7 +1175,7 @@
               "line": 6
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "i32"
           },
           "visibility": "private"
@@ -1206,7 +1206,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "i32"
           },
           "visibility": "private"
@@ -1440,18 +1440,18 @@
       },
       "functions": [
         {
-          "forwards_to": "layout[test:integration]/common::two#function",
+          "forwardsTo": "layout[test:integration]/common::two#function",
           "statements": 1,
           "symbol": "layout[test:other]::shares_the_helper#test",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "layout[test:other]",
           "path": "layout[test:other]",
-          "test_of": "layout"
+          "testOf": "layout"
         }
       ],
       "references": [

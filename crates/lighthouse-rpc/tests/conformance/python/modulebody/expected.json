@@ -19,10 +19,10 @@
           "statements": 1,
           "symbol": "body::setup#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "body::setup#function",
+          "forwardsTo": "body::setup#function",
           "returns": 1,
           "signature": {
             "params": [],
@@ -35,7 +35,7 @@
           "statements": 1,
           "symbol": "body::main#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -277,7 +277,7 @@
           "statements": 1,
           "symbol": "quiet::f#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

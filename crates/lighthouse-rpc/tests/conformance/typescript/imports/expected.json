@@ -19,7 +19,7 @@
           "statements": 1,
           "symbol": "src/consumer::lazy#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -39,7 +39,7 @@
           "statements": 2,
           "symbol": "src/consumer::use#function",
           "tokens": 24,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -463,7 +463,7 @@
           "statements": 1,
           "symbol": "src/util::slug#function",
           "tokens": 13,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -478,7 +478,7 @@
           "statements": 1,
           "symbol": "src/util::main#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -662,7 +662,7 @@
               "line": 11
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"

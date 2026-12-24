@@ -29,7 +29,7 @@
               "kind": "else"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 2,
           "returns": 1,
           "signature": {
@@ -50,7 +50,7 @@
           "statements": 4,
           "symbol": ".::chain#function",
           "tokens": 24,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -71,7 +71,7 @@
               "nesting": 3
             }
           ],
-          "max_nesting": 3,
+          "maxNesting": 3,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -89,7 +89,7 @@
           "statements": 7,
           "symbol": ".::labeled#function",
           "tokens": 48,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "flow": [
@@ -98,7 +98,7 @@
               "kind": "switch"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 3,
           "returns": 1,
           "signature": {
@@ -122,7 +122,7 @@
           "statements": 9,
           "symbol": ".::selects#function",
           "tokens": 32,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -134,7 +134,7 @@
               "kind": "recursion"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -152,7 +152,7 @@
           "statements": 3,
           "symbol": ".::fact#function",
           "tokens": 19,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -167,7 +167,7 @@
               "kind": "recursion"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "pending": {
             "carriers": [
               ".::Tree#type"
@@ -186,7 +186,7 @@
           "statements": 3,
           "symbol": ".::Tree::Sum#method",
           "tokens": 30,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -196,7 +196,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -214,7 +214,7 @@
           "statements": 7,
           "symbol": ".::name#function",
           "tokens": 22,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -223,7 +223,7 @@
               "kind": "switch"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -241,7 +241,7 @@
           "statements": 6,
           "symbol": ".::mixed#function",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -267,7 +267,7 @@
               "operators": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 4,
           "returns": 1,
           "signature": {
@@ -294,7 +294,7 @@
           "statements": 3,
           "symbol": ".::logic#function",
           "tokens": 23,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "flow": [
@@ -307,7 +307,7 @@
               "nesting": 2
             }
           ],
-          "max_nesting": 3,
+          "maxNesting": 3,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -325,7 +325,7 @@
           "statements": 6,
           "symbol": ".::closures#function",
           "tokens": 31,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -338,7 +338,7 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -356,7 +356,7 @@
           "statements": 4,
           "symbol": ".::jump#function",
           "tokens": 16,
-          "top_level": 3
+          "topLevel": 3
         },
         {
           "flow": [
@@ -366,7 +366,7 @@
               "returning": true
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "returns": 1,
           "signature": {
@@ -384,10 +384,10 @@
           "statements": 6,
           "symbol": ".::typed#function",
           "tokens": 22,
-          "top_level": 2
+          "topLevel": 2
         },
         {
-          "forwards_to": ".::inner",
+          "forwardsTo": ".::inner",
           "params": 2,
           "returns": 1,
           "signature": {
@@ -408,7 +408,7 @@
           "statements": 1,
           "symbol": ".::wrap#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -431,7 +431,7 @@
           "statements": 1,
           "symbol": ".::reorder#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -454,10 +454,10 @@
           "statements": 1,
           "symbol": ".::inner#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": ".::Tree::child",
+          "forwardsTo": ".::Tree::child",
           "pending": {
             "carriers": [
               ".::Tree#type"
@@ -478,7 +478,7 @@
           "statements": 1,
           "symbol": ".::Tree::left0#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "pending": {
@@ -501,7 +501,7 @@
           "statements": 1,
           "symbol": ".::Tree::child#method",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -562,7 +562,7 @@
               "operators": 1
             }
           ],
-          "max_nesting": 2,
+          "maxNesting": 2,
           "params": 3,
           "signature": {
             "params": [
@@ -581,7 +581,7 @@
           "statements": 16,
           "symbol": ".::branches#function",
           "tokens": 87,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -596,13 +596,13 @@
           "statements": 1,
           "symbol": ".::oneLine#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::external#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -999,7 +999,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Tree",
             "text": "*example.com/flow.Tree"
@@ -1023,7 +1023,7 @@
               "line": 4
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Tree",
             "text": "*example.com/flow.Tree"
@@ -1056,7 +1056,7 @@
               "line": 5
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "private"
@@ -1617,7 +1617,7 @@
               "line": 157
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"
@@ -1647,7 +1647,7 @@
               "line": 159
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "func(*example.com/flow.Tree) error"
           },
           "visibility": "public"
@@ -1677,7 +1677,7 @@
               "line": 161
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": ".::Tree",
             "text": "example.com/flow.Tree"
@@ -1709,7 +1709,7 @@
               "line": 163
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "func(*example.com/flow.Tree)"
           },
           "visibility": "public"

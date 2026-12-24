@@ -58,13 +58,13 @@
           "statements": 1,
           "symbol": "cmd/app::Greeting#function",
           "tokens": 14,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "cmd/app::main#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -344,13 +344,13 @@
           "statements": 1,
           "symbol": "internal/text::Count#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "internal/text::hidden#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [

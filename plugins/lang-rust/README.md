@@ -22,9 +22,9 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | Attribute | Source |
 | --- | --- |
 | `modules` | one per module of every crate target, named by its path from the crate root |
-| `symbols` | functions, methods, types, interfaces (traits), fields, variants, constants, variables (statics), tests; `extent`, `doc`, `optional` and `type_ref` of fields and type aliases; `body` |
+| `symbols` | functions, methods, types, interfaces (traits), fields, variants, constants, variables (statics), tests; `extent`, `doc`, `optional` and `typeRef` of fields and type aliases; `body` |
 | `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `syntactic` or `heuristic` where names are not settled; every other call as written: `external` through `use` (`std::mem::swap`) or `unresolved` (a method by its name, a macro with its `!`) |
-| `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs` |
+| `functions` | flow, nesting, statements, tokens, signature, `forwardsTo`, `implementation`, `constructs` |
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | the span of every comment (the host reads the `@generated` header) |
 

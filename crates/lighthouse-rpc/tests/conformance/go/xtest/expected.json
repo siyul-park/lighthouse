@@ -14,7 +14,7 @@
               "to": "testing::T::Fatal"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -27,7 +27,7 @@
           "statements": 2,
           "symbol": "pkg::TestHelper#test",
           "tokens": 16,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -157,7 +157,7 @@
       },
       "functions": [
         {
-          "forwards_to": "pkg::helper",
+          "forwardsTo": "pkg::helper",
           "returns": 1,
           "signature": {
             "params": [],
@@ -170,7 +170,7 @@
           "statements": 1,
           "symbol": "pkg::Run#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -185,7 +185,7 @@
           "statements": 1,
           "symbol": "pkg::helper#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -298,7 +298,7 @@
               "to": "testing::T::Fatal"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -311,14 +311,14 @@
           "statements": 2,
           "symbol": "pkg[test]::TestRun#test",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "name": "pkg_test",
           "path": "pkg[test]",
-          "test_of": "pkg"
+          "testOf": "pkg"
         }
       ],
       "references": [

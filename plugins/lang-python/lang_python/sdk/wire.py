@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.20"
+PROTOCOL_VERSION = "0.21"
 
 
 Implementation = TypedDict(
@@ -39,9 +39,9 @@ InitializeParams = TypedDict(
 Comments = TypedDict(
     "Comments",
     {
-        "block_comment": list[str] | None,
+        "blockComment": list[str] | None,
         "directive": str | None,
-        "line_comment": str | None,
+        "lineComment": str | None,
     },
     total=False,
 )
@@ -52,7 +52,7 @@ TestNaming = TypedDict(
     {
         "ancestors": Required[bool],
         "prefix": Required[str],
-        "snake_case": Required[bool],
+        "snakeCase": Required[bool],
         "variants": Required[bool],
     },
     total=False,
@@ -62,8 +62,8 @@ TestNaming = TypedDict(
 Conventions = TypedDict(
     "Conventions",
     {
-        "test_globs": list[str],
-        "test_naming": TestNaming,
+        "testGlobs": list[str],
+        "testNaming": TestNaming,
     },
     total=False,
 )
@@ -95,7 +95,7 @@ LanguageManifest = TypedDict(
         "globs": Required[list[str]],
         "id": Required[str],
         "ignores": list[str],
-        "ordered_declarations": bool,
+        "orderedDeclarations": bool,
         "priority": int,
         "units": Units,
     },
@@ -218,7 +218,7 @@ FileRef = TypedDict(
         "hash": Required[str],
         "path": Required[str],
         "region": Region | None,
-        "source_ast": bool,
+        "sourceAst": bool,
     },
     total=False,
 )
@@ -308,7 +308,7 @@ EventKind = Literal["error-compare", "error-assert", "error-format"]
 Event = TypedDict(
     "Event",
     {
-        "asserts_error": bool | None,
+        "assertsError": bool | None,
         "detail": str | None,
         "kind": Required[EventKind],
         "operands": list[str],
@@ -380,9 +380,9 @@ FunctionSummary = TypedDict(
         "constructs": bool,
         "events": list[Event],
         "flow": list[Flow],
-        "forwards_to": str | None,
+        "forwardsTo": str | None,
         "implementation": bool,
-        "max_nesting": int,
+        "maxNesting": int,
         "params": int,
         "pending": Pending | None,
         "returns": int,
@@ -390,7 +390,7 @@ FunctionSummary = TypedDict(
         "statements": Required[int],
         "symbol": Required[str],
         "tokens": Required[int],
-        "top_level": Required[int],
+        "topLevel": Required[int],
     },
     total=False,
 )
@@ -401,7 +401,7 @@ Module = TypedDict(
     {
         "name": str | None,
         "path": Required[str],
-        "test_of": str | None,
+        "testOf": str | None,
     },
     total=False,
 )
@@ -465,7 +465,7 @@ Symbol = TypedDict(
     "Symbol",
     {
         "body": Position | None,
-        "body_end": Position | None,
+        "bodyEnd": Position | None,
         "doc": str | None,
         "embedded": bool,
         "extent": Span | None,
@@ -480,7 +480,7 @@ Symbol = TypedDict(
         "provides": list[str],
         "requires": list[str],
         "span": Required[Span],
-        "type_ref": TypeRef | None,
+        "typeRef": TypeRef | None,
         "visibility": Required[Visibility],
     },
     total=False,
@@ -504,8 +504,8 @@ Fragment = TypedDict(
 TextMapSegment = TypedDict(
     "TextMapSegment",
     {
-        "source_range": Required[list[int]],
-        "text_range": Required[list[int]],
+        "sourceRange": Required[list[int]],
+        "textRange": Required[list[int]],
     },
     total=False,
 )
@@ -515,8 +515,8 @@ Mapping = TypedDict(
     "Mapping",
     {
         "range": list[int] | None,
-        "text_map": list[TextMapSegment] | None,
-        "text_pointer": str | None,
+        "textMap": list[TextMapSegment] | None,
+        "textPointer": str | None,
     },
     total=False,
 )

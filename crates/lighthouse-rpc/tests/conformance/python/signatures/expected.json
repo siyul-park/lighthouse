@@ -22,10 +22,10 @@
           "statements": 1,
           "symbol": "signatures::Service::__init__#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "signatures::Service::load#method",
+          "forwardsTo": "signatures::Service::load#method",
           "params": 4,
           "returns": 1,
           "signature": {
@@ -54,7 +54,7 @@
           "statements": 1,
           "symbol": "signatures::Service::fetch#method",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 4,
@@ -85,7 +85,7 @@
           "statements": 1,
           "symbol": "signatures::Service::load#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -110,7 +110,7 @@
           "statements": 1,
           "symbol": "signatures::Service::create#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -136,10 +136,10 @@
           "statements": 1,
           "symbol": "signatures::Service::pure#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "signatures::Service::load#method",
+          "forwardsTo": "signatures::Service::load#method",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -157,7 +157,7 @@
           "statements": 1,
           "symbol": "signatures::Service::wrapped#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -177,11 +177,11 @@
           "statements": 1,
           "symbol": "signatures::Service::untyped#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
-          "forwards_to": "signatures::Config#type",
+          "forwardsTo": "signatures::Config#type",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -201,10 +201,10 @@
           "statements": 1,
           "symbol": "signatures::make#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "signatures::make#function",
+          "forwardsTo": "signatures::make#function",
           "params": 2,
           "returns": 1,
           "signature": {
@@ -225,10 +225,10 @@
           "statements": 1,
           "symbol": "signatures::forward#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "signatures::make#function",
+          "forwardsTo": "signatures::make#function",
           "params": 1,
           "returns": 1,
           "signature": {
@@ -246,7 +246,7 @@
           "statements": 1,
           "symbol": "signatures::passthrough#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -264,7 +264,7 @@
           "statements": 1,
           "symbol": "signatures::thing#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -822,7 +822,7 @@
               "line": 12
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "str"
           },
           "visibility": "public"
@@ -854,7 +854,7 @@
               "line": 13
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "signatures::Config",
             "text": "Optional[Config]"
@@ -888,7 +888,7 @@
               "line": 14
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "int"
           },
           "visibility": "public"

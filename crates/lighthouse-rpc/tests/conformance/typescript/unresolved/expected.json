@@ -10,7 +10,7 @@
           "statements": 0,
           "symbol": "src/shared::dynamic#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -104,7 +104,7 @@
           "statements": 5,
           "symbol": "src/u::run#function",
           "tokens": 27,
-          "top_level": 5
+          "topLevel": 5
         }
       ],
       "modules": [

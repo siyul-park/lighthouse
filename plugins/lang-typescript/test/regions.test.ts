@@ -122,7 +122,7 @@ describe("fences of a host file", () => {
     const shown = fragment.symbols!.find((symbol) => symbol.name === "shown");
     assert.equal(shown?.file, ".lighthouse-snippets/README.md.2");
     assert.deepEqual(shown?.span.start, { line: 1, col: 1 });
-    assert.deepEqual([shown?.body, shown?.body_end], [{ line: 1, col: 33 }, undefined]);
+    assert.deepEqual([shown?.body, shown?.bodyEnd], [{ line: 1, col: 33 }, undefined]);
   });
 
   it("keep identical fences apart", () => {

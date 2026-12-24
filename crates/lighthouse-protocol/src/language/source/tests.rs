@@ -108,7 +108,7 @@ fn source_ast_validates_json_pointers_and_segment_maps() {
         text_range: [1, 2],
         source_range: [0, 1],
     }]);
-    assert!(malformed.validate("éx").unwrap_err().contains("text_map"));
+    assert!(malformed.validate("éx").unwrap_err().contains("textMap"));
 
     let mut malformed = ast;
     malformed.mapping.get_mut("/a~1b").unwrap().text_pointer = Some("/missing".to_owned());
@@ -116,7 +116,7 @@ fn source_ast_validates_json_pointers_and_segment_maps() {
         malformed
             .validate("éx")
             .unwrap_err()
-            .contains("text_pointer")
+            .contains("textPointer")
     );
 }
 
@@ -140,7 +140,7 @@ fn text_map_requires_the_whole_source_scalar_range() {
         source
             .validate("x")
             .unwrap_err()
-            .contains("text_map at /source has no source range")
+            .contains("textMap at /source has no source range")
     );
 }
 
@@ -401,6 +401,6 @@ fn a_map_the_host_or_the_text_does_not_bear_out_is_refused() {
 
     assert!(outside.unwrap_err().contains("range at /key"));
     assert!(split.unwrap_err().contains("range at /a"));
-    assert!(gap.unwrap_err().contains("text_map at /key"));
-    assert!(backwards.unwrap_err().contains("text_map at /key"));
+    assert!(gap.unwrap_err().contains("textMap at /key"));
+    assert!(backwards.unwrap_err().contains("textMap at /key"));
 }

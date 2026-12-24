@@ -41,12 +41,12 @@ def language() -> LanguageManifest:
         "globs": [SOURCE_GLOB],
         "priority": 0,
         "conventions": {
-            "test_globs": TEST_GLOBS,
-            "test_naming": {"prefix": "test_", "snake_case": True, "variants": False, "ancestors": False},
+            "testGlobs": TEST_GLOBS,
+            "testNaming": {"prefix": "test_", "snakeCase": True, "variants": False, "ancestors": False},
         },
-        "comments": {"line_comment": "#"},
+        "comments": {"lineComment": "#"},
         "capabilities": CAPABILITIES,
-        "ordered_declarations": True,
+        "orderedDeclarations": True,
         "units": {"by": "file", "settings": SETTINGS},
     }
 

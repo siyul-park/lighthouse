@@ -82,8 +82,7 @@ Every key an agent reads or writes is lowerCamelCase: the arguments (`dryRun`,
 `unsafeFixes`), the results (`lastSeen`, `catalogError`, `endLine`) and the
 `check --format json` records. The contents of `evidence`, `attributes` and
 `params` are data and keep their names: param names are the rule's own, and the
-code-model attributes keep the snake_case of the plugin protocol (`max_nesting`), which
-external plugins already speak (see [plugin-protocol.md](plugin-protocol.md)).
+code-model attributes are named as rules read them in CEL (`max_nesting`).
 
 ### Compact output
 

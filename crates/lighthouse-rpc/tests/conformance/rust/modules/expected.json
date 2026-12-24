@@ -22,10 +22,10 @@
           "statements": 2,
           "symbol": "modules::run#function",
           "tokens": 38,
-          "top_level": 2
+          "topLevel": 2
         },
         {
-          "forwards_to": "modules/platform::name#function",
+          "forwardsTo": "modules/platform::name#function",
           "returns": 1,
           "signature": {
             "params": [],
@@ -38,7 +38,7 @@
           "statements": 1,
           "symbol": "modules::platform_name#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -53,7 +53,7 @@
           "statements": 1,
           "symbol": "modules/nested/deep::f#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -376,7 +376,7 @@
           "statements": 1,
           "symbol": "modules/platform::name#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -442,7 +442,7 @@
           "statements": 1,
           "symbol": "modules/special::special#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -496,7 +496,7 @@
       },
       "functions": [
         {
-          "forwards_to": "modules/util::helper#function",
+          "forwardsTo": "modules/util::helper#function",
           "returns": 1,
           "signature": {
             "params": [],
@@ -509,7 +509,7 @@
           "statements": 1,
           "symbol": "modules/shapes::area#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -674,7 +674,7 @@
           "statements": 2,
           "symbol": "modules/shapes/square::side#function",
           "tokens": 10,
-          "top_level": 2
+          "topLevel": 2
         }
       ],
       "modules": [
@@ -803,7 +803,7 @@
       },
       "functions": [
         {
-          "forwards_to": "modules/util/hidden::secret#function",
+          "forwardsTo": "modules/util/hidden::secret#function",
           "returns": 1,
           "signature": {
             "params": [],
@@ -816,7 +816,7 @@
           "statements": 1,
           "symbol": "modules/util::helper#function",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -905,7 +905,7 @@
           "statements": 1,
           "symbol": "modules/util/hidden::secret#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

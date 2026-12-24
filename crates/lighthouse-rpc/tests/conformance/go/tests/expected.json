@@ -48,7 +48,7 @@
           "statements": 1,
           "symbol": ".::Add#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -68,7 +68,7 @@
           "statements": 1,
           "symbol": ".::Double#function",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -163,7 +163,7 @@
               "to": "testing::T::Fatal"
             }
           ],
-          "max_nesting": 3,
+          "maxNesting": 3,
           "params": 1,
           "signature": {
             "params": [
@@ -176,10 +176,10 @@
           "statements": 5,
           "symbol": ".::TestAddTable#test",
           "tokens": 81,
-          "top_level": 2
+          "topLevel": 2
         },
         {
-          "max_nesting": 2,
+          "maxNesting": 2,
           "params": 1,
           "signature": {
             "params": [
@@ -192,10 +192,10 @@
           "statements": 3,
           "symbol": ".::TestNested#test",
           "tokens": 42,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": ".::helper",
+          "forwardsTo": ".::helper",
           "params": 1,
           "signature": {
             "params": [
@@ -208,13 +208,13 @@
           "statements": 1,
           "symbol": ".::TestPlain#test",
           "tokens": 6,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::Testing#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "params": 1,
@@ -229,7 +229,7 @@
           "statements": 1,
           "symbol": ".::helper#function",
           "tokens": 10,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -237,7 +237,7 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "params": 1,
           "signature": {
             "params": [
@@ -250,13 +250,13 @@
           "statements": 2,
           "symbol": ".::BenchmarkAdd#test",
           "tokens": 23,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": ".::ExampleDouble#test",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

@@ -30,7 +30,7 @@
           "statements": 2,
           "symbol": "unicode::naïve#function",
           "tokens": 9,
-          "top_level": 2
+          "topLevel": 2
         },
         {
           "params": 1,
@@ -50,7 +50,7 @@
           "statements": 1,
           "symbol": "unicode::helper#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

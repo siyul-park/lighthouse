@@ -34,7 +34,7 @@
           "statements": 1,
           "symbol": "src/view::Greeting#function",
           "tokens": 17,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -49,7 +49,7 @@
           "statements": 1,
           "symbol": "src/view::Page::render#method",
           "tokens": 30,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

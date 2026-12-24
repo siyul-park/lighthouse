@@ -113,7 +113,7 @@
           "statements": 1,
           "symbol": "extents::extra#function",
           "tokens": 3,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "constructs": true,
@@ -131,7 +131,7 @@
           "statements": 1,
           "symbol": "extents::Limit::new#method",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -146,13 +146,13 @@
           "statements": 1,
           "symbol": "extents::Limit::count#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "extents/tests::new_starts_at_zero#test",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -163,7 +163,7 @@
         {
           "name": "tests",
           "path": "extents/tests",
-          "test_of": "extents"
+          "testOf": "extents"
         }
       ],
       "references": [
@@ -357,7 +357,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "u8"
           },
           "visibility": "public"

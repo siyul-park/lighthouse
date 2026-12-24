@@ -145,7 +145,7 @@
     "Comments": {
       "description": "The comment tokens of a language, in the shape of VS Code's language\nconfiguration (`comments.lineComment`, `comments.blockComment`).",
       "properties": {
-        "block_comment": {
+        "blockComment": {
           "description": "What opens and what closes a comment that may span lines.",
           "items": {
             "type": "string"
@@ -164,7 +164,7 @@
             "null"
           ]
         },
-        "line_comment": {
+        "lineComment": {
           "description": "What starts a comment that runs to the end of the line.",
           "type": [
             "string",
@@ -209,7 +209,7 @@
     "Conventions": {
       "description": "Layout conventions of a language that the host cannot infer from its files.",
       "properties": {
-        "test_globs": {
+        "testGlobs": {
           "default": [],
           "description": "Globs of test files.",
           "items": {
@@ -217,12 +217,12 @@
           },
           "type": "array"
         },
-        "test_naming": {
+        "testNaming": {
           "$ref": "#/$defs/TestNaming",
           "default": {
             "ancestors": false,
             "prefix": "Test",
-            "snake_case": false,
+            "snakeCase": false,
             "variants": true
           },
           "description": "How tests are named after the symbols they own. The project may\nreplace each part in `[languages.<id>] testNaming`."
@@ -359,7 +359,7 @@
     "Event": {
       "description": "One body event and where it is.",
       "properties": {
-        "asserts_error": {
+        "assertsError": {
           "description": "`error-assert`: whether the one asserted type implements `error`;\nabsent where no one type is asserted.",
           "type": [
             "boolean",
@@ -481,7 +481,7 @@
           ],
           "description": "The region the file is, when it is one of a host file: `path` is then on\nno disk."
         },
-        "source_ast": {
+        "sourceAst": {
           "description": "Return the parsed tree of this file to the common source selector.",
           "type": "boolean"
         }
@@ -843,7 +843,7 @@
           },
           "type": "array"
         },
-        "forwards_to": {
+        "forwardsTo": {
           "description": "Target of the call the body consists of when it passes the receiver and\nevery parameter on, in order.",
           "type": [
             "string",
@@ -854,7 +854,7 @@
           "description": "The function implements a method that a trait or interface declares\nelsewhere (a method of a trait impl in Rust).",
           "type": "boolean"
         },
-        "max_nesting": {
+        "maxNesting": {
           "description": "Deepest level of nested constructs; a flat body is 0.",
           "format": "uint32",
           "minimum": 0,
@@ -899,7 +899,7 @@
           "minimum": 0,
           "type": "integer"
         },
-        "top_level": {
+        "topLevel": {
           "description": "Statements directly in the body, not in nested blocks.",
           "format": "uint32",
           "minimum": 0,
@@ -909,7 +909,7 @@
       "required": [
         "symbol",
         "statements",
-        "top_level",
+        "topLevel",
         "tokens"
       ],
       "type": "object"
@@ -1055,7 +1055,7 @@
       "type": "object"
     },
     "InitializeParams": {
-      "description": "First request, sent by the host. Fields of protocol messages are camelCase;\nfields of the code model are snake_case.",
+      "description": "First request, sent by the host. Every key of a message is lowerCamelCase,\nas in LSP; enum values keep the case they have.",
       "properties": {
         "clientInfo": {
           "$ref": "#/$defs/Implementation"
@@ -1142,11 +1142,11 @@
         "conventions": {
           "$ref": "#/$defs/Conventions",
           "default": {
-            "test_globs": [],
-            "test_naming": {
+            "testGlobs": [],
+            "testNaming": {
               "ancestors": false,
               "prefix": "Test",
-              "snake_case": false,
+              "snakeCase": false,
               "variants": true
             }
           }
@@ -1172,7 +1172,7 @@
           },
           "type": "array"
         },
-        "ordered_declarations": {
+        "orderedDeclarations": {
           "description": "The language evaluates a file's declarations in the order they are\nwritten (Python, JavaScript, TypeScript): a name must be bound above\nthe code that uses it as the module loads. The host then keeps the\nreferences whose `when` is `load` in order when it moves declarations;\nlanguages with order-free package scope (Go, Rust) leave it unset.",
           "type": "boolean"
         },
@@ -1233,7 +1233,7 @@
             "null"
           ]
         },
-        "text_map": {
+        "textMap": {
           "description": "Optional mapping from extracted UTF-8 bytes to original host bytes.",
           "items": {
             "$ref": "#/$defs/TextMapSegment"
@@ -1243,7 +1243,7 @@
             "null"
           ]
         },
-        "text_pointer": {
+        "textPointer": {
           "description": "JSON Pointer to a source-text string scalar inside this node's subtree.",
           "type": [
             "string",
@@ -1314,7 +1314,7 @@
         "path": {
           "type": "string"
         },
-        "test_of": {
+        "testOf": {
           "description": "Path of the module whose public surface this one tests from outside.",
           "type": [
             "string",
@@ -1522,7 +1522,7 @@
         },
         "when": {
           "$ref": "#/$defs/When",
-          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `ordered_declarations`)."
+          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `orderedDeclarations`)."
         }
       },
       "required": [
@@ -1747,7 +1747,7 @@
           ],
           "description": "Where the body of a function, method or test starts, delimiters\nincluded, as the parser states it: the `{` of a block, else the first\nstatement or the expression. Absent without a body."
         },
-        "body_end": {
+        "bodyEnd": {
           "anyOf": [
             {
               "$ref": "#/$defs/Position"
@@ -1832,7 +1832,7 @@
         "span": {
           "$ref": "#/$defs/Span"
         },
-        "type_ref": {
+        "typeRef": {
           "anyOf": [
             {
               "$ref": "#/$defs/TypeRef"
@@ -1935,7 +1935,7 @@
           "description": "Prefix of an owner test's name (`Test` in Go); a test without it is\nnot an owner test.",
           "type": "string"
         },
-        "snake_case": {
+        "snakeCase": {
           "description": "Names are compared in snake case (Rust tests are `snake_case`).",
           "type": "boolean"
         },
@@ -1946,7 +1946,7 @@
       },
       "required": [
         "prefix",
-        "snake_case",
+        "snakeCase",
         "variants",
         "ancestors"
       ],
@@ -1955,7 +1955,7 @@
     "TextMapSegment": {
       "description": "One half-open UTF-8 byte range in the extracted source and its original text.",
       "properties": {
-        "source_range": {
+        "sourceRange": {
           "items": {
             "format": "uint32",
             "minimum": 0,
@@ -1965,7 +1965,7 @@
           "minItems": 2,
           "type": "array"
         },
-        "text_range": {
+        "textRange": {
           "items": {
             "format": "uint32",
             "minimum": 0,
@@ -1977,8 +1977,8 @@
         }
       },
       "required": [
-        "text_range",
-        "source_range"
+        "textRange",
+        "sourceRange"
       ],
       "type": "object"
     },
@@ -2312,5 +2312,5 @@
   ],
   "title": "Methods",
   "type": "object",
-  "version": "0.20"
+  "version": "0.21"
 }

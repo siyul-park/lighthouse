@@ -27,7 +27,7 @@
           "statements": 1,
           "symbol": "calc::add#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 2,
@@ -50,7 +50,7 @@
           "statements": 1,
           "symbol": "calc::sub#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "params": 1,
@@ -70,7 +70,7 @@
           "statements": 1,
           "symbol": "calc::Account::deposit#method",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -222,13 +222,13 @@
           "statements": 1,
           "symbol": "conftest::account#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "conftest",
-          "test_of": "."
+          "testOf": "."
         }
       ],
       "references": [
@@ -355,7 +355,7 @@
           "statements": 1,
           "symbol": "pkg/shape::area#function",
           "tokens": 4,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -429,7 +429,7 @@
           "statements": 1,
           "symbol": "test_calc::check_sum#function",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -444,7 +444,7 @@
           "statements": 1,
           "symbol": "test_calc::build_rows#function",
           "tokens": 2,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -455,10 +455,10 @@
           "statements": 1,
           "symbol": "test_calc::test_add#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         },
         {
-          "forwards_to": "test_calc::check_sum#function",
+          "forwardsTo": "test_calc::check_sum#function",
           "params": 3,
           "signature": {
             "params": [
@@ -477,7 +477,7 @@
           "statements": 1,
           "symbol": "test_calc::test_add_table#test",
           "tokens": 8,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -489,11 +489,11 @@
               "nesting": 1
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "test_calc::test_loop#test",
           "tokens": 18,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -503,11 +503,11 @@
               "to": "AssertionError"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 2,
           "symbol": "test_calc::test_manual#test",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -518,7 +518,7 @@
           "statements": 1,
           "symbol": "test_calc::TestAccount::test_deposit#test",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -533,7 +533,7 @@
           "statements": 1,
           "symbol": "test_calc::TestAccount::helper#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "returns": 1,
@@ -548,7 +548,7 @@
           "statements": 1,
           "symbol": "test_calc::Holder::test_ignored#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -559,13 +559,13 @@
           "statements": 1,
           "symbol": "test_calc::TestNested::TestInner::test_deposit#test",
           "tokens": 11,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "test_calc",
-          "test_of": "calc"
+          "testOf": "calc"
         }
       ],
       "references": [
@@ -1460,13 +1460,13 @@
           "statements": 1,
           "symbol": "test_unit::SubTests::setUp#method",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "test_unit::SubTests::test_sub#test",
           "tokens": 15,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "flow": [
@@ -1474,17 +1474,17 @@
               "kind": "loop"
             }
           ],
-          "max_nesting": 1,
+          "maxNesting": 1,
           "statements": 3,
           "symbol": "test_unit::SubTests::test_rows#test",
           "tokens": 42,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "test_unit",
-          "test_of": "."
+          "testOf": "."
         }
       ],
       "references": [
@@ -1843,13 +1843,13 @@
           "statements": 1,
           "symbol": "tests/test_shape::test_area#test",
           "tokens": 9,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
         {
           "path": "tests/test_shape",
-          "test_of": "pkg/shape"
+          "testOf": "pkg/shape"
         }
       ],
       "references": [

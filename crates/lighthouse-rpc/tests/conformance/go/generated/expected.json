@@ -21,7 +21,7 @@
           "statements": 0,
           "symbol": ".::Generated#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -106,7 +106,7 @@
           "statements": 0,
           "symbol": ".::Unmarshal#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -191,7 +191,7 @@
           "statements": 0,
           "symbol": ".::Mentions#function",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         }
       ],
       "modules": [
@@ -253,11 +253,11 @@
       },
       "functions": [
         {
-          "forwards_to": ".::Generated",
+          "forwardsTo": ".::Generated",
           "statements": 1,
           "symbol": ".::Plain#function",
           "tokens": 5,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [

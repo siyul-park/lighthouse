@@ -24,13 +24,13 @@
           "statements": 1,
           "symbol": "src/m::Handler::handle#method",
           "tokens": 1,
-          "top_level": 1
+          "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "src/m::Handler::callback#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "constructs": true,
@@ -46,7 +46,7 @@
           "statements": 0,
           "symbol": "src/m::Box::constructor#method",
           "tokens": 2,
-          "top_level": 0
+          "topLevel": 0
         },
         {
           "returns": 1,
@@ -61,7 +61,7 @@
           "statements": 1,
           "symbol": "src/m::Box::get#method",
           "tokens": 7,
-          "top_level": 1
+          "topLevel": 1
         }
       ],
       "modules": [
@@ -331,7 +331,7 @@
               "line": 7
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "string"
           },
           "visibility": "public"
@@ -363,7 +363,7 @@
               "line": 8
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "boolean"
           },
           "visibility": "public"
@@ -477,7 +477,7 @@
               "line": 14
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "src/m::Mode",
             "text": "Mode"
@@ -511,7 +511,7 @@
               "line": 15
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "public"
@@ -576,7 +576,7 @@
             "col": 39,
             "line": 20
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 44,
             "line": 20
           },
@@ -633,7 +633,7 @@
               "line": 21
             }
           },
-          "type_ref": {
+          "typeRef": {
             "exported": true,
             "symbol": "src/m::Options",
             "text": "Options"
@@ -645,7 +645,7 @@
             "col": 32,
             "line": 22
           },
-          "body_end": {
+          "bodyEnd": {
             "col": 34,
             "line": 22
           },
@@ -761,7 +761,7 @@
               "line": 26
             }
           },
-          "type_ref": {
+          "typeRef": {
             "text": "number"
           },
           "visibility": "private"
