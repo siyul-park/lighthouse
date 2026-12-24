@@ -396,8 +396,8 @@ pub struct PreviewedFix {
     /// The digest of each file the fix changes, as it was verified over.
     pub bases: BTreeMap<PathBuf, String>,
     /// The findings the fix was made for, this one among them: a run of a
-    /// model is made for all the findings of a file, and applied for them
-    /// all.
+    /// model is made for all the findings of a file, a fix of a file for all
+    /// that share it, and applied for them all.
     pub batch: Vec<Fingerprint>,
     /// How many findings the change is for, this one among them.
     pub findings: usize,

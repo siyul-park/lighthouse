@@ -175,10 +175,11 @@ impl Orchestrator<'_> {
         self.forget_follow_ups(mark.applied);
         (self.overlays, self.original, self.rounds) = (mark.overlays, mark.original, mark.rounds);
         let withheld = self.applied.split_off(mark.applied);
-        // How many findings each change is for.
-        let mut shared: BTreeMap<Fingerprint, usize> = BTreeMap::new();
+        // The findings each change is for.
+        let mut shared: BTreeMap<Fingerprint, Vec<Fingerprint>> = BTreeMap::new();
         for fix in &withheld {
-            *shared.entry(fix.fix.clone()).or_default() += 1;
+            let findings = shared.entry(fix.fix.clone()).or_default();
+            findings.push(fix.fingerprint.clone());
         }
         for fix in withheld {
             let model = fix.fixer == FixedBy::Model;
@@ -192,13 +193,18 @@ impl Orchestrator<'_> {
                     }
                     self.proposer.keep(&proposal);
                     let Some(preview) = preview else { continue };
+                    let findings = &shared[&fix.fix];
+                    // The application names them all, as that of a run does.
+                    let mut batch = proposal.batch;
+                    let others = findings.iter().filter(|f| !batch.contains(f));
+                    batch.extend(others.cloned().collect::<Vec<_>>());
                     self.previews.push(PreviewedFix {
-                        findings: shared[&fix.fix],
+                        findings: findings.len(),
                         rule_id: fix.rule_id,
                         fixer: fix.fixer,
                         preview,
                         bases: proposal.bases,
-                        batch: proposal.batch,
+                        batch,
                     });
                 }
                 Some(Previewable {

@@ -135,6 +135,7 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
     assert_eq!(shown.previews[0].findings, FINDINGS);
     let other = shown.finished.diagnostics[FINDINGS / 2].fingerprint.clone();
     assert_ne!(other, shown.previews[0].preview.fingerprint);
+    assert_eq!(shown.previews[0].batch.len(), FINDINGS);
 
     let applied = fixture
         .engine
