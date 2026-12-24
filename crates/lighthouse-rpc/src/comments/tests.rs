@@ -270,7 +270,7 @@ fn settle_names_what_lies_outside_the_text() {
         (
             vec![at(1, 1, 5), at(1, 3, 5)],
             None,
-            "placed a comment at 1:3, inside another",
+            "placed a comment at 1:3, inside another of the text",
         ),
         (
             Vec::new(),

@@ -683,8 +683,7 @@ pub struct Comment {
     /// Source text with the comment markers; adjacent line comments form one
     /// comment, their lines joined by `\n`.
     pub text: String,
-    /// The symbol this comment is the documentation of, when the provider
-    /// knows.
+    /// The symbol this comment is the documentation of, as the host settles it.
     #[serde(default)]
     pub attached_to: Option<SymbolId>,
 }

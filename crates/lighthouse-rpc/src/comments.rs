@@ -84,7 +84,7 @@ pub(crate) fn settle(
         if found.last().is_some_and(|last| at.start < last.at.end) {
             let at = span.start;
             return Err(format!(
-                "placed a comment at {}:{}, inside another",
+                "placed a comment at {}:{}, inside another of {within}",
                 at.line, at.col
             ));
         }

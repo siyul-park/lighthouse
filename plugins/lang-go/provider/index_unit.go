@@ -135,7 +135,7 @@ func (u *unit) span(from, to token.Pos) sdk.Span {
 }
 
 // fragment collects the symbols, references, function summaries and test cases of
-// the file, plus its comment groups.
+// the file, plus its comments.
 func (u *unit) fragment() *sdk.Fragment {
 	u.imports()
 	for _, decl := range u.file.Decls {
