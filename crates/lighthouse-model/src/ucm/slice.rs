@@ -25,8 +25,8 @@ pub use qualify::{collisions, declared};
 /// table, and how many targets stayed ambiguous.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resolved {
-    pub slice: Slice,
-    pub ambiguous: usize,
+    pub(crate) slice: Slice,
+    pub(crate) ambiguous: usize,
 }
 
 impl Resolved {
@@ -66,16 +66,16 @@ impl Resolved {
 /// order they stand, and the symbols its symbols implement.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Listed {
-    pub references: Vec<Reference>,
-    pub implemented: Vec<(SymbolId, SymbolId)>,
+    pub(crate) references: Vec<Reference>,
+    pub(crate) implemented: Vec<(SymbolId, SymbolId)>,
 }
 
 /// What a file contributes to the project: the fragments whose first file it is,
 /// qualified and put one after the other in the order the host gave them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Slice {
-    pub path: PathBuf,
-    pub fragment: Fragment,
+    pub(crate) path: PathBuf,
+    pub(crate) fragment: Fragment,
 }
 
 impl Slice {
@@ -127,12 +127,12 @@ impl Relations {
 /// The relations between symbols, by the symbol at the end that is asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reverse {
-    pub callers: BTreeMap<SymbolId, Vec<SymbolId>>,
-    pub callees: BTreeMap<SymbolId, Vec<SymbolId>>,
-    pub references: BTreeMap<SymbolId, Vec<SymbolId>>,
-    pub uses: BTreeMap<SymbolId, Vec<SymbolId>>,
-    pub members: BTreeMap<SymbolId, Vec<SymbolId>>,
-    pub implementers: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) callers: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) callees: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) references: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) uses: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) members: BTreeMap<SymbolId, Vec<SymbolId>>,
+    pub(crate) implementers: BTreeMap<SymbolId, Vec<SymbolId>>,
 }
 
 impl Reverse {
@@ -239,7 +239,7 @@ impl Reverse {
 /// Where the references refer to a symbol from, by the symbol: the one thing
 /// of the references that an edit moving a line changes.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Sites(pub BTreeMap<SymbolId, Vec<Located>>);
+pub struct Sites(pub(crate) BTreeMap<SymbolId, Vec<Located>>);
 
 impl Sites {
     /// `resolved` are the slices in the order of their paths.
@@ -269,13 +269,13 @@ pub struct Incoming {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tie {
     pub callers: Vec<SymbolId>,
-    pub references: Vec<SymbolId>,
-    pub implementers: Vec<SymbolId>,
-    pub members: Vec<SymbolId>,
+    pub(crate) references: Vec<SymbolId>,
+    pub(crate) implementers: Vec<SymbolId>,
+    pub(crate) members: Vec<SymbolId>,
     /// The symbols it calls, which what other files repeat decides.
-    pub callees: Vec<SymbolId>,
+    pub(crate) callees: Vec<SymbolId>,
     /// The symbols it calls or references through a resolved reference.
-    pub uses: Vec<SymbolId>,
+    pub(crate) uses: Vec<SymbolId>,
 }
 
 impl Incoming {

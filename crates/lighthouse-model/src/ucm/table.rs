@@ -29,9 +29,9 @@ pub struct Table {
 /// What the table knows of a declared symbol.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
-    pub file: PathBuf,
-    pub kind: SymbolKind,
-    pub owner: Option<SymbolId>,
+    pub(crate) file: PathBuf,
+    pub(crate) kind: SymbolKind,
+    pub(crate) owner: Option<SymbolId>,
     pub name: String,
 }
 
@@ -137,9 +137,9 @@ impl Table {
 /// table is made of these, and so is every reader of the shape of a symbol.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Declarations {
-    pub symbols: Vec<Symbol>,
-    pub modules: Vec<Module>,
-    pub files: Vec<File>,
+    pub(crate) symbols: Vec<Symbol>,
+    pub(crate) modules: Vec<Module>,
+    pub(crate) files: Vec<File>,
 }
 
 impl Declarations {
