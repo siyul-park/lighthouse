@@ -248,11 +248,12 @@ impl CommandChecker {
     ) -> Result<Invocation<'a>, PluginError> {
         let incomplete = PluginError::Incomplete;
         let mut declared = program.env.clone();
-        let mut label = String::new();
+        let (mut label, mut values) = (String::new(), String::new());
         if let Some(item) = item {
             if let Some(why) = program.item_problem(&item) {
                 return Err(incomplete(why));
             }
+            values = json!(item).to_string();
             label = item
                 .iter()
                 .map(|(key, value)| format!("{key}={value}"))
@@ -287,6 +288,7 @@ impl CommandChecker {
             ctx,
             environment,
             label,
+            values,
             root: root.to_owned(),
         })
     }
@@ -464,6 +466,8 @@ struct Invocation<'a> {
     /// The `KEY=value` pairs of the item of the matrix this run is for, or
     /// nothing.
     label: String,
+    /// The item itself as JSON, or nothing: two items can have one label.
+    values: String,
     /// Where the program runs: the project, or its copy with overlays.
     root: PathBuf,
 }
@@ -673,7 +677,7 @@ impl Invocation<'_> {
     }
 
     /// The one finding of a `status` program whose code is not a success. Its
-    /// identity is the program, never what it printed. That is its evidence
+    /// identity is the program and its matrix item, never what it printed. That is its evidence
     /// (without a `stream`, both streams) and the end of it its message. A
     /// program with a `stream` that printed nothing there did not run as it
     /// should.
@@ -710,7 +714,7 @@ impl Invocation<'_> {
             if tail.is_empty() { "" } else { ": " },
         );
         let mut found = self.finding(
-            (&message, &format!("`{shown}`")),
+            (&message, &format!("`{shown}`{}", self.values)),
             file.map_or_else(|| PathBuf::from("."), Path::to_owned),
             (1, 1),
         );
@@ -888,14 +892,16 @@ impl Invocation<'_> {
 
 /// `said` with each mention of the directory `root` taken away from what is
 /// below it, and `.` for a mention of the directory itself. A longer path
-/// that only holds or starts with `root` stands.
+/// that only holds or starts with `root` (`root.log`) stands; a full stop
+/// after it ends a sentence.
 fn from_root(said: &str, root: &str) -> String {
     let name = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
     let mut out = String::new();
     let mut kept = 0;
     for (at, _) in said.match_indices(root) {
         let after = &said[at + root.len()..];
-        if said[..at].ends_with(|c| name(c) || c == '/' || c == '.') || after.starts_with(name) {
+        let goes_on = after.strip_prefix('.').unwrap_or(after).starts_with(name);
+        if said[..at].ends_with(|c| name(c) || c == '/' || c == '.') || goes_on {
             continue;
         }
         out.push_str(&said[kept..at]);

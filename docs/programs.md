@@ -13,7 +13,6 @@ timeout = "2m"
 stdin   = "none"      # none | file
 cwd     = "root"      # root | file
 output  = "sarif"     # lines | sarif | status | files | stdout
-stream  = "stdout"    # stdout | stderr: where what it found is
 success = [0, 1]
 sarif   = { rules = ["errcheck", "govet:*"], levels = ["error", "warning"], columns = "utf16CodeUnits" }
 sandbox = { network = ["proxy.golang.org"], write = ["~/.cache/golangci-lint"] }
@@ -46,7 +45,7 @@ A check adds `files`, globs of the project-relative paths the program is run for
 | --- | --- | --- |
 | findings | `lines` | one finding per non-blank stdout line (stderr under `stream: stderr`, where only the lines that place themselves in a project file count). A leading `path:line[:col]:` places it. A line that is only the path of a project file, as `gofmt -l`, `rustfmt -l` and `prettier --list-different` print (or `<stdin>`, as `rustfmt -l` prints for the text on stdin, which names the file the program was run for), places it at line 1 of that file with the rule's title as the message, once however often the tool names the file. Any other line attaches to the file the program was run for, or to the project. |
 | | `sarif` | one finding per SARIF result, filtered by `sarif`. See [wrapping linters](wrapping-linters.md). |
-| | `status` | one finding when the exit code is not in `success`. A program that only passes or fails is a check whose one finding is the failure, so what it printed does not identify the finding (the program and its `matrix` item do, with the file). What it printed on its `stream`, or on both without one, with the files of the project named from the root, is the evidence, so a judgment expires when the program says something else; the end of it is the message. |
+| | `status` | one finding when the exit code is not in `success`. A program that only passes or fails is a check whose one finding is the failure, so what it printed does not identify the finding (the program and the values of its `matrix` item do, with the file). What it printed on its `stream`, or on both without one, with the files of the project named from the root, is the evidence, so a judgment expires when the program says something else; the end of it is the message. |
 | changes | `files` | the files the program changed in its scratch copy of the project |
 | | `stdout` | stdout is the new text of `{{ request.file.path }}`: a filter (`stdin: file`), which needs no copy of the project |
 

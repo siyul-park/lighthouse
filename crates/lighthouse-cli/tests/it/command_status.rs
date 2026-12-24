@@ -97,6 +97,17 @@ fn without_a_stream_the_evidence_holds_what_both_streams_say() {
 }
 
 #[test]
+fn a_root_is_a_whole_path_component() {
+    let script = "echo \"$PWD.log and $PWD/a.txt in $PWD.\" >&2\nexit 1\n";
+    let dir = saying(script, "");
+
+    let said = only(&dir)["evidence"]["output"].to_string();
+
+    assert!(said.contains(".log and a.txt in .."), "{said}");
+    assert!(!said.contains(" ..log") && said.contains("/"), "{said}");
+}
+
+#[test]
 fn a_finding_is_the_same_wherever_the_project_is() {
     let script =
         "echo \"file://$PWD/a.txt, $PWD/a.txt in $PWD not /usr$PWD/a $PWD-b\" >&2\nexit 1\n";
@@ -120,4 +131,27 @@ fn under_a_stream_only_what_is_printed_there_is_a_finding() {
     assert_eq!(only(&said)["evidence"]["output"], "diff");
     let (code, found) = check(&failed);
     assert_eq!((code, found), (Some(3), Vec::new()));
+}
+
+/// Two items of a matrix can have one label (`A=x B=y`), and are still two.
+#[test]
+fn a_finding_of_a_matrix_item_is_told_by_its_values() {
+    let dir = saying(
+        "if [ -z \"$B\" ] && grep -q fixed a.txt; then exit 0; fi\necho \"B=$B\" >&2\nexit 1\n",
+        "    matrix: items\n  params:\n    properties:\n      items:\n        type: array\n        description: The items.\n        default: [{ A: \"x B=y\" }, { A: x, B: y }]\n        items: { type: object, properties: { A: { type: string }, B: { type: string } } }\n",
+    );
+    let (_, both) = check(&dir);
+    assert_eq!(both.len(), 2, "{both:?}");
+    let second = |found: &[Value]| {
+        found
+            .iter()
+            .find(|f| f["evidence"]["output"].to_string().contains("B=y"))
+            .map(|f| f["fingerprint"].clone())
+    };
+
+    write(&dir, "a.txt", "fixed\n");
+    let (_, left) = check(&dir);
+
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!(second(&left), second(&both));
 }
