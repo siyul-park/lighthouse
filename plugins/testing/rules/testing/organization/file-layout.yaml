@@ -29,15 +29,9 @@ spec:
     the project's rule, which Uber's "Function Grouping and Ordering" gives
     for the source side.
 
-    Rust: The same reading order applies to a `#[cfg(test)]` module and to
-    files of `tests/`: fixtures and builders first, then the `#[test]`
-    functions, then the helpers that check. It is not enforced for Rust,
-    whose provider does not tell fixtures from helpers.
-
     Scope: the rule is about test code (`tests: only`), which is a symbol
     of a test file or of a module that exists to test another, such as a
-    `#[cfg(test)]` module in a production file; the Rust example below has
-    one.
+    `#[cfg(test)]` module in a production file.
   scope:
     subject: test
     tests: only
@@ -45,7 +39,6 @@ spec:
   languages:
     go: {}
     python: {}
-    rust: {}
     typescript: {}
   requirement: >-
     A test file MUST declare its fixtures (test types, constants, variables and
@@ -662,33 +655,6 @@ spec:
             func checkGet(t *testing.T, want int) {
             	t.Helper()
             	_ = store.Get() + want
-            }
-    - name: rust-fixtures-tests-helpers
-      language: rust
-      kind: valid
-      canonical: true
-      files:
-        - path: src/lib.rs
-          body: |-
-            /// Part of the example.
-            pub fn get() -> i32 {
-                1
-            }
-
-            #[cfg(test)]
-            mod tests {
-                use super::*;
-
-                const WANT: i32 = 1;
-
-                #[test]
-                fn get_returns_one() {
-                    check(get());
-                }
-
-                fn check(got: i32) {
-                    assert_eq!(got, WANT);
-                }
             }
     - name: fixture-after-test-typescript
       language: typescript

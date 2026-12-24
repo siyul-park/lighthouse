@@ -10,24 +10,20 @@ Mutable global variables SHOULD NOT be used for application state; state should 
 
 Derived from: gochecknoglobals: https://github.com/leighmcculloch/gochecknoglobals; Martin, Clean Code (2008), ch. 6 Data/object anti-symmetry; Martin, Clean Code (2008), ch. 6 DTOs, active records; Martin, Clean Code (2008), ch. 6 Hybrids; Martin, Clean Code (2008), ch. 11 Globals, singletons
 
-```go invalid
-package config
-
-var Defaults = map[string]string{}
+```typescript invalid
+export let defaults: Record<string, string> = {};
 ```
 
-```go valid
-package config
+```typescript valid
+/** Part of the example. */
+export const limit = 3;
 
-import "errors"
+let cache: Record<string, string> = {};
 
-// ErrMissing is part of the example.
-var ErrMissing = errors.New("missing")
-
-var defaults = map[string]string{}
-
-// Limit is part of the example.
-const Limit = 3
+/** Part of the example. */
+export function reset(): void {
+  cache = {};
+}
 ```
 
-Also: typescript
+Also: go

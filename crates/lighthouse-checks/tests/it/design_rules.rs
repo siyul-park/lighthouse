@@ -13,7 +13,7 @@ fn exported_doc_flags_only_public_documented_less_symbols_of_public_owners() {
     let mut w = World::default();
     w.symbol("m", "Flagged", SymbolKind::Function, "m/a.ucm");
     w.symbol("m", "Documented", SymbolKind::Function, "m/a.ucm");
-    w.places.last_mut().unwrap().doc = Some("x".to_owned());
+    w.places.last_mut().unwrap().doc = Some("Documented x.".to_owned());
     let hidden = w.symbol("m", "hidden", SymbolKind::Function, "m/a.ucm");
     w.private(&hidden);
     let internal = w.symbol("m", "Internal", SymbolKind::Function, "m/a.ucm");

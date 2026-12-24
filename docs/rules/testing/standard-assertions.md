@@ -2,7 +2,7 @@
 
 # Tests use standard assertions
 
-`testing/standard-assertions` · test · warn · cel · fix: unsafe · go, python, rust, typescript
+`testing/standard-assertions` · test · warn · cel · fix: unsafe · go, python, typescript
 
 *Assertions centralize failure messages and keep tests concise. The configured third-party assertion imports are the boundary for the Go check; tests that do not use one are not judged by the deterministic arm.*
 
@@ -71,4 +71,4 @@ func TestGet(t *testing.T) {
 }
 ```
 
-Also: rust, typescript, python
+Also: typescript, python

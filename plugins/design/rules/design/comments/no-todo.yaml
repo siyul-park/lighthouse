@@ -121,7 +121,7 @@ spec:
       body: |
         package sample
 
-        // TODOS live in the tracker, not in comments.
+        // Load is here. TODOS live in the tracker, not in comments.
         func Load() {}
   - name: todo-valid
     language: go

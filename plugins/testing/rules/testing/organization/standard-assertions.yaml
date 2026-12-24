@@ -19,7 +19,6 @@ spec:
       params:
         libraries:
         - pytest
-    rust: {}
     typescript:
       params:
         libraries:
@@ -155,17 +154,6 @@ spec:
         	if got := store.Get(); got != 1 {
         		t.Fatalf("got %d", got)
         	}
-        }
-    canonical: true
-  - name: rust-native-assertion
-    language: rust
-    kind: valid
-    files:
-    - path: src/lib.rs
-      body: |-
-        #[test]
-        fn checks_the_result() {
-            assert_eq!(2 + 2, 4);
         }
     canonical: true
   - name: hand-written-comparison-typescript

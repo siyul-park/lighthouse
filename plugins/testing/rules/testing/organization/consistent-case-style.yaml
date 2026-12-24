@@ -15,31 +15,7 @@ spec:
   languages:
     go: {}
     python: {}
-    typescript:
-      check:
-        type: cel
-        select: test
-        variables:
-        - name: mixed
-          expression: >-
-            object.cases.exists(a, a.style == 'table'
-              && object.cases.exists(b, b.style == 'scenario' && b.parent == a.parent))
-        - name: table
-          expression: object.cases.exists(c, c.depth <= 1 && c.style == 'table')
-        - name: owner
-          expression: "object.owner != null ? object.owner.id : ''"
-        where: 'false'
-        abstain: >-
-          variables.mixed || request.file.symbols.exists(t, t.kind == 'test' && t.id != object.id
-            && (t.owner != null ? t.owner.id : '') == variables.owner
-            && t.cases.exists(c, c.depth <= 1 && c.style == 'table') != variables.table)
-        message: "{{ object.name + (variables.mixed
-          ? ' mixes table and scenario cases at one level; review whether they cover the same behavior'
-          : ' uses a different case style than a test beside it; review whether they cover the same behavior') }}"
-        evidence:
-          table: variables.table
-        identity:
-          subject: object.id
+    typescript: {}
   requirement: A test level SHOULD use either data-driven table cases or individually
     named scenario cases, not a mixture for the same behavior.
   severity: warn
@@ -49,23 +25,22 @@ spec:
     variables:
     - name: mixed
       expression: >-
-        object.cases.filter(a, a.style == 'table'
+        object.cases.exists(a, a.style == 'table'
           && object.cases.exists(b, b.style == 'scenario' && b.parent == a.parent))
     - name: table
-      expression: object.cases.exists(c, c.style == 'table')
+      expression: object.cases.exists(c, c.depth <= 1 && c.style == 'table')
     - name: owner
       expression: "object.owner != null ? object.owner.id : ''"
-    where: size(variables.mixed) > 0
+    where: 'false'
     abstain: >-
-      request.file.symbols.exists(t, t.kind == 'test' && t.id != object.id
+      variables.mixed || request.file.symbols.exists(t, t.kind == 'test' && t.id != object.id
         && (t.owner != null ? t.owner.id : '') == variables.owner
-        && t.cases.exists(c, c.style == 'table') != variables.table)
-    message: >-
-      {{ size(variables.mixed) > 0
-         ? object.name + ' mixes table and scenario cases at one level; use one style'
-         : object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}
+        && t.cases.exists(c, c.depth <= 1 && c.style == 'table') != variables.table)
+    message: "{{ object.name + (variables.mixed
+      ? ' mixes table and scenario cases at one level; review whether they cover the same behavior'
+      : ' uses a different case style than a test beside it; review whether they cover the same behavior') }}"
     evidence:
-      tables: size(variables.mixed)
+      table: variables.table
     identity:
       subject: object.id
   provenance:
