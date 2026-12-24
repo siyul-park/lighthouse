@@ -28,7 +28,9 @@ spec:
     The program is not bundled. A project without lychee on its `PATH` has an
     incomplete analysis for its Markdown files, never a clean one. The finding
     of a file that fails is the end of what lychee printed, which names each
-    broken link.
+    broken link; all of it is the evidence. A run that prints none, as one
+    that cannot start, is incomplete. `--format detailed` is the format
+    without the elapsed time.
   scope:
     subject: file
     generated: false
@@ -49,8 +51,11 @@ spec:
           - "--offline"
           - "--include-fragments"
           - "--no-progress"
+          - "--format"
+          - detailed
           - "{{ request.file.path }}"
         output: status
+        stream: stdout
         success: [0]
         follows: true
   provenance:

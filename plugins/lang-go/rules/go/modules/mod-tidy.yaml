@@ -23,10 +23,9 @@ spec:
     examples: exclude
   requirement: go.mod and go.sum MUST equal what `go mod tidy` writes.
   consequences: >-
-    `-diff` needs Go 1.23 or later. The check reads the exit status alone
-    (`output: status`), so every failure of the tool reads as a finding: an
-    older Go, a missing module cache, no network for a module that is not
-    cached. The fix adds the requirements the code imports at their latest
+    `-diff` needs Go 1.23 or later. Only a diff on stdout is a finding: every
+    failure of the tool (an older Go, a missing module cache, no network for a
+    module that is not cached) leaves the analysis incomplete. The fix adds the requirements the code imports at their latest
     versions, so it is `unsafe`; review its diff. Without Go on `PATH` the
     analysis is incomplete, never clean.
   severity: error
@@ -36,6 +35,7 @@ spec:
     command: [go, mod, tidy, -diff, -modfile, "{{ request.file.path }}"]
     cwd: file
     output: status
+    stream: stdout
     success: [0]
   fix:
     type: command
