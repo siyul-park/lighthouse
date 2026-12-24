@@ -462,7 +462,7 @@
     "FileRef": {
       "description": "A file to index; the plugin reads its content from disk, or from `region`.",
       "properties": {
-        "hash": {
+        "digest": {
           "description": "SHA-256 of the file content, lowercase hex.",
           "type": "string"
         },
@@ -488,7 +488,7 @@
       },
       "required": [
         "path",
-        "hash"
+        "digest"
       ],
       "type": "object"
     },
@@ -2110,23 +2110,10 @@
         "id": {
           "description": "The unit's identity in the language: its directory, file or manifest\ndirectory, project-relative and `/`-separated (`.` for the root);\n`#regions` for the regions selected in the project's files.",
           "type": "string"
-        },
-        "imports": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "default": {},
-          "description": "The `api` of each unit the last result of this one imported, as the\nhost holds it now: what the provider may compute this unit's `api`\nfrom instead of reading the imports again.",
-          "type": "object"
-        },
-        "key": {
-          "description": "The host's key of the unit: BLAKE3 of what its result depends on at\nthe host's end. A provider may use it as a name and need not read it.",
-          "type": "string"
         }
       },
       "required": [
-        "id",
-        "key"
+        "id"
       ],
       "type": "object"
     },
@@ -2312,5 +2299,5 @@
   ],
   "title": "Methods",
   "type": "object",
-  "version": "0.21"
+  "version": "0.22"
 }

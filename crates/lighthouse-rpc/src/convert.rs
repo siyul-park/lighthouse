@@ -16,30 +16,6 @@ use crate::{
     regions::{self, Host},
 };
 
-/// `fn $name` converting a wire enum to the core enum of the same variants.
-macro_rules! variants {
-    ($($name:ident: $kind:ident { $($variant:ident),+ $(,)? })+) => {$(
-        fn $name(kind: wire::$kind) -> core::$kind {
-            match kind {
-                $(wire::$kind::$variant => core::$kind::$variant,)+
-            }
-        }
-    )+};
-}
-
-variants! {
-    symbol_kind: SymbolKind {
-        Function, Method, Type, Field, Variant, Const, Var, Interface, Test,
-    }
-    visibility: Visibility { Public, Private, Internal }
-    reference_kind: ReferenceKind { Call, Read, Write, Type, Import }
-    resolution: Resolution { Semantic, Syntactic, Heuristic, Unresolved }
-    flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion, Assert }
-    event_kind: EventKind { ErrorCompare, ErrorAssert, ErrorFormat }
-    then: Then { Return, Break, Continue, Goto, Throw, Call }
-    condition: Condition { Value }
-}
-
 /// The core manifest of a language a plugin declared in `initialize`.
 pub(crate) fn language_manifest(language: &wire::LanguageManifest) -> LanguageManifest {
     let manifest = LanguageManifest {
@@ -529,8 +505,8 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
     };
     let symbol = core::Symbol {
         id: symbol_id,
-        kind: symbol_kind(s.kind),
-        visibility: visibility(s.visibility),
+        kind: s.kind,
+        visibility: s.visibility,
         owner: s.owner.map(id).transpose()?,
         file: PathBuf::from(s.file),
         name: s.name,
@@ -557,15 +533,12 @@ fn references(holder: wire::Holder) -> Result<Vec<core::Reference>, String> {
 
 fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
     core::Reference {
-        kind: reference_kind(e.kind),
+        kind: e.kind,
         from: from.clone(),
         to: core::Target::Path(e.to),
-        resolution: resolution(e.resolution),
+        resolution: e.resolution,
         span: e.span,
-        when: match e.when {
-            wire::When::Call => core::When::Call,
-            wire::When::Load => core::When::Load,
-        },
+        when: e.when,
         external: e.external,
         arguments: e
             .arguments
@@ -581,14 +554,14 @@ fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
 
 fn flow(f: wire::Flow) -> core::Flow {
     core::Flow {
-        kind: flow_kind(f.kind),
+        kind: f.kind,
         nesting: f.nesting,
         arms: f.arms,
         operators: f.operators,
         returning: f.returning,
-        then: f.then.map(then),
+        then: f.then,
         to: f.to,
-        condition: f.condition.map(condition),
+        condition: f.condition,
     }
 }
 
@@ -626,7 +599,7 @@ fn type_ref(t: wire::TypeRef) -> core::TypeRef {
 
 fn event(e: wire::Event) -> core::Event {
     core::Event {
-        kind: event_kind(e.kind),
+        kind: e.kind,
         span: e.span,
         detail: e.detail,
         operands: e.operands,

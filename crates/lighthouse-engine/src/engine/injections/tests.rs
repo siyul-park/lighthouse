@@ -539,12 +539,9 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
                 regions: &[],
             })
             .collect();
-        let imports = std::collections::BTreeMap::new();
         let unit = lighthouse_plugin::Unit {
             id: ".",
-            key: "",
             files: &sources,
-            imports: &imports,
         };
         let indexed = provider.index(&workspace, &[unit], &[]).unwrap();
         asts.extend(indexed.units.into_iter().flat_map(|unit| unit.sources));

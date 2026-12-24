@@ -102,7 +102,7 @@ fn handshake_declares_languages_and_index_converts_the_result() {
     );
     assert_eq!(
         params["units"][0]["files"][0],
-        json!({ "path": "a.fake", "hash": lighthouse_protocol::hash::sha256("") })
+        json!({ "path": "a.fake", "digest": lighthouse_protocol::hash::sha256("") })
     );
     assert_eq!(
         params["tests"],

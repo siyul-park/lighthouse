@@ -7,7 +7,7 @@ from lang_python.sdk.wire import FileRef
 
 
 @dataclass
-class Snippet:
+class RegionUnit:
     """One fence as a unit of its own: a file beside its host that uses the project from outside."""
 
     path: str
@@ -18,12 +18,12 @@ class Snippet:
     text: str
 
 
-def plan_snippets(files: list[FileRef]) -> list[Snippet]:
+def plan_regions(files: list[FileRef]) -> list[RegionUnit]:
     """The units of the fences among the files of a request, in their order."""
-    snippets: list[Snippet] = []
+    units: list[RegionUnit] = []
     for file in files:
         region = file.get("region")
         if region is not None:
             rel = posixpath.join(file["path"], "snippet.py")
-            snippets.append(Snippet(file["path"], region["label"], rel, region["text"]))
-    return snippets
+            units.append(RegionUnit(file["path"], region["label"], rel, region["text"]))
+    return units

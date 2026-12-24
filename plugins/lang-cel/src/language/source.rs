@@ -16,7 +16,7 @@ pub(super) struct FileDraft<'a> {
     /// The lines of the host file, which every expression of the file shares.
     pub(super) host: &'a LineIndex<'a>,
     pub(super) variables: Vec<VariableDecl>,
-    pub(super) snippets: Vec<Snippet<'a>>,
+    pub(super) expressions: Vec<RegionExpression<'a>>,
 }
 
 impl<'a> FileDraft<'a> {
@@ -38,7 +38,7 @@ impl<'a> FileDraft<'a> {
             },
             host,
             variables: Vec::new(),
-            snippets: Vec::new(),
+            expressions: Vec::new(),
         }
     }
 }
@@ -76,7 +76,7 @@ impl VariableDecl {
 }
 
 #[derive(Clone)]
-pub(super) struct Snippet<'a> {
+pub(super) struct RegionExpression<'a> {
     pub(super) doc_id: String,
     /// The block of the document the expression is in.
     pub(super) scope: String,
@@ -87,7 +87,7 @@ pub(super) struct Snippet<'a> {
     pub(super) summarized: bool,
 }
 
-impl Snippet<'_> {
+impl RegionExpression<'_> {
     pub(super) fn symbol(&self, file: &File) -> Result<(Symbol, Place), String> {
         let span = self.source.span(0, self.source.text.len())?;
         let symbol = Symbol::new(

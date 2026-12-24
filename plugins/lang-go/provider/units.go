@@ -271,7 +271,7 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 	hashes := make([]string, 0, len(u.Files))
 	for _, f := range u.Files {
 		own[f.Path] = true
-		hashes = append(hashes, f.Path, f.Hash)
+		hashes = append(hashes, f.Path, f.Digest)
 	}
 	res := sdk.UnitResult{ID: u.ID, Fragments: []sdk.Fragment{}, Notices: []string{}, Incomplete: []sdk.Incomplete{}, Imports: []string{}}
 	for _, f := range found.Fragments {
@@ -320,7 +320,7 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 	found := r.regionResult(snippets)
 	hashes := make([]string, 0, len(u.Files))
 	for _, f := range u.Files {
-		hashes = append(hashes, f.Path, f.Hash)
+		hashes = append(hashes, f.Path, f.Digest)
 	}
 	res := sdk.UnitResult{
 		ID:         u.ID,

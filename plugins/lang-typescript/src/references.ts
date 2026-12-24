@@ -44,7 +44,7 @@ export interface ReferenceSink {
 export class Uses {
   private readonly lines: Lines;
   /** Whether the file is a fence: names no declaration binds are the prose's, and stated by name. */
-  private readonly fence: boolean;
+  private readonly inRegion: boolean;
   /** How many function bodies and instance initializers enclose the code being read: it runs as the module loads when none does. */
   private deferred = 0;
   /** The depth at which a decorator of a parameter is evaluated: where its function is defined, not where it is called. */
@@ -60,7 +60,7 @@ export class Uses {
     private readonly sink: ReferenceSink,
   ) {
     this.lines = decls.lines;
-    this.fence = decls.fence;
+    this.inRegion = decls.inRegion;
   }
 
   run(file: ts.SourceFile): void {
@@ -526,7 +526,7 @@ export class Uses {
   /** Whether a name resolves nowhere because of an unresolved import or a receiver of type `any`. */
   private unknownTarget(symbol: ts.Symbol | undefined, { receiver, call = false }: Use): boolean {
     if (symbol === undefined) {
-      if (receiver === undefined) return this.fence;
+      if (receiver === undefined) return this.inRegion;
       // A JavaScript file is not checked: a property its checker cannot find is not known to be absent.
       if (receiver.kind === ts.SyntaxKind.ThisKeyword || isScript(this.decls.file)) return true;
       const type = this.model.checker.getTypeAtLocation(receiver);

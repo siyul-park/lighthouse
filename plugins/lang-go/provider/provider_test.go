@@ -515,7 +515,7 @@ func hashedGoFiles(t *testing.T, root string) []sdk.FileRef {
 		text, err := os.ReadFile(filepath.Join(root, files[i].Path))
 		require.NoError(t, err)
 		sum := sha256.Sum256(text)
-		files[i].Hash = hex.EncodeToString(sum[:])
+		files[i].Digest = hex.EncodeToString(sum[:])
 	}
 	return files
 }
@@ -562,7 +562,7 @@ func goFiles(t *testing.T, root string) []sdk.FileRef {
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && strings.HasSuffix(path, ".go") {
 			rel, _ := filepath.Rel(root, path)
-			files = append(files, sdk.FileRef{Path: filepath.ToSlash(rel), Hash: "unused"})
+			files = append(files, sdk.FileRef{Path: filepath.ToSlash(rel), Digest: "unused"})
 		}
 		return err
 	})

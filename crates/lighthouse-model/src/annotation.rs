@@ -1,3 +1,4 @@
+use crate::vocabulary;
 use lighthouse_protocol::Comments;
 
 const REASON_SEPARATOR: &str = "--";

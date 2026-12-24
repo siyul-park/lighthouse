@@ -472,12 +472,9 @@ struct Answer {
 }
 
 fn run(source: Source) -> Answer {
-    let no_imports = std::collections::BTreeMap::new();
     let unit = lighthouse_plugin::Unit {
         id: "unit",
-        key: "",
         files: &[source],
-        imports: &no_imports,
     };
     let indexed = Language::new()
         .index(&Workspace::new("/tmp"), &[unit], &[])
@@ -813,7 +810,7 @@ fn the_expressions_of_a_template_share_the_map_of_its_region() {
 
     let drafts = drafts(&files, &hosts, &mut Output::default());
 
-    let [first, second] = drafts[0].snippets.as_slice() else {
+    let [first, second] = drafts[0].expressions.as_slice() else {
         panic!("a template of two expressions");
     };
     assert!(std::ptr::eq(&*first.source.map, &*second.source.map));

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { SNIPPETS_DIR } from "./paths.ts";
+import { REGIONS_DIR } from "./paths.ts";
 
 const EXTENSIONS: [string, ts.Extension][] = [
   [".ts", ts.Extension.Ts],
@@ -33,7 +33,7 @@ export function selfReference(
   specifier: string,
   exists: (file: string) => boolean,
 ): ts.ResolvedModuleFull | undefined {
-  const at = containing.indexOf(`/${SNIPPETS_DIR}/`);
+  const at = containing.indexOf(`/${REGIONS_DIR}/`);
   if (at < 0 || specifier.startsWith(".") || specifier.startsWith("/")) return undefined;
   const found = packageAbove(containing.slice(0, at));
   if (found === undefined) return undefined;

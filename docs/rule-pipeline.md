@@ -455,6 +455,8 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | What the engine knows of the code; the language of a file | code model (`CodeModel`); `language` | LSP `languageId` |
 | Value a rule reads | attribute; native when the host observes it | none |
 | Place in a file | `span`, `position` | none; LSP says `range` |
+| Part of a file in another language | region | none |
+| SHA-256 of content | `digest` | OCI |
 | Requirement wording | MUST, SHOULD, MAY | RFC 2119 |
 | Severity, and the counts of a run by it | `error`, `warn`, `info` | ESLint levels; mapped to SARIF `error`/`warning`/`note` and LSP Error/Warning/Information |
 | Label on one subject: a judgment, not ground truth, of one meaning version of a rule, and attributed | `pass`, `fail`, `notApplicable`; `review` while open | SARIF `result.kind` |

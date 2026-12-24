@@ -26,7 +26,7 @@ const EXECUTABLE = [
  * a function called only when the module loads is not mistaken for dead code. A bodyless function, it has no metrics.
  */
 export function declareModuleBody(decls: FileDecls): void {
-  if (decls.fence) return;
+  if (decls.inRegion) return;
   for (const statement of decls.file.statements) {
     if (!EXECUTABLE.includes(statement.kind) || decls.covers(statement)) continue;
     if (ts.isExpressionStatement(statement) && (isDirective(statement) || assignsToExports(statement))) continue;

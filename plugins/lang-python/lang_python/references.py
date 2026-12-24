@@ -87,12 +87,12 @@ class _ReferenceSink(Protocol):
 class Uses:
     """Walks a file once and states what each declaration calls, reads, writes, types, imports and implements."""
 
-    def __init__(self, model: Model, parsed: ParsedFile, sink: _ReferenceSink, fence: bool = False):
+    def __init__(self, model: Model, parsed: ParsedFile, sink: _ReferenceSink, in_region: bool = False):
         self.model = model
         self.parsed = parsed
         self.decls = parsed.decls
         self.sink = sink
-        self.fence = fence
+        self.in_region = in_region
         self.lines: Lines = parsed.lines
         self.resolver: Resolver = resolver_of(model, parsed)
         self.module: Node = {"module": self.decls.module}
@@ -420,7 +420,7 @@ class Uses:
         value = self.resolver.lookup(node.id, scope)
         if isinstance(value, DeclVal):
             self._to_decl(value.decl, span_of(node), owner, "call" if call else "read", "semantic")
-        elif value is None and self.fence and self._undefined(node.id, scope):
+        elif value is None and self.in_region and self._undefined(node.id, scope):
             self._by_name(node.id, span_of(node), owner, "call" if call else "read", members=False)
         elif call and not isinstance(value, InstanceVal):
             self._outside(node, scope, owner, span_of(node))

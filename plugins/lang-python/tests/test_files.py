@@ -22,7 +22,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(found.read("a.py"), "x = 1\n")
         self.assertIsNone(found.read("missing.py"))
 
-    def test_project_read_prefers_overlays_and_reads_snippets(self):
+    def test_project_read_prefers_overlays_and_reads_regions(self):
         with tempfile.TemporaryDirectory() as root:
             found = Project(root, {"a.py": "overlay\n"}, {"snip/snippet.py": "fence\n"})
             self.assertEqual(found.read("snip/snippet.py"), "fence\n")

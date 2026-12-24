@@ -16,7 +16,7 @@ const EXTENSIONS: Record<string, string> = {
 const MODULE_TAIL = "\nexport {};\n";
 
 /** One region as a unit of its own: a file beside its host that uses the project from outside. */
-export interface Snippet {
+export interface RegionUnit {
   /** The path the region goes by. */
   path: string;
   label: string;
@@ -26,7 +26,7 @@ export interface Snippet {
 }
 
 /** The units of the regions among the files of a request. */
-export function planSnippets(files: readonly FileRef[]): Snippet[] {
+export function planRegions(files: readonly FileRef[]): RegionUnit[] {
   return files.flatMap(({ path: at, region }) =>
     region == null
       ? []

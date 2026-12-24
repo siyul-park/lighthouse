@@ -78,16 +78,14 @@ pub(crate) fn index_with_sources(
         .iter()
         .map(|path| FileRef {
             path: path.clone(),
-            hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
+            digest: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast,
             region: None,
         })
         .collect();
     let unit = UnitRef {
         id: ".".to_owned(),
-        key: String::new(),
         files,
-        imports: Default::default(),
     };
     exchange(&root, unit, paths, options)
 }
@@ -652,16 +650,14 @@ fn crate_files(root: &Path, prefixes: &[&str]) -> (Vec<String>, UnitRef) {
         .filter(|path| prefixes.iter().any(|prefix| path.starts_with(prefix)))
         .map(|path| FileRef {
             path: path.clone(),
-            hash: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
+            digest: lighthouse_protocol::hash::sha256(fs::read(root.join(path)).unwrap()),
             source_ast: false,
             region: None,
         })
         .collect();
     let unit = UnitRef {
         id: prefixes.join(","),
-        key: String::new(),
         files,
-        imports: Default::default(),
     };
     (all, unit)
 }

@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.21"
+const ProtocolVersion = "0.22"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -232,7 +232,7 @@ type Region struct {
 // FileRef: A file to index; the plugin reads its content from disk, or from `region`.
 type FileRef struct {
 	// SHA-256 of the file content, lowercase hex.
-	Hash string `json:"hash"`
+	Digest string `json:"digest"`
 	// Project-relative, `/`-separated.
 	Path string `json:"path"`
 	// The region the file is, when it is one of a host file: `path` is then on
@@ -253,13 +253,6 @@ type UnitRef struct {
 	// directory, project-relative and `/`-separated (`.` for the root);
 	// `#regions` for the regions selected in the project's files.
 	ID string `json:"id"`
-	// The `api` of each unit the last result of this one imported, as the
-	// host holds it now: what the provider may compute this unit's `api`
-	// from instead of reading the imports again.
-	Imports map[string]string `json:"imports"`
-	// The host's key of the unit: BLAKE3 of what its result depends on at
-	// the host's end. A provider may use it as a name and need not read it.
-	Key string `json:"key"`
 }
 
 // IndexParams: Index request: the units whose result the host does not have.

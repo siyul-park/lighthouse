@@ -461,7 +461,7 @@ pub(crate) fn regional(unit: &UnitRef) -> bool {
 /// unit of regions is imported by none, and what it holds is all its `api`
 /// says.
 fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
-    let hashes: Vec<&str> = unit.files.iter().map(|file| file.hash.as_str()).collect();
+    let hashes: Vec<&str> = unit.files.iter().map(|file| file.digest.as_str()).collect();
     UnitResult {
         id: unit.id.clone(),
         fragments: found.fragments,

@@ -6,7 +6,7 @@ const SOURCE_EXTENSIONS = [".d.ts", ".d.mts", ".d.cts", ".tsx", ".jsx", ".mts", 
 const TEST_MARKERS = /\.(test|spec)$/;
 
 /** The directory a fence's units live in, beside their host file. */
-export const SNIPPETS_DIR = ".lighthouse-snippets";
+export const REGIONS_DIR = ".lighthouse-snippets";
 
 /** An absolute path with `/` separators, as the compiler spells them. */
 export function slashed(file: string): string {

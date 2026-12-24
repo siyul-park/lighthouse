@@ -2,7 +2,7 @@ import posixpath
 import unittest
 from typing import Any
 
-from lang_python.regions import plan_snippets
+from lang_python.regions import plan_regions
 from tests.support import references, fragment, index, placed
 
 LIB = {"pkg/__init__.py": "", "pkg/core.py": "def compute(x):\n    return x\n"}
@@ -12,7 +12,7 @@ def region(host: str, code: str, line: int = 1, number: int = 1) -> dict[str, An
     """The file of the region `number` of `host`, whose text `code` starts on `line` of it."""
     directory, name = posixpath.split(host)
     path = posixpath.join(directory, ".lighthouse-snippets", "%s.%d" % (name, number))
-    return {"path": path, "hash": "0", "region": {"label": "%s:%d" % (host, line), "text": code}}
+    return {"path": path, "digest": "0", "region": {"label": "%s:%d" % (host, line), "text": code}}
 
 
 def snippet(host: str, number: int = 1) -> str:
@@ -20,20 +20,20 @@ def snippet(host: str, number: int = 1) -> str:
 
 
 class RegionTests(unittest.TestCase):
-    def test_plan_snippets(self):
+    def test_plan_regions(self):
         files = [
             region("docs/guide.md", "a = 1\n", 4),
-            {"path": "pkg/core.py", "hash": "0"},
+            {"path": "pkg/core.py", "digest": "0"},
             region("docs/guide.md", "def demo():\n    pass\n", 8, 2),
         ]
         self.assertEqual(
-            [(s.path, s.rel, s.label, s.text) for s in plan_snippets(files)],
+            [(s.path, s.rel, s.label, s.text) for s in plan_regions(files)],
             [
                 (files[0]["path"], files[0]["path"] + "/snippet.py", "docs/guide.md:4", "a = 1\n"),
                 (files[2]["path"], files[2]["path"] + "/snippet.py", "docs/guide.md:8", "def demo():\n    pass\n"),
             ],
         )
-        self.assertEqual(plan_snippets([]), [])
+        self.assertEqual(plan_regions([]), [])
 
     def test_a_fence_is_a_module_whose_edges_land_in_the_host(self):
         code = "from pkg.core import compute\n\n\ndef demo():\n    return compute(1)\n"
