@@ -40,8 +40,7 @@ fn write(root: &Path, files: &[(&str, &str)]) {
 /// `cache` when given.
 fn report(root: &Path, rule: &str, cache: Option<&Path>) -> Vec<Found> {
     let config = config();
-    let mut registry = lighthouse_test_support::registry();
-    lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
+    let registry = lighthouse_test_support::started(&config);
     let mut engine =
         Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
     if let Some(dir) = cache {

@@ -2,26 +2,15 @@
 //! provider cannot tell, so the host settles it from the method sets of every
 //! package of the language.
 
-use std::{fs, path::Path};
+use std::path::Path;
 
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{Model, Node, Project, SymbolId, Target};
 use lighthouse_spec::Config;
 
-const CONFORMANCE: &str = "../lighthouse-rpc/tests/conformance/go";
+use crate::support::copy;
 
-fn copy(from: &Path, to: &Path) {
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            fs::create_dir_all(&target).unwrap();
-            copy(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).unwrap();
-        }
-    }
-}
+const CONFORMANCE: &str = "../lighthouse-rpc/tests/conformance/go";
 
 /// The model the engine makes of the conformance case `case`; `None` without
 /// a Go toolchain.

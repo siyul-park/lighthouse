@@ -5,18 +5,14 @@
 
 use std::{collections::BTreeSet, path::Path};
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, unified_diff};
+use lighthouse_engine::{FixPlan, FixRun, FixedBy, unified_diff};
 use lighthouse_model::Task;
 use lighthouse_model::ucm::{Requirement, Requirements};
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{
-    Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider, Plugin,
-    PluginManifest, Registry, Rule,
-};
-use lighthouse_spec::Config;
+use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
 use lighthouse_spec::FixScope;
 
 use crate::support::*;
@@ -60,61 +56,13 @@ fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engin
             })
         }
     }
-    struct Growing(PluginManifest, FixerManifest, fn(&str) -> String);
-    impl Plugin for Growing {
-        fn manifest(&self) -> &PluginManifest {
-            &self.0
-        }
-        fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-            vec![Box::new(Toy(toy()))]
-        }
-        fn rules(&self) -> Vec<Box<dyn Rule>> {
-            vec![Box::new(Word::new("grow/todo", "TODO"))]
-        }
-        fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-            vec![Box::new(Grow(self.1.clone(), self.2))]
-        }
-    }
-    let mut registry = Registry::default();
-    let fixer = FixerManifest {
-        id: "grow/grow".to_owned(),
-        requires: Vec::new(),
-    };
-    registry
-        .register(&Growing(
-            PluginManifest {
-                id: "grow".to_owned(),
-                version: "0".to_owned(),
-            },
-            fixer,
-            replace,
-        ))
-        .unwrap();
-    let config =
-        Config::parse_inline("plugins = [\"grow\"]\n[rules]\n\"grow/todo\" = \"warn\"\n").unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
-    let mut plan = FixPlan::default();
-    plan.insert(
-        "grow/todo",
-        FixBinding {
-            fixer: FixedBy::Fixer("grow/grow".to_owned()),
-            cap: Safety::Safe,
-            languages: Vec::new(),
-            rule: FixRule {
-                id: "grow/todo".to_owned(),
-                requirement: String::new(),
-                context: String::new(),
-            },
-            requirements: Requirements::default(),
-            by: "cel",
-        },
+    let plugin = Double::new(
+        "grow",
+        vec![Box::new(Word::new("grow/todo", "TODO"))],
+        vec![Box::new(Grow(fixer("grow/grow"), replace))],
     );
+    let engine = engine_of(&dir, &[plugin], r#""grow/todo" = "warn""#);
+    let plan = plan_of("grow/todo", "grow/grow", Safety::Safe);
     engine.fix(&plan, &FixRun::default()).unwrap()
 }
 

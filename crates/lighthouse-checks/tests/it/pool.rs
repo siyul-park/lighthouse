@@ -2,8 +2,6 @@
 //! what examples run against a plugin started for each of them find: the
 //! plugins keep nothing between requests that a later example could see.
 
-use std::path::Path;
-
 use lighthouse_engine::RuleTester;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Config};
@@ -32,12 +30,7 @@ fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<Strin
 }
 
 fn fresh(config: &Config) -> impl Fn() -> Registry + '_ {
-    move || {
-        let mut registry = lighthouse_test_support::registry();
-        lighthouse_rpc::register(&mut registry, config, Path::new("."), Path::new("."), &[])
-            .unwrap();
-        registry
-    }
+    move || lighthouse_test_support::started(config)
 }
 
 /// A plugin started for each example makes the whole catalog take minutes, so

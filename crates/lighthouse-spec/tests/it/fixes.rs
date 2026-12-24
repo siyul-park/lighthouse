@@ -6,13 +6,7 @@ use lighthouse_spec::{
 };
 use lighthouse_test_support::catalog::*;
 
-fn rejected(files: Files, needle: &str) {
-    let err = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap_err();
-    assert!(
-        err.to_string().contains(needle),
-        "{err} should mention {needle}"
-    );
-}
+use crate::validation::rejected;
 
 const CHECKED: &str =
     "  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n";

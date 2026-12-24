@@ -335,7 +335,7 @@ mod registration {
     static HIGH: Query<(), u8> = Query::new("high", |graph, _| Ok(*graph.query(&LOW, &())? + 1));
 
     /// Opens the file with `other` set, a revision of its own when it differs.
-    fn reopen(path: &std::path::Path, other: u8) -> Graph {
+    fn open(path: &std::path::Path, other: u8) -> Graph {
         let options = Options {
             verify: 0,
             ..Options::default()
@@ -354,18 +354,18 @@ mod registration {
     fn a_stored_dependency_of_a_kind_not_used_yet_is_changed_never_green() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("graph.db");
-        let mut graph = reopen(&path, 1);
+        let mut graph = open(&path, 1);
         graph.query(&HIGH, &()).expect("pull");
         graph.commit().expect("commit");
         drop(graph);
 
-        let mut graph = reopen(&path, 2);
+        let mut graph = open(&path, 2);
         graph.query(&HIGH, &()).expect("pull");
         assert_eq!(graph.take_executed(), ["high(())"], "low was not used yet");
         graph.commit().expect("commit");
         drop(graph);
 
-        let mut graph = reopen(&path, 3);
+        let mut graph = open(&path, 3);
         graph.query(&LOW, &()).expect("pull");
         graph.query(&HIGH, &()).expect("pull");
         assert!(graph.take_executed().is_empty(), "low was used first");
@@ -374,7 +374,8 @@ mod registration {
 }
 
 mod persisted {
-    use lighthouse_graph::{Durability, Graph, Input, Options, Query};
+    use crate::open;
+    use lighthouse_graph::{Durability, Input, Query};
 
     static FRAGMENT: Input<String, String> = Input::new("fragment").persisted();
     static TRANSIENT: Input<String, String> = Input::new("transient");
@@ -388,20 +389,12 @@ mod persisted {
         ))
     });
 
-    fn reopen(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
-
     #[test]
     fn a_persisted_input_is_read_after_reopen_and_an_ordinary_one_is_not() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("graph.db");
         let name = "a".to_owned();
-        let mut graph = reopen(&path);
+        let mut graph = open(&path);
         for input in [&FRAGMENT, &TRANSIENT] {
             graph
                 .set_input(input, &name, "one".to_owned(), Durability::Volatile)
@@ -411,7 +404,7 @@ mod persisted {
         graph.commit().expect("commit");
         drop(graph);
 
-        let graph = reopen(&path);
+        let graph = open(&path);
         let fragment = graph.input(&FRAGMENT, &name).expect("read");
         assert_eq!(fragment.as_deref().map(String::as_str), Some("one"));
         assert!(graph.input(&TRANSIENT, &name).expect("read").is_none());
@@ -422,7 +415,7 @@ mod persisted {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("graph.db");
         let name = "a".to_owned();
-        let mut graph = reopen(&path);
+        let mut graph = open(&path);
         graph
             .set_input(&FRAGMENT, &name, "one".to_owned(), Durability::Volatile)
             .expect("set");
@@ -430,7 +423,7 @@ mod persisted {
         graph.commit().expect("commit");
         drop(graph);
 
-        let mut graph = reopen(&path);
+        let mut graph = open(&path);
         graph
             .set_input(&FRAGMENT, &name, "one".to_owned(), Durability::Volatile)
             .expect("set");
@@ -450,7 +443,7 @@ mod owned {
     static PAYLOAD: Input<String, String> = Input::new("payload").persisted();
     static TICK: Input<(), usize> = Input::new("tick");
 
-    fn reopen(path: &std::path::Path, owned: bool) -> Graph {
+    fn open(path: &std::path::Path, owned: bool) -> Graph {
         let options = Options {
             verify: 0,
             retain: 2,
@@ -468,7 +461,7 @@ mod owned {
     /// answer of `a` in all of them and its payload in none.
     fn aged(path: &std::path::Path, owned: bool, touched: bool, rounds: usize) {
         let name = "a".to_owned();
-        let mut graph = reopen(path, owned);
+        let mut graph = open(path, owned);
         for (input, value) in [(&ANSWER, "one"), (&PAYLOAD, "body")] {
             graph
                 .set_input(input, &name, value.to_owned(), Durability::Volatile)
@@ -477,7 +470,7 @@ mod owned {
         graph.commit().expect("commit");
         for round in 0..rounds {
             drop(graph);
-            graph = reopen(path, owned);
+            graph = open(path, owned);
             // Each commit is a revision on.
             graph
                 .set_input(&TICK, &(), round, Durability::Volatile)
@@ -492,7 +485,7 @@ mod owned {
     }
 
     fn held(path: &std::path::Path) -> (bool, bool) {
-        let graph = reopen(path, true);
+        let graph = open(path, true);
         let name = "a".to_owned();
         (
             holds(&graph, &ANSWER, &name).expect("holds"),
@@ -523,6 +516,7 @@ mod owned {
 }
 
 mod lazy {
+    use crate::open;
     use lighthouse_graph::{Durability, Graph, Input, Options, Query};
 
     static BIG: Input<String, String> = Input::new("big").persisted();
@@ -536,20 +530,13 @@ mod lazy {
         graph.query(&LEN, name).map(|len| format!("{len}"))
     })
     .transient();
-    fn reopen(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
 
     #[test]
     fn validating_what_reads_a_persisted_input_does_not_load_it() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("graph.db");
         let name = "a".to_owned();
-        let mut graph = reopen(&path);
+        let mut graph = open(&path);
         graph
             .set_input(&BIG, &name, "four".to_owned(), Durability::Volatile)
             .expect("set");
@@ -558,7 +545,7 @@ mod lazy {
         graph.commit().expect("commit");
         drop(graph);
 
-        let graph = reopen(&path);
+        let graph = open(&path);
         assert_eq!(*graph.query(&SIZE, &name).expect("pull"), 5);
         assert!(
             graph.take_executed().is_empty(),
@@ -592,20 +579,13 @@ mod lazy {
 }
 
 mod concurrent {
-    use lighthouse_graph::{Durability, Graph, Input, Options, Query};
+    use crate::open;
+    use lighthouse_graph::{Durability, Graph, Input, Query};
 
     static SEED: Input<(), u8> = Input::new("seed");
     static TWICE: Query<(), u8> = Query::new("twice", |graph, _| {
         Ok(graph.input(&SEED, &())?.map_or(0, |s| *s * 2))
     });
-
-    fn open(path: &std::path::Path) -> Graph {
-        let options = Options {
-            verify: 0,
-            ..Options::default()
-        };
-        Graph::open(path, options).expect("open")
-    }
 
     fn run(graph: &mut Graph, seed: u8) -> u8 {
         graph

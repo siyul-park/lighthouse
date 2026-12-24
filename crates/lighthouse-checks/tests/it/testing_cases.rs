@@ -32,8 +32,7 @@ fn judged(plugin: (&str, &Path), files: &[(&str, &str)], rule: &str) -> Judged {
         dir.to_str().unwrap()
     ))
     .unwrap();
-    let mut registry = lighthouse_test_support::registry();
-    lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
+    let registry = lighthouse_test_support::started(&config);
     let engine = Engine::new(
         registry,
         config,

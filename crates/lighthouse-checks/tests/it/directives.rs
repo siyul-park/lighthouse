@@ -367,8 +367,7 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
         plugins.join(", ")
     ))
     .unwrap();
-    let mut registry = lighthouse_test_support::registry();
-    lighthouse_rpc::register(&mut registry, &config, dir.path(), dir.path(), &[]).unwrap();
+    let registry = lighthouse_test_support::started(&config);
 
     let outcome = Engine::new(
         registry,

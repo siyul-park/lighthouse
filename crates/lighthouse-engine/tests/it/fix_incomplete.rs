@@ -3,12 +3,9 @@
 
 use std::{fs, path::Path};
 
-use lighthouse_engine::{Engine, FixReport, FixRun};
+use lighthouse_engine::{FixReport, FixRun};
 use lighthouse_model::Safety;
-use lighthouse_plugin::{
-    Fixer, LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest,
-};
-use lighthouse_spec::Config;
+use lighthouse_plugin::{Rule, RuleManifest};
 use tempfile::TempDir;
 
 use crate::support::*;
@@ -24,26 +21,14 @@ enum Reads {
 }
 
 /// The fake plugin with the `fake/todo` rule as a node of the graph.
-struct Reading(Reads);
-
-impl Plugin for Reading {
-    fn manifest(&self) -> &PluginManifest {
-        &PLUGIN
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        let mut manifest: RuleManifest = Word::new("fake/todo", "TODO").manifest().clone();
-        manifest.revision = Some("0".to_owned());
-        vec![Box::new(Declared(manifest, self.0))]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        Fake(PLUGIN.clone()).fixers()
-    }
+fn reading(reads: Reads) -> Double {
+    let mut manifest: RuleManifest = Word::new("fake/todo", "TODO").manifest().clone();
+    manifest.revision = Some("0".to_owned());
+    Double::new(
+        "fake",
+        vec![Box::new(Declared(manifest, reads))],
+        shared_fixers(),
+    )
 }
 
 /// `Word` with a manifest of its own, which reads what `Reads` says.
@@ -79,17 +64,7 @@ fn fixed(reads: Reads, files: &[(&str, &str)]) -> (TempDir, FixReport) {
     for (name, text) in files {
         fs::write(dir.path().join(name), text).unwrap();
     }
-    let mut registry = Registry::default();
-    registry.register(&Reading(reads)).unwrap();
-    let config =
-        Config::parse_inline("plugins = [\"fake\"]\n[rules]\n\"fake/todo\" = \"error\"\n").unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    let engine = engine_of(&dir, &[reading(reads)], r#""fake/todo" = "error""#);
     let report = engine
         .fix(&plan("fake/to-done", Safety::Safe), &FixRun::default())
         .unwrap();

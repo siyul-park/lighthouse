@@ -3,19 +3,8 @@
 
 use lighthouse_model::ucm::ReferenceKind;
 
-use crate::{
-    rules::{found, local},
-    support::World,
-};
-
-fn names(w: &World, condition: &str) -> Vec<String> {
-    let plugin = local(
-        "symbol",
-        &format!("select: function\nwhere: \"{condition}\"\nmessage: '{{{{ object.name }}}}'"),
-    )
-    .unwrap();
-    w.names(&found(&plugin, w))
-}
+use crate::rules::names;
+use crate::support::World;
 
 #[test]
 fn a_wrapper_forwards_to_the_function_its_body_only_passes_its_work_to() {

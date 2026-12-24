@@ -20,6 +20,8 @@ use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
 use lighthouse_test_support::holds;
 use serde_json::{Map, Value, json};
 
+use crate::ir_subjects::count;
+
 /// The rules whose queries real subjects must exercise.
 const REQUIRED: [&str; 3] = [
     "core/max-lines",
@@ -338,14 +340,6 @@ fn place(at: bool, d: &Diagnostic) -> Key {
         d.span.start.line,
         d.symbol.clone(),
     )
-}
-
-fn count(found: impl IntoIterator<Item = Key>) -> BTreeMap<Key, usize> {
-    let mut by_place = BTreeMap::new();
-    for key in found {
-        *by_place.entry(key).or_insert(0) += 1;
-    }
-    by_place
 }
 
 /// Holds the query to the rule on one run, where `p` ran together with

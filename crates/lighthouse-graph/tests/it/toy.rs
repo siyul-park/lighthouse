@@ -236,3 +236,15 @@ pub fn path_of(label: &str) -> &str {
 pub fn kind_of(label: &str) -> &str {
     label.split('(').next().unwrap_or(label)
 }
+
+/// The paths of the files of `project`.
+pub fn known(project: &Project) -> Vec<String> {
+    project.files.keys().cloned().collect()
+}
+
+/// `project` with `text` as the file at `path`.
+pub fn edited(project: &Project, path: &str, text: &str) -> Project {
+    let mut project = project.clone();
+    project.files.insert(path.to_owned(), text.to_owned());
+    project
+}
