@@ -845,7 +845,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Comment,
-        "attached",
+        "documents",
         r#"{"type":"boolean"}"#,
         "whether its provider states that it is the documentation of a declaration",
         "go/ast, CommentGroup; rustdoc, doc comments",
@@ -861,7 +861,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Comment,
-        "top",
+        "first",
         r#"{"type":"boolean"}"#,
         "whether it starts on the first line",
         COMMENTS,
@@ -1125,7 +1125,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Directive,
-        "range",
+        "opens",
         r#"{"type":"boolean"}"#,
         "whether it opens a range",
         DEFINED,
@@ -1166,7 +1166,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Directive,
-        "extent",
+        "span",
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the whole directive",
         DEFINED,
@@ -1175,7 +1175,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Directive,
-        "rule_extent",
+        "rule_span",
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span of one rule's id in the directive with its separator; the whole directive when it names one rule",
         DEFINED,

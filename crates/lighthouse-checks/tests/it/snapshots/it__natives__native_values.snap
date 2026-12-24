@@ -3,7 +3,6 @@ source: crates/lighthouse-checks/tests/it/natives.rs
 expression: "serde_json::to_string_pretty(&values).unwrap()"
 ---
 {
-  "comment.attached": false,
   "comment.before": "",
   "comment.blank": {
     "end": {
@@ -18,8 +17,10 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "comment.col": 1,
   "comment.directive": false,
+  "comment.documents": false,
   "comment.end_line": 1,
   "comment.file": "m/a.ucm",
+  "comment.first": true,
   "comment.gap": 0,
   "comment.generated": false,
   "comment.line": 1,
@@ -38,21 +39,11 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "comment.standalone": true,
   "comment.text": "// run does things",
-  "comment.top": true,
   "directive.closes": true,
-  "directive.extent": {
-    "end": {
-      "col": 53,
-      "line": 2
-    },
-    "start": {
-      "col": 1,
-      "line": 2
-    }
-  },
   "directive.form": "disable-next-line",
   "directive.line": 2,
   "directive.marker": "lighthouse:disable-next-line",
+  "directive.opens": false,
   "directive.place": {
     "end": {
       "col": 1,
@@ -63,7 +54,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "line": 2
     }
   },
-  "directive.range": false,
   "directive.reason": "shown",
   "directive.rule": {
     "file": "",
@@ -74,7 +64,11 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "pack": "local",
     "uid": ""
   },
-  "directive.rule_extent": {
+  "directive.rule_id": "local/event",
+  "directive.rule_ids": [
+    "local/event"
+  ],
+  "directive.rule_span": {
     "end": {
       "col": 53,
       "line": 2
@@ -84,12 +78,18 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "line": 2
     }
   },
-  "directive.rule_id": "local/event",
-  "directive.rule_ids": [
-    "local/event"
-  ],
   "directive.settled": true,
   "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
+  "directive.span": {
+    "end": {
+      "col": 53,
+      "line": 2
+    },
+    "start": {
+      "col": 1,
+      "line": 2
+    }
+  },
   "directive.used": false,
   "event.asserts_error": true,
   "event.col": 1,
@@ -128,7 +128,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   ],
   "file.comments": [
     {
-      "attached": false,
       "before": "",
       "blank": {
         "end": {
@@ -143,8 +142,10 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "col": 1,
       "directive": false,
+      "documents": false,
       "end_line": 1,
       "file": "m/a.ucm",
+      "first": true,
       "gap": 0,
       "generated": false,
       "line": 1,
@@ -162,11 +163,9 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         }
       },
       "standalone": true,
-      "text": "// run does things",
-      "top": true
+      "text": "// run does things"
     },
     {
-      "attached": false,
       "before": "",
       "blank": {
         "end": {
@@ -181,8 +180,10 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "col": 1,
       "directive": true,
+      "documents": false,
       "end_line": 2,
       "file": "m/a.ucm",
+      "first": false,
       "gap": 0,
       "generated": false,
       "line": 2,
@@ -200,26 +201,16 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         }
       },
       "standalone": true,
-      "text": "// lighthouse:disable-next-line local/event -- shown",
-      "top": false
+      "text": "// lighthouse:disable-next-line local/event -- shown"
     }
   ],
   "file.directives": [
     {
       "closes": true,
-      "extent": {
-        "end": {
-          "col": 53,
-          "line": 2
-        },
-        "start": {
-          "col": 1,
-          "line": 2
-        }
-      },
       "form": "disable-next-line",
       "line": 2,
       "marker": "lighthouse:disable-next-line",
+      "opens": false,
       "place": {
         "end": {
           "col": 1,
@@ -230,7 +221,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
           "line": 2
         }
       },
-      "range": false,
       "reason": "shown",
       "rule": {
         "file": "",
@@ -241,7 +231,11 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "pack": "local",
         "uid": ""
       },
-      "rule_extent": {
+      "rule_id": "local/event",
+      "rule_ids": [
+        "local/event"
+      ],
+      "rule_span": {
         "end": {
           "col": 53,
           "line": 2
@@ -251,12 +245,18 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
           "line": 2
         }
       },
-      "rule_id": "local/event",
-      "rule_ids": [
-        "local/event"
-      ],
       "settled": true,
       "snippet": "// lighthouse:disable-next-line local/event -- shown",
+      "span": {
+        "end": {
+          "col": 53,
+          "line": 2
+        },
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
       "used": false
     }
   ],

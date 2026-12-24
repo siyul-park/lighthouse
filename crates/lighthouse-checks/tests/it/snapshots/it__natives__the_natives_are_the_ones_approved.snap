@@ -100,9 +100,9 @@ comment.col v1 {"type":"integer"}
 comment.standalone v1 {"type":"boolean"}
 comment.before v1 {"type":"string"}
 comment.generated v1 {"type":"boolean"}
-comment.attached v1 {"type":"boolean"}
+comment.documents v1 {"type":"boolean"}
 comment.directive v1 {"type":"boolean"}
-comment.top v1 {"type":"boolean"}
+comment.first v1 {"type":"boolean"}
 comment.gap v1 {"type":"integer"}
 comment.blank v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 comment.next v1 {"type":"string"}
@@ -134,12 +134,12 @@ directive.marker v1 {"type":"string"}
 directive.form v1 {"type":"string"}
 directive.used v1 {"type":"boolean"}
 directive.settled v1 {"type":"boolean"}
-directive.range v1 {"type":"boolean"}
+directive.opens v1 {"type":"boolean"}
 directive.closes v1 {"type":"boolean"}
 directive.line v1 {"type":"integer"}
 directive.snippet v1 {"type":"string"}
 directive.place v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
-directive.extent v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
-directive.rule_extent v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
+directive.span v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
+directive.rule_span v2 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 file.blocks v1 {"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}
 file.edition v1 {"type":"string"}

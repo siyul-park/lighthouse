@@ -232,13 +232,14 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `attached` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
 | `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `directive` | native | observation | `{"type":"boolean"}` | all |  | `go doc cmd/compile` (compiler directives); `go help buildconstraint` (`+build`); golangci-lint, the `nolint` directive; Staticcheck, `//lint:ignore` | 1 | host |
+| `documents` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `first` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 | `gap` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -247,15 +248,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `standalone` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 | `text` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
-| `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
-- `attached`: whether its provider states that it is the documentation of a declaration
 - `before`: the text before it on its line
 - `blank`: the span of the blank lines `gap` counts, after the comment
 - `col`: the first column
 - `directive`: whether it is an instruction to a tool: its first line, after slashes and spaces, begins `go:`, `+build`, `nolint`, `lint:`, `lighthouse:`, `#!` or `Code generated`
+- `documents`: whether its provider states that it is the documentation of a declaration
 - `end_line`: the last line
 - `file`: the path of the file
+- `first`: whether it starts on the first line
 - `gap`: the number of lines between it and the next declaration when all of them are blank, else 0
 - `generated`: whether the file is generated
 - `line`: the first line
@@ -264,42 +265,41 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `span`: the file and the start and end
 - `standalone`: whether nothing precedes it on its line
 - `text`: the text
-- `top`: whether it starts on the first line
 
 ## directive
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `closes` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `form` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `marker` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `opens` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `place` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
-| `range` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `reason` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `rule` | native | observation | `{"$ref":"#/$defs/rule"}` | all | comments | https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html | 2 | host |
-| `rule_extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `rule_id` | native | observation | `{"type":"string"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
 | `rule_ids` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `rule_span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `settled` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `snippet` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `used` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `closes`: whether it closes a range
-- `extent`: the whole directive
 - `form`: the form of the directive
 - `line`: the line it is on
 - `marker`: the marker word, such as `lighthouse:disable-line`
+- `opens`: whether it opens a range
 - `place`: where a finding about it is reported
-- `range`: whether it opens a range
 - `reason`: the reason given
 - `rule`: the rule of the catalog the claim names; absent when the catalog has no such rule
-- `rule_extent`: the span of one rule's id in the directive with its separator; the whole directive when it names one rule
 - `rule_id`: the id of the rule the claim names, as written
 - `rule_ids`: every id the directive names, as written
+- `rule_span`: the span of one rule's id in the directive with its separator; the whole directive when it names one rule
 - `settled`: whether the engine has judged it
 - `snippet`: what identifies it between runs
+- `span`: the whole directive
 - `used`: whether a finding was suppressed by it
 
 ## module

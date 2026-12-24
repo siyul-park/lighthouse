@@ -351,7 +351,7 @@ fn claimed(gate: &Gate, claim: &Claim, file: &Path, used: bool) -> Value {
     );
     value["used"] = json!(used);
     value["settled"] = json!(settled(gate, &claim.rule, file));
-    value["range"] = json!(matches!(claim.coverage, Coverage::Range { .. }));
+    value["opens"] = json!(matches!(claim.coverage, Coverage::Range { .. }));
     value
 }
 
@@ -411,10 +411,10 @@ fn settled(gate: &Gate, rule: &str, file: &Path) -> bool {
 /// the ids the directive names (`rule_ids`), the reason (null
 /// when it gives none), the marker and form as written, and where it is. A
 /// claim is `used` when it suppressed something, `settled` when its rule could
-/// have fired, `range` when it covers a range; `closes` is for `enable`, true
+/// have fired, `opens` when it opens a range; `closes` is for `enable`, true
 /// when it ended a range. `snippet` identifies it between runs, `place` is
-/// where a finding about it is reported, `extent` is the whole directive, and
-/// `rule_extent` is the span a fix removes for one rule.
+/// where a finding about it is reported, `span` is the whole directive, and
+/// `rule_span` is the span a fix removes for one rule.
 fn directive_value(
     at: &Located,
     rule: &str,
@@ -435,13 +435,13 @@ fn directive_value(
         "form": at.directive.form.as_str(),
         "used": false,
         "settled": true,
-        "range": false,
+        "opens": false,
         "closes": closes.unwrap_or(true),
         "line": at.line,
         "snippet": snippet,
         "place": place(at),
-        "extent": directive_span(at),
-        "rule_extent": rule_span(at, rule_index),
+        "span": directive_span(at),
+        "rule_span": rule_span(at, rule_index),
     });
     if let Some(node) = rules.get(rule) {
         value["rule"] = node.clone();

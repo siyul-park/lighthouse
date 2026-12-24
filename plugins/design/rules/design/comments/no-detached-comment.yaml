@@ -46,7 +46,7 @@ spec:
     # A banner: nothing but rule lines and region marks.
     - name: banner
       expression: "size(variables.bodies) > 0 && variables.bodies.all(b, regex.matches(b, '^([-=*~_+]*$|MARK:|#region|#endregion)'))"
-    where: object.standalone && object.gap > 0 && !object.top && !object.generated
+    where: object.standalone && object.gap > 0 && !object.first && !object.generated
       && !variables.banner && !object.directive && object.text.startsWith(params.doc_prefix)
       && !object.text.startsWith('//!')
       && !object.text.startsWith('/*!')
