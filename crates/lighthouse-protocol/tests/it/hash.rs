@@ -32,6 +32,32 @@ fn hasher_finish_is_the_raw_digest() {
 }
 
 #[test]
+fn hasher_parts_are_told_apart_by_their_lengths() {
+    let of = |parts: &[&str]| {
+        let mut hasher = Hasher::new();
+        parts.iter().for_each(|part| {
+            hasher.part(part);
+        });
+        hasher.finish()
+    };
+    assert_ne!(of(&["ab", "c"]), of(&["a", "bc"]));
+    assert_ne!(of(&["a"]), of(&["a", ""]));
+    assert_eq!(of(&["a", "b"]), of(&["a", "b"]));
+}
+
+/// A key of stored results as it was made before: a change of the framing
+/// would lose them all.
+#[test]
+fn hasher_part_keeps_the_framing_of_stored_keys() {
+    let mut hasher = Hasher::new();
+    hasher.part("model-answer").part("").part("abstain");
+    assert_eq!(
+        hasher.hex(),
+        "c40078c8a4d64ae6d7b310dd90cf53a927341f1055517230361d4adf36f6b2a6"
+    );
+}
+
+#[test]
 fn a_json_value_is_digested_by_its_canonical_form() {
     let value = serde_json::json!({ "b": 1, "a": [true, null] });
 

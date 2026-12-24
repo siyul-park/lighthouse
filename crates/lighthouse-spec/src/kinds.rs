@@ -16,7 +16,7 @@ mod held;
 
 use std::{path::Path, sync::Arc};
 
-use lighthouse_graph::{Error, Graph, Input, Query};
+use lighthouse_graph::{Digest, Error, Graph, Input, Query};
 pub use lighthouse_model::ucm::key;
 
 pub use content::{Content, Readable, text};
@@ -47,12 +47,9 @@ pub(crate) static ENTRIES: Query<String, Entries> = Query::new("entries", entrie
 /// What a file holds, hashed once; an overlay stands in for the file.
 pub static CONTENT: Query<String, Content> = Query::new("content", content::content);
 /// The Merkle hash of a directory.
-pub static TREE: Query<String, Hash> = Query::new("tree", tree);
+pub static TREE: Query<String, Digest> = Query::new("tree", tree);
 /// The files of the project, sorted.
 pub static FILES: Query<(), Vec<String>> = Query::new("files", files);
-
-/// A BLAKE3 hash.
-pub type Hash = [u8; 32];
 
 /// The `lstat` of a directory or a file the walk found in the project, with
 /// the start of the walk when it is racy: too new to trust, as the `lstat` of
@@ -88,9 +85,9 @@ fn entries(graph: &Graph, dir: &String) -> Result<Entries, Error> {
 /// The Merkle hash of a directory: BLAKE3 over its children in the project,
 /// sorted by name, each as (name, kind, hash): the content of a file, the
 /// `tree` of a directory.
-fn tree(graph: &Graph, dir: &String) -> Result<Hash, Error> {
+fn tree(graph: &Graph, dir: &String) -> Result<Digest, Error> {
     let children = children(graph, dir)?;
-    let hash = |graph: &Graph, child: &Child| -> Result<Hash, Error> {
+    let hash = |graph: &Graph, child: &Child| -> Result<Digest, Error> {
         if child.is_dir {
             Ok(*graph.query(&TREE, &child.at)?)
         } else {
@@ -108,7 +105,7 @@ fn tree(graph: &Graph, dir: &String) -> Result<Hash, Error> {
     seal(&children, hashes)
 }
 
-fn seal(children: &[Child], hashes: Vec<Result<Hash, Error>>) -> Result<Hash, Error> {
+fn seal(children: &[Child], hashes: Vec<Result<Digest, Error>>) -> Result<Digest, Error> {
     let mut hasher = blake3::Hasher::new();
     for (child, hash) in children.iter().zip(hashes) {
         hasher.update(&(child.name.len() as u64).to_le_bytes());

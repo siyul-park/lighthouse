@@ -48,7 +48,7 @@ out-of-process plugins satisfy the same traits. Every kind describes itself thro
 
 | Kind | Manifest | Behavior |
 | --- | --- | --- |
-| `Plugin` | `PluginManifest { id, version }` | `languages`, `rules`, `fixers`, `cel_libraries` |
+| `Plugin` | `PluginManifest { id, version }` | `languages`, `checkers`, `fixers`, `cel_libraries` |
 | `LanguageProvider` | `LanguageManifest { id, globs, conventions, capabilities, fallback, priority }` | `index` |
 | `Checker` | `CheckerManifest { id, severity, scope, description, docs, capabilities, applicability }` | `validate`, `check` |
 | `Fixer` | `FixerManifest { id, requires }` | `fix` |

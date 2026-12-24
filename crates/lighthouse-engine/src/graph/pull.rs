@@ -5,15 +5,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_graph::Graph;
-use lighthouse_spec::{CONTENT, Content, FILES, Hash, TREE, key};
+use lighthouse_graph::{Digest, Graph};
+use lighthouse_spec::{CONTENT, Content, FILES, TREE, key};
 
 use crate::Error;
 
 /// What a pull of the files gives.
 pub(super) struct Pulled {
     pub files: Vec<String>,
-    pub tree: Hash,
+    pub tree: Digest,
     pub contents: BTreeMap<PathBuf, Content>,
 }
 

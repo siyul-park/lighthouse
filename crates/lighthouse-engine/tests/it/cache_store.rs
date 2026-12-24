@@ -1,9 +1,10 @@
 use std::fs;
 
-use lighthouse_engine::cache::{Cache, Digest, KeyBuilder};
+use lighthouse_engine::cache::{Cache, Digest};
+use lighthouse_protocol::hash::Hasher;
 
 fn key(name: &str) -> Digest {
-    let mut key = KeyBuilder::new();
+    let mut key = Hasher::new();
     key.part(name);
     key.finish()
 }
@@ -124,20 +125,6 @@ fn a_database_made_without_incremental_vacuum_takes_it_and_keeps_its_results() {
         .query_row("PRAGMA auto_vacuum", [], |row| row.get(0))
         .unwrap();
     assert_eq!(mode, 2);
-}
-
-#[test]
-fn key_parts_are_told_apart_by_their_lengths() {
-    let of = |parts: &[&str]| {
-        let mut key = KeyBuilder::new();
-        parts.iter().for_each(|part| {
-            key.part(part);
-        });
-        key.finish()
-    };
-    assert_ne!(of(&["ab", "c"]), of(&["a", "bc"]));
-    assert_ne!(of(&["a"]), of(&["a", ""]));
-    assert_eq!(of(&["a", "b"]), of(&["a", "b"]));
 }
 
 #[test]

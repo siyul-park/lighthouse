@@ -68,6 +68,15 @@ impl Hasher {
         self.0.update(bytes);
     }
 
+    /// Feeds `bytes` as one part, length-prefixed, so that the parts
+    /// `["ab", "c"]` and `["a", "bc"]` digest differently.
+    pub fn part(&mut self, bytes: impl AsRef<[u8]>) -> &mut Self {
+        let bytes = bytes.as_ref();
+        self.update((bytes.len() as u64).to_le_bytes());
+        self.update(bytes);
+        self
+    }
+
     /// The digest in hex.
     pub fn hex(self) -> String {
         hex(&self.0.finalize())
