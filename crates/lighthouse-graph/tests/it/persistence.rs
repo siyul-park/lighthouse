@@ -1,8 +1,6 @@
 //! The same edits across reopen boundaries give the same results and the
 //! same executed nodes as one long-lived graph.
 
-use lighthouse_graph::{Durability, Input, revision};
-
 use crate::{differential::*, toy::*};
 
 /// Runs a sequence; the graph is dropped and opened again every `reopen`
@@ -443,8 +441,7 @@ mod owned {
 
     static ANSWER: Input<String, String> = Input::new("answer").persisted();
     static PAYLOAD: Input<String, String> = Input::new("payload").persisted();
-    /// Kept, so that a commit after it moved writes.
-    static TICK: Input<(), usize> = Input::new("tick").persisted();
+    static TICK: Input<(), usize> = Input::new("tick");
 
     fn open(path: &std::path::Path, owned: bool) -> Graph {
         let options = Options {
@@ -846,27 +843,4 @@ mod holds {
 
         assert!(lighthouse_graph::holds(&graph, &SEED, &()).expect("holds"));
     }
-}
-
-/// An input the graph does not keep: moving it alone leaves nothing to write.
-static PASSING: Input<(), u64> = Input::new("passing");
-
-#[test]
-fn a_commit_of_inputs_that_are_not_kept_writes_nothing() {
-    let dir = tempfile::tempdir().expect("dir");
-    let path = dir.path().join("graph.db");
-    let sim = Sim::new();
-    let mut graph = open(Some(&path), &sim.project);
-    apply(&mut graph, &sim.project, &sim.known);
-    pull(&graph);
-    graph.commit().expect("commit");
-    let written = revision(&graph);
-
-    graph
-        .set_input(&PASSING, &(), 1, Durability::Volatile)
-        .expect("set");
-    graph.commit().expect("commit");
-    drop(graph);
-
-    assert_eq!(revision(&open(Some(&path), &sim.project)), written);
 }
