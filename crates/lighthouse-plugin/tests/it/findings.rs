@@ -16,11 +16,12 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{
     COMMAND, CheckConfig, Checker, CheckerManifest, Context, Directives, Error, FINDINGS, Findings,
-    Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Runtime, THIS_RUN, Workspace,
-    judge, quiet_report, run_batches, set_check_config, set_run, state_report,
+    Judging, NoModels, Plugin, PluginManifest, Registry, Runtime, Workspace, judge, quiet_report,
+    run_batches, set_check_config, set_run, state_report,
 };
 
 const RULE: &str = "t/found";
+const UNFINISHED: &str = "t/unfinished";
 
 struct Found(CheckerManifest);
 
@@ -90,24 +91,48 @@ impl Checker for Batching {
     }
 }
 
-struct Bundle(PluginManifest);
+/// Never finishes, and counts the runs that found so.
+struct Unfinished(CheckerManifest, Arc<AtomicUsize>);
+
+impl Checker for Unfinished {
+    fn manifest(&self) -> &CheckerManifest {
+        &self.0
+    }
+    fn validate(&self, _: &Params) -> Result<(), Error> {
+        Ok(())
+    }
+    fn check(&self, _: &Context, _: &Params) -> Result<Vec<Diagnostic>, Error> {
+        self.1.fetch_add(1, Ordering::SeqCst);
+        Err(Error::Incomplete("no tool".to_owned()))
+    }
+}
+
+struct Bundle(PluginManifest, Arc<AtomicUsize>);
 
 impl Plugin for Bundle {
     fn manifest(&self) -> &PluginManifest {
         &self.0
     }
     fn checkers(&self) -> Vec<Box<dyn Checker>> {
-        vec![Box::new(Found::new())]
+        let mut unfinished = Found::new().0;
+        unfinished.id = UNFINISHED.to_owned();
+        vec![
+            Box::new(Found::new()),
+            Box::new(Unfinished(unfinished, self.1.clone())),
+        ]
     }
 }
 
-fn registry() -> Arc<Registry> {
+fn registry(runs: Arc<AtomicUsize>) -> Arc<Registry> {
     let mut registry = Registry::default();
     registry
-        .register(&Bundle(PluginManifest {
-            id: "t".to_owned(),
-            version: "0".to_owned(),
-        }))
+        .register(&Bundle(
+            PluginManifest {
+                id: "t".to_owned(),
+                version: "0".to_owned(),
+            },
+            runs,
+        ))
         .unwrap();
     Arc::new(registry)
 }
@@ -121,7 +146,12 @@ fn not_overlaid(_: &Graph, _: &str) -> Result<Option<String>, lighthouse_graph::
 }
 
 fn graph() -> Graph {
-    let runtime = Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""));
+    graph_counting(Arc::default())
+}
+
+/// A graph whose unfinished rule counts its runs in `runs`.
+fn graph_counting(runs: Arc<AtomicUsize>) -> Graph {
+    let runtime = Runtime::new(registry(runs), (nothing, not_overlaid), Workspace::new(""));
     Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap()
 }
 
@@ -226,19 +256,55 @@ fn queries_answer_the_kinds_of_the_graph() {
     assert!(lighthouse_plugin::queries(&graph).is_ok());
 }
 
+/// Judges a rule that cannot finish, and says why it did not.
+fn unfinished(graph: &Graph) -> String {
+    let judging = Judging {
+        models: &NoModels,
+        directives: &Directives::default(),
+        workspace: None,
+        documents: &lighthouse_plugin::NO_DOCUMENTS,
+    };
+    judge(graph, UNFINISHED, "", &config("{}"), &judging)
+        .unwrap_err()
+        .to_string()
+}
+
 #[test]
-fn take_unkept() {
+fn runtime_answers() {
     let graph = graph();
     let runtime = Runtime::of(&graph).unwrap();
-    assert!(!runtime.take_unkept());
+    assert!(runtime.answers().is_empty());
 
-    lighthouse_plugin::queries(&graph)
-        .unwrap()
-        .pull(THIS_RUN.name(), "")
-        .unwrap();
+    unfinished(&graph);
 
-    assert!(runtime.take_unkept());
-    assert!(!runtime.take_unkept());
+    let answers: Vec<_> = runtime.answers().into_values().collect();
+    assert_eq!(answers, [Err("no tool".to_owned())]);
+}
+
+#[test]
+fn runtime_forget_asked() {
+    let graph = graph();
+    let runtime = Runtime::of(&graph).unwrap();
+    unfinished(&graph);
+
+    runtime.forget_asked();
+
+    assert!(runtime.answers().is_empty());
+}
+
+#[test]
+fn runtime_repeat_failures() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let graph = graph_counting(runs.clone());
+    let runtime = Runtime::of(&graph).unwrap();
+    let first = unfinished(&graph);
+
+    runtime.repeat_failures();
+
+    assert_eq!(unfinished(&graph), first);
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    unfinished(&graph);
+    assert_eq!(runs.load(Ordering::SeqCst), 2, "once");
 }
 
 #[test]
@@ -394,7 +460,11 @@ impl Plugin for Shared {
 /// A graph that does not run green nodes again to check them: a report that
 /// is answered from its first dependencies is not one it can check.
 fn unverified() -> Graph {
-    let runtime = Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""));
+    let runtime = Runtime::new(
+        registry(Arc::default()),
+        (nothing, not_overlaid),
+        Workspace::new(""),
+    );
     let options = GraphOptions {
         verify: 0,
         ..GraphOptions::default()
@@ -469,5 +539,9 @@ fn judged_with_attributes() {
 }
 
 fn runtime() -> Runtime {
-    Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""))
+    Runtime::new(
+        registry(Arc::default()),
+        (nothing, not_overlaid),
+        Workspace::new(""),
+    )
 }

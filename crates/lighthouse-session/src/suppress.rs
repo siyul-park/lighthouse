@@ -228,19 +228,19 @@ pub(crate) fn place(
     why: &str,
 ) -> Result<(Placed, Vec<Suppressed>)> {
     let refuse = |why| Ok((Placed::external(Some(why)), Vec::new()));
-    let (engine, _) = session.engine()?;
-    let before = engine.check_project(&[], &[])?;
-    let held = |found: &[Diagnostic]| {
+    let (mut engine, _) = session.engine()?;
+    let mut before = engine.check_project(&[], &[])?;
+    let held = |found: &Outcome| {
         found
-            .iter()
+            .found()
             .any(|d| d.fingerprint.as_str() == finding.fingerprint)
     };
-    if !held(&before.diagnostics) {
-        if held(&before.reviews) || held(&subjects(session)?) {
-            return refuse(
-                "no model decided the subject, and a directive waives only a finding".to_owned(),
-            );
-        }
+    // A subject no model is bound to is looked for only when every one is.
+    if !held(&before) {
+        engine = engine.with_models(ModelOptions::candidates_only());
+        before = engine.check_project(&[], &[])?;
+    }
+    if !held(&before) {
         return Err(format!(
             "the finding {} is not reported by a check now, so a directive for it cannot be verified (run `lighthouse check`)",
             finding.fingerprint
@@ -346,15 +346,10 @@ pub(crate) fn verdict(
         b.fingerprint == a.fingerprint || key(b, moved) == key(a, (moved.0, &[]))
     };
     let removed: Vec<&Diagnostic> = before
-        .diagnostics
-        .iter()
-        .filter(|b| !after.diagnostics.iter().any(|a| held(b, a)))
+        .found()
+        .filter(|b| !after.found().any(|a| held(b, a)))
         .collect();
-    if let Some(new) = after
-        .diagnostics
-        .iter()
-        .find(|a| !before.diagnostics.iter().any(|b| held(b, a)))
-    {
+    if let Some(new) = after.found().find(|a| !before.found().any(|b| held(b, a))) {
         return Err(format!(
             "the directive would make {} report at {}:{}: {}",
             new.rule_id,
@@ -408,14 +403,6 @@ pub(crate) fn appeared<'a>(
         .diagnostics
         .iter()
         .find(|a| !prints.contains(a.fingerprint.as_str()) && !marks.contains(&key(a, ("", &[]))))
-}
-
-/// Every subject the checks of the project leave to a model, whichever a run
-/// would ask it about.
-fn subjects(session: &Session) -> Result<Vec<Diagnostic>> {
-    let (engine, _) = session.engine()?;
-    let engine = engine.with_models(ModelOptions::candidates_only());
-    Ok(engine.check_project(&[], &[])?.run.reviews)
 }
 
 fn is_zero(n: &usize) -> bool {

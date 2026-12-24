@@ -53,6 +53,7 @@ mod priority;
 mod program_nodes;
 mod rebuild;
 mod reply;
+mod report_recall;
 mod review;
 mod review_agent;
 mod rewrite;

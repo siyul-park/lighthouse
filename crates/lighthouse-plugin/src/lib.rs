@@ -58,7 +58,7 @@ pub use models::{
 pub use notices::Notices;
 pub use queries::{AttributeSource, Level, NoQueries, Queries, Reads};
 pub use report::{Read, quiet_report, set_run, state_report};
-pub use runtime::{AttributeCounter, Runtime};
+pub use runtime::{Asked, AttributeCounter, Runtime, Said};
 use serde::{Deserialize, Serialize};
 pub use text::Text;
 
