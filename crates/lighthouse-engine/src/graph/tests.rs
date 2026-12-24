@@ -194,6 +194,27 @@ impl World {
                 file.path
             );
         }
+        assert_eq!(
+            view.modules().collect::<Vec<_>>(),
+            merged.modules().collect::<Vec<_>>(),
+            "{at}: modules"
+        );
+        for module in merged.modules() {
+            assert_eq!(
+                view.module(&module.path),
+                Some(module),
+                "{at}: module {}",
+                module.path
+            );
+        }
+        for file in merged.files() {
+            assert_eq!(
+                view.symbols_in(&file.path).collect::<Vec<_>>(),
+                merged.symbols_in(&file.path).collect::<Vec<_>>(),
+                "{at}: symbols in {:?}",
+                file.path
+            );
+        }
         let references: Vec<_> = view.all_references().collect();
         assert_eq!(
             references,
@@ -334,8 +355,6 @@ fn the_project_the_queries_give_is_the_project_a_merge_makes_after_every_edit() 
     assert!(noticed > 0, "no sequence made a duplicate or an ambiguity");
 }
 
-/// An edit of the specs of a world.
-
 #[test]
 fn a_body_edit_runs_no_resolution_and_the_symbol_table_stays_equal() {
     let mut world = World::new(two());
@@ -443,4 +462,131 @@ fn what_reads_the_references_of_a_file_runs_when_that_file_changes_only() {
         !reran("p0.rs") && !reran("p1.rs"),
         "a file whose references did not change: {ran:?}"
     );
+}
+
+/// What a rule over one file reads of the symbols it names: its own, their
+/// modules and callers, and where each symbol it refers to is declared.
+static NAMED: Query<String, Vec<String>> = Query::new("named", read_named);
+
+fn read_named(graph: &Graph, path: &String) -> Result<Vec<String>, Error> {
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    let mut named = Vec::new();
+    for symbol in view.symbols_in(std::path::Path::new(path)) {
+        let module = view.module(symbol.id.module()).map(|m| m.path.as_str());
+        let callers = view.callers(&symbol.id);
+        named.push(format!(
+            "{} of {module:?} from {callers:?}",
+            symbol.id.as_str()
+        ));
+        for reference in view.references_from(&symbol.id) {
+            if let Target::Resolved(Node::Symbol(to)) = &reference.to {
+                let file = view.symbol(to).map(|found| found.file.clone());
+                named.push(format!(
+                    "{} -> {} in {file:?}",
+                    symbol.id.as_str(),
+                    to.as_str()
+                ));
+            }
+        }
+    }
+    Ok(named)
+}
+
+/// `a` calls into `b` and `c` into `d`; `b` is written in two files.
+fn named_world() -> Vec<Spec> {
+    let calling = |module: &str, function: &str, target: &str| {
+        let mut spec = spec(module, &[function]);
+        spec.calls.push((function.to_owned(), target.to_owned()));
+        spec
+    };
+    vec![
+        calling("a", "fa", "b::fb"),
+        spec("b", &["fb"]),
+        calling("c", "fc", "d::fd"),
+        spec("d", &["fd"]),
+        spec("b", &["fe"]),
+    ]
+}
+
+/// What `named` says of every file of the world, and which files it ran for.
+fn named(world: &World) -> (Vec<Vec<String>>, Vec<usize>) {
+    world.graph.take_executed();
+    let found: Vec<Vec<String>> = (0..world.specs.len())
+        .map(|at| {
+            let path = world.specs[at].path(at);
+            (*world.graph.query(&NAMED, &path).unwrap()).clone()
+        })
+        .collect();
+    let ran = world.graph.take_executed();
+    let reran = (0..world.specs.len())
+        .filter(|&at| {
+            let path = format!("{:?}", world.specs[at].path(at));
+            ran.iter()
+                .any(|label| label.starts_with("named(") && label.contains(&path))
+        })
+        .collect();
+    (found, reran)
+}
+
+#[test]
+fn a_new_function_runs_nothing_that_names_no_symbol_of_its_file() {
+    let mut world = World::new(named_world());
+    named(&world);
+
+    world.specs[1].functions.push("fz".to_owned());
+    world.set();
+    let (_, reran) = named(&world);
+
+    assert_eq!(reran, [0, 1], "the file and the one that calls into it");
+}
+
+#[test]
+fn a_moved_symbol_runs_what_names_it() {
+    let mut world = World::new(named_world());
+    named(&world);
+
+    world.specs[1].functions.clear();
+    world.specs[4].functions.push("fb".to_owned());
+    world.set();
+    let (found, reran) = named(&world);
+
+    assert!(
+        found[0].iter().any(|line| line.contains("p4.rs")),
+        "{found:?}"
+    );
+    assert_eq!(reran, [0, 1, 4]);
+}
+
+/// An edit of the specs of a world.
+type Edit = fn(&mut Vec<Spec>);
+
+#[test]
+fn what_is_kept_of_the_named_symbols_is_what_a_new_graph_reads_after_every_edit() {
+    let mut world = World::new(named_world());
+    named(&world);
+    let edits: [(&str, Edit); 6] = [
+        ("add", |specs| specs[1].functions.push("fz".to_owned())),
+        ("rename", |specs| specs[3].functions = vec!["fy".to_owned()]),
+        ("move", |specs| {
+            specs[1].functions.retain(|f| f != "fb");
+            specs[4].functions.push("fb".to_owned());
+        }),
+        ("duplicate", |specs| {
+            specs[1].functions.push("fb".to_owned());
+        }),
+        ("remove the first", |specs| {
+            specs[1].functions.retain(|f| f != "fb");
+        }),
+        ("remove", |specs| specs[4].functions.retain(|f| f != "fb")),
+    ];
+    for (edit, apply) in edits {
+        apply(&mut world.specs);
+        world.set();
+
+        let (kept, _) = named(&world);
+        let (fresh, _) = named(&World::new(world.specs.clone()));
+
+        assert_eq!(kept, fresh, "{edit}");
+    }
 }

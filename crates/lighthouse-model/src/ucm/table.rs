@@ -13,11 +13,13 @@ use serde::{Deserialize, Serialize};
 use super::{File, Fragment, Module, Slice, Symbol, SymbolId, SymbolKind};
 
 /// The symbols of a project by id, the first declaration of an id kept, with
-/// its modules as they are reconciled and the files that are example code.
+/// its module paths and the files that are example code.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Table {
     pub(super) symbols: BTreeMap<SymbolId, Entry>,
-    pub(super) modules: BTreeMap<String, Module>,
+    /// Each declared module path, with whether all that declare it are
+    /// example code.
+    pub(super) modules: BTreeMap<String, bool>,
     /// The symbols of the project's own code by the name they are declared
     /// under, for the references that name no more than that.
     pub(super) named: BTreeMap<String, Vec<SymbolId>>,
@@ -39,7 +41,7 @@ impl Table {
     /// fragments are merged.
     pub fn new<'a>(declarations: impl IntoIterator<Item = &'a Declarations>) -> Self {
         let mut symbols: BTreeMap<SymbolId, Entry> = BTreeMap::new();
-        let mut modules: BTreeMap<String, Module> = BTreeMap::new();
+        let mut modules: BTreeMap<String, bool> = BTreeMap::new();
         let mut files: BTreeMap<&std::path::Path, File> = BTreeMap::new();
         for declared in declarations {
             for symbol in &declared.symbols {
@@ -48,12 +50,7 @@ impl Table {
                     .or_insert_with(|| Entry::of(symbol));
             }
             for module in &declared.modules {
-                match modules.get_mut(&module.path) {
-                    Some(kept) => reconcile(kept, module),
-                    None => {
-                        modules.insert(module.path.clone(), module.clone());
-                    }
-                }
+                *modules.entry(module.path.clone()).or_insert(true) &= module.example;
             }
             for file in &declared.files {
                 match files.get_mut(file.path.as_path()) {
@@ -82,7 +79,7 @@ impl Table {
         let modules = all
             .modules
             .iter()
-            .map(|m| (m.path.clone(), m.clone()))
+            .map(|m| (m.path.clone(), m.example))
             .collect();
         let examples = all
             .files
@@ -95,12 +92,12 @@ impl Table {
 
     fn with_names(
         symbols: BTreeMap<SymbolId, Entry>,
-        modules: BTreeMap<String, Module>,
+        modules: BTreeMap<String, bool>,
         examples: BTreeSet<PathBuf>,
     ) -> Self {
         let mut named: BTreeMap<String, Vec<SymbolId>> = BTreeMap::new();
         for (id, entry) in &symbols {
-            if !modules.get(id.module()).is_some_and(|m| m.example) {
+            if modules.get(id.module()) != Some(&true) {
                 named
                     .entry(entry.name.clone())
                     .or_default()
@@ -118,16 +115,6 @@ impl Table {
     /// What the table knows of `id`.
     pub fn entry(&self, id: &SymbolId) -> Option<&Entry> {
         self.symbols.get(id)
-    }
-
-    /// The reconciled module at `path`.
-    pub(crate) fn module(&self, path: &str) -> Option<&Module> {
-        self.modules.get(path)
-    }
-
-    /// Every module, sorted by path.
-    pub fn modules(&self) -> impl Iterator<Item = &Module> {
-        self.modules.values()
     }
 
     /// The entries whose id starts with `head` and `#`: every kind a path

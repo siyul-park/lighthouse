@@ -156,7 +156,7 @@ impl Reverse {
                 .symbols
                 .get(from)
                 .is_some_and(|entry| table.examples.contains(&entry.file));
-            table.modules.get(from.module()).is_some_and(|m| m.example) || in_example_file
+            table.modules.get(from.module()) == Some(&true) || in_example_file
         };
         let implementers: BTreeSet<(&SymbolId, &SymbolId)> = implemented
             .into_iter()
