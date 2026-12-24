@@ -176,7 +176,7 @@ fn provider(text: &str) -> ModelProvider {
 }
 
 /// Why `[models.providers.p]` with `text` cannot be a provider.
-pub(crate) fn invalid(text: &str) -> String {
+pub fn invalid(text: &str) -> String {
     let models = Config::parse_inline(&format!("[models.providers.p]\n{text}"))
         .unwrap()
         .models(&Projects::default())

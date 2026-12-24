@@ -6,28 +6,28 @@ use std::collections::BTreeSet;
 use crate::toy::*;
 
 /// A seeded generator: the sequences are the same on every run.
-pub(crate) struct Rng(u64);
+pub struct Rng(u64);
 
 impl Rng {
-    pub(crate) fn new(seed: u64) -> Self {
+    pub fn new(seed: u64) -> Self {
         Self(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
     }
 
-    pub(crate) fn next(&mut self) -> u64 {
+    pub fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         self.0
     }
 
-    pub(crate) fn below(&mut self, bound: usize) -> usize {
+    pub fn below(&mut self, bound: usize) -> usize {
         (self.next() % bound as u64) as usize
     }
 }
 
 /// What an edit is allowed to run.
 #[derive(Debug, Clone)]
-pub(crate) enum Edit {
+pub enum Edit {
     Body(String),
     Api(String),
     Add,
@@ -40,7 +40,7 @@ pub(crate) enum Edit {
     Noop,
 }
 
-pub(crate) struct Sim {
+pub struct Sim {
     pub project: Project,
     pub known: Vec<String>,
     history: Vec<(String, String)>,
@@ -48,7 +48,7 @@ pub(crate) struct Sim {
 }
 
 impl Sim {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let mut sim = Self {
             project: Project::new(),
             known: Vec::new(),
@@ -92,7 +92,7 @@ impl Sim {
     }
 
     /// Picks and applies one edit to the project.
-    pub(crate) fn step(&mut self, rng: &mut Rng) -> Edit {
+    pub fn step(&mut self, rng: &mut Rng) -> Edit {
         let Some(path) = self.pick(rng) else {
             self.write("z0", "");
             return Edit::Add;
@@ -166,7 +166,7 @@ impl Sim {
     }
 
     /// The files that use `path` in the project now or before the edit.
-    pub(crate) fn users(&self, path: &str, before: &Project) -> BTreeSet<String> {
+    pub fn users(&self, path: &str, before: &Project) -> BTreeSet<String> {
         let uses = |project: &Project| -> Vec<String> {
             project
                 .files
@@ -233,7 +233,7 @@ fn check_executed(
 
 /// Runs one seeded sequence on a graph, checking each step. The `Evict` edit
 /// drops the stored values of every node.
-pub(crate) fn run(seed: u64, steps: usize) {
+pub fn run(seed: u64, steps: usize) {
     let mut rng = Rng::new(seed);
     let mut sim = Sim::new();
     let mut graph = open(None, &sim.project);

@@ -8,29 +8,28 @@ use std::{collections::BTreeMap, path::Path};
 use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query, VERSION};
 use serde::{Deserialize, Serialize};
 
-pub(crate) static FILE: Input<String, Option<String>> = Input::new("file");
-pub(crate) static FILES: Input<(), Vec<String>> = Input::new("files");
-pub(crate) static CONFIG: Input<(), String> = Input::new("config");
+pub static FILE: Input<String, Option<String>> = Input::new("file");
+pub static FILES: Input<(), Vec<String>> = Input::new("files");
+pub static CONFIG: Input<(), String> = Input::new("config");
 
-pub(crate) static PARSE: Query<String, Parsed> = Query::new("parse", parse);
-pub(crate) static API: Query<String, String> = Query::new("api", api);
-pub(crate) static USES: Query<String, Vec<String>> = Query::new("uses", uses);
-pub(crate) static DEPS: Query<String, Vec<(String, String)>> = Query::new("deps", deps);
-pub(crate) static NATIVES: Query<String, Natives> = Query::new("natives", natives);
-pub(crate) static REPORT: Query<(), Vec<(String, Natives)>> = Query::new("report", report);
+pub static PARSE: Query<String, Parsed> = Query::new("parse", parse);
+pub static API: Query<String, String> = Query::new("api", api);
+pub static USES: Query<String, Vec<String>> = Query::new("uses", uses);
+pub static DEPS: Query<String, Vec<(String, String)>> = Query::new("deps", deps);
+pub static NATIVES: Query<String, Natives> = Query::new("natives", natives);
+pub static REPORT: Query<(), Vec<(String, Natives)>> = Query::new("report", report);
 /// The report again, fanned out over the files: it must equal `REPORT`.
-pub(crate) static PAR_REPORT: Query<(), Vec<(String, Natives)>> =
-    Query::new("par-report", par_report);
+pub static PAR_REPORT: Query<(), Vec<(String, Natives)>> = Query::new("par-report", par_report);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub(crate) struct Parsed {
+pub struct Parsed {
     pub api: String,
     pub body: String,
     pub uses: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Natives {
+pub struct Natives {
     pub body: String,
     pub deps: Vec<(String, String)>,
     pub config: String,
@@ -125,14 +124,14 @@ fn par_report(graph: &Graph, _: &()) -> Result<Vec<(String, Natives)>, Error> {
 
 /// The inputs of a toy project.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Project {
+pub struct Project {
     pub files: BTreeMap<String, String>,
     pub config: String,
     pub versions: BTreeMap<String, String>,
 }
 
 impl Project {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let versions = [("parser", "p1"), ("natives", "f1")]
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
             .into();
@@ -145,7 +144,7 @@ impl Project {
 }
 
 /// Opens a graph on disk, or in memory without a path, .
-pub(crate) fn options(project: &Project) -> Options {
+pub fn options(project: &Project) -> Options {
     Options {
         versions: project.versions.clone(),
         verify: 0,
@@ -154,11 +153,11 @@ pub(crate) fn options(project: &Project) -> Options {
 }
 
 /// Opens a graph with the project's versions and no verify mode.
-pub(crate) fn open(path: Option<&Path>, project: &Project) -> Graph {
+pub fn open(path: Option<&Path>, project: &Project) -> Graph {
     open_with(path, options(project))
 }
 
-pub(crate) fn open_with(path: Option<&Path>, options: Options) -> Graph {
+pub fn open_with(path: Option<&Path>, options: Options) -> Graph {
     match path {
         Some(path) => Graph::open(path, options),
         None => Graph::in_memory(options),
@@ -168,7 +167,7 @@ pub(crate) fn open_with(path: Option<&Path>, options: Options) -> Graph {
 
 /// Sets every input to the project's: `known` are the paths ever seen, so
 /// that a removed file is set to nothing.
-pub(crate) fn apply(graph: &mut Graph, project: &Project, known: &[String]) {
+pub fn apply(graph: &mut Graph, project: &Project, known: &[String]) {
     for path in known {
         graph
             .set_input(
@@ -208,7 +207,7 @@ fn bottom_up(graph: &Graph) {
     }
 }
 
-pub(crate) fn pull_par(graph: &Graph) -> Vec<(String, Natives)> {
+pub fn pull_par(graph: &Graph) -> Vec<(String, Natives)> {
     bottom_up(graph);
     graph
         .query(&PAR_REPORT, &())
@@ -217,34 +216,34 @@ pub(crate) fn pull_par(graph: &Graph) -> Vec<(String, Natives)> {
         .clone()
 }
 
-pub(crate) fn pull(graph: &Graph) -> Vec<(String, Natives)> {
+pub fn pull(graph: &Graph) -> Vec<(String, Natives)> {
     bottom_up(graph);
     graph.query(&REPORT, &()).expect("report").as_ref().clone()
 }
 
 /// The report from a graph that has never run.
-pub(crate) fn from_scratch(project: &Project, known: &[String]) -> Vec<(String, Natives)> {
+pub fn from_scratch(project: &Project, known: &[String]) -> Vec<(String, Natives)> {
     let mut graph = open(None, project);
     apply(&mut graph, project, known);
     pull(&graph)
 }
 
 /// The path inside `kind("path")`, or empty for `report(())`.
-pub(crate) fn path_of(label: &str) -> &str {
+pub fn path_of(label: &str) -> &str {
     label.split('"').nth(1).unwrap_or("")
 }
 
-pub(crate) fn kind_of(label: &str) -> &str {
+pub fn kind_of(label: &str) -> &str {
     label.split('(').next().unwrap_or(label)
 }
 
 /// The paths of the files of `project`.
-pub(crate) fn known(project: &Project) -> Vec<String> {
+pub fn known(project: &Project) -> Vec<String> {
     project.files.keys().cloned().collect()
 }
 
 /// `project` with `text` as the file at `path`.
-pub(crate) fn edited(project: &Project, path: &str, text: &str) -> Project {
+pub fn edited(project: &Project, path: &str, text: &str) -> Project {
     let mut project = project.clone();
     project.files.insert(path.to_owned(), text.to_owned());
     project

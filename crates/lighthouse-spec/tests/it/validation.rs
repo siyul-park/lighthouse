@@ -49,7 +49,7 @@ const EXAMPLE_PAIR: &str = "  examples:
       files: [{ path: a.go, body: y }]
 ";
 
-pub(crate) fn rejected(files: Files, needle: &str) {
+pub fn rejected(files: Files, needle: &str) {
     let err = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap_err();
     assert!(
         err.to_string().contains(needle),

@@ -173,7 +173,7 @@ fn adjacent_methods_of_an_owner_are_not_flagged() {
 }
 
 /// The names of the functions of `world` for which `condition` holds.
-pub(crate) fn flagged_names(world: &World, condition: &str) -> Vec<String> {
+pub fn flagged_names(world: &World, condition: &str) -> Vec<String> {
     let found: Vec<_> = flagged(world, "function", condition, &json!({}))
         .into_iter()
         .collect();

@@ -178,7 +178,7 @@ mod fixture {
 
     /// `{ "<subject>.<field>": value }` as the rules of the subjects report
     /// them over `world`: the first value that is not null.
-    pub(crate) fn values(world: &World) -> BTreeMap<String, Value> {
+    pub fn values(world: &World) -> BTreeMap<String, Value> {
         let natives = crate::natives::host();
         let files: BTreeMap<String, String> = SELECTS
             .iter()

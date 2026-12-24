@@ -5,7 +5,7 @@ use lighthouse_spec::{Catalog, Env, ExampleFile, Rule, SubjectKind, authored_sev
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
 
-pub(crate) fn bundled(id: &str) -> &'static Rule {
+pub fn bundled(id: &str) -> &'static Rule {
     lighthouse_test_support::bundled()
         .rule(id)
         .unwrap_or_else(|| panic!("missing {id}"))
