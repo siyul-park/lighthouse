@@ -35,6 +35,11 @@ type planner struct {
 	dirs    map[string]*directory
 	// reads are the files outside the project the answers depend on.
 	reads []string
+	// listed are the files the host listed: it sees the content of each.
+	listed map[string]bool
+	// vendors are the packages vendored by the `vendor` directory of each
+	// directory whose one the go command reads.
+	vendors map[string]map[string]bool
 }
 
 // directory is a package directory, the unit of the host. Its `api` covers its
@@ -50,6 +55,11 @@ type directory struct {
 	// missing are the project-relative directories of the modules' packages
 	// it imports that hold none.
 	missing []string
+	// reads are what its own answer depends on that the host did not list:
+	// its names, its Go files and what they embed (see unitReads).
+	reads []string
+	// listed says that the host listed a file of it, so that it is a unit.
+	listed, vendored bool
 }
 
 // moduleRoot is a module that holds project code: its import path and the
@@ -75,6 +85,8 @@ type fileSummary struct {
 	// Directives digests the directives outside the declarations; empty when
 	// there are none. They belong to the file, not to a declaration.
 	Directives string
+	// Embeds are the patterns of its `//go:embed` lines.
+	Embeds []string
 }
 
 // declSpan is where a top-level declaration lies in the source: from its doc
@@ -125,7 +137,7 @@ func (pl *planner) read(abs string) *directory {
 	if !inside {
 		rel = abs
 	}
-	u := &directory{rel: rel, abs: abs}
+	u := &directory{rel: rel, abs: abs, reads: []string{abs}}
 	var d dirDigest
 	for _, e := range entries {
 		if !pl.entry(u, &d, e) {
@@ -162,6 +174,14 @@ func (pl *planner) goFile(u *directory, d *dirDigest, name string) bool {
 		u.requested = append(u.requested, rel)
 	}
 	d.holds = true
+	if pl.listed[rel] {
+		u.listed = true
+	} else {
+		u.reads = append(u.reads, filepath.Join(u.abs, name))
+	}
+	for _, pattern := range summary.Embeds {
+		embedDirs(u.abs, pattern, func(dir string) { u.reads = append(u.reads, dir) })
+	}
 	if !strings.HasSuffix(name, "_test.go") {
 		d.api = append(d.api, summary.API...)
 		if summary.Directives != "" {
@@ -183,7 +203,9 @@ func (pl *planner) summaryOfFile(abs, rel string) (fileSummary, bool) {
 			return fileSummary{}, false
 		}
 	}
-	return summaryOf(src), true
+	summary := summaryOf(src)
+	summary.Embeds = embedPatterns(src)
+	return summary, true
 }
 
 // link resolves the imports of u into units.
@@ -191,12 +213,16 @@ func (pl *planner) link(u *directory) {
 	for _, path := range u.imports {
 		dir, ok := pl.importDir(path)
 		if !ok {
+			pl.linkVendored(u, path)
 			continue
 		}
 		switch dep := pl.unit(dir); {
 		case dep == nil:
+			// A module vendored from below this path.
+			pl.linkVendored(u, path)
 			if rel, inside := pl.r.rel(dir); inside {
 				u.missing = append(u.missing, rel)
+				u.reads = append(u.reads, dir)
 			}
 		case dep != u:
 			u.deps = append(u.deps, dep)
@@ -232,7 +258,10 @@ func (d *dirDigest) seal(u *directory) {
 // plan reads the directories asked for, and those they import, to tell the
 // host what each imports and what an importer sees of it.
 func (r *run) plan(params sdk.IndexParams) *shape {
-	pl := &planner{r: r, dirs: map[string]*directory{}}
+	pl := &planner{r: r, dirs: map[string]*directory{}, listed: map[string]bool{}, vendors: map[string]map[string]bool{}}
+	for _, path := range params.Files {
+		pl.listed[path] = true
+	}
 	s := &shape{pl: pl, asked: map[string]*directory{}}
 	batches := r.batches(params.Files)
 	if !pl.moduleRoots(batches) {
@@ -310,7 +339,7 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 	if d := s.asked[u.ID]; d != nil {
 		res.Api = apiOf(d)
 		res.Imports = importedUnits(d)
-		res.Reads = s.pl.reads
+		res.Reads = s.pl.unitReads(d)
 	}
 	return res
 }
@@ -366,7 +395,7 @@ func regional(u sdk.UnitRef) bool {
 func importedUnits(d *directory) []string {
 	out := append([]string{}, d.missing...)
 	for _, dep := range closure(d) {
-		if !filepath.IsAbs(dep.rel) {
+		if !filepath.IsAbs(dep.rel) && !dep.vendored {
 			out = append(out, dep.rel)
 		}
 		out = append(out, dep.missing...)

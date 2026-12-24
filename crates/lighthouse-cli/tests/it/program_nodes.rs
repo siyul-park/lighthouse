@@ -308,6 +308,33 @@ fn an_edit_of_a_replaced_module_starts_the_programs_again() {
     assert_eq!(found.0, Some(1), "{}", found.1);
 }
 
+#[test]
+fn an_edit_of_an_ignored_source_starts_the_programs_again() {
+    let plugin = lighthouse_test_support::lang_go();
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    write(dir, "go.mod", "module demo\n\ngo 1.22\n");
+    write(dir, ".gitignore", "ignored.go\n");
+    write(dir, "a.go", "package demo\n\n// A is a.\nconst A = n\n");
+    write(dir, "ignored.go", "package demo\n\nconst n = 1\n");
+    write(dir, "a.txt", "a\n");
+    crate::support::git(dir, &["init", "-q"]);
+    configured(dir, &entry(&plugin), "\"local/probe\" = \"error\"\n");
+    write(
+        dir,
+        ".lighthouse/rules/probe.yaml",
+        status("probe", "tools/probe.sh", ""),
+    );
+    write(dir, "tools/probe.sh", "! grep -q BAD ignored.go\n");
+    let clean = check(dir, &[]);
+    assert_eq!(clean.0, Some(0), "{}", clean.1);
+
+    write(dir, "ignored.go", "package demo\n\nconst n = 1 // BAD\n");
+    let found = check(dir, &[]);
+
+    assert_eq!(found.0, Some(1), "{}", found.1);
+}
+
 /// The exit code of a check run with the host variable `LH_PROBE` as `value`.
 fn check_with(dir: &Path, value: &str) -> Option<i32> {
     lighthouse(dir)
