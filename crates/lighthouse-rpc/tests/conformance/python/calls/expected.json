@@ -279,8 +279,8 @@
           },
           "references": [
             {
-              "kind": "call",
-              "resolution": "syntactic",
+              "kind": "read",
+              "resolution": "heuristic",
               "span": {
                 "end": {
                   "col": 11,
@@ -294,8 +294,8 @@
               "to": "calls::Walker::step#method"
             },
             {
-              "kind": "call",
-              "resolution": "syntactic",
+              "kind": "read",
+              "resolution": "heuristic",
               "span": {
                 "end": {
                   "col": 11,

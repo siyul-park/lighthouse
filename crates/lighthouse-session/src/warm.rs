@@ -4,7 +4,7 @@
 //! project again each time.
 
 use std::{
-    fmt, fs, io,
+    fmt, fs,
     path::{Path, PathBuf},
     time::{Instant, SystemTime},
 };
@@ -51,8 +51,9 @@ struct Stamp {
     watched: String,
     /// The files in the project that its programs name, and the plugins it
     /// lists, those named by a `path` among them, which [`watch`] does not
-    /// look for.
-    named: String,
+    /// look for. `None` when the build of one of the listed plugins cannot
+    /// be identified: what was loaded is then never current.
+    named: Option<String>,
     /// The size limit of the cache, which the engine is built with.
     limit: u64,
 }
@@ -162,7 +163,9 @@ impl Loaded {
     /// Whether the project is as it was loaded.
     fn is_current(&self, dir: &Path, config: Option<&Path>) -> bool {
         let watched = watch(dir, config, &self.session.user);
-        self.stamp.watched == watched && self.stamp == Stamp::of(&self.session, watched)
+        self.stamp.watched == watched
+            && self.stamp.named.is_some()
+            && self.stamp == Stamp::of(&self.session, watched)
     }
 
     /// Fails as loading a project that `required` to be configured does when
@@ -184,14 +187,15 @@ impl Stamp {
         let mut named = Hasher::new();
         for file in &session.program_files {
             named.update(file.as_os_str().as_encoded_bytes());
-            named.update(fs::read(file).unwrap_or_default());
+            named.update(read(file));
         }
+        let mut identified = true;
         for plugin in &session.plugins {
-            stamp_plugin(&mut named, plugin, &session.root);
+            identified &= stamp_plugin(&mut named, plugin, &session.root);
         }
         Self {
             watched,
-            named: named.hex(),
+            named: identified.then(|| named.hex()),
             limit: cache_limit(),
         }
     }
@@ -277,8 +281,9 @@ fn field(hash: &mut Hasher, name: &str, value: &[u8]) {
 }
 
 /// Adds what loading takes from one plugin: where it is, its manifest, and
-/// its build and catalog.
-fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) {
+/// its build and catalog. False when the build cannot be identified, so that
+/// the digest says nothing about a change of it.
+fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) -> bool {
     field(hash, "plugin", plugin.dir.as_os_str().as_encoded_bytes());
     let manifest = plugin.manifest_path();
     field(
@@ -286,19 +291,27 @@ fn stamp_plugin(hash: &mut Hasher, plugin: &Found, root: &Path) {
         "manifest",
         &manifest.map_or_else(Vec::new, |p| read(&p)),
     );
-    let build = plugin.build_stamp(root, &[]).unwrap_or_default();
-    field(hash, "build", build.as_bytes());
+    let build = plugin.build_stamp(root, &[]);
+    field(
+        hash,
+        "build",
+        build.as_deref().unwrap_or_default().as_bytes(),
+    );
     if let Some(catalog) = plugin.catalog_dir() {
         field(hash, "catalog", stamp_tree(&catalog).as_bytes());
     }
+    build.is_some()
 }
 
-/// The content of a file, or why it has none.
+/// The content of a file, or why it has none, each told from the other by
+/// the first byte: no content reads as an absence.
 fn read(path: &Path) -> Vec<u8> {
     match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => b"absent".to_vec(),
-        Err(e) => e.to_string().into_bytes(),
+        Ok(mut bytes) => {
+            bytes.insert(0, b'+');
+            bytes
+        }
+        Err(e) => format!("-{e}").into_bytes(),
     }
 }
 

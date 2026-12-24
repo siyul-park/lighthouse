@@ -178,8 +178,8 @@
           },
           "references": [
             {
-              "kind": "call",
-              "resolution": "syntactic",
+              "kind": "read",
+              "resolution": "heuristic",
               "span": {
                 "end": {
                   "col": 15,
@@ -216,7 +216,7 @@
             },
             {
               "kind": "read",
-              "resolution": "syntactic",
+              "resolution": "heuristic",
               "span": {
                 "end": {
                   "col": 27,
@@ -231,7 +231,7 @@
             },
             {
               "kind": "read",
-              "resolution": "syntactic",
+              "resolution": "heuristic",
               "span": {
                 "end": {
                   "col": 27,

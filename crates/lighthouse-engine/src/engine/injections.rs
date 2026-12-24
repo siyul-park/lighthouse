@@ -1,4 +1,5 @@
 use std::{
+    cell::LazyCell,
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Arc,
@@ -11,11 +12,11 @@ use lighthouse_model::{
     ucm::{PAYLOAD, Payload},
 };
 use lighthouse_plugin::{HostFile, Region};
+use lighthouse_protocol::{LineIndex, Source, Span, hash::Hasher};
 use lighthouse_protocol::{
     Selector, SelectorComparison, SelectorFilter, SelectorMember, SelectorPart, pointer_child,
     pointer_tokens, pointer_value,
 };
-use lighthouse_protocol::{Source, hash::Hasher};
 use lighthouse_spec::InjectionSpec;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -299,6 +300,28 @@ impl<'a> Injecting<'a> {
     }
 }
 
+/// The places of `hosts` that two regions or more stand on.
+pub(super) fn shared(hosts: &[HostFile]) -> Vec<(PathBuf, Span)> {
+    let mut shared = Vec::new();
+    for host in hosts {
+        let lines = LazyCell::new(|| LineIndex::new(&host.text));
+        let mut ranges: Vec<_> = host.regions.iter().map(|r| r.source_range).collect();
+        ranges.sort_unstable();
+        ranges.dedup_by(|later, first| {
+            let same = later == first;
+            if same {
+                let span = Span {
+                    start: lines.position(first[0] as usize),
+                    end: lines.position(first[1] as usize),
+                };
+                shared.push((host.file.path.clone(), span));
+            }
+            same
+        });
+    }
+    shared
+}
+
 /// The source ASTs a unit returned that can be used: for a file of the unit,
 /// once, and valid against its text. What is not is said in `made`.
 fn accepted(
@@ -383,9 +406,7 @@ fn select_rule(
             .value
             .as_str()
             .ok_or_else(|| format!("source pointer {} is not a string scalar", source.pointer))?;
-        let source_entry = source_ast
-            .mapping
-            .get(&source.pointer)
+        let source_entry = placing(source_ast, &source.pointer)
             .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
         let source_range = source_entry.range.ok_or_else(|| {
             format!(
@@ -654,11 +675,22 @@ fn identity_values<'a>(
 }
 
 fn source_range(source_ast: &Source, pointer: &str) -> Result<[u32; 2], String> {
-    source_ast
-        .mapping
-        .get(pointer)
+    placing(source_ast, pointer)
         .and_then(|entry| entry.range)
         .ok_or_else(|| format!("selected AST value {pointer} has no original source range"))
+}
+
+/// The entry that places the value at `pointer`: its own, or, for a string with
+/// no range of its own, that of the string its `textPointer` names, where its
+/// text is.
+fn placing<'a>(source_ast: &'a Source, pointer: &str) -> Option<&'a lighthouse_plugin::Mapping> {
+    let entry = source_ast.mapping.get(pointer)?;
+    match (entry.range, &entry.text_pointer) {
+        (None, Some(target)) if source_ast.value_at(pointer).is_some_and(Value::is_string) => {
+            source_ast.mapping.get(target)
+        }
+        _ => Some(entry),
+    }
 }
 
 fn evaluate<'a>(

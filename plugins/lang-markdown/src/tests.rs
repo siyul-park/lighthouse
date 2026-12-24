@@ -301,3 +301,16 @@ fn other_html_and_code_are_no_comments() {
 
     assert!(comments_of(text).is_empty());
 }
+
+#[test]
+fn a_code_block_indented_by_tabs_in_a_list_covers_its_text() {
+    let text = "- a\n\n\t\tx\n";
+    let source = source(text);
+    let block = &blocks(&source)[0];
+    let whole = source.mapping[block].range.unwrap();
+    let body = source.mapping[&format!("{block}/text")].range.unwrap();
+    assert!(
+        whole[0] <= body[0] && body[1] <= whole[1],
+        "{whole:?} {body:?}"
+    );
+}

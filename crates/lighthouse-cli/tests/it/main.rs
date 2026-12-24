@@ -78,3 +78,4 @@ mod symbol_attributes;
 mod tools;
 mod version;
 mod version_files;
+mod yaml_aliases;

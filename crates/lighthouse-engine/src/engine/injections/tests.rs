@@ -205,6 +205,48 @@ fn unsupported_composite_candidates_are_errors_not_empty_success() {
     );
 }
 
+/// A YAML-shaped AST of an anchor and an alias of it: the alias points to the
+/// anchor, where its text is, and has no range of its own.
+fn aliased() -> Source {
+    Source {
+        path: "doc.yaml".to_owned(),
+        ast: serde_json::json!({"anchor": "x", "alias": "x"}),
+        mapping: BTreeMap::from([
+            ("/anchor".to_owned(), entry([11, 12])),
+            (
+                "/alias".to_owned(),
+                lighthouse_plugin::Mapping {
+                    text_pointer: Some("/anchor".to_owned()),
+                    ..lighthouse_plugin::Mapping::default()
+                },
+            ),
+        ]),
+    }
+}
+
+#[test]
+fn an_alias_is_a_region_of_its_own_on_the_text_of_its_anchor() {
+    let rule = InjectionSpec {
+        id: "code".to_owned(),
+        files: vec!["*.yaml".to_owned()],
+        select: "$.alias".to_owned(),
+        language: Some("go".to_owned()),
+        language_from: None,
+        syntax: None,
+        context: Some(serde_json::json!({"declaration": {}})),
+    };
+
+    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].node_pointer, "/alias");
+    assert_eq!(found[0].text, "x");
+    assert_eq!(found[0].source_range, [11, 12]);
+    let declared = &found[0].context["declaration"];
+    assert_eq!(declared["name"], "alias");
+    assert_eq!(declared["extentStart"], 11);
+}
+
 /// A markdown-shaped AST: the code blocks of a document, each with the
 /// language and info string of its fence and the text of its body.
 fn document(blocks: &[(&str, &str, &[&str])]) -> Source {

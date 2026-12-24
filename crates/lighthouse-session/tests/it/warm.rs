@@ -130,9 +130,57 @@ fn a_plugin_program_is_read_from_a_project_given_by_a_relative_path() {
     in_dir(parent, || loads_again_at(dir.path(), name));
 }
 
-/// Writes a plugin listed by `path` into the project at `dir`, opened as
-/// `at`: a change to each of its files loads the project again.
-fn loads_again_at(dir: &Path, at: &Path) {
+/// A build that cannot be identified is not known to be the one that was
+/// loaded, whatever stayed as it was.
+#[cfg(unix)]
+#[test]
+fn a_plugin_that_cannot_be_identified_is_loaded_again_each_time() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    let dir = project("error");
+    listed_plugin(dir.path());
+    write(dir.path(), "tool/closed/module.py", "a");
+    let closed = dir.path().join("tool/closed");
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).unwrap();
+    // The mode does not close it to every user.
+    if fs::read_dir(&closed).is_ok() {
+        fs::set_permissions(&closed, fs::Permissions::from_mode(0o755)).unwrap();
+        return;
+    }
+    let mut warm = Warm::new(User::default());
+    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+
+    let (first, second) = (catalog(), catalog());
+
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(!Arc::ptr_eq(&first, &second));
+    let identified = catalog();
+    assert!(Arc::ptr_eq(&identified, &catalog()));
+}
+
+/// No content of a file reads as its absence.
+#[test]
+fn a_program_file_that_says_absent_is_seen_to_go() {
+    let dir = project("error");
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project("[fix]\nverify = [[\"true\", \"list.txt\"]]\n"),
+    );
+    write(dir.path(), "list.txt", "absent");
+    let mut warm = Warm::new(User::default());
+    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+    let loaded = catalog();
+    assert!(Arc::ptr_eq(&loaded, &catalog()), "nothing changed");
+
+    std::fs::remove_file(dir.path().join("list.txt")).unwrap();
+
+    assert!(!Arc::ptr_eq(&loaded, &catalog()));
+}
+
+/// Writes a plugin listed by `path` into the project at `dir`; answers its
+/// manifest and its pack.
+fn listed_plugin(dir: &Path) -> (&'static str, &'static str) {
     let manifest = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
     let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata: {name: p}\nspec: {title: P, intro: none, sections: []}\n";
     write(dir, "tool/lighthouse-plugin.toml", manifest);
@@ -144,6 +192,13 @@ fn loads_again_at(dir: &Path, at: &Path) {
         "lighthouse.toml",
         &lighthouse_test_support::project("plugins = [{ id = \"p\", path = \"tool\" }]\n"),
     );
+    (manifest, pack)
+}
+
+/// Writes a plugin listed by `path` into the project at `dir`, opened as
+/// `at`: a change to each of its files loads the project again.
+fn loads_again_at(dir: &Path, at: &Path) {
+    let (manifest, pack) = listed_plugin(dir);
     let mut warm = Warm::new(User::default());
     let mut catalog = || warm.session((at, None), true).unwrap().catalog;
 

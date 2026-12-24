@@ -333,3 +333,171 @@ fn a_block_scalar_that_starts_with_a_quote_keeps_its_whole_text() {
     assert_eq!(document(host)["k"], "\"x\" # y\n");
     assert!(comment_texts(host).is_empty());
 }
+
+/// Where the text of the string at `pointer` is, when it has none of its own.
+fn held_at<'t>(tree: &'t HostTree, pointer: &str) -> Option<&'t str> {
+    let entry = &tree.mapping[pointer];
+    assert_eq!(
+        entry.range.is_none(),
+        entry.text_pointer.is_some(),
+        "{pointer}"
+    );
+    entry.text_pointer.as_deref()
+}
+
+#[test]
+fn the_text_of_a_block_scalar_that_starts_with_a_star_is_no_alias() {
+    for host in [
+        "a: |\n  *x\n",
+        "a: |\n\n  *x\n",
+        "a: >\n\n\n  *x\n",
+        "a: !!str |2\n  *x\n",
+        "a: |\t# why\n  *x\n",
+        "a: >- \t# why\n  *x\n",
+    ] {
+        assert_eq!(held_at(&tree_of(host), "/documents/0/a"), None, "{host:?}");
+    }
+}
+
+#[test]
+fn an_alias_to_a_scalar_points_to_its_anchor() {
+    for (anchored, value) in [
+        ("x", "x"),
+        ("\"x y\"", "x y"),
+        ("!!str x", "x"),
+        ("|\n  *x\n  y\n", "*x\ny\n"),
+        ("|\n\n\n  x\n", "\n\nx\n"),
+        (">- # why\n  x\n  y\n", "x y"),
+        ("\n  # why\n  x", "x"),
+    ] {
+        let host = format!(
+            "a: &a {}\nb: *a\nc: [*a]\n",
+            anchored.trim_end_matches('\n')
+        );
+        let tree = tree_of(&host);
+        let root = &tree.ast["documents"][0];
+
+        assert_eq!(root["a"], root["b"], "{host:?}");
+        assert!(
+            root["a"].as_str().unwrap().starts_with(&value[..1]),
+            "{host:?}"
+        );
+        assert_eq!(held_at(&tree, "/documents/0/a"), None, "{host:?}");
+        for alias in ["/documents/0/b", "/documents/0/c/0"] {
+            assert_eq!(held_at(&tree, alias), Some("/documents/0/a"), "{host:?}");
+        }
+    }
+}
+
+#[test]
+fn an_alias_points_to_the_anchor_that_was_defined_last() {
+    let host = "m: &m {k: &x old}\nn: &x new\no: *m\np: *x\nq: [&x third, *x]\n";
+    let tree = tree_of(host);
+
+    assert_eq!(held_at(&tree, "/documents/0/p"), Some("/documents/0/n"));
+    assert_eq!(held_at(&tree, "/documents/0/q/1"), Some("/documents/0/q/0"));
+    assert_eq!(held_at(&tree, "/documents/0/o/k"), None);
+}
+
+#[test]
+fn an_alias_whose_anchor_is_no_value_of_the_tree_is_an_error() {
+    let refused = provider::parse("&k key: 1\nb: *k\n").unwrap_err();
+
+    assert!(
+        matches!(&refused, HostError::Tree(reason) if reason.contains("anchor of the alias")),
+        "{refused:?}"
+    );
+}
+
+#[test]
+fn a_block_scalar_that_begins_with_blank_lines_is_mapped_to_them() {
+    for (host, value) in [
+        ("a: |\n\n  x\nb: 1\n", "\nx\n"),
+        ("a: |-\n\n  *x\n", "\n*x"),
+        ("a: |\n\n  \"x\" y\n", "\n\"x\" y\n"),
+        ("a: >\n\n\n  x\n  y\n", "\n\nx y\n"),
+        ("m:\n  a: | # why\n   \n\n    x\n  b: 1\n", "\n\nx\n"),
+        ("a: |\r\n\r\n  x\r\n", "\nx\n"),
+    ] {
+        let tree = tree_of(host);
+
+        let pointer = if host.starts_with('m') { "/m/a" } else { "/a" };
+        let at = format!("/documents/0{pointer}");
+        assert_eq!(tree.ast.pointer(&at).unwrap(), value, "{host:?}");
+        let map = tree.mapping[&at].text_map.as_ref().unwrap();
+        let text = value.find(|ch| ch != '\n').unwrap();
+        let segment = map
+            .iter()
+            .find(|segment| segment.text_range[1] as usize > text)
+            .unwrap();
+        let into = text - segment.text_range[0] as usize;
+        let from = segment.source_range[0] as usize + into;
+        assert_eq!(host.as_bytes()[from], value.as_bytes()[text], "{host:?}");
+        // The map begins with the first blank line, the one after the header.
+        let header = host.find(['|', '>']).unwrap();
+        let blank = header + host[header..].find('\n').unwrap() + 1;
+        let first = blank + host[blank..].find('\n').unwrap();
+        assert_eq!(map[0].source_range[0] as usize, first, "{host:?}");
+    }
+}
+
+/// The host takes the tree only when every range and map fits the file.
+#[test]
+fn every_shape_of_scalar_yields_a_source_the_host_takes() {
+    let bodies = [
+        "x\n",
+        "\n  x\n",
+        "\n\n  x\n",
+        "  x\n\n",
+        "\n  x\n\n\n",
+        "   \n\n    x\n",
+        "  x\n  # y\n",
+        "\n",
+        "\n\n",
+        "",
+    ];
+    let mut hosts = Vec::new();
+    for header in ["|", "|-", "|+", ">", ">-", ">+", "|2", "| # why"] {
+        for body in bodies {
+            for (before, after) in [
+                ("a: ", ""),
+                ("a: ", "b: 1\n"),
+                ("- ", "- 2\n"),
+                ("a: &n ", "b: *n\n"),
+                ("", ""),
+            ] {
+                hosts.push(format!("{before}{header}\n{body}{after}"));
+                hosts.push(format!("{before}{header}\n{body}{after}").replace('\n', "\r\n"));
+            }
+        }
+    }
+    hosts.extend(
+        [
+            "a: '\n  x\n\n  '\nb: 1\n",
+            "a: x\n\n  y\n\nb: 1\n",
+            "a:\n\n  x\n",
+            "a: \"\"\nb: ''\nc:\nd: |\n",
+            "\u{feff}a: |\n\n  x\n",
+        ]
+        .map(str::to_owned),
+    );
+    let refused: Vec<_> = hosts
+        .iter()
+        .filter_map(|host| {
+            // A shape the parser does not take is no case.
+            let tree = match provider::parse(host) {
+                Ok(tree) => tree,
+                Err(HostError::Syntax(_)) => return None,
+                Err(e) => return Some(format!("{host:?}: {e:?}")),
+            };
+            let source = Source {
+                path: "a.yaml".to_owned(),
+                ast: tree.ast,
+                mapping: tree.mapping,
+            };
+            let reason = source.validate(host).err()?;
+            Some(format!("{host:?}: {reason}"))
+        })
+        .collect();
+    assert!(refused.is_empty(), "{refused:#?}");
+}

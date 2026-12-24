@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.22"
+const ProtocolVersion = "0.23"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -586,13 +586,17 @@ type TextMapSegment struct {
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for
-// synthetic AST values; source-bearing scalars must have a range.
+// synthetic AST values and for a string with no text of its own in the file, as
+// a YAML alias: its entry has no range and a `textPointer` to the string that
+// holds its text. Every other source-bearing scalar must have a range.
 type Mapping struct {
 	// Original host UTF-8 byte extent, half-open.
 	Range *[2]uint32 `json:"range,omitempty"`
 	// Optional mapping from extracted UTF-8 bytes to original host bytes.
 	TextMap []TextMapSegment `json:"textMap,omitempty"`
-	// JSON Pointer to a source-text string scalar inside this node's subtree.
+	// JSON Pointer to a source-text string scalar: inside this node's subtree,
+	// or, for a string with no range of its own, the string that holds its
+	// text, which has a range.
 	TextPointer string `json:"textPointer,omitempty"`
 }
 

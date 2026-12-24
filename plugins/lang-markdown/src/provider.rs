@@ -88,9 +88,11 @@ impl Walk<'_> {
                         text_map: body.map,
                     },
                 );
-                // A fence left open runs to the end of its last line.
+                // The block covers its text: a fence left open runs to the end
+                // of its last line, and the text of a block indented by tabs
+                // can begin before the block does.
                 if let Some(whole) = range.as_mut() {
-                    whole[1] = whole[1].max(body.range[1]);
+                    *whole = [whole[0].min(body.range[0]), whole[1].max(body.range[1])];
                 }
                 entry.text_pointer = Some(text_pointer);
             }

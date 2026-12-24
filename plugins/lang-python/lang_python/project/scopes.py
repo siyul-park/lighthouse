@@ -5,7 +5,25 @@ import symtable
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 
+from lang_python.symbols import bound_names
+
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+# The scopes whose names are read from the syntax: `symtable` has no table for an inlined comprehension
+# (3.12 on) and names the tables of the others by version.
+INNER = (ast.Lambda, *COMPREHENSIONS)
+
+
+def _table_names() -> dict[type, str]:
+    """What this Python names the table of each inner scope; a kind it inlines has none."""
+    probes = ("lambda: 0", "[0 for _ in ()]", "{0 for _ in ()}", "{0: 0 for _ in ()}", "(0 for _ in ())")
+    return {
+        kind: table.get_name()
+        for kind, probe in zip(INNER, probes, strict=True)
+        for table in symtable.symtable(probe, "<probe>", "exec").get_children()
+    }
+
+
+INNER_TABLES = _table_names()
 
 
 @dataclass(eq=False)
@@ -18,6 +36,18 @@ class Scope:
     parent: "Scope | None"
     node: ast.AST | None = None
     cache: dict = field(default_factory=dict)
+
+    def binds(self, name: str) -> bool:
+        """Whether a parameter or a walrus of a lambda, or a target of a comprehension, binds the name.
+
+        A walrus in a comprehension binds in the lambda around it, a target does not."""
+        node = self.node
+        if isinstance(node, ast.Lambda):
+            args = node.args
+            every = [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]
+            return name in {a.arg for a in every if a is not None} or name in _walruses(node.body)
+        generators = getattr(node, "generators", ())
+        return any(n.id == name for generator in generators for n in bound_names(generator.target))
 
     def symbol(self, name: str) -> symtable.Symbol | None:
         """The `symtable` symbol of a name in this scope; None when the scope has no table or the name is unknown."""
@@ -54,30 +84,51 @@ class ScopeTree:
 
     def enter(self, node: ast.AST, parent: Scope) -> Scope:
         """The scope a def, class, lambda or comprehension opens inside a scope."""
+        if isinstance(node, INNER):
+            # The table is not read, but it is taken: a function of the same name and line
+            # takes the one after it.
+            self._take(INNER_TABLES.get(type(node)), node.lineno)
+            return Scope("function", None, parent, node)
         kind = "class" if isinstance(node, ast.ClassDef) else "function"
-        key = (_scope_name(node), getattr(node, "lineno", 0))
-        queue = self.queues.get(key)
-        table = queue.popleft() if queue else None
-        return Scope(kind, table, parent, node)
+        return Scope(kind, self._take(node.name, node.lineno), parent, node)  # type: ignore[attr-defined]
+
+    def _take(self, name: str | None, line: int) -> symtable.SymbolTable | None:
+        queue = self.queues.get((name, line)) if name is not None else None
+        return queue.popleft() if queue else None
 
 
-def _scope_name(node: ast.AST) -> str:
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        return node.name
-    if isinstance(node, ast.Lambda):
-        return "lambda"
-    return {
-        ast.ListComp: "listcomp",
-        ast.SetComp: "setcomp",
-        ast.DictComp: "dictcomp",
-        ast.GeneratorExp: "genexpr",
-    }[type(node)]
+def _walruses(body: ast.expr) -> set[str]:
+    """The names `:=` binds in a lambda with this body: not those of a lambda within it."""
+    found: set[str] = set()
+    pending: list[ast.AST] = [body]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.NamedExpr):
+            found.add(node.target.id)
+        if isinstance(node, ast.Lambda):
+            pending.extend(d for d in [*node.args.defaults, *node.args.kw_defaults] if d is not None)
+        else:
+            pending.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def answering_scope(scope: Scope, name: str) -> Scope:
+    """The scope that answers for a name used in a scope: a lambda or a comprehension only for a name it binds,
+    every other name is that of the scope around it, past a class, as Python's closures have it."""
+    while isinstance(scope.node, INNER) and not scope.binds(name) and scope.parent is not None:
+        scope = scope.parent
+        while scope.kind == "class" and scope.parent is not None:
+            scope = scope.parent
+    return scope
 
 
 def binding_scope(scope: Scope, name: str) -> Scope | None:
     """The scope that binds a name used in a scope: None for a module-level or builtin name.
 
     Class scopes are skipped by the scopes nested in them, as Python does."""
+    scope = answering_scope(scope, name)
+    if isinstance(scope.node, INNER):
+        return scope
     symbol = scope.symbol(name)
     if symbol is None or symbol.is_declared_global() or scope.kind == "module" or symbol.is_global():
         return None

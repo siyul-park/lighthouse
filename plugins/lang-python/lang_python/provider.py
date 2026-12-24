@@ -133,7 +133,7 @@ class _Indexing:
             notices.extend(self.notices)
             if self.guessed:
                 notices.append(
-                    "%d Python fence(s) use names they do not define or import; those are matched by name (syntactic)"
+                    "%d Python fence(s) use names they do not define or import; those are matched by name (heuristic)"
                     % self.guessed
                 )
         result: UnitResult = {

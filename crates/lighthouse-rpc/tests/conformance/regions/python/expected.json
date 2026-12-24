@@ -1402,19 +1402,13 @@
       ],
       "references": [
         {
-          "arguments": [
-            {
-              "constant": true,
-              "function": null,
-              "parameter": null
-            }
-          ],
+          "arguments": [],
           "external": false,
           "from": {
             "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::test_greet#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
+          "kind": "read",
+          "resolution": "heuristic",
           "span": {
             "end": {
               "col": 17,
@@ -1455,6 +1449,6 @@
     "docs/broken.md:20: the Python fence is not valid Python and is not analysed",
     "docs/broken.md:24: the Python fence is not valid Python and is not analysed",
     "docs/broken.md:28: the Python fence is not valid Python and is not analysed",
-    "1 Python fence(s) use names they do not define or import; those are matched by name (syntactic)"
+    "1 Python fence(s) use names they do not define or import; those are matched by name (heuristic)"
   ]
 }
