@@ -66,11 +66,10 @@ fn session_registry() {
 fn session_registry_from_started_plugins() {
     let dir = project("error");
     let session = session(dir.path());
-    let started = session.start_plugins(&Default::default()).unwrap();
+    let (first, started) = session.start_plugins(&Default::default()).unwrap();
     assert!(started.registered.incomplete.is_empty());
 
     // Registries made from one start are alike and need no process of their own.
-    let first = session.registry_from(&started).unwrap();
     let second = session.registry_from(&started).unwrap();
     assert!(first.checker("local/short").is_some());
     assert_eq!(first.manifests(), second.manifests());
