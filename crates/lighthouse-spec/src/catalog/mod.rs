@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs,
     path::Path,
+    sync::OnceLock,
 };
 
 use lighthouse_model::{Resource, SCHEMA_URL_BASE, Spec, header, to_yaml, write_atomic};
@@ -49,8 +50,8 @@ pub struct Catalog {
     /// Whether the reads of the layer wait for the layers below it: a local
     /// layer reads the attributes of the packs, which `overlay` finds.
     deferred: bool,
-    /// Identifies this set of rules; see [`Catalog::version`].
-    version: String,
+    /// Identifies this set of rules, once asked for; see [`Catalog::version`].
+    version: OnceLock<String>,
     /// The projects `extends` can name: the standard ones of every pack, then
     /// the `Project` documents of the layer.
     shareable: Projects,
@@ -239,7 +240,7 @@ impl Catalog {
     /// Indexes the rules, has `validate` judge the layer, reads what the
     /// expressions of the layer (`read`, when it is a layer of its own) read of
     /// nodes, and settles what derives from the rules, once: the attributes
-    /// each reads, the version and the shareable projects.
+    /// each reads and the shareable projects.
     fn sealed(
         mut self,
         read: Option<&Env>,
@@ -280,11 +281,7 @@ impl Catalog {
             natives,
             !self.deferred,
         )?;
-        let listing: String = self
-            .rules()
-            .map(|d| format!("{}:{}\n", d.id(), d.version()))
-            .collect();
-        self.version = hash::short(&listing, 8);
+        self.version = OnceLock::new();
         self.shareable = Projects::new(
             project::standard(&self)
                 .into_iter()
@@ -486,7 +483,13 @@ impl Catalog {
     /// Identifies this set of rules: the hash of every rule's id and
     /// version, in catalog order.
     pub fn version(&self) -> &str {
-        &self.version
+        self.version.get_or_init(|| {
+            let listing: String = self
+                .rules()
+                .map(|d| format!("{}:{}\n", d.id(), d.version()))
+                .collect();
+            hash::short(&listing, 8)
+        })
     }
 }
 
