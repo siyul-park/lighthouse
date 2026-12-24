@@ -19,10 +19,10 @@ use super::Lowerer;
 /// `seq`; the lines it fills and the module it is of.
 #[derive(Debug, Clone)]
 pub(super) struct Placed {
-    pub lines: Range<usize>,
-    pub at: usize,
-    pub seq: usize,
-    pub module: String,
+    pub(crate) lines: Range<usize>,
+    pub(crate) at: usize,
+    pub(crate) seq: usize,
+    pub(crate) module: String,
 }
 
 impl Lowerer<'_> {

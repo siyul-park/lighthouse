@@ -19,30 +19,30 @@ use crate::engine::Unsettled;
 /// they are used.
 pub(crate) struct Gate<'a> {
     /// Rules enabled by the configuration.
-    pub active: &'a BTreeSet<String>,
+    pub(crate) active: &'a BTreeSet<String>,
     /// Rules that ran in this run.
-    pub selected: &'a BTreeSet<String>,
+    pub(crate) selected: &'a BTreeSet<String>,
     /// The rules that did not finish, by file (`None`: the project).
-    pub unsettled: &'a Unsettled,
+    pub(crate) unsettled: &'a Unsettled,
     /// The text of a file of the run.
-    pub text: &'a dyn Fn(&Path) -> Option<&'a str>,
+    pub(crate) text: &'a dyn Fn(&Path) -> Option<&'a str>,
     /// The rules of the catalog the run is judged by, as the nodes a directive
     /// refers to, by id.
-    pub rules: &'a BTreeMap<String, Value>,
+    pub(crate) rules: &'a BTreeMap<String, Value>,
     /// The comment syntax of a language: the language of a file, which for the
     /// code a document embeds is the language of that code.
-    pub syntax: &'a dyn Fn(&str) -> Option<&'a Comments>,
+    pub(crate) syntax: &'a dyn Fn(&str) -> Option<&'a Comments>,
 }
 
 /// What applying the directives came to.
 pub(crate) struct Applied {
     /// The findings that remain.
-    pub kept: Vec<Diagnostic>,
-    pub allowed: Vec<Suppressed>,
+    pub(crate) kept: Vec<Diagnostic>,
+    pub(crate) allowed: Vec<Suppressed>,
     /// What the directives of each file with one say, for the rules that
     /// judge them: one value per rule a directive names (one for a directive
     /// that names none), as [`directive`] describes it.
-    pub directives: BTreeMap<PathBuf, Vec<Value>>,
+    pub(crate) directives: BTreeMap<PathBuf, Vec<Value>>,
 }
 
 /// The directives of one file read in source order: what each disables, which

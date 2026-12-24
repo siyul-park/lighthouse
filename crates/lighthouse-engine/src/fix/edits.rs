@@ -15,14 +15,14 @@ use similar::TextDiff;
 /// Replaces `range` of `file`'s text with `text`; an empty range inserts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct TextEdit {
-    pub file: PathBuf,
-    pub range: Range<usize>,
-    pub text: String,
+    pub(crate) file: PathBuf,
+    pub(crate) range: Range<usize>,
+    pub(crate) text: String,
     /// Where in the file the text came from, for inserts at one place: they
     /// are applied in the order of their sources, however the edits were
     /// listed. Zero when it says nothing.
     #[serde(default)]
-    pub rank: usize,
+    pub(crate) rank: usize,
 }
 
 impl TextEdit {

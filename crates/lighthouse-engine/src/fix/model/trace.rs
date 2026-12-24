@@ -86,10 +86,10 @@ impl BatchTrace {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ToolCounts {
     pub read: usize,
-    pub search: usize,
-    pub list: usize,
-    pub edit: usize,
-    pub run: usize,
+    pub(crate) search: usize,
+    pub(crate) list: usize,
+    pub(crate) edit: usize,
+    pub(crate) run: usize,
 }
 
 #[cfg(test)]

@@ -1,6 +1,4 @@
-pub use contradictions::{
-    Contradicted, ContradictionSearch, Contradictions, Found, Orders, Unsearched,
-};
+pub use contradictions::{Contradicted, ContradictionSearch, Orders, Unsearched};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},

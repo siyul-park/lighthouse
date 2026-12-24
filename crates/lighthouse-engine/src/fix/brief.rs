@@ -59,34 +59,34 @@ pub struct Target<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Localized {
     /// The code each finding is in, once, in the order of the lines.
-    pub code: Vec<Code>,
+    pub(crate) code: Vec<Code>,
     /// The declarations, with the first line of their doc, of the symbols of
     /// the project the code uses.
-    pub uses: Vec<String>,
+    pub(crate) uses: Vec<String>,
     /// What the file imports.
-    pub imports: Vec<String>,
+    pub(crate) imports: Vec<String>,
     /// The places that refer to the symbols the fix may change (scopes
     /// `references` and `files`), each with the symbol that holds it.
-    pub sites: Vec<String>,
+    pub(crate) sites: Vec<String>,
     /// The files that hold those places, which the fix may change.
-    pub files: Vec<String>,
+    pub(crate) files: Vec<String>,
     /// How many items did not fit the budget and are not here.
-    pub left_out: usize,
+    pub(crate) left_out: usize,
     /// The files the brief shows or names: those of the code, of the symbols
     /// it uses and of the places that fit the budget, and the files it lists.
     /// What an agent opens besides these is what it went looking for.
-    pub briefed: BTreeSet<String>,
+    pub(crate) briefed: BTreeSet<String>,
 }
 
 /// The code of one extent a finding is in, as the agent is given it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Code {
-    pub path: String,
-    pub language: String,
+pub(crate) struct Code {
+    pub(crate) path: String,
+    pub(crate) language: String,
     /// The first line of `text`, from 1.
-    pub first: u32,
+    pub(crate) first: u32,
     /// The lines of the extent.
-    pub text: String,
+    pub(crate) text: String,
 }
 
 /// The rules whose safe fixes the project applies to what an agent

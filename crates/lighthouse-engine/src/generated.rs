@@ -23,7 +23,7 @@ pub(crate) struct Generated {
     files: Gitignore,
     /// The paths of the documents the project generates.
     docs: BTreeSet<PathBuf>,
-    pub markers: Markers,
+    pub(crate) markers: Markers,
 }
 
 impl Generated {

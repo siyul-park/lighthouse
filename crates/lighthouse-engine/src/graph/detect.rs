@@ -19,10 +19,10 @@ use crate::{
 /// What detect found: the listing, the content of the files `wanted`, and
 /// where the time went.
 pub(crate) struct Detected {
-    pub listing: Listing,
-    pub contents: BTreeMap<PathBuf, Content>,
-    pub timing: Detect,
-    pub notices: Vec<String>,
+    pub(crate) listing: Listing,
+    pub(crate) contents: BTreeMap<PathBuf, Content>,
+    pub(crate) timing: Detect,
+    pub(crate) notices: Vec<String>,
 }
 
 impl Engine {

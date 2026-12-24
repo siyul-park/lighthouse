@@ -9,12 +9,12 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Container {
     /// Offset of the opening bracket; `None` at file level.
-    pub open: Option<usize>,
+    pub(crate) open: Option<usize>,
     /// The closing paren of a `(` group, such as Go's `const ( ... )` block:
     /// its members depend on their place and are never moved one by one. The
     /// declarations directly inside one are the specs of a grouped
     /// declaration; a language without such groups has none there.
-    pub group: Option<usize>,
+    pub(crate) group: Option<usize>,
 }
 
 /// The bracket structure of one text.

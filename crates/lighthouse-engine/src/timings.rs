@@ -71,11 +71,11 @@ pub struct Timings {
 /// root and the time the graph took to commit.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Detect {
-    pub stat: usize,
+    pub(crate) stat: usize,
     pub read: usize,
     pub entries: usize,
     pub tree: String,
-    pub commit: Duration,
+    pub(crate) commit: Duration,
 }
 
 impl Timings {
@@ -195,18 +195,18 @@ pub struct FixTimings {
     /// it belonged to (0 before the first) and how long it took.
     pub checks: Vec<(usize, Duration)>,
     /// Asking the fixers for proposals, lowering their edits included.
-    pub propose: Duration,
+    pub(crate) propose: Duration,
     /// Applying the proposals of rounds (collision, candidate texts, check,
     /// settling and judging), the checks included.
-    pub apply: Duration,
+    pub(crate) apply: Duration,
     /// The safe follow-up fixes of what a round introduced, the checks included.
-    pub settle: Duration,
+    pub(crate) settle: Duration,
     /// Undoing the newest link of a chain that a `[fix] verify` program refused.
-    pub rollback: Duration,
+    pub(crate) rollback: Duration,
     /// Running the programs of command fixes, formatters among them.
-    pub command: Duration,
+    pub(crate) command: Duration,
     /// Verifying the hashes and writing the files.
-    pub write: Duration,
+    pub(crate) write: Duration,
 }
 
 impl FixTimings {
