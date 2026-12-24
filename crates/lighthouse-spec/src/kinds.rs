@@ -14,7 +14,7 @@
 mod content;
 mod held;
 
-use std::{path::Path, sync::Arc};
+use std::{collections::BTreeSet, path::Path, sync::Arc};
 
 use lighthouse_graph::{Digest, Error, Graph, Input, Query};
 pub use lighthouse_model::ucm::key;
@@ -41,6 +41,11 @@ pub static OVERLAY: Input<String, Option<Content>> = Input::new("overlay");
 /// The names of the files an overlay adds to a directory the file system
 /// has: files that exist only in the text of an edit not yet written.
 static VIRTUAL: Input<String, Vec<String>> = Input::new("virtual");
+
+/// The paths that had an overlay at the last walk, of whatever process. The
+/// graph keeps what was computed with them, but not the overlays: another set
+/// starts a revision, so that nothing kept is taken as verified unseen.
+static STOOD: Input<(), BTreeSet<String>> = Input::new("stood").persisted();
 
 /// What a directory holds, ignored or not.
 pub(crate) static ENTRIES: Query<String, Entries> = Query::new("entries", entries);
