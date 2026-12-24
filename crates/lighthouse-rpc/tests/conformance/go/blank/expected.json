@@ -3,88 +3,64 @@
     {
       "comments": [
         {
-          "attached_to": ".::I#interface",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 26,
+            "line": 3
           },
-          "text": "// I is implemented by T."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::A#interface",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
+          "end": {
+            "col": 29,
+            "line": 6
           },
-          "text": "// A is part of the example."
+          "start": {
+            "col": 1,
+            "line": 6
+          }
         },
         {
-          "attached_to": ".::B#interface",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 29,
+            "line": 9
           },
-          "text": "// B is part of the example."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         },
         {
-          "attached_to": ".::T#type",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 19,
+            "line": 12
           },
-          "text": "// T implements I."
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         },
         {
-          "attached_to": ".::T::M#method",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
+          "end": {
+            "col": 29,
+            "line": 15
           },
-          "text": "// M is part of the example."
+          "start": {
+            "col": 1,
+            "line": 15
+          }
         },
         {
-          "attached_to": ".::_:blank.go:21#var",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 20
-            },
-            "start": {
-              "col": 1,
-              "line": 20
-            }
+          "end": {
+            "col": 38,
+            "line": 20
           },
-          "text": "// The assertions below need no name."
+          "start": {
+            "col": 1,
+            "line": 20
+          }
         }
       ],
       "file": {
@@ -301,7 +277,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "blank.go",
@@ -360,7 +336,7 @@
             },
             "start": {
               "col": 1,
-              "line": 6
+              "line": 7
             }
           },
           "file": "blank.go",
@@ -419,7 +395,7 @@
             },
             "start": {
               "col": 1,
-              "line": 9
+              "line": 10
             }
           },
           "file": "blank.go",
@@ -478,7 +454,7 @@
             },
             "start": {
               "col": 1,
-              "line": 12
+              "line": 13
             }
           },
           "file": "blank.go",
@@ -513,7 +489,7 @@
             },
             "start": {
               "col": 1,
-              "line": 15
+              "line": 16
             }
           },
           "file": "blank.go",
@@ -569,7 +545,7 @@
             },
             "start": {
               "col": 1,
-              "line": 20
+              "line": 21
             }
           },
           "file": "blank.go",

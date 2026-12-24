@@ -157,16 +157,9 @@ fn shown(mut fragment: Fragment, snippet: &Snippet) -> Fragment {
             .retain(|reference| !dropped.contains(&reference.to));
         !holder.references.is_empty()
     });
-    fragment.comments.retain_mut(|comment| {
-        if comment
-            .attached_to
-            .as_ref()
-            .is_some_and(|id| dropped.contains(id))
-        {
-            comment.attached_to = None;
-        }
-        !hidden(comment.span.start.line)
-    });
+    fragment
+        .comments
+        .retain(|comment| !hidden(comment.start.line));
     fragment
 }
 

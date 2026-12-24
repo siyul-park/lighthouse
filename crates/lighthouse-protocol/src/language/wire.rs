@@ -544,10 +544,11 @@ pub struct Fragment {
     pub references: Vec<Holder>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
-    /// Comments of the file in source order; a plugin that does not know
-    /// comments omits the field.
+    /// The span of every comment as the lexer of the language gives it, in
+    /// source order, none joined and none inside another; a plugin that does
+    /// not know comments omits the field.
     #[serde(default)]
-    pub comments: Vec<Comment>,
+    pub comments: Vec<Span>,
 }
 
 /// Identity and classification of an indexed file.
@@ -597,10 +598,10 @@ pub struct Symbol {
     /// Project-relative path of the declaring file.
     pub file: String,
     pub span: Span,
-    /// The whole declaration, from its first leading doc comment, attribute
-    /// or annotation to its last token (capability `extent`). A spec of a
-    /// grouped declaration, such as one constant of a Go `const (...)` block,
-    /// has the spec's own lines.
+    /// The declaration's own tokens, from its first attribute, annotation or
+    /// decorator to its last token, without the comments around it
+    /// (capability `extent`). A spec of a grouped declaration, such as one
+    /// constant of a Go `const (...)` block, has the spec's own tokens.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extent: Option<Span>,
     /// Where the body of a function, method or test starts, delimiters
@@ -1038,18 +1039,6 @@ pub enum EventKind {
     /// indexes, that formats at least one argument implementing `error` (the
     /// detail is the verbs of those arguments, in order, joined by a space).
     ErrorFormat,
-}
-
-/// A comment of the file. Adjacent line comments are one comment.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Comment {
-    pub span: Span,
-    /// Source text including the comment markers (`//`, `/* */`, `#`); the
-    /// lines of one comment are joined by `\n`.
-    pub text: String,
-    /// Id of the symbol the comment is the documentation of, when known.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attached_to: Option<String>,
 }
 
 fn no_types(signature: &Signature) -> bool {

@@ -11,7 +11,8 @@ export class Lines {
   constructor(text: string) {
     this.text = text;
     this.ascii = !NON_ASCII.test(text);
-    const starts = [0];
+    // A byte order mark stands before the first line and is no part of it.
+    const starts = [text.startsWith("\uFEFF") ? 1 : 0];
     for (let i = 0; i < text.length; i++) {
       if (text.charCodeAt(i) === 10) starts.push(i + 1);
     }

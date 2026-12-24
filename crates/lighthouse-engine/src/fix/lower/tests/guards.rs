@@ -158,10 +158,11 @@ fn a_comment_that_ends_inside_a_character_does_not_refuse_the_move() {
 }
 
 #[test]
-fn a_move_leaves_code_that_a_comment_span_holds_in_place_of_its_text() {
-    // As a provider that follows a line directive may place a comment.
-    let text = "fn a() {}\n\nfn x() {}\nfn b() {}\n\nfn c() {}\n";
-    let mut case = case(text, &[("b", 4, 4), ("c", 6, 6)], vec![]);
+fn a_move_leaves_a_comment_that_stands_behind_other_text_on_its_line() {
+    // As in a quoted fence, where the text of a joined comment is not the
+    // host's bytes.
+    let text = "> // one\n> // two\nfn a() {}\n\nfn b() {}\n";
+    let mut case = case(text, &[("a", 3, 3), ("b", 5, 5)], vec![]);
     let mut fragment = Fragment {
         files: case.project.files.clone(),
         symbols: case.project.symbols.clone(),
@@ -170,13 +171,13 @@ fn a_move_leaves_code_that_a_comment_span_holds_in_place_of_its_text() {
     };
     fragment.comments = vec![Comment {
         file: FILE.into(),
-        span: span((3, 1), (3, 10)),
-        text: "// note".to_owned(),
+        span: span((1, 3), (2, 9)),
+        text: "// one\n// two".to_owned(),
         attached_to: None,
     }];
     case.project = Project::merge([fragment]);
 
-    let moved = case.run(&[after("b", "c")]).unwrap();
+    let moved = case.run(&[after("a", "b")]).unwrap();
 
-    assert_eq!(moved, "fn a() {}\n\nfn x() {}\n\nfn c() {}\n\nfn b() {}\n");
+    assert_eq!(moved, "> // one\n> // two\n\nfn b() {}\n\nfn a() {}\n");
 }

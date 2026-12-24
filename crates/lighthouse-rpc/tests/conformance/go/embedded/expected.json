@@ -3,102 +3,74 @@
     {
       "comments": [
         {
-          "attached_to": ".::Logger#interface",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
+          "end": {
+            "col": 24,
+            "line": 5
           },
-          "text": "// Logger writes lines."
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         },
         {
-          "attached_to": ".::Closer#interface",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 10
-            },
-            "start": {
-              "col": 1,
-              "line": 10
-            }
+          "end": {
+            "col": 30,
+            "line": 10
           },
-          "text": "// Closer releases resources."
+          "start": {
+            "col": 1,
+            "line": 10
+          }
         },
         {
-          "attached_to": ".::LogCloser#interface",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
+          "end": {
+            "col": 24,
+            "line": 15
           },
-          "text": "// LogCloser does both."
+          "start": {
+            "col": 1,
+            "line": 15
+          }
         },
         {
-          "attached_to": ".::Base#type",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 21
-            },
-            "start": {
-              "col": 1,
-              "line": 21
-            }
+          "end": {
+            "col": 38,
+            "line": 21
           },
-          "text": "// Base provides the shared behavior."
+          "start": {
+            "col": 1,
+            "line": 21
+          }
         },
         {
-          "attached_to": ".::Base::Log#method",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 24
-            },
-            "start": {
-              "col": 1,
-              "line": 24
-            }
+          "end": {
+            "col": 22,
+            "line": 24
           },
-          "text": "// Log writes a line."
+          "start": {
+            "col": 1,
+            "line": 24
+          }
         },
         {
-          "attached_to": ".::Base::Close#method",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 27
-            },
-            "start": {
-              "col": 1,
-              "line": 27
-            }
+          "end": {
+            "col": 23,
+            "line": 27
           },
-          "text": "// Close does nothing."
+          "start": {
+            "col": 1,
+            "line": 27
+          }
         },
         {
-          "attached_to": ".::Service#type",
-          "span": {
-            "end": {
-              "col": 73,
-              "line": 30
-            },
-            "start": {
-              "col": 1,
-              "line": 30
-            }
+          "end": {
+            "col": 73,
+            "line": 30
           },
-          "text": "// Service embeds its base by pointer and a reader from another package."
+          "start": {
+            "col": 1,
+            "line": 30
+          }
         }
       ],
       "file": {
@@ -468,7 +440,7 @@
             },
             "start": {
               "col": 1,
-              "line": 5
+              "line": 6
             }
           },
           "file": "embedded.go",
@@ -527,7 +499,7 @@
             },
             "start": {
               "col": 1,
-              "line": 10
+              "line": 11
             }
           },
           "file": "embedded.go",
@@ -586,7 +558,7 @@
             },
             "start": {
               "col": 1,
-              "line": 15
+              "line": 16
             }
           },
           "file": "embedded.go",
@@ -619,7 +591,7 @@
             },
             "start": {
               "col": 1,
-              "line": 21
+              "line": 22
             }
           },
           "file": "embedded.go",
@@ -686,7 +658,7 @@
             },
             "start": {
               "col": 1,
-              "line": 24
+              "line": 25
             }
           },
           "file": "embedded.go",
@@ -719,7 +691,7 @@
             },
             "start": {
               "col": 1,
-              "line": 27
+              "line": 28
             }
           },
           "file": "embedded.go",
@@ -748,7 +720,7 @@
             },
             "start": {
               "col": 1,
-              "line": 30
+              "line": 31
             }
           },
           "file": "embedded.go",

@@ -23,7 +23,7 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; every other call too, named by its import (`vitest::it::each`, `external`, `syntactic`) or `unresolved` (a global as written, a method by its name); `syntactic` otherwise only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
 | `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs` |
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...); the outermost one is a test symbol that holds the calls inside it |
-| `comments` | every comment (the host reads the `@generated` header) |
+| `comments` | the span of every comment (the host reads the `@generated` header) |
 
 Capabilities: `semantic-references`, `calls`, `extent`, `overlays`.
 

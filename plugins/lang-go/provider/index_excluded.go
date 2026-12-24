@@ -54,7 +54,7 @@ func (r *run) syntacticTests(rel string) {
 		d, ok := decl.(*ast.FuncDecl)
 		if ok && d.Recv == nil && isTestEntry(d.Name.Name, testEntryPrefixes...) {
 			id, name := symbolID(kindTest, module.Path, d.Name.Name), d.Name.Name
-			frag.Symbols = append(frag.Symbols, sdk.Symbol{ID: id, Kind: kindTest, Name: name, Doc: docText(d.Doc), File: rel, Span: span(fset, d.Pos(), d.End()), Visibility: visibilityOf(name, file.Name.Name == "main", hasComponent(dir, "internal"))})
+			frag.Symbols = append(frag.Symbols, sdk.Symbol{ID: id, Kind: kindTest, Name: name, Doc: docText(d.Doc), File: rel, Span: span(fset, src, d.Pos(), d.End()), Visibility: visibilityOf(name, file.Name.Name == "main", hasComponent(dir, "internal"))})
 		}
 	}
 	r.fragments[rel] = frag

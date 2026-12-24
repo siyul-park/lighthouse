@@ -3,17 +3,14 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 16,
+            "line": 1
           },
-          "text": "//go:build fast"
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         }
       ],
       "file": {
@@ -78,18 +75,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Mode#function",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 32,
+            "line": 3
           },
-          "text": "// Mode names the build flavor."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -156,7 +149,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "mode.go",

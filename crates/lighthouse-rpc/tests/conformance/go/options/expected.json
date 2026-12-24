@@ -3,74 +3,54 @@
     {
       "comments": [
         {
-          "attached_to": ".::Program#type",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 39,
+            "line": 3
           },
-          "text": "// Program is configured with options."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Option#type",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
+          "end": {
+            "col": 32,
+            "line": 6
           },
-          "text": "// Option configures a Program."
+          "start": {
+            "col": 1,
+            "line": 6
+          }
         },
         {
-          "attached_to": ".::WithName#function",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 31,
+            "line": 9
           },
-          "text": "// WithName names the program."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         },
         {
-          "attached_to": ".::WithAlias#function",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 14
-            },
-            "start": {
-              "col": 1,
-              "line": 14
-            }
+          "end": {
+            "col": 45,
+            "line": 14
           },
-          "text": "// WithAlias is an option of the named type."
+          "start": {
+            "col": 1,
+            "line": 14
+          }
         },
         {
-          "attached_to": ".::Apply#function",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 19
-            },
-            "start": {
-              "col": 1,
-              "line": 19
-            }
+          "end": {
+            "col": 51,
+            "line": 19
           },
-          "text": "// Apply is not an option: it takes two arguments."
+          "start": {
+            "col": 1,
+            "line": 19
+          }
         }
       ],
       "file": {
@@ -212,7 +192,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "options.go",
@@ -271,7 +251,7 @@
             },
             "start": {
               "col": 1,
-              "line": 6
+              "line": 7
             }
           },
           "file": "options.go",
@@ -306,7 +286,7 @@
             },
             "start": {
               "col": 1,
-              "line": 9
+              "line": 10
             }
           },
           "file": "options.go",
@@ -338,7 +318,7 @@
             },
             "start": {
               "col": 1,
-              "line": 14
+              "line": 15
             }
           },
           "file": "options.go",
@@ -370,7 +350,7 @@
             },
             "start": {
               "col": 1,
-              "line": 19
+              "line": 20
             }
           },
           "file": "options.go",

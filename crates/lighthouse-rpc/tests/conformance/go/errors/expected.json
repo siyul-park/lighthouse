@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Fine#function",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 18,
+            "line": 3
           },
-          "text": "// Fine compiles."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {
@@ -58,7 +54,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "ok.go",

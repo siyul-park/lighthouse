@@ -26,7 +26,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `syntactic` or `heuristic` where names are not settled; every other call as written: `external` through `use` (`std::mem::swap`) or `unresolved` (a method by its name, a macro with its `!`) |
 | `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs` |
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
-| `comments` | doc and line comments (the host reads the `@generated` header) |
+| `comments` | the span of every comment (the host reads the `@generated` header) |
 
 Capabilities: `calls`, `extent`, `overlays`, `source-ast`.
 

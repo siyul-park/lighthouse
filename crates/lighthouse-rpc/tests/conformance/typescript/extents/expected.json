@@ -3,112 +3,94 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
+          "end": {
+            "col": 51,
+            "line": 1
           },
-          "text": "// Header comment kept apart from the declaration."
+          "start": {
+            "col": 1,
+            "line": 1
+          }
         },
         {
-          "attached_to": "src/index::Thing#type",
-          "span": {
-            "end": {
-              "col": 4,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 4,
+            "line": 5
           },
-          "text": "/**\n * Documented.\n */"
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": "src/index::Thing::value#field",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 8
-            },
-            "start": {
-              "col": 3,
-              "line": 8
-            }
+          "end": {
+            "col": 20,
+            "line": 8
           },
-          "text": "/** Field doc. */"
+          "start": {
+            "col": 3,
+            "line": 8
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 9
-            },
-            "start": {
-              "col": 14,
-              "line": 9
-            }
+          "end": {
+            "col": 25,
+            "line": 9
           },
-          "text": "// trailing"
+          "start": {
+            "col": 14,
+            "line": 9
+          }
         },
         {
-          "attached_to": "src/index::Thing::method#method",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 12
-            },
-            "start": {
-              "col": 3,
-              "line": 11
-            }
+          "end": {
+            "col": 18,
+            "line": 11
           },
-          "text": "// leading line\n  // leading line two"
+          "start": {
+            "col": 3,
+            "line": 11
+          }
         },
         {
-          "attached_to": "src/index::single#const",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 21
-            },
-            "start": {
-              "col": 1,
-              "line": 21
-            }
+          "end": {
+            "col": 22,
+            "line": 12
           },
-          "text": "/** One. */"
+          "start": {
+            "col": 3,
+            "line": 12
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 22
-            },
-            "start": {
-              "col": 26,
-              "line": 22
-            }
+          "end": {
+            "col": 12,
+            "line": 21
           },
-          "text": "// after single"
+          "start": {
+            "col": 1,
+            "line": 21
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 29
-            },
-            "start": {
-              "col": 8,
-              "line": 29
-            }
+          "end": {
+            "col": 41,
+            "line": 22
           },
-          "text": "// red"
+          "start": {
+            "col": 26,
+            "line": 22
+          }
+        },
+        {
+          "end": {
+            "col": 14,
+            "line": 29
+          },
+          "start": {
+            "col": 8,
+            "line": 29
+          }
         }
       ],
       "file": {
@@ -208,7 +190,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 6
             }
           },
           "file": "src/index.ts",
@@ -231,12 +213,12 @@
           "doc": "Field doc.",
           "extent": {
             "end": {
-              "col": 25,
+              "col": 13,
               "line": 9
             },
             "start": {
               "col": 3,
-              "line": 8
+              "line": 9
             }
           },
           "file": "src/index.ts",
@@ -271,7 +253,7 @@
             },
             "start": {
               "col": 3,
-              "line": 11
+              "line": 13
             }
           },
           "file": "src/index.ts",
@@ -329,12 +311,12 @@
           "doc": "One.",
           "extent": {
             "end": {
-              "col": 41,
+              "col": 25,
               "line": 22
             },
             "start": {
               "col": 1,
-              "line": 21
+              "line": 22
             }
           },
           "file": "src/index.ts",

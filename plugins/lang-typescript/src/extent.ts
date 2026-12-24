@@ -3,22 +3,10 @@ import type { Decl } from "./symbols.ts";
 import type { Lines } from "./extent/lines.ts";
 import type { Span } from "./sdk/wire.ts";
 
-/** The whole of a declaration: the comments that lead it without a blank line, through its last token and a comment that trails it. */
+/** The whole of a declaration, from its first token to its last. */
 export function extentOf(decl: Decl, file: ts.SourceFile, lines: Lines): Span | undefined {
   const nodes = extentNodes(decl);
-  if (nodes === undefined) return undefined;
-  const first = nodes[0]!;
-  const last = nodes[nodes.length - 1]!;
-  let from = first.getStart(file);
-  let to = last.end;
-  const leading = ts.getLeadingCommentRanges(file.text, first.pos) ?? [];
-  for (let i = leading.length - 1; i >= 0; i--) {
-    const comment = leading[i]!;
-    if (lines.line(comment.end) + 1 >= lines.line(from)) from = comment.pos;
-    else break;
-  }
-  for (const comment of ts.getTrailingCommentRanges(file.text, last.end) ?? []) to = Math.max(to, comment.end);
-  return lines.span(from, to);
+  return nodes && lines.span(nodes[0]!.getStart(file), nodes[nodes.length - 1]!.end);
 }
 
 /** The documentation comment of a declaration: the last JSDoc block before it, without its markers. */

@@ -170,9 +170,8 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		comments := onlyFragment(t, result).Comments
 		require.Len(t, comments, 1)
-		require.Equal(t, "// shows the greeting", comments[0].Text)
-		require.Equal(t, 1, comments[0].Span.Start.Line)
-		require.Equal(t, 1, comments[0].Span.Start.Col)
+		require.Equal(t, sdk.Position{Line: 1, Col: 1}, comments[0].Start)
+		require.Equal(t, sdk.Position{Line: 1, Col: 22}, comments[0].End)
 	})
 
 	t.Run("the wrapper of statements is no symbol and no place", func(t *testing.T) {

@@ -47,6 +47,11 @@ pub use requirement::{Requirement, Requirements, Unmet};
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};
 
+/// The name of the function that stands for the statements a module runs when
+/// it loads. A provider declares it so that the uses those statements make have
+/// an owner; it is no declaration to place, and no comment documents it.
+pub const MODULE_BODY: &str = "<module>";
+
 /// Provider feature that rules may require.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
@@ -678,17 +683,16 @@ pub struct Comment {
     /// Source text with the comment markers; adjacent line comments form one
     /// comment, their lines joined by `\n`.
     pub text: String,
-    /// The symbol this comment is the documentation of, when the provider
-    /// knows.
+    /// The symbol this comment is the documentation of, as the host settles it.
     #[serde(default)]
     pub attached_to: Option<SymbolId>,
 }
 
 impl Comment {
-    /// Whether the comment speaks of what holds it (`//!`, `/*!`), not of what
-    /// follows.
-    pub fn is_inner(&self) -> bool {
-        self.text.starts_with("//!") || self.text.starts_with("/*!")
+    /// Whether a comment of this text speaks of what holds it (`//!`, `/*!`),
+    /// not of what follows.
+    pub fn is_inner(text: &str) -> bool {
+        text.starts_with("//!") || text.starts_with("/*!")
     }
 }
 

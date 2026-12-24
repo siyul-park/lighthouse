@@ -240,7 +240,7 @@
           "file": "docs/crlf.md",
           "span": {
             "end": {
-              "col": 11,
+              "col": 10,
               "line": 5
             },
             "start": {
@@ -849,7 +849,22 @@
           "text": "// t"
         },
         {
-          "attached_to": "docs/.lighthouse-snippets/guide.md.19::led#function",
+          "attached_to": null,
+          "file": "docs/guide.md",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 108
+            },
+            "start": {
+              "col": 1,
+              "line": 108
+            }
+          },
+          "text": "// shown"
+        },
+        {
+          "attached_to": null,
           "file": "docs/guide.md",
           "span": {
             "end": {
@@ -1358,8 +1373,8 @@
               "line": 28
             },
             "start": {
-              "col": 3,
-              "line": 27
+              "col": 1,
+              "line": 28
             }
           },
           "span": {
@@ -1658,7 +1673,7 @@
           "doc": "doc",
           "extent": {
             "end": {
-              "col": 13,
+              "col": 18,
               "line": 103
             },
             "start": {
@@ -1697,7 +1712,7 @@
             },
             "start": {
               "col": 3,
-              "line": 107
+              "line": 109
             }
           },
           "span": {
@@ -1730,8 +1745,8 @@
               "line": 116
             },
             "start": {
-              "col": 1,
-              "line": 114
+              "col": 3,
+              "line": 115
             }
           },
           "span": {

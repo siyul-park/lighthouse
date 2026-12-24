@@ -3,10 +3,12 @@ package provider
 import (
 	"bytes"
 	"go/ast"
+	"go/parser"
 	"go/scanner"
 	"go/token"
 	"go/types"
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,11 +38,13 @@ type unit struct {
 	internal bool
 	test     bool
 	seen     map[referenceKey]bool
-	cmap     ast.CommentMap
 	blocks   []declBlock
 	// lines are where the lines of src start, when the parser read another file
 	// in its place, as cgo writes one; nil when it read src.
 	lines []int
+	// ends are where the declarations of such a file end in src, by where the
+	// written file ends them: a name cgo replaced is as long in neither.
+	ends map[token.Pos]sdk.Position
 }
 
 // referenceKey identifies an emitted reference: the same relation at another
@@ -75,15 +79,15 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 		internal: hasComponent(dir, "internal"),
 		test:     strings.HasSuffix(rel, "_test.go"),
 		seen:     map[referenceKey]bool{},
-		cmap:     ast.NewCommentMap(pkg.Fset, file, file.Comments),
 	}
-	if pkg.Fset.File(file.Pos()).Name() != pkg.Fset.Position(file.Package).Filename {
+	if _, rewritten := sourceFile(pkg, file); rewritten {
 		u.lines = []int{0}
 		for at, b := range src {
 			if b == '\n' {
 				u.lines = append(u.lines, at+1)
 			}
 		}
+		u.ends = u.sourceEnds()
 	}
 	if u.test && strings.HasSuffix(file.Name.Name, "_test") {
 		u.module = dir + moduleSuffixTest
@@ -103,20 +107,58 @@ func (u *unit) place(s *snippet) {
 	}
 }
 
-// position is where pos lies. In a region it is the line of the text, after the
-// head of the plugin's own, whatever a line directive of the text says.
-func (u *unit) position(pos token.Pos) sdk.Position {
-	s := u.snippet
-	if s == nil {
-		return position(u.fset, pos)
+// sourceEnds pairs each declaration of the file cgo wrote with the one of src
+// that starts where it does, and gives the end src has for it.
+func (u *unit) sourceEnds() map[token.Pos]sdk.Position {
+	type start struct {
+		offset int
+		kind   reflect.Type
 	}
-	p := u.fset.PositionFor(pos, false)
-	return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+	declarations := func(file *ast.File, found func(ast.Node)) {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n.(type) {
+			case *ast.FuncDecl, *ast.GenDecl, *ast.TypeSpec, *ast.ValueSpec, *ast.Field:
+				found(n)
+			}
+			return true
+		})
+	}
+	fset := token.NewFileSet()
+	// What src cannot be parsed into is not paired.
+	parsed, _ := parser.ParseFile(fset, "", u.src, parser.SkipObjectResolution)
+	written := map[start]sdk.Position{}
+	declarations(parsed, func(n ast.Node) {
+		at := start{fset.PositionFor(n.Pos(), false).Offset, reflect.TypeOf(n)}
+		written[at] = placed(fset.Position(n.End()), u.src)
+	})
+	ends := map[token.Pos]sdk.Position{}
+	declarations(u.file, func(n ast.Node) {
+		offset, held := u.offset(n.Pos())
+		if end, ok := written[start{offset, reflect.TypeOf(n)}]; held && ok {
+			ends[n.End()] = end
+		}
+	})
+	return ends
+}
+
+// position is where pos lies. A file read as written is placed by its own
+// offsets, whatever a line directive says; one that cgo wrote by its line
+// directives, which lead back to src; a region by the line of its text, after
+// the head of the plugin's own.
+func (u *unit) position(pos token.Pos) sdk.Position {
+	if s := u.snippet; s != nil {
+		p := u.fset.PositionFor(pos, false)
+		return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
+	}
+	if end, ok := u.ends[pos]; ok {
+		return end
+	}
+	return placed(u.fset.PositionFor(pos, u.lines != nil), u.src)
 }
 
 // offset is where pos lies in src, and false when it lies outside it. The
 // offsets of a file written in place of src are not those of src: there the
-// line directives, which position obeys, lead back to it.
+// line directives lead back to it.
 func (u *unit) offset(pos token.Pos) (int, bool) {
 	if u.lines == nil {
 		at := u.fset.PositionFor(pos, false).Offset
@@ -136,7 +178,7 @@ func (u *unit) span(from, to token.Pos) sdk.Span {
 }
 
 // fragment collects the symbols, references, function summaries and test cases of
-// the file, plus its comment groups.
+// the file, plus its comments.
 func (u *unit) fragment() *sdk.Fragment {
 	u.imports()
 	for _, decl := range u.file.Decls {
@@ -188,31 +230,18 @@ func (u *unit) imports() {
 	}
 }
 
-// comments reports every comment group of the file. A group that ends on the
-// line before a symbol starts is attached to that symbol.
+// comments reports every comment of the file, in source order.
 func (u *unit) comments() {
-	startingAt := map[int]string{}
-	for _, s := range u.frag.Symbols {
-		if _, taken := startingAt[s.Span.Start.Line]; !taken {
-			startingAt[s.Span.Start.Line] = s.ID
-		}
-	}
+	end := 0
 	for _, group := range u.file.Comments {
-		at, ok := u.commentRange(group)
-		if !ok {
-			continue
+		for _, c := range group.List {
+			// A line directive of a file cgo wrote can lead back to a comment
+			// that was reported already.
+			if at, length, held := u.commentBytes(c); held && at >= end {
+				end = at + length
+				u.frag.Comments = append(u.frag.Comments, u.span(c.Slash, c.Slash+token.Pos(length)))
+			}
 		}
-		span := u.span(at.pos, at.end)
-		lineStart := bytes.LastIndexByte(u.src[:at.from], '\n') + 1
-		attached := ""
-		if len(bytes.TrimSpace(u.src[lineStart:at.from])) == 0 {
-			attached = startingAt[span.End.Line+1]
-		}
-		u.frag.Comments = append(u.frag.Comments, sdk.Comment{
-			Span:       span,
-			Text:       strings.ReplaceAll(string(u.src[at.from:at.to]), "\r\n", "\n"),
-			AttachedTo: attached,
-		})
 	}
 }
 

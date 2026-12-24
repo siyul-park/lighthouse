@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.19"
+const ProtocolVersion = "0.20"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -309,17 +309,6 @@ type Span struct {
 	Start Position `json:"start"`
 }
 
-// Comment: A comment of the file. Adjacent line comments are one comment.
-type Comment struct {
-	// Id of the symbol the comment is the documentation of, when known.
-	AttachedTo string `json:"attached_to,omitempty"`
-	// `end` is exclusive.
-	Span Span `json:"span"`
-	// Source text including the comment markers (`//`, `/* */`, `#`); the
-	// lines of one comment are joined by `\n`.
-	Text string `json:"text"`
-}
-
 // FileInfo: Identity and classification of an indexed file.
 type FileInfo struct {
 	// What the provider says of the file besides that, by name, as the
@@ -532,10 +521,10 @@ type Symbol struct {
 	// A field that embeds its type (a Go field written without a name), whose
 	// methods the struct gets as its own.
 	Embedded bool `json:"embedded,omitempty"`
-	// The whole declaration, from its first leading doc comment, attribute
-	// or annotation to its last token (capability `extent`). A spec of a
-	// grouped declaration, such as one constant of a Go `const (...)` block,
-	// has the spec's own lines.
+	// The declaration's own tokens, from its first attribute, annotation or
+	// decorator to its last token, without the comments around it
+	// (capability `extent`). A spec of a grouped declaration, such as one
+	// constant of a Go `const (...)` block, has the spec's own tokens.
 	Extent *Span `json:"extent,omitempty"`
 	// Project-relative path of the declaring file.
 	File string `json:"file"`
@@ -584,9 +573,10 @@ type Symbol struct {
 
 // Fragment: Code-model contribution of one file.
 type Fragment struct {
-	// Comments of the file in source order; a plugin that does not know
-	// comments omits the field.
-	Comments []Comment `json:"comments"`
+	// The span of every comment as the lexer of the language gives it, in
+	// source order, none joined and none inside another; a plugin that does
+	// not know comments omits the field.
+	Comments []Span `json:"comments"`
 	// Identity and classification of an indexed file.
 	File      FileInfo          `json:"file"`
 	Functions []FunctionSummary `json:"functions"`

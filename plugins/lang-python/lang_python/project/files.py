@@ -241,4 +241,4 @@ def decode(data: bytes) -> str:
         encoding, _ = tokenize.detect_encoding(lambda: next(lines, b""))
     except (SyntaxError, LookupError):
         encoding = "utf-8"
-    return data.decode(encoding, errors="replace").replace("\r\n", "\n").replace("\ufeff", "", 1)
+    return data.decode(encoding, errors="replace").replace("\r\n", "\n").removeprefix("\ufeff")

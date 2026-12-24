@@ -3,58 +3,54 @@
     {
       "comments": [
         {
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 21,
+            "line": 3
           },
-          "text": "// ---- Helpers ----"
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Run#function",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
+          "end": {
+            "col": 23,
+            "line": 5
           },
-          "text": "// Run runs the thing.\n// It returns one."
+          "start": {
+            "col": 1,
+            "line": 5
+          }
         },
         {
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 8
-            },
-            "start": {
-              "col": 9,
-              "line": 8
-            }
+          "end": {
+            "col": 19,
+            "line": 6
           },
-          "text": "// trailing"
+          "start": {
+            "col": 1,
+            "line": 6
+          }
         },
         {
-          "attached_to": ".::Block#var",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 20,
+            "line": 8
           },
-          "text": "/* block comment */"
+          "start": {
+            "col": 9,
+            "line": 8
+          }
+        },
+        {
+          "end": {
+            "col": 20,
+            "line": 12
+          },
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         }
       ],
       "file": {
@@ -116,7 +112,7 @@
             },
             "start": {
               "col": 1,
-              "line": 5
+              "line": 7
             }
           },
           "file": "c.go",
@@ -144,7 +140,7 @@
             },
             "start": {
               "col": 1,
-              "line": 12
+              "line": 13
             }
           },
           "file": "c.go",

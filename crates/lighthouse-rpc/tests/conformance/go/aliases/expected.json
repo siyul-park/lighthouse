@@ -3,74 +3,54 @@
     {
       "comments": [
         {
-          "attached_to": ".::Store#type",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 23,
+            "line": 3
           },
-          "text": "// Store keeps values."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         },
         {
-          "attached_to": ".::Repo#type",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
+          "end": {
+            "col": 35,
+            "line": 6
           },
-          "text": "// Repo is another name for Store."
+          "start": {
+            "col": 1,
+            "line": 6
+          }
         },
         {
-          "attached_to": ".::Handler#type",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 9
-            },
-            "start": {
-              "col": 1,
-              "line": 9
-            }
+          "end": {
+            "col": 32,
+            "line": 9
           },
-          "text": "// Handler is a callback shape."
+          "start": {
+            "col": 1,
+            "line": 9
+          }
         },
         {
-          "attached_to": ".::Reader#interface",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 12
-            },
-            "start": {
-              "col": 1,
-              "line": 12
-            }
+          "end": {
+            "col": 24,
+            "line": 12
           },
-          "text": "// Reader reads values."
+          "start": {
+            "col": 1,
+            "line": 12
+          }
         },
         {
-          "attached_to": ".::Store::Read#method",
-          "span": {
-            "end": {
-              "col": 76,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
+          "end": {
+            "col": 76,
+            "line": 15
           },
-          "text": "// Read returns the value count; its receiver is spelled through the alias."
+          "start": {
+            "col": 1,
+            "line": 15
+          }
         }
       ],
       "file": {
@@ -217,7 +197,7 @@
             },
             "start": {
               "col": 1,
-              "line": 3
+              "line": 4
             }
           },
           "file": "aliases.go",
@@ -280,7 +260,7 @@
             },
             "start": {
               "col": 1,
-              "line": 6
+              "line": 7
             }
           },
           "file": "aliases.go",
@@ -313,7 +293,7 @@
             },
             "start": {
               "col": 1,
-              "line": 9
+              "line": 10
             }
           },
           "file": "aliases.go",
@@ -344,7 +324,7 @@
             },
             "start": {
               "col": 1,
-              "line": 12
+              "line": 13
             }
           },
           "file": "aliases.go",
@@ -404,7 +384,7 @@
             },
             "start": {
               "col": 1,
-              "line": 15
+              "line": 16
             }
           },
           "file": "aliases.go",

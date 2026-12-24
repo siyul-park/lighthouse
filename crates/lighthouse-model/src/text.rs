@@ -29,8 +29,9 @@ pub fn eol_of(text: &str) -> &'static str {
 /// `at` with its byte column turned into a count of UTF-16 code units of the
 /// line in `text`; a position outside the text is returned as it is.
 pub fn utf16_position(text: &str, at: Position) -> Position {
-    let line = text.split('\n').nth(at.line.saturating_sub(1) as usize);
-    let Some(line) = line else { return at };
+    let Some(line) = line_of(text, at.line) else {
+        return at;
+    };
     let end = (at.col.saturating_sub(1) as usize).min(line.len());
     let col = line.get(..end).map_or(at.col, |head| {
         u32::try_from(head.encode_utf16().count()).map_or(at.col, |n| n + 1)
@@ -43,8 +44,9 @@ pub fn utf16_position(text: &str, at: Position) -> Position {
 /// the line is clamped to it, and a position outside the text is returned as
 /// it is.
 pub fn byte_position(text: &str, at: Position, unit: ColumnUnit) -> Position {
-    let line = text.split('\n').nth(at.line.saturating_sub(1) as usize);
-    let Some(line) = line else { return at };
+    let Some(line) = line_of(text, at.line) else {
+        return at;
+    };
     let wanted = at.col.saturating_sub(1) as usize;
     let mut counted = 0;
     let mut bytes = line.len();
@@ -74,4 +76,11 @@ pub fn squash(text: &str) -> String {
 /// `path` with `/` as its separator, as documents and reports spell paths.
 pub fn slashed(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
+}
+
+/// The 1-based line `number` of `text` as columns count it: a byte order mark
+/// is no part of the first.
+fn line_of(text: &str, number: u32) -> Option<&str> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.split('\n').nth(number.saturating_sub(1) as usize)
 }

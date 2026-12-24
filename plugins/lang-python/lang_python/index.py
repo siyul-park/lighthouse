@@ -110,16 +110,13 @@ class Unit:
             if decl.body is None:
                 continue
             functions.append(self.functions.summary(decl, self._function_scope(decl)))
-        starts = {}
-        for symbol in symbols:
-            starts.setdefault(symbol["span"]["start"]["line"], symbol["id"])
         fragment: Fragment = {
             "file": {"path": self.rel},
             "modules": [self._module_record(decls.module)],
             "symbols": symbols,
             "references": self.references,
             "functions": functions,
-            "comments": self.parsed.tokens.grouped(starts),
+            "comments": self.parsed.tokens.comments,
         }
         return Indexed(fragment, self.uses.unresolved_imports, self.uses.guessed)
 
@@ -145,7 +142,7 @@ class Unit:
         if decl.owner is not None:
             symbol["owner"] = decl.owner.id
         if decl.name != MODULE_BODY:
-            extent = extent_of(decl, self.parsed.tokens, lines)
+            extent = extent_of(decl, lines)
             if extent is not None:
                 symbol["extent"] = extent
             doc = doc_of(decl)

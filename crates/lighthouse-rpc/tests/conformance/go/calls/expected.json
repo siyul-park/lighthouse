@@ -3,46 +3,34 @@
     {
       "comments": [
         {
-          "attached_to": ".::Guard#type",
-          "span": {
-            "end": {
-              "col": 75,
-              "line": 11
-            },
-            "start": {
-              "col": 1,
-              "line": 11
-            }
+          "end": {
+            "col": 75,
+            "line": 11
           },
-          "text": "// Guard embeds a type of the standard library, whose methods it promotes."
+          "start": {
+            "col": 1,
+            "line": 11
+          }
         },
         {
-          "attached_to": ".::label#const",
-          "span": {
-            "end": {
-              "col": 67,
-              "line": 16
-            },
-            "start": {
-              "col": 1,
-              "line": 16
-            }
+          "end": {
+            "col": 67,
+            "line": 16
           },
-          "text": "// label is a named constant: Go states it as a constant argument."
+          "start": {
+            "col": 1,
+            "line": 16
+          }
         },
         {
-          "attached_to": ".::Run#function",
-          "span": {
-            "end": {
-              "col": 80,
-              "line": 19
-            },
-            "start": {
-              "col": 1,
-              "line": 19
-            }
+          "end": {
+            "col": 80,
+            "line": 19
           },
-          "text": "// Run calls what the project declares, what it does not, and a function value."
+          "start": {
+            "col": 1,
+            "line": 19
+          }
         }
       ],
       "file": {
@@ -426,7 +414,7 @@
             },
             "start": {
               "col": 1,
-              "line": 11
+              "line": 12
             }
           },
           "file": "calls.go",
@@ -522,7 +510,7 @@
             },
             "start": {
               "col": 1,
-              "line": 16
+              "line": 17
             }
           },
           "file": "calls.go",
@@ -554,7 +542,7 @@
             },
             "start": {
               "col": 1,
-              "line": 19
+              "line": 20
             }
           },
           "file": "calls.go",

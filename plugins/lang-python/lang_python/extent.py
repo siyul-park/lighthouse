@@ -2,13 +2,10 @@
 
 import ast
 import inspect
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from lang_python.symbols import FUNCTION_NODES, Body, Decl
 from lang_python.sdk.wire import Position, Span
-
-if TYPE_CHECKING:
-    from lang_python.comments import Tokens
 
 
 def position(line: int, col: int) -> Position:
@@ -84,21 +81,12 @@ def _end_of(decl: Decl, first: ast.stmt, last: ast.stmt) -> tuple[int, int]:
     return last.end_lineno, last.end_col_offset  # type: ignore[return-value]
 
 
-def extent_of(decl: Decl, tokens: "Tokens", lines: Lines) -> Span | None:
-    """The whole declaration: leading comments without a blank line, decorators through the last token,
-    an attribute docstring and a comment that trails it."""
+def extent_of(decl: Decl, lines: Lines) -> Span | None:
+    """The whole declaration: from its first decorator through its last token, or the docstring of an attribute."""
     if decl.instance or not decl.statements or decl.statements[0] is None:
         return None
     first = decl.statements[0]
-    line, col = start_of(first, lines)
-    lead = tokens.leading(line)
-    if lead is not None:
-        line, col = lead.line, lead.col
-    end_line, end_col = _end_of(decl, first, _last_statement(decl))
-    trailing = tokens.trailing(end_line, end_col)
-    if trailing is not None:
-        end_col = trailing.end_col
-    return span(line, col, end_line, end_col)
+    return span(*start_of(first, lines), *_end_of(decl, first, _last_statement(decl)))
 
 
 def body_of(body: Body, lines: Lines) -> Span:

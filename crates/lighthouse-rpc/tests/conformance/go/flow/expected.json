@@ -3,18 +3,14 @@
     {
       "comments": [
         {
-          "attached_to": ".::Level#type",
-          "span": {
-            "end": {
-              "col": 73,
-              "line": 156
-            },
-            "start": {
-              "col": 1,
-              "line": 156
-            }
+          "end": {
+            "col": 73,
+            "line": 156
           },
-          "text": "// Level is a defined type, Handler an alias of a written function type."
+          "start": {
+            "col": 1,
+            "line": 156
+          }
         }
       ],
       "file": {
@@ -1604,7 +1600,7 @@
             },
             "start": {
               "col": 1,
-              "line": 156
+              "line": 157
             }
           },
           "file": "flow.go",

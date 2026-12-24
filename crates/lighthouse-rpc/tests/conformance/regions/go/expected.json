@@ -1130,7 +1130,7 @@
           "doc": null,
           "extent": {
             "end": {
-              "col": 12,
+              "col": 19,
               "line": 70
             },
             "start": {
@@ -1189,7 +1189,7 @@
           "doc": "Line one\nline two",
           "extent": {
             "end": {
-              "col": 19,
+              "col": 29,
               "line": 87
             },
             "start": {

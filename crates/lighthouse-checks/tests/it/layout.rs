@@ -1,11 +1,11 @@
 //! The vocabulary the ordering checks share.
 
 use lighthouse_checks::layout::{
-    MODULE_BODY, declarations, declarations_in, exposed, is_declaration, owner_key,
+    declarations, declarations_in, exposed, is_declaration, owner_key,
 };
 use lighthouse_model::{
     Position, Span,
-    ucm::{File, Fragment, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
+    ucm::{File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
 };
 use lighthouse_plugin::{Context, Text, Workspace};
 

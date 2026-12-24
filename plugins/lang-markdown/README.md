@@ -13,16 +13,16 @@ The Markdown host-file provider: parses Markdown files with `comrak` (pinned, Gi
 - `main.rs`: the entry, `language::serve(HostProvider::new(Markdown))`.
 - `provider.rs`: the parser: the document as `{"kind": "document", "children": [...]}`, a range for every node the parser locates; and the language (`markdown`, globs `**/*.md`, `**/*.markdown`).
 - `regions.rs`: where a code block's text lies, line by line through the indentation lists and blockquotes remove; `regions/fence.rs`: the info string of a fence and the provider key it names; `regions/lines.rs`: the lines of the text and the byte offsets of the parser's line and column positions.
-- No `symbols` and no `comments`: Markdown declares nothing and keeps no comments.
+- No `symbols`: Markdown declares nothing.
 
 ## Attributes and capabilities
 
-The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
+The fragment of a host file is the file alone (so file rules see it) and its comments; the tree is the `Source`.
 
 | Attribute | Source |
 | --- | --- |
 | `source` | the document tree and its map, for files asked with `source_ast` |
-| `comments` | none |
+| `comments` | the span of every HTML comment |
 
 Capabilities: `source-ast`, `overlays`.
 

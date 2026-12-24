@@ -387,14 +387,16 @@ fn one_of_two_equal_comments_is_accepted_and_the_other_stays_reported() {
 }
 
 #[test]
-fn a_comment_a_next_line_directive_would_join_is_suppressed_in_the_log() {
+fn a_directive_above_a_comment_stays_apart_from_it_and_waives_it() {
     let source = "// TODO: first\npub fn a() {}\n\n// TODO: second\npub fn b() {}\n";
     let dir = rust("", &[("src/lib.rs", source)]);
 
     let said = suppress(&dir, NO_TODO, "src/lib.rs", "tracked");
 
-    assert_eq!(said["suppression"]["kind"], "external", "{said}");
-    assert!(said["suppression"]["refused"].is_string(), "{said}");
-    assert_eq!(read(&dir, "src/lib.rs"), source);
-    assert_eq!(reported(&dir, NO_TODO), (1, 0));
+    assert_eq!(said["suppression"]["kind"], "inSource", "{said}");
+    assert_eq!(
+        read(&dir, "src/lib.rs"),
+        format!("// lighthouse:disable-next-line design/no-todo -- tracked\n{source}")
+    );
+    assert_eq!(reported(&dir, NO_TODO), (1, 1));
 }

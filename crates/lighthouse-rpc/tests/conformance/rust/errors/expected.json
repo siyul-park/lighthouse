@@ -21,18 +21,14 @@
     {
       "comments": [
         {
-          "attached_to": "errors::fine#function",
-          "span": {
-            "end": {
-              "col": 49,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
+          "end": {
+            "col": 49,
+            "line": 3
           },
-          "text": "/// Fine: a file beside one that does not parse."
+          "start": {
+            "col": 1,
+            "line": 3
+          }
         }
       ],
       "file": {

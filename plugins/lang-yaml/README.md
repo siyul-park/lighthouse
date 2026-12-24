@@ -11,16 +11,17 @@ The YAML host-file provider: parses YAML files with `saphyr` and returns each do
 - `main.rs`: the entry, `language::serve(HostProvider::new(Yaml))`.
 - `provider.rs`: the parser: the documents as `{"kind": "Stream", "documents": [...]}`, with a range for every node; and the language (`yaml`, globs `**/*.yaml`, `**/*.yml`).
 - `regions.rs`: the text of a string scalar and the host bytes of each decoded byte: plain, quoted with escapes and folding, and block (`|`, `>`).
-- No `symbols` and no `comments`: the parser drops comments.
+- `comments.rs`: the `#` comments, found in the text outside every scalar, since the parser drops them.
+- No `symbols`.
 
 ## Attributes and capabilities
 
-The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
+The fragment of a host file is the file alone (so file rules see it) and its comments; the tree is the `Source`.
 
 | Attribute | Source |
 | --- | --- |
 | `source` | the stream tree and its map, for files asked with `source_ast` |
-| `comments` | none: the parser drops them |
+| `comments` | the span of every comment |
 
 Capabilities: `source-ast`, `overlays`.
 

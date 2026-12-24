@@ -474,12 +474,6 @@ func unwrap(f *sdk.Fragment, wrapper string) *sdk.Fragment {
 	}
 	f.Symbols = symbols
 	f.Functions = slices.DeleteFunc(slices.Clone(f.Functions), func(s sdk.FunctionSummary) bool { return dropped[s.Symbol] })
-	f.Comments = slices.Clone(f.Comments)
-	for i := range f.Comments {
-		if dropped[f.Comments[i].AttachedTo] {
-			f.Comments[i].AttachedTo = ""
-		}
-	}
 	held := make([]sdk.Holder, 0, len(f.References))
 	for _, holder := range f.References {
 		if dropped[holder.From.Symbol] {

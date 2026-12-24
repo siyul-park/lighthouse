@@ -8,7 +8,7 @@ use comrak::{
     parse_document,
 };
 use lighthouse_protocol::{
-    Comment, Comments, Mapping, Position, Span,
+    Comments, LineIndex, Mapping, Span,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -44,9 +44,10 @@ impl HostParser for Markdown {
 
 struct Walk<'t> {
     lines: Lines<'t>,
+    positions: LineIndex<'t>,
     mapping: BTreeMap<String, Mapping>,
     /// The HTML comments of the document, in source order.
-    comments: Vec<Comment>,
+    comments: Vec<Span>,
 }
 
 impl Walk<'_> {
@@ -68,11 +69,11 @@ impl Walk<'_> {
         let mut entry = Mapping::default();
         match &data.value {
             NodeValue::HtmlBlock(html) if html.literal.trim_start().starts_with("<!--") => {
-                self.comment(range, sourcepos.start.line, sourcepos.start.column);
+                self.comment(range);
                 fields(&mut object, &data.value);
             }
             NodeValue::HtmlInline(html) if html.starts_with("<!--") => {
-                self.comment(range, sourcepos.start.line, sourcepos.start.column);
+                self.comment(range);
                 fields(&mut object, &data.value);
             }
             NodeValue::CodeBlock(code) => {
@@ -110,36 +111,17 @@ impl Walk<'_> {
         Ok(Value::Object(object))
     }
 
-    /// Keeps the HTML comment that lies in `range` and starts at the one-based
-    /// `line` and byte `column`: its source text with the markers, which is
-    /// what a directive is read from.
-    fn comment(&mut self, range: Option<[usize; 2]>, line: usize, column: usize) {
+    /// Keeps the HTML comment that lies in `range`, without the line break
+    /// after it.
+    fn comment(&mut self, range: Option<[usize; 2]>) {
         let Some([from, to]) = range else { return };
         let Some(source) = self.lines.text().get(from..to) else {
             return;
         };
-        let text = source.trim_end_matches(['\n', '\r']);
-        let (line, column) = (line as u32, column as u32);
-        let breaks = text.matches('\n').count() as u32;
-        let tail = text.rsplit('\n').next().unwrap_or_default().len() as u32;
-        let end = if breaks == 0 {
-            Position {
-                line,
-                col: column + tail,
-            }
-        } else {
-            Position {
-                line: line + breaks,
-                col: tail + 1,
-            }
-        };
-        self.comments.push(Comment {
-            span: Span {
-                start: Position { line, col: column },
-                end,
-            },
-            text: text.to_owned(),
-            attached_to: None,
+        let to = from + source.trim_end_matches(['\n', '\r']).len();
+        self.comments.push(Span {
+            start: self.positions.position(from),
+            end: self.positions.position(to),
         });
     }
 
@@ -242,6 +224,7 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
     let root = parse_document(&arena, text, &options());
     let mut walk = Walk {
         lines: Lines::new(text),
+        positions: LineIndex::new(text),
         mapping: BTreeMap::new(),
         comments: Vec::new(),
     };
