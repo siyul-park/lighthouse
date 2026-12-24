@@ -35,7 +35,7 @@ pub use kinds::{
     NOTICES, ORDERED_BY, PATHS, PAYLOAD, PROJECT, Payload, REGIONS_UNIT, RESOLVED, SETTLED, SLICE,
     key, register, stated_files,
 };
-pub(crate) use kinds::{FUNCTIONS, MODULE_TESTS, PLACES, REFERENCES_IN, SITES, SYMBOLS};
+pub(crate) use kinds::{FUNCTIONS, HOME, MODULE_TESTS, MODULES, PLACES, REFERENCES_IN, SITES};
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
 pub use markers::Markers;
 pub(crate) use model::Boxed;

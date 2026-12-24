@@ -8,6 +8,7 @@ mod attributes;
 mod bundled_fix;
 mod bundled_manifests;
 mod call_graph;
+mod command_nodes;
 mod command_sarif;
 mod constructor_attributes;
 mod core_pack;
