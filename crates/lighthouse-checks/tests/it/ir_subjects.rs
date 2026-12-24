@@ -96,7 +96,7 @@ fn probe(rule: &lighthouse_spec::Rule, in_file: bool, attributes: &[&str]) -> St
     )
 }
 
-pub fn count<K: Ord>(found: impl IntoIterator<Item = K>) -> BTreeMap<K, usize> {
+pub(crate) fn count<K: Ord>(found: impl IntoIterator<Item = K>) -> BTreeMap<K, usize> {
     let mut by_place = BTreeMap::new();
     for key in found {
         *by_place.entry(key).or_insert(0) += 1;

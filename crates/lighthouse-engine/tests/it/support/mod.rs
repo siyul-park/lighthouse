@@ -21,7 +21,7 @@ use lighthouse_spec::Config;
 use tempfile::TempDir;
 
 /// The language manifest of the toy language: it analyzes overlays.
-pub fn toy() -> LanguageManifest {
+pub(crate) fn toy() -> LanguageManifest {
     LanguageManifest {
         capabilities: vec![lighthouse_model::ucm::Capability::Overlays],
         ordered_declarations: true,
@@ -29,7 +29,7 @@ pub fn toy() -> LanguageManifest {
     }
 }
 
-pub struct Toy(pub LanguageManifest);
+pub(crate) struct Toy(pub LanguageManifest);
 
 impl LanguageProvider for Toy {
     fn manifest(&self) -> &LanguageManifest {
@@ -152,13 +152,13 @@ impl LanguageProvider for Toy {
 }
 
 /// Flags every occurrence of a word as an error.
-pub struct Word {
+pub(crate) struct Word {
     manifest: CheckerManifest,
     word: &'static str,
 }
 
 impl Word {
-    pub fn new(id: &str, word: &'static str) -> Self {
+    pub(crate) fn new(id: &str, word: &'static str) -> Self {
         Self {
             manifest: CheckerManifest {
                 id: id.to_owned(),
@@ -177,7 +177,7 @@ impl Word {
     }
     /// The rule, needing `capability` of the provider of the files it judges.
     #[must_use]
-    pub fn requiring(mut self, capability: lighthouse_model::ucm::Capability) -> Self {
+    pub(crate) fn requiring(mut self, capability: lighthouse_model::ucm::Capability) -> Self {
         self.manifest.capabilities.push(capability);
         self
     }
@@ -221,7 +221,7 @@ impl Checker for Word {
 }
 
 /// Replaces the flagged word with `with`.
-pub struct Rewrite {
+pub(crate) struct Rewrite {
     manifest: FixerManifest,
     with: &'static str,
     safety: Safety,
@@ -247,7 +247,7 @@ impl Fixer for Rewrite {
 
 /// Rewrites the whole line of the finding, so findings of one line propose
 /// the same edit.
-pub struct Line(pub FixerManifest);
+pub(crate) struct Line(pub FixerManifest);
 
 impl Fixer for Line {
     fn manifest(&self) -> &FixerManifest {
@@ -282,7 +282,7 @@ impl Fixer for Line {
 
 /// Rewrites the finding and then the lines it is given, whole, in any file: a
 /// change of a declaration and of the places that refer to it.
-pub struct Spread {
+pub(crate) struct Spread {
     manifest: FixerManifest,
     lines: &'static [(&'static str, u32, &'static str, &'static str)],
 }
@@ -323,14 +323,14 @@ impl Fixer for Spread {
 }
 
 /// The manifest of a fixer that needs nothing of a provider.
-pub fn fixer(id: &str) -> FixerManifest {
+pub(crate) fn fixer(id: &str) -> FixerManifest {
     FixerManifest {
         id: id.to_owned(),
         requires: Vec::new(),
     }
 }
 
-pub fn spread(
+pub(crate) fn spread(
     id: &str,
     lines: &'static [(&'static str, u32, &'static str, &'static str)],
 ) -> Spread {
@@ -340,7 +340,12 @@ pub fn spread(
     }
 }
 
-pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capability]) -> Rewrite {
+pub(crate) fn rewrite(
+    id: &str,
+    with: &'static str,
+    safety: Safety,
+    requires: &[Capability],
+) -> Rewrite {
     Rewrite {
         manifest: FixerManifest {
             id: id.to_owned(),
@@ -353,7 +358,7 @@ pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capabil
 
 /// A plugin of what a test gives it. It is registered once: registering takes
 /// what it holds.
-pub struct Double {
+pub(crate) struct Double {
     pub manifest: PluginManifest,
     pub languages: Cell<Vec<Box<dyn LanguageProvider>>>,
     pub checkers: Cell<Vec<Box<dyn Checker>>>,
@@ -362,7 +367,11 @@ pub struct Double {
 
 impl Double {
     /// The plugin `id` of the toy language with `rules` and `fixers`.
-    pub fn new(id: &str, checkers: Vec<Box<dyn Checker>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
+    pub(crate) fn new(
+        id: &str,
+        checkers: Vec<Box<dyn Checker>>,
+        fixers: Vec<Box<dyn Fixer>>,
+    ) -> Self {
         Self {
             manifest: PluginManifest {
                 id: id.to_owned(),
@@ -375,7 +384,7 @@ impl Double {
     }
 
     /// The plugin with `languages` in place of the toy one.
-    pub fn with_languages(self, languages: Vec<Box<dyn LanguageProvider>>) -> Self {
+    pub(crate) fn with_languages(self, languages: Vec<Box<dyn LanguageProvider>>) -> Self {
         Self {
             languages: Cell::new(languages),
             ..self
@@ -384,7 +393,7 @@ impl Double {
 }
 
 /// The registry of `plugins`.
-pub fn registry_of(plugins: &[Double]) -> Registry {
+pub(crate) fn registry_of(plugins: &[Double]) -> Registry {
     let mut registry = Registry::default();
     for plugin in plugins {
         registry.register(plugin).unwrap();
@@ -411,7 +420,7 @@ impl Plugin for Double {
 }
 
 /// The rules `fake/todo` and `fake/bad`.
-pub fn words() -> Vec<Box<dyn Checker>> {
+pub(crate) fn words() -> Vec<Box<dyn Checker>> {
     vec![
         Box::new(Word::new("fake/todo", "TODO")),
         Box::new(Word::new("fake/bad", "BAD")),
@@ -419,11 +428,11 @@ pub fn words() -> Vec<Box<dyn Checker>> {
 }
 
 /// The plugin `fake`: [`words`] and the fixers the fix tests share.
-pub fn fake() -> Double {
+pub(crate) fn fake() -> Double {
     Double::new("fake", words(), shared_fixers())
 }
 
-pub fn shared_fixers() -> Vec<Box<dyn Fixer>> {
+pub(crate) fn shared_fixers() -> Vec<Box<dyn Fixer>> {
     vec![
         Box::new(rewrite("fake/to-done", "DONE", Safety::Safe, &[])),
         Box::new(rewrite("fake/to-bad", "BAD", Safety::Safe, &[])),
@@ -468,7 +477,7 @@ pub fn shared_fixers() -> Vec<Box<dyn Fixer>> {
 }
 
 /// The engine of `dir` with `plugins` and the lines `levels` of `[rules]`.
-pub fn engine_of(dir: &TempDir, plugins: &[Double], levels: &str) -> Engine {
+pub(crate) fn engine_of(dir: &TempDir, plugins: &[Double], levels: &str) -> Engine {
     let ids: Vec<&str> = plugins.iter().map(|p| p.manifest.id.as_str()).collect();
     let config = Config::parse_inline(&format!("plugins = {ids:?}\n[rules]\n{levels}")).unwrap();
     Engine::new(
@@ -481,23 +490,23 @@ pub fn engine_of(dir: &TempDir, plugins: &[Double], levels: &str) -> Engine {
 }
 
 /// The engine of the plugin [`fake`], with `extra` after its levels.
-pub fn engine(dir: &TempDir, extra: &str) -> Engine {
+pub(crate) fn engine(dir: &TempDir, extra: &str) -> Engine {
     let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
     engine_of(dir, &[fake()], &format!("{levels}\n{extra}"))
 }
 
-pub fn project(text: &str) -> TempDir {
+pub(crate) fn project(text: &str) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("a.toy"), text).unwrap();
     dir
 }
 
-pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
+pub(crate) fn plan(fixer: &str, cap: Safety) -> FixPlan {
     plan_of("fake/todo", fixer, cap)
 }
 
 /// A plan that fixes `rule` with `fixer`, up to `cap`.
-pub fn plan_of(rule: &str, fixer: &str, cap: Safety) -> FixPlan {
+pub(crate) fn plan_of(rule: &str, fixer: &str, cap: Safety) -> FixPlan {
     let mut plan = FixPlan::default();
     plan.insert(
         rule,
@@ -519,7 +528,7 @@ pub fn plan_of(rule: &str, fixer: &str, cap: Safety) -> FixPlan {
 
 /// A project of `a.toy`, whose `a` is called by `b` in `b.toy` and `c` in
 /// `c.toy`; `b` is called by `e` in `e.toy`; `d.toy` refers to nothing.
-pub fn callers() -> TempDir {
+pub(crate) fn callers() -> TempDir {
     let dir = project("fn a\nTODO here\n");
     for (file, text) in [
         ("b.toy", "fn b\ncall a\n"),
@@ -532,16 +541,16 @@ pub fn callers() -> TempDir {
     dir
 }
 
-pub fn read(dir: &TempDir, file: &str) -> String {
+pub(crate) fn read(dir: &TempDir, file: &str) -> String {
     fs::read_to_string(dir.path().join(file)).unwrap()
 }
 
-pub fn text(dir: &TempDir) -> String {
+pub(crate) fn text(dir: &TempDir) -> String {
     fs::read_to_string(dir.path().join("a.toy")).unwrap()
 }
 
 /// How many whole checks each round of a fix run made, as (round, checks).
-pub fn checks_per_round(report: &lighthouse_engine::FixReport) -> Vec<(usize, usize)> {
+pub(crate) fn checks_per_round(report: &lighthouse_engine::FixReport) -> Vec<(usize, usize)> {
     let mut counts: std::collections::BTreeMap<usize, usize> = std::collections::BTreeMap::new();
     for (round, _) in &report.timings.checks {
         *counts.entry(*round).or_default() += 1;
@@ -550,7 +559,7 @@ pub fn checks_per_round(report: &lighthouse_engine::FixReport) -> Vec<(usize, us
 }
 
 /// A fragment of each file of `units` that says nothing of it.
-pub fn blank(units: &[Unit]) -> Indexed {
+pub(crate) fn blank(units: &[Unit]) -> Indexed {
     Indexed {
         units: units
             .iter()
@@ -571,7 +580,7 @@ pub fn blank(units: &[Unit]) -> Indexed {
     }
 }
 
-pub fn copy(from: &Path, to: &Path) {
+pub(crate) fn copy(from: &Path, to: &Path) {
     for entry in fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let target = to.join(entry.file_name());

@@ -30,7 +30,7 @@ pub(crate) struct Cli {
         hide_env_values = true,
         value_name = "FILE"
     )]
-    pub config: Option<PathBuf>,
+    pub(crate) config: Option<PathBuf>,
     /// Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE.
     #[arg(
         long,
@@ -40,9 +40,9 @@ pub(crate) struct Cli {
         value_enum,
         default_value_t = ColorChoice::Auto
     )]
-    pub color: ColorChoice,
+    pub(crate) color: ColorChoice,
     #[command(subcommand)]
-    pub command: Command,
+    pub(crate) command: Command,
 }
 
 #[derive(Debug, Subcommand)]

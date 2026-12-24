@@ -8,7 +8,7 @@ use lighthouse_store::{
 };
 use serde_json::json;
 
-pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
+pub(crate) fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
     Observed {
         fingerprint: fingerprint.to_owned(),
         rule: rule.to_owned(),
@@ -31,7 +31,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
     }
 }
 
-pub fn run(observed: Vec<Observed>) -> Run {
+pub(crate) fn run(observed: Vec<Observed>) -> Run {
     Run {
         observed,
         reported: vec![String::new()],
@@ -46,7 +46,7 @@ pub fn run(observed: Vec<Observed>) -> Run {
     }
 }
 
-pub fn review(fingerprint: &str, judgment: Judgment) -> NewJudgment {
+pub(crate) fn review(fingerprint: &str, judgment: Judgment) -> NewJudgment {
     NewJudgment {
         fingerprint: fingerprint.to_owned(),
         judgment,
@@ -60,7 +60,7 @@ pub fn review(fingerprint: &str, judgment: Judgment) -> NewJudgment {
     }
 }
 
-pub fn stamp(version: &str) -> impl Fn(&lighthouse_store::FindingRecord) -> Versions + '_ {
+pub(crate) fn stamp(version: &str) -> impl Fn(&lighthouse_store::FindingRecord) -> Versions + '_ {
     move |_| Versions {
         rule_uid: None,
         meaning_version: Some(version.to_owned()),
@@ -74,7 +74,7 @@ pub fn stamp(version: &str) -> impl Fn(&lighthouse_store::FindingRecord) -> Vers
 /// Records a judgment stamped with the meaning version `sem1`. The latest
 /// judgment is the one with the latest millisecond, so each waits for the
 /// next one.
-pub fn judge(store: &mut Store, fingerprint: &str, judgment: Judgment) {
+pub(crate) fn judge(store: &mut Store, fingerprint: &str, judgment: Judgment) {
     store
         .resolve(&review(fingerprint, judgment), stamp("sem1"))
         .unwrap();
@@ -82,26 +82,26 @@ pub fn judge(store: &mut Store, fingerprint: &str, judgment: Judgment) {
 }
 
 /// Records a `fail` that is left in place on purpose.
-pub fn judge_suppressed(store: &mut Store, fingerprint: &str, justification: &str) {
+pub(crate) fn judge_suppressed(store: &mut Store, fingerprint: &str, justification: &str) {
     let mut input = review(fingerprint, Judgment::Fail);
     input.suppress = Some(justification.to_owned());
     store.resolve(&input, stamp("sem1")).unwrap();
     thread::sleep(std::time::Duration::from_millis(2));
 }
 
-pub fn memory_with(findings: &[Observed]) -> Store {
+pub(crate) fn memory_with(findings: &[Observed]) -> Store {
     let mut store = Store::open_in_memory().unwrap();
     store.record(&run(findings.to_vec())).unwrap();
     store
 }
 
-pub fn standing_of(store: &Store, fingerprint: &str) -> Option<Standing> {
+pub(crate) fn standing_of(store: &Store, fingerprint: &str) -> Option<Standing> {
     store.finding(fingerprint).unwrap().standing
 }
 
 /// What the judgments do to a finding as a run sees it, whether or not the
 /// store has recorded the finding.
-pub fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
+pub(crate) fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
     store
         .standings_for(std::slice::from_ref(finding))
         .unwrap()
@@ -110,22 +110,22 @@ pub fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
 }
 
 /// The text of the judgment log of the project at `dir`; empty if it has none.
-pub fn log_of(dir: &std::path::Path) -> String {
+pub(crate) fn log_of(dir: &std::path::Path) -> String {
     std::fs::read_to_string(Store::log_path_in(dir)).unwrap_or_default()
 }
 
-pub fn all() -> Filter {
+pub(crate) fn all() -> Filter {
     Filter {
         rule: None,
         status: StatusFilter::All,
     }
 }
 
-pub fn status(status: StatusFilter) -> Filter {
+pub(crate) fn status(status: StatusFilter) -> Filter {
     Filter { rule: None, status }
 }
 
-pub fn fingerprints(store: &Store, filter: &Filter) -> Vec<String> {
+pub(crate) fn fingerprints(store: &Store, filter: &Filter) -> Vec<String> {
     store
         .list(filter)
         .unwrap()

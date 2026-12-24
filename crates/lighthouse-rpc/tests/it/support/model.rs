@@ -14,7 +14,7 @@ use lighthouse_rpc::RpcPlugin;
 use serde_json::Value;
 
 /// The directory of the case of `language` in `group`.
-pub fn case(group: &str, language: &str) -> PathBuf {
+pub(crate) fn case(group: &str, language: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/conformance")
         .join(group)
@@ -22,7 +22,7 @@ pub fn case(group: &str, language: &str) -> PathBuf {
 }
 
 /// The language of the plugin in `plugin`, through the adapter.
-pub fn connect(plugin: &Path, root: &Path) -> Box<dyn LanguageProvider> {
+pub(crate) fn connect(plugin: &Path, root: &Path) -> Box<dyn LanguageProvider> {
     let found = lighthouse_rpc::load(plugin).unwrap();
     RpcPlugin::connect(&found, root, Duration::from_secs(120), &Default::default())
         .unwrap()
@@ -31,7 +31,7 @@ pub fn connect(plugin: &Path, root: &Path) -> Box<dyn LanguageProvider> {
 }
 
 /// `sources` indexed as the one unit `id` of a project that holds `files`.
-pub fn index(
+pub(crate) fn index(
     provider: &dyn LanguageProvider,
     workspace: &Workspace,
     id: &str,
@@ -43,7 +43,7 @@ pub fn index(
 }
 
 /// The files under `root` the provider claims, sorted.
-pub fn claimed(root: &Path, provider: &dyn LanguageProvider) -> Vec<String> {
+pub(crate) fn claimed(root: &Path, provider: &dyn LanguageProvider) -> Vec<String> {
     let globs = lighthouse_spec::glob_set(&provider.manifest().globs).unwrap();
     let mut found = Vec::new();
     let mut directories = vec![root.to_owned()];
@@ -66,7 +66,7 @@ pub fn claimed(root: &Path, provider: &dyn LanguageProvider) -> Vec<String> {
 
 /// Holds `found` to the golden of `case`, which names no directory of this
 /// machine.
-pub fn golden(case: &Path, found: &Value) {
+pub(crate) fn golden(case: &Path, found: &Value) {
     let path = case.join("expected.json");
     let mut text = serde_json::to_string_pretty(found).unwrap();
     text.push('\n');

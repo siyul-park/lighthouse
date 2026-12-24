@@ -104,7 +104,7 @@ struct Related<'a> {
 /// What a builder reads: the code model, the project's indexes and the
 /// workspace.
 #[derive(Clone, Copy)]
-pub struct Over<'a> {
+pub(crate) struct Over<'a> {
     pub model: &'a dyn CodeModel,
     pub indexes: &'a dyn Indexes,
     pub ws: &'a Workspace,
@@ -723,7 +723,7 @@ impl<'a> Builder<'a> {
 /// `function` or `test`) for the fields `reads` asks for; `None` when it has
 /// none of that kind. It is what `subjects` is held to.
 #[cfg(test)]
-pub fn subject(
+pub(crate) fn subject(
     kind: SubjectKind,
     over: Over<'_>,
     reads: &Reads,
@@ -745,7 +745,7 @@ pub fn subject(
 /// The attributes of the symbols `file` declares as subjects of the kind `kind`,
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
-pub fn subjects<'a>(
+pub(crate) fn subjects<'a>(
     kind: SubjectKind,
     over: Over<'a>,
     reads: &Reads,
@@ -778,7 +778,11 @@ pub fn subjects<'a>(
 }
 
 /// The attributes of `comment`, a comment of a file whose text is `text`.
-pub fn comment_subject(over: Over<'_>, comment: &Comment, text: &str) -> Result<Data, Error> {
+pub(crate) fn comment_subject(
+    over: Over<'_>,
+    comment: &Comment,
+    text: &str,
+) -> Result<Data, Error> {
     let needs = Needs::default();
     let language = over
         .model
@@ -803,7 +807,7 @@ pub(crate) fn span(file: &Path, span: Span) -> Value {
 
 /// The modules holding tests, by the module they test (its `test_of`, else
 /// itself): a module is tested by those under a root that is it or holds it.
-pub fn tests(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
+pub(crate) fn tests(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for m in project
         .modules()

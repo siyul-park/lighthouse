@@ -21,7 +21,7 @@ pub(crate) struct Tests<'p> {
 /// The tests of some modules with the part of their names after the prefix,
 /// sorted by it, and where each came in the modules' order.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Credited {
+pub(crate) struct Credited {
     names: Vec<(String, usize, SymbolId)>,
 }
 
@@ -85,7 +85,7 @@ impl<'p> Tests<'p> {
 
 /// The index of the tests of `modules` by the part of their names after
 /// `prefix`.
-pub fn credited(model: &dyn CodeModel, prefix: &str, modules: &[String]) -> Credited {
+pub(crate) fn credited(model: &dyn CodeModel, prefix: &str, modules: &[String]) -> Credited {
     let mut names = Vec::new();
     for module in modules {
         for test in model.tests_in(module) {

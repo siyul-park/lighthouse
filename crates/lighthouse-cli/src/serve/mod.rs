@@ -13,7 +13,7 @@ mod server;
 mod socket;
 mod wire;
 
-pub use client::{Connection, connect, ensure, status, stop};
+pub use client::{connect, ensure, status, stop};
 pub use peer::permits;
 pub use server::{Ended, serve};
 pub use socket::{socket_for, socket_in};

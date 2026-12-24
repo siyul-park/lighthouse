@@ -8,7 +8,7 @@ use std::{
 
 /// Answers every connection with the HTTP response `ok`, after reading its
 /// request head, and returns the port it listens on.
-pub fn server() -> u16 {
+pub(crate) fn server() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     thread::spawn(move || {

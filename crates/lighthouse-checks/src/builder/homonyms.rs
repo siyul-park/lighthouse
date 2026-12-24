@@ -21,7 +21,7 @@ impl Builder<'_> {
 }
 
 /// The exported types and interfaces of the project by name, test code aside.
-pub fn names(project: &dyn CodeModel) -> BTreeMap<String, Vec<SymbolId>> {
+pub(crate) fn names(project: &dyn CodeModel) -> BTreeMap<String, Vec<SymbolId>> {
     let mut found: BTreeMap<String, Vec<SymbolId>> = BTreeMap::new();
     let types = project
         .symbols()

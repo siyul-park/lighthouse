@@ -678,7 +678,7 @@ fn bundled() {
 
 /// The names of the functions of `w` for which `condition` holds, in a rule
 /// written over them.
-pub fn names(w: &World, condition: &str) -> Vec<String> {
+pub(crate) fn names(w: &World, condition: &str) -> Vec<String> {
     let plugin = local(
         "symbol",
         &format!("select: function\nwhere: \"{condition}\"\nmessage: '{{{{ object.name }}}}'"),

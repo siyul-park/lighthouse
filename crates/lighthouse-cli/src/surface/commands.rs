@@ -85,10 +85,10 @@ Examples:
 #[derive(Debug, Default, Args)]
 pub struct CheckCommand {
     #[command(flatten)]
-    pub args: CheckArgs,
+    pub(crate) args: CheckArgs,
     /// `text`, `json` (findings grouped by rule) or `sarif`.
     #[arg(long, value_enum, default_value_t)]
-    pub format: CheckFormat,
+    pub(crate) format: CheckFormat,
     #[command(flatten)]
     pub process: Process,
     /// Fix what the catalog's fixers can fix, then report what is left. Only
@@ -98,7 +98,7 @@ pub struct CheckCommand {
     /// fix is verified (re-checked, with the safe fixes of what it introduced)
     /// and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed.
     #[arg(long)]
-    pub fix: bool,
+    pub(crate) fix: bool,
     /// With --fix: fix only the findings with these fingerprints (repeatable;
     /// prefixes of at least 7 characters allowed). With --unsafe-fixes it
     /// applies the one change shown for them, kept by the run that made it: a
@@ -106,9 +106,9 @@ pub struct CheckCommand {
     /// that changed since gives a conflict, and nothing is written for
     /// findings shown different changes or a change for a hidden finding.
     #[arg(long, requires = "fix", value_name = "FINGERPRINT")]
-    pub fingerprint: Vec<String>,
+    pub(crate) fingerprint: Vec<String>,
     #[command(flatten)]
-    pub options: FixOptions,
+    pub(crate) options: FixOptions,
 }
 
 /// How a `check` runs, besides what it checks.
@@ -121,7 +121,7 @@ pub struct Process {
     /// rolling back, command fixes and writing. Findings and exit code do not
     /// change.
     #[arg(long)]
-    pub timings: bool,
+    pub(crate) timings: bool,
     /// Run the check in this process even when a `lighthouse serve` is running
     /// for the project.
     #[arg(

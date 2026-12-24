@@ -63,14 +63,14 @@ spec:
 "#;
 
 /// The text of the file the rule fails.
-pub const LONG: &str = "a\nb\nc\n";
+pub(crate) const LONG: &str = "a\nb\nc\n";
 
 /// Extra spec for a project whose programs run without the sandbox: a test
 /// that runs a program needs it on a machine whose sandbox is unavailable.
-pub const UNSANDBOXED: &str = "[sandbox]\nenabled = false\n";
+pub(crate) const UNSANDBOXED: &str = "[sandbox]\nenabled = false\n";
 
 /// Runs `f` with `dir` as the working directory of the process.
-pub fn in_dir<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
+pub(crate) fn in_dir<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
     let _held = CWD.lock().unwrap_or_else(|e| e.into_inner());
     let before = env::current_dir().unwrap();
     env::set_current_dir(dir).unwrap();
@@ -79,24 +79,24 @@ pub fn in_dir<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
     out
 }
 
-pub fn write(dir: &Path, name: &str, text: &str) {
+pub(crate) fn write(dir: &Path, name: &str, text: &str) {
     let path = dir.join(name);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, text).unwrap();
 }
 
-pub fn read(dir: &Path, name: &str) -> String {
+pub(crate) fn read(dir: &Path, name: &str) -> String {
     fs::read_to_string(dir.join(name)).unwrap()
 }
 
 /// A text project whose local rule `local/short` is authored at
 /// `severity` and fails `a.txt` ([`LONG`]). Nothing else is in it.
-pub fn project(severity: &str) -> TempDir {
+pub(crate) fn project(severity: &str) -> TempDir {
     project_with(severity, "")
 }
 
 /// `project`, with `extra` lines of TOML at the end of the project's spec.
-pub fn project_with(severity: &str, extra: &str) -> TempDir {
+pub(crate) fn project_with(severity: &str, extra: &str) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -121,11 +121,11 @@ pub fn project_with(severity: &str, extra: &str) -> TempDir {
     dir
 }
 
-pub fn session(dir: &Path) -> Session {
+pub(crate) fn session(dir: &Path) -> Session {
     Session::load_in(dir, None, &User::default()).unwrap()
 }
 
-pub fn git(dir: &Path, args: &[&str]) -> String {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .arg("-C")
         .arg(dir)
@@ -141,7 +141,7 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// `project`, committed in a git repository of its own.
-pub fn repo(severity: &str) -> TempDir {
+pub(crate) fn repo(severity: &str) -> TempDir {
     let dir = project(severity);
     git(dir.path(), &["init", "-q", "-b", "main"]);
     git(dir.path(), &["config", "user.name", "Kim"]);
@@ -156,11 +156,11 @@ pub fn repo(severity: &str) -> TempDir {
     dir
 }
 
-pub fn canonical(path: &Path) -> PathBuf {
+pub(crate) fn canonical(path: &Path) -> PathBuf {
     path.canonicalize().unwrap()
 }
 
 /// The person who judges.
-pub fn kim() -> Attribution {
+pub(crate) fn kim() -> Attribution {
     Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }

@@ -23,7 +23,7 @@ use crate::{
 
 /// Attributes that make a function a test, matched on the whole path:
 /// `test`, `tokio::test`, `rstest`, `test_case::test_case`, ...
-pub const TEST_ATTRIBUTES: [&str; 12] = [
+pub(crate) const TEST_ATTRIBUTES: [&str; 12] = [
     "test",
     "tokio::test",
     "async_std::test",
@@ -39,14 +39,14 @@ pub const TEST_ATTRIBUTES: [&str; 12] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum Ns {
+pub(crate) enum Ns {
     Type,
     Value,
 }
 
 /// What a path denotes.
 #[derive(Debug, Clone)]
-pub enum Res {
+pub(crate) enum Res {
     Module(ModId),
     Item(Sym),
     /// `Type::name` where `name` is not a variant: an associated item.
@@ -58,12 +58,12 @@ pub enum Res {
 /// A path as written with its first segment expanded, and whether it starts
 /// outside the project.
 #[derive(Default)]
-pub struct Written {
+pub(crate) struct Written {
     pub path: Vec<String>,
     pub leaves: bool,
 }
 
-pub struct Index<'t> {
+pub(crate) struct Index<'t> {
     pub tree: &'t Tree,
     pub names: Vec<ModNames>,
     pub externs: Vec<BTreeMap<String, ModId>>,
@@ -91,7 +91,7 @@ pub struct Index<'t> {
 impl<'t> Index<'t> {
     /// Declares every module's items, then its impl blocks, then settles
     /// which items are exported.
-    pub fn build(tree: &'t Tree, packages: &[crate::project::cargo::Package]) -> Self {
+    pub(crate) fn build(tree: &'t Tree, packages: &[crate::project::cargo::Package]) -> Self {
         let mut children: HashMap<(ModId, String), ModId> = tree.aliases.clone();
         for (at, m) in tree.mods.iter().enumerate() {
             if let Some(parent) = m.parent {
@@ -128,11 +128,11 @@ impl<'t> Index<'t> {
     }
 }
 
-pub type ModId = usize;
+pub(crate) type ModId = usize;
 
 /// A declared, nameable item of the project.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Sym {
+pub(crate) struct Sym {
     pub id: String,
     pub name: String,
     pub kind: SymbolKind,
@@ -143,34 +143,34 @@ pub struct Sym {
 /// Where a type written in source is read: its module, the type `Self` stands
 /// for and the generic parameters in scope.
 #[derive(Clone)]
-pub struct TyCx {
+pub(crate) struct TyCx {
     pub module: ModId,
     pub self_ty: Option<Sym>,
     pub generics: Generics,
 }
 
 /// Generic parameters in scope with the first trait bound of each.
-pub type Generics = Rc<BTreeMap<String, Option<syn::Path>>>;
+pub(crate) type Generics = Rc<BTreeMap<String, Option<syn::Path>>>;
 
-pub struct Field {
+pub(crate) struct Field {
     pub ty: syn::Type,
     pub cx: TyCx,
     pub id: String,
 }
 
-pub struct Assoc {
+pub(crate) struct Assoc {
     pub id: String,
     pub kind: SymbolKind,
     pub via_trait: Option<ViaTrait>,
 }
 
 #[derive(Clone)]
-pub enum ViaTrait {
+pub(crate) enum ViaTrait {
     Project(Sym),
     Foreign,
 }
 
-pub struct Sig {
+pub(crate) struct Sig {
     pub ret: Option<syn::Type>,
     pub cx: TyCx,
     /// The name of each parameter in order, `self` for the receiver; `None`
@@ -181,20 +181,20 @@ pub struct Sig {
 }
 
 #[derive(Default)]
-pub struct ModNames {
+pub(crate) struct ModNames {
     pub types: BTreeMap<String, Def>,
     pub values: BTreeMap<String, Def>,
     pub uses: Vec<UseEntry>,
 }
 
 #[derive(Debug, Clone)]
-pub enum Def {
+pub(crate) enum Def {
     Module(ModId, Visibility),
     Sym(Sym),
 }
 
 #[derive(Debug, Clone)]
-pub struct UseEntry {
+pub(crate) struct UseEntry {
     pub vis: Visibility,
     pub path: Vec<String>,
     /// The bound name, `*` for a glob and `_` for an anonymous import.
@@ -204,7 +204,7 @@ pub struct UseEntry {
     pub span: Span,
 }
 
-pub fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
+pub(crate) fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
     let mut id = module.to_owned();
     for part in parts {
         id.push_str("::");
@@ -215,7 +215,7 @@ pub fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
     id
 }
 
-pub fn kind_name(kind: SymbolKind) -> &'static str {
+pub(crate) fn kind_name(kind: SymbolKind) -> &'static str {
     match kind {
         SymbolKind::Function => "function",
         SymbolKind::Method => "method",
@@ -229,13 +229,13 @@ pub fn kind_name(kind: SymbolKind) -> &'static str {
     }
 }
 
-pub fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
+pub(crate) fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
     attrs
         .iter()
         .any(|a| TEST_ATTRIBUTES.contains(&crate::syntax::attr_path(a).as_str()))
 }
 
-pub fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generics {
+pub(crate) fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generics {
     let mut found: BTreeMap<String, Option<syn::Path>> =
         outer.map(|o| (**o).clone()).unwrap_or_default();
     for param in &generics.params {
@@ -262,7 +262,7 @@ pub fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generi
     Rc::new(found)
 }
 
-pub fn first_trait<'a>(
+pub(crate) fn first_trait<'a>(
     mut bounds: impl Iterator<Item = &'a syn::TypeParamBound>,
 ) -> Option<syn::Path> {
     bounds.find_map(|b| match b {
@@ -272,7 +272,11 @@ pub fn first_trait<'a>(
 }
 
 /// `use` trees as `(path, bound name)` pairs.
-pub fn flatten(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<(Vec<String>, String)>) {
+pub(crate) fn flatten(
+    tree: &UseTree,
+    prefix: &mut Vec<String>,
+    out: &mut Vec<(Vec<String>, String)>,
+) {
     match tree {
         UseTree::Path(p) => {
             prefix.push(p.ident.to_string());
@@ -296,12 +300,12 @@ pub fn flatten(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<(Vec<Stri
 }
 
 /// A type as source text without whitespace, for ids.
-pub fn type_text(ty: &syn::Type) -> String {
+pub(crate) fn type_text(ty: &syn::Type) -> String {
     squash(&ty.to_token_stream().to_string())
 }
 
 /// The last segment of a path with its generic arguments, without whitespace.
-pub fn path_text(path: &syn::Path) -> String {
+pub(crate) fn path_text(path: &syn::Path) -> String {
     path.segments
         .last()
         .map_or_else(String::new, |s| squash(&s.to_token_stream().to_string()))

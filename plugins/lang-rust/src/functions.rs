@@ -36,7 +36,7 @@ const MAX_GUESSED_CANDIDATES: usize = 3;
 const MAX_GUESSED_PUBLIC_CANDIDATES: usize = 8;
 
 /// What the walk of one body found.
-pub struct Measures {
+pub(crate) struct Measures {
     /// Every place a use occurs, in walk order.
     pub sites: Vec<Occurrence>,
     /// Macro invocations in the body whose arguments are not expressions.
@@ -51,7 +51,7 @@ pub struct Measures {
 }
 
 /// A use at one place: the identifier that names the target.
-pub struct Occurrence {
+pub(crate) struct Occurrence {
     pub kind: ReferenceKind,
     pub to: String,
     pub resolution: Resolution,
@@ -64,7 +64,7 @@ pub struct Occurrence {
 
 /// Where a function lives: the module of its id, its owner path parts and the
 /// type context its signature is read in.
-pub struct Home {
+pub(crate) struct Home {
     pub kind: SymbolKind,
     pub module_path: String,
     pub parts: Vec<String>,
@@ -510,7 +510,7 @@ struct Scope {
 }
 
 /// Walks `block` and summarizes the calls, flow and counts of the body.
-pub fn analyze(
+pub(crate) fn analyze(
     idx: &Index,
     file: &SourceFile,
     home: &Home,

@@ -94,13 +94,13 @@ impl Plugin for Fixture {
 }
 
 /// The plugin under test, shared by the tests of one crate.
-pub struct Subject<'a> {
+pub(crate) struct Subject<'a> {
     pub plugin: &'a dyn Plugin,
     pub id: &'a str,
 }
 
 #[derive(Default)]
-pub struct World {
+pub(crate) struct World {
     pub files: BTreeMap<String, bool>,
     pub symbols: Vec<Symbol>,
     /// The place of each symbol, in the order of `symbols`.
@@ -127,20 +127,26 @@ pub struct World {
 
 /// An import edge of module `from` to module `to` that comes from `file`,
 /// at `line` when the provider reports sites.
-pub struct FileImport {
+pub(crate) struct FileImport {
     file: String,
     from: String,
     to: String,
     line: Option<u32>,
 }
 
-pub fn at(line: u32) -> Span {
+pub(crate) fn at(line: u32) -> Span {
     let p = Position { line, col: 1 };
     Span { start: p, end: p }
 }
 
 impl World {
-    pub fn symbol(&mut self, module: &str, name: &str, kind: SymbolKind, file: &str) -> Symbol {
+    pub(crate) fn symbol(
+        &mut self,
+        module: &str,
+        name: &str,
+        kind: SymbolKind,
+        file: &str,
+    ) -> Symbol {
         self.files.entry(file.to_owned()).or_insert(false);
         let line = u32::try_from(self.symbols.len()).unwrap() + 1;
         let symbol = Symbol {
@@ -162,7 +168,13 @@ impl World {
     }
 
     /// A member of `owner`, such as a method.
-    pub fn member(&mut self, owner: &Symbol, name: &str, kind: SymbolKind, file: &str) -> Symbol {
+    pub(crate) fn member(
+        &mut self,
+        owner: &Symbol,
+        name: &str,
+        kind: SymbolKind,
+        file: &str,
+    ) -> Symbol {
         let mut symbol = self.symbol(owner.id.module(), name, kind, file);
         symbol.id = SymbolId::new(owner.id.module(), &[owner.name.as_str()], name, kind);
         symbol.owner = Some(owner.id.clone());
@@ -173,21 +185,21 @@ impl World {
         symbol
     }
 
-    pub fn func(&mut self, module: &str, name: &str, file: &str) -> Symbol {
+    pub(crate) fn func(&mut self, module: &str, name: &str, file: &str) -> Symbol {
         let symbol = self.symbol(module, name, SymbolKind::Function, file);
         self.summarize(&symbol, 1, &[]);
         symbol
     }
 
     /// The line a symbol of the world is declared on.
-    pub fn line_of(&self, symbol: &Symbol) -> u32 {
+    pub(crate) fn line_of(&self, symbol: &Symbol) -> u32 {
         let at = self.symbols.iter().position(|s| s.id == symbol.id).unwrap();
         self.places[at].span.start.line
     }
 
     /// Marks the symbol as one that implements a method a trait or interface
     /// declares.
-    pub fn implement(&mut self, id: &SymbolId) {
+    pub(crate) fn implement(&mut self, id: &SymbolId) {
         self.symbols
             .iter_mut()
             .find(|s| s.id == *id)
@@ -195,7 +207,7 @@ impl World {
             .implementation = true;
     }
 
-    pub fn private(&mut self, symbol: &Symbol) {
+    pub(crate) fn private(&mut self, symbol: &Symbol) {
         self.symbols
             .iter_mut()
             .find(|s| s.id == symbol.id)
@@ -203,7 +215,7 @@ impl World {
             .visibility = Visibility::Private;
     }
 
-    pub fn summarize(&mut self, symbol: &Symbol, statements: u32, flow: &[Flow]) {
+    pub(crate) fn summarize(&mut self, symbol: &Symbol, statements: u32, flow: &[Flow]) {
         self.summaries.retain(|s| s.symbol != symbol.id);
         self.summaries.push(FunctionSummary {
             symbol: symbol.id.clone(),
@@ -222,7 +234,7 @@ impl World {
     }
 
     /// `function` takes a parameter written `text`.
-    pub fn param(&mut self, function: &Symbol, text: &str) {
+    pub(crate) fn param(&mut self, function: &Symbol, text: &str) {
         let summary = self
             .summaries
             .iter_mut()
@@ -242,7 +254,7 @@ impl World {
     /// `function` takes a `ty` as a parameter: its signature names it and,
     /// as a provider that states references in signatures does, it holds a
     /// `type` reference to it.
-    pub fn takes(&mut self, function: &Symbol, ty: &Symbol) {
+    pub(crate) fn takes(&mut self, function: &Symbol, ty: &Symbol) {
         let named = ty.id.qualified();
         let summary = self
             .summaries
@@ -262,7 +274,7 @@ impl World {
         self.edge_at(ReferenceKind::Type, function, ty, line);
     }
 
-    pub fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {
+    pub(crate) fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {
         self.references.push(Reference {
             kind,
             from: Node::Symbol(from.id.clone()),
@@ -276,7 +288,7 @@ impl World {
     }
 
     /// The type `ty` implements the interface.
-    pub fn implements(&mut self, ty: &Symbol, interface: &Symbol) {
+    pub(crate) fn implements(&mut self, ty: &Symbol, interface: &Symbol) {
         let at = self.symbols.iter().position(|s| s.id == ty.id).unwrap();
         self.symbols[at]
             .implements
@@ -284,13 +296,13 @@ impl World {
     }
 
     /// Module `from` imports module `to`.
-    pub fn import(&mut self, from: &str, to: &str) {
+    pub(crate) fn import(&mut self, from: &str, to: &str) {
         self.imports.push((from.to_owned(), to.to_owned()));
     }
 
     /// Module `from` imports module `to` in `file`, at `line` when given. The
     /// file need not declare a symbol.
-    pub fn import_in(&mut self, file: &str, from: &str, to: &str, line: Option<u32>) {
+    pub(crate) fn import_in(&mut self, file: &str, from: &str, to: &str, line: Option<u32>) {
         self.files.entry(file.to_owned()).or_insert(false);
         self.file_imports.push(FileImport {
             file: file.to_owned(),
@@ -301,12 +313,12 @@ impl World {
     }
 
     /// An edge from `from` to `to`, at `line` of the file of `from`.
-    pub fn edge_at(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol, line: u32) {
+    pub(crate) fn edge_at(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol, line: u32) {
         self.edge(kind, from, to);
         self.references.last_mut().unwrap().span = at(line);
     }
 
-    pub fn forward(&mut self, from: &Symbol, to: &Symbol) {
+    pub(crate) fn forward(&mut self, from: &Symbol, to: &Symbol) {
         let summary = self
             .summaries
             .iter_mut()
@@ -316,7 +328,7 @@ impl World {
     }
 
     /// A comment on `line` of `file`.
-    pub fn comment(&mut self, file: &str, line: u32, text: &str) {
+    pub(crate) fn comment(&mut self, file: &str, line: u32, text: &str) {
         self.files.entry(file.to_owned()).or_insert(false);
         self.comments.push(Comment {
             file: file.into(),
@@ -327,14 +339,14 @@ impl World {
     }
 
     /// A test that uses `targets`.
-    pub fn test_case(&mut self, test: &Symbol, targets: &[&Symbol]) {
+    pub(crate) fn test_case(&mut self, test: &Symbol, targets: &[&Symbol]) {
         for target in targets {
             self.edge(ReferenceKind::Call, test, target);
         }
     }
 
     /// Declares module `path` with the name the language gives it.
-    pub fn module(&mut self, path: &str, name: Option<&str>, test_of: Option<&str>) {
+    pub(crate) fn module(&mut self, path: &str, name: Option<&str>, test_of: Option<&str>) {
         self.modules.push(Module {
             path: path.to_owned(),
             name: name.map(str::to_owned),
@@ -345,7 +357,7 @@ impl World {
     }
 
     /// Declares module `path` as code of `language` that a host file holds.
-    pub fn module_in(&mut self, path: &str, language: &str) {
+    pub(crate) fn module_in(&mut self, path: &str, language: &str) {
         self.modules.push(Module {
             path: path.to_owned(),
             name: None,
@@ -356,11 +368,11 @@ impl World {
     }
 
     /// A function of `module` in `file`.
-    pub fn symbol_in(&mut self, module: &str, name: &str, file: &str) -> Symbol {
+    pub(crate) fn symbol_in(&mut self, module: &str, name: &str, file: &str) -> Symbol {
         self.func(module, name, file)
     }
 
-    pub fn check(&self, rule: &str, params: Value) -> Vec<(String, u32)> {
+    pub(crate) fn check(&self, rule: &str, params: Value) -> Vec<(String, u32)> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -377,7 +389,12 @@ impl World {
         )
     }
 
-    pub fn check_in(&self, subject: &Subject, rule: &str, params: Value) -> Vec<(String, u32)> {
+    pub(crate) fn check_in(
+        &self,
+        subject: &Subject,
+        rule: &str,
+        params: Value,
+    ) -> Vec<(String, u32)> {
         self.diagnose_in(subject, rule, params)
             .iter()
             .map(|d| (d.file.to_string_lossy().into_owned(), d.span.start.line))
@@ -385,7 +402,7 @@ impl World {
     }
 
     /// The messages of what `rule` reports, in report order.
-    pub fn messages(&self, rule: &str, params: Value) -> Vec<String> {
+    pub(crate) fn messages(&self, rule: &str, params: Value) -> Vec<String> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -403,7 +420,7 @@ impl World {
     }
 
     /// Like [`World::messages`], for a rule of `subject`.
-    pub fn messages_in(&self, subject: &Subject, rule: &str, params: Value) -> Vec<String> {
+    pub(crate) fn messages_in(&self, subject: &Subject, rule: &str, params: Value) -> Vec<String> {
         self.diagnose_in(subject, rule, params)
             .into_iter()
             .map(|d| d.message)
@@ -411,7 +428,7 @@ impl World {
     }
 
     /// The symbols `rule` reports its findings about, in report order.
-    pub fn owners(&self, rule: &str, params: Value) -> Vec<Option<String>> {
+    pub(crate) fn owners(&self, rule: &str, params: Value) -> Vec<Option<String>> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -429,7 +446,7 @@ impl World {
     }
 
     /// The fingerprints of what `rule` reports, in report order.
-    pub fn fingerprints(&self, rule: &str, params: Value) -> Vec<String> {
+    pub(crate) fn fingerprints(&self, rule: &str, params: Value) -> Vec<String> {
         let design = Checks::new(
             &lighthouse_test_support::composition(),
             "design",
@@ -447,7 +464,7 @@ impl World {
     }
 
     /// The fragment of each file of the world, by path.
-    pub fn fragments(&self) -> Vec<(String, Fragment)> {
+    pub(crate) fn fragments(&self) -> Vec<(String, Fragment)> {
         self.files
             .iter()
             .map(|(path, generated)| {
@@ -536,7 +553,7 @@ impl World {
     }
 
     /// The world as the engine merges it.
-    pub fn project(&self) -> lighthouse_model::ucm::Project {
+    pub(crate) fn project(&self) -> lighthouse_model::ucm::Project {
         lighthouse_model::ucm::Project::merge(self.fragments().into_iter().map(|(_, f)| f))
     }
 
@@ -550,7 +567,7 @@ impl World {
     }
 
     /// Runs `rule` of `subject`, described by `catalog`, over the world.
-    pub fn diagnose_with(
+    pub(crate) fn diagnose_with(
         &self,
         catalog: &Catalog,
         subject: &Subject,
@@ -563,7 +580,7 @@ impl World {
 
     /// Like [`World::diagnose_with`], and the reason when the run left notices
     /// or did not finish.
-    pub fn try_diagnose_with(
+    pub(crate) fn try_diagnose_with(
         &self,
         catalog: &Catalog,
         subject: &Subject,
@@ -648,7 +665,7 @@ impl World {
     }
 
     /// The run of the `rules` over the world, whatever it left notices about.
-    pub fn run_with_notices(
+    pub(crate) fn run_with_notices(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
@@ -662,7 +679,7 @@ impl World {
 
     /// The subjects the `rules` suspect and leave to a model, over the world:
     /// the run keeps every candidate and asks no model.
-    pub fn candidates(
+    pub(crate) fn candidates(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
@@ -678,7 +695,7 @@ impl World {
     /// The run of the `rules` over the world written to `dir`, with the
     /// graph kept in `cache`: a run over a changed world after one over the
     /// world as it was is a warm run.
-    pub fn run_cached(
+    pub(crate) fn run_cached(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
@@ -694,7 +711,7 @@ impl World {
 
     /// Runs the `rules` (each of a `subject`) over the world, with `params`
     /// for each, and gives the whole run.
-    pub fn try_run(
+    pub(crate) fn try_run(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
@@ -722,7 +739,7 @@ impl World {
 
     /// Fixes the findings of `rule` of `subject` over the world, without
     /// writing: what the fix run did.
-    pub fn try_fix(
+    pub(crate) fn try_fix(
         &self,
         catalog: &Catalog,
         subject: &Subject,
@@ -740,7 +757,7 @@ impl World {
             .map_err(|e| e.to_string())
     }
 
-    pub fn names(&self, found: &[(String, u32)]) -> Vec<String> {
+    pub(crate) fn names(&self, found: &[(String, u32)]) -> Vec<String> {
         found
             .iter()
             .map(|(file, line)| {
@@ -771,7 +788,7 @@ fn attribute_settings(attributes: &Value) -> toml::Value {
 /// A tester of the examples of `catalog` over registries from `fresh`, that
 /// also plants the local rules an example writes, as `rule test`
 /// does.
-pub fn tester<'a>(
+pub(crate) fn tester<'a>(
     fresh: impl Fn() -> Registry + Send + Sync + 'a,
     catalog: &'a Catalog,
 ) -> RuleTester<'a> {

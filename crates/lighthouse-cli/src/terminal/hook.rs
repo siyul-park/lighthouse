@@ -94,9 +94,9 @@ impl Event {
 /// What a hook is given besides its payload: the project kept loaded, and
 /// where it says what it has to say.
 pub(crate) struct Hook<'a> {
-    pub warm: &'a Mutex<Warm>,
-    pub out: &'a mut dyn Write,
-    pub err: &'a mut dyn Write,
+    pub(crate) warm: &'a Mutex<Warm>,
+    pub(crate) out: &'a mut dyn Write,
+    pub(crate) err: &'a mut dyn Write,
 }
 
 impl Hook<'_> {

@@ -12,7 +12,7 @@ const OPTIONAL_TYPES: [&str; 5] = ["Option", "Vec", "HashMap", "BTreeMap", "Inde
 
 /// The types of the parameters (receiver excluded) and of the result, as
 /// written, with the project type each names.
-pub fn signature_of(idx: &Index, cx: &TyCx, sig: &Signature) -> wire::Signature {
+pub(crate) fn signature_of(idx: &Index, cx: &TyCx, sig: &Signature) -> wire::Signature {
     let params = sig
         .inputs
         .iter()
@@ -29,7 +29,7 @@ pub fn signature_of(idx: &Index, cx: &TyCx, sig: &Signature) -> wire::Signature 
 }
 
 /// The type of a field of a type declared in module `m`.
-pub fn field_type(idx: &Index, m: ModId, ty: &Type) -> wire::TypeRef {
+pub(crate) fn field_type(idx: &Index, m: ModId, ty: &Type) -> wire::TypeRef {
     let cx = TyCx {
         module: m,
         self_ty: None,
@@ -70,7 +70,7 @@ fn spelled(ty: &Type) -> String {
 /// Whether a caller may leave the field out: it is an `Option`, a `Vec` or a
 /// map, `#[serde(default)]` fills it in, or its struct has a container-level
 /// `#[serde(default)]` (`container_default`).
-pub fn optional_field(field: &Field, container_default: bool) -> bool {
+pub(crate) fn optional_field(field: &Field, container_default: bool) -> bool {
     let by_type = match &field.ty {
         Type::Path(path) => path
             .path
@@ -84,7 +84,7 @@ pub fn optional_field(field: &Field, container_default: bool) -> bool {
 
 /// Whether one of the attributes is `#[serde(default)]` or
 /// `#[serde(default = "...")]`.
-pub fn serde_default(attrs: &[Attribute]) -> bool {
+pub(crate) fn serde_default(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|attr| {
         if !attr.path().is_ident("serde") {
             return false;

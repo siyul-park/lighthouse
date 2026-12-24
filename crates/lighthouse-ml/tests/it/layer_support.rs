@@ -24,14 +24,14 @@ use lighthouse_protocol::hash::sha256;
 use lighthouse_spec::Evaluation;
 use serde_json::{Value, json};
 
-pub const RULE: &str = "core/max-lines";
+pub(crate) const RULE: &str = "core/max-lines";
 
 /// What a model is told of `rule` in every language.
-pub fn told(rule: RuleRef) -> References {
+pub(crate) fn told(rule: RuleRef) -> References {
     References::from([(String::new(), rule)])
 }
 
-pub fn rule() -> RuleRef {
+pub(crate) fn rule() -> RuleRef {
     RuleRef {
         id: RULE.to_owned(),
         requirement: "r".to_owned(),
@@ -41,7 +41,7 @@ pub fn rule() -> RuleRef {
     }
 }
 
-pub fn manifest(deterministic: bool) -> Model {
+pub(crate) fn manifest(deterministic: bool) -> Model {
     Model {
         id: "fake".to_owned(),
         object: "model".to_owned(),
@@ -59,7 +59,7 @@ pub fn manifest(deterministic: bool) -> Model {
     }
 }
 
-pub fn answers(params: &SystemOneRequest, noul: f64) -> SystemOneResponse {
+pub(crate) fn answers(params: &SystemOneRequest, noul: f64) -> SystemOneResponse {
     SystemOneResponse {
         model: String::new(),
         answers: params
@@ -79,7 +79,7 @@ pub fn answers(params: &SystemOneRequest, noul: f64) -> SystemOneResponse {
 
 /// A model that says what a table of the text of subjects says; a subject
 /// that is not in it is a pass.
-pub struct Table(pub Model, pub BTreeMap<String, f64>);
+pub(crate) struct Table(pub Model, pub BTreeMap<String, f64>);
 
 impl ModelClient for Table {
     fn manifest(&self) -> &Model {
@@ -96,7 +96,7 @@ impl ModelClient for Table {
     }
 }
 
-pub fn table(rows: &[(&str, f64)]) -> Table {
+pub(crate) fn table(rows: &[(&str, f64)]) -> Table {
     Table(
         manifest(true),
         rows.iter().map(|(t, p)| ((*t).to_owned(), *p)).collect(),
@@ -105,7 +105,7 @@ pub fn table(rows: &[(&str, f64)]) -> Table {
 
 /// A trainer whose artifact memorises the text of the subjects it was given:
 /// it answers 1.0 for one it has seen and 0.0 for any other.
-pub struct Memorizer(pub Model);
+pub(crate) struct Memorizer(pub Model);
 
 impl ModelClient for Memorizer {
     fn manifest(&self) -> &Model {
@@ -160,7 +160,7 @@ impl ModelClient for Memorizer {
 }
 
 /// The text of the subject a dataset line holds.
-pub fn memorised(line: &str) -> String {
+pub(crate) fn memorised(line: &str) -> String {
     let line: Value = serde_json::from_str(line).unwrap();
     let state: Value =
         serde_json::from_str(line["messages"][1]["content"].as_str().unwrap()).unwrap();
@@ -168,7 +168,7 @@ pub fn memorised(line: &str) -> String {
 }
 
 /// What a memorising artifact answers.
-pub struct Memory(pub Model, pub BTreeSet<String>);
+pub(crate) struct Memory(pub Model, pub BTreeSet<String>);
 
 impl ModelClient for Memory {
     fn manifest(&self) -> &Model {
@@ -185,7 +185,7 @@ impl ModelClient for Memory {
     }
 }
 
-pub fn remembered(root: &Path, digest: &str) -> Memory {
+pub(crate) fn remembered(root: &Path, digest: &str) -> Memory {
     let path = root.join(format!(".lighthouse/models/sha256/{digest}.json"));
     let artifact: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
     let seen = artifact["seen"]
@@ -197,7 +197,7 @@ pub fn remembered(root: &Path, digest: &str) -> Memory {
     Memory(manifest(true), seen)
 }
 
-pub fn subject(file: &str, text: &str) -> Subject {
+pub(crate) fn subject(file: &str, text: &str) -> Subject {
     Subject {
         key: text.to_owned(),
         kind: "file".to_owned(),
@@ -212,7 +212,7 @@ pub fn subject(file: &str, text: &str) -> Subject {
     }
 }
 
-pub fn label(
+pub(crate) fn label(
     key: &str,
     judgment: Judgment,
     observed: Option<Outcome>,
@@ -228,7 +228,7 @@ pub fn label(
     }
 }
 
-pub fn reviewed(fingerprint: &str, file: &str) -> Diagnostic {
+pub(crate) fn reviewed(fingerprint: &str, file: &str) -> Diagnostic {
     Diagnostic::new(
         RULE,
         Severity::Warn,
@@ -243,7 +243,7 @@ pub fn reviewed(fingerprint: &str, file: &str) -> Diagnostic {
 }
 
 /// A run that left these subjects `(fingerprint, file, text)` for review.
-pub fn base(reviews: &[(&str, &str, &str)]) -> Found {
+pub(crate) fn base(reviews: &[(&str, &str, &str)]) -> Found {
     Found::of(&Run {
         reviews: reviews
             .iter()
@@ -257,19 +257,19 @@ pub fn base(reviews: &[(&str, &str, &str)]) -> Found {
     })
 }
 
-pub fn policy() -> Evaluation {
+pub(crate) fn policy() -> Evaluation {
     Evaluation {
         precision: 0.9,
         recall: None,
     }
 }
 
-pub fn report(labels: &[Sample], overlaid: &Overlaid) -> EvalReport {
+pub(crate) fn report(labels: &[Sample], overlaid: &Overlaid) -> EvalReport {
     let result = grade(RULE, None, None, policy(), labels, &overlaid.found, None);
     EvalReport::pool(vec![result]).unwrap()
 }
 
-pub fn over<'a>(
+pub(crate) fn over<'a>(
     model: &'a str,
     root: &'a Path,
     rule: &'a References,
