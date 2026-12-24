@@ -71,7 +71,7 @@ spec:
   check:                     # cel | command | model
     type: cel
     select: function
-    where: object.func.forwards_only
+    where: object.forwards_to != null
     message: 'private helper {{ object.name }} is a single-use forwarding wrapper'
   examples: [...]            # executable valid/invalid fixtures, per language
 ```

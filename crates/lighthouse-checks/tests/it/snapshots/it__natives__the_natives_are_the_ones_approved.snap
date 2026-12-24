@@ -76,9 +76,9 @@ module.language v1 {"type":"string"}
 module.test_of v1 {"type":"string"}
 module.files v1 {"type":"integer"}
 module.lines v1 {"type":"integer"}
-module.dependents v1 {"type":"integer"}
-module.declares v1 {"type":"integer"}
-module.children v1 {"type":"integer"}
+module.dependents v2 {"items":{"type":"string"},"type":"array"}
+module.symbol_count v1 {"type":"integer"}
+module.children v2 {"items":{"type":"string"},"type":"array"}
 module.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
@@ -112,10 +112,7 @@ event.kind v2 {"type":"string"}
 event.detail v2 {"type":"string"}
 event.operands v1 {"items":{"type":"string"},"type":"array"}
 event.asserts_error v1 {"type":["boolean","null"]}
-event.line v1 {"type":"integer"}
-event.end_line v1 {"type":"integer"}
-event.col v1 {"type":"integer"}
-event.end_col v1 {"type":"integer"}
+event.span v1 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}
 event.function v2 {"$ref":"#/$defs/function"}
 rule.name v1 {"type":"string"}
 rule.kind v1 {"type":"string"}

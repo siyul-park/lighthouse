@@ -92,10 +92,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "directive.used": false,
   "event.asserts_error": true,
-  "event.col": 1,
   "event.detail": "boom",
-  "event.end_col": 1,
-  "event.end_line": 5,
   "event.function": {
     "col": 1,
     "declaration": true,
@@ -118,14 +115,35 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "owner_visibility": "",
     "pos": 4194305,
     "qualified_name": "m::Run",
+    "span": {
+      "end": {
+        "col": 1,
+        "line": 4
+      },
+      "file": "m/a.ucm",
+      "start": {
+        "col": 1,
+        "line": 4
+      }
+    },
     "test": false,
     "visibility": "public"
   },
   "event.kind": "error-compare",
-  "event.line": 5,
   "event.operands": [
     "m::ErrBoom"
   ],
+  "event.span": {
+    "end": {
+      "col": 1,
+      "line": 5
+    },
+    "file": "m/a.ucm",
+    "start": {
+      "col": 1,
+      "line": 5
+    }
+  },
   "file.comments": [
     {
       "before": "",
@@ -314,7 +332,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.children": [
     "m/sub"
   ],
-  "module.declares": 5,
   "module.dependents": [],
   "module.files": 2,
   "module.imports": [
@@ -324,6 +341,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.lines": 7,
   "module.name": "m",
   "module.path": "m",
+  "module.symbol_count": 5,
   "module.symbols": [
     {
       "id": "m::Store#type"
@@ -371,7 +389,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "rule.conflicts": [],
   "rule.file": "rules/shout.yaml",
   "rule.kind": "Rule",
-  "rule.labels": {},
+  "rule.labels": [],
   "rule.line": 4,
   "rule.name": "local/shout",
   "rule.pack": "local",

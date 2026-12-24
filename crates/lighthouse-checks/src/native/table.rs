@@ -26,6 +26,8 @@ const IMPLEMENTATION: &str = "The Go Programming Language Specification, Interfa
 /// ESLint reports a directive for a rule that is not defined, and a lint
 /// message names the rule it is about as `ruleId`.
 const UNKNOWN_RULE: &str = "https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html";
+/// The schema of a span with the file it is in.
+const SPAN: &str = r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#;
 const RULE_ID: &str = "https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type";
 
 /// Every native of the host.
@@ -217,7 +219,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Symbol,
         "span",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the file and the start and end of the declaration",
         DEFINED,
         NativeKind::Observation,
@@ -648,14 +650,15 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Module,
         "dependents",
-        r#"{"type":"integer"}"#,
-        "the number of production modules that import it, examples not counted; the metric counts classes, this counts modules",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the production modules that import it, ascending, examples not counted; their number is the metric, which counts classes where this counts modules",
         "Martin 1994, OO Design Quality Metrics (afferent couplings)",
         NativeKind::Measure,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Module,
-        "declares",
+        "symbol_count",
         r#"{"type":"integer"}"#,
         "the number of declarations",
         DOCUMENT_SYMBOL,
@@ -664,11 +667,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Module,
         "children",
-        r#"{"type":"integer"}"#,
-        "the number of child modules",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the immediate child modules that declare symbols, ascending, examples not counted",
         MODULES,
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Module,
         "symbols",
@@ -878,7 +882,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Comment,
         "blank",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the span of the blank lines `gap` counts, after the comment",
         DEFINED,
         NativeKind::Observation,
@@ -903,7 +907,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Comment,
         "span",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the file and the start and end",
         DEFINED,
         NativeKind::Observation,
@@ -945,33 +949,9 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Event,
-        "line",
-        r#"{"type":"integer"}"#,
-        "the first line",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "end_line",
-        r#"{"type":"integer"}"#,
-        "the last line",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "col",
-        r#"{"type":"integer"}"#,
-        "the first column",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "end_col",
-        r#"{"type":"integer"}"#,
-        "the last column",
+        "span",
+        SPAN,
+        "the file and the start and end",
         DEFINED,
         NativeKind::Observation,
     ),

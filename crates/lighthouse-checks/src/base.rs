@@ -218,7 +218,7 @@ pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
         "name": d.name,
         "kind": d.kind,
         "pack": pack,
-        "labels": d.labels,
+        "labels": d.labels.keys().collect::<Vec<_>>(),
         "uid": d.uid.clone().unwrap_or_default(),
         "file": path(&d.file),
         "line": d.at.line,
@@ -252,7 +252,7 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
         "files": declared.files.len(),
         "lines": declared.lines,
         "dependents": declared.dependents,
-        "declares": declared.declares,
+        "symbol_count": declared.symbol_count,
         "children": declared.children,
     })
 }
