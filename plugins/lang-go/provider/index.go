@@ -1,7 +1,6 @@
 package provider
 
 import (
-	"errors"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -315,11 +314,6 @@ func (r *run) loadPackages(b *batch) ([]*packages.Package, error) {
 			err = typecheck(cfg, pkgs)
 		}
 	})
-	if err == nil && len(pkgs) == 0 && len(b.files) > 0 {
-		// An environment the go command rejects, such as an unsupported
-		// GOOS/GOARCH pair, lists nothing and says nothing to go/packages.
-		err = errors.New("the go command listed no package; check GOOS, GOARCH, GOFLAGS and the tags and env of [languages.go]")
-	}
 	return pkgs, err
 }
 
@@ -381,9 +375,8 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 
 // packageErrors records, per requested file, the first load, parse or type
 // error that touched it. Files excluded by build constraints are no error, and
-// the compiler output the go command attaches to a package that fails to build
-// repeats its type errors, so it only counts when nothing else explains the
-// failure.
+// what cgo said of a package it failed on, which the go command attaches to it,
+// only counts when nothing else explains the failure.
 func (r *run) packageErrors(pkgs []*packages.Package) {
 	reasons := map[string][]string{}
 	for _, pkg := range pkgs {
@@ -599,8 +592,8 @@ func claimOrder(pkgs []*packages.Package) []*packages.Package {
 	return out
 }
 
-// explained drops compile output when a parse, type or other list error says
-// why the package failed.
+// explained drops the output of cgo when a parse, type or other list error
+// says why the package failed.
 func explained(errs []packages.Error) []packages.Error {
 	var source []packages.Error
 	for _, e := range errs {
