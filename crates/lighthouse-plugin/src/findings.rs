@@ -138,9 +138,9 @@ impl Findings {
     /// What tells one answer from another.
     fn digest(&self) -> String {
         let mut hasher = lighthouse_protocol::hash::Hasher::new();
-        hasher.update(&self.found);
+        hasher.part(&self.found);
         for notice in &self.notices {
-            hasher.update(notice);
+            hasher.part(notice);
         }
         hasher.hex()
     }
