@@ -34,7 +34,7 @@ receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
 `workspaceFolders`, `maxNesting`); enum values keep the case they have. The objects
 that are OpenAI's keep the names of its API (see "Model methods"), and keys that are
-data (`params`, the names of attributes) are whoever states them.
+data (`params`, the names of attributes) keep the names their author gave them.
 
 `extent` on symbols and the capability `extent` are optional: a plugin that sends
 none of them remains valid, and hosts ignore what they do not know. They make
