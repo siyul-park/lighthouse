@@ -12,14 +12,14 @@ use serde_json::Value;
 pub struct Signal {
     #[serde(flatten)]
     pub signal: NewSignal,
-    pub time: String,
+    pub(crate) time: String,
     #[serde(flatten)]
     pub status: SignalStatus,
     /// Who settled it, as `--attributed-to` spells it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub settled_by: Option<String>,
     /// Whether a stop has asked the agent about it.
-    pub asked: bool,
+    pub(crate) asked: bool,
 }
 
 impl std::ops::Deref for Signal {
@@ -69,8 +69,8 @@ pub struct SignalFilter {
 #[serde(rename_all = "camelCase")]
 pub struct Proposal {
     pub rule_uid: String,
-    pub rule: String,
-    pub time: String,
+    pub(crate) rule: String,
+    pub(crate) time: String,
     /// The rules it was found to possibly duplicate.
     pub duplicates: Vec<String>,
 }

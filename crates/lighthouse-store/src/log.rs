@@ -163,7 +163,7 @@ impl Spec for JudgmentSpec {
 /// A suppression as the log holds it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SuppressionRecord {
-    pub id: String,
+    pub(crate) id: String,
     pub spec: SuppressionSpec,
 }
 

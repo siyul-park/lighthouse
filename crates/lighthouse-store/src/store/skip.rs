@@ -15,7 +15,7 @@ const NOW_KEY: &str = "run_now";
 
 /// The run the findings rows were last recorded from.
 pub(super) struct LastRun {
-    pub digest: Option<String>,
+    pub(crate) digest: Option<String>,
     now: Option<String>,
 }
 
