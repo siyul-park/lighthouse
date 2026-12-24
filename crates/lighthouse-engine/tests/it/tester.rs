@@ -326,21 +326,16 @@ fn rule_tester_plugin_env() {
 fn rule_tester_version_files() {
     let catalog = catalog(HOLDING);
     let rule = catalog.rule("fake/marker").unwrap();
-    // The rule flags the file the example is given, which only a version file
-    // the tester copies in can be.
+    // The rule flags the word in any file of an example, and a version file
+    // the tester copies in is not one.
     let files = std::collections::BTreeMap::from([("v.txt".to_owned(), "TODO\n".to_owned())]);
 
-    let given = RuleTester::new(registry, &catalog)
+    let failures = RuleTester::new(registry, &catalog)
         .version_files(files)
         .tested(rule)
         .failures;
-    let bare = RuleTester::new(registry, &catalog).tested(rule).failures;
 
-    assert!(
-        given.iter().any(|f| f.starts_with("fake/marker clean")),
-        "{given:?}"
-    );
-    assert!(bare.is_empty(), "{bare:?}");
+    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[test]
@@ -852,76 +847,6 @@ fn rule_tester_lacks_nothing_when_the_plugins_an_example_needs_are_there() {
 
     assert!(tester.tested(rule).lacking.is_empty());
     assert!(tester.check_all().is_empty());
-}
-
-#[test]
-fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
-    let mut files = marker_files("", HOLDING);
-    let rule = files.get_mut("fake/s/marker.yaml").unwrap();
-    *rule = rule.replace("where: 'true'", "where: 'request.file.size > 0'");
-    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: fake/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is.\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: 'request.file.path.size()'\n";
-    files.insert("fake/size.yaml".to_owned(), attribute.to_owned());
-    let catalog = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap();
-    let tester = RuleTester::new(registry, &catalog);
-    let rule = catalog.rule("fake/marker").unwrap();
-
-    let tested = tester.tested(rule);
-    let skipped = tested.skipped.clone();
-    let not_applicable = tester.not_applicable(rule);
-
-    assert!(tested.failures.is_empty(), "{:?}", tested.failures);
-    assert!(skipped.is_empty(), "{skipped:?}");
-    assert_eq!(not_applicable.len(), 3, "{not_applicable:?}");
-    assert!(
-        not_applicable[0].contains("fake/size") && not_applicable[0].contains("notices"),
-        "{not_applicable:?}"
-    );
-}
-
-/// The marker rule reading `fake/twice`, which reads `fake/size` (a rust
-/// block only) unless `twice_notes` gives it a block for `notices`.
-fn twice_of_size(twice_notes: &str) -> Catalog {
-    let mut files = marker_files("", HOLDING);
-    let rule = files.get_mut("fake/s/marker.yaml").unwrap();
-    *rule = rule.replace("where: 'true'", "where: 'request.file.twice > 0'");
-    let header = |name: &str, field: &str| {
-        format!(
-            "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: fake/{name}\nspec:\n  subject: file\n  field: {field}\n  description: d\n"
-        )
-    };
-    let size = format!(
-        "{}  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n",
-        header("size", "size")
-    );
-    let twice = format!(
-        "{}  value:\n    type: cel\n    expression: 'request.file.size * 2'\n{twice_notes}",
-        header("twice", "twice")
-    );
-    files.insert("fake/size.yaml".to_owned(), size);
-    files.insert("fake/twice.yaml".to_owned(), twice);
-    Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap()
-}
-
-#[test]
-fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
-    let notices =
-        "  languages:\n    notices:\n      value:\n        type: cel\n        expression: '4'\n";
-    let (reading, own) = (twice_of_size(""), twice_of_size(notices));
-    let applicable = |catalog: &Catalog| {
-        let tester = RuleTester::new(registry, catalog);
-        let rule = catalog.rule("fake/marker").unwrap();
-        (
-            tester.not_applicable(rule).len(),
-            tester.tested(rule).failures,
-        )
-    };
-
-    let (absent, _) = applicable(&reading);
-    let (none, failures) = applicable(&own);
-
-    assert_eq!(absent, 3, "a control: the default block reads `fake/size`");
-    assert_eq!(none, 0);
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 /// A rule whose `markdown` block flags every file and whose `rust` block

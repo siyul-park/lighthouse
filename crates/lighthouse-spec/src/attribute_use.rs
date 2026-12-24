@@ -117,13 +117,13 @@ impl AttributeUse {
 
     /// [`Self::capabilities`] of the provider of `language`: only the blocks
     /// that compute the attributes there ask.
-    pub fn capabilities_in(&self, language: &str) -> &[Capability] {
+    pub(crate) fn capabilities_in(&self, language: &str) -> &[Capability] {
         self.needs(language)
             .map_or(&self.capabilities, |(check, _)| check)
     }
 
     /// [`Self::fix_capabilities`] of the provider of `language`.
-    pub fn fix_capabilities_in(&self, language: &str) -> &[Capability] {
+    pub(crate) fn fix_capabilities_in(&self, language: &str) -> &[Capability] {
         self.needs(language)
             .map_or(&self.fix_capabilities, |(_, fix)| fix)
     }

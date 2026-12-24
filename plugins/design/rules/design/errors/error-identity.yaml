@@ -30,9 +30,7 @@ spec:
         - assert
         - wrap
         description: 'What to report: Go errors compared with `==` (`compare`), asserted
-          by type (`assert`) or formatted without `%w` (`wrap`), and the places production
-          code can panic: a `panic` call or macro (`panic`) and a Rust `.unwrap()`
-          or `.expect(..)` call (`unwrap`).'
+          by type (`assert`) or formatted without `%w` (`wrap`).'
     additionalProperties: false
   check:
     type: cel
@@ -64,9 +62,7 @@ spec:
       {{ size(variables.found) == 0 ? ''
          : variables.found[0] == 'compare' ? 'comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error'
          : variables.found[0] == 'assert' ? 'type assertion on error will fail on wrapped errors. Use errors.As to check for specific errors'
-         : variables.found[0] == 'wrap' ? 'non-wrapping format verb for fmt.Errorf. Use `%w` to format errors'
-         : variables.found[0] == 'unwrap' ? '.' + variables.what + '() can panic in ' + object.function.name + ': return an error instead'
-         : variables.what + ' can panic in ' + object.function.name + ': return an error instead' }}
+         : 'non-wrapping format verb for fmt.Errorf. Use `%w` to format errors' }}
     evidence:
       kind: 'size(variables.found) > 0 ? variables.found[0] : '''''
       kinds: variables.found
@@ -77,11 +73,6 @@ spec:
     wasDerivedFrom:
     - 'go-errorlint comparison, asserts, errorf: https://github.com/polyfloyd/go-errorlint#readme'
     - 'golangci-lint errorlint: https://golangci-lint.run/usage/linters/#errorlint'
-    - 'forbidigo patterns: https://github.com/ashanbrown/forbidigo#readme'
-    - 'clippy panic: https://rust-lang.github.io/rust-clippy/master/index.html#panic'
-    - 'clippy unwrap_used: https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used'
-    - 'clippy expect_used: https://rust-lang.github.io/rust-clippy/master/index.html#expect_used'
-    - 'clippy todo, unimplemented, unreachable: https://rust-lang.github.io/rust-clippy/master/index.html#todo'
     - 'errorlint: https://github.com/polyfloyd/go-errorlint'
     - Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented
     - Martin, Clean Code (2008), G26 Be Precise

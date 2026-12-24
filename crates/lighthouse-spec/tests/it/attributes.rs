@@ -388,6 +388,36 @@ fn field_reads() {
 }
 
 #[test]
+fn a_key_looked_for_in_a_node_is_a_field_read_and_one_looked_for_in_a_list_is_not() {
+    let cel = lighthouse_test_support::cel();
+    let reads = |source: &str| -> Vec<String> {
+        let program = cel.compile(source).unwrap();
+        lighthouse_spec::field_reads(&program, &Default::default())
+            .into_iter()
+            .map(|r| r.field)
+            .collect()
+    };
+
+    for node in [
+        "'x' in object",
+        "'x' in request.file",
+        "'x' in request.module",
+        "object.callers.exists(c, 'x' in c)",
+    ] {
+        assert!(reads(node).contains(&"x".to_owned()), "{node}");
+    }
+    for other in [
+        "'x' in object.children",
+        "'x' in params.kinds",
+        "'x' in variables.seen",
+        "cel.bind(l, object.children, 'x' in l)",
+        "object.name in ['x']",
+    ] {
+        assert!(!reads(other).contains(&"x".to_owned()), "{other}");
+    }
+}
+
+#[test]
 fn what_runs_over_params_or_an_attribute_value_is_data() {
     let cel = lighthouse_test_support::cel();
     let fields = std::collections::BTreeSet::from(["layout".to_owned()]);

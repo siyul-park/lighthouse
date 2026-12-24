@@ -18,11 +18,6 @@ spec:
 
     Python: Contract tests import only the package's public API.
 
-    Rust: Contract tests are integration tests under `tests/`. Inline
-    `#[cfg(test)]` unit tests are never reported: the provider cannot tell
-    a `pub(crate)` item from a `pub` one of an unpublished crate, so it
-    cannot say that such a test could have lived in `tests/`.
-
     TypeScript: Contract tests import only the package's public exports.
   scope:
     subject: test
@@ -30,7 +25,6 @@ spec:
     examples: exclude
   languages:
     go: {}
-    rust: {}
   requirement: >-
     Contract tests MUST live outside the target's private scope and MUST NOT
     reference its private symbols.
@@ -159,35 +153,4 @@ spec:
         	if Get() != 1 {
         		t.Fatal("get")
         	}
-        }
-  - name: rust-valid
-    language: rust
-    kind: valid
-    canonical: true
-    files:
-    - path: src/lib.rs
-      body: |-
-        fn hidden() -> u8 {
-            1
-        }
-
-        /// Part of the example.
-        pub fn get() -> u8 {
-            hidden()
-        }
-
-        #[cfg(test)]
-        mod tests {
-            use super::*;
-
-            #[test]
-            fn hidden_is_one() {
-                assert_eq!(hidden(), 1);
-            }
-        }
-    - path: tests/store.rs
-      body: |-
-        #[test]
-        fn get_is_one() {
-            assert_eq!(workspace::get(), 1);
         }

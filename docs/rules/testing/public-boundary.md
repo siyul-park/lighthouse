@@ -2,9 +2,9 @@
 
 # Contract tests live outside the target
 
-`testing/public-boundary` · test · error · cel · go, rust
+`testing/public-boundary` · test · error · cel · go
 
-*Living outside the target makes private access impossible rather than discouraged. A test shows public usage and promised behavior; a private symbol is tested through the public boundary, never by exposing internals solely for tests. Go: Tests live in `package <target>_test`. A test file inside the target package is reported when it uses an unexported symbol of that package; one that only uses exported symbols is left alone. Python: Contract tests import only the package's public API. Rust: Contract tests are integration tests under `tests/`. Inline `#[cfg(test)]` unit tests are never reported: the provider cannot tell a `pub(crate)` item from a `pub` one of an unpublished crate, so it cannot say that such a test could have lived in `tests/`. TypeScript: Contract tests import only the package's public exports.*
+*Living outside the target makes private access impossible rather than discouraged. A test shows public usage and promised behavior; a private symbol is tested through the public boundary, never by exposing internals solely for tests. Go: Tests live in `package <target>_test`. A test file inside the target package is reported when it uses an unexported symbol of that package; one that only uses exported symbols is left alone. Python: Contract tests import only the package's public API. TypeScript: Contract tests import only the package's public exports.*
 
 Contract tests MUST live outside the target's private scope and MUST NOT reference its private symbols.
 
@@ -50,5 +50,3 @@ func TestGet(t *testing.T) {
 	}
 }
 ```
-
-Also: rust

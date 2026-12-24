@@ -18,7 +18,7 @@ Options:
       --config <FILE>
           The project file; the project root is then the current directory
           
-          [env: LIGHTHOUSE_CONFIG=]
+          [env: LIGHTHOUSE_CONFIG]
 
       --judgment <JUDGMENT>
           `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the rule does not apply here
@@ -31,7 +31,7 @@ Options:
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
           
-          [env: LIGHTHOUSE_COLOR=]
+          [env: LIGHTHOUSE_COLOR]
           [default: auto]
           [possible values: auto, always, never]
 
@@ -44,7 +44,7 @@ Options:
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
           
-          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+          [env: LIGHTHOUSE_ATTRIBUTED_TO]
 
       --seen <LAST_SEEN>
           The `last seen` time of the finding as you read it (its `seen` evidence); refuses the judgment if the finding has been seen again since

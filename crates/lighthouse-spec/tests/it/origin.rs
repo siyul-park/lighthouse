@@ -111,3 +111,16 @@ fn is_subject_names_the_object_and_the_file_of_the_run() {
     assert!(is_subject(&expression("request.file")));
     assert!(!is_subject(&expression("request.rule")));
 }
+
+#[test]
+fn origins_member() {
+    let field = |source: &str| match expression(source).expr {
+        Expr::Call(call) => attributes()
+            .member(&call)
+            .map(|(_, field)| field.to_owned()),
+        other => panic!("not a call: {other:?}"),
+    };
+
+    assert_eq!(field("'x' in object"), Some("x".to_owned()));
+    assert_eq!(field("'x' in object.children"), None);
+}
