@@ -265,6 +265,6 @@ fn a_byte_order_mark_is_no_text_before_a_comment() {
     assert_eq!(comments_of("\u{feff}# a\n"), [(1, 1, "# a".to_owned())]);
     assert_eq!(
         comments_of("\u{feff}k: [\"x # y\", v] # z\n"),
-        [(1, 16, "# z".to_owned())]
+        [(1, 17, "# z".to_owned())]
     );
 }
