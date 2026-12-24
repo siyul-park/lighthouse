@@ -43,7 +43,7 @@ pub(crate) struct Measures {
     pub(crate) unread_macros: u32,
     pub(crate) flow: Vec<Flow>,
     pub(crate) max_nesting: u32,
-    pub statements: u32,
+    pub(crate) statements: u32,
     /// Functions declared inside the body, to be reported as symbols of their
     /// own.
     pub(crate) nested: Vec<syn::ItemFn>,
