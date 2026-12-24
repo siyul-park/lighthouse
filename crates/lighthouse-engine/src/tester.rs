@@ -265,7 +265,7 @@ impl<'a> RuleTester<'a> {
         };
         // A program at a path is one of the example's own files.
         let dir = match materialize(example, &self.version_files) {
-            Ok(dir) => dir,
+            Ok((dir, _)) => dir,
             Err(why) => return Some(why),
         };
         Host::new(false, &Models::default(), |_| None)
@@ -642,8 +642,9 @@ impl ExampleRun<'_> {
         rules: &[String],
         example: &Example,
     ) -> Result<(Run, Engine, TempDir), String> {
-        let dir = materialize(example, &self.version_files)?;
-        let mut engine = Engine::new(self.registry, self.config, self.catalog, dir.path())
+        let (dir, copied) = materialize(example, &self.version_files)?;
+        let config = self.config.ignoring(copied);
+        let mut engine = Engine::new(self.registry, config, self.catalog, dir.path())
             .map_err(|e| e.to_string())?
             .with_models(self.models);
         if let Some(search) = self.search {
@@ -680,17 +681,20 @@ pub fn local_rules(example: &Example) -> Files {
 }
 
 /// A directory holding the files of `example` and, for each of the
-/// `version_files` it has none of, that one.
-fn materialize(
+/// `version_files` it has none of, that one: the paths of those copies are
+/// returned, since they are not files of the example.
+fn materialize<'a>(
     example: &Example,
-    version_files: &BTreeMap<String, String>,
-) -> Result<TempDir, String> {
+    version_files: &'a BTreeMap<String, String>,
+) -> Result<(TempDir, Vec<&'a str>), String> {
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     let own = example.files.iter().map(|f| (f.path.as_str(), f.text()));
     let inherited = version_files
         .iter()
         .filter(|(name, _)| example.files.iter().all(|f| f.path != **name))
-        .map(|(name, text)| (name.as_str(), text.as_str()));
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect::<Vec<_>>();
+    let copied = inherited.iter().map(|(name, _)| *name).collect();
     for (name, text) in own.chain(inherited) {
         let path = dir.path().join(name);
         if let Some(parent) = path.parent() {
@@ -698,7 +702,7 @@ fn materialize(
         }
         fs::write(&path, text).map_err(|e| e.to_string())?;
     }
-    Ok(dir)
+    Ok((dir, copied))
 }
 
 /// Runs `work`, adding the time it takes to `slot`.
@@ -882,8 +886,9 @@ mod tests {
     fn an_example_without_the_version_file_gets_it() {
         let own = example(vec![ExampleFile::inline("a.txt", "x")]);
 
-        let dir = materialize(&own, &version_files()).unwrap();
+        let (dir, copied) = materialize(&own, &version_files()).unwrap();
 
+        assert_eq!(copied, [VERSION_FILE]);
         let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();
         assert_eq!(read(VERSION_FILE), "1.22\n");
         assert_eq!(read("a.txt"), "x");
@@ -893,8 +898,9 @@ mod tests {
     fn an_example_keeps_the_version_file_it_writes() {
         let own = example(vec![ExampleFile::inline(VERSION_FILE, "3.9\n")]);
 
-        let dir = materialize(&own, &version_files()).unwrap();
+        let (dir, copied) = materialize(&own, &version_files()).unwrap();
 
+        assert!(copied.is_empty());
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
     }

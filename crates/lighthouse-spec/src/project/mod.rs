@@ -484,6 +484,15 @@ impl Config {
         self
     }
 
+    /// The same configuration ignoring the files at the root-relative paths
+    /// `paths` too: how the copies an example directory gets stay out of it.
+    pub fn ignoring<'a>(mut self, paths: impl IntoIterator<Item = &'a str>) -> Self {
+        self.ignores
+            .extend(paths.into_iter().map(crate::ignores::literal));
+        self.resolved = Resolved::default();
+        self
+    }
+
     /// The same configuration extending the projects `names` too, those it
     /// does not extend yet: how an example gets the projects that say what
     /// its language is written in.
