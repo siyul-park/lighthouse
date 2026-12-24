@@ -146,12 +146,16 @@ pub struct Program {
     /// check, `files` for a fix, `status` for a `[fix] verify` program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<Output>,
-    /// Which stream holds the program's findings: `stdout`, or `stderr`, where
-    /// `go vet` and `gcassert` print theirs. Only with `output: lines` at a
-    /// check. Under `stderr`, a line that places itself in a file of the
-    /// project is a finding and any other line is the program's chatter.
-    #[serde(default, skip_serializing_if = "Stream::is_stdout")]
-    pub stream: Stream,
+    /// The stream that holds what the program found: `stdout`, or `stderr`,
+    /// where `go vet` and `gcassert` print. Only with `output: lines` or
+    /// `status` at a check. Default: `stdout` for `lines`; for `status`,
+    /// stderr, or stdout when stderr is empty. Under `lines` on `stderr`, a
+    /// line that places itself in a file of the project is a finding and any
+    /// other line is the program's chatter. Under `status`, what a named
+    /// stream holds is the evidence of the finding, and a failed exit with
+    /// nothing there is an error; without it the evidence holds both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream: Option<Stream>,
     /// The exit codes that mean the program ran; any other code, a signal or
     /// a timeout is an error. Default: `[0, 1]` for `lines` and `sarif`
     /// (linters exit 1 with findings), `[0]` otherwise.
@@ -196,7 +200,7 @@ impl Program {
             stdin: Stdin::None,
             cwd: Cwd::Root,
             output: None,
-            stream: Stream::Stdout,
+            stream: None,
             success: None,
             independent: false,
             follows: false,
@@ -368,8 +372,9 @@ impl Program {
         if self.independent && self.follows {
             return Some("`independent` and `follows` exclude each other".to_owned());
         }
-        if self.stream == Stream::Stderr && (point != Point::Check || output != Output::Lines) {
-            return Some("`stream: stderr` needs `output: lines` in a check".to_owned());
+        let finds = matches!(output, Output::Lines | Output::Status);
+        if self.stream.is_some() && !(point == Point::Check && finds) {
+            return Some("`stream` needs `output: lines` or `status` in a check".to_owned());
         }
         if self.sarif.is_some() && output != Output::Sarif {
             return Some("`sarif` needs `output: sarif`".to_owned());
@@ -518,12 +523,6 @@ pub enum Stream {
     Stdout,
     /// Standard error.
     Stderr,
-}
-
-impl Stream {
-    fn is_stdout(&self) -> bool {
-        *self == Self::Stdout
-    }
 }
 
 /// What a program prints, which decides what its result is. A program has one

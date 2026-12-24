@@ -83,7 +83,7 @@ fn a_project_runs_the_examples_of_command_checks() {
         &bin.join("markdownlint-cli2"),
         "#!/bin/sh\n\
          if [ \"$1\" = --fix ]; then sed -i.orig 's/^#\\([^# ]\\)/# \\1/' \"$2\" && rm -f \"$2.orig\"; exit 0; fi\n\
-         ! grep -q '^#[^# ]' \"$1\"\n",
+         ! grep -n '^#[^# ]' \"$1\" >&2\n",
     );
     let path = format!(
         "{}:{}",

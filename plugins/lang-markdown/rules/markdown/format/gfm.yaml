@@ -40,6 +40,7 @@ spec:
           - markdownlint-cli2
           - "{{ request.file.path }}"
         output: status
+        stream: stderr
         success: [0]
         independent: true
       fix:

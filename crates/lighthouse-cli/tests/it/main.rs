@@ -11,6 +11,7 @@ mod cache_unlisted;
 mod checks;
 mod cli;
 mod command_sarif;
+mod command_status;
 mod contradictions;
 mod directives_comments;
 mod docs;

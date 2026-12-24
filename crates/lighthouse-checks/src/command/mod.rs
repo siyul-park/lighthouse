@@ -5,10 +5,10 @@
 //! when the exit code is not in `success`). A code outside `success`, a
 //! signal, a timeout or a program that cannot start is an error that leaves
 //! the analysis incomplete, never clean. stderr is for people and only ever
-//! explains an error, unless the program says `stream: stderr` (`go vet`,
-//! `gcassert`): its `lines` are then read from stderr, where only a line that
-//! places itself in a file of the project is a finding and the rest is the
-//! program's chatter.
+//! explains an error, unless it is where a program prints what it found:
+//! under `stream: stderr` (`go vet`, `gcassert`) the `lines` are read from
+//! it, where only a line that places itself in a file of the project is a
+//! finding and the rest is the program's chatter.
 
 mod arms;
 mod batch;
@@ -26,7 +26,7 @@ use lighthouse_plugin::{
     CheckerManifest, Context, Error as PluginError, PATHS, PROJECT_STATE, THIS_RUN,
 };
 use lighthouse_process::{
-    Environment, Home, Job, Policy, Ran, context, copy_project, expand, referenced,
+    Environment, Home, Job, Policy, context, copy_project, expand, referenced,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -37,13 +37,14 @@ use lighthouse_spec::{
 pub(crate) use arms::Arms;
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
+use url::Url;
 
 use crate::{glob::slashed, library::Absent};
 
 /// The most bytes of arguments one run is given; more files go to more runs.
 const ARGUMENT_BUDGET: usize = 96 * 1024;
-/// How much of what a failed `status` program printed its finding carries.
-const STATUS_SHOWN: usize = 400;
+/// The most characters of what a program printed that a message shows.
+const SHOWN: usize = 400;
 
 /// A `command` check, compiled.
 pub(crate) struct CommandChecker {
@@ -369,25 +370,27 @@ impl CommandChecker {
 /// What a program that ran printed, and the exit code it ended with.
 struct Printed {
     stdout: String,
-    /// The start of stderr, which explains a failure.
     stderr: String,
-    /// All of stderr, for a program whose findings are on it.
-    errors: Option<String>,
     code: i32,
 }
 
 impl Printed {
-    /// The non-blank lines of the stream that holds the findings: stdout, or
-    /// all of stderr.
-    fn lines(&self) -> Vec<String> {
-        self.errors
-            .as_deref()
-            .unwrap_or(&self.stdout)
+    /// The non-blank lines of `stream`.
+    fn lines(&self, stream: Stream) -> Vec<String> {
+        self.on(stream)
             .lines()
             .map(str::trim_end)
             .filter(|l| !l.trim().is_empty())
             .map(str::to_owned)
             .collect()
+    }
+
+    /// What `stream` holds.
+    fn on(&self, stream: Stream) -> &str {
+        match stream {
+            Stream::Stdout => &self.stdout,
+            Stream::Stderr => &self.stderr,
+        }
     }
 }
 
@@ -445,12 +448,9 @@ impl Launch<'_> {
                 "printed more than the output cap, so its findings are not all here".to_owned(),
             ));
         }
-        let errors = (program.stream == Stream::Stderr)
-            .then(|| String::from_utf8_lossy(&ran.stderr).into_owned());
         Ok(Printed {
             code,
-            errors,
-            stderr: stderr_of(&ran),
+            stderr: String::from_utf8_lossy(&ran.stderr).into_owned(),
             stdout: String::from_utf8(ran.stdout)
                 .map_err(|_| incomplete("printed output that is not UTF-8".to_owned()))?,
         })
@@ -625,7 +625,7 @@ impl Invocation<'_> {
                 let lines = self.read_lines(printed, file)?;
                 Ok(self.findings(&lines, file))
             }
-            Output::Status => Ok(self.failure(printed, file)),
+            Output::Status => self.failure(printed, file),
             _ => {
                 let read = sarif::Reading {
                     ctx: self.ctx,
@@ -638,7 +638,7 @@ impl Invocation<'_> {
                     PluginError::Incomplete(format!(
                         "`{}` {e}: {}",
                         program.shown(),
-                        printed.stderr
+                        head(&printed.stderr)
                     ))
                 })
             }
@@ -653,53 +653,103 @@ impl Invocation<'_> {
         printed: &Printed,
         file: Option<&Path>,
     ) -> Result<Vec<String>, PluginError> {
-        let mut lines = printed.lines();
-        if let Some(errors) = &printed.errors {
+        let stream = self.program.stream.unwrap_or_default();
+        let mut lines = printed.lines(stream);
+        if stream == Stream::Stderr {
             lines.retain(|line| self.places(line, file));
-            if lines.is_empty() && printed.code != 0 {
-                return Err(PluginError::Incomplete(format!(
-                    "`{}` exited {} and printed no finding on stderr: {}",
-                    self.program.shown(),
-                    printed.code,
-                    tail(errors)
-                )));
-            }
         }
         if lines.is_empty() && printed.code != 0 {
+            let what = match stream {
+                Stream::Stderr => format!(
+                    "printed no finding on stderr: {}",
+                    tail(printed.stderr.trim())
+                ),
+                Stream::Stdout => format!("reported nothing: {}", head(&printed.stderr)),
+            };
             return Err(PluginError::Incomplete(format!(
-                "`{}` exited {} and reported nothing: {}",
+                "`{}` exited {} and {what}",
                 self.program.shown(),
                 printed.code,
-                printed.stderr
             )));
         }
         Ok(lines)
     }
 
-    /// The one finding of a `status` program whose code is not a success: the
-    /// tail of what it printed is its message.
-    fn failure(&self, printed: &Printed, file: Option<&Path>) -> Vec<Diagnostic> {
+    /// The one finding of a `status` program whose code is not a success. Its
+    /// identity is the program, never what it printed. That is its evidence
+    /// (without a `stream`, both streams) and the end of it its message. A
+    /// program with a `stream` that printed nothing there did not run as it
+    /// should.
+    fn failure(
+        &self,
+        printed: &Printed,
+        file: Option<&Path>,
+    ) -> Result<Vec<Diagnostic>, PluginError> {
         if self.program.success(Point::Check).contains(&printed.code) {
-            return Vec::new();
+            return Ok(Vec::new());
         }
-        let said = if printed.stderr.trim().is_empty() {
-            printed.stdout.trim()
-        } else {
-            printed.stderr.trim()
+        let shown = self.program.shown();
+        let [out, err] = [&printed.stdout, &printed.stderr].map(|s| self.relative(s.trim()));
+        let (said, all) = match self.program.stream {
+            Some(Stream::Stdout) => (&out, out.clone()),
+            Some(Stream::Stderr) => (&err, err.clone()),
+            None => {
+                let both = [err.as_str(), out.as_str()];
+                let both: Vec<_> = both.into_iter().filter(|s| !s.is_empty()).collect();
+                (if err.is_empty() { &out } else { &err }, both.join("\n"))
+            }
         };
+        if said.is_empty() && self.program.stream.is_some() {
+            return Err(PluginError::Incomplete(format!(
+                "`{shown}` exited {} and printed no finding: {}",
+                printed.code,
+                tail(printed.stderr.trim())
+            )));
+        }
         let tail = tail(said);
         let message = format!(
-            "`{}` exited {}{}{tail}",
-            self.program.shown(),
+            "`{shown}` exited {}{}{tail}",
             printed.code,
             if tail.is_empty() { "" } else { ": " },
         );
-        self.finding(
-            &message,
+        let mut found = self.finding(
+            (&message, &format!("`{shown}`")),
             file.map_or_else(|| PathBuf::from("."), Path::to_owned),
-            1,
-            1,
-        )
+            (1, 1),
+        );
+        found.evidence = json!({ "output": all });
+        Ok(vec![found])
+    }
+
+    /// `said` with the files under the project, or its copy, named from the
+    /// root, as paths and as `file:` URLs, so that it is the same wherever
+    /// the project is.
+    fn relative(&self, said: &str) -> String {
+        let mut forms: Vec<String> = self
+            .roots()
+            .flat_map(|root| {
+                let url = Url::from_directory_path(&root).map(String::from).ok();
+                let url = url.map(|url| url.trim_end_matches('/').to_owned());
+                let path = root.display().to_string();
+                [url, Some(format!("file://{path}")), Some(path)]
+            })
+            .flatten()
+            .collect();
+        // The longest first: one name of a root may end with another.
+        forms.sort_by_key(|form| std::cmp::Reverse(form.len()));
+        forms
+            .iter()
+            .fold(said.to_owned(), |said, form| from_root(&said, form))
+    }
+
+    /// The directories that are the project's root: where the program runs and
+    /// the project, by the name each is given and by the one the file system
+    /// resolves it to.
+    fn roots(&self) -> impl Iterator<Item = PathBuf> {
+        [&self.root, &self.ctx.workspace.root]
+            .into_iter()
+            .flat_map(|root| [Some(root.clone()), root.canonicalize().ok()])
+            .flatten()
     }
 
     /// Whether `line` places itself in a file of the project: by a leading
@@ -727,14 +777,14 @@ impl Invocation<'_> {
         let from = self.relative_to(file);
         lines
             .iter()
-            .flat_map(|line| {
+            .filter_map(|line| {
                 let (path, position, message) = match self.located(line, from) {
                     Some(placed) => placed,
                     None => match self.named(line, file, from) {
                         // A file is named once, though a tool that follows
                         // `mod` declarations (rustfmt) lists it once for each
                         // way it reached it.
-                        Some((path, ..)) if !named.insert(path.clone()) => return Vec::new(),
+                        Some((path, ..)) if !named.insert(path.clone()) => return None,
                         Some(placed) => placed,
                         None => (
                             file.map_or_else(|| PathBuf::from("."), Path::to_owned),
@@ -743,33 +793,41 @@ impl Invocation<'_> {
                         ),
                     },
                 };
-                self.finding(message, path, position.0, position.1)
+                Some(self.finding((message, message), path, position))
             })
             .collect()
     }
 
-    fn finding(&self, message: &str, path: PathBuf, line: u32, col: u32) -> Vec<Diagnostic> {
+    /// A finding that says `message` of `path`, told from others by
+    /// `identity`.
+    fn finding(
+        &self,
+        (message, identity): (&str, &str),
+        path: PathBuf,
+        (line, col): (u32, u32),
+    ) -> Diagnostic {
         let at = Position { line, col };
-        let prefixed;
-        let message = if self.label.is_empty() {
-            message
-        } else {
-            prefixed = format!("{}: {message}", self.label);
-            &prefixed
+        let labelled = |text: &str| {
+            if self.label.is_empty() {
+                text.to_owned()
+            } else {
+                format!("{}: {text}", self.label)
+            }
         };
-        let snippet = squash(message);
         // Where the line is does not identify the finding: moving code must
         // not make it a new one. The engine tells repeats of the same text
         // apart.
-        let fingerprint = self.meta.fingerprint(&slashed(&path), &snippet);
-        vec![Diagnostic::new(
+        let fingerprint = self
+            .meta
+            .fingerprint(&slashed(&path), &squash(&labelled(identity)));
+        Diagnostic::new(
             &self.meta.id,
             self.meta.severity,
-            message,
+            labelled(message),
             &path,
             Span { start: at, end: at },
             fingerprint,
-        )]
+        )
     }
 
     fn located<'l>(
@@ -814,14 +872,10 @@ impl Invocation<'_> {
             .filter(|_| Path::new(path).is_relative())
             .map(|dir| dir.join(path));
         let candidate = joined.as_deref().unwrap_or(Path::new(path));
-        let roots = [&self.root, &self.ctx.workspace.root];
-        let named = roots.iter().map(|root| Some((*root).clone()));
-        let resolved = roots.iter().map(|root| root.canonicalize().ok());
-        let relative = named
-            .chain(resolved)
-            .flatten()
-            .find_map(|root| candidate.strip_prefix(root).ok())
-            .unwrap_or(candidate)
+        let relative = self
+            .roots()
+            .find_map(|root| candidate.strip_prefix(root).ok().map(Path::to_owned))
+            .unwrap_or_else(|| candidate.to_owned())
             .components()
             .fold(PathBuf::new(), |mut kept, part| {
                 match part {
@@ -835,19 +889,38 @@ impl Invocation<'_> {
     }
 }
 
-/// The last `STATUS_SHOWN` characters of what a program said.
+/// `said` with each mention of the directory `root` taken away from what is
+/// below it, and `.` for a mention of the directory itself. A longer path
+/// that only holds or starts with `root` stands.
+fn from_root(said: &str, root: &str) -> String {
+    let name = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
+    let mut out = String::new();
+    let mut kept = 0;
+    for (at, _) in said.match_indices(root) {
+        let after = &said[at + root.len()..];
+        if said[..at].ends_with(|c| name(c) || c == '/' || c == '.') || after.starts_with(name) {
+            continue;
+        }
+        out.push_str(&said[kept..at]);
+        kept = at + root.len();
+        if after.starts_with('/') {
+            kept += 1;
+        } else {
+            out.push('.');
+        }
+    }
+    out + &said[kept..]
+}
+
+/// The last `SHOWN` characters of what a program said.
 fn tail(said: &str) -> String {
-    let skipped = said.chars().count().saturating_sub(STATUS_SHOWN);
+    let skipped = said.chars().count().saturating_sub(SHOWN);
     said.chars().skip(skipped).collect()
 }
 
-/// The start of what the program said on stderr.
-fn stderr_of(ran: &Ran) -> String {
-    String::from_utf8_lossy(&ran.stderr)
-        .trim()
-        .chars()
-        .take(STATUS_SHOWN)
-        .collect()
+/// The start of what a program said.
+fn head(said: &str) -> String {
+    said.trim().chars().take(SHOWN).collect()
 }
 
 fn known(project: &dyn CodeModel, path: &Path) -> bool {
