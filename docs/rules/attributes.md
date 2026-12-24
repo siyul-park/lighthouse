@@ -98,7 +98,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `optional` | native | observation | `{"type":"boolean"}` | all |  | Go spec, The zero value; TypeScript handbook, Optional Properties; Python dataclasses, default values; serde, `default` | 1 | host |
-| `owned` | cel |  |  | all |  |  |  | testing/owned |
 | `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
@@ -115,6 +114,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `startup` | cel |  |  | all |  |  |  | design/startup |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `test_of` | cel |  |  | all |  |  |  | testing/test-of |
 | `test_role` | cel |  |  | go, python, typescript |  |  |  | testing/test-role |
 | `tests` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `type` | native | observation | `{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 4 | host |
@@ -168,7 +168,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `name`: the declared name
 - `next`: the sibling declared after this one in its file
 - `optional`: whether a field may be left out where its type is built, as `docs/plugin-protocol.md` lists for each language; false for any other kind
-- `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `owner`: the declaration that owns this one, null without one
 - `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one
@@ -185,6 +184,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `span`: the file and the start and end of the declaration
 - `startup`: Whether a function belongs to the start of a program: its module is the main one or the root of a binary, or an initializer calls it.
 - `test`: whether the declaration is part of a test
+- `test_of`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `test_role`: What a declaration of a test file is for: `test-helper`, a function that checks on behalf of tests; `fixture`, any other function, type, constant or variable outside a type; empty for tests, test classes and everything else.
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
 - `type`: the declared type of a field, parameter or variable, and of a type declaration the type it is declared as; `definition` is the declaration of the project it names, null when there is none

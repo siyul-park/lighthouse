@@ -423,7 +423,7 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "4ebb10ea9a98ea11",
+      "class": "2aa77e7fe4c5a8c0",
       "reads": {
         "dynamic": false,
         "fields": [
@@ -435,7 +435,7 @@
         "related": [
           {
             "attributes": [
-              "owned",
+              "test_of",
               "test_role"
             ],
             "dynamic": false,
