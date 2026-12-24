@@ -8,7 +8,7 @@
 //! the proposal; a run that changed nothing declines the finding, with what
 //! the program said as the reason.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::time::Instant;
 
 use lighthouse_model::{Diagnostic, Safety};

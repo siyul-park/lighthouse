@@ -14,7 +14,7 @@ use crate::{Diagnostic, Position};
 pub(crate) type Boxed<'a, T> = Box<dyn Iterator<Item = &'a T> + 'a>;
 
 /// The code model: what is declared, and how the declarations are tied.
-pub trait Model {
+pub trait CodeModel {
     /// The file at this exact project-relative path.
     fn file(&self, path: &Path) -> Option<&File>;
 
@@ -202,7 +202,7 @@ pub trait Model {
     }
 }
 
-impl Model for Project {
+impl CodeModel for Project {
     fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
         Box::new(Project::references_in(self, file))
     }

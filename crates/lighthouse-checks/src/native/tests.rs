@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, path::PathBuf};
 
 use lighthouse_model::{
     Position, Span,
-    ucm::{Comment, Fragment, Model, Project},
+    ucm::{CodeModel, Comment, Fragment, Project},
 };
 use lighthouse_plugin::{Reads, Text, Workspace};
 use lighthouse_spec::SubjectKind;

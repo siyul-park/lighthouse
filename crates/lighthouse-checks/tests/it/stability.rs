@@ -1,7 +1,7 @@
 //! The reach of modules and symbols: the graph algorithm on hand-made
 //! projects and the graphs of what the Go and Rust providers index.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{fs, path::Path};
 
 use lighthouse_checks::metrics::{

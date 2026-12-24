@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Fragment, Model, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
+        CodeModel, Fragment, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
         SymbolId, SymbolKind, Target, Visibility,
     },
 };

@@ -12,7 +12,7 @@ mod scratch;
 #[cfg(test)]
 mod tests;
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -36,7 +36,7 @@ use crate::{
 /// What the scope of a fix is checked against: the project and the text a path
 /// has before the change.
 pub(in crate::fix) trait Base {
-    fn project(&self) -> &dyn Model;
+    fn project(&self) -> &dyn CodeModel;
     fn text(&self, path: &Path) -> Option<String>;
 }
 
@@ -112,7 +112,7 @@ impl<'a> World<'a> {
 }
 
 impl Base for World<'_> {
-    fn project(&self) -> &dyn Model {
+    fn project(&self) -> &dyn CodeModel {
         &self.outcome.project
     }
 

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{
     graph::Graph,
-    ucm::{Model, Node, ReferenceKind, Resolution, Target},
+    ucm::{CodeModel, Node, ReferenceKind, Resolution, Target},
 };
 use serde_json::{Value, json};
 
@@ -21,7 +21,7 @@ impl Builder<'_> {
 
 /// The component of every symbol that is on a cycle of calls: two or more
 /// symbols, or one that calls itself.
-pub fn call_cycles(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
+pub fn call_cycles(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
     let mut ids: Vec<&lighthouse_model::ucm::SymbolId> = project.symbols().map(|s| &s.id).collect();
     ids.sort();
     let at =

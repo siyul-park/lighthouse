@@ -13,7 +13,7 @@ use std::{
 };
 
 use super::{
-    File, Fragment, Index, Model, Node, Place, Reference, ReferenceKind, Resolution, Symbol,
+    CodeModel, File, Fragment, Index, Node, Place, Reference, ReferenceKind, Resolution, Symbol,
     SymbolId, Target, When,
 };
 use crate::{Position, Span};
@@ -60,7 +60,7 @@ enum Holder<'a> {
 
 /// The needs of `file` as it loads, from its load edges, in a fixed order.
 pub fn load_needs<'a>(
-    model: &dyn Model,
+    model: &dyn CodeModel,
     file: &Path,
     loads: impl Iterator<Item = &'a Reference>,
 ) -> Vec<LoadNeed> {
@@ -123,7 +123,12 @@ pub(super) fn start_of(place: &Place) -> Position {
 }
 
 /// The needs a load reference states, with those of the functions it calls.
-fn needs_of(model: &dyn Model, origin: &Reference, file: &Path, needs: &mut BTreeSet<LoadNeed>) {
+fn needs_of(
+    model: &dyn CodeModel,
+    origin: &Reference,
+    file: &Path,
+    needs: &mut BTreeSet<LoadNeed>,
+) {
     let Some(holder) = holder_of(model, origin, file) else {
         return;
     };
@@ -145,7 +150,11 @@ fn needs_of(model: &dyn Model, origin: &Reference, file: &Path, needs: &mut BTre
 }
 
 /// The symbol a use names, when it is in `file` and an reference that counts.
-fn target_in<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<&'m Symbol> {
+fn target_in<'m>(
+    model: &'m dyn CodeModel,
+    reference: &Reference,
+    file: &Path,
+) -> Option<&'m Symbol> {
     let counts = (reference.kind == ReferenceKind::Call || reference.kind.is_use())
         && reference.resolution != Resolution::Heuristic;
     let Target::Resolved(Node::Symbol(to)) = &reference.to else {
@@ -156,7 +165,11 @@ fn target_in<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Op
 
 /// Whose code a load reference is: the declarations that hold it, or the top
 /// level of the file when it has a place there.
-fn holder_of<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<Holder<'m>> {
+fn holder_of<'m>(
+    model: &'m dyn CodeModel,
+    reference: &Reference,
+    file: &Path,
+) -> Option<Holder<'m>> {
     match &reference.from {
         Node::Symbol(id) => {
             let symbol = model.symbol(id).filter(|s| s.file == file)?;
@@ -168,7 +181,7 @@ fn holder_of<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Op
 
 /// The need of `holder` for `target`, between the siblings that the two
 /// chains of owners lead to; none when one holds the other.
-fn need(model: &dyn Model, holder: &Holder, target: &Symbol, site: Span) -> Option<LoadNeed> {
+fn need(model: &dyn CodeModel, holder: &Holder, target: &Symbol, site: Span) -> Option<LoadNeed> {
     let down = chain(model, target);
     let (user, binding) = match holder {
         Holder::Module => (LoadPoint::Site(site), *down.first()?),
@@ -196,7 +209,7 @@ fn need(model: &dyn Model, holder: &Holder, target: &Symbol, site: Span) -> Opti
 
 /// The owners of `symbol` that are in its file, outermost first, then the
 /// symbol itself.
-fn chain<'a>(model: &'a dyn Model, symbol: &'a Symbol) -> Vec<&'a Symbol> {
+fn chain<'a>(model: &'a dyn CodeModel, symbol: &'a Symbol) -> Vec<&'a Symbol> {
     let mut chain = vec![symbol];
     let mut at = symbol;
     while let Some(owner) = at

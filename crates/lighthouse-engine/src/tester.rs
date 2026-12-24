@@ -827,7 +827,7 @@ fn model_only_in(engine: &Engine, rule: &Rule, example: &Example) -> bool {
 /// The languages the files of `example` were analyzed as, the language of the
 /// example when it has none.
 fn analysis_languages<'a>(
-    project: &'a dyn lighthouse_model::ucm::Model,
+    project: &'a dyn lighthouse_model::ucm::CodeModel,
     example: &'a Example,
 ) -> Vec<&'a str> {
     let mut languages: Vec<&str> = example

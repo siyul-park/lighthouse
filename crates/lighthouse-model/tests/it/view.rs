@@ -6,8 +6,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Comment, File, Fragment, Held, Host, Model, Module, Place, Symbol, SymbolId, SymbolKind,
-        View, Visibility, register,
+        CodeModel, Comment, File, Fragment, Held, Host, Module, Place, Symbol, SymbolId,
+        SymbolKind, View, Visibility, register,
     },
 };
 

@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_model::ucm::{Model, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target};
+use lighthouse_model::ucm::{CodeModel, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target};
 
 use lighthouse_model::graph::Graph;
 use serde::{Deserialize, Serialize};
@@ -57,7 +57,7 @@ pub struct Stability {
 }
 /// The production modules, joined by the symbols of one that use a symbol of
 /// the other and by imports.
-pub fn modules(project: &dyn Model) -> System {
+pub fn modules(project: &dyn CodeModel) -> System {
     let nodes: BTreeSet<&str> = project
         .symbols()
         .filter(|s| production(project, s))
@@ -93,7 +93,7 @@ pub fn modules(project: &dyn Model) -> System {
 
 /// The production functions, methods, types and interfaces, joined by what
 /// each one uses.
-pub fn symbols(project: &dyn Model) -> System {
+pub fn symbols(project: &dyn CodeModel) -> System {
     let mut nodes: Vec<&Symbol> = project
         .symbols()
         .filter(|s| production(project, s))
@@ -121,7 +121,7 @@ pub fn symbols(project: &dyn Model) -> System {
 }
 
 /// Whether the symbol is code that ships and a person wrote.
-fn production(project: &dyn Model, symbol: &Symbol) -> bool {
+fn production(project: &dyn CodeModel, symbol: &Symbol) -> bool {
     !project.in_test(&symbol.id) && !project.file(&symbol.file).is_some_and(|f| f.generated)
 }
 

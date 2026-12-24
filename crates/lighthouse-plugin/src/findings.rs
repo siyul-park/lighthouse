@@ -23,7 +23,7 @@ use std::{
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     AttributeParams, Diagnostic, Params,
-    ucm::{Applicability, HOST, Held, Host, Model, View},
+    ucm::{Applicability, CodeModel, HOST, Held, Host, View},
 };
 use serde::{Deserialize, Serialize};
 

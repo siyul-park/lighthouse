@@ -4,7 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::ucm::{FunctionSummary, Model, Node, Symbol, SymbolId, SymbolKind, Target};
+use lighthouse_model::ucm::{
+    CodeModel, FunctionSummary, Node, Symbol, SymbolId, SymbolKind, Target,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -67,14 +69,14 @@ impl Builder<'_> {
 
 /// The declaration of the project a written type names, by its kind-less id:
 /// the type, else the interface.
-pub(super) fn declared<'p>(project: &'p dyn Model, ty: &str) -> Option<&'p Symbol> {
+pub(super) fn declared<'p>(project: &'p dyn CodeModel, ty: &str) -> Option<&'p Symbol> {
     ["type", "interface"]
         .into_iter()
         .find_map(|kind| project.symbol(&SymbolId::parse(&format!("{ty}#{kind}"))?))
 }
 
 /// Who uses or takes each declaration of the project.
-pub fn users(project: &dyn Model) -> BTreeMap<SymbolId, Vec<Use>> {
+pub fn users(project: &dyn CodeModel) -> BTreeMap<SymbolId, Vec<Use>> {
     let mut found: BTreeMap<&SymbolId, BTreeMap<&SymbolId, (bool, bool)>> = BTreeMap::new();
     for symbol in project.symbols() {
         for used in project.uses(&symbol.id) {

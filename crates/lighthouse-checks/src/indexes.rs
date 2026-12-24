@@ -10,7 +10,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
-use lighthouse_model::ucm::{Model, Symbol, SymbolId};
+use lighthouse_model::ucm::{CodeModel, Symbol, SymbolId};
 use lighthouse_plugin::{Error, Queries};
 
 use crate::{
@@ -66,7 +66,7 @@ pub trait Indexes {
 
 /// The indexes made from a model, each when first asked for.
 pub struct Computed<'a> {
-    model: &'a (dyn Model + Sync),
+    model: &'a (dyn CodeModel + Sync),
     users: OnceLock<BTreeMap<SymbolId, Vec<Use>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
@@ -77,7 +77,7 @@ pub struct Computed<'a> {
 }
 
 impl<'a> Computed<'a> {
-    pub fn new(model: &'a (dyn Model + Sync)) -> Self {
+    pub fn new(model: &'a (dyn CodeModel + Sync)) -> Self {
         Self {
             model,
             users: OnceLock::new(),
@@ -278,7 +278,7 @@ impl Indexes for Queried<'_> {
 /// The entries of `users` for the symbols `file` declares.
 pub(crate) fn of_file(
     users: &BTreeMap<SymbolId, Vec<Use>>,
-    model: &dyn Model,
+    model: &dyn CodeModel,
     file: &str,
 ) -> BTreeMap<SymbolId, Vec<Use>> {
     model

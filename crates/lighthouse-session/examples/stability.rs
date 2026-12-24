@@ -5,7 +5,7 @@
 //! usage: cargo run --release -q --example stability -p lighthouse-session --
 //!        --config <lighthouse.toml> <repo>
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use lighthouse_session::environment::User;
 use std::{
     env,

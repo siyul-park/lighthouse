@@ -5,7 +5,7 @@ use super::judging::Judgment;
 use super::models::Tally;
 use super::*;
 use lighthouse_graph::Durability;
-use lighthouse_model::ucm::{Held, Model, View};
+use lighthouse_model::ucm::{CodeModel, Held, View};
 use lighthouse_plugin::{PROJECT_STATE, Runtime, THIS_RUN};
 use lighthouse_protocol::hash::Hasher;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -258,7 +258,7 @@ impl Engine {
     fn suppress(
         &self,
         found: Vec<Diagnostic>,
-        (scene, model): (&Scene, &dyn Model),
+        (scene, model): (&Scene, &dyn CodeModel),
         (ran, unsettled): (&BTreeSet<String>, &Unsettled),
         scopes: &Scopes,
         run: &mut Run,
@@ -298,7 +298,7 @@ impl Engine {
     fn describe(
         &self,
         (mut found, mut ordinal): (Vec<Diagnostic>, BTreeSet<Fingerprint>),
-        (scene, model): (&Scene, &dyn Model),
+        (scene, model): (&Scene, &dyn CodeModel),
         run: &mut Run,
     ) -> Result<(), Error> {
         ordinal.extend(distinguish(&mut found, model));
@@ -353,7 +353,7 @@ fn in_order(found: &mut [Diagnostic]) {
 
 /// Orders the findings and makes their fingerprints unique, returning those
 /// that rest on an ordinal. A finding that is unique already keeps its own.
-fn distinguish(found: &mut [Diagnostic], model: &dyn Model) -> BTreeSet<Fingerprint> {
+fn distinguish(found: &mut [Diagnostic], model: &dyn CodeModel) -> BTreeSet<Fingerprint> {
     in_order(found);
     Diagnostic::disambiguate(found, |d| model.discriminator(d))
 }

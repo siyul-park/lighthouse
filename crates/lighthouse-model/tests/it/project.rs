@@ -1,4 +1,4 @@
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},

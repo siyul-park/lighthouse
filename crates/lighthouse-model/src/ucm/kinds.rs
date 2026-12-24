@@ -25,8 +25,8 @@ use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Declarations, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed, Markers,
-    Methods, Model, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice, Symbol,
+    CodeModel, Declarations, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed,
+    Markers, Methods, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice, Symbol,
     SymbolId, SymbolKind, Table, View, ambiguity, collisions, declared, merge::duplicate_notice,
     methods,
 };

@@ -4,7 +4,7 @@
 mod fixture;
 mod shape;
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::path::Path;
 
 use fixture::*;

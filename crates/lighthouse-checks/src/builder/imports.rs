@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::ucm::{Model, Node, ReferenceKind, Target};
+use lighthouse_model::ucm::{CodeModel, Node, ReferenceKind, Target};
 
 /// The import paths of every module.
-pub fn imports(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
+pub fn imports(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for reference in project
         .all_references()

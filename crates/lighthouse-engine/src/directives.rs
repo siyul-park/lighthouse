@@ -1,4 +1,4 @@
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
@@ -202,7 +202,7 @@ impl Syntaxes<'_> {
 /// returned for the rules that judge directives.
 pub(crate) fn apply<'g>(
     found: Vec<Diagnostic>,
-    project: &dyn Model,
+    project: &dyn CodeModel,
     gate: &'g Gate<'g>,
 ) -> Applied {
     let mut allowed = Vec::new();
@@ -289,7 +289,7 @@ pub(crate) fn apply<'g>(
 /// it is at the top of the file, and that is where one is written. Imports are
 /// code. `syntax` is the comment syntax of the file's language.
 pub fn first_code_line(
-    project: &dyn Model,
+    project: &dyn CodeModel,
     file: &Path,
     text: &str,
     syntax: Option<&Comments>,
@@ -321,7 +321,7 @@ pub fn first_code_line(
 }
 
 /// The directives of the comments of `file`, in source order.
-fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &Syntaxes) -> Vec<Located<'a>> {
+fn locate<'a>(project: &'a dyn CodeModel, file: &Path, syntaxes: &Syntaxes) -> Vec<Located<'a>> {
     project
         .comments_in(file)
         .flat_map(|comment| {

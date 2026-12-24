@@ -14,7 +14,7 @@ use lighthouse_model::ucm::{Comment, Host};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, FunctionSummary, Model, Module, Node, Place, Project, Reference,
+        CodeModel, File, Fragment, FunctionSummary, Module, Node, Place, Project, Reference,
         ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Visibility,
     },
 };

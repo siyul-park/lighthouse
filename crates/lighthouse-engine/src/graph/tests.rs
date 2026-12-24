@@ -7,7 +7,7 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, FunctionSummary, Held, Model, Module, NOTICES, Node, PROJECT, Place,
+        CodeModel, File, Fragment, FunctionSummary, Held, Module, NOTICES, Node, PROJECT, Place,
         Project, Reference, ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, View,
         Visibility, stated_files,
     },

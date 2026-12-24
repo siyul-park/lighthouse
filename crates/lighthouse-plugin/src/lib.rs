@@ -29,7 +29,7 @@ use std::{
 
 use lighthouse_model::{
     Diagnostic, Fingerprint, GeneratedSpec, Incomplete, Params, RunScope, Severity,
-    ucm::{Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirements},
+    ucm::{Applicability, Capability, CodeModel, File, Fragment, Methods, Requirements},
 };
 use lighthouse_process::Policy;
 use serde_json::{Map, Value};

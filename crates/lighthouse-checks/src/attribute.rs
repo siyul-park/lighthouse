@@ -16,7 +16,7 @@ use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Params,
-    ucm::{File, Held, Model, SymbolId, View},
+    ucm::{CodeModel, File, Held, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;

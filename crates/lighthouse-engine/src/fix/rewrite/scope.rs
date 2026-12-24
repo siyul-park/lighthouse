@@ -4,7 +4,7 @@
 //! whole lines, so that indentation and the end of a line belong to the lines
 //! they are on.
 
-use lighthouse_model::ucm::Model;
+use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,
@@ -50,7 +50,7 @@ pub(super) fn first_outside(old: &str, new: &str, extents: &[Span]) -> Option<us
 /// own signature changes, with its callers. `changes` holds the old and the
 /// new text of each file the change makes.
 pub(in crate::fix) fn reached(
-    project: &dyn Model,
+    project: &dyn CodeModel,
     file: &Path,
     changes: &BTreeMap<PathBuf, (String, String)>,
 ) -> BTreeSet<PathBuf> {
@@ -83,7 +83,7 @@ fn lines_of(extent: &Span) -> (usize, usize) {
 
 /// The symbols of `path` whose lines change from `old` to `new`.
 fn changed_symbols<'a>(
-    project: &'a dyn Model,
+    project: &'a dyn CodeModel,
     path: &Path,
     old: &str,
     new: &str,
@@ -115,7 +115,7 @@ fn changed_symbols<'a>(
 /// The files that refer to `symbol`: those of its callers, of the symbols that
 /// refer to it, and of its sites, which also name the places outside any
 /// function.
-fn holders(project: &dyn Model, symbol: &Symbol) -> BTreeSet<PathBuf> {
+fn holders(project: &dyn CodeModel, symbol: &Symbol) -> BTreeSet<PathBuf> {
     project
         .callers(&symbol.id)
         .iter()

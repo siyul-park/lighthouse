@@ -4,13 +4,13 @@
 use std::collections::BTreeSet;
 
 use lighthouse_model::ucm::{
-    Model, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target, Visibility,
+    CodeModel, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target, Visibility,
 };
 
 /// The functions only `root` calls, then those only they call, breadth first
 /// in the order of the callees. Empty for a function that only one other
 /// calls: it is among the callees of that one, so no function is held twice.
-pub(super) fn sole_callees(project: &dyn Model, root: &Symbol) -> Vec<SymbolId> {
+pub(super) fn sole_callees(project: &dyn CodeModel, root: &Symbol) -> Vec<SymbolId> {
     let mut found = Vec::new();
     if sole_caller(project, root).is_some() {
         return found;
@@ -37,7 +37,7 @@ pub(super) fn sole_callees(project: &dyn Model, root: &Symbol) -> Vec<SymbolId> 
 /// The one production function that calls the private function `callee`,
 /// when nothing else uses it: not a test, not a value use, not a call to
 /// itself, not a function that implements an interface.
-fn sole_caller<'p>(project: &'p dyn Model, callee: &Symbol) -> Option<&'p Symbol> {
+fn sole_caller<'p>(project: &'p dyn CodeModel, callee: &Symbol) -> Option<&'p Symbol> {
     let serves = callee.visibility == Visibility::Private
         && matches!(callee.kind, SymbolKind::Function | SymbolKind::Method)
         && !callee.implementation
@@ -61,7 +61,7 @@ fn sole_caller<'p>(project: &'p dyn Model, callee: &Symbol) -> Option<&'p Symbol
 }
 
 /// `callers` hides the reference of a function to itself, so it is read here.
-fn calls_itself(project: &dyn Model, id: &SymbolId) -> bool {
+fn calls_itself(project: &dyn CodeModel, id: &SymbolId) -> bool {
     project.references_from(id).any(|reference| {
         reference.kind == ReferenceKind::Call
             && matches!(&reference.to, Target::Resolved(Node::Symbol(to)) if to == id)

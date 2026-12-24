@@ -2,7 +2,7 @@
 //! the nodes of a list.
 
 use lighthouse_checks::probe;
-use lighthouse_model::ucm::{Applicability, File, Model, Project};
+use lighthouse_model::ucm::{Applicability, CodeModel, File, Project};
 use lighthouse_plugin::{Context, Directives, NoModels, NoQueries, Notices, Text, Workspace};
 use serde_json::json;
 

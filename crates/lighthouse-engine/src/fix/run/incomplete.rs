@@ -14,7 +14,7 @@
 
 use std::path::Path;
 
-use lighthouse_model::{Incomplete, ucm::Model};
+use lighthouse_model::{Incomplete, ucm::CodeModel};
 
 use super::{super::propose::Proposal, Orchestrator, reads};
 use crate::{Engine, Outcome};

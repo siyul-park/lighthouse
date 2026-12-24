@@ -1,6 +1,6 @@
 use lighthouse_model::{
     Diagnostic, Fingerprint, Position, Severity, Span,
-    ucm::{Fragment, Model, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
+    ucm::{CodeModel, Fragment, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
 };
 
 #[test]

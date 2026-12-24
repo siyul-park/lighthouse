@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_model::{
     Span,
-    ucm::{Model, Node, ReferenceKind, Symbol, SymbolKind, Target},
+    ucm::{CodeModel, Node, ReferenceKind, Symbol, SymbolKind, Target},
 };
 
 /// A module that declares a symbol.
@@ -36,7 +36,7 @@ pub(crate) struct Declared<'p> {
 }
 
 /// Every module that declares a symbol, by path, in one pass over the symbols.
-pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
+pub(crate) fn index(project: &dyn CodeModel) -> BTreeMap<&str, Declared<'_>> {
     let mut modules: BTreeMap<&str, Declared> = BTreeMap::new();
     let mut extents: BTreeMap<(&str, &Path), (u32, u32)> = BTreeMap::new();
     for symbol in project.symbols() {
@@ -115,7 +115,7 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
 
 /// The attributes every module that declares a symbol has of itself, by path:
 /// what a check about modules reads of it before what it asks for.
-pub(crate) fn values(project: &dyn Model) -> BTreeMap<String, crate::native::Data> {
+pub(crate) fn values(project: &dyn CodeModel) -> BTreeMap<String, crate::native::Data> {
     let declared = index(project);
     project
         .modules()
