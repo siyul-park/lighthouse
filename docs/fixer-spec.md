@@ -40,6 +40,19 @@ fix:
   model (the extent a move takes along, the group a removed `const` spec belongs to) lives in
   the lowering, not in per-rule code. `replace(symbol, ...)` and `remove(symbol)` need `extent`
   and are declined without it; `add` appends the end of line of the file it writes to.
+  When `edits` and the variables it reaches read neither `object`, `request.module` nor
+  `request.finding`, the fix is the file's: it is made once for all findings of the rule in a
+  file, unless its `scope` is `symbol`. There is no key for this.
+- **One fix, one preview.** Findings that one change fixes, such as those of a file's fix or of
+  one run of an agent, are shown one preview, which says how many they are (`findings`); their
+  `applied` entries have one `fix` number, counts of fixes count the change once, and the
+  fingerprint of any of them applies it. A SARIF log carries it on the first of their results.
+- **What is hidden is not moved.** A `reorder` leaves in place a declaration about which a
+  finding of the rule is hidden, by a directive or a judgment, in the finding's file, or in any
+  file for `scope: files`; the specs grouped with it stay too. It also leaves in place one that
+  the order puts before a declaration of its owner in an earlier block, and a finding about
+  either is left alone, saying why. A preview kept for an application is applied as it was
+  shown.
 - **Scope** is one value for a `cel` and a `model` fix: `symbol` (the extent of the finding),
   `file` (its file), `references` (the default: its file and the files that refer to the symbols
   the change touches, transitively, so a changed signature comes with its callers, and a caller

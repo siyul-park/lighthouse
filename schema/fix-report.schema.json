@@ -19,6 +19,12 @@
           "fingerprint": {
             "type": "string"
           },
+          "fix": {
+            "description": "The number of the fix: the entries with one number are one fix, for\nseveral findings.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
           "fixer": {
             "type": "string"
           },
@@ -39,7 +45,8 @@
           "fixer",
           "safety",
           "description",
-          "files"
+          "files",
+          "fix"
         ],
         "type": "object"
       },
@@ -198,6 +205,15 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "findings": {
+            "description": "How many findings the fix is for, when more than one.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "fingerprint": {
             "type": "string"

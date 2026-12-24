@@ -203,12 +203,10 @@ fn the_findings_of_one_run_of_an_agent_are_previewed_and_applied_together() {
         json!({"rule": ["local/model", "local/model-two"]}),
     );
     let previews = done["previews"].as_array().unwrap();
-    assert_eq!(previews.len(), 2, "{done}");
+    assert_eq!(previews.len(), 1, "one change, shown once: {done}");
+    assert_eq!(previews[0]["findings"], 2, "{done}");
     assert_eq!(calls(&marks.path().join("calls")), 1, "one run for both");
-    let batch: Vec<&str> = previews
-        .iter()
-        .map(|p| p["fingerprint"].as_str().unwrap())
-        .collect();
+    let batch = [previews[0]["fingerprint"].as_str().unwrap()];
     for preview in previews {
         let fingerprints = preview["tool"]["arguments"]["fingerprints"]
             .as_array()
@@ -232,7 +230,7 @@ fn the_findings_of_one_run_of_an_agent_are_previewed_and_applied_together() {
     let out = lighthouse(dir.path()).args(&args).output().unwrap();
 
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("2 fix(es) applied"),
+        String::from_utf8_lossy(&out.stderr).contains("1 fix(es) applied for 2 findings"),
         "{out:?}"
     );
     assert_eq!(read(&dir, "model.txt"), "x\n");

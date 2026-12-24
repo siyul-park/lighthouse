@@ -175,6 +175,12 @@ impl Orchestrator<'_> {
         self.forget_follow_ups(mark.applied);
         (self.overlays, self.original, self.rounds) = (mark.overlays, mark.original, mark.rounds);
         let withheld = self.applied.split_off(mark.applied);
+        // The findings each change is for.
+        let mut shared: BTreeMap<usize, Vec<Fingerprint>> = BTreeMap::new();
+        for fix in &withheld {
+            let findings = shared.entry(fix.fix).or_default();
+            findings.push(fix.fingerprint.clone());
+        }
         for fix in withheld {
             let model = fix.fixer == FixedBy::Model;
             match self.previewable.remove(&fix.fingerprint) {
@@ -186,12 +192,13 @@ impl Orchestrator<'_> {
                         self.proposer.note_model(&fix.rule_id, Event::Previewed);
                     }
                     self.proposer.keep(&proposal);
+                    let Some(preview) = preview else { continue };
                     self.previews.push(PreviewedFix {
                         rule_id: fix.rule_id,
                         fixer: fix.fixer,
                         preview,
                         bases: proposal.bases,
-                        batch: proposal.batch,
+                        batch: shared[&fix.fix].clone(),
                     });
                 }
                 Some(Previewable {

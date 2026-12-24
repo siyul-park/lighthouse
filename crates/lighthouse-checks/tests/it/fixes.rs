@@ -186,7 +186,8 @@ fn run(
         text,
     })?;
     fixer.fix(&FixRequest {
-        finding,
+        file: &finding.file,
+        finding: Some(finding),
         attributes: &natives,
         rule: &rule,
         params: &params,
@@ -726,4 +727,19 @@ fn a_fix_whose_file_variable_reads_one_that_fails_names_the_one_that_failed() {
         error.starts_with("local/probe: fix: variable `broken`: "),
         "{error}"
     );
+}
+
+#[test]
+fn a_fix_that_reads_nothing_of_a_finding_is_the_files() {
+    let per_file = |edits: &str| {
+        let fix = format!("safety: unsafe\ntype: cel\nedits: \"{edits}\"");
+        local(&fix).per_file("rust")
+    };
+
+    assert!(per_file("[reorder(request.file.symbols)]"));
+    assert!(!per_file("[remove(request.finding.span)]"));
+    assert!(!per_file("[remove(object)]"));
+    assert!(!per_file(
+        "request.module.path == '' ? [] : [reorder(request.file.symbols)]"
+    ));
 }

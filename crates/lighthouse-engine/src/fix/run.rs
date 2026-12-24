@@ -47,6 +47,8 @@ pub(super) struct Orchestrator<'e> {
     /// The texts each file passed through, to stop an oscillation.
     trail: Trail,
     applied: Vec<AppliedFix>,
+    /// The changes numbered so far, the number of [`AppliedFix::fix`].
+    changes: usize,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     notices: Vec<String>,
     /// What the checks that fixes were drawn from could not analyze.
@@ -68,8 +70,9 @@ pub(super) struct Orchestrator<'e> {
 /// A fix that stands applied in the texts of the run.
 struct Previewable {
     proposal: Proposal,
-    /// What it changes, or why that cannot be shown.
-    shown: Result<Preview, DeclinedFix>,
+    /// What it changes, `None` when that is shown for another finding of the
+    /// same change, or why it cannot be shown.
+    shown: Result<Option<Preview>, DeclinedFix>,
 }
 
 impl Orchestrator<'_> {
@@ -378,6 +381,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         original: BTreeMap::new(),
         trail: Trail::default(),
         applied: Vec::new(),
+        changes: 0,
         declined: BTreeMap::new(),
         notices: Vec::new(),
         incomplete: BTreeSet::new(),

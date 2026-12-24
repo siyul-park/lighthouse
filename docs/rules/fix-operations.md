@@ -79,7 +79,7 @@ edits: "[rename(object, object.name + 'Value')]"
 
 ## `reorder`
 
-Puts sibling declarations in the order of the list, in the places they hold. Nothing changes when they already are in it. Each container (the file level, an `impl` or class body) is permuted on its own.
+Puts sibling declarations in the order of the list, in the places they hold. Nothing changes when they already are in it. Each container (the file level, an `impl` or class body) is permuted on its own. A declaration keeps its place when a finding of the rule about it is hidden, by a directive or a judgment, and when the order puts it before one of its owner in an earlier block.
 
 | param | type | meaning |
 | --- | --- | --- |
