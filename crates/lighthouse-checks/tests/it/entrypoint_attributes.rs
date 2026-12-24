@@ -4,7 +4,7 @@
 use lighthouse_model::ucm::SymbolKind;
 use serde_json::json;
 
-use crate::{func_attributes::flagged, support::World};
+use crate::{function_attributes::flagged, support::World};
 
 #[test]
 fn the_language_calls_init_and_the_main_of_a_program() {

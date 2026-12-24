@@ -49,7 +49,7 @@ spec:
     select: symbol
     variables:
     - name: declared
-      expression: object.owner_kind == 'interface' || (object.func == null && object.kind
+      expression: object.owner_kind == 'interface' || (object.function == null && object.kind
         in ['function', 'method'])
     - name: matched
       expression: |-

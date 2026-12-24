@@ -263,7 +263,7 @@ fn a_function_holds_its_calls_with_the_calls_that_enclose_each() {
     );
     assert_eq!(
         calls[0]["arguments"],
-        serde_json::json!([{ "constant": true, "function": false }, { "constant": false, "function": true }])
+        serde_json::json!([{ "constant": true, "function_literal": false }, { "constant": false, "function_literal": true }])
     );
     let enclosing = |at: usize| -> Vec<_> {
         calls[at]["enclosing"]

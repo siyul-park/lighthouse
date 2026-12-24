@@ -372,7 +372,7 @@ fn with_derived(cel: &Env, mut requires: Vec<Capability>, edits: &str) -> Vec<Ca
 }
 
 /// The calls in `expr`, each with whether its first argument is a node: a
-/// variable (`node`, `func`) or the `symbol` of the finding.
+/// variable (`node`, `object`) or the `symbol` of the finding.
 fn collect(expr: &cel::common::ast::IdedExpr, calls: &mut Vec<(String, bool)>) {
     use cel::common::ast::Expr;
     if let Expr::Call(call) = &expr.expr {

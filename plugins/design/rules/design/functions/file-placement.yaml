@@ -42,7 +42,7 @@ spec:
     - name: here
       expression: size(variables.used.filter(f, f == object.file))
     where: >-
-      object.func != null && object.movable && object.func.statements >= 3 && object.implied_owner == null
+      object.function != null && object.movable && object.function.statements >= 3 && object.implied_owner == null
         && object.callers.exists(c, !c.test && c.file != object.file)
         && variables.used.distinct().exists(f,
              size(variables.used.filter(g, g == f)) >= 3 && size(variables.used.filter(g, g == f)) > variables.here)

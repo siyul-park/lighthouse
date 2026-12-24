@@ -99,7 +99,7 @@ spec:
           && size(variables.sources) > 0 && !variables.paired
           && !params.allow.exists(g, glob.matches(variables.base, g))
       - name: owned
-        expression: "object.kind == 'test' && object.owned != null ? object.owned : {}"
+        expression: "object.kind == 'test' && object.test_of != null ? object.test_of : {}"
       - name: misplaced
         expression: >-
           size(variables.owned) > 0 && object.file.endsWith('_test.go')

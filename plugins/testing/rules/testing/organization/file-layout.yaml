@@ -94,15 +94,15 @@ spec:
           object.test_role == 'test-helper' && size(request.file.symbols.filter(u, (object.callers + object.references).exists(x, x.id == u.id)
               && u.pos > object.pos && object.load_before.all(x, x.pos > u.pos))) > 0
       - name: owner_tests
-        expression: "variables.tests.filter(t, t.owned != null && t.owned.file != '')"
+        expression: "variables.tests.filter(t, t.test_of != null && t.test_of.file != '')"
       - name: homes
-        expression: "variables.owner_tests.map(t, t.owned.file)"
+        expression: "variables.owner_tests.map(t, t.test_of.file)"
       - name: home
         expression: "size(variables.homes) > 0 ? variables.homes.distinct().sortBy(f, -size(variables.homes.filter(x, x == f)))[0] : ''"
       - name: comparable
-        expression: "variables.owner_tests.filter(t, t.owned.file == variables.home)"
+        expression: "variables.owner_tests.filter(t, t.test_of.file == variables.home)"
       - name: targets
-        expression: "variables.comparable.map(t, t.owned.pos)"
+        expression: "variables.comparable.map(t, t.test_of.pos)"
       - name: out_of_order
         expression: "variables.targets.misplaced()"
       - name: at_index
@@ -114,11 +114,11 @@ spec:
       - name: mine
         expression: "variables.misplaced_order ? variables.comparable.filter(u, u.id == object.id)[0] : {}"
       - name: above
-        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos < variables.mine.pos && u.owned.pos > variables.mine.owned.pos) : []"
+        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos < variables.mine.pos && u.test_of.pos > variables.mine.test_of.pos) : []"
       - name: below
-        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos > variables.mine.pos && u.owned.pos < variables.mine.owned.pos) : []"
+        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos > variables.mine.pos && u.test_of.pos < variables.mine.test_of.pos) : []"
       - name: sorted_tests
-        expression: "variables.comparable.sortBy(t, t.owned.pos).map(t, t.id)"
+        expression: "variables.comparable.sortBy(t, t.test_of.pos).map(t, t.id)"
       # The order of the file that fixes every finding of it at once: what the
       # file-layout does not touch keeps its place, a fixture goes before its
       # anchor, a helper after the last use it can go below and the owner tests
@@ -138,8 +138,8 @@ spec:
       # thousandths of a position.
       - name: bases
         expression: >-
-          request.file.symbols.map(s, 1000 * (s.kind == 'test' && s.owned != null && variables.home != ''
-              && s.owned.file == variables.home && variables.permuting
+          request.file.symbols.map(s, 1000 * (s.kind == 'test' && s.test_of != null && variables.home != ''
+              && s.test_of.file == variables.home && variables.permuting
             ? variables.slots[variables.sorted_tests.indexOf(s.id)] : s.pos))
       # Per declaration, the position of the last use a helper that moves goes
       # below, -1 for what is not such a helper.
@@ -214,7 +214,7 @@ spec:
       - name: ordered
         expression: >-
           (request.file.symbols.filter(s, (s.declaration || s.kind == 'test')
-              && !(s.kind == 'test' && s.owned != null && variables.home != '' && s.owned.file == variables.home))
+              && !(s.kind == 'test' && s.test_of != null && variables.home != '' && s.test_of.file == variables.home))
               .sortBy(s, s.pos)
               .map(s, cel.bind(i, variables.symbol_ids.indexOf(s.id),
                 cel.bind(fixture, s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos,
@@ -233,9 +233,9 @@ spec:
          : variables.misplaced_helper
          ? 'test helper ' + object.name + ' must be declared below ' + variables.user.name + ', which uses it'
          : size(variables.above) > 0
-         ? object.name + ' tests ' + variables.mine.owned.name + ', declared before ' + variables.above[0].owned.name
+         ? object.name + ' tests ' + variables.mine.test_of.name + ', declared before ' + variables.above[0].test_of.name
            + '; it belongs above ' + variables.above[0].name
-         : object.name + ' tests ' + variables.mine.owned.name + ', declared after ' + variables.below[0].owned.name
+         : object.name + ' tests ' + variables.mine.test_of.name + ', declared after ' + variables.below[0].test_of.name
            + '; it belongs below ' + variables.below[0].name }}
     evidence:
       symbol: object.id

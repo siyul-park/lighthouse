@@ -3,7 +3,7 @@
 
 use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind, TypeRef};
 
-use crate::{func_attributes::flagged_names, support::World};
+use crate::{function_attributes::flagged_names, support::World};
 
 const IMPLIED: &str = "object.implied_owner != null";
 

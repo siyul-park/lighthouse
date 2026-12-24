@@ -44,7 +44,7 @@ spec:
   check:
     type: cel
     select: module
-    where: "object.language != 'cel' && object.declares > (type(params.limits.direct_declarations) == int ? params.limits.direct_declarations : 3) && object.children.exists(c, c == 'language' || c == 'languages' || c.endsWith('/language') || c.endsWith('/languages'))"
+    where: "object.language != 'cel' && object.symbol_count > (type(params.limits.direct_declarations) == int ? params.limits.direct_declarations : 3) && object.children.exists(c, c == 'language' || c == 'languages' || c.endsWith('/language') || c.endsWith('/languages'))"
     message: "Review whether {{ object.path }} mixes direct declarations with child modules"
     evidence:
       module: object.path

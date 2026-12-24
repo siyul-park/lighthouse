@@ -39,7 +39,7 @@ spec:
             + '(::(only|skip|each|concurrent|sequential|skipIf|runIf|fails|for|fixme|serial|parallel|shuffle))*$'
         expression: >-
           (object.kind == 'test' ? object.calls : []).filter(c,
-            regex.matches(c.to.qualified_name, variables.declares) && c.arguments.exists(a, a.function)).map(c,
+            regex.matches(c.to.qualified_name, variables.declares) && c.arguments.exists(a, a.function_literal)).map(c,
             cel.bind(holders, c.enclosing.filter(p, regex.matches(p.to.qualified_name, variables.declares)),
             cel.bind(name, regex.matches(c.to.qualified_name, '::(skipIf|runIf)(::|$)') ? 1 : 0, {
               'id': c.id,

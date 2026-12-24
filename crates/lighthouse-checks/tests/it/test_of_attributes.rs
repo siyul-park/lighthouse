@@ -1,14 +1,14 @@
-//! `symbol.owned`: the symbol a test is the owner test of, read as a rule reads
+//! `symbol.test_of`: the symbol a test is the owner test of, read as a rule reads
 //! it.
 
 use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind};
 use serde_json::json;
 
-use crate::{func_attributes::flagged_in, support::World};
+use crate::{function_attributes::flagged_in, support::World};
 
 const TESTS: &str = ", tests: include";
 
-/// The names of the symbols `name` of `object.owned` is, for each test of
+/// The names of the symbols `name` of `object.test_of` is, for each test of
 /// `world`, as `<test> <owned>` pairs for the owners in `owners`; a test with no
 /// owner is `<test> -`.
 fn owned(world: &World, owners: &[&str]) -> Vec<String> {
@@ -25,14 +25,14 @@ fn owned(world: &World, owners: &[&str]) -> Vec<String> {
             .collect::<Vec<_>>(),
         )
     };
-    let mut found: Vec<String> = of("(!has(object.owned) || object.owned == null)")
+    let mut found: Vec<String> = of("(!has(object.test_of) || object.test_of == null)")
         .into_iter()
         .map(|test| format!("{test} -"))
         .collect();
     for owner in owners {
         found.extend(
             of(&format!(
-                "has(object.owned) && object.owned != null && object.owned.name == '{owner}'"
+                "has(object.test_of) && object.test_of != null && object.test_of.name == '{owner}'"
             ))
             .into_iter()
             .map(|test| format!("{test} {owner}")),

@@ -26,12 +26,6 @@ pub(crate) fn words(identifier: &str) -> Vec<String> {
     words
 }
 
-/// The words of an identifier joined by `_`: two names share a prefix of
-/// words exactly when one key starts with the other followed by `_`.
-pub(crate) fn key(identifier: &str) -> String {
-    words(identifier).join("_")
-}
-
 fn flush(words: &mut Vec<String>, current: &mut String) {
     if !current.is_empty() {
         words.push(std::mem::take(current));
