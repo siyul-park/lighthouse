@@ -328,8 +328,20 @@ impl Graph {
     /// it with no pull running. A commit of a graph whose file another process
     /// has written since it was read writes nothing: what this one holds stays
     /// good for its own process.
+    ///
+    /// Nothing is written either when only inputs the graph does not keep
+    /// moved: they are set again before anything reads them, and what the
+    /// file holds still stands. They go with the next commit that writes, and
+    /// only such a commit counts towards [`Options::retain`].
     pub fn commit(&mut self) -> Result<(), Error> {
         let slots = self.shared.dirty.take();
+        if slots.iter().all(|slot| {
+            let node = slot.node.locked();
+            node.input && !node.persisted
+        }) {
+            self.shared.dirty.restore(slots);
+            return Ok(());
+        }
         let revision = self.shared.revision.load(Ordering::Acquire);
         let mut writes: Vec<Write> = slots.iter().map(|slot| write_of(slot, revision)).collect();
         // In key order, so that rows go into the store's tree beside the last.
