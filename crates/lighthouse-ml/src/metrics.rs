@@ -164,7 +164,7 @@ fn brier(scored: &[(bool, f64)]) -> Option<f64> {
         .iter()
         .map(|&(fail, p)| (p - f64::from(u8::from(fail))).powi(2))
         .sum();
-    (!scored.is_empty()).then(|| sum / scored.len() as f64)
+    (!scored.is_empty()).then_some(sum / scored.len() as f64)
 }
 
 /// The Mann-Whitney statistic over every (fail, pass) pair.
