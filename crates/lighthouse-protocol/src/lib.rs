@@ -45,7 +45,7 @@ pub use route::{FINE_TUNING_JOBS, Http, ROUTES, Route, SYSTEM_ONE};
 pub use vocabulary::UnknownTerm;
 
 /// Protocol version spoken by this crate. Peers must agree on it exactly.
-pub const VERSION: &str = "0.21";
+pub const VERSION: &str = "0.22";
 
 /// Request: handshake; the first message of a session.
 pub const INITIALIZE: &str = "initialize";

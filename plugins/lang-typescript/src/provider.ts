@@ -128,7 +128,7 @@ class Indexing {
     const incomplete = paths.flatMap((path) => gapsAt.get(path) ?? []);
     const shapes = paths.flatMap((path) => this.found.shapes.get(path) ?? []);
     const notices = [...new Set(shapes.flatMap((shape) => shape.notices))];
-    const api = digest(...files.map((file) => file.hash));
+    const api = digest(...files.map((file) => file.digest));
     const result: UnitResult = { id: unit.id, fragments, api, imports: [], notices, incomplete };
     if (files.some((file) => file.region != null)) {
       result.notices = [...notices, ...this.found.notices];

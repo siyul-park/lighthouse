@@ -61,7 +61,7 @@ func indexSource(t *testing.T, host string) (sdk.Source, answer) {
 	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 		Project:  sdk.ProjectRef{Root: root},
 		Language: "go",
-		Units:    oneUnit([]sdk.FileRef{{Path: "example.go", Hash: "test", SourceAST: true}}),
+		Units:    oneUnit([]sdk.FileRef{{Path: "example.go", Digest: "test", SourceAST: true}}),
 		Files:    []string{"example.go"},
 		Context:  sdk.Context{Options: map[string]json.RawMessage{}},
 	})
@@ -84,7 +84,7 @@ func TestSourceRangesAreThoseOfTheFileAsItIsRead(t *testing.T) {
 			result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 				Project:  sdk.ProjectRef{Root: root},
 				Language: "go",
-				Units:    oneUnit([]sdk.FileRef{{Path: "c.go", Hash: "test", SourceAST: true}}),
+				Units:    oneUnit([]sdk.FileRef{{Path: "c.go", Digest: "test", SourceAST: true}}),
 				Files:    []string{"c.go"},
 				Context:  sdk.Context{Options: cgoEnabled(t)},
 			})

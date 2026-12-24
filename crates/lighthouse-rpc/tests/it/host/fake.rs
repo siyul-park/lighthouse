@@ -1,6 +1,6 @@
 //! A plugin that is a shell script: the fixture the host tests connect to.
 
-use std::{collections::BTreeMap, fs, path::Path, time::Duration};
+use std::{fs, path::Path, time::Duration};
 
 use lighthouse_engine::Engine;
 use lighthouse_model::{
@@ -199,12 +199,9 @@ pub(super) fn index(provider: &dyn LanguageProvider, ws: &Workspace, paths: &[&s
             regions: &[],
         })
         .collect();
-    let imports = BTreeMap::new();
     let unit = Unit {
         id: "u",
-        key: "",
         files: &sources,
-        imports: &imports,
     };
     let every: Vec<String> = paths.iter().map(|p| (*p).to_owned()).collect();
     provider.index(ws, &[unit], &every).unwrap().into()

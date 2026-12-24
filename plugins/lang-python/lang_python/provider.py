@@ -152,7 +152,7 @@ class _Indexing:
             if file["path"] in self.project.tests:
                 continue
             parsed = self.model.file(file["path"])
-            parts.append(file["hash"] if parsed is None else api.digest(parsed.tree, parsed.text))
+            parts.append(file["digest"] if parsed is None else api.digest(parsed.tree, parsed.text))
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
     def _file(self, rel: str) -> Fragment | None:

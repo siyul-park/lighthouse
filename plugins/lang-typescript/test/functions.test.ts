@@ -23,7 +23,7 @@ function fragmentOf(files: Record<string, string>, target: string): Fragment {
   const result = new Provider("lang-typescript", "0").index({
     project: { root },
     language: "typescript",
-    units: [{ id: target, key: "", files: [{ path: target, hash: "x" }], imports: {} }],
+    units: [{ id: target, files: [{ path: target, digest: "x" }] }],
     files: [target],
     context: { options: {} },
   });

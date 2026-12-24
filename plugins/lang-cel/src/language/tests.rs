@@ -472,12 +472,9 @@ struct Answer {
 }
 
 fn run(source: Source) -> Answer {
-    let no_imports = std::collections::BTreeMap::new();
     let unit = lighthouse_plugin::Unit {
         id: "unit",
-        key: "",
         files: &[source],
-        imports: &no_imports,
     };
     let indexed = Language::new()
         .index(&Workspace::new("/tmp"), &[unit], &[])

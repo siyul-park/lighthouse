@@ -38,7 +38,7 @@ function markdown(fences: { info?: string; body: string }[]): FileRef[] {
     line += 3 + fence.body.split("\n").length - 1;
     return {
       path: `.lighthouse-snippets/README.md.${index + 1}`,
-      hash: "x",
+      digest: "x",
       region: { label, text: fence.body, context: { example: true, info: fence.info ?? "ts" } },
     };
   });
@@ -49,7 +49,7 @@ function sources(root: string): UnitRef[] {
   return fs
     .readdirSync(root, { recursive: true, encoding: "utf8" })
     .filter((rel) => rel.endsWith(".ts"))
-    .map((rel) => ({ id: rel, key: "", files: [{ path: rel, hash: "x" }], imports: {} }));
+    .map((rel) => ({ id: rel, files: [{ path: rel, digest: "x" }] }));
 }
 
 function index(root: string, regions: FileRef[]): IndexResult {
@@ -57,7 +57,7 @@ function index(root: string, regions: FileRef[]): IndexResult {
   return provider.index({
     project: { root },
     language: "typescript",
-    units: [...sources(root), { id: "#regions", key: "", files: regions, imports: {} }],
+    units: [...sources(root), { id: "#regions", files: regions }],
     files: sources(root).map((unit) => unit.id),
     context: { options: {} },
   });

@@ -132,7 +132,7 @@ fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted],
                         .join(format!("{name}.{}", at + 1))
                         .to_string_lossy()
                         .into_owned(),
-                    hash: hash::sha256(&region.text),
+                    digest: hash::sha256(&region.text),
                     source_ast: false,
                     region: Some(wire::Region {
                         label: format!("{}:1", page.display()),
@@ -154,9 +154,7 @@ fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted],
             language: language.to_owned(),
             units: vec![wire::UnitRef {
                 id: "#regions".to_owned(),
-                key: String::new(),
                 files: regions,
-                imports: BTreeMap::new(),
             }],
             files: files.to_vec(),
             tests: Vec::new(),

@@ -2,7 +2,6 @@
 //! answers wrongly.
 
 use std::{
-    collections::BTreeMap,
     fs,
     path::Path,
     time::{Duration, Instant},
@@ -311,12 +310,9 @@ fn two_regions(mode: &str) -> Answer {
         text,
         regions: &regions,
     };
-    let imports = BTreeMap::new();
     let unit = Unit {
         id: "u",
-        key: "",
         files: &[source],
-        imports: &imports,
     };
 
     provider

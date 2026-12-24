@@ -12,7 +12,7 @@ def region(host: str, code: str, line: int = 1, number: int = 1) -> dict[str, An
     """The file of the region `number` of `host`, whose text `code` starts on `line` of it."""
     directory, name = posixpath.split(host)
     path = posixpath.join(directory, ".lighthouse-snippets", "%s.%d" % (name, number))
-    return {"path": path, "hash": "0", "region": {"label": "%s:%d" % (host, line), "text": code}}
+    return {"path": path, "digest": "0", "region": {"label": "%s:%d" % (host, line), "text": code}}
 
 
 def snippet(host: str, number: int = 1) -> str:
@@ -23,7 +23,7 @@ class RegionTests(unittest.TestCase):
     def test_plan_snippets(self):
         files = [
             region("docs/guide.md", "a = 1\n", 4),
-            {"path": "pkg/core.py", "hash": "0"},
+            {"path": "pkg/core.py", "digest": "0"},
             region("docs/guide.md", "def demo():\n    pass\n", 8, 2),
         ]
         self.assertEqual(

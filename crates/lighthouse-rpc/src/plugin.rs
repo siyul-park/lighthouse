@@ -367,7 +367,7 @@ fn unit_ref(unit: &Unit, source_globs: Option<&globset::GlobSet>) -> wire::UnitR
         .filter(|source| source.regions.is_empty())
         .map(|source| wire::FileRef {
             path: slashed(&source.file.path),
-            hash: hash::sha256(source.text),
+            digest: hash::sha256(source.text),
             source_ast: source_globs.is_some_and(|globs| globs.is_match(&source.file.path)),
             region: None,
         });
@@ -377,8 +377,6 @@ fn unit_ref(unit: &Unit, source_globs: Option<&globset::GlobSet>) -> wire::UnitR
         files: files
             .chain(regions.iter().flat_map(regions::Host::file_refs))
             .collect(),
-        key: unit.key.to_owned(),
-        imports: unit.imports.clone(),
     }
 }
 

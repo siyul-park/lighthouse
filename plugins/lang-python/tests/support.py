@@ -24,9 +24,9 @@ def host_tests(paths: list[str]) -> list[str]:
 def request(
     root: str, paths: list[str], regions: list[Any] | None = None, options: Any = None, tests: list[str] | None = None
 ) -> dict[str, Any]:
-    units: list[Any] = [{"id": p, "key": "0", "files": [{"path": p, "hash": "0"}]} for p in paths]
+    units: list[Any] = [{"id": p, "files": [{"path": p, "digest": "0"}]} for p in paths]
     if regions:
-        units.append({"id": "#regions", "key": "0", "files": regions})
+        units.append({"id": "#regions", "files": regions})
     context: dict[str, Any] = {"options": {} if options is None else {"python": options}}
     return {
         "project": {"root": root},

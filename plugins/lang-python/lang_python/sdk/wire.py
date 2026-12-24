@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.21"
+PROTOCOL_VERSION = "0.22"
 
 
 Implementation = TypedDict(
@@ -215,7 +215,7 @@ Region = TypedDict(
 FileRef = TypedDict(
     "FileRef",
     {
-        "hash": Required[str],
+        "digest": Required[str],
         "path": Required[str],
         "region": Region | None,
         "sourceAst": bool,
@@ -229,8 +229,6 @@ UnitRef = TypedDict(
     {
         "files": list[FileRef],
         "id": Required[str],
-        "imports": dict[str, str],
-        "key": Required[str],
     },
     total=False,
 )

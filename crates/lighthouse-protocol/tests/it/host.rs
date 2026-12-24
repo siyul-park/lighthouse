@@ -54,12 +54,10 @@ fn params(overlays: &[(&str, &str)]) -> IndexParams {
                 id: (*path).to_owned(),
                 files: vec![FileRef {
                     path: (*path).to_owned(),
-                    hash: String::new(),
+                    digest: String::new(),
                     source_ast: *source_ast,
                     region: None,
                 }],
-                key: String::new(),
-                imports: BTreeMap::new(),
             })
             .collect(),
         files: Vec::new(),
@@ -152,7 +150,7 @@ fn a_file_that_cannot_be_read_or_parsed_is_a_gap() {
 fn region(at: u32, text: &str) -> FileRef {
     FileRef {
         path: format!(".lighthouse-snippets/doc.md.{at}"),
-        hash: String::new(),
+        digest: String::new(),
         source_ast: false,
         region: Some(Region {
             label: format!("doc.md:{at}"),
@@ -169,8 +167,6 @@ fn regions_that_are_documents_are_read_and_the_others_are_a_notice() {
     request.units = vec![UnitRef {
         id: "#regions".to_owned(),
         files: vec![region(1, "x=1"), region(2, "x!")],
-        key: String::new(),
-        imports: BTreeMap::new(),
     }];
     let result = handler.index(request).unwrap();
     assert!(gaps(&result).is_empty(), "{:?}", gaps(&result));
@@ -230,7 +226,7 @@ fn serve_answers_the_handshake_and_an_index_request_until_exit() {
             json!({
                 "project": { "root": "/p" },
                 "language": "lines",
-                "units": [{ "id": "a.lines", "key": "", "files": [{ "path": "a.lines", "hash": "", "sourceAst": true }] }],
+                "units": [{ "id": "a.lines", "files": [{ "path": "a.lines", "digest": "", "sourceAst": true }] }],
                 "context": { "overlays": [{ "path": "a.lines", "text": "x=1" }] },
             }),
         )

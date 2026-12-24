@@ -391,14 +391,6 @@ pub struct UnitRef {
     /// others.
     #[serde(default)]
     pub files: Vec<FileRef>,
-    /// The host's key of the unit: BLAKE3 of what its result depends on at
-    /// the host's end. A provider may use it as a name and need not read it.
-    pub key: String,
-    /// The `api` of each unit the last result of this one imported, as the
-    /// host holds it now: what the provider may compute this unit's `api`
-    /// from instead of reading the imports again.
-    #[serde(default)]
-    pub imports: BTreeMap<String, String>,
 }
 
 /// A file to index; the plugin reads its content from disk, or from `region`.
@@ -408,7 +400,7 @@ pub struct FileRef {
     /// Project-relative, `/`-separated.
     pub path: String,
     /// SHA-256 of the file content, lowercase hex.
-    pub hash: String,
+    pub digest: String,
     /// The region the file is, when it is one of a host file: `path` is then on
     /// no disk.
     #[serde(default, skip_serializing_if = "Option::is_none")]

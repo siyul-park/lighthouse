@@ -49,7 +49,6 @@ pub(super) struct UnitCall<'a> {
 struct Pending<'a> {
     id: String,
     key: String,
-    imports: BTreeMap<String, String>,
     sources: Vec<Source<'a>>,
 }
 
@@ -348,9 +347,7 @@ impl Engine {
                             .iter()
                             .map(|p| Unit {
                                 id: &p.id,
-                                key: &p.key,
                                 files: &p.sources,
-                                imports: &p.imports,
                             })
                             .collect();
                         let started = std::time::Instant::now();
@@ -403,7 +400,6 @@ impl Engine {
             pending.push(Pending {
                 id: id.to_owned(),
                 key,
-                imports,
                 sources: self.sources_of(lane, id),
             });
         }

@@ -39,16 +39,13 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
         ..Default::default()
     };
     let ws = Workspace::new(dir.path().canonicalize().unwrap());
-    let no_imports = std::collections::BTreeMap::new();
     let unit = Unit {
         id: ".",
-        key: "",
         files: &[Source {
             file: &file,
             text: source,
             regions: &[],
         }],
-        imports: &no_imports,
     };
     let indexed = provider.index(&ws, &[unit], &[]).unwrap();
     let units = indexed.units;
