@@ -319,11 +319,10 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
     let dir = tempfile::tempdir().unwrap();
     let directive = "lighthouse:disable-next-line design/no-todo -- tracked";
     let mut plugins = vec!["\"design\"".to_owned(), "\"core\"".to_owned()];
-    let mut written = 0;
-    for (language, plugin, manifest, name, source) in [
+    let cases = [
         (
             "lang-rust",
-            Some(lighthouse_test_support::lang_rust()),
+            lighthouse_test_support::lang_rust(),
             Some((
                 "Cargo.toml",
                 "[package]\nname = \"demo\"\nedition = \"2024\"\n",
@@ -352,17 +351,20 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
             "a.py",
             format!("def run():\n    # {directive}\n    # TODO: finish\n    pass\n"),
         ),
-    ] {
-        let Some(plugin) = plugin else { continue };
+    ];
+    fs::create_dir(dir.path().join("src")).unwrap();
+    for (language, plugin, manifest, name, source) in &cases {
         plugins.push(format!(
             "{{ id = {language:?}, path = {:?} }}",
             plugin.to_str().unwrap()
         ));
-        fs::create_dir_all(dir.path().join("src")).unwrap();
-        for (name, text) in manifest.into_iter().chain([(name, source.as_str())]) {
+        for (name, text) in manifest
+            .into_iter()
+            .copied()
+            .chain([(*name, source.as_str())])
+        {
             fs::write(dir.path().join(name), text).unwrap();
         }
-        written += 1;
     }
     let config = Config::parse_inline(&format!(
         "plugins = [{}]\n[rules]\n\"design/no-todo\" = {{ level = \"warn\", params = {{ enabled = true }} }}\n\"core/no-unused-allow\" = \"warn\"\n",
@@ -384,5 +386,5 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
 
     assert!(outcome.incomplete.is_empty(), "{:?}", outcome.incomplete);
     assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
-    assert_eq!(outcome.suppressed.len(), written);
+    assert_eq!(outcome.suppressed.len(), cases.len());
 }
