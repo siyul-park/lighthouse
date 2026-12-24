@@ -44,7 +44,7 @@ pub use descriptor::Fixing;
 pub use docs::{configured_docs, contained};
 pub use extends::{AUTHORING, Extended, ensure_extends};
 pub(crate) use findings::Remembered;
-pub use generated::{pack_docs, schema_of, schemas, skill_for};
+pub use generated::{pack_docs, schemas, skill_for};
 pub use git::head;
 pub use lighthouse_engine::{FailOn, ModelOptions, cache};
 pub use lighthouse_model::{AgentKind, Attribution, Judgment, schema_file};
