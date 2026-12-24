@@ -6,7 +6,7 @@ use lighthouse_spec::Catalog;
 use serde_json::json;
 
 use crate::{
-    func_attributes::flagged,
+    function_attributes::flagged,
     support::{Subject, World},
 };
 

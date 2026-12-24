@@ -30,7 +30,7 @@ pub(crate) struct Declared<'p> {
     pub dependents: BTreeSet<String>,
     /// The declarations of the module: types, interfaces, constants,
     /// variables and functions at module level, without `init`.
-    pub declares: usize,
+    pub symbol_count: usize,
     /// Immediate child modules that declare symbols.
     pub children: Vec<String>,
 }
@@ -59,7 +59,7 @@ pub(crate) fn index(project: &dyn CodeModel) -> BTreeMap<&str, Declared<'_>> {
             files: BTreeSet::new(),
             lines: 0,
             dependents: BTreeSet::new(),
-            declares: 0,
+            symbol_count: 0,
             children: Vec::new(),
         });
         module.files.insert(symbol.file.as_path());
@@ -67,7 +67,7 @@ pub(crate) fn index(project: &dyn CodeModel) -> BTreeMap<&str, Declared<'_>> {
             module.anchor = symbol;
             module.anchor_span = at;
         }
-        module.declares += usize::from(declares(symbol));
+        module.symbol_count += usize::from(declares(symbol));
     }
     for ((path, _), (first, last)) in extents {
         if let Some(module) = modules.get_mut(path) {

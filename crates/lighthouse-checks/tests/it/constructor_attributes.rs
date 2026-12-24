@@ -4,7 +4,7 @@
 use lighthouse_model::ucm::{Symbol, SymbolKind, TypeRef};
 use serde_json::json;
 
-use crate::{func_attributes::flagged_names, support::World};
+use crate::{function_attributes::flagged_names, support::World};
 
 /// Makes `function` construct, returning `ty`.
 fn returns(w: &mut World, function: &Symbol, ty: &Symbol) {

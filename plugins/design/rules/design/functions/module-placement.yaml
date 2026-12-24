@@ -52,7 +52,7 @@ spec:
     - name: modules
       expression: variables.used.map(u, u.module).distinct()
     where: >-
-      object.func != null && object.movable && object.func.statements >= 3
+      object.function != null && object.movable && object.function.statements >= 3
         && size(variables.modules) == 1 && variables.modules[0] != object.module
         && !object.module.startsWith(variables.modules[0] + '/') && !variables.modules[0].contains('[bin:')
         && variables.used.all(u, !u.generated && u.language == object.language)

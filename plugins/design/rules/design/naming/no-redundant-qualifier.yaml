@@ -78,8 +78,11 @@ spec:
     type: cel
     select: symbol
     variables:
+    - name: key
+      expression: object.words.join('_')
     # The names of the module, the declared one and the last segment of its
-    # path, each with the words of the name joined by `_` as `name_key` has them.
+    # path, each with the words of the name joined by `_`, as `key` has those of
+    # the symbol.
     - name: forms
       expression: >-
         !has(request.module) ? []
@@ -89,22 +92,21 @@ spec:
                 '(\\p{Lu})(\\p{Lu}\\p{Ll})', '\\1_\\2'), '(\\p{Ll})(\\p{Lu})', '\\1_\\2'), '[_-]+', '_'),
               '^_|_$', '').lowerAscii()})
     - name: repeated
-      expression: variables.forms.filter(f, f.key != '' && (object.name_key.startsWith(f.key + '_') || object.name_key.endsWith('_' + f.key)))
+      expression: variables.forms.filter(f, f.key != '' && (variables.key.startsWith(f.key + '_') || variables.key.endsWith('_' + f.key)))
     - name: owner_key
-      expression: 'object.owner != null ? object.owner.name_key : '''''
+      expression: 'object.owner != null ? object.owner.words.join(''_'') : '''''
     - name: member_repeated
       expression: object.owner != null && object.kind in params.members && variables.owner_key
-        != '' && object.name_key != variables.owner_key && (object.name_key.startsWith(variables.owner_key
-        + '_') || object.name_key.endsWith('_' + variables.owner_key))
+        != '' && variables.key != variables.owner_key && (variables.key.startsWith(variables.owner_key
+        + '_') || variables.key.endsWith('_' + variables.owner_key))
     - name: members
       expression: object.members.filter(m, m.kind in params.members)
     - name: prefix
-      expression: variables.members.map(m, m.name_key.split('_')[0]).filter(w, w != '' && size(variables.members.filter(m,
-        m.name_key.startsWith(w + '_'))) == size(variables.members))
+      expression: variables.members.filter(m, size(m.words) > 0).map(m, m.words[0]).filter(w, w != '' && size(variables.members.filter(m,
+        m.words.join('_').startsWith(w + '_'))) == size(variables.members))
     - name: suffix
-      expression: variables.members.map(m, m.name_key.split('_')[size(m.name_key.split('_'))
-        - 1]).filter(w, w != '' && size(variables.members.filter(m, m.name_key.endsWith('_'
-        + w))) == size(variables.members))
+      expression: variables.members.filter(m, size(m.words) > 0).map(m, m.words[size(m.words) - 1]).filter(w, w != ''
+        && size(variables.members.filter(m, m.words.join('_').endsWith('_' + w))) == size(variables.members))
     - name: affixed
       expression: params.affix && object.kind in ['type', 'interface'] && size(variables.members)
         >= params.min_members && (size(variables.prefix) > 0 || size(variables.suffix) > 0)

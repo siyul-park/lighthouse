@@ -15,7 +15,6 @@ use lighthouse_model::{
 use crate::{
     layout::{is_declaration, owner_key},
     modules::Declared,
-    text,
 };
 use serde_json::{Value, json};
 
@@ -124,7 +123,7 @@ pub(crate) fn function(
         symbol(project, s),
         json!({
         "statements": summary.statements,
-        "top_level": summary.top_level,
+        "top_level_statements": summary.top_level,
         "max_nesting": summary.max_nesting,
         "tokens": summary.tokens,
         }),
@@ -219,7 +218,7 @@ pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
         "name": d.name,
         "kind": d.kind,
         "pack": pack,
-        "labels": d.labels,
+        "labels": d.labels.keys().collect::<Vec<_>>(),
         "uid": d.uid.clone().unwrap_or_default(),
         "file": path(&d.file),
         "line": d.at.line,
@@ -253,7 +252,7 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
         "files": declared.files.len(),
         "lines": declared.lines,
         "dependents": declared.dependents,
-        "declares": declared.declares,
+        "symbol_count": declared.symbol_count,
         "children": declared.children,
     })
 }
@@ -321,7 +320,6 @@ fn shaped(project: &dyn CodeModel, s: &Symbol, placed: bool, want: &dyn Fn(&str)
     put("id", &|| json!(s.id.as_str()));
     put("qualified_name", &|| json!(s.id.qualified()));
     put("name", &|| json!(s.name));
-    put("name_key", &|| json!(text::key(&s.name)));
     put("kind", &|| json!(s.kind.as_str()));
     put("visibility", &|| json!(visibility(s.visibility)));
     put("owner_kind", &|| {

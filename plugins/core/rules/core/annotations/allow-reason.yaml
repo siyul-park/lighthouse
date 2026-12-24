@@ -70,7 +70,7 @@ spec:
     evidence:
       rules: object.rule_ids
       reason: object.reason
-      annotation: object.extent
+      annotation: object.span
   provenance:
     wasDerivedFrom:
     - 'ESLint eslint-comments/require-description: https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/require-description.html'

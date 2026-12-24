@@ -310,7 +310,7 @@
         },
         {
           "const": "event",
-          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `line` and the function it is in (`event.func`).",
+          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `span` and the function it is in (`function`).",
           "type": "string"
         },
         {

@@ -23,6 +23,9 @@ const GENERATED: &str = "https://go.dev/s/generatedcode; GitHub Docs, linguist-g
 const IMPLEMENTATION: &str = "The Go Programming Language Specification, Interface types; \
     The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation";
 
+/// The schema of a span with the file it is in.
+const SPAN: &str = r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#;
+
 /// ESLint reports a directive for a rule that is not defined, and a lint
 /// message names the rule it is about as `ruleId`.
 const UNKNOWN_RULE: &str = "https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html";
@@ -53,14 +56,6 @@ pub(super) const HOST: &[HostNative] = &[
         "the declared name",
         DOCUMENT_SYMBOL,
         NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Symbol,
-        "name_key",
-        r#"{"type":"string"}"#,
-        "the `words` of the name joined by `_`",
-        "Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP)",
-        NativeKind::Measure,
     ),
     row(
         SubjectKind::Symbol,
@@ -225,7 +220,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Symbol,
         "span",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the file and the start and end of the declaration",
         DEFINED,
         NativeKind::Observation,
@@ -365,7 +360,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Symbol,
-        "func",
+        "function",
         r##"{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}"##,
         "the function view of the declaration: its function attributes with the symbol's",
         DOCUMENT_SYMBOL,
@@ -375,12 +370,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Symbol,
         "metrics",
-        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
+        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
         "size and complexity measures of the body, with `measured` telling whether the body is one that is measured; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
-        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params",
+        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements and max-params",
         NativeKind::Measure,
     )
-    .revised(3),
+    .revised(4),
     row(
         SubjectKind::Symbol,
         "sole_callees",
@@ -466,7 +461,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Function,
-        "top_level",
+        "top_level_statements",
         r#"{"type":"integer"}"#,
         "the statements at the top level of the body",
         "go/ast, BlockStmt.List",
@@ -656,14 +651,15 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Module,
         "dependents",
-        r#"{"type":"integer"}"#,
-        "the number of production modules that import it, examples not counted; the metric counts classes, this counts modules",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the production modules that import it, ascending, examples not counted; their number is the metric, which counts classes where this counts modules",
         "Martin 1994, OO Design Quality Metrics (afferent couplings)",
         NativeKind::Measure,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Module,
-        "declares",
+        "symbol_count",
         r#"{"type":"integer"}"#,
         "the number of declarations",
         DOCUMENT_SYMBOL,
@@ -672,11 +668,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Module,
         "children",
-        r#"{"type":"integer"}"#,
-        "the number of child modules",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the immediate child modules that declare symbols, ascending, examples not counted",
         MODULES,
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Module,
         "symbols",
@@ -747,13 +744,13 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Reference,
         "arguments",
-        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"additionalProperties":false}}"#,
-        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
+        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function_literal":{"type":"boolean"},"parameter":{"type":"string"}},"additionalProperties":false}}"#,
+        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal (`function_literal`), and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
         "CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter",
         NativeKind::Observation,
     )
     .gated(Capability::Calls)
-    .revised(2),
+    .revised(3),
     row(
         SubjectKind::Reference,
         "enclosing",
@@ -853,7 +850,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Comment,
-        "attached",
+        "documents",
         r#"{"type":"boolean"}"#,
         "whether its provider states that it is the documentation of a declaration",
         "go/ast, CommentGroup; rustdoc, doc comments",
@@ -869,7 +866,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Comment,
-        "top",
+        "first",
         r#"{"type":"boolean"}"#,
         "whether it starts on the first line",
         COMMENTS,
@@ -886,7 +883,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Comment,
         "blank",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the span of the blank lines `gap` counts, after the comment",
         DEFINED,
         NativeKind::Observation,
@@ -911,7 +908,7 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         SubjectKind::Comment,
         "span",
-        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
+        SPAN,
         "the file and the start and end",
         DEFINED,
         NativeKind::Observation,
@@ -953,39 +950,15 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Event,
-        "line",
-        r#"{"type":"integer"}"#,
-        "the first line",
+        "span",
+        SPAN,
+        "the file and the start and end",
         DEFINED,
         NativeKind::Observation,
     ),
     row(
         SubjectKind::Event,
-        "end_line",
-        r#"{"type":"integer"}"#,
-        "the last line",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "col",
-        r#"{"type":"integer"}"#,
-        "the first column",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "end_col",
-        r#"{"type":"integer"}"#,
-        "the last column",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
-        SubjectKind::Event,
-        "func",
+        "function",
         r##"{"$ref":"#/$defs/function"}"##,
         "the function it happens in",
         DOCUMENT_SYMBOL,
@@ -1023,7 +996,8 @@ pub(super) const HOST: &[HostNative] = &[
         "the labels of the document",
         DEFINED,
         NativeKind::Observation,
-    ),
+    )
+    .revised(2),
     row(
         SubjectKind::Rule,
         "uid",
@@ -1133,7 +1107,7 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Directive,
-        "range",
+        "opens",
         r#"{"type":"boolean"}"#,
         "whether it opens a range",
         DEFINED,
@@ -1174,7 +1148,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Directive,
-        "extent",
+        "span",
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the whole directive",
         DEFINED,
@@ -1183,7 +1157,7 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         SubjectKind::Directive,
-        "rule_extent",
+        "rule_span",
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span of one rule's id in the directive with its separator; the whole directive when it names one rule",
         DEFINED,
@@ -1222,7 +1196,7 @@ impl HostNative {
         self
     }
 
-    /// The row at `version`: its schema changed.
+    /// The row at `version`: its schema or its values changed.
     const fn revised(mut self, version: u32) -> Self {
         self.version = version;
         self

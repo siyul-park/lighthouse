@@ -1,5 +1,5 @@
 //! What rules read of a declaration off what the real providers say of it:
-//! `configures`, `test_role`, `flat_dispatch` and `body`.
+//! `configures`, `test_role`, `dispatch` and `body`.
 
 use crate::support::{project, write};
 use lighthouse_test_support::entry;
@@ -14,7 +14,7 @@ const PROBE: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  n
 
 const CONFIGURES: (&str, &str, &str) = ("symbol", "object.configures != ''", "object.configures");
 const TEST_ROLE: (&str, &str, &str) = ("symbol", "object.test_role != ''", "object.test_role");
-const FLAT: (&str, &str, &str) = ("function", "object.flat_dispatch", "\"flat\"");
+const FLAT: (&str, &str, &str) = ("function", "object.dispatch == 'flat'", "\"flat\"");
 const BODY: (&str, &str, &str) = (
     "function",
     "object.body != null",

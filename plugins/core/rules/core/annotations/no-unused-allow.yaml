@@ -44,7 +44,7 @@ spec:
             : object.form == 'enable'
               ? '`' + object.marker + ' ' + object.rule_id + '` has no matching `lighthouse:disable`; remove it'
               : '`' + object.marker + ' ' + object.rule_id + '` suppresses nothing ' +
-                (object.range ? 'in its range' : 'here') + '; remove it'
+                (object.opens ? 'in its range' : 'here') + '; remove it'
     # A directive that names no rule, one that names a rule the catalog does
     # not have, an `enable` that ends no range, or a claim whose rule could
     # have fired and that suppressed nothing.
@@ -58,7 +58,7 @@ spec:
     evidence:
       rules: object.rule_ids
       reason: object.reason
-      annotation: object.rule_extent
+      annotation: object.rule_span
       known: has(object.rule)
   fix:
     safety: unsafe

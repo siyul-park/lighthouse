@@ -4,7 +4,7 @@
 use lighthouse_model::ucm::SymbolKind;
 use serde_json::json;
 
-use crate::{func_attributes::flagged, support::World};
+use crate::{function_attributes::flagged, support::World};
 
 /// The first files of the modules of `world` for which `condition` holds.
 fn modules(world: &World, condition: &str) -> Vec<String> {

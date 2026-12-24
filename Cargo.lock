@@ -1895,6 +1895,7 @@ dependencies = [
  "cel",
  "globset",
  "insta",
+ "jsonschema",
  "lighthouse-engine",
  "lighthouse-graph",
  "lighthouse-logic",

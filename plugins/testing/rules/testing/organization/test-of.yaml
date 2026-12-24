@@ -1,9 +1,9 @@
 apiVersion: lighthouse/v1alpha1
 kind: Attribute
-metadata: { name: testing/owned }
+metadata: { name: testing/test-of }
 spec:
   subject: symbol
-  field: owned
+  field: test_of
   description: >-
     The symbol a test is the owner test of: one whose `tests` name it (`TestGet`
     is a test of `Get`) and that it uses, itself or through a member, outside

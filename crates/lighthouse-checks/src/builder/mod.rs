@@ -250,9 +250,9 @@ impl<'a> Builder<'a> {
             "standalone": before.is_empty(),
             "before": before,
             "generated": self.project.file(&comment.file).is_none_or(|f| f.generated),
-            "attached": comment.attached_to.is_some(),
+            "documents": comment.attached_to.is_some(),
             "directive": directive,
-            "top": comment.span.start.line == 1,
+            "first": comment.span.start.line == 1,
             "gap": gap,
             "blank": span(&comment.file, blank),
             "next": next.map_or("", |symbol| symbol.id.as_str()),
@@ -288,18 +288,18 @@ impl<'a> Builder<'a> {
     }
 
     /// A symbol as a subject of `select: symbol`: its attributes, and its function's
-    /// as `func` when a check asks for them.
+    /// as `function` when a check asks for them.
     pub(crate) fn symbol_value(&self, symbol: &Symbol) -> Value {
         let mut value = self.symbol(symbol);
-        if self.needs.field("func") {
-            value["func"] = self.function(symbol).unwrap_or(Value::Null);
+        if self.needs.field("function") {
+            value["function"] = self.function(symbol).unwrap_or(Value::Null);
         }
         value
     }
 
     /// A function or method with every attribute its check asks for; `None` when
     /// the symbol is not a function (a type, a constant, a variable): it has
-    /// no summary, is no subject of a function check, and its `func` is
+    /// no summary, is no subject of a function check, and its `function` is
     /// `null`. That is "not applicable", never a failure.
     pub(crate) fn function(&self, symbol: &Symbol) -> Option<Value> {
         self.project.function(&symbol.id)?;
@@ -587,13 +587,13 @@ impl<'a> Builder<'a> {
         let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
         let mut fields = self.fields(symbol, summary, hop);
         self.relations(&mut fields, symbol, hop);
-        if needs.field("func") {
-            let mut func =
+        if needs.field("function") {
+            let mut function =
                 base::function(self.project, symbol, &|f| needs.field(f)).unwrap_or(Value::Null);
-            if let Some(map) = func.as_object_mut() {
+            if let Some(map) = function.as_object_mut() {
                 map.extend(fields.clone());
             }
-            fields.insert("func".to_owned(), func);
+            fields.insert("function".to_owned(), function);
         }
         self.attributes_of(&mut fields, symbol, needs);
         if let Some(map) = value.as_object_mut() {
@@ -710,7 +710,6 @@ impl<'a> Builder<'a> {
             "statements": measures.statements,
             "cyclomatic": measures.cyclomatic,
             "cognitive": measures.cognitive,
-            "depth": measures.nesting,
             "params": summary.map_or(0, |s| s.params),
             "results": summary.map_or(0, |s| s.returns),
             "fan_in": measures.fan_in,
