@@ -17,7 +17,7 @@ use cel::{
         value::{CowVal, Val},
     },
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::eval::{Var, cel_var};
 
@@ -124,6 +124,11 @@ impl Request {
     pub(crate) fn sharing(mut self, shared: Arc<Value>) -> Self {
         self.shared = Some(shared);
         self
+    }
+
+    /// The `variables` the fixes of the file share, by name.
+    pub(crate) fn shared_variables(&self) -> Option<&Map<String, Value>> {
+        self.shared.as_ref()?.get("variables")?.as_object()
     }
 
     /// The same request for a subject in `module`.

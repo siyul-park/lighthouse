@@ -24,9 +24,6 @@ use super::{
     Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
-/// How many ids of a file a view looks up before it indexes the file.
-const SCANS: usize = 16;
-
 /// The model of the project as the graph holds it.
 pub struct View<'v> {
     graph: &'v Graph,
@@ -38,8 +35,6 @@ pub struct View<'v> {
     summarized: RefCell<HashMap<PathBuf, &'v [FunctionSummary]>>,
     declared_in: RefCell<HashMap<PathBuf, &'v Declarations>>,
     homes: RefCell<HashMap<SymbolId, Rc<Home<'v>>>>,
-    symbols_by_id: Lists<'v, Symbol>,
-    places_by_id: Lists<'v, Place>,
     files: RefCell<HashMap<String, Option<&'v File>>>,
     declared: RefCell<HashMap<String, Rc<Vec<usize>>>>,
     commented: RefCell<HashMap<String, Rc<Vec<usize>>>>,
@@ -51,18 +46,6 @@ pub struct View<'v> {
     everything: Everything<'v>,
     failed: RefCell<Option<Error>>,
 }
-
-/// How a view finds what a file says of a symbol: by reading through what the
-/// file lists for the first [`SCANS`] ids, then by an index of the first of
-/// each id, which only a view that asks for many of them repays.
-enum ById<'v, T> {
-    Scanned(usize),
-    Indexed(HashMap<&'v SymbolId, &'v T>),
-}
-
-/// Per list of a file, by where it starts, which is cheaper to hash than its
-/// path: the view holds the list as long as itself.
-type Lists<'v, T> = RefCell<HashMap<*const T, ById<'v, T>>>;
 
 /// What a view found of one symbol: where it is declared and what is said of
 /// it, each found when first asked for, for the rest of the view.
@@ -111,8 +94,6 @@ impl<'v> View<'v> {
             summarized: RefCell::default(),
             declared_in: RefCell::default(),
             homes: RefCell::default(),
-            symbols_by_id: RefCell::default(),
-            places_by_id: RefCell::default(),
             files: RefCell::default(),
             declared: RefCell::default(),
             commented: RefCell::default(),
@@ -238,34 +219,6 @@ impl<'v> View<'v> {
         paths.map_or_else(Vec::new, |paths| paths.as_ref().clone())
     }
 
-    /// What `listed`, the list of a file, says of `id`, found by way of
-    /// `found`.
-    fn by_id<T>(
-        found: &Lists<'v, T>,
-        listed: &'v [T],
-        id: &SymbolId,
-        of: fn(&T) -> &SymbolId,
-    ) -> Option<&'v T> {
-        let mut found = found.borrow_mut();
-        let by_id = found.entry(listed.as_ptr()).or_insert(ById::Scanned(0));
-        match by_id {
-            ById::Indexed(index) => index.get(id).copied(),
-            ById::Scanned(scans) if *scans < SCANS => {
-                *scans += 1;
-                listed.iter().find(|item| of(item) == id)
-            }
-            ById::Scanned(_) => {
-                let mut index = HashMap::with_capacity(listed.len());
-                for item in listed {
-                    index.entry(of(item)).or_insert(item);
-                }
-                let found = index.get(id).copied();
-                *by_id = ById::Indexed(index);
-                found
-            }
-        }
-    }
-
     /// The positions among the symbols of `path`'s slice of those it declares
     /// itself, one per id, sorted by id.
     fn declared(&self, path: &Path) -> Rc<Vec<usize>> {
@@ -288,7 +241,6 @@ impl<'v> View<'v> {
                             .is_some_and(|entry| entry.file == path)
                 })
                 .collect();
-            at.sort_by(|&a, &b| symbols[a].id.cmp(&symbols[b].id));
             at.dedup_by(|a, b| symbols[*a].id == symbols[*b].id);
         }
         let at = Rc::new(at);
@@ -426,9 +378,7 @@ impl<'v> Model for View<'v> {
         let home = self.home(id);
         *home.symbol.get_or_init(|| {
             let declared = self.declarations(home.file.as_deref()?)?;
-            Self::by_id(&self.symbols_by_id, &declared.symbols, id, |symbol| {
-                &symbol.id
-            })
+            first_of(&declared.symbols, id, |symbol| &symbol.id)
         })
     }
 
@@ -436,7 +386,7 @@ impl<'v> Model for View<'v> {
         let home = self.home(id);
         *home.place.get_or_init(|| {
             let places = self.places(home.file.as_deref()?)?;
-            Self::by_id(&self.places_by_id, places, id, |place| &place.symbol)
+            first_of(places, id, |place| &place.symbol)
         })
     }
 
@@ -619,4 +569,10 @@ impl<'v> Model for View<'v> {
             None => Box::new(std::iter::empty()),
         }
     }
+}
+
+/// The first of `listed`, which is sorted by the id `of` each, that is `id`.
+fn first_of<'a, T>(listed: &'a [T], id: &SymbolId, of: fn(&T) -> &SymbolId) -> Option<&'a T> {
+    let at = listed.partition_point(|item| of(item) < id);
+    listed.get(at).filter(|item| of(item) == id)
 }

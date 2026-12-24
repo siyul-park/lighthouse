@@ -134,9 +134,6 @@ pub(crate) struct FileScope<'a> {
     /// `failed` says why.
     cells: Vec<OnceLock<Found>>,
     failed: OnceLock<String>,
-    /// What the fixes of the file share as JSON, whose `variables` are
-    /// converted when first read.
-    shared: Option<Arc<Value>>,
     /// The modules of the nodes judged, by path, as the file's judgments
     /// found them: none for a module the project does not know.
     modules: Mutex<BTreeMap<String, Option<Var>>>,
@@ -157,7 +154,6 @@ impl<'a> FileScope<'a> {
             held,
             cells: variables.values.iter().map(|_| OnceLock::new()).collect(),
             failed: OnceLock::new(),
-            shared: None,
             modules: Mutex::default(),
         }
     }
@@ -171,17 +167,15 @@ impl<'a> FileScope<'a> {
         request: Request,
         shared: Arc<Value>,
     ) -> Result<Self, String> {
+        let request = request.sharing(shared);
         let mut held = vec![false; variables.values.len()];
-        for name in shared_variables(&shared).into_iter().flat_map(Map::keys) {
+        for name in request.shared_variables().into_iter().flat_map(Map::keys) {
             let at = variables
                 .index(name)
                 .ok_or_else(|| format!("variable `{name}` is not declared"))?;
             held[at] = true;
         }
-        Ok(Self {
-            shared: Some(Arc::clone(&shared)),
-            ..Self::new(variables, params, request.sharing(shared), held)
-        })
+        Ok(Self::new(variables, params, request, held))
     }
 
     /// The value of the held variable `name`, found when first read.
@@ -191,7 +185,7 @@ impl<'a> FileScope<'a> {
             .index(name)
             .filter(|at| self.held[*at] && self.variables.used[*at])
             .ok_or_else(|| ExecutionError::no_such_key(name))?;
-        let stated = || shared_variables(self.shared.as_ref()?)?.get(name);
+        let stated = || self.request.shared_variables()?.get(name);
         found(
             self.cells[at].get_or_init(|| match stated() {
                 Some(value) => Ok(cel_var(value)),
@@ -285,11 +279,6 @@ enum Missing {
     Absent(String),
     /// It failed: `failed` says why.
     Failed,
-}
-
-/// The `variables` that `shared` states, by name.
-fn shared_variables(shared: &Value) -> Option<&Map<String, Value>> {
-    shared.get("variables").and_then(Value::as_object)
 }
 
 /// The variable a read of `variables.<name>` names. CEL asks a resolver for

@@ -77,9 +77,9 @@ pub static DUPLICATED: Query<(), BTreeSet<SymbolId>> = Query::new("duplicated", 
 pub(crate) static SYMBOLS: Query<(), Table> = Query::new("symbols", symbols);
 /// A slice with its targets resolved against the table.
 pub static RESOLVED: Query<String, Resolved> = Query::new("resolved", resolved);
-/// Where the symbols of a file are, with what the file says of each: what a
-/// read of the position of a declaration takes of the file, so that an edit of
-/// a comment or a body that moves nothing leaves it equal.
+/// Where the symbols of a file are, by id, with what the file says of each:
+/// what a read of the position of a declaration takes of the file, so that an
+/// edit of a comment or a body that moves nothing leaves it equal.
 pub(crate) static PLACES: Query<String, Vec<Place>> = Query::new("places", places);
 /// The summaries of the functions of a file: what a read of a function takes of
 /// the file, so that an edit of a comment, or of a function that changes no
@@ -426,7 +426,10 @@ fn resolved(graph: &Graph, path: &String) -> Result<Resolved, Error> {
 
 fn places(graph: &Graph, path: &String) -> Result<Vec<Place>, Error> {
     let resolved = graph.query(&RESOLVED, path)?;
-    Ok(resolved.slice.fragment.places.clone())
+    let mut places = resolved.slice.fragment.places.clone();
+    // Stable, so that the first place of an id in the source stays the first.
+    places.sort_by(|a, b| a.symbol.cmp(&b.symbol));
+    Ok(places)
 }
 
 fn functions(graph: &Graph, path: &String) -> Result<Vec<FunctionSummary>, Error> {
