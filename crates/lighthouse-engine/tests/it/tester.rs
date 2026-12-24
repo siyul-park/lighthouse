@@ -838,7 +838,7 @@ fn installed_tool() -> String {
 }
 
 #[test]
-fn rule_tester_runs_the_command_of_a_project_without_any_trust_step() {
+fn rule_tester_runs_the_command_of_a_project() {
     let catalog = tool_catalog(&installed_tool());
     let rule = catalog.rule("fake/tool").unwrap();
     let tester = RuleTester::new(registry, &catalog);

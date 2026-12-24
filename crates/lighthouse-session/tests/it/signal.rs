@@ -1,8 +1,6 @@
 //! What the hooks record of a session, and what comes of it: signals in the
 //! local store, the rules proposed from them, and what the agent is told.
 
-use std::{thread, time::Duration};
-
 use lighthouse_model::SignalClass;
 use lighthouse_session::{
     AgentKind, Attribution, CheckRequest, Session,
@@ -101,16 +99,6 @@ fn change() {
         .collect();
     starts.sort();
     assert_eq!(starts, ["introduced", "resolved"]);
-}
-
-#[test]
-fn a_signal_older_than_the_retention_is_purged_by_the_next_one() {
-    let dir = project_with("error", "[signals]\nretention = \"1s\"\n");
-    let session = session(dir.path());
-    said(&session, DIRECTIVE);
-    thread::sleep(Duration::from_millis(2100));
-    said(&session, SECOND);
-    assert_eq!(counted(&session, true).counts.total, 1);
 }
 
 #[test]

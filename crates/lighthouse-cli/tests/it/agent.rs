@@ -183,7 +183,12 @@ fn stop_blocks_on_errors_the_session_introduced_once() {
     assert_eq!(code, 0);
     let reply = reply.unwrap();
     assert_eq!(reply["decision"], "block");
-    assert!(reply["reason"].as_str().unwrap().contains("small.txt"));
+    let reason = reply["reason"].as_str().unwrap();
+    assert!(reason.contains("small.txt"), "{reason}");
+    assert!(reason.contains("introduced this session"), "{reason}");
+    for untouched in ["other.txt", "big.txt"] {
+        assert!(!reason.contains(untouched), "{untouched}: {reason}");
+    }
 
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
     let forced = forced.unwrap();
@@ -251,7 +256,7 @@ fn init_for_claude_code_merges_without_overwriting_and_is_idempotent() {
     assert_eq!(settings["permissions"]["allow"][0], "Bash(ls)");
     assert!(
         settings["permissions"]["deny"].is_null(),
-        "no deny rule is written: there is no trust step for an agent to bypass"
+        "no deny rule is written"
     );
     let post = settings["hooks"]["PostToolUse"].as_array().unwrap();
     assert_eq!(post.len(), 2);

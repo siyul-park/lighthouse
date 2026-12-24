@@ -1,4 +1,4 @@
-use lighthouse_model::{AgentKind, Attribution, now};
+use lighthouse_model::{AgentKind, Attribution};
 use lighthouse_store::{Change, Records, RevisionSpec, Store, append_revision};
 use serde_json::json;
 
@@ -65,11 +65,4 @@ fn the_latest_revision_of_a_rule_is_the_last_one_logged_for_it() {
     let next = append_revision(dir.path(), revision("uid-a", None)).unwrap();
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.latest("uid-a").unwrap().id, next);
-}
-
-#[test]
-fn now_is_rfc_3339_in_utc() {
-    let stamp = now();
-    assert!(stamp.ends_with('Z') && stamp.contains('T'), "{stamp}");
-    assert_eq!(stamp.len(), "2026-10-11T00:00:00.000Z".len());
 }

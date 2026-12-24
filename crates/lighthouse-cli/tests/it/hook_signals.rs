@@ -3,7 +3,7 @@
 //! agent creates is proposed, checked for duplicates and tied to its signals.
 
 use crate::support::{lighthouse, read, write};
-use std::{fs, path::Path, thread, time::Duration};
+use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -221,10 +221,18 @@ fn a_planted_key_never_reaches_the_store() {
 
 #[test]
 fn signals_older_than_the_retention_are_purged_when_a_new_one_is_written() {
-    let dir = project("retention = \"1s\"");
+    let dir = project("retention = \"1h\"");
     say(dir.path(), DIRECTIVE);
     assert_eq!(signals(dir.path())["counts"]["total"], 1);
-    thread::sleep(Duration::from_millis(1500));
+    let store = dir.path().join(".lighthouse/lighthouse.db");
+    let aged = rusqlite::Connection::open(store)
+        .unwrap()
+        .execute(
+            "UPDATE signals SET generated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 hours')",
+            [],
+        )
+        .unwrap();
+    assert_eq!(aged, 1);
     say(dir.path(), "Always run cargo fmt before you commit.");
     let all = signals(dir.path());
     assert_eq!(all["counts"]["total"], 1);

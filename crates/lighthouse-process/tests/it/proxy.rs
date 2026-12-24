@@ -1,6 +1,7 @@
 use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
+    time::{Duration, Instant},
 };
 
 use lighthouse_process::{Proxy, allows};
@@ -169,15 +170,22 @@ fn the_hosts_it_refuses_are_kept_up_to_a_hundred_and_the_rest_are_counted() {
 #[test]
 fn clients_past_the_limit_are_turned_away_while_the_others_wait() {
     let proxy = Proxy::start(&names(&["a.test"])).unwrap();
-    let held: Vec<TcpStream> = (0..64)
-        .map(|_| TcpStream::connect(("127.0.0.1", proxy.port())).unwrap())
-        .collect();
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    let deadline = Instant::now() + Duration::from_secs(10);
 
-    let answer = ask(&proxy, "CONNECT a.test:443 HTTP/1.1\r\n\r\n");
+    // The proxy's threads take the clients in no set order, so the one too many
+    // may be taken before the last that waits: then they all connect again.
+    loop {
+        let _held: Vec<TcpStream> = (0..64)
+            .map(|_| TcpStream::connect(("127.0.0.1", proxy.port())).unwrap())
+            .collect();
 
-    assert!(answer.starts_with("HTTP/1.1 503"), "{answer}");
-    drop(held);
+        let answer = ask(&proxy, "CONNECT a.test:443 HTTP/1.1\r\n\r\n");
+
+        if answer.starts_with("HTTP/1.1 503") {
+            break;
+        }
+        assert!(Instant::now() < deadline, "{answer}");
+    }
 }
 
 /// Answers a request with `size` bytes after reading its head, and closes.

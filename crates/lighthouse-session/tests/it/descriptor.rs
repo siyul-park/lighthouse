@@ -11,7 +11,6 @@ fn fixing() {
     let dir = project_with("error", UNSANDBOXED);
     let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
-    // The fix of a command rule runs without any trust step.
     let rule = session.catalog.rule("local/short").unwrap();
     let fix = fixing
         .describe(rule, Aim::Rule("local/short"))

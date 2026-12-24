@@ -262,7 +262,7 @@ fn a_second_run_takes_the_edit_from_the_cache_and_runs_no_agent() {
 }
 
 #[test]
-fn a_project_runs_its_agent_fix_without_any_trust_step() {
+fn a_project_runs_its_agent_fix() {
     let (dir, _agent) = edited(RENAME, "", &format!("{ALLOWED}{UNSANDBOXED}"));
 
     let fixed = Client::start(dir.path())

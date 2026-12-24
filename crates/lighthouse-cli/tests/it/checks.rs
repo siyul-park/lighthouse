@@ -70,7 +70,7 @@ fn a_command_check_runs_the_script_an_argument_names() {
     );
 
     // Changing the script changes what the check reports: the script runs
-    // as written, with no trust step in between.
+    // as written.
     lighthouse(dir.path())
         .arg("check")
         .assert()

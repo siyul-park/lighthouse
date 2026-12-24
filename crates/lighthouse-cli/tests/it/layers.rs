@@ -179,33 +179,6 @@ fn files_that_say_nothing_change_nothing() {
     assert_eq!(before, after);
 }
 
-#[test]
-fn a_personal_file_does_not_stop_a_fix() {
-    let dir = text_project(UPPERCASE);
-    // The sandbox is off, so that the command fix runs on a machine whose
-    // sandbox does not work.
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        lighthouse_test_support::project(
-            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
-        ),
-    );
-    let dry_run = || {
-        lighthouse(dir.path())
-            .args(["check", "--fix", "--dry-run"])
-            .assert()
-            .stderr(predicate::str::contains("would fix local/shout"));
-    };
-    dry_run();
-
-    local(&dir, "[fix]\nunsafe = true\n");
-    dry_run();
-
-    fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
-    dry_run();
-}
-
 /// Two rules in one file, bound to different agents: the project's agent
 /// fixes the first and the one the local file names for the second records
 /// what it was given. The project fixes the way it was before.
@@ -407,7 +380,7 @@ fn unbound() -> (TempDir, TempDir) {
 }
 
 #[test]
-fn a_command_provider_declared_only_in_a_personal_file_runs_without_any_trust_step() {
+fn a_command_provider_declared_only_in_a_personal_file_runs() {
     let (dir, _scripts) = unbound();
 
     let fixed = Client::start(dir.path())
@@ -479,5 +452,17 @@ fn a_personal_file_never_stops_a_fix() {
         &dir,
         "[models.providers.run]\ncommand = [\"agent\"]\nenv = { A = \"2\" }\n",
     );
+    offered(&dir);
+
+    local(&dir, "[fix]\nunsafe = true\n");
+    offered(&dir);
+
+    local(
+        &dir,
+        "[sandbox]\nenabled = false\nnetwork = [\"api.test\"]\n",
+    );
+    offered(&dir);
+
+    fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
     offered(&dir);
 }

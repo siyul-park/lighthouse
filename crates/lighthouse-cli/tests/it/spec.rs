@@ -88,17 +88,11 @@ fn schema_prints_a_kind_in_any_case_and_lists_them() {
 }
 
 /// The checked-in schemas are what editors validate documents against, so
-/// they must track the Rust types. `UPDATE_SCHEMA=1 cargo test -p
-/// lighthouse-cli --test it spec` rewrites them.
+/// they must track the Rust types. `lighthouse schema --write schema`
+/// rewrites them.
 #[test]
 fn checked_in_schemas_match_the_types() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema");
-    if std::env::var_os("UPDATE_SCHEMA").is_some() {
-        lighthouse(root.parent().unwrap())
-            .args(["schema", "--write", "schema"])
-            .assert()
-            .success();
-    }
     let documents = lighthouse_session::schemas();
     let outputs = lighthouse_cli::surface::tools::kinds();
     let total = documents.len() + outputs.len();
@@ -125,7 +119,7 @@ fn checked_in_schemas_match_the_types() {
         let have = fs::read_to_string(&file).unwrap_or_default();
         assert!(
             have == want,
-            "{} is stale; run `UPDATE_SCHEMA=1 cargo test -p lighthouse-cli --test it spec`",
+            "{} is stale; run `lighthouse schema --write schema`",
             file.display()
         );
     }
