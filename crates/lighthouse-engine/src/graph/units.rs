@@ -8,9 +8,10 @@
 //! imported did) and the answer comes back as an input.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     ffi::OsStr,
     path::Path,
+    sync::{Mutex, PoisonError},
 };
 
 #[cfg(test)]
@@ -123,11 +124,34 @@ pub(crate) struct Read {
     pub hash: String,
 }
 
+/// What one run saw on disk of the paths its answers read: the units of a
+/// module read the same files, and each is looked at once.
+#[derive(Debug, Default)]
+pub(crate) struct Disk(Mutex<HashMap<String, Seen>>);
+
+/// The stat of a path and, once it was needed, its hash.
+type Seen = (Option<(u64, i64)>, Option<String>);
+
+impl Disk {
+    fn stat(&self, path: &str) -> Option<(u64, i64)> {
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = seen.entry(path.to_owned());
+        entry.or_insert_with(|| (stat_of(path), None)).0
+    }
+
+    fn hash(&self, path: &str) -> String {
+        self.stat(path);
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = seen.entry(path.to_owned()).or_default();
+        entry.1.get_or_insert_with(|| hash_of(path)).clone()
+    }
+}
+
 impl Read {
-    /// What the host sees of the file at `path` now.
-    pub(crate) fn of(path: &str) -> Self {
-        let stat = stat_of(path);
-        let hash = stat.map_or_else(String::new, |_| hash_of(path));
+    /// What the host sees of the file at `path`.
+    pub(crate) fn of(path: &str, disk: &Disk) -> Self {
+        let stat = disk.stat(path);
+        let hash = stat.map_or_else(String::new, |_| disk.hash(path));
         Self {
             path: path.to_owned(),
             stat,
@@ -138,14 +162,14 @@ impl Read {
     /// Whether it is not what it was: its stat moved and what it holds
     /// differs. A stat that did not move is trusted unless it was modified
     /// within [`RACY_NS`] of `at`, when it is read again.
-    pub(crate) fn moved(&self, at: i64) -> bool {
-        let now = stat_of(&self.path);
+    pub(crate) fn moved(&self, at: i64, disk: &Disk) -> bool {
+        let now = disk.stat(&self.path);
         if now.is_some() && now == self.stat && now.is_some_and(|(_, m)| m + RACY_NS < at) {
             return false;
         }
         match now {
             None => self.stat.is_some(),
-            Some(_) => hash_of(&self.path) != self.hash,
+            Some(_) => disk.hash(&self.path) != self.hash,
         }
     }
 }
