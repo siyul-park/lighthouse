@@ -21,7 +21,7 @@ pub(crate) const MAX_HOPS: usize = 8;
 
 /// The field of a symbol whose value is a node of the same model but no
 /// further hop of it: the function view of the node is the node itself.
-const SAME_HOP: &str = "func";
+const SAME_HOP: &str = "function";
 
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.

@@ -4,7 +4,7 @@
 use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind, TypeRef};
 use serde_json::json;
 
-use crate::{func_attributes::flagged, support::World};
+use crate::{function_attributes::flagged, support::World};
 
 const TAKEN: &str = "object.params.exists(p, p.definition != null && p.definition.parameter_object != null && p.definition.parameter_object.function == object.id)";
 

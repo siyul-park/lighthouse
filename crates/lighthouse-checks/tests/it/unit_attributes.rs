@@ -5,7 +5,7 @@
 use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol};
 use serde_json::json;
 
-use crate::{func_attributes::flagged_names, support::World};
+use crate::{function_attributes::flagged_names, support::World};
 
 /// A private function of module `m` with `statements` statements and as many
 /// `if`s as `ifs` says.

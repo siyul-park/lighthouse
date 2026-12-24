@@ -79,3 +79,33 @@ fn every_field(needs: &Value) -> bool {
         _ => false,
     }
 }
+
+/// `parameter_object.function` is an id inside an attribute's value: reading
+/// it asks no node for its function view.
+#[test]
+fn an_attribute_value_builds_no_function_view() {
+    let comp = lighthouse_test_support::composition();
+    let needs = probe::needs(
+        &comp,
+        lighthouse_test_support::bundled(),
+        "design/signature-size",
+    )
+    .unwrap();
+
+    assert!(!reads_field(&needs, "function"), "{needs}");
+}
+
+/// Whether some `fields` of `needs` names `field`.
+fn reads_field(needs: &Value, field: &str) -> bool {
+    match needs {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            (key == "fields"
+                && value
+                    .as_array()
+                    .is_some_and(|fields| fields.iter().any(|f| f == field)))
+                || reads_field(value, field)
+        }),
+        Value::Array(items) => items.iter().any(|item| reads_field(item, field)),
+        _ => false,
+    }
+}

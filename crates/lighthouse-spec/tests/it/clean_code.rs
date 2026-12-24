@@ -164,7 +164,7 @@ const NOT_APPLICABLE: &[(&str, &str)] = &[
 /// The attribute registry is `docs/rules/attributes.md`; R5d is the phase that adds new kinds.
 const UNLOCKS: &[&str] = &[
     "object.gap",
-    "object.func",
+    "object.function",
     "flow",
     "events",
     "external-calls",

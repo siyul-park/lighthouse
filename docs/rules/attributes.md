@@ -78,7 +78,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
 | `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 | `file_uses` | cel |  |  | all |  |  |  | design/file-uses |
-| `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `function` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `homonyms` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, workspace/symbol; The Go Programming Language Specification, Exported identifiers | 2 | host |
 | `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -92,14 +92,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `method_homes` | cel |  |  | all |  |  |  | design/method-homes |
-| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
+| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements and max-params | 4 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
 | `movable` | cel |  |  | all |  |  |  | design/movable |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 | `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `optional` | native | observation | `{"type":"boolean"}` | all |  | Go spec, The zero value; TypeScript handbook, Optional Properties; Python dataclasses, default values; serde, `default` | 1 | host |
-| `owned` | cel |  |  | all |  |  |  | testing/owned |
 | `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
@@ -116,6 +114,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `startup` | cel |  |  | all |  |  |  | design/startup |
 | `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `test_of` | cel |  |  | all |  |  |  | testing/test-of |
 | `test_role` | cel |  |  | go, python, typescript |  |  |  | testing/test-role |
 | `tests` | native | observation | `{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 | `type` | native | observation | `{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 4 | host |
@@ -149,7 +148,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
 - `file_test`: whether the declaring file is a test file
 - `file_uses`: The ids of the declarations of its own file it uses, test code aside, ascending.
-- `func`: the function view of the declaration: its function attributes with the symbol's
+- `function`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
 - `homonyms`: for an exported type or interface, the exported types and interfaces of other modules with its name, code outside tests, ascending by id; empty for any other
 - `id`: the id of the declaration, `<module>::<name>#<kind>`
@@ -167,10 +166,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `module`: the module the declaration belongs to
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
 - `name`: the declared name
-- `name_key`: the `words` of the name joined by `_`
 - `next`: the sibling declared after this one in its file
 - `optional`: whether a field may be left out where its type is built, as `docs/plugin-protocol.md` lists for each language; false for any other kind
-- `owned`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `owner`: the declaration that owns this one, null without one
 - `owner_key`: the id of the owner; for a method whose owner the project does not declare, the owner path its id writes; empty otherwise
 - `owner_kind`: the kind of the owning declaration, empty without one
@@ -187,6 +184,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `span`: the file and the start and end of the declaration
 - `startup`: Whether a function belongs to the start of a program: its module is the main one or the root of a binary, or an initializer calls it.
 - `test`: whether the declaration is part of a test
+- `test_of`: The symbol a test is the owner test of: one whose `tests` name it (`TestGet` is a test of `Get`) and that it uses, itself or through a member, outside test and generated code. Of several, the one in the source file the test file is named after, else the first by id. Null for a test that owns nothing, for one that owns only symbols of other files while it uses its own source file, and for what is no test.
 - `test_role`: What a declaration of a test file is for: `test-helper`, a function that checks on behalf of tests; `fixture`, any other function, type, constant or variable outside a type; empty for tests, test classes and everything else.
 - `tests`: the tests whose name credits them to the declaration, by the naming convention of the language, each with its `id` and whether it was read from its source alone (`syntactic`)
 - `type`: the declared type of a field, parameter or variable, and of a type declaration the type it is declared as; `definition` is the declaration of the project it names, null when there is none
@@ -213,36 +211,35 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `body` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}` | all |  | LSP 3.17, Range; go/ast, FuncDecl.Body; ESTree, Function.body | 1 | host |
-| `dispatcher` | cel |  |  | all |  |  |  | design/dispatcher |
-| `flat_dispatch` | cel |  |  | all |  |  |  | design/flat-dispatch |
+| `dispatch` | cel |  |  | all |  |  |  | design/dispatch |
 | `flow` | native | observation | `{"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"condition":{"enum":["","comparison","value"],"type":"string"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"enum":["","return","break","continue","goto","throw","call"],"type":"string"},"to":{"additionalProperties":false,"properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}},"type":"object"},"type":"array"}` | all |  | Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure; ESTree, IfStatement; The Go Programming Language Specification, If statements, Comparison operators; The Python Language Reference, The assert statement, Truth Value Testing | 2 | host |
 | `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
 | `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
 | `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
-| `top_level` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
+| `top_level_statements` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
 - `body`: the range of the body of a function, method or test, delimiters included, as the parser states it, the end exclusive; a body without delimiters is the range of its statements or expression. Null without a body
-- `dispatcher`: Whether the body is one multi-way branch whose every arm is a single return: a table in code form, long but not complex.
-- `flat_dispatch`: Whether the only branching at the top level of the body is one multi-way branch, nested at most two levels: many paths, one shape. An `if` that only jumps does not count.
+- `dispatch`: The shape of a body that dispatches, else empty. `table`: one multi-way branch whose every arm is a single return, a table in code form, long but not complex. `flat`: the only branching at the top level of the body is one multi-way branch, nested at most two levels, many paths of one shape; an `if` that only jumps does not count.
 - `flow`: the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, and whether every arm of a switch is a single return (`returning`). For an `if` or `else-if` without `else` whose body is one statement, `then` is that statement when it is a `return`, `break`, `continue`, `goto`, `throw` (what raises: `throw`, `raise`, the `panic` of Go and Rust) or `call`, else empty, and `to` (`name`, `qualified_name`) what a `call` calls or a `throw` throws or constructs, both empty when it is no name. `condition` of an `if` or `else-if` is `comparison` when every operand of its `and` and `or` compares or negates and `value` when one is a value tested as it stands, empty for other constructs. `returning` and `condition` are Lighthouse's additions to the cited sources
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
 - `tokens`: the number of leaf tokens of the body
-- `top_level`: the statements at the top level of the body
+- `top_level_statements`: the statements at the top level of the body
 
 ## comment
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `attached` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
 | `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
 | `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `directive` | native | observation | `{"type":"boolean"}` | all |  | `go doc cmd/compile` (compiler directives); `go help buildconstraint` (`+build`); golangci-lint, the `nolint` directive; Staticcheck, `//lint:ignore` | 1 | host |
+| `documents` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
 | `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `first` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 | `gap` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -251,15 +248,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `standalone` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 | `text` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
-| `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
-- `attached`: whether its provider states that it is the documentation of a declaration
 - `before`: the text before it on its line
 - `blank`: the span of the blank lines `gap` counts, after the comment
 - `col`: the first column
 - `directive`: whether it is an instruction to a tool: its first line, after slashes and spaces, begins `go:`, `+build`, `nolint`, `lint:`, `lighthouse:`, `#!` or `Code generated`
+- `documents`: whether its provider states that it is the documentation of a declaration
 - `end_line`: the last line
 - `file`: the path of the file
+- `first`: whether it starts on the first line
 - `gap`: the number of lines between it and the next declaration when all of them are blank, else 0
 - `generated`: whether the file is generated
 - `line`: the first line
@@ -268,70 +265,69 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `span`: the file and the start and end
 - `standalone`: whether nothing precedes it on its line
 - `text`: the text
-- `top`: whether it starts on the first line
 
 ## directive
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `closes` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `form` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `line` | native | observation | `{"type":"integer"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `marker` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `opens` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `place` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
-| `range` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `reason` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `rule` | native | observation | `{"$ref":"#/$defs/rule"}` | all | comments | https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html | 2 | host |
-| `rule_extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `rule_id` | native | observation | `{"type":"string"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
 | `rule_ids` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `rule_span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `settled` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `snippet` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `used` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `closes`: whether it closes a range
-- `extent`: the whole directive
 - `form`: the form of the directive
 - `line`: the line it is on
 - `marker`: the marker word, such as `lighthouse:disable-line`
+- `opens`: whether it opens a range
 - `place`: where a finding about it is reported
-- `range`: whether it opens a range
 - `reason`: the reason given
 - `rule`: the rule of the catalog the claim names; absent when the catalog has no such rule
-- `rule_extent`: the span of one rule's id in the directive with its separator; the whole directive when it names one rule
 - `rule_id`: the id of the rule the claim names, as written
 - `rule_ids`: every id the directive names, as written
+- `rule_span`: the span of one rule's id in the directive with its separator; the whole directive when it names one rule
 - `settled`: whether the engine has judged it
 - `snippet`: what identifies it between runs
+- `span`: the whole directive
 - `used`: whether a finding was suppressed by it
 
 ## module
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `children` | native | observation | `{"type":"integer"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
-| `declares` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
-| `dependents` | native | measure | `{"type":"integer"}` | all |  | Martin 1994, OO Design Quality Metrics (afferent couplings) | 1 | host |
+| `children` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 2 | host |
+| `dependents` | native | measure | `{"items":{"type":"string"},"type":"array"}` | all |  | Martin 1994, OO Design Quality Metrics (afferent couplings) | 2 | host |
 | `files` | native | observation | `{"type":"integer"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
 | `imports` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (Imports); Rust `use` paths as the provider resolves them | 1 | host |
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
 | `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `symbol_count` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test_of` | native | observation | `{"type":"string"}` | all |  | `go help test` (package x_test) | 1 | host |
 | `tests` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
 
-- `children`: the number of child modules
-- `declares`: the number of declarations
-- `dependents`: the number of production modules that import it, examples not counted; the metric counts classes, this counts modules
+- `children`: the immediate child modules that declare symbols, ascending, examples not counted
+- `dependents`: the production modules that import it, ascending, examples not counted; their number is the metric, which counts classes where this counts modules
 - `files`: the number of files
 - `imports`: the distinct import paths the files of the module write, ascending
 - `language`: the language of the module
 - `lines`: the lines from the first to the last declaration in each of its files, summed: the length of a file is not part of the code model
 - `name`: the name of the module
 - `path`: the path of the module
+- `symbol_count`: the number of declarations
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise
 - `tests`: the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending
@@ -340,7 +336,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 2 | host |
+| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function_literal":{"type":"boolean"},"parameter":{"type":"string"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument; Roslyn, IArgumentOperation.Parameter | 3 | host |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | golang.org/x/tools/go/ast/inspector, `Cursor.Enclosing` ("an iterator over the nodes enclosing the current current node, starting with the Cursor itself") | 1 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
@@ -351,7 +347,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `resolution` | native | observation | `{"type":"string"}` | all |  | Sourcegraph documentation, Precise and Search-based code navigation (docs.sourcegraph.com, code_navigation) | 1 | host |
 | `to` | native | observation | `{"type":["object","null"]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 
-- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal, and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
+- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), whether it is a function literal (`function_literal`), and `parameter`, the name of the callee's parameter it is bound to as the declaration spells it (a variadic one's repeats), absent where the provider does not resolve the callee or the argument binds no single named parameter; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
 - `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written; of the enclosing nodes, the calls that hold the place inside a function-literal argument
 - `file`: the path of the file the reference stands in
@@ -367,24 +363,18 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | kind | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `asserts_error` | native | observation | `{"type":["boolean","null"]}` | all |  | The Go Programming Language Specification, Implementing an interface and Type switches | 1 | host |
-| `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `detail` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Operands, Type assertions; package fmt, Printing | 2 | host |
-| `end_col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `func` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `function` | native | observation | `{"$ref":"#/$defs/function"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Comparison operators, Type assertions, Type switches; package fmt, Errorf | 2 | host |
-| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `operands` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | go/types, Info.Uses | 1 | host |
+| `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `asserts_error`: whether the one type an `error-assert` asserts implements `error`; null where no one type is asserted: a type switch and the other kinds
-- `col`: the first column
 - `detail`: the text of the compared error, of the asserted type or of the switched operand; for `error-format`, the verbs its error arguments are formatted with, in order, joined by a space
-- `end_col`: the last column
-- `end_line`: the last line
-- `func`: the function it happens in
+- `function`: the function it happens in
 - `kind`: `error-compare`: `==` or `!=` between an operand of type `error` and one that is not `nil`, or a `switch` on an error with such a case. `error-assert`: a type assertion or a type switch on an error. `error-format`: a call of `fmt.Errorf` with a constant format, without argument indexes, that formats at least one argument implementing `error`
-- `line`: the first line
 - `operands`: the qualified names of the operands of an `error-compare` in source order, for a switch its tag and then its cases other than `nil`; `''` for one that names no package-level variable. Empty when none names one, and for other kinds
+- `span`: the file and the start and end
 
 ## rule
 
@@ -394,7 +384,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `conflicts` | native | observation | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `kind` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
-| `labels` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `labels` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `name` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `pack` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |

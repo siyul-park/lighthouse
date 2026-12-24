@@ -1,0 +1,27 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/dispatch }
+spec:
+  subject: function
+  field: dispatch
+  description: >-
+    The shape of a body that dispatches, else empty. `table`: one multi-way
+    branch whose every arm is a single return, a table in code form, long but
+    not complex. `flat`: the only branching at the top level of the body is one
+    multi-way branch, nested at most two levels, many paths of one shape; an
+    `if` that only jumps does not count.
+  value:
+    type: cel
+    variables:
+      - name: table
+        expression: >-
+          object.top_level_statements == 1 && size(object.flow) > 0 && object.flow[0].kind == 'switch'
+            && object.flow[0].nesting == 0 && object.flow[0].returning
+      - name: branches
+        expression: >-
+          object.flow.filter(f, f.nesting == 0 && f.then in ['', 'call']
+            && f.kind in ['if', 'else-if', 'loop', 'catch', 'switch'])
+    expression: >-
+      variables.table ? 'table' :
+        object.max_nesting <= 2 && size(variables.branches) == 1
+          && variables.branches[0].kind == 'switch' ? 'flat' : ''

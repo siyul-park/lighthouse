@@ -13,7 +13,7 @@ fn pack_docs() {
     // The registry of the fields a rule may read.
     let attributes = &docs[&format!("{dir}/attributes.md")];
     assert!(attributes.contains("## symbol"));
-    assert!(attributes.contains("| `name_key` | native"), "{attributes}");
+    assert!(attributes.contains("| `words` | native"), "{attributes}");
     // A page for each rule of the bundled catalog.
     assert!(
         docs.contains_key(&format!("{dir}/core/max-lines.md")),

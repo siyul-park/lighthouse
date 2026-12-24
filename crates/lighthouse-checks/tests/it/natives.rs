@@ -77,7 +77,7 @@ const FAILING: [&str; 1] = ["symbol.tests"];
 const MEASURED: [&str; 1] = ["symbol.tests"];
 
 /// The fields that are identity, position or layout.
-const PLACES: [&str; 14] = [
+const PLACES: [&str; 13] = [
     "id",
     "qualified_name",
     "file",
@@ -87,7 +87,6 @@ const PLACES: [&str; 14] = [
     "col",
     "pos",
     "end_line",
-    "end_col",
     "span",
     "gap",
     "blank",
@@ -290,6 +289,53 @@ fn world() -> crate::support::World {
         "// lighthouse:disable-next-line local/event -- shown",
     );
     w
+}
+
+/// What `#/$defs/<subject>` stands for in the schema of a native: an object
+/// with the natives of the subject, a function being a symbol too.
+fn defs() -> serde_json::Value {
+    let natives = natives();
+    ["symbol", "function", "comment", "rule"]
+        .into_iter()
+        .map(|def| {
+            let properties: serde_json::Map<_, _> = natives
+                .iter()
+                .filter(|n| {
+                    let subject = n.subject.name();
+                    subject == def || (def == "function" && subject == "symbol")
+                })
+                .map(|n| (n.field.clone(), n.schema.clone()))
+                .collect();
+            let object = serde_json::json!({ "type": "object", "properties": properties });
+            (def.to_owned(), object)
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
+}
+
+#[test]
+fn every_value_is_of_the_type_its_native_declares() {
+    let values = fixture::values(&world());
+    let defs = defs();
+    let wrong: Vec<String> = host()
+        .iter()
+        .filter_map(|n| {
+            let key = format!("{}.{}", n.subject.name(), n.field);
+            // Alternatives that are nodes overlap, a node having only what
+            // was read of it: a value is held to some of them, as the engine
+            // reads them.
+            let schema = n.schema.to_string().replace("\"oneOf\"", "\"anyOf\"");
+            let schema: serde_json::Value = serde_json::from_str(&schema).unwrap();
+            let schema = serde_json::json!({ "$defs": defs, "allOf": [schema] });
+            let validator = jsonschema::validator_for(&schema).unwrap();
+            validator
+                .validate(values.get(&key)?)
+                .err()
+                .map(|e| format!("{key}{}: {e}", e.instance_path()))
+        })
+        .collect();
+
+    assert_eq!(wrong, Vec::<String>::new());
 }
 
 #[test]

@@ -131,7 +131,7 @@ spec:
           && variables.bodies.all(b, params.labels.exists(m, b.startsWith(m))
                            || regex.matches(b, '^' + variables.rule + '{' + string(params.min_run) + ',}'))
           ? ['banner'] : [])
-        + ('commented-code' in params.kinds && variables.prose && object.standalone && !object.attached && size(variables.bodies) >= 1
+        + ('commented-code' in params.kinds && variables.prose && object.standalone && !object.documents && size(variables.bodies) >= 1
           && variables.bodies.all(b, params.code_patterns.exists(p, regex.matches(b, p)))
           ? ['commented-code'] : [])
         + ('journal' in params.kinds
@@ -141,7 +141,7 @@ spec:
           && regex.matches(variables.bodies[0], '(?i)^(end\\b|(if|else|for|switch|select|case|func|fn|loop|match|while|impl|mod|struct|try)\\b)')
           ? ['closing'] : [])
     where: size(variables.matched) > 0
-    abstain: "!object.generated && !object.attached && !variables.documentation && size(variables.bodies)
+    abstain: "!object.generated && !object.documents && !variables.documentation && size(variables.bodies)
       > 0 && !variables.bodies[0].startsWith('lighthouse-')"
     message: |-
       {{ size(variables.matched) == 0 ? ''

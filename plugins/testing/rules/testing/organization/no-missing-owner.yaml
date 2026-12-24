@@ -133,7 +133,7 @@ spec:
         expression: >-
           (object.kind == 'method'
               ? (variables.owner != null && variables.owner.kind == 'type' && variables.owner.visibility in variables.visible
-                 && object.func != null)
+                 && object.function != null)
               : variables.owner == null)
           && !object.implementation
           && (params.include_data_types || !object.data_only)

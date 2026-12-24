@@ -233,11 +233,11 @@ fn what_leaves_the_fragment_is_named() {
 
 #[test]
 fn a_missing_field_is_no_violation() {
-    let ucq = query("symbol", json!([]), "object.func.metrics.fan_in > 1").unwrap();
+    let ucq = query("symbol", json!([]), "object.function.metrics.fan_in > 1").unwrap();
 
     assert!(!holds(
         &ucq,
-        &json!({"func": null}),
+        &json!({"function": null}),
         (&json!(null), &Value::Null),
         &json!({})
     ));
