@@ -60,11 +60,12 @@ class RegionTests(unittest.TestCase):
         self.assertTrue(result["notices"][0].startswith("README.md:2: the Python fence is not valid Python"))
         self.assertEqual(result["incomplete"], [])
 
-    def test_names_the_prose_defines_degrade_to_syntactic_edges_with_a_notice(self):
+    def test_names_the_prose_defines_degrade_to_guessed_reads_with_a_notice(self):
         code = "def demo():\n    return compute(1)\n"
         result = index(LIB, regions=[region("README.md", code, 2)])
-        found = references(result, snippet("README.md"), "call")
-        self.assertEqual([e[2:] for e in found], [("pkg/core::compute#function", "syntactic")])
+        found = references(result, snippet("README.md"), "read")
+        self.assertEqual([e[2:] for e in found], [("pkg/core::compute#function", "heuristic")])
+        self.assertEqual(references(result, snippet("README.md"), "call"), [])
         self.assertTrue(any("matched by name" in n for n in result["notices"]))
 
     def test_a_fence_exports_only_what_its_own_all_lists(self):

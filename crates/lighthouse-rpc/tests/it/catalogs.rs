@@ -98,6 +98,22 @@ fn found_build_stamp() {
 }
 
 #[test]
+fn found_build_stamp_covers_the_packages_the_program_loads() {
+    let dir = tempfile::tempdir().unwrap();
+    plugin(dir.path(), "lang-x", WITH_CATALOG, "x");
+    let found = lighthouse_rpc::load(&dir.path().join("lang-x")).unwrap();
+    let package = dir.path().join("lang-x/node_modules/dep");
+    fs::create_dir_all(&package).unwrap();
+    fs::write(dir.path().join("lang-x/run"), "a").unwrap();
+    fs::write(package.join("index.js"), "a").unwrap();
+    let first = found.build_stamp(dir.path(), &[]).unwrap();
+
+    fs::write(package.join("index.js"), "ab").unwrap();
+
+    assert_ne!(found.build_stamp(dir.path(), &[]).unwrap(), first);
+}
+
+#[test]
 fn found_manifest_path() {
     let dir = tempfile::tempdir().unwrap();
     plugin(dir.path(), "lang-x", WITH_CATALOG, "x");

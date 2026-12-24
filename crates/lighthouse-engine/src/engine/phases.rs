@@ -206,6 +206,7 @@ impl Engine {
             injections::Injecting::new(self.config.injections(), &inputs, &named, &languages);
         self.index_calls(&ws, host_calls, Some(&mut injecting), run);
         let regions = injecting.finish(run);
+        let shared = injections::shared(&regions);
         let target_files = self.route_embedded(regions, run);
         let views = self.view_regions(&target_files);
         for (target, files) in target_files {
@@ -223,7 +224,9 @@ impl Engine {
             return None;
         }
         let started = Instant::now();
-        let stated = self.stated(&inputs, (&units, &views), run);
+        let stated = self
+            .stated(&inputs, (&units, &views), run)
+            .with_shared(shared);
         run.timings.merge = started.elapsed();
         self.commit_index(run);
         let (kept, unstated): (Vec<_>, Vec<_>) = inputs

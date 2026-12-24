@@ -18,14 +18,18 @@ pub struct Source {
 }
 
 /// Location metadata for one AST value. Missing fields are meaningful only for
-/// synthetic AST values; source-bearing scalars must have a range.
+/// synthetic AST values and for a string with no text of its own in the file, as
+/// a YAML alias: its entry has no range and a `textPointer` to the string that
+/// holds its text. Every other source-bearing scalar must have a range.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Mapping {
     /// Original host UTF-8 byte extent, half-open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range: Option<[u32; 2]>,
-    /// JSON Pointer to a source-text string scalar inside this node's subtree.
+    /// JSON Pointer to a source-text string scalar: inside this node's subtree,
+    /// or, for a string with no range of its own, the string that holds its
+    /// text, which has a range.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_pointer: Option<String>,
     /// Optional mapping from extracted UTF-8 bytes to original host bytes.
@@ -76,6 +80,16 @@ impl Source {
                 validate_text_map(segments, text, host, Some(range), pointer)?;
             }
 
+            // A string with no range of its own: its text is where another is.
+            if range.is_none()
+                && entry.text_map.is_none()
+                && value.is_string()
+                && let Some(target) = &entry.text_pointer
+            {
+                self.validate_text_of(pointer, value, target)?;
+                continue;
+            }
+
             if let Some(target) = &entry.text_pointer {
                 let owner_range = range
                     .ok_or_else(|| format!("source-bearing node {pointer} has no source range"))?;
@@ -110,6 +124,25 @@ impl Source {
             }
         }
         Ok(())
+    }
+
+    /// Checks that `target` holds the text of the string `value` at `pointer`,
+    /// which has none of its own.
+    fn validate_text_of(&self, pointer: &str, value: &Value, target: &str) -> Result<(), String> {
+        let held = self
+            .value_at(target)
+            .filter(|held| held.is_string())
+            .ok_or_else(|| format!("textPointer {target} does not resolve to a string scalar"))?;
+        if held != value {
+            return Err(format!(
+                "textPointer {target} holds another text than {pointer}"
+            ));
+        }
+        self.mapping
+            .get(target)
+            .and_then(|entry| entry.range)
+            .map(|_| ())
+            .ok_or_else(|| format!("textPointer {target} has no source range"))
     }
 }
 

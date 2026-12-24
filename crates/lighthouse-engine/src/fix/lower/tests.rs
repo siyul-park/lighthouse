@@ -52,7 +52,10 @@ fn symbol(text: &str, name: &str, from: u32, to: u32) -> (Symbol, Place) {
         id,
         kind: SymbolKind::Function,
         visibility: Visibility::Private,
-        owner: None,
+        // `Type.method` is a member of `Type`.
+        owner: name
+            .split_once('.')
+            .map(|(owner, _)| SymbolId::new("m", &[], owner, SymbolKind::Function)),
         file: FILE.into(),
         name: name.to_owned(),
         optional: false,

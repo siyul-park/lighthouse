@@ -137,7 +137,6 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
     assert_eq!(shown.previews[0].batch.len(), FINDINGS);
     let other = shown.finished.diagnostics[FINDINGS / 2].fingerprint.clone();
     assert_ne!(other, shown.previews[0].preview.fingerprint);
-    let hidden = shown.finished.diagnostics[1].fingerprint.clone();
 
     let applied = fixture
         .engine
@@ -145,14 +144,14 @@ fn any_fingerprint_of_a_withheld_fix_applies_it() {
             &whole(Safety::Unsafe),
             &FixRun {
                 fingerprints: vec![other.as_str().to_owned()],
-                skip: [hidden.clone()].into(),
                 unsafe_fixes: Some(true),
                 ..FixRun::default()
             },
         )
         .unwrap();
 
-    assert_all_but(&applied, &hidden);
+    assert_eq!(applied.applied.len(), FINDINGS, "{:?}", applied.declined);
+    assert_eq!(changes_of(&applied), 1);
     assert_eq!(text(&fixture.dir), "DONE\n".repeat(FINDINGS));
 }
 

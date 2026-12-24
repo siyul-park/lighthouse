@@ -142,7 +142,7 @@ fn a_run_with_nothing_to_fix_checks_the_project_once() {
 }
 
 #[test]
-fn a_round_rolled_back_whole_does_not_check_the_state_it_began_from_again() {
+fn a_round_rolled_back_whole_checks_the_state_it_began_from_again() {
     let dir = project("fn a\nTODO here\n");
     let engine = engine(&dir, "");
 
@@ -151,7 +151,8 @@ fn a_round_rolled_back_whole_does_not_check_the_state_it_began_from_again() {
         .unwrap();
 
     assert_eq!(text(&dir), "fn a\nTODO here\n");
-    assert_eq!(checks_per_round(&report), [(1, 2)]);
+    // The last check puts the index back to the texts the run leaves.
+    assert_eq!(checks_per_round(&report), [(1, 3)]);
 }
 
 #[test]

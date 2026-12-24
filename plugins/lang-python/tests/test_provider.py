@@ -165,14 +165,82 @@ class EdgeTests(unittest.TestCase):
                 "m.py": "class A:\n    def go(self):\n        pass\n\n\ndef f(x):\n    x.go()\n    x.nothing()\n",
             }
         )
-        found = references(result, "m.py", "call")
-        self.assertEqual(
-            found,
-            [
-                ("call", "m::f#function", "m::A::go#method", "syntactic"),
-                ("call", "m::f#function", "nothing", "unresolved"),
-            ],
+        self.assertEqual(references(result, "m.py", "call"), [("call", "m::f#function", "nothing", "unresolved")])
+        self.assertIn(("read", "m::f#function", "m::A::go#method", "heuristic"), references(result, "m.py", "read"))
+
+    def test_an_inner_scope_sees_the_names_its_function_binds(self):
+        uses = {
+            "lambda_": "return (lambda: self.f())()",
+            "list_": "return [self.f() for _ in xs]",
+            "set_": "return {self.f() for _ in xs}",
+            "dict_": "return {x: self.f() for x in xs}",
+            "generator": "return sum(self.f() for _ in xs)",
+            "nested": "return [[self.f() for _ in x] for x in xs]",
+            "local": "other: A = xs\n        return [other.f() for _ in xs]",
+            "inner_def": "def inner():\n            return self.f()\n\n        return inner()",
+        }
+        methods = "".join(f"    def {name}(self, xs):\n        {body}\n\n" for name, body in uses.items())
+        result = index({"m.py": "class A:\n    def f(self):\n        pass\n\n" + methods})
+        found = [(e[0], e[1], e[3]) for e in references(result, "m.py") if e[2] == "m::A::f#method"]
+        self.assertEqual(found, [("call", f"m::A::{name}#method", "semantic") for name in uses])
+
+    def test_a_parameter_or_a_target_of_an_inner_scope_hides_the_name(self):
+        uses = {
+            "lambda_": "return lambda self: self.f()",
+            "comprehension": "return [self.f() for self in xs]",
+        }
+        methods = "".join(f"    def {name}(self, xs):\n        {body}\n\n" for name, body in uses.items())
+        result = index({"m.py": "class A:\n    def f(self):\n        pass\n\n" + methods})
+        found = [(e[0], e[3]) for e in references(result, "m.py") if e[2] == "m::A::f#method"]
+        self.assertEqual(found, [("read", "heuristic")] * len(uses))
+
+    def test_a_lambda_binds_its_parameters_and_the_walrus_of_its_own_scope_only(self):
+        uses = {
+            "comprehension_target": "return lambda: ([helper for helper in xs], helper())",
+            "nested_walrus": "return lambda: (lambda: (helper := 1), helper())",
+            "walrus": "return lambda: ((helper := xs), helper())",
+            "walrus_in_comprehension": "return lambda: ([(helper := x) for x in xs], helper())",
+            "walrus_in_nested_default": "return lambda: (lambda a=(helper := xs): a, helper())",
+        }
+        functions = "".join(f"def {name}(xs):\n    {body}\n\n\n" for name, body in uses.items())
+        result = index({"m.py": "def helper():\n    pass\n\n\n" + functions})
+        found = {e[1] for e in references(result, "m.py", "call") if e[2] == "m::helper#function"}
+        self.assertEqual(found, {"m::comprehension_target#function", "m::nested_walrus#function"})
+
+    def test_the_target_of_a_comprehension_binds_its_names_not_what_it_subscripts(self):
+        source = (
+            "def helper():\n    pass\n\n\n"
+            "def use(xs, slots):\n    return [helper() for slots[(lambda: (helper := 0))()] in xs]\n"
         )
+        result = index({"m.py": source})
+        found = [e[1] for e in references(result, "m.py", "call") if e[2] == "m::helper#function"]
+        self.assertEqual(found, ["m::use#function"])
+
+    def test_a_function_named_as_the_table_of_an_inner_scope_keeps_its_own(self):
+        # Before 3.12 every comprehension has a table, and later some do: a function on the
+        # same line with the same name must not be given that one.
+        defaults = {
+            "genexpr": "(i for i in ())",
+            "listcomp": "[i for i in ()]",
+            "setcomp": "{i for i in ()}",
+            "dictcomp": "{i: i for i in ()}",
+        }
+        functions = "".join(
+            f"def {name}(helper={default}):\n    return helper()\n\n\n" for name, default in defaults.items()
+        )
+        result = index({"m.py": "def helper():\n    pass\n\n\n" + functions})
+        self.assertEqual([e for e in references(result, "m.py", "call") if e[2] == "m::helper#function"], [])
+
+    def test_a_field_of_a_value_of_unknown_type_is_a_guess(self):
+        result = index(
+            {
+                "m.py": "class Store:\n    width: int\n\n    def __init__(self, node: object):\n"
+                "        self.width = _width(node)\n\n\ndef _width(node: object):\n    return node.width\n"
+            }
+        )
+        found = [e for e in references(result, "m.py", "read") if e[1] == "m::_width#function"]
+        self.assertIn(("read", "m::_width#function", "m::Store::width#field", "heuristic"), found)
+        self.assertEqual([e for e in found if e[3] != "heuristic" and e[2].startswith("m::Store")], [])
 
     def test_a_call_outside_the_project_is_named_by_its_import_and_the_call_of_a_local_has_no_name(self):
         result = index(

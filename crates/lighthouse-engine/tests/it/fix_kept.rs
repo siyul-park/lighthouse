@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use lighthouse_engine::{Engine, FixPlan, FixRun, Run, cache};
+use lighthouse_engine::{Engine, FixPlan, FixReport, FixRun, Run, cache};
 use lighthouse_model::Safety;
 use tempfile::TempDir;
 
@@ -147,4 +147,104 @@ fn a_preview_that_is_not_kept_is_declined_not_made_again() {
     assert_eq!(text(&dir), "BAD\n");
     let reason = &applied.declined[0].reason;
     assert!(reason.contains("the preview is not kept"), "{reason}");
+}
+
+/// Previews the unsafe fix of each `TODO` with `fixer`, and keeps it.
+fn shown(engine: &Engine, fixer: &str, run: FixRun) -> FixReport {
+    let plan = plan_of("fake/todo", fixer, Safety::Unsafe);
+    engine.fix(&plan, &run).unwrap()
+}
+
+/// Applies what was shown for `fingerprints`, as the apply command does.
+fn apply(engine: &Engine, fingerprints: &[String], skip: &[String]) -> FixReport {
+    let skip = skip
+        .iter()
+        .map(|f| serde_json::from_value(f.as_str().into()).unwrap())
+        .collect();
+    let plan = plan_of("fake/todo", "fake/to-done", Safety::Unsafe);
+    let run = FixRun {
+        fingerprints: fingerprints.to_vec(),
+        unsafe_fixes: Some(true),
+        skip,
+        ..FixRun::default()
+    };
+    engine.fix(&plan, &run).unwrap()
+}
+
+/// Two findings of one line, which one change fixes, previewed.
+fn shared(dir: &TempDir, engine: &Engine) -> Vec<String> {
+    let report = shown(engine, "fake/line", FixRun::default());
+    assert_eq!(report.previews[0].batch.len(), 2, "{:?}", report.declined);
+    let found = fingerprints(&engine.check(&[], &[]).unwrap(), "fake/todo");
+    assert_eq!(text(dir), "TODO TODO\n");
+    found
+}
+
+fn assert_nothing_written(dir: &TempDir, report: &FixReport, why: &str) {
+    assert!(report.applied.is_empty(), "{:?}", report.applied);
+    assert_eq!(text(dir), "TODO TODO\n");
+    let reasons: Vec<_> = report.declined.iter().map(|d| &d.reason).collect();
+    assert!(!reasons.is_empty(), "nothing says why");
+    assert!(reasons.iter().all(|r| r.contains(why)), "{reasons:?}");
+}
+
+#[test]
+fn an_application_of_two_shown_changes_writes_nothing() {
+    let dir = project("TODO TODO\n");
+    let cache_dir = tempfile::tempdir().unwrap();
+    let engine = keeping(&dir, &cache_dir);
+    let found = shared(&dir, &engine);
+    // A later preview replaces the change of one of them.
+    shown(
+        &engine,
+        "fake/to-done",
+        FixRun {
+            fingerprints: vec![found[1].clone()],
+            ..FixRun::default()
+        },
+    );
+
+    let applied = apply(&engine, &found, &[]);
+
+    assert_nothing_written(&dir, &applied, "different changes");
+}
+
+#[test]
+fn a_change_for_a_finding_hidden_since_is_not_written() {
+    let dir = project("TODO TODO\n");
+    let cache_dir = tempfile::tempdir().unwrap();
+    let engine = keeping(&dir, &cache_dir);
+    let found = shared(&dir, &engine);
+
+    for named in [
+        found.clone(),
+        vec![found[0].clone()],
+        vec![found[1].clone()],
+    ] {
+        let applied = apply(&engine, &named, &found[1..]);
+
+        assert_nothing_written(&dir, &applied, "hides now");
+    }
+}
+
+#[test]
+fn a_change_shown_again_after_a_finding_was_hidden_is_written() {
+    let dir = project("TODO TODO\n");
+    let cache_dir = tempfile::tempdir().unwrap();
+    let engine = keeping(&dir, &cache_dir);
+    let found = shared(&dir, &engine);
+    let skip = [serde_json::from_value(found[1].as_str().into()).unwrap()];
+    shown(
+        &engine,
+        "fake/line",
+        FixRun {
+            skip: skip.into(),
+            ..FixRun::default()
+        },
+    );
+
+    let applied = apply(&engine, &found[..1], &found[1..]);
+
+    assert_eq!(applied.applied.len(), 1, "{:?}", applied.declined);
+    assert_eq!(text(&dir), "DONE DONE\n");
 }

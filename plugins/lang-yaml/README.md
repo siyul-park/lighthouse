@@ -9,7 +9,7 @@ The YAML host-file provider: parses YAML files with `saphyr` and returns each do
 ## Modules
 
 - `main.rs`: the entry, `language::serve(HostProvider::new(Yaml))`.
-- `provider.rs`: the parser: the documents as `{"kind": "Stream", "documents": [...]}`, with a range for every node; and the language (`yaml`, globs `**/*.yaml`, `**/*.yml`).
+- `provider.rs`: the parser: the documents as `{"kind": "Stream", "documents": [...]}`, with a range for every node but an alias to a string, whose entry has a `textPointer` to its anchor, where its text is (an anchor that is no value, as that of a key, is an error); and the language (`yaml`, globs `**/*.yaml`, `**/*.yml`).
 - `regions.rs`: the text of a string scalar and the host bytes of each decoded byte: plain, quoted with escapes and folding, and block (`|`, `>`).
 - `comments.rs`: the `#` comments, found in the text outside every scalar, since the parser drops them.
 - No `symbols`.
