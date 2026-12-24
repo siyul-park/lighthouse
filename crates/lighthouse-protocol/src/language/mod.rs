@@ -5,7 +5,7 @@ pub(crate) mod frame;
 mod host;
 mod lines;
 mod provider;
-pub mod selector;
+pub(crate) mod selector;
 pub(crate) mod server;
 mod source;
 pub use source::{RegionMap, TextOffsets, coalesce_text_map};
