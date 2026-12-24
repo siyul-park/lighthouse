@@ -3,10 +3,7 @@
 
 use lighthouse_engine::{Engine, FixRun};
 use lighthouse_model::{Diagnostic, Params, Safety};
-use lighthouse_plugin::{
-    Context, Error as PluginError, Fixer, Plugin, PluginManifest, Registry, Rule, RuleManifest,
-};
-use lighthouse_spec::Config;
+use lighthouse_plugin::{Context, Error as PluginError, Rule, RuleManifest};
 
 use crate::support::*;
 
@@ -40,46 +37,19 @@ impl Rule for Owned {
 
 /// `judged/move` puts the `TODO` it fixes where a new symbol starts, so the
 /// `WARN` after it belongs to that symbol; `judged/grow` makes another `WARN`.
-struct Judged(PluginManifest);
-
-impl Plugin for Judged {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![Box::new(Owned(Word::new("judged/warn", "WARN")))]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
+fn judged(text: &str) -> (tempfile::TempDir, Engine) {
+    let dir = project(text);
+    let judged = Double::new(
+        "judged",
+        vec![Box::new(Owned(Word::new("judged/warn", "WARN")))],
         vec![
             Box::new(rewrite("judged/move", "fn b\n", Safety::Safe, &[])),
             Box::new(rewrite("judged/grow", "WARN", Safety::Safe, &[])),
-        ]
-    }
-}
-
-fn judged(text: &str) -> (tempfile::TempDir, Engine) {
-    let dir = project(text);
-    let mut registry = Registry::default();
-    registry.register(&Fake(PLUGIN.clone())).unwrap();
-    registry
-        .register(&Judged(PluginManifest {
-            id: "judged".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    let config = Config::parse_inline(
-        "plugins = [\"fake\", \"judged\"]\n[rules]\n\"fake/todo\" = \"error\"\n\"judged/warn\" = \"warn\"\n",
+        ],
     )
-    .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    .with_languages(Vec::new());
+    let levels = "\"fake/todo\" = \"error\"\n\"judged/warn\" = \"warn\"";
+    let engine = engine_of(&dir, &[fake(), judged], levels);
     (dir, engine)
 }
 

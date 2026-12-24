@@ -14,10 +14,11 @@ use lighthouse_model::{
     ucm::{Fragment, Module, Node, Reference, ReferenceKind, Resolution, Target},
 };
 use lighthouse_plugin::{
-    Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin,
-    PluginManifest, Registry, Unit, Workspace,
+    Error as PluginError, Fragments, Indexed, LanguageManifest, LanguageProvider, Unit, Workspace,
 };
 use lighthouse_spec::Config;
+
+use crate::support::{Double, registry_of};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -261,16 +262,6 @@ fn a_typescript_region_is_read_again_when_the_code_it_uses_appears_or_goes() {
     );
 }
 
-/// A language of `*.t` files, a unit each: a line `use <file>` imports the unit
-/// of that file and refers to it. While `down`, it gives no unit, as a process
-/// that fails does. `asked` keeps the units it was asked for.
-#[derive(Clone)]
-struct Uses {
-    manifest: PluginManifest,
-    down: Option<Down>,
-    asked: Arc<Mutex<Vec<String>>>,
-}
-
 /// How a provider that is down answers.
 #[derive(Clone, Copy)]
 enum Down {
@@ -280,19 +271,9 @@ enum Down {
     Failed,
 }
 
-impl Plugin for Uses {
-    fn manifest(&self) -> &PluginManifest {
-        &self.manifest
-    }
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(UsesLanguage(
-            LanguageManifest::new("t", vec!["**/*.t".to_owned()]),
-            self.down,
-            Arc::clone(&self.asked),
-        ))]
-    }
-}
-
+/// A language of `*.t` files, a unit each: a line `use <file>` imports the unit
+/// of that file and refers to it. While `down`, it gives no unit, as a process
+/// that fails does. `asked` keeps the units it was asked for.
 struct UsesLanguage(LanguageManifest, Option<Down>, Arc<Mutex<Vec<String>>>);
 
 impl LanguageProvider for UsesLanguage {
@@ -365,21 +346,17 @@ impl LanguageProvider for UsesLanguage {
     }
 }
 
-/// Runs the [`Uses`] provider over `root`, and gives what the run sees and the
+/// Runs the [`UsesLanguage`] provider over `root`, and gives what the run sees and the
 /// units it asked for.
 fn used(root: &Path, down: Option<Down>, cache: Option<&Path>) -> (Value, Vec<String>) {
     let asked = Arc::new(Mutex::new(Vec::new()));
-    let mut registry = Registry::default();
-    registry
-        .register(&Uses {
-            manifest: PluginManifest {
-                id: "uses".to_owned(),
-                version: "0".to_owned(),
-            },
-            down,
-            asked: Arc::clone(&asked),
-        })
-        .unwrap();
+    let language = UsesLanguage(
+        LanguageManifest::new("t", vec!["**/*.t".to_owned()]),
+        down,
+        Arc::clone(&asked),
+    );
+    let uses = Double::new("uses", Vec::new(), Vec::new()).with_languages(vec![Box::new(language)]);
+    let registry = registry_of(&[uses]);
     let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
     let engine = Engine::new(registry, config, lighthouse_test_support::bundled(), root).unwrap();
     let seen = answered(engine, cache);

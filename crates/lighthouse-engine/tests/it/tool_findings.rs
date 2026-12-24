@@ -1,18 +1,13 @@
 //! What a wrapped tool says besides its findings: its own suppressions, and
 //! the notices a rule pushes.
 
-use lighthouse_engine::Engine;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, Suppression,
     SuppressionKind, ucm::Applicability,
 };
-use lighthouse_plugin::{
-    Context, Error as PluginError, LanguageProvider, Plugin, PluginManifest, Registry, Rule,
-    RuleManifest,
-};
-use lighthouse_spec::Config;
+use lighthouse_plugin::{Context, Error as PluginError, Rule, RuleManifest};
 
-use crate::support::{Toy, project, toy};
+use crate::support::{Double, engine_of, project};
 
 /// Reports one finding the tool suppressed itself and one it did not, and
 /// says what it left out.
@@ -47,52 +42,26 @@ impl Rule for Wrapped {
     }
 }
 
-struct Tool(PluginManifest);
-
-impl Plugin for Tool {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![Box::new(Wrapped(RuleManifest {
-            id: "tool/wrapped".to_owned(),
-            uid: None,
-            severity: Severity::Error,
-            scope: RunScope::File,
-            description: String::new(),
-            docs: String::new(),
-            capabilities: Vec::new(),
-            applicability: Applicability::default(),
-            revision: None,
-            tools: Vec::new(),
-        }))]
-    }
+fn tool() -> Double {
+    let wrapped = Wrapped(RuleManifest {
+        id: "tool/wrapped".to_owned(),
+        uid: None,
+        severity: Severity::Error,
+        scope: RunScope::File,
+        description: String::new(),
+        docs: String::new(),
+        capabilities: Vec::new(),
+        applicability: Applicability::default(),
+        revision: None,
+        tools: Vec::new(),
+    });
+    Double::new("tool", vec![Box::new(wrapped)], Vec::new())
 }
 
 #[test]
 fn a_finding_the_tool_suppressed_is_reported_suppressed_and_its_notices_reach_the_run() {
     let dir = project("fn a\n");
-    let mut registry = Registry::default();
-    let manifest = PluginManifest {
-        id: "tool".to_owned(),
-        version: "0".to_owned(),
-    };
-    registry.register(&Tool(manifest)).unwrap();
-    let config =
-        Config::parse_inline("plugins = [\"tool\"]\n[rules]\n\"tool/wrapped\" = \"error\"\n")
-            .unwrap();
-    let engine = Engine::new(
-        registry,
-        config,
-        lighthouse_test_support::bundled(),
-        dir.path(),
-    )
-    .unwrap();
+    let engine = engine_of(&dir, &[tool()], r#""tool/wrapped" = "error""#);
 
     let out = engine.check(&[], &[]).unwrap();
 

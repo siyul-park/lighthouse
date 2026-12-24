@@ -8,9 +8,11 @@ use lighthouse_model::{
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
     Context, Error, FixRequest, Fixer, FixerManifest, Fragments, Indexed, LanguageManifest,
-    LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Unit, Workspace,
+    LanguageProvider, Registry, Rule, RuleManifest, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
+
+use crate::support::{Double, fixer, registry_of};
 
 struct Notes(LanguageManifest);
 
@@ -135,58 +137,35 @@ impl Fixer for Done {
     }
 }
 
-struct Fake(PluginManifest);
-
-impl Plugin for Fake {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
-    }
-
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Notes(LanguageManifest {
-            capabilities: vec![Capability::Overlays],
-            ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
-        }))]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        vec![Box::new(Done(FixerManifest {
-            id: "fake/marker".to_owned(),
-            requires: Vec::new(),
-        }))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        let marker = |id: &str, word| -> Box<dyn Rule> {
-            Box::new(Marker {
-                meta: RuleManifest {
-                    id: id.to_owned(),
-                    uid: None,
-                    severity: Severity::Warn,
-                    scope: RunScope::File,
-                    description: String::new(),
-                    docs: String::new(),
-                    capabilities: Vec::new(),
-                    applicability: Applicability::default(),
-                    revision: None,
-                    tools: Vec::new(),
-                },
-                word,
-            })
-        };
-        vec![marker("fake/marker", "TODO"), marker("fake/wip", "WIP")]
-    }
+fn rules() -> Vec<Box<dyn Rule>> {
+    let marker = |id: &str, word| -> Box<dyn Rule> {
+        Box::new(Marker {
+            meta: RuleManifest {
+                id: id.to_owned(),
+                uid: None,
+                severity: Severity::Warn,
+                scope: RunScope::File,
+                description: String::new(),
+                docs: String::new(),
+                capabilities: Vec::new(),
+                applicability: Applicability::default(),
+                revision: None,
+                tools: Vec::new(),
+            },
+            word,
+        })
+    };
+    vec![marker("fake/marker", "TODO"), marker("fake/wip", "WIP")]
 }
 
 fn registry() -> Registry {
-    let mut registry = Registry::default();
-    registry
-        .register(&Fake(PluginManifest {
-            id: "fake".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
-    registry
+    let notes = Notes(LanguageManifest {
+        capabilities: vec![Capability::Overlays],
+        ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
+    });
+    let done = Done(fixer("fake/marker"));
+    let fake = Double::new("fake", rules(), vec![Box::new(done)]);
+    registry_of(&[fake.with_languages(vec![Box::new(notes)])])
 }
 
 fn catalog(examples: &str) -> Catalog {

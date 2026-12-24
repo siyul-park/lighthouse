@@ -2,7 +2,7 @@
 //! `TODO` and `BAD` are findings, and `BROKEN` makes a file unanalyzable.
 #![allow(dead_code)]
 
-use std::{fs, sync::LazyLock};
+use std::{cell::Cell, fs};
 
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
@@ -323,15 +323,20 @@ impl Fixer for Spread {
     }
 }
 
+/// The manifest of a fixer that needs nothing of a provider.
+pub fn fixer(id: &str) -> FixerManifest {
+    FixerManifest {
+        id: id.to_owned(),
+        requires: Vec::new(),
+    }
+}
+
 pub fn spread(
     id: &str,
     lines: &'static [(&'static str, u32, &'static str, &'static str)],
 ) -> Spread {
     Spread {
-        manifest: FixerManifest {
-            id: id.to_owned(),
-            requires: Vec::new(),
-        },
+        manifest: fixer(id),
         lines,
     }
 }
@@ -347,91 +352,139 @@ pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capabil
     }
 }
 
-pub struct Fake(pub PluginManifest);
+/// A plugin of what a test gives it. It is registered once: registering takes
+/// what it holds.
+pub struct Double {
+    pub manifest: PluginManifest,
+    pub languages: Cell<Vec<Box<dyn LanguageProvider>>>,
+    pub rules: Cell<Vec<Box<dyn Rule>>>,
+    pub fixers: Cell<Vec<Box<dyn Fixer>>>,
+}
 
-impl Plugin for Fake {
-    fn manifest(&self) -> &PluginManifest {
-        &self.0
+impl Double {
+    /// The plugin `id` of the toy language with `rules` and `fixers`.
+    pub fn new(id: &str, rules: Vec<Box<dyn Rule>>, fixers: Vec<Box<dyn Fixer>>) -> Self {
+        Self {
+            manifest: PluginManifest {
+                id: id.to_owned(),
+                version: "0".to_owned(),
+            },
+            languages: Cell::new(vec![Box::new(Toy(toy()))]),
+            rules: Cell::new(rules),
+            fixers: Cell::new(fixers),
+        }
     }
 
-    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
-        vec![Box::new(Toy(toy()))]
-    }
-
-    fn rules(&self) -> Vec<Box<dyn Rule>> {
-        vec![
-            Box::new(Word::new("fake/todo", "TODO")),
-            Box::new(Word::new("fake/bad", "BAD")),
-        ]
-    }
-
-    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
-        vec![
-            Box::new(rewrite("fake/to-done", "DONE", Safety::Safe, &[])),
-            Box::new(rewrite("fake/to-bad", "BAD", Safety::Safe, &[])),
-            Box::new(rewrite("fake/to-broken", "BROKEN", Safety::Safe, &[])),
-            Box::new(rewrite(
-                "fake/to-done-claimed-safe",
-                "DONE",
-                Safety::Safe,
-                &[],
-            )),
-            Box::new(Line(FixerManifest {
-                id: "fake/line".to_owned(),
-                requires: Vec::new(),
-            })),
-            Box::new(spread(
-                "fake/callers",
-                &[
-                    ("a.toy", 1, "fn a", "fn a 2"),
-                    ("b.toy", 2, "call a", "call a 2"),
-                    ("c.toy", 2, "call a", "call a 2"),
-                ],
-            )),
-            Box::new(spread(
-                "fake/transitive",
-                &[
-                    ("a.toy", 1, "fn a", "fn a 2"),
-                    ("b.toy", 1, "fn b", "fn b 2"),
-                    ("e.toy", 2, "call b", "call b 2"),
-                ],
-            )),
-            Box::new(spread(
-                "fake/unrelated",
-                &[
-                    ("a.toy", 1, "fn a", "fn a 2"),
-                    ("d.toy", 1, "fn d", "fn d 2"),
-                ],
-            )),
-            Box::new(rewrite(
-                "fake/needs-extent",
-                "DONE",
-                Safety::Safe,
-                &[Capability::Extent],
-            )),
-        ]
+    /// The plugin with `languages` in place of the toy one.
+    pub fn with_languages(self, languages: Vec<Box<dyn LanguageProvider>>) -> Self {
+        Self {
+            languages: Cell::new(languages),
+            ..self
+        }
     }
 }
 
-pub static PLUGIN: LazyLock<PluginManifest> = LazyLock::new(|| PluginManifest {
-    id: "fake".to_owned(),
-    version: "0".to_owned(),
-});
-
-pub fn engine(dir: &TempDir, extra: &str) -> Engine {
+/// The registry of `plugins`.
+pub fn registry_of(plugins: &[Double]) -> Registry {
     let mut registry = Registry::default();
-    registry.register(&Fake(PLUGIN.clone())).unwrap();
-    let config = Config::parse_inline(&format!(
-        "plugins = [\"fake\"]\n[rules]\n\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"\n{extra}"
-    ))
-    .unwrap();
+    for plugin in plugins {
+        registry.register(plugin).unwrap();
+    }
+    registry
+}
+
+impl Plugin for Double {
+    fn manifest(&self) -> &PluginManifest {
+        &self.manifest
+    }
+
+    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
+        self.languages.take()
+    }
+
+    fn rules(&self) -> Vec<Box<dyn Rule>> {
+        self.rules.take()
+    }
+
+    fn fixers(&self) -> Vec<Box<dyn Fixer>> {
+        self.fixers.take()
+    }
+}
+
+/// The rules `fake/todo` and `fake/bad`.
+pub fn words() -> Vec<Box<dyn Rule>> {
+    vec![
+        Box::new(Word::new("fake/todo", "TODO")),
+        Box::new(Word::new("fake/bad", "BAD")),
+    ]
+}
+
+/// The plugin `fake`: [`words`] and the fixers the fix tests share.
+pub fn fake() -> Double {
+    Double::new("fake", words(), shared_fixers())
+}
+
+pub fn shared_fixers() -> Vec<Box<dyn Fixer>> {
+    vec![
+        Box::new(rewrite("fake/to-done", "DONE", Safety::Safe, &[])),
+        Box::new(rewrite("fake/to-bad", "BAD", Safety::Safe, &[])),
+        Box::new(rewrite("fake/to-broken", "BROKEN", Safety::Safe, &[])),
+        Box::new(rewrite(
+            "fake/to-done-claimed-safe",
+            "DONE",
+            Safety::Safe,
+            &[],
+        )),
+        Box::new(Line(fixer("fake/line"))),
+        Box::new(spread(
+            "fake/callers",
+            &[
+                ("a.toy", 1, "fn a", "fn a 2"),
+                ("b.toy", 2, "call a", "call a 2"),
+                ("c.toy", 2, "call a", "call a 2"),
+            ],
+        )),
+        Box::new(spread(
+            "fake/transitive",
+            &[
+                ("a.toy", 1, "fn a", "fn a 2"),
+                ("b.toy", 1, "fn b", "fn b 2"),
+                ("e.toy", 2, "call b", "call b 2"),
+            ],
+        )),
+        Box::new(spread(
+            "fake/unrelated",
+            &[
+                ("a.toy", 1, "fn a", "fn a 2"),
+                ("d.toy", 1, "fn d", "fn d 2"),
+            ],
+        )),
+        Box::new(rewrite(
+            "fake/needs-extent",
+            "DONE",
+            Safety::Safe,
+            &[Capability::Extent],
+        )),
+    ]
+}
+
+/// The engine of `dir` with `plugins` and the lines `levels` of `[rules]`.
+pub fn engine_of(dir: &TempDir, plugins: &[Double], levels: &str) -> Engine {
+    let ids: Vec<&str> = plugins.iter().map(|p| p.manifest.id.as_str()).collect();
+    let config = Config::parse_inline(&format!("plugins = {ids:?}\n[rules]\n{levels}")).unwrap();
     Engine::new(
-        registry,
+        registry_of(plugins),
         config,
         lighthouse_test_support::bundled(),
         dir.path(),
     )
     .unwrap()
+}
+
+/// The engine of the plugin [`fake`], with `extra` after its levels.
+pub fn engine(dir: &TempDir, extra: &str) -> Engine {
+    let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
+    engine_of(dir, &[fake()], &format!("{levels}\n{extra}"))
 }
 
 pub fn project(text: &str) -> TempDir {
@@ -441,15 +494,20 @@ pub fn project(text: &str) -> TempDir {
 }
 
 pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
+    plan_of("fake/todo", fixer, cap)
+}
+
+/// A plan that fixes `rule` with `fixer`, up to `cap`.
+pub fn plan_of(rule: &str, fixer: &str, cap: Safety) -> FixPlan {
     let mut plan = FixPlan::default();
     plan.insert(
-        "fake/todo",
+        rule,
         FixBinding {
             fixer: FixedBy::Fixer(fixer.to_owned()),
             cap,
             languages: Vec::new(),
             rule: FixRule {
-                id: "fake/todo".to_owned(),
+                id: rule.to_owned(),
                 requirement: String::new(),
                 context: String::new(),
             },

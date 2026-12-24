@@ -15,10 +15,7 @@ fn listed(plugin: &Path) -> Config {
 }
 
 fn registry(plugin: &Path) -> Registry {
-    let mut registry = lighthouse_test_support::registry();
-    let config = listed(plugin);
-    lighthouse_rpc::register(&mut registry, &config, Path::new("."), Path::new("."), &[]).unwrap();
-    registry
+    lighthouse_test_support::started(&listed(plugin))
 }
 
 /// The measure `metric` of every function of one Go source, by function name.
