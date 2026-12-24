@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -35,10 +36,34 @@ var apiFixture = map[string]string{
 	"p/b.go": "package p\n\nfunc F(n int) int { return n }\n\nfunc G() {}\n",
 }
 
+// unlistedFixture is a module that reads what the host does not list: an
+// ignored file, an ignored package, a vendored one and what it embeds.
+var unlistedFixture = map[string]string{
+	"go.mod":     testModule + "\nrequire example.com/dep v1.0.0\n",
+	"secret.cfg": "s\n",
+	"a.go": "package m\n\nimport (\n\t\"embed\"\n\n\t\"example.com/dep\"\n\t\"example.com/m/gen\"\n\t\"example.com/m/hid\"\n)\n\n" +
+		"//go:embed all:static secret.cfg\nvar Text embed.FS\n\nfunc A() int { return gen.One() + hid.One() + dep.One() }\n",
+	"static/sub/a.txt":                      "a\n",
+	"gen/gen.go":                            "package gen\n",
+	"gen/ignored.go":                        "package gen\n\nfunc One() int { return 1 }\n",
+	"hid/hid.go":                            "package hid\n\nfunc One() int { return 1 }\n",
+	"vendor/modules.txt":                    "# example.com/dep v1.0.0\n## explicit; go 1.22\nexample.com/dep\nexample.com/dep/inner\n",
+	"vendor/example.com/dep/dep.go":         "package dep\n\nimport \"example.com/dep/inner\"\n\nfunc One() inner.N { return inner.One() }\n",
+	"vendor/example.com/dep/inner/inner.go": "package inner\n\ntype N = int\n\nfunc One() N { return 1 }\n",
+}
+
 func byID(units []sdk.UnitResult) map[string]sdk.UnitResult {
 	out := map[string]sdk.UnitResult{}
 	for _, unit := range units {
 		out[unit.ID] = unit
+	}
+	return out
+}
+
+func under(root string, names ...string) []string {
+	out := make([]string, 0, len(names))
+	for _, name := range names {
+		out = append(out, filepath.Join(root, filepath.FromSlash(name)))
 	}
 	return out
 }
@@ -327,6 +352,25 @@ func TestProviderUnitsApi(t *testing.T) {
 	})
 }
 
+func TestProviderStatesUnlistedReads(t *testing.T) {
+	t.Run("the files and directories of the project the host did not list", func(t *testing.T) {
+		root := t.TempDir()
+		writeTree(t, root, unlistedFixture)
+
+		units := byID(unitsListing(t, root, "a.go", "gen/gen.go"))
+
+		require.Subset(t, units["."].Reads, under(root,
+			"static", "static/sub", "hid", "hid/hid.go",
+			"vendor/example.com/dep", "vendor/example.com/dep/dep.go",
+			"vendor/example.com/dep/inner", "vendor/example.com/dep/inner/inner.go",
+		))
+		require.Contains(t, units["."].Reads, root, "secret.cfg is embedded from the root")
+		require.Subset(t, units["gen"].Reads, under(root, "gen", "gen/ignored.go"))
+		require.NotContains(t, units["gen"].Reads, filepath.Join(root, "gen", "gen.go"))
+		require.Equal(t, []string{"gen", "hid"}, units["."].Imports, "a vendored package is no unit")
+	})
+}
+
 func unitsAt(t *testing.T, root string) []sdk.UnitResult {
 	t.Helper()
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
@@ -334,6 +378,26 @@ func unitsAt(t *testing.T, root string) []sdk.UnitResult {
 		Language: "go",
 		Units:    unitRefs(t, root),
 		Files:    projectFiles(t, root),
+	})
+	require.NoError(t, err)
+	require.Empty(t, result.Incomplete)
+	return result.Units
+}
+
+// unitsListing is the units of a run whose host lists the named files alone.
+func unitsListing(t *testing.T, root string, listed ...string) []sdk.UnitResult {
+	t.Helper()
+	keep := func(path string) bool { return slices.Contains(listed, path) }
+	units := unitRefs(t, root)
+	for i := range units {
+		units[i].Files = slices.DeleteFunc(units[i].Files, func(f sdk.FileRef) bool { return !keep(f.Path) })
+	}
+	units = slices.DeleteFunc(units, func(u sdk.UnitRef) bool { return len(u.Files) == 0 })
+	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
+		Project:  sdk.ProjectRef{Root: root},
+		Language: "go",
+		Units:    units,
+		Files:    slices.DeleteFunc(projectFiles(t, root), func(p string) bool { return !keep(p) }),
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.Incomplete)

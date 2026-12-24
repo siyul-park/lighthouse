@@ -9,6 +9,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ffi::OsStr,
     path::Path,
 };
 
@@ -94,8 +95,8 @@ pub(crate) struct Stored {
     /// The units it imports, each with the `api` they had when it was stored.
     pub imports: Vec<(String, String)>,
     pub api: String,
-    /// The files outside the project the answer read, as they were when it
-    /// was stored.
+    /// The files and directories the answer read besides the unit's own and
+    /// the settings files, as they were when it was stored.
     pub reads: Vec<Read>,
     /// When it was stored, in nanoseconds since the epoch: a file modified
     /// near that moment cannot be told apart by its stat.
@@ -111,12 +112,13 @@ pub(crate) struct Stored {
     pub payload: [u8; 32],
 }
 
-/// A file outside the project that an answer depended on, with what the host
-/// saw of it: the discovered dependency of a build action (a depfile).
+/// A file or directory that an answer depended on and no key holds, with what
+/// the host saw of it: the discovered dependency of a build action (a
+/// depfile). A directory is the names it holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Read {
     pub path: String,
-    /// Length and modification time; none when the file was not there.
+    /// Length and modification time; none when there was nothing there.
     pub stat: Option<(u64, i64)>,
     pub hash: String,
 }
@@ -133,9 +135,9 @@ impl Read {
         }
     }
 
-    /// Whether the file is not what it was: its stat moved and its content
-    /// differs. A stat that did not move is trusted unless the file was
-    /// modified within [`RACY_NS`] of `at`, when it is read again.
+    /// Whether it is not what it was: its stat moved and what it holds
+    /// differs. A stat that did not move is trusted unless it was modified
+    /// within [`RACY_NS`] of `at`, when it is read again.
     pub(crate) fn moved(&self, at: i64) -> bool {
         let now = stat_of(&self.path);
         if now.is_some() && now == self.stat && now.is_some_and(|(_, m)| m + RACY_NS < at) {
@@ -332,8 +334,15 @@ fn stat_of(path: &str) -> Option<(u64, i64)> {
     Some((meta.len(), i64::try_from(nanos).ok()?))
 }
 
+/// The digest of what a file holds, or of the names a directory holds; empty
+/// when it cannot be read.
 fn hash_of(path: &str) -> String {
-    std::fs::read(path).map_or_else(
+    let held = std::fs::read_dir(path).map(|entries| {
+        let mut names: Vec<_> = entries.flatten().map(|entry| entry.file_name()).collect();
+        names.sort();
+        names.join(OsStr::new("\0")).into_encoded_bytes()
+    });
+    held.or_else(|_| std::fs::read(path)).map_or_else(
         |_| String::new(),
         |data| blake3::hash(&data).to_hex().to_string(),
     )

@@ -4,8 +4,11 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"golang.org/x/mod/modfile"
@@ -49,9 +52,7 @@ func (pl *planner) outside(batches []*batch) {
 				replaces(b.dir, file.Replace)
 			}
 		}
-		if modules := filepath.Join(b.dir, "vendor", "modules.txt"); fileExists(modules) {
-			add(modules)
-		}
+		pl.vendor(b.dir, add)
 	}
 	if len(batches) > 0 {
 		pl.workspace(batches[0].dir, add, module, replaces)
@@ -78,6 +79,7 @@ func (pl *planner) workspace(dir string, add func(string), module func(dir, path
 		return
 	}
 	base := filepath.Dir(work)
+	pl.vendor(base, add)
 	if _, inside := pl.r.rel(work); !inside {
 		add(work)
 		add(work + ".sum")
@@ -105,6 +107,42 @@ func (pl *planner) elsewhere(base, path string) (string, bool) {
 	}
 	info, err := os.Stat(target)
 	return target, err == nil && info.IsDir()
+}
+
+// vendor notes the vendor directory of dir, when the go command reads one.
+func (pl *planner) vendor(dir string, add func(string)) {
+	if modules := filepath.Join(dir, "vendor", "modules.txt"); fileExists(modules) {
+		pl.vendors = append(pl.vendors, dir)
+		add(modules)
+	}
+}
+
+// linkVendored links u to the vendored package of an import path, if a module
+// of the project vendors it.
+func (pl *planner) linkVendored(u *directory, path string) {
+	for _, root := range pl.vendors {
+		dir := filepath.Join(root, "vendor", filepath.FromSlash(path))
+		if dep := pl.unit(dir); dep != nil && dep != u {
+			dep.vendored = true
+			u.deps = append(u.deps, dep)
+			return
+		}
+	}
+}
+
+// unitReads are the files the answer of d depends on that are not in the key of
+// a unit: those outside the project, and in it what the host did not list. A
+// directory stands for the names it holds. A dependency the host lists no file
+// of is no unit, so d states what it reads of it.
+func (pl *planner) unitReads(d *directory) []string {
+	out := slices.Concat(pl.reads, d.reads)
+	for _, dep := range closure(d) {
+		if !dep.listed {
+			out = append(out, dep.reads...)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // moduleAt is the module path the go.mod in dir declares.
@@ -145,4 +183,56 @@ func walkSources(dir string, add func(string)) {
 func fileExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
+}
+
+// embedPatterns are the patterns of the `//go:embed` lines of src.
+func embedPatterns(src []byte) []string {
+	var out []string
+	for line := range strings.Lines(string(src)) {
+		args, ok := strings.CutPrefix(strings.TrimSpace(line), "//go:embed")
+		if !ok || args == strings.TrimLeft(args, " \t") {
+			continue
+		}
+		for args = strings.TrimSpace(args); args != ""; args = strings.TrimSpace(args) {
+			var pattern string
+			if quoted, err := strconv.QuotedPrefix(args); err == nil {
+				pattern, _ = strconv.Unquote(quoted)
+				args = args[len(quoted):]
+			} else if end := strings.IndexAny(args, " \t"); end >= 0 {
+				pattern, args = args[:end], args[end:]
+			} else {
+				pattern, args = args, ""
+			}
+			out = append(out, strings.TrimPrefix(pattern, "all:"))
+		}
+	}
+	return out
+}
+
+// embedDirs calls add with the directories the go command looks in for the
+// embed pattern of a file in dir: those each element of the pattern is matched
+// in, and all below a directory it matches.
+func embedDirs(dir, pattern string, add func(string)) {
+	at := []string{dir}
+	for element := range strings.SplitSeq(pattern, "/") {
+		var next []string
+		for _, d := range at {
+			add(d)
+			entries, _ := os.ReadDir(d)
+			for _, e := range entries {
+				if ok, _ := path.Match(element, e.Name()); ok && e.IsDir() {
+					next = append(next, filepath.Join(d, e.Name()))
+				}
+			}
+		}
+		at = next
+	}
+	for _, d := range at {
+		_ = filepath.WalkDir(d, func(p string, entry fs.DirEntry, err error) error {
+			if err == nil && entry.IsDir() {
+				add(p)
+			}
+			return nil
+		})
+	}
 }
