@@ -88,13 +88,18 @@ impl EditsFixer {
         self.variables.needs.reads()
     }
 
-    /// The edits for the finding of `request`; why there are none when the
+    /// Whether the edits are the same for every finding of a file.
+    pub(crate) fn per_file(&self) -> bool {
+        self.variables.per_file
+    }
+
+    /// The edits for the finding of `request`, or for its file when the edits
+    /// are the same for every finding of it; why there are none when the
     /// expression returns an empty list.
     pub(crate) fn lower(&self, id: &str, request: &FixRequest) -> Result<Lowered, PluginError> {
         let fail = |message: String| PluginError::Failed(format!("{id}: fix: {message}"));
-        let finding = request.finding;
-        let project = request.project;
-        let language = project.file(&finding.file).map(|f| f.analysis_language());
+        let (finding, project) = (request.finding, request.project);
+        let language = project.file(request.file).map(|f| f.analysis_language());
         let params = rule_params(&self.rule, request.params, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
@@ -110,10 +115,11 @@ impl EditsFixer {
             .then(|| request.values.get("file").filter(|f| !f.is_null()))
             .flatten()
             .map(cel_var);
-        let read = attribute::read(request.queries, &self.attributes, &finding.file)?;
+        let read = attribute::read(request.queries, &self.attributes, request.file)?;
         let object = self
             .object
             .map(|object| {
+                let finding = finding.ok_or_else(|| fail("no finding".to_owned()))?;
                 Lookup {
                     object,
                     finding,
@@ -131,14 +137,17 @@ impl EditsFixer {
             self.rule.id(),
             self.rule.severity.map_or("", |s| s.as_str()),
             language.unwrap_or_default(),
-        )
-        .about(cel_var(&json!({
-            "message": finding.message,
-            "span": span(&finding.file, finding.span),
-            "symbol": finding.symbol.clone().unwrap_or_default(),
-            "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
-            "fingerprint": finding.fingerprint.as_str(),
-        })));
+        );
+        let asked = match finding {
+            Some(finding) => asked.about(cel_var(&json!({
+                "message": finding.message,
+                "span": span(&finding.file, finding.span),
+                "symbol": finding.symbol.clone().unwrap_or_default(),
+                "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
+                "fingerprint": finding.fingerprint.as_str(),
+            }))),
+            None => asked,
+        };
         let file = FileScope::shared(
             &self.variables,
             cel_var(&Value::Object(params)),
@@ -147,11 +156,10 @@ impl EditsFixer {
         )
         .map_err(fail)?;
         let of = finding
-            .symbol
-            .as_deref()
+            .and_then(|finding| finding.symbol.as_deref())
             .and_then(SymbolId::parse)
             .map(|id| id.module().to_owned())
-            .or_else(|| crate::base::file_module(project, project.file(&finding.file)?));
+            .or_else(|| crate::base::file_module(project, project.file(request.file)?));
         let node = NodeScope::new(&file, object.as_deref())
             .in_module(builder.request_module(&file, of.as_deref()));
         let mut scope = self.variables.library.new_inner_scope();
@@ -183,7 +191,7 @@ impl EditsFixer {
         }
         let place = Place {
             project,
-            file: &finding.file,
+            file: request.file,
             text: request.text,
         };
         Ok(edits::lower(&list, &place))

@@ -15,12 +15,11 @@ fn fix(key: &str, file: &str, range: std::ops::Range<usize>) -> Proposal {
         description: "tidy".to_owned(),
         safety: Safety::Unsafe,
         priority: 0,
-        edits: vec![TextEdit::delete(PathBuf::from(file), range)],
+        edits: vec![TextEdit::delete(PathBuf::from(file), range)].into(),
         files: vec![file.into()],
         aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
-        batch: Vec::new(),
         moves_only: false,
     }
 }
@@ -47,13 +46,18 @@ fn fixes_that_overlap_are_groups_of_their_own() {
 #[test]
 fn a_group_shares_no_file_when_each_file_has_one_fix() {
     assert!(files_unshared(&[
-        fix("1", "a.go", 0..4),
-        fix("2", "b.go", 0..4)
+        vec![fix("1", "a.go", 0..4)],
+        vec![fix("2", "b.go", 0..4)]
     ]));
     assert!(!files_unshared(&[
-        fix("1", "a.go", 0..4),
-        fix("2", "a.go", 8..12)
+        vec![fix("1", "a.go", 0..4)],
+        vec![fix("2", "a.go", 8..12)]
     ]));
+    // One change for two findings shares its file with itself only.
+    assert!(files_unshared(&[vec![
+        fix("1", "a.go", 0..4),
+        fix("2", "a.go", 0..4)
+    ]]));
 }
 
 #[test]

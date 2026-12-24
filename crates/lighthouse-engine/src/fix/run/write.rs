@@ -268,7 +268,7 @@ impl Orchestrator<'_> {
             &self.overlays,
         );
         let mut by_file: BTreeMap<PathBuf, Vec<&TextEdit>> = BTreeMap::new();
-        for edit in kept.iter().flat_map(|p| &p.edits) {
+        for edit in kept.iter().flat_map(|p| p.edits.iter()) {
             by_file.entry(edit.file.clone()).or_default().push(edit);
         }
         let mut out = Round::default();
