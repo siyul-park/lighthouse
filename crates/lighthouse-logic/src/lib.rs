@@ -7,5 +7,5 @@ mod ir;
 mod translate;
 
 pub use decidability::{Classified, Decidability, decidability};
-pub use ir::{Atom, Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
-pub use translate::{Construct, Reject, translate};
+pub use ir::{Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
+pub use translate::{Reject, translate};
