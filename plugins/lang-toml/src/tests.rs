@@ -171,3 +171,68 @@ fn the_language_declares_its_comment_syntax() {
     assert_eq!(manifest[0].comments, Comments::line("#"));
     assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
 }
+
+/// Every style of TOML string, crossed with what can stand between and after
+/// its words.
+#[test]
+fn every_string_of_every_style_is_mapped() {
+    let contents = [
+        "one two",
+        "one\ttwo",
+        "é 雪 𝛼",
+        "",
+        "one\ntwo",
+        "one\n\ntwo",
+        "one  \ntwo",
+        "\none",
+        "one\n",
+        "one\n\ttwo",
+        "one \\\n  two",
+        "one \\  \n\n  two",
+        "one\\t\\u00e9",
+        "say \"x\" or 'y'",
+    ];
+    let mut hosts = Vec::new();
+    for content in contents {
+        for quote in ["\"", "'", "\"\"\"", "'''"] {
+            for after in ["", "\n", " # why\n", "\nb = 1\n"] {
+                for host in [
+                    format!("a = {quote}{content}{quote}{after}"),
+                    format!("a = {quote}\n{content}{quote}{after}"),
+                    format!("a = [{quote}{content}{quote}]{after}"),
+                ] {
+                    hosts.push(host.replace('\n', "\r\n"));
+                    hosts.push(host);
+                }
+            }
+        }
+    }
+    let mut refused = Vec::new();
+    let mut read = 0;
+    for host in &hosts {
+        let tree = match provider::parse(host) {
+            Ok(tree) => tree,
+            Err(HostError::Syntax(_)) => continue,
+            Err(error) => {
+                refused.push(format!("{host:?}: {error:?}"));
+                continue;
+            }
+        };
+        read += 1;
+        let source = Source {
+            path: "a.toml".to_owned(),
+            ast: tree.ast,
+            mapping: tree.mapping,
+        };
+        if let Err(reason) = source.validate(host) {
+            refused.push(format!("{host:?}: {reason}"));
+        }
+    }
+    assert!(read > 500, "{read} of {} read", hosts.len());
+    assert!(
+        refused.is_empty(),
+        "{} of {read} refused: {:#?}",
+        refused.len(),
+        &refused[..refused.len().min(12)]
+    );
+}

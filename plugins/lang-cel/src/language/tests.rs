@@ -629,6 +629,69 @@ fn a_variable_is_read_in_the_block_that_declares_it() {
     assert!(rust[0].contains("languages/rust/check"), "{rust:?}");
 }
 
+#[test]
+fn a_param_the_fix_of_every_language_reads_is_one_reference() {
+    let identity = json!({"kind": "Rule", "name": "example/check"});
+    let text = "limit: {}\nwhere: variables.a\nedits: params.limit\n";
+    let region = |pointer: &str, part: &str, context: serde_json::Value| {
+        let start = text.find(part).unwrap();
+        Region {
+            id: format!("rule:{pointer}"),
+            node_pointer: pointer.to_owned(),
+            provider: "cel".to_owned(),
+            syntax: None,
+            context,
+            text: part.to_owned(),
+            source_range: [start as u32, (start + part.len()) as u32],
+            text_map: None,
+        }
+    };
+    let declared = json!({"identity": identity, "declared": true});
+    let embedded = HostFile {
+        file: File {
+            path: PathBuf::from("rules/example.yaml"),
+            language: "yaml".to_owned(),
+            generated: false,
+            test: false,
+            attributes: Default::default(),
+            ..Default::default()
+        },
+        text: text.to_owned(),
+        regions: vec![
+            region(
+                "/spec/params/properties/limit",
+                "{}",
+                json!({"identity": identity, "declaration": {"kind": "param", "name": "limit"}}),
+            ),
+            region(
+                "/spec/languages/go/check/where",
+                "variables.a",
+                declared.clone(),
+            ),
+            region(
+                "/spec/languages/rust/check/where",
+                "variables.a",
+                declared.clone(),
+            ),
+            region("/spec/fix/edits", "params.limit", declared),
+        ],
+    };
+
+    let answer = run(Source {
+        file: &embedded.file,
+        text: &embedded.text,
+        regions: &embedded.regions,
+    });
+
+    let reads = answer
+        .fragments
+        .iter()
+        .flat_map(|fragment| &fragment.references)
+        .filter(|reference| format!("{:?}", reference.to).contains("limit"))
+        .count();
+    assert_eq!(reads, 1);
+}
+
 /// A document whose expressions reach the text the parser reads by an escape,
 /// a fold, a block and a template.
 const SCALARS: &str = r#"escaped: "a.name == \"x\" && size(a.tags) > 0"
