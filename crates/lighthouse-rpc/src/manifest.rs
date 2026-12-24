@@ -74,19 +74,6 @@ impl Found {
         )
     }
 
-    /// What tells one build of the plugin's program from another: its size and
-    /// modification time, as the host does of its own. `None` when it cannot
-    /// be read, a bare command found on the `PATH` among them.
-    pub fn program_stamp(&self) -> Option<String> {
-        let meta = fs::metadata(self.command_path()?).ok()?;
-        let modified = meta
-            .modified()
-            .ok()?
-            .duration_since(std::time::UNIX_EPOCH)
-            .ok()?;
-        Some(format!("{}:{}", meta.len(), modified.as_nanos()))
-    }
-
     /// The executable and its arguments, as they are started.
     pub fn argv(&self) -> Vec<String> {
         self.command_path()

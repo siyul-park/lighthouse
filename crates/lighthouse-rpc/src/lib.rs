@@ -16,6 +16,7 @@ mod model;
 mod plugin;
 mod regions;
 mod shell;
+mod stamp;
 
 use std::{
     collections::BTreeMap,

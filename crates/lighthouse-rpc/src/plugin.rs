@@ -20,6 +20,7 @@ use serde_json::Value;
 
 use crate::{
     agent::Agent, client::Client, convert, kept::Kept, manifest::Found, model::Remote, regions,
+    stamp,
 };
 
 /// How plugins are started beyond what the configuration says.
@@ -43,9 +44,9 @@ pub struct RpcPlugin {
     languages: Vec<wire::LanguageManifest>,
     models: Vec<lighthouse_plugin::Model>,
     client: Arc<Client>,
-    /// Digest of the binary the process runs and the environment it runs in,
-    /// which keys what is kept of its answers: neither a rebuilt plugin nor a
-    /// changed environment reads what another one answered.
+    /// The identity of the process, its build and environment, which keys
+    /// what is kept of its answers: neither a rebuilt plugin nor a changed
+    /// environment reads what another one answered.
     digest: String,
     /// How its models that edit are run.
     agent: Agent,
@@ -67,12 +68,14 @@ impl RpcPlugin {
         let failed = refused(id);
         let params = initialize_params(root).map_err(failed)?;
         let env = options.env;
+        let (digest, identified) = stamp::identity(found, root, env);
         let kept = options
             .cache
-            .and_then(|base| Kept::of(base, found, root, env));
+            .filter(|_| identified)
+            .map(|base| Kept::of(base, id, &digest));
         if let Some(result) = kept.as_ref().and_then(Kept::read) {
             let client = Client::lazy(found, root, timeout, env, params, result.clone());
-            return Self::from_result(found, root, timeout, env, client, result);
+            return Self::from_result(found, (root, digest), timeout, client, result);
         }
         let mut client = Client::spawn(found, root, timeout, env).map_err(failed)?;
         let result: wire::InitializeResult = client
@@ -83,7 +86,7 @@ impl RpcPlugin {
                 notices: client.drain_stderr(),
             })?;
         client.restartable(found, root, env, (params, result.clone()));
-        let plugin = Self::from_result(found, root, timeout, env, client, result.clone())?;
+        let plugin = Self::from_result(found, (root, digest), timeout, client, result.clone())?;
         if let Some(kept) = &kept {
             kept.write(&result);
         }
@@ -94,9 +97,8 @@ impl RpcPlugin {
     /// promised.
     fn from_result(
         found: &Found,
-        root: &Path,
+        (root, digest): (&Path, String),
         timeout: Duration,
-        env: &[(String, String)],
         client: Client,
         result: wire::InitializeResult,
     ) -> Result<Self, crate::Error> {
@@ -136,14 +138,6 @@ impl RpcPlugin {
         let models = result.capabilities.models.data;
         let offered: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
         declared("models", &provides.models, &offered).map_err(failed)?;
-        let digest = if languages.is_empty() {
-            String::new()
-        } else {
-            let stamp = found.program_stamp();
-            let version = &found.resource.spec.version;
-            let build = stamp.as_deref().unwrap_or(version);
-            hash::sha256(format!("{build}{env:?}").as_bytes())
-        };
         Ok(Self {
             ignores: found.resource.spec.ignores.clone(),
             generated: found.resource.spec.generated.clone(),

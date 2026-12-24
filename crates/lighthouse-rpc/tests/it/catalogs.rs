@@ -83,17 +83,18 @@ fn the_plugin_of_a_pack_is_the_one_that_holds_it_else_the_plugin_of_the_language
 }
 
 #[test]
-fn found_program_stamp() {
+fn found_build_stamp() {
     let dir = tempfile::tempdir().unwrap();
     plugin(dir.path(), "lang-x", WITH_CATALOG, "x");
     let found = lighthouse_rpc::load(&dir.path().join("lang-x")).unwrap();
-    assert_eq!(found.program_stamp(), None, "there is no program yet");
+    let stamp = || found.build_stamp(dir.path());
+    assert_eq!(stamp(), None, "there is no program yet");
 
     fs::write(dir.path().join("lang-x/run"), "a").unwrap();
-    let first = found.program_stamp().unwrap();
+    let first = stamp().unwrap();
     fs::write(dir.path().join("lang-x/run"), "ab").unwrap();
 
-    assert_ne!(found.program_stamp().unwrap(), first);
+    assert_ne!(stamp().unwrap(), first);
 }
 
 #[test]

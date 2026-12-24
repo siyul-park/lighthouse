@@ -364,3 +364,42 @@ fn another_environment_asks_the_plugin_again_and_changes_what_its_answers_are_ke
     assert_ne!(identity("2"), first);
     assert_eq!(fake.environments().len(), 2, "the plugin was asked again");
 }
+
+/// A plugin whose launcher runs other files of its directory answers by them
+/// too: editing one is another build.
+#[test]
+fn editing_a_file_beside_the_command_changes_what_its_answers_are_kept_by() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let module = fake.path().join("module.py");
+    fs::write(&module, "A = 1\n").unwrap();
+    let identity = || fake.connect_kept(cache.path()).unwrap().languages()[0].identity();
+
+    let first = identity();
+    assert_eq!(identity(), first);
+    fs::write(&module, "A = 22\n").unwrap();
+
+    assert_ne!(identity(), first);
+}
+
+/// A program found on the `PATH` has no build to tell: nothing a plugin it
+/// runs answered is read again.
+#[test]
+fn a_build_that_cannot_be_identified_keeps_no_answer() {
+    let fake = Fake::new("ok");
+    let cache = tempfile::tempdir().unwrap();
+    let script = fake.path().join("plugin.sh");
+    let log = fake.logs().join("log");
+    fs::write(
+        fake.path().join("lighthouse-plugin.toml"),
+        super::plugin_document(
+            "fake",
+            "sh",
+            &format!("args = [{:?}, \"ok\", {:?}]\n", script, log),
+        ),
+    )
+    .unwrap();
+    let identity = || fake.connect_kept(cache.path()).unwrap().languages()[0].identity();
+
+    assert_ne!(identity(), identity());
+}
