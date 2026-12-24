@@ -216,7 +216,7 @@ impl<P: HostParser> LanguageProvider for HostProvider<P> {
             self.files(unit, root, &overlays, &mut out);
             // No importer reads a unit of a language that has no code model:
             // what its files hold is all its `api` says.
-            let hashes: Vec<&str> = unit.files.iter().map(|file| file.hash.as_str()).collect();
+            let hashes: Vec<&str> = unit.files.iter().map(|file| file.digest.as_str()).collect();
             out.api = hash::sha256(hashes.join("\n"));
             out.id = unit.id.clone();
             result.units.push(out);

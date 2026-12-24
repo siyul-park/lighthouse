@@ -21,7 +21,7 @@ function holders(text: string): string[] {
   const result = new Provider("lang-typescript", "0").index({
     project: { root },
     language: "typescript",
-    units: [{ id: "a.test.ts", key: "", files: [{ path: "a.test.ts", hash: "x" }], imports: {} }],
+    units: [{ id: "a.test.ts", files: [{ path: "a.test.ts", digest: "x" }] }],
     files: ["a.test.ts"],
     tests: ["a.test.ts"],
     context: { options: {} },

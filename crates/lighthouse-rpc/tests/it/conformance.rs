@@ -289,20 +289,18 @@ fn tests_of(language: &str, files: &[String]) -> Vec<String> {
 }
 
 /// One unit that holds `files`.
-fn unit_of(files: &[String], hash: &str) -> wire::UnitRef {
+fn unit_of(files: &[String], digest: &str) -> wire::UnitRef {
     wire::UnitRef {
         id: ".".to_owned(),
-        key: String::new(),
         files: files
             .iter()
             .map(|path| wire::FileRef {
                 path: path.clone(),
-                hash: hash.to_owned(),
+                digest: digest.to_owned(),
                 source_ast: false,
                 region: None,
             })
             .collect(),
-        imports: Default::default(),
     }
 }
 

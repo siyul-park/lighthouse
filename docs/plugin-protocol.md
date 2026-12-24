@@ -1,4 +1,4 @@
-# Plugin protocol 0.21
+# Plugin protocol 0.22
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.21"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.22"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
@@ -75,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.21",
+{ "protocolVersion": "0.22",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -85,7 +85,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.21",
+{ "protocolVersion": "0.22",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -203,14 +203,14 @@ projections and declaration context before it creates source-region inputs.
 #### Regions of host files
 
 A region is a text an injection selected in a host file: a fence, a scalar. On the wire it is a
-file of its own, `{ path, hash, region: { label, text, context } }`:
+file of its own, `{ path, digest, region: { label, text, context } }`:
 
 - `path` is `<dir>/.lighthouse-snippets/<file>.<n>`, which no disk has: `n` counts, from 1 and in
   source order, the regions of that host file sent to that language. An answer names the region by
   it (`fragment.file.path`, `symbol.file`, `incomplete.path`).
 - `label` is how a message to a person names it: the host file and the line the region starts in
   (`docs/guide.md:39`).
-- `hash` is that of `text`, and `context` is what the injection says of the region.
+- `digest` is that of `text`, and `context` is what the injection says of the region.
 
 A provider answers exactly one fragment per region, also for one that is empty or not valid, with
 every span in the coordinates of `text`. It leaves out what it added to read the text (a wrapper)
@@ -227,15 +227,14 @@ Params:
 
 ```json
 { "project": { "root": "/abs/root" }, "language": "go",
-  "units": [{ "id": "pkg", "key": "<blake3 hex>",
-              "files": [{ "path": "pkg/a.go", "hash": "<sha256 hex>" }],
-              "imports": { "util": "<api>" } }],
+  "units": [{ "id": "pkg",
+              "files": [{ "path": "pkg/a.go", "digest": "<sha256 hex>" }] }],
   "files": ["pkg/a.go", "util/u.go"],
   "tests": [],
   "context": { "options": { "go": { "tags": ["integration"] } } } }
 ```
 
-`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), its host `key`, its `files` (project-relative, slash-separated paths with the SHA-256 of the content, and `sourceAst` where the AST is wanted, sorted by path) and the `api` of each unit it imported when it was last answered; for the regions the core selected, a unit with the id `#regions` whose `files` are the regions. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds the paths of `files`, and of the regions of host files, that are tests. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
+`units` holds the units the host needs answered: for a unit of files, its `id` (see `units` of the manifest; `.` is the root), and its `files` (project-relative, slash-separated paths with the SHA-256 of the content as `digest`, and `sourceAst` where the AST is wanted, sorted by path); for the regions the core selected, a unit with the id `#regions` whose `files` are the regions. `files` lists every file of the language in the project, so a provider can read what the other units declare; the files of `units` are the ones it must analyze and answer for. `tests` holds the paths of `files`, and of the regions of host files, that are tests. A provider reads from disk, loads what its toolchain needs to analyze them (Go: one `packages.Load` per module), and never narrows analysis to the files a user asked to see; reporting is the host's concern.
 `context.options` holds the `spec.languages.<id>` tables of `lighthouse.toml`
 for every language, as JSON; a provider reads its own entry and MUST reject
 unknown keys in it (as an `incomplete` entry, see below).

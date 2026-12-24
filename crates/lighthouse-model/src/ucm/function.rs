@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Flow, Span, SymbolId, Target};
+use super::{EventKind, Flow, Span, SymbolId, Target};
 
 /// Size and shape measures of one function or method, keyed by its symbol.
 /// Counts are the provider's; nothing here is recomputed from source.
@@ -57,12 +57,6 @@ pub struct TypeRef {
     pub exported: Option<bool>,
 }
 
-vocabulary!(EventKind, "event kind" {
-    ErrorCompare => "error-compare",
-    ErrorAssert => "error-assert",
-    ErrorFormat => "error-format",
-});
-
 /// One body event: its kind, place and a kind-specific detail.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Event {
@@ -76,13 +70,4 @@ pub struct Event {
     /// Whether the one type an `ErrorAssert` asserts is an error.
     #[serde(default)]
     pub asserts_error: Option<bool>,
-}
-
-/// What a function body does that a rule may flag.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum EventKind {
-    ErrorCompare,
-    ErrorAssert,
-    ErrorFormat,
 }

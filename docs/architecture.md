@@ -59,8 +59,9 @@ The `initialize` result of a plugin process is its `PluginManifest` plus one
 [plugin-protocol.md](plugin-protocol.md)).
 
 Dependencies point down only (see [Crates](#crates)): `spec` and `plugin` never depend on each other, `plugin` knows no configuration, and protocol stays dependency-free.
-The wire types are separate from the UCM: renaming a UCM field is not a
-protocol change. The bridge from a catalog rule to the engine's `Checker` (`checker_manifest`, param
+The wire structs are separate from those of the UCM: renaming a UCM field is not
+a protocol change. The terms of both are enums of `protocol`, which `model`
+re-exports: a new term is a protocol change. The bridge from a catalog rule to the engine's `Checker` (`checker_manifest`, param
 resolution) lives in `checks`; `spec` only describes. `engine` takes the catalog it runs
 over, for the projects `extends` names and for which rules are in force.
 

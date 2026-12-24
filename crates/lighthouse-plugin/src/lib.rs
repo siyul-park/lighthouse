@@ -345,15 +345,11 @@ pub struct Source<'a> {
     pub regions: &'a [Region],
 }
 
-/// A unit to index: the files (or the host file whose regions) it holds, and
-/// the `api` of what it imported when it was last indexed.
+/// A unit to index: the files (or the host file whose regions) it holds.
 #[derive(Debug, Clone, Copy)]
 pub struct Unit<'a> {
     pub id: &'a str,
-    /// The host's key of the unit.
-    pub key: &'a str,
     pub files: &'a [Source<'a>],
-    pub imports: &'a BTreeMap<String, String>,
 }
 
 /// Turns the units of one language into UCM fragments. Implementations must

@@ -258,7 +258,7 @@ fn fences(dir: &Path, bodies: &[(&str, Value)]) -> Answer {
             line += 3 + body.matches('\n').count();
             FileRef {
                 path: format!(".lighthouse-snippets/README.md.{at}"),
-                hash: String::new(),
+                digest: String::new(),
                 source_ast: false,
                 region: Some(Region {
                     label,
@@ -271,9 +271,7 @@ fn fences(dir: &Path, bodies: &[(&str, Value)]) -> Answer {
     let root = dir.canonicalize().unwrap();
     let unit = UnitRef {
         id: "#regions".to_owned(),
-        key: String::new(),
         files,
-        imports: Default::default(),
     };
     exchange(&root, unit, Vec::new(), json!({}))
 }

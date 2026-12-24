@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { assignmentTarget, exportedNames, isRequireInit, unwrap } from "./commonjs.ts";
-import { SNIPPETS_DIR, idPart } from "./project/paths.ts";
+import { REGIONS_DIR, idPart } from "./project/paths.ts";
 import { Lines } from "./extent/lines.ts";
 import type { SymbolKind } from "./sdk/wire.ts";
 
@@ -33,7 +33,7 @@ export class FileDecls {
   private readonly nodes = new Map<ts.Node, Decl>();
   readonly lines: Lines;
   /** Whether the file is a fence of a host file: analysed as a unit of its own beside the host. */
-  readonly fence: boolean;
+  readonly inRegion: boolean;
   /** The names a CommonJS file hands out: a value it exports, not a binding anyone can assign. */
   readonly exported: ReadonlySet<string>;
 
@@ -42,7 +42,7 @@ export class FileDecls {
     readonly module: string,
   ) {
     this.lines = new Lines(file.text);
-    this.fence = file.fileName.includes(`/${SNIPPETS_DIR}/`);
+    this.inRegion = file.fileName.includes(`/${REGIONS_DIR}/`);
     this.exported = new Set(isScript(file) ? file.statements.flatMap(exportedNames).map((id) => id.text) : []);
     new Collector(this).statements(file.statements, undefined);
   }

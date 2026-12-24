@@ -20,7 +20,7 @@ impl Host<'_> {
     pub(crate) fn file_refs(&self) -> impl Iterator<Item = wire::FileRef> {
         self.regions.iter().map(|(path, region)| wire::FileRef {
             path: path.clone(),
-            hash: hash::sha256(&region.text),
+            digest: hash::sha256(&region.text),
             source_ast: false,
             region: Some(wire::Region {
                 label: self.label(region),

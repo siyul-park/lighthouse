@@ -68,12 +68,9 @@ impl Fixture {
                 regions: &[],
             })
             .collect();
-        let imports = std::collections::BTreeMap::new();
         let unit = Unit {
             id: ".",
-            key: "",
             files: &sources,
-            imports: &imports,
         };
         self.provider
             .index(&Workspace::new(&root), &[unit], &paths)

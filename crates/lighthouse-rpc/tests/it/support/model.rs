@@ -4,7 +4,6 @@
 //! and read the diff.
 
 use std::{
-    collections::BTreeMap,
     env, fs,
     path::{Path, PathBuf},
     time::Duration,
@@ -39,13 +38,7 @@ pub fn index(
     sources: &[Source<'_>],
     files: &[String],
 ) -> Indexed {
-    let imports = BTreeMap::new();
-    let unit = Unit {
-        id,
-        key: "",
-        files: sources,
-        imports: &imports,
-    };
+    let unit = Unit { id, files: sources };
     provider.index(workspace, &[unit], files).unwrap()
 }
 

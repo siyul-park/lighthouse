@@ -12,7 +12,7 @@ from typing import Any
 
 from lang_python.modules import SOURCE_SUFFIXES, module_path
 
-SNIPPETS_DIR = ".lighthouse-snippets"
+REGIONS_DIR = ".lighthouse-snippets"
 
 
 def is_stub(rel: str) -> bool:
@@ -41,13 +41,13 @@ class Project:
         self,
         root: str,
         overlays: dict[str, str],
-        snippets: dict[str, str] | None = None,
+        regions: dict[str, str] | None = None,
         listed: Iterable[str] = (),
         tests: Iterable[str] = (),
     ):
         self.root = root
         self.overlays = overlays
-        self.snippets = snippets or {}
+        self.regions = regions or {}
         self.files = frozenset(path for path in (*overlays, *listed) if path.endswith(SOURCE_SUFFIXES))
         self.tests = frozenset(tests)
         """The test files, as the host decided."""
@@ -68,8 +68,8 @@ class Project:
         """The text of a file: its overlay, else the disk; None when it cannot be read."""
         if rel in self.overlays:
             return self.overlays[rel]
-        if rel in self.snippets:
-            return self.snippets[rel]
+        if rel in self.regions:
+            return self.regions[rel]
         try:
             with open(os.path.join(self.root, rel), "rb") as handle:
                 data = handle.read()

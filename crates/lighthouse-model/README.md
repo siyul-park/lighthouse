@@ -30,7 +30,7 @@ The vocabulary every other crate shares, and the resource model of every spec do
 - `write_atomic` renames a complete temporary file over the target, so readers see either version, and it refuses a symlink.
 - Changing how a `Fingerprint` is computed (it hashes with `lighthouse_protocol::hash`, the only SHA-256 of the workspace) orphans stored findings and judgments and misses every cache.
 - The core modules (everything but `ucm`) know nothing of the code model, and neither do `store`, `ml`, `report` and `session`: a `forbidden` contract of `design/layers` enforces it.
-- The code model is the single in-host shape; the wire mirror lives in protocol and is converted in `rpc::convert`. `Position`, `Span` and `LineIndex` are the protocol's own.
+- The code model is the single in-host shape; the wire mirror lives in protocol and is converted in `rpc::convert`. `Position`, `Span`, `LineIndex`, `vocabulary!` and the term enums (`SymbolKind`, `Visibility`, `ReferenceKind`, `Resolution`, `FlowKind`, `EventKind`, `Then`, `Condition`, `When`) are the protocol's own.
 - Renaming a code-model field is not a protocol change (see [docs/architecture.md](../../docs/architecture.md#plugin-kinds-and-manifests)).
 
 ## Tests

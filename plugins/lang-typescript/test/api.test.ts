@@ -52,7 +52,7 @@ describe("the imports of a file", () => {
       const result = new Provider("lang-typescript", "0").index({
         project: { root },
         language: "typescript",
-        units: [{ id: "a.ts", key: "", files: [{ path: "a.ts", hash: "x" }], imports: {} }],
+        units: [{ id: "a.ts", files: [{ path: "a.ts", digest: "x" }] }],
         files: ["a.ts", "b.ts"],
         tests: [],
         context: { options: {} },

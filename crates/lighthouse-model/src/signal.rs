@@ -1,6 +1,7 @@
 //! The vocabulary of session signals: what a person's message or an edit's
 //! findings told Lighthouse about a design decision, and where each stands.
 
+use crate::vocabulary;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 

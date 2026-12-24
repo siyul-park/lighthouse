@@ -349,7 +349,7 @@ func unitRefs(t *testing.T, root string) []sdk.UnitRef {
 		require.NoError(t, err)
 		sum := sha256.Sum256(data)
 		id := path.Dir(rel)
-		groups[id] = append(groups[id], sdk.FileRef{Path: rel, Hash: hex.EncodeToString(sum[:])})
+		groups[id] = append(groups[id], sdk.FileRef{Path: rel, Digest: hex.EncodeToString(sum[:])})
 	}
 	ids := make([]string, 0, len(groups))
 	for id := range groups {
