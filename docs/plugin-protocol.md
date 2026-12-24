@@ -1,4 +1,4 @@
-# Plugin protocol 0.22
+# Plugin protocol 0.23
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.22"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.23"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
@@ -75,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.22",
+{ "protocolVersion": "0.23",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -85,7 +85,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.22",
+{ "protocolVersion": "0.23",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,

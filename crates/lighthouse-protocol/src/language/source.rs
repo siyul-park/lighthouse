@@ -17,8 +17,9 @@ pub struct Source {
     pub mapping: BTreeMap<String, Mapping>,
 }
 
-/// Location metadata for one AST value. Missing fields are meaningful only for
-/// synthetic AST values; source-bearing scalars must have a range.
+/// Location metadata for one AST value. An entry with no field is that of a
+/// string with no text of its own in the file, as a YAML alias; a scalar whose
+/// text is in the file must have a range.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Mapping {

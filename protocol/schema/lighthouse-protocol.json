@@ -1217,7 +1217,7 @@
       "type": "object"
     },
     "Mapping": {
-      "description": "Location metadata for one AST value. Missing fields are meaningful only for\nsynthetic AST values; source-bearing scalars must have a range.",
+      "description": "Location metadata for one AST value. An entry with no field is that of a\nstring with no text of its own in the file, as a YAML alias; a scalar whose\ntext is in the file must have a range.",
       "properties": {
         "range": {
           "description": "Original host UTF-8 byte extent, half-open.",
@@ -2299,5 +2299,5 @@
   ],
   "title": "Methods",
   "type": "object",
-  "version": "0.22"
+  "version": "0.23"
 }
