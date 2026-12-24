@@ -97,10 +97,10 @@ pub(crate) fn symbol_with(
         return value;
     };
     if want("language") {
-        let lang = project
+        let language = project
             .language_of(s)
             .map_or_else(String::new, str::to_owned);
-        map.insert("language".to_owned(), json!(lang));
+        map.insert("language".to_owned(), json!(language));
     }
     if placed && want("doc") {
         let doc = project
@@ -248,7 +248,7 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     json!({
         "path": m.path,
         "name": m.name.clone().unwrap_or_else(|| m.path.clone()),
-        "language": declared.lang,
+        "language": declared.language,
         "test_of": m.test_of.clone().unwrap_or_default(),
         "files": declared.files.len(),
         "lines": declared.lines,

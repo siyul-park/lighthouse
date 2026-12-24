@@ -161,7 +161,7 @@ impl Abstain {
                 language: ctx
                     .model
                     .file(&diagnostic.file)
-                    .map(|f| f.lang.clone())
+                    .map(|f| f.language.clone())
                     .unwrap_or_default(),
                 file: slashed(&diagnostic.file),
                 text,

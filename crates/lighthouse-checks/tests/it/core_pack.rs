@@ -29,7 +29,7 @@ fn preset(name: &str) -> Arc<Rules> {
 fn file() -> File {
     File {
         path: "dir/a.txt".into(),
-        lang: "text".to_owned(),
+        language: "text".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

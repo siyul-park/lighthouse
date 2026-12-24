@@ -63,7 +63,7 @@ fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, references: Vec<Referen
     let (symbols, places) = symbols.into_iter().unzip();
     let mut file = File {
         path: FILE.into(),
-        lang: "python".to_owned(),
+        language: "python".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

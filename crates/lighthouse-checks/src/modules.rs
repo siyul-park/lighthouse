@@ -19,7 +19,7 @@ pub(crate) struct Declared<'p> {
     /// Where the anchor is.
     pub anchor_span: Span,
     /// Semantic language of the module, distinct from the physical host format.
-    pub lang: String,
+    pub language: String,
     /// The files that declare a symbol of it.
     pub files: BTreeSet<&'p Path>,
     /// Lines from the first to the last declaration, summed over the module's
@@ -49,13 +49,13 @@ pub(crate) fn index(project: &dyn CodeModel) -> BTreeMap<&str, Declared<'_>> {
             .or_insert((span.start.line, span.end.line));
         *first = (*first).min(span.start.line);
         *last = (*last).max(span.end.line);
-        let lang = project
+        let language = project
             .language_of(symbol)
             .map_or_else(String::new, str::to_owned);
         let module = modules.entry(path).or_insert_with(|| Declared {
             anchor: symbol,
             anchor_span: at,
-            lang,
+            language,
             files: BTreeSet::new(),
             lines: 0,
             dependents: BTreeSet::new(),

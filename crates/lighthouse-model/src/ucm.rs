@@ -248,7 +248,7 @@ pub struct Fragment {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct File {
     pub path: PathBuf,
-    pub lang: String,
+    pub language: String,
     pub generated: bool,
     pub test: bool,
     /// The stem of the file as its provider states it: its name without the
@@ -326,7 +326,7 @@ impl File {
     /// Language whose rules and conventions apply to this file. For embedded
     /// code it is the analyzed language; otherwise it is the host language.
     pub fn analysis_language(&self) -> &str {
-        self.analysis_language.as_deref().unwrap_or(&self.lang)
+        self.analysis_language.as_deref().unwrap_or(&self.language)
     }
 
     /// Whether the language of the file evaluates its declarations in the order

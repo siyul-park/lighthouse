@@ -338,7 +338,7 @@ fn world_run() -> Outcome {
                 .iter()
                 .map(|path| File {
                     path: (*path).into(),
-                    lang: "go".to_owned(),
+                    language: "go".to_owned(),
                     generated: false,
                     test: false,
                     attributes: Default::default(),

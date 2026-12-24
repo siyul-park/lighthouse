@@ -903,7 +903,7 @@ mod tests {
     fn a_markdown_file_with_a_go_fence_is_analyzed_as_go() {
         let doc = lighthouse_model::ucm::File {
             path: "doc.md".into(),
-            lang: "markdown".to_owned(),
+            language: "markdown".to_owned(),
             analysis_language: Some("go".to_owned()),
             ..Default::default()
         };

@@ -234,7 +234,7 @@ impl Host {
             let Some(file) = fragment.files.first() else {
                 continue;
             };
-            let (language, path) = (file.lang.clone(), key(&file.path));
+            let (language, path) = (file.language.clone(), key(&file.path));
             let unit = (language, path.clone());
             let payload = Payload {
                 fragments: vec![fragment.clone()],
@@ -346,7 +346,7 @@ fn part(graph: &Graph, path: &String) -> Result<Vec<Fragment>, Error> {
         host: &host,
         path: Path::new(path),
     };
-    let language = &host.file.lang;
+    let language = &host.file.language;
     let mut parts = stamping.of(language, &host.unit)?;
     for part in &mut parts {
         stamping.restamp(part)?;

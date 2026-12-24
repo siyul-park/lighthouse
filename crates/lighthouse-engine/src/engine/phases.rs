@@ -122,7 +122,7 @@ impl Engine {
         };
         let file = File {
             path: rel.to_owned(),
-            lang: self.provider(language).manifest().id.clone(),
+            language: self.provider(language).manifest().id.clone(),
             generated: self.generated.names(rel) || attributes.is_generated(rel),
             test: self.languages[language].tests.is_match(rel),
             attributes: Default::default(),
@@ -231,14 +231,15 @@ impl Engine {
         let covered = |input: &Input| {
             said.iter().any(|part| {
                 part.path.as_deref() == Some(input.file.path.as_path())
-                    || (part.path.is_none() && part.provider.as_deref() == Some(&input.file.lang))
+                    || (part.path.is_none()
+                        && part.provider.as_deref() == Some(&input.file.language))
             })
         };
         let parts: Vec<_> = unstated
             .into_iter()
             .filter(|input| !covered(input))
             .map(|input| Incomplete {
-                provider: Some(input.file.lang),
+                provider: Some(input.file.language),
                 ..Incomplete::new(input.file.path, "the model states no file for it")
             })
             .collect();

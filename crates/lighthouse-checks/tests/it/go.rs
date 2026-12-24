@@ -32,7 +32,7 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
         .unwrap();
     let file = File {
         path: "p.go".into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

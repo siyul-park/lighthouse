@@ -39,7 +39,7 @@ fn at(line: u32) -> Span {
 /// the modules it imports and its line shift.
 #[derive(Clone, Default, PartialEq)]
 struct Spec {
-    lang: &'static str,
+    language: &'static str,
     module: String,
     functions: Vec<String>,
     calls: Vec<(String, String)>,
@@ -51,7 +51,7 @@ struct Spec {
 
 impl Spec {
     fn path(&self, at: usize) -> String {
-        let ext = if self.lang == "go" { "go" } else { "rs" };
+        let ext = if self.language == "go" { "go" } else { "rs" };
         format!("p{at}.{ext}")
     }
 
@@ -97,7 +97,7 @@ impl Spec {
         Fragment {
             files: vec![File {
                 path: path.into(),
-                lang: self.lang.to_owned(),
+                language: self.language.to_owned(),
                 generated: false,
                 test: self.test,
                 attributes: Default::default(),
@@ -241,7 +241,7 @@ impl World {
 
 fn spec(module: &str, functions: &[&str]) -> Spec {
     Spec {
-        lang: "rust",
+        language: "rust",
         module: module.to_owned(),
         functions: functions.iter().map(|f| (*f).to_owned()).collect(),
         statements: 1,
@@ -293,7 +293,13 @@ fn random(rng: &mut Rng, specs: &mut Vec<Spec>) {
             specs.remove(at);
         }
         11 => specs[at].test = !specs[at].test,
-        _ => specs[at].lang = if specs[at].lang == "go" { "rust" } else { "go" },
+        _ => {
+            specs[at].language = if specs[at].language == "go" {
+                "rust"
+            } else {
+                "go"
+            }
+        }
     }
 }
 

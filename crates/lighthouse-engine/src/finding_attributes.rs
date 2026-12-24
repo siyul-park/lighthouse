@@ -42,7 +42,7 @@ impl<'a> FindingAttributes<'a> {
     pub(crate) fn of(&self, diagnostic: &Diagnostic) -> Result<Value, Error> {
         let mut attributes = Map::new();
         if let Some(file) = self.project.file(&diagnostic.file) {
-            attributes.insert("language".to_owned(), json!(file.lang));
+            attributes.insert("language".to_owned(), json!(file.language));
         }
         match diagnostic.symbol.as_deref().and_then(SymbolId::parse) {
             Some(id) => attributes.extend(self.symbol_attributes(&id, &diagnostic.file)?),

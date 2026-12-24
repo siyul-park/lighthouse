@@ -676,7 +676,7 @@ enum Slot {
 /// whose provider analyzes the overlay the edit is verified in, and the
 /// language the file is analyzed as, whose capabilities the fix needs.
 pub(super) fn gate_languages(file: Option<&lighthouse_model::ucm::File>) -> (&str, &str) {
-    file.map_or(("", ""), |f| (f.lang.as_str(), f.analysis_language()))
+    file.map_or(("", ""), |f| (f.language.as_str(), f.analysis_language()))
 }
 
 /// The finding left without a fix, and why.

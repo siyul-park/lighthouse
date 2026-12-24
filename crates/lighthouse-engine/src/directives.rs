@@ -233,7 +233,7 @@ pub(crate) fn apply<'g>(
         // A file's comments are those of its own language and, in a document
         // that embeds code, of the languages of that code.
         let syntaxes = Syntaxes {
-            own: [file.lang.as_str(), file.analysis_language()]
+            own: [file.language.as_str(), file.analysis_language()]
                 .into_iter()
                 .filter_map(|language| (gate.syntax)(language))
                 .collect(),

@@ -139,7 +139,7 @@ pub(super) fn localize(
     }
     let language = project
         .file(file)
-        .map(|f| f.lang.clone())
+        .map(|f| f.language.clone())
         .unwrap_or_default();
     let text = world.text(file).unwrap_or_default();
     let spans = extents(project, findings, &text);

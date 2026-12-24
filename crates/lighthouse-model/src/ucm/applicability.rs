@@ -163,7 +163,7 @@ impl Applicability {
     /// Whether the file is in a language the rule covers: the language of
     /// the file itself, or the one analyzed in it, as a rule file holds CEL.
     fn admits_host(&self, file: &File) -> bool {
-        self.admits_language(&file.lang) || self.admits_language(file.analysis_language())
+        self.admits_language(&file.language) || self.admits_language(file.analysis_language())
     }
 
     /// Whether some region the host routed to another provider is a subject.

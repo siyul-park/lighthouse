@@ -30,7 +30,7 @@ fn fragment(module: &str, name: &str, test: bool) -> Fragment {
     Fragment {
         files: vec![File {
             path: path.into(),
-            lang: "go".to_owned(),
+            language: "go".to_owned(),
             generated: false,
             test,
             attributes: Default::default(),

@@ -10,7 +10,7 @@ use lighthouse_model::{
 fn file(path: &str, generated: bool, test: bool) -> File {
     File {
         path: path.into(),
-        lang: "go".to_owned(),
+        language: "go".to_owned(),
         generated,
         test,
         attributes: Default::default(),
@@ -235,7 +235,7 @@ fn applicability_admits_symbol() {
 fn applicability_admits_only_its_languages() {
     let go = file("a.go", false, false);
     let yaml = File {
-        lang: "yaml".to_owned(),
+        language: "yaml".to_owned(),
         ..file("a.yaml", false, false)
     };
     let cel = File {
@@ -266,7 +266,7 @@ fn applicability_admits_only_its_languages() {
     assert!(go_only.admits_comment(Some(&go)) && !go_only.admits_comment(Some(&yaml)));
     let host_toml_with_embedded_cel = File {
         path: "config.toml".into(),
-        lang: "toml".to_owned(),
+        language: "toml".to_owned(),
         analysis_language: Some("cel".to_owned()),
         ..file("config.toml", false, false)
     };
@@ -305,7 +305,7 @@ fn with_example() -> (Project, Symbol, Symbol) {
         files: vec![
             file("a.go", false, false),
             File {
-                lang: "markdown".to_owned(),
+                language: "markdown".to_owned(),
                 regions: vec![Region {
                     language: "go".to_owned(),
                     example: true,
@@ -424,7 +424,7 @@ fn applicability_admits_an_example_module_as_the_scope_says() {
 #[test]
 fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_it_admits() {
     let host = File {
-        lang: "markdown".to_owned(),
+        language: "markdown".to_owned(),
         analysis_language: Some("go".to_owned()),
         regions: vec![
             Region {
@@ -439,7 +439,7 @@ fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_
         ..file("doc.md", false, false)
     };
     let own = File {
-        lang: "markdown".to_owned(),
+        language: "markdown".to_owned(),
         ..file("doc.md", false, false)
     };
 

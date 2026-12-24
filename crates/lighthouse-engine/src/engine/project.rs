@@ -119,7 +119,7 @@ impl Engine {
             };
             let path = key(&input.file.path);
             members
-                .entry(input.file.lang.clone())
+                .entry(input.file.language.clone())
                 .or_default()
                 .insert(unit.clone());
             for (view, _) in &host.views {

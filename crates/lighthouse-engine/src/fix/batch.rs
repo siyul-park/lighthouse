@@ -236,7 +236,7 @@ fn language_of(world: &World<'_>, file: &Path) -> String {
         .outcome
         .project
         .file(file)
-        .map_or_else(String::new, |f| f.lang.clone())
+        .map_or_else(String::new, |f| f.language.clone())
 }
 
 /// The findings by the run they go to, in the order of the paths, the

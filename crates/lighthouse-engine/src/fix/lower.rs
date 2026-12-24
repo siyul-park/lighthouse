@@ -120,7 +120,7 @@ impl<'a> Sources<'a> {
         if let Some(found) = self.containers.borrow().get(file) {
             return Ok(Rc::clone(found));
         }
-        let language = self.project.file(file).map_or("", |f| f.lang.as_str());
+        let language = self.project.file(file).map_or("", |f| f.language.as_str());
         let built = Rc::new(Containers::new(&self.text(file)?, language));
         self.containers
             .borrow_mut()

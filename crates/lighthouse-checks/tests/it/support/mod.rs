@@ -454,7 +454,7 @@ impl World {
                 let python = path.ends_with(".pyu");
                 let file = File {
                     path: path.into(),
-                    lang: if python { "python" } else { "go" }.to_owned(),
+                    language: if python { "python" } else { "go" }.to_owned(),
                     generated: *generated,
                     test: path.ends_with("_test.ucm") || path.ends_with("_pytest.pyu"),
                     attributes: Default::default(),

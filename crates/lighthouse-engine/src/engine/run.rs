@@ -333,7 +333,7 @@ impl Engine {
                 .rule(&d.rule_id)
                 .is_some_and(|r| r.manifest().scope == RunScope::Project);
             let (path, lang) = match stated.file(&d.file) {
-                Some(file) if !project_scope => (file.path.as_path(), file.lang.as_str()),
+                Some(file) if !project_scope => (file.path.as_path(), file.language.as_str()),
                 _ => (Path::new(""), ""),
             };
             let rules = self.config.resolve(path, lang, &self.projects)?;

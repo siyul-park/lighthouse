@@ -91,7 +91,7 @@ pub fn declared(part: &Fragment) -> impl Iterator<Item = (String, String)> + '_ 
     let language = part
         .files
         .first()
-        .map(|f| f.lang.clone())
+        .map(|f| f.language.clone())
         .unwrap_or_default();
     // Only the modules of files of their own: what the regions of a host file
     // declare is stated by the host, and is the project's module when it

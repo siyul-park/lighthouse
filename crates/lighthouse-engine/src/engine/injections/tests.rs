@@ -421,7 +421,7 @@ fn repository_regions(injections: &[InjectionSpec], asts: &[Source], root: &Path
         .map(|ast| Input {
             file: lighthouse_model::ucm::File {
                 path: PathBuf::from(&ast.path),
-                lang: String::new(),
+                language: String::new(),
                 generated: false,
                 test: false,
                 attributes: BTreeMap::new(),
@@ -522,7 +522,7 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
             .map(|path| {
                 let file = lighthouse_model::ucm::File {
                     path: path.clone(),
-                    lang: manifest.id.clone(),
+                    language: manifest.id.clone(),
                     generated: false,
                     test: false,
                     attributes: BTreeMap::new(),
@@ -678,7 +678,7 @@ fn the_regions_of_a_unit_are_kept_under_its_answer_and_not_selected_again() {
     let inputs = vec![Input {
         file: lighthouse_model::ucm::File {
             path: PathBuf::from("doc.yaml"),
-            lang: String::new(),
+            language: String::new(),
             generated: false,
             test: false,
             attributes: BTreeMap::new(),

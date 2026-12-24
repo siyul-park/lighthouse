@@ -27,7 +27,7 @@ fn modelled(case: &Path, plugin: &Path) -> Value {
         .iter()
         .map(|path| File {
             path: path.into(),
-            lang: provider.manifest().id.clone(),
+            language: provider.manifest().id.clone(),
             ..File::default()
         })
         .collect();

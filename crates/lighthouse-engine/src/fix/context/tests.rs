@@ -116,7 +116,7 @@ fn symbol(file: &str, (name, _, _, _): (&str, u32, u32, Option<&str>)) -> Symbol
 fn file(path: &str, language: &str) -> File {
     File {
         path: path.into(),
-        lang: language.to_owned(),
+        language: language.to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),

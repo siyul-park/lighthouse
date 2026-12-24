@@ -89,7 +89,7 @@ fn generated_files_are_not_edited() {
     let project = Project::merge([Fragment {
         files: vec![File {
             path: FILE.into(),
-            lang: "src".to_owned(),
+            language: "src".to_owned(),
             generated: true,
             test: false,
             attributes: Default::default(),
@@ -118,7 +118,7 @@ fn a_symlinked_file_or_directory_is_not_followed() {
     std::os::unix::fs::symlink(outside.path().join("x.src"), dir.path().join("link.src")).unwrap();
     let file = |path: &str| File {
         path: path.into(),
-        lang: "src".to_owned(),
+        language: "src".to_owned(),
         generated: false,
         test: false,
         attributes: Default::default(),
