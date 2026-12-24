@@ -480,10 +480,12 @@ pub struct UnitResult {
     /// `*` for a unit of regions, whatever it holds.
     #[serde(default)]
     pub imports: Vec<String>,
-    /// Absolute paths of files outside the project whose content the answer
-    /// depended on (a `replace` target, a workspace member). The host records
-    /// them with the answer, as a depfile does, and asks again when one
-    /// changed.
+    /// Absolute paths of what the answer depended on that neither the unit's
+    /// files nor the settings hold: files outside the project (a `replace`
+    /// target, a workspace member), files of the project that are not listed
+    /// (ignored or vendored sources), and directories, for the names they hold
+    /// (where an embed pattern looks). The host records them with the answer,
+    /// as a depfile does, and asks again when one changed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reads: Vec<String>,
     /// Messages about this unit that leave its analysis complete. The host

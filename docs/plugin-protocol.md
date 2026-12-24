@@ -244,7 +244,7 @@ unknown keys in it (as an `incomplete` entry, see below).
 
 A provider keeps nothing between requests and writes nothing to the project or to a directory of its own: what the host keeps of an answer is the unit result below. A provider answers the same whether it was sent every unit or one.
 
-Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, api, imports, notices, incomplete }`:
+Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, api, imports, reads, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
   `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, comments }`;
@@ -274,6 +274,11 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   are left out there.
 - `api`: a hash of what an importer can see of the unit, and of the `api` of what it imports, so that it composes: exported declarations and their types, not bodies. An edit that leaves `api` as it was is cut off: the importers keep their results. It is better to move `api` too often than once too seldom; a provider that cannot tell what an importer reads of a unit gives its whole text.
 - `imports`: the ids of the units the analysis of this one read, and of those it looked for and did not find, sorted; `*` stands for every unit, when what any other declares is read (a name looked up in the whole project). The host asks the unit again when the `api` of one of them is not what it was; a unit the project does not hold has the `api` `""`, so a file that appears or goes moves it. A unit of regions is read against the whole project: the host takes `*` for it, whatever is answered.
+- `reads`: absolute paths of what the answer depended on that neither the unit's files nor its settings
+  hold: files outside the project, files of the project that `files` does not list (ignored, vendored), and
+  directories, which count by the names they hold (a path that is not there counts too). The host records
+  them with the answer and asks the unit again when one changed. A provider states every such read: an
+  answer that depends on one it did not state is kept after it stopped being true.
 - `notices`: messages about the unit that leave the analysis complete (for example files
   excluded by build constraints); the host shows them again when it takes the unit as it is.
 - `sources`: provider-defined `Source` records for file inputs with `sourceAst = true`.
@@ -774,11 +779,13 @@ directly or not, so a body edit leaves every other unit's results alone (early c
 incremental compilation and Go's build action IDs, which hash the export data of dependencies rather
 than their sources), and the unit lists every one of them as imported, so an edit of an `api` is
 settled in one round. So is each directory of a module's package that is imported and holds none,
-so that the unit is asked again when the package appears. Only the directories asked for are loaded. A type that satisfies an interface
+so that the unit is asked again when the package appears. Its `reads` are its directory, its Go files
+that are not listed (`testdata`, `vendor`, ignored), the directories its `//go:embed` patterns look in,
+the same of every imported directory that is no unit (a vendored one among them), reached through no other unit, and what lies outside the
+project that a module builds with (`replace` targets, workspace members, `vendor/modules.txt`). Only the directories asked for are loaded. A type that satisfies an interface
 of a package its unit does not import is settled by the host from the method sets the unit states
 (see "Method sets"). `go.mod`, `go.sum`, `go.work`, `go.work.sum` and the `go env` values that
-decide a build are the settings of every unit. Edits of a module outside the project (a `replace` to
-`../x`) are not seen until a file of the project changes.
+decide a build are the settings of every unit.
 - Context: `[languages.go]` accepts `tags` (build tags), `env` (for example
   `GOOS`, `GOARCH`, `GOTOOLCHAIN`), `go` and `small_interfaces`.
   - `go` is the go binary: an absolute path or a name looked up on `PATH`. The

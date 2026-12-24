@@ -7,6 +7,7 @@ mod attach;
 mod attribution;
 mod cache;
 mod cache_fixtures;
+mod cache_unlisted;
 mod checks;
 mod cli;
 mod command_sarif;
