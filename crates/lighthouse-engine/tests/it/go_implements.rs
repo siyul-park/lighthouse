@@ -25,8 +25,8 @@ fn copy(from: &Path, to: &Path) {
 
 /// The model the engine makes of the conformance case `case`; `None` without
 /// a Go toolchain.
-fn modelled(case: &str) -> Option<Project> {
-    let plugin = lighthouse_test_support::lang_go()?;
+fn modelled(case: &str) -> Project {
+    let plugin = lighthouse_test_support::lang_go();
     let project = tempfile::tempdir().unwrap();
     copy(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -49,7 +49,7 @@ fn modelled(case: &str) -> Option<Project> {
         project.path(),
     )
     .unwrap();
-    Some(engine.check_project(&[], &[]).unwrap().project)
+    engine.check_project(&[], &[]).unwrap().project
 }
 
 fn id(text: &str) -> SymbolId {
@@ -67,9 +67,7 @@ fn implements(project: &Project, from: &str, to: &str) -> bool {
 }
 
 fn settled(case: &str, interface: &str) {
-    let Some(project) = modelled(case) else {
-        return;
-    };
+    let project = modelled(case);
     for method in ["Close", "Flush"] {
         let method = id(&format!("impl::File::{method}#method"));
         assert!(

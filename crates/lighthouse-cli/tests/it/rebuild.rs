@@ -3,6 +3,7 @@
 //! file again from the labels. The trainer is the `fake-model` plugin, which
 //! is deterministic and names its artifact by the digest of its content.
 
+use crate::support::{json, output, read, write};
 use std::{fs, path::Path};
 
 use lighthouse_model::{AgentKind, Attribution};
@@ -11,9 +12,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    cache_fixtures::write,
     models::project,
-    models_plugin::{RPC, json, label_table, lighthouse, with_plugin},
+    models_plugin::{RPC, label_table, with_plugin},
 };
 
 const RULE: &str = "local/naming-ban";
@@ -25,7 +25,7 @@ fn attached() -> (TempDir, String) {
     with_plugin(dir.path());
     spread(dir.path());
     label_table(dir.path());
-    let trained = lighthouse(
+    let trained = output(
         dir.path(),
         &[
             "model",
@@ -44,7 +44,7 @@ fn attached() -> (TempDir, String) {
         .unwrap()
         .to_owned();
     let model = format!("fake/m1@{made}");
-    let out = lighthouse(
+    let out = output(
         dir.path(),
         &[
             "model",
@@ -79,7 +79,7 @@ fn spread(dir: &Path) {
 fn rebuild(dir: &Path, extra: &[&str]) -> (Option<i32>, Value) {
     let mut args = vec!["model", "rebuild", "--format", "json"];
     args.extend_from_slice(extra);
-    let out = lighthouse(dir, &args);
+    let out = output(dir, &args);
     (out.status.code(), json(&out))
 }
 
@@ -104,7 +104,7 @@ fn a_model_whose_file_is_here_is_present() {
         rows,
         json!([{"rule": RULE, "model": model, "status": "present"}])
     );
-    let text = lighthouse(dir.path(), &["model", "rebuild"]);
+    let text = output(dir.path(), &["model", "rebuild"]);
     let shown = String::from_utf8_lossy(&text.stdout);
     assert_eq!(shown, format!("{RULE}\t{model}\tpresent\n"));
 }
@@ -146,12 +146,12 @@ fn labels_that_changed_since_attach_train_nothing() {
     for dataset in datasets(dir.path()) {
         fs::remove_file(dataset).unwrap();
     }
-    let labels = fs::read_to_string(dir.path().join("labels.tsv")).unwrap();
+    let labels = read(&dir, "labels.tsv");
     let changed: Vec<&str> = labels.lines().take(2).collect();
     write(
         dir.path(),
         "labels.tsv",
-        &format!("{}\n", changed.join("\n")),
+        format!("{}\n", changed.join("\n")),
     );
 
     let (code, rows) = rebuild(dir.path(), &["--labels", "labels.tsv"]);

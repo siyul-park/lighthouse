@@ -1,5 +1,6 @@
 //! Who is calling, and what an operation hands back.
 
+use crate::support::write;
 use std::path::PathBuf;
 
 use lighthouse_cli::surface::{
@@ -53,7 +54,7 @@ fn context_attribution() {
 fn context_paths() {
     let root = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
-    std::fs::write(root.path().join("a.txt"), "a\n").unwrap();
+    write(&root, "a.txt", "a\n");
     let inside = vec![root.path().join("a.txt")];
 
     let confined = Context::agent("claude")

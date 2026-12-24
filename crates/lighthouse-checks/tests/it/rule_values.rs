@@ -7,31 +7,20 @@ use lighthouse_engine::Engine;
 use lighthouse_spec::Config;
 use serde_json::{Value, json};
 
-/// Leaves a test of Go sources where no Go toolchain runs, as `go.rs` does.
-macro_rules! needs_go {
-    () => {
-        if lighthouse_test_support::lang_go().is_none() {
-            return;
-        }
-    };
-}
-
 /// A finding: its file, line, message and evidence.
 type Found = (String, u32, String, Value);
 
 fn config() -> Config {
-    let plugins: Vec<String> = [
+    let plugins = [
         ("lang-go", lighthouse_test_support::lang_go()),
-        ("lang-rust", Some(lighthouse_test_support::lang_rust())),
+        ("lang-rust", lighthouse_test_support::lang_rust()),
         (
             "lang-typescript",
             lighthouse_test_support::lang_typescript(),
         ),
         ("lang-python", lighthouse_test_support::lang_python()),
     ]
-    .into_iter()
-    .filter_map(|(id, path)| Some(format!("{{ id = \"{id}\", path = {:?} }}", path?.to_str()?)))
-    .collect();
+    .map(|(id, path)| format!("{{ id = \"{id}\", path = {path:?} }}"));
     Config::parse_inline(&format!(
         "plugins = [{}, \"design\", \"testing\"]\nextends = [\"design/recommended\", \"testing/recommended\"]\n",
         plugins.join(", ")
@@ -90,7 +79,6 @@ const DETACHED: &str = "design/no-detached-comment";
 
 #[test]
 fn a_banner_is_comment_lines_of_rules_and_region_marks_only() {
-    needs_go!();
     let source = "package sample\n\n// ----------\n\nfunc A() {}\n\n// MARK: x\n\nfunc B() {}\n\n/* ==== */\n\nfunc C() {}\n\n// ---- helpers ----\n\nfunc D() {}\n\n// #region one\n\nfunc E() {}\n\n// =====\n// #endregion\n\nfunc F() {}\n\n// ====\n// text\n\nfunc G() {}\n";
     let found = findings(
         DETACHED,
@@ -130,7 +118,6 @@ fn repeats(name: &str, module: &str) -> Vec<String> {
 
 #[test]
 fn a_name_repeats_the_words_of_its_module_name_however_the_module_is_spelled() {
-    needs_go!();
     for (module, symbol) in [
         ("HTTPServer", "HTTPServerOptions"),
         ("aBCd", "A_BCdOptions"),
@@ -148,7 +135,6 @@ fn a_name_repeats_the_words_of_its_module_name_however_the_module_is_spelled() {
 
 #[test]
 fn the_declared_name_is_asked_before_the_last_segment_of_the_path() {
-    needs_go!();
     assert_eq!(
         qualified("my-mod", "other", "MyModOptions"),
         repeats("MyModOptions", "my-mod")
@@ -239,7 +225,6 @@ fn test_of(name: &str, package: &str) -> String {
 
 #[test]
 fn a_test_file_named_after_no_source_file_of_its_directory_is_unpaired() {
-    needs_go!();
     let test = test_of("TestA", "p_test");
     let found = findings(
         OWNER,
@@ -276,7 +261,6 @@ fn a_test_file_named_after_no_source_file_of_its_directory_is_unpaired() {
 
 #[test]
 fn a_warm_run_follows_the_source_files_of_the_directory() {
-    needs_go!();
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
     write(
@@ -378,7 +362,6 @@ fn a_method_whose_only_tie_is_to_itself_is_no_group() {
 
 #[test]
 fn a_call_joins_methods_and_a_field_one_method_uses_is_a_group_in_go_too() {
-    needs_go!();
     let go = |methods: &str| {
         let source = format!(
             "package sample\n\ntype Store struct {{\n\titems []int\n\tnames []string\n}}\n\nfunc (s *Store) Add(x int) {{ s.items = append(s.items, x) }}\n\nfunc (s *Store) Sum() int {{ return len(s.items) }}\n\n{methods}"
@@ -539,7 +522,6 @@ fn homes(at_home: &[&str], path: &str, away: &[&str]) -> Option<(i64, i64)> {
 
 #[test]
 fn a_type_with_few_of_its_methods_at_home_is_split_by_concern() {
-    needs_go!();
     let away = ["M1", "M2", "M3", "M4"];
     assert_eq!(homes(&[], "far.go", &[]), Some((0, 1)));
     assert_eq!(homes(&["A"], "far.go", &away[..3]), Some((1, 5)), "a fifth");

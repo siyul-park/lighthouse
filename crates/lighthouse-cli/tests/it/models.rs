@@ -2,13 +2,11 @@
 //! the project binds. The model is a `command` provider, a small script, so
 //! no network is used.
 
+use crate::support::{CARGO, git, lighthouse, read, stdout, write};
 use lighthouse_test_support::executable;
 use std::{fs, path::Path};
 
-use assert_cmd::Command;
 use serde_json::Value;
-
-use crate::{cache_fixtures::write, checks::home};
 
 const RULE: &str = r#"apiVersion: lighthouse/v1alpha1
 kind: Rule
@@ -64,33 +62,21 @@ pub(crate) fn bound() -> String {
 }
 
 pub(crate) fn project(models: &str) -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(
-        &dir.path().join(".home"),
-        &lighthouse_test_support::lang_rust(),
+    let dir = crate::support::project(
+        &format!("plugins = [\"lang-rust\"]\n[rules]\n\"local/naming-ban\" = \"warn\"\n{models}"),
+        &[
+            ("Cargo.toml", CARGO),
+            ("src/lib.rs", LIB),
+            (".lighthouse/rules/ban.yaml", RULE),
+        ],
     );
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [\"lang-rust\"]\n[rules]\n\"local/naming-ban\" = \"warn\"\n{models}"
-        )),
-    );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
-    write(dir.path(), "src/lib.rs", LIB);
-    write(dir.path(), ".lighthouse/rules/ban.yaml", RULE);
+    let plugin = lighthouse_test_support::lang_rust();
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     dir
 }
 
 fn check(dir: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
+    let out = lighthouse(dir)
         .args(["check", "--no-store", "--format", "sarif"])
         .args(args)
         .output()
@@ -195,12 +181,12 @@ fn a_kept_answer_takes_none_of_the_budget() {
     let (_, first) = check(dir.path(), &[]);
     let asked = calls(dir.path());
 
-    let text = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let text = read(&dir, "lighthouse.toml");
     let none = text.replace(
         "\"classification\" =",
         "\"budget\" = 0, \"classification\" =",
     );
-    fs::write(dir.path().join("lighthouse.toml"), none).unwrap();
+    write(&dir, "lighthouse.toml", none);
     let (_, second) = check(dir.path(), &[]);
 
     assert_eq!(results(&second), results(&first));
@@ -210,15 +196,15 @@ fn a_kept_answer_takes_none_of_the_budget() {
 #[test]
 fn the_budget_caps_what_a_model_that_costs_is_asked() {
     let dir = project(&bound());
-    let text = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let text = read(&dir, "lighthouse.toml");
+    write(
+        &dir,
+        "lighthouse.toml",
         text.replace(
             "\"classification\" =",
             "\"budget\" = 1, \"classification\" =",
         ),
-    )
-    .unwrap();
+    );
     let (_, log) = check(dir.path(), &["--no-cache"]);
     let found = results(&log);
     // One request was sent, for one of the three candidates (which one
@@ -257,10 +243,7 @@ fn a_model_that_fails_leaves_its_subjects_to_review_and_the_run_complete() {
 #[test]
 fn a_command_model_runs_without_any_trust_step() {
     let dir = project(&bound());
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir.path())
-        .envs(home(dir.path()))
+    let out = lighthouse(dir.path())
         .env("HOME", dir.path())
         .args(["check", "--no-store", "--no-cache", "--format", "sarif"])
         .output()
@@ -274,10 +257,7 @@ fn a_command_model_runs_without_any_trust_step() {
 #[test]
 fn recorded_model_labels_are_judgments_attributed_to_the_model() {
     let dir = project(&bound());
-    Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir.path())
-        .envs(home(dir.path()))
+    lighthouse(dir.path())
         .args([
             "check",
             "--no-cache",
@@ -287,7 +267,7 @@ fn recorded_model_labels_are_judgments_attributed_to_the_model() {
         ])
         .output()
         .unwrap();
-    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
+    let log = read(&dir, ".lighthouse/judgments.jsonl");
     let judgment: Value = serde_json::from_str(log.lines().next().unwrap()).unwrap();
     assert_eq!(judgment["spec"]["judgment"], "fail");
     assert_eq!(judgment["spec"]["wasAttributedTo"]["type"], "SoftwareAgent");
@@ -307,15 +287,15 @@ fn layered() -> String {
 #[test]
 fn an_abstention_falls_through_the_layers_and_a_command_answers_through_a_pointer() {
     let dir = project(&layered());
-    let text = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let text = read(&dir, "lighthouse.toml");
+    write(
+        &dir,
+        "lighthouse.toml",
         text.replace(
             "\"local/naming-ban\" = \"warn\"",
             "\"local/naming-ban\" = { level = \"warn\", classification = \"weak/m\" }",
         ),
-    )
-    .unwrap();
+    );
     let (_, log) = check(dir.path(), &["--no-cache"]);
     let found = results(&log);
     // The rule's own model is unsure of everything, so the project's decides.
@@ -350,7 +330,7 @@ fn routed(models: &[(&str, &str)], routing: &str, extra: usize) -> tempfile::Tem
         .map(|n| format!("pub fn maybe_{n}() {{}}\n"))
         .collect();
     write(dir.path(), "src/more.rs", &more);
-    write(dir.path(), "src/lib.rs", &format!("{LIB}mod more;\n"));
+    write(dir.path(), "src/lib.rs", format!("{LIB}mod more;\n"));
     dir
 }
 
@@ -361,10 +341,7 @@ fn marks(dir: &Path, name: &str) -> usize {
 /// The run's report as JSON; one worker, so that requests to a model that
 /// fails are counted in the order they are made.
 fn routed_check(dir: &Path) -> Value {
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
+    let out = lighthouse(dir)
         .env("RAYON_NUM_THREADS", "1")
         .args([
             "check",
@@ -456,7 +433,7 @@ fn sarif_review_columns_use_utf16_for_review_only_files() {
     write(
         dir.path(),
         "src/lib.rs",
-        &format!("const PREFIX: &str = \"é😀\"; pub fn maybe_bad() {{}}\n{source}mod more;\n"),
+        format!("const PREFIX: &str = \"é😀\"; pub fn maybe_bad() {{}}\n{source}mod more;\n"),
     );
     let (_, out) = check(dir.path(), &["--no-cache"]);
     let result = out["runs"][0]["results"]
@@ -488,7 +465,7 @@ fn round_robin_rotates_each_request_when_a_state_exceeds_the_question_limit() {
         let document = RULE.replace("local/naming-ban", &id);
         write(
             dir.path(),
-            &format!(".lighthouse/rules/ban-{n}.yaml"),
+            format!(".lighthouse/rules/ban-{n}.yaml"),
             &document,
         );
         rules.push_str(&format!("{id:?} = \"warn\"\n"));
@@ -531,28 +508,6 @@ fn an_abstaining_model_does_not_fall_back_to_the_next_of_its_route() {
     assert_eq!(marks(dir.path(), "good"), 0);
 }
 
-/// What `lighthouse` prints for `args` in `dir`.
-fn printed(dir: &Path, args: &[&str]) -> String {
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir)
-        .envs(home(dir))
-        .args(args)
-        .output()
-        .unwrap();
-    String::from_utf8(out.stdout).unwrap()
-}
-
-fn commit(dir: &Path, args: &[&str]) {
-    let status = std::process::Command::new("git")
-        .current_dir(dir)
-        .args(["-c", "user.name=t", "-c", "user.email=t@t"])
-        .args(args)
-        .status()
-        .unwrap();
-    assert!(status.success(), "git {args:?}");
-}
-
 /// Whether `maybe_bad` is still reported by a run, a run over the changed
 /// files and the `check` tool.
 fn still_reported(dir: &Path) -> [bool; 3] {
@@ -563,8 +518,8 @@ fn still_reported(dir: &Path) -> [bool; 3] {
         .tool("check", serde_json::json!({"detail": "full"}))
         .unwrap();
     [
-        named(&printed(dir, &run)),
-        named(&printed(dir, &changed)),
+        named(&stdout(lighthouse(dir).args(run))),
+        named(&stdout(lighthouse(dir).args(changed))),
         named(&tool.to_string()),
     ]
 }
@@ -572,13 +527,11 @@ fn still_reported(dir: &Path) -> [bool; 3] {
 #[test]
 fn a_pass_judgment_on_a_model_finding_stands_when_only_the_model_version_moved() {
     let dir = project(&bound());
-    commit(dir.path(), &["init", "-q"]);
-    commit(dir.path(), &["add", "-A"]);
-    commit(dir.path(), &["commit", "-q", "-m", "first"]);
-    let seen = printed(
-        dir.path(),
-        &["check", "--format", "json", "--detail", "full"],
-    );
+    git(dir.path(), &["init", "-q"]);
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "first"]);
+    let seen =
+        stdout(lighthouse(dir.path()).args(["check", "--format", "json", "--detail", "full"]));
     let report: Value = serde_json::from_str(&seen).unwrap();
     let found = report["findings"]
         .as_array()
@@ -587,26 +540,23 @@ fn a_pass_judgment_on_a_model_finding_stands_when_only_the_model_version_moved()
         .find(|f| f["message"] == "maybe_bad is banned")
         .unwrap();
     let fingerprint = found["fingerprint"].as_str().unwrap();
-    printed(
-        dir.path(),
-        &["review", "resolve", fingerprint, "--judgment", "pass"],
-    );
+    stdout(lighthouse(dir.path()).args(["review", "resolve", fingerprint, "--judgment", "pass"]));
     assert_eq!(still_reported(dir.path()), [false; 3], "judged");
 
     // An unrelated change above it, committed; and the same model under
     // another version, as a hook that finds another binary gets.
     let copy = dir.path().join("model-copy");
     executable(&copy, fs::read(fake_model()).unwrap());
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let config = read(&dir, "lighthouse.toml");
+    write(
+        &dir,
+        "lighthouse.toml",
         config.replace(&fake_model(), copy.to_str().unwrap()),
-    )
-    .unwrap();
-    let lib = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
-    fs::write(dir.path().join("src/lib.rs"), format!("// note\n{lib}")).unwrap();
-    commit(dir.path(), &["add", "-A"]);
-    commit(dir.path(), &["commit", "-q", "-m", "unrelated"]);
+    );
+    let lib = read(&dir, "src/lib.rs");
+    write(&dir, "src/lib.rs", format!("// note\n{lib}"));
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "unrelated"]);
 
     assert_eq!(
         still_reported(dir.path()),
@@ -618,21 +568,18 @@ fn a_pass_judgment_on_a_model_finding_stands_when_only_the_model_version_moved()
 #[test]
 fn a_pass_judgment_on_a_model_finding_expires_when_the_model_is_surer_of_it() {
     let dir = project(&bound());
-    commit(dir.path(), &["init", "-q"]);
-    commit(dir.path(), &["add", "-A"]);
-    commit(dir.path(), &["commit", "-q", "-m", "first"]);
+    git(dir.path(), &["init", "-q"]);
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "first"]);
     let found = |dir: &Path| -> Value {
-        let report: Value = serde_json::from_str(&printed(
-            dir,
-            &[
-                "check",
-                "--format",
-                "json",
-                "--detail",
-                "full",
-                "--no-cache",
-            ],
-        ))
+        let report: Value = serde_json::from_str(&stdout(lighthouse(dir).args([
+            "check",
+            "--format",
+            "json",
+            "--detail",
+            "full",
+            "--no-cache",
+        ])))
         .unwrap();
         report["findings"]
             .as_array()
@@ -644,20 +591,17 @@ fn a_pass_judgment_on_a_model_finding_expires_when_the_model_is_surer_of_it() {
     };
     let before = found(dir.path());
     let fingerprint = before["fingerprint"].as_str().unwrap();
-    printed(
-        dir.path(),
-        &["review", "resolve", fingerprint, "--judgment", "pass"],
-    );
+    stdout(lighthouse(dir.path()).args(["review", "resolve", fingerprint, "--judgment", "pass"]));
     assert_eq!(still_reported(dir.path()), [false; 3], "judged");
 
-    let lib = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
-    fs::write(
-        dir.path().join("src/lib.rs"),
+    let lib = read(&dir, "src/lib.rs");
+    write(
+        &dir,
+        "src/lib.rs",
         lib.replace("maybe_bad() {}", "maybe_bad() { /* pretty_sure */ }"),
-    )
-    .unwrap();
-    commit(dir.path(), &["add", "-A"]);
-    commit(dir.path(), &["commit", "-q", "-m", "the model is surer"]);
+    );
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "the model is surer"]);
 
     let after = found(dir.path());
     assert_eq!(after["fingerprint"], before["fingerprint"], "{after}");

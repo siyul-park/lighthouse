@@ -3,8 +3,8 @@
 //! filters written as shell one-liners: `one` and `two` fix a line each and
 //! leave a trailing space that `tidy`, the safe fix that comes last, removes.
 
+use crate::support::{read, write};
 use lighthouse_session::environment::User;
-use std::fs;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -14,7 +14,7 @@ use lighthouse_session::{
     fix::{self, Selection, Targets},
 };
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 /// A rule that flags the lines of `a.txt` that match `pattern`, and whose
 /// fix is the `sed` script; `invalid` is an example it flags and `fixed` what
@@ -82,7 +82,7 @@ fn notes(names: &[&str], safety: &str) -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{rules}")),
+        lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{rules}")),
     );
     let rules = [
         (
@@ -106,7 +106,7 @@ fn notes(names: &[&str], safety: &str) -> TempDir {
     ];
     for (name, text) in &rules {
         if names.contains(name) || *name == "tidy" {
-            write(dir.path(), &format!(".lighthouse/rules/{name}.yaml"), text);
+            write(dir.path(), format!(".lighthouse/rules/{name}.yaml"), text);
         }
     }
     write(dir.path(), "a.txt", "alpha\nbeta\n");
@@ -120,7 +120,7 @@ fn fix(dir: &TempDir, dry_run: bool) -> Value {
 }
 
 fn note(dir: &TempDir) -> String {
-    fs::read_to_string(dir.path().join("a.txt")).unwrap()
+    read(dir, "a.txt")
 }
 
 /// The rules of the applied fixes, a follow-up marked.

@@ -140,11 +140,11 @@ use lighthouse_spec::{Catalog, Config, Env};
 /// telemetry there, which change while a run reads the project.
 pub const USER_DIRS: &str = ".home";
 
-static LANG_GO: OnceLock<Option<PathBuf>> = OnceLock::new();
-static LANG_TYPESCRIPT: OnceLock<Option<PathBuf>> = OnceLock::new();
-static LANG_PYTHON: OnceLock<Option<PathBuf>> = OnceLock::new();
+static LANG_GO: OnceLock<PathBuf> = OnceLock::new();
+static LANG_TYPESCRIPT: OnceLock<PathBuf> = OnceLock::new();
+static LANG_PYTHON: OnceLock<PathBuf> = OnceLock::new();
 
-static GO_ROOT: OnceLock<Option<PathBuf>> = OnceLock::new();
+static GO_ROOT: OnceLock<PathBuf> = OnceLock::new();
 
 static LANG_RUST: OnceLock<PathBuf> = OnceLock::new();
 
@@ -176,6 +176,17 @@ pub fn project(spec: &str) -> String {
     format!(
         "apiVersion = \"{API_VERSION}\"\nkind = \"Project\"\nmetadata = {{ name = \"test\" }}\nspec = {}\n",
         inline(&toml::Value::Table(spec))
+    )
+}
+
+/// The entry of a project's `plugins` that lists the plugin in the directory
+/// `dir` by its path, under the id the directory is named after.
+pub fn entry(dir: &Path) -> String {
+    let id = dir.file_name().expect("a plugin directory name");
+    format!(
+        "{{ id = {}, path = {} }}",
+        quoted(&id.to_string_lossy()),
+        quoted(&dir.to_string_lossy())
     )
 }
 
@@ -222,35 +233,28 @@ pub fn version_files() -> BTreeMap<String, String> {
 }
 
 /// The `GOROOT` of the Go toolchain that runs in `plugins/lang-go` (the one of
-/// `.go-version`), whose `bin/go` a test runs. `None` after printing a skip
-/// message when no such toolchain runs, unless `CI` or `LIGHTHOUSE_REQUIRE_GO`
-/// is set, where a missing toolchain panics.
-pub fn go_root() -> Option<PathBuf> {
+/// `.go-version`), whose `bin/go` a test runs. Panics when none runs there.
+pub fn go_root() -> PathBuf {
     GO_ROOT.get_or_init(find_go_root).clone()
 }
 
 /// Directory of the `lang-go` plugin (manifest and binary, the layout
-/// `make plugins` produces), built once per process. `None` after printing a
-/// skip message when no Go toolchain runs in `plugins/lang-go`, unless `CI` or
-/// `LIGHTHOUSE_REQUIRE_GO` is set, where a missing toolchain panics; a failing
-/// build panics.
-pub fn lang_go() -> Option<PathBuf> {
+/// `make plugins` produces), built once per process; a missing toolchain or a
+/// failing build panics.
+pub fn lang_go() -> PathBuf {
     LANG_GO.get_or_init(build_lang_go).clone()
 }
+
 /// Directory of the `lang-typescript` plugin (manifest, launcher, compiled
-/// provider and its pinned dependencies), built once per process. `None` after
-/// printing a skip message when no Node 24 or newer runs, unless `CI` or
-/// `LIGHTHOUSE_REQUIRE_NODE` is set, where a missing Node panics; a failing
-/// build panics.
-pub fn lang_typescript() -> Option<PathBuf> {
+/// provider and its pinned dependencies), built once per process; a missing
+/// Node or a failing build panics.
+pub fn lang_typescript() -> PathBuf {
     LANG_TYPESCRIPT.get_or_init(build_lang_typescript).clone()
 }
 
 /// Directory of the `lang-python` plugin (manifest, launcher and the
-/// `lang_python` package), installed once per process. `None` after printing a
-/// skip message when no Python 3.11 or newer runs, unless `CI` or
-/// `LIGHTHOUSE_REQUIRE_PYTHON` is set, where a missing Python panics.
-pub fn lang_python() -> Option<PathBuf> {
+/// `lang_python` package), installed once per process; a missing Python panics.
+pub fn lang_python() -> PathBuf {
     LANG_PYTHON.get_or_init(build_lang_python).clone()
 }
 
@@ -344,26 +348,22 @@ fn quoted(key: &str) -> String {
     toml::Value::String(key.to_owned()).to_string()
 }
 
-fn find_go_root() -> Option<PathBuf> {
+fn find_go_root() -> PathBuf {
     let source = workspace().join("plugins/lang-go");
     let version = Command::new("go")
         .arg("version")
         .current_dir(&source)
         .output();
-    if !version.is_ok_and(|o| o.status.success()) {
-        assert!(
-            env::var_os("CI").is_none() && env::var_os("LIGHTHOUSE_REQUIRE_GO").is_none(),
-            "no Go toolchain runs in plugins/lang-go (see .go-version) and Go is required here"
-        );
-        eprintln!("skipping: no Go toolchain runs in plugins/lang-go (see .go-version)");
-        return None;
-    }
-    Some(PathBuf::from(goroot(&source)))
+    assert!(
+        version.is_ok_and(|o| o.status.success()),
+        "no `go` runs in plugins/lang-go: install the Go of its .go-version"
+    );
+    PathBuf::from(goroot(&source))
 }
 
-fn build_lang_go() -> Option<PathBuf> {
+fn build_lang_go() -> PathBuf {
     let source = workspace().join("plugins/lang-go");
-    let root = go_root()?;
+    let root = go_root();
     let out = workspace().join("target/plugins-test/lang-go");
     fs::create_dir_all(&out).expect("create plugin dir");
     install(&out.join("lang-go"), |tmp| {
@@ -377,22 +377,18 @@ fn build_lang_go() -> Option<PathBuf> {
         assert!(status.success(), "go build of plugins/lang-go failed");
     });
     install_manifest(&source, &out, &root.to_string_lossy());
-    Some(out)
+    out
 }
 
 /// The oldest Node the provider runs on.
 const MIN_NODE: u32 = 24;
 
-fn build_lang_typescript() -> Option<PathBuf> {
+fn build_lang_typescript() -> PathBuf {
     let source = workspace().join("plugins/lang-typescript");
-    if node_major(&source).is_none_or(|major| major < MIN_NODE) {
-        assert!(
-            env::var_os("CI").is_none() && env::var_os("LIGHTHOUSE_REQUIRE_NODE").is_none(),
-            "Node {MIN_NODE} or newer is required here to run plugins/lang-typescript"
-        );
-        eprintln!("skipping: no Node {MIN_NODE} or newer for plugins/lang-typescript");
-        return None;
-    }
+    assert!(
+        node_major(&source).is_some_and(|major| major >= MIN_NODE),
+        "no `node` {MIN_NODE} or newer runs for plugins/lang-typescript: install Node {MIN_NODE}"
+    );
     let out = workspace().join("target/plugins-test/lang-typescript");
     fs::create_dir_all(&out).expect("create plugin dir");
     // One test process at a time installs, generates and compiles in the
@@ -428,24 +424,19 @@ fn build_lang_typescript() -> Option<PathBuf> {
     }
     #[cfg(unix)]
     let _ = std::os::unix::fs::symlink(source.join("node_modules"), out.join("node_modules"));
-    Some(out)
+    out
 }
 
 /// The oldest Python the provider runs on.
 const MIN_PYTHON: (u32, u32) = (3, 11);
 
-fn build_lang_python() -> Option<PathBuf> {
+fn build_lang_python() -> PathBuf {
     let source = workspace().join("plugins/lang-python");
-    if python_version().is_none_or(|version| version < MIN_PYTHON) {
-        assert!(
-            env::var_os("CI").is_none() && env::var_os("LIGHTHOUSE_REQUIRE_PYTHON").is_none(),
-            "Python {}.{} or newer is required here to run plugins/lang-python",
-            MIN_PYTHON.0,
-            MIN_PYTHON.1
-        );
-        eprintln!("skipping: no Python 3.11 or newer for plugins/lang-python");
-        return None;
-    }
+    let (major, minor) = MIN_PYTHON;
+    assert!(
+        python_version().is_some_and(|version| version >= MIN_PYTHON),
+        "no `python3` {major}.{minor} or newer runs for plugins/lang-python: install Python {major}.{minor}"
+    );
     let out = workspace().join("target/plugins-test/lang-python");
     fs::create_dir_all(&out).expect("create plugin dir");
     install_tree(&source.join("lang_python"), &out.join("lang_python"));
@@ -454,7 +445,7 @@ fn build_lang_python() -> Option<PathBuf> {
             copy_executable(&source.join(name), tmp)
         });
     }
-    Some(out)
+    out
 }
 
 /// The major and minor version of the `python3` on `PATH`, when there is one.

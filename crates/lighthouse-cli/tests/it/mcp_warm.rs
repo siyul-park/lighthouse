@@ -1,6 +1,7 @@
 //! The MCP server keeps the project loaded between calls: a call answers as a
 //! command line run would, whatever changed between the calls.
 
+use crate::support::{read, write};
 use std::{fs, path::Path, process::Command};
 
 use serde_json::{Value, json};
@@ -40,7 +41,7 @@ fn every_check_of_one_server_is_a_command_line_run() {
     let mut client = Client::start(dir.path());
     for round in 0..3 {
         if round == 2 {
-            fs::write(dir.path().join("src/lib.rs"), "pub fn run() {}\n").unwrap();
+            write(&dir, "src/lib.rs", "pub fn run() {}\n");
         }
         let served = client.tool("check", json!({})).unwrap();
         assert_eq!(served, cli(dir.path()), "round {round}");
@@ -57,8 +58,8 @@ fn lines_config(max: usize) -> String {
 /// A project with the rule `core/max-lines` at `max`, over one file of eight lines.
 fn lines_project(max: usize) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("lighthouse.toml"), lines_config(max)).unwrap();
-    fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\ng\nh\n").unwrap();
+    write(&dir, "lighthouse.toml", lines_config(max));
+    write(&dir, "big.txt", "a\nb\nc\nd\ne\nf\ng\nh\n");
     dir
 }
 
@@ -147,10 +148,7 @@ fn a_question_to_a_server_changes_nothing_and_the_next_check_is_a_command_line_r
         !dir.path().join(".lighthouse/lighthouse.db").exists(),
         "a question remembers nothing"
     );
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        HELPER
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), HELPER);
 
     let plain = cli(dir.path());
     for _ in 0..2 {

@@ -4,6 +4,7 @@
 //! changing what it allows, needs no trust step. The "internet" is a server on
 //! the loopback of the test.
 
+use crate::support::{lighthouse, write};
 use std::{
     io::{Read, Write},
     net::TcpListener,
@@ -14,7 +15,7 @@ use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::{
-    checks::{lighthouse, project, rule, write},
+    checks::{project, rule},
     fix::{UPPERCASE, text_project},
 };
 
@@ -60,7 +61,7 @@ fn surveyed(port: u16) -> (TempDir, TempDir) {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+        lighthouse_test_support::project(&format!(
             "plugins = []\n[rules]\n\"local/probe\" = \"error\"\n[sandbox]\nnetwork = [\"127.0.0.1:{port}\"]\n"
         )),
     );
@@ -164,7 +165,7 @@ fn a_check_writes_a_place_outside_its_own_only_when_the_project_lists_it() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
+        lighthouse_test_support::project(
             "plugins = []\n[rules]\n\"local/probe\" = \"error\"\n[sandbox]\nwrite = [\"out\"]\n",
         ),
     );

@@ -2,11 +2,12 @@
 //! findings per Claude Code session, PostToolUse and Stop keep the new and the
 //! updated ones against it.
 
+use crate::support::{git, lighthouse, read, write};
 use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 
-use super::agent::{BIG, edit, git, hook, lighthouse, pre, pre_payload, stop, text_project};
+use super::agent::{BIG, edit, hook, pre, pre_payload, stop, text_project};
 
 const HOOKS_DIR: &str = ".lighthouse/cache/hooks";
 
@@ -35,14 +36,14 @@ fn stop_without_a_baseline_is_silent_in_a_dirty_tree() {
 #[test]
 fn an_edit_that_leaves_an_existing_finding_alone_is_silent() {
     let dir = text_project();
-    let toml = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let toml = read(&dir, "lighthouse.toml");
+    write(
+        &dir,
+        "lighthouse.toml",
         toml.replace("level = \"error\"", "level = \"warn\""),
-    )
-    .unwrap();
+    );
     pre(dir.path(), "big.txt");
-    fs::write(dir.path().join("big.txt"), "z\nb\nc\nd\ne\nf\n").unwrap();
+    write(&dir, "big.txt", "z\nb\nc\nd\ne\nf\n");
     assert_eq!(post(dir.path(), "big.txt"), (0, None));
     assert_eq!(
         hook(dir.path(), &["stop"], &stop(dir.path(), false)),
@@ -54,7 +55,7 @@ fn an_edit_that_leaves_an_existing_finding_alone_is_silent() {
 fn an_edit_that_introduces_an_error_blocks_with_that_finding_only() {
     let dir = text_project();
     pre(dir.path(), "small.txt");
-    fs::write(dir.path().join("small.txt"), BIG).unwrap();
+    write(&dir, "small.txt", BIG);
     let reason = reason(post(dir.path(), "small.txt").1);
     assert!(reason.contains("core/max-lines"), "{reason}");
     assert!(reason.contains("small.txt"), "{reason}");
@@ -65,7 +66,7 @@ fn an_edit_that_introduces_an_error_blocks_with_that_finding_only() {
 fn stop_names_only_the_error_the_session_introduced() {
     let dir = text_project();
     pre(dir.path(), "small.txt");
-    fs::write(dir.path().join("small.txt"), BIG).unwrap();
+    write(&dir, "small.txt", BIG);
     let reason = reason(hook(dir.path(), &["stop"], &stop(dir.path(), false)).1);
     assert!(reason.contains("small.txt"), "{reason}");
     assert!(reason.contains("introduced this session"), "{reason}");
@@ -78,7 +79,7 @@ fn stop_names_only_the_error_the_session_introduced() {
 fn an_edit_that_changes_the_evidence_of_a_finding_is_reported_as_updated() {
     let dir = text_project();
     pre(dir.path(), "big.txt");
-    fs::write(dir.path().join("big.txt"), format!("{BIG}g\nh\n")).unwrap();
+    write(&dir, "big.txt", format!("{BIG}g\nh\n"));
     let reason = reason(post(dir.path(), "big.txt").1);
     assert!(reason.contains("8 lines"), "{reason}");
 }
@@ -118,7 +119,7 @@ fn a_file_the_session_creates_has_only_new_findings() {
         .unwrap()
         .count();
     assert_eq!(baselines, 1, "an empty baseline, with no check");
-    fs::write(dir.path().join("made.txt"), BIG).unwrap();
+    write(&dir, "made.txt", BIG);
     let mut payload = edit(dir.path(), "made.txt");
     payload["tool_name"] = json!("Write");
     let reason = reason(hook(dir.path(), &["post-tool-use"], &payload).1);
@@ -135,7 +136,7 @@ fn a_file_the_session_creates_has_only_new_findings() {
 fn a_second_touch_keeps_the_baseline_from_before_the_first_edit() {
     let dir = text_project();
     pre(dir.path(), "small.txt");
-    fs::write(dir.path().join("small.txt"), BIG).unwrap();
+    write(&dir, "small.txt", BIG);
     pre(dir.path(), "small.txt");
     assert!(post(dir.path(), "small.txt").1.is_some());
 }
@@ -143,17 +144,13 @@ fn a_second_touch_keeps_the_baseline_from_before_the_first_edit() {
 #[test]
 fn init_adds_the_pre_tool_use_group_once_and_knows_a_hand_written_one() {
     let dir = tempfile::tempdir().unwrap();
-    fs::create_dir(dir.path().join(".claude")).unwrap();
     let mine = r#"{"hooks":{"PreToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"lighthouse hook claude-code pre-tool-use"}]}]}}"#;
-    fs::write(dir.path().join(".claude/settings.json"), mine).unwrap();
+    write(&dir, ".claude/settings.json", mine);
     lighthouse(dir.path())
         .args(["init", "--agent", "claude-code"])
         .assert()
         .success();
-    let settings: Value = serde_json::from_str(
-        &fs::read_to_string(dir.path().join(".claude/settings.json")).unwrap(),
-    )
-    .unwrap();
+    let settings: Value = serde_json::from_str(&read(&dir, ".claude/settings.json")).unwrap();
     assert_eq!(settings["hooks"]["PreToolUse"].as_array().unwrap().len(), 1);
     assert_eq!(settings["hooks"]["PreToolUse"][0]["matcher"], "Edit");
 }

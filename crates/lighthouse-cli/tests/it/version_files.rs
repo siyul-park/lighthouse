@@ -2,9 +2,8 @@
 //! through the binary: a version manager's shim picks its toolchain from the
 //! files above its directory, and an example's own directory has none.
 
+use crate::support::{lighthouse, write};
 use tempfile::TempDir;
-
-use super::checks::{lighthouse, write};
 
 const VERSION_FILE: &str = ".go-version";
 
@@ -40,21 +39,12 @@ spec:
 /// A project of the rule, with the plugin of Go listed and the
 /// version file at its root when `versioned`.
 fn project(versioned: bool) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = []\nversionFiles = [\".go-version\"]\n[rules]\n\"local/probe\" = \"error\"\n",
-        ),
-    );
-    write(
-        dir.path(),
-        ".lighthouse/rules/probe.yaml",
-        NEEDS_VERSION_FILE,
+    let dir = crate::support::project(
+        "plugins = []\nversionFiles = [\".go-version\"]\n[rules]\n\"local/probe\" = \"error\"\n",
+        &[(".lighthouse/rules/probe.yaml", NEEDS_VERSION_FILE)],
     );
     if versioned {
-        write(dir.path(), VERSION_FILE, "go1.22\n");
+        write(&dir, VERSION_FILE, "go1.22\n");
     }
     dir
 }

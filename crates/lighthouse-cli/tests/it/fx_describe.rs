@@ -1,13 +1,9 @@
 //! How a rule's fix is described: the same fields for every provider.
 
+use crate::support::{lighthouse, read, write};
 use serde_json::{Value, json};
 
-use crate::{
-    cache_fixtures::write,
-    fix::{lighthouse, read},
-    fx::project,
-    mcp::Client,
-};
+use crate::{fx::project, mcp::Client};
 
 fn listed(client: &mut Client) -> Value {
     let list = client.tool("rule_list", json!({})).unwrap();
@@ -117,7 +113,7 @@ fn a_rule_listed_for_a_model_without_a_fix_of_its_own_gets_one_only_when_listed(
     write(
         dir.path(),
         "lighthouse.toml",
-        &toml.replace("\"rules\" = [\"local/model\"]", "\"rules\" = []"),
+        toml.replace("\"rules\" = [\"local/model\"]", "\"rules\" = []"),
     );
 
     let rules = listed(&mut Client::start(dir.path()));
@@ -157,7 +153,7 @@ fn a_finding_of_a_rule_without_an_edit_agent_has_a_brief_and_no_running_fix() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &toml.replace("\"agent\" = \"agent/m\", ", ""),
+        toml.replace("\"agent\" = \"agent/m\", ", ""),
     );
     let out = lighthouse(dir.path())
         .args(["check", "--format", "json", "--rule", "local/model"])
@@ -193,7 +189,7 @@ fn a_model_without_budget_says_so_in_the_descriptor() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &toml.replace("\"models\" = { ", "\"models\" = { \"budget\" = 0, "),
+        toml.replace("\"models\" = { ", "\"models\" = { \"budget\" = 0, "),
     );
 
     let rules = listed(&mut Client::start(dir.path()));

@@ -1,13 +1,10 @@
 //! The one-time conversion of external suppressions into the code: a project
 //! whose log holds suppressions recorded before directives could be written.
 
-use std::fs;
-
+use crate::support::{lighthouse, read, records, stdout, write};
 use serde_json::Value;
 
-use crate::review::{
-    HELPER, fingerprint_of_in, lighthouse, listing, records, rust_project_with, stdout,
-};
+use crate::review::{HELPER, fingerprint_of_in, listing, rust_project_with};
 
 const AT_LIMIT: &str = "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n";
 
@@ -42,8 +39,7 @@ fn accept(dir: &tempfile::TempDir, file: &str, by: &str) {
 }
 
 fn log(dir: &tempfile::TempDir) -> Vec<Value> {
-    fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl"))
-        .unwrap()
+    read(dir, ".lighthouse/judgments.jsonl")
         .lines()
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
@@ -67,12 +63,12 @@ fn recorded_in_the_log() -> tempfile::TempDir {
 
 /// Lifts the line limit: a directive no longer costs a finding.
 fn lift_the_limit(dir: &tempfile::TempDir) {
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let config = read(dir, "lighthouse.toml");
+    write(
+        dir,
+        "lighthouse.toml",
         config.replace("\"max\" = 4", "\"max\" = 100"),
-    )
-    .unwrap();
+    );
 }
 
 fn convert(dir: &tempfile::TempDir) -> std::process::Output {
@@ -121,7 +117,7 @@ fn external_suppressions_move_into_the_code_and_leave_the_log() {
         "the agent's decision is the acceptor's now"
     );
     for file in ["src/lib.rs", "src/b.rs"] {
-        let source = fs::read_to_string(dir.path().join(file)).unwrap();
+        let source = read(&dir, file);
         assert!(
             source.contains("lighthouse:disable-next-line design/no-panic -- a wire name"),
             "{file}: {source}"
@@ -179,10 +175,7 @@ fn a_file_the_directive_would_break_stays_external_and_is_listed() {
             .contains("core/max-lines"),
         "{done}"
     );
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        tight
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), tight);
     assert_eq!(listing(&dir, "suppressed").len(), 1, "still external");
 }
 
@@ -205,12 +198,12 @@ fn two_files_with_two_rules_convert_each_against_the_files_written_before() {
     resolve_rule(&dir, "design/no-panic", "src/b.rs", "person:kim");
     resolve_rule(&dir, "design/exported-doc", "src/lib.rs", "person:kim");
     assert_eq!(listing(&dir, "suppressed").len(), 2);
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
-    fs::write(
-        dir.path().join("lighthouse.toml"),
+    let config = read(&dir, "lighthouse.toml");
+    write(
+        &dir,
+        "lighthouse.toml",
         config.replace("\"max\" = 4", "\"max\" = 100"),
-    )
-    .unwrap();
+    );
 
     let ran = lighthouse(dir.path())
         .args([
@@ -234,7 +227,7 @@ fn two_files_with_two_rules_convert_each_against_the_files_written_before() {
     assert_eq!(done["converted"].as_array().unwrap().len(), 2, "{done}");
     assert_eq!(done["suppressed"], -2);
     assert_eq!(done["allowed"], 2);
-    let lib_text = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    let lib_text = read(&dir, "src/lib.rs");
     assert!(
         lib_text.contains("disable-next-line design/exported-doc"),
         "{lib_text}"
@@ -274,7 +267,7 @@ fn a_conversion_whose_cache_cannot_be_written_still_retires_the_log() {
     let ran = convert(&dir);
 
     assert!(!ran.status.success(), "the failure is told");
-    let source = fs::read_to_string(dir.path().join("src/b.rs")).unwrap();
+    let source = read(&dir, "src/b.rs");
     assert!(source.contains("lighthouse:"), "{source}");
     let log = log(&dir);
     assert!(

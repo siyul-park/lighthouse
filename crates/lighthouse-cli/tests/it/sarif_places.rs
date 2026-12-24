@@ -2,11 +2,10 @@
 //! reader says when it leaves something out: through the binary, with a fake
 //! tool.
 
-use std::fs;
-
+use crate::support::{lighthouse, read, write};
 use serde_json::{Value, json};
 
-use super::checks::{lighthouse, project, write};
+use super::checks::project;
 use super::command_sarif::{SCRIPT, check, location, result, wrapped, wrapping};
 
 fn log_of(results: Vec<Value>, column_kind: Option<&str>) -> Value {
@@ -113,11 +112,11 @@ fn a_file_the_reader_cannot_read_starts_its_columns_at_one_and_says_so() {
     );
     write(dir.path(), "src/gone.txt", "ab\ncdefghij\n");
     // The check removes a file of the project, which the sandbox forbids.
-    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let config = read(&dir, "lighthouse.toml");
     write(
         dir.path(),
         "lighthouse.toml",
-        &config.replacen("spec = {", "spec = { sandbox = { enabled = false },", 1),
+        config.replacen("spec = {", "spec = { sandbox = { enabled = false },", 1),
     );
     write(
         dir.path(),
@@ -209,7 +208,7 @@ fn findings_of_one_rule_about_different_callees_in_one_place_keep_apart() {
 fn no_output_at_all_is_incomplete_even_when_the_exit_code_is_clean() {
     for code in [0, 1] {
         let dir = project(&wrapping(""));
-        write(dir.path(), "tools/lint.sh", &format!("exit {code}\n"));
+        write(dir.path(), "tools/lint.sh", format!("exit {code}\n"));
         let out = lighthouse(dir.path()).arg("check").output().unwrap();
         assert_eq!(out.status.code(), Some(3), "exit {code}");
         assert!(String::from_utf8_lossy(&out.stdout).contains("printed no SARIF log"));

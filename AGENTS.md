@@ -57,6 +57,8 @@ target/release/lighthouse docs generate --reference  # rewrite the generated doc
 
 Write the failing test first; the steps are in [docs/workflow.md](docs/workflow.md#test-first). Test through the public boundary. When you report a check, give the command and its output.
 
+The tests need the toolchains of the plugins: the Go of `plugins/lang-go/.go-version`, Node 24 or newer with `npm`, and Python 3.11 or newer. A test that misses one fails and says which.
+
 ## Gotchas
 
 - `lighthouse check` fails until `target/plugins` exists, because `lighthouse.toml` names the plugins there. Each worktree has its own.

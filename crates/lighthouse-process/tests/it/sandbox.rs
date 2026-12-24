@@ -353,7 +353,12 @@ except OSError:
 
     let ran = world.run(script, &world.profile(&[]));
 
-    assert_eq!(lines(&ran), ["True", "no terminal"], "{ran:?}");
+    assert_eq!(
+        lines(&ran),
+        ["True", "no terminal"],
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
 }
 
 #[cfg(target_os = "macos")]

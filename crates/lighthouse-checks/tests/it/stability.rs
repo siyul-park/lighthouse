@@ -204,9 +204,7 @@ fn indexed(id: &str, plugin: &Path, files: &[(&str, &str)]) -> System {
 
 #[test]
 fn the_go_provider_indexes_packages_that_reach_each_other() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let system = indexed(
         "lang-go",
         &plugin,

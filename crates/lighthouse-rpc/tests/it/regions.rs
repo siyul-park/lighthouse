@@ -205,9 +205,8 @@ fn regions(language: &str) -> PathBuf {
 
 #[test]
 fn go_regions_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_go() {
-        golden(&regions("go"), &modelled(&regions("go"), &plugin));
-    }
+    let plugin = lighthouse_test_support::lang_go();
+    golden(&regions("go"), &modelled(&regions("go"), &plugin));
 }
 
 #[test]
@@ -218,19 +217,17 @@ fn rust_regions_keep_their_model() {
 
 #[test]
 fn typescript_regions_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_typescript() {
-        golden(
-            &regions("typescript"),
-            &modelled(&regions("typescript"), &plugin),
-        );
-    }
+    let plugin = lighthouse_test_support::lang_typescript();
+    golden(
+        &regions("typescript"),
+        &modelled(&regions("typescript"), &plugin),
+    );
 }
 
 #[test]
 fn python_regions_keep_their_model() {
-    if let Some(plugin) = lighthouse_test_support::lang_python() {
-        golden(&regions("python"), &modelled(&regions("python"), &plugin));
-    }
+    let plugin = lighthouse_test_support::lang_python();
+    golden(&regions("python"), &modelled(&regions("python"), &plugin));
 }
 
 #[test]

@@ -1,46 +1,26 @@
 //! What a check says of fixes: which rule is fixable, by whom and how to
 //! apply it. It computes none; a fix run shows the diff.
 
-use std::fs;
+use crate::support::{CARGO, lighthouse, read};
+use lighthouse_test_support::entry;
 
-use assert_cmd::Command;
 use serde_json::{Value, json};
 use tempfile::TempDir;
-
-use crate::checks::home;
 
 const MISORDERED: &str = "pub fn run() -> u8 {\n    1\n}\n\npub struct Store;\n";
 const BANNER: &str = "// ===== Types =====\n\npub struct Store;\n";
 const DOC: &str = "pub fn undocumented() {}\n";
 
 fn project(source: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    let plugin = lighthouse_test_support::lang_rust();
-    let write = |name: &str, text: &str| {
-        let path = dir.path().join(name);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    };
-    write(
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\"]\n",
-            plugin.to_str().unwrap()
-        )),
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\"]\n",
+        entry(&lighthouse_test_support::lang_rust())
     );
-    write(
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
-    write("src/lib.rs", source);
-    dir
+    crate::support::project(&config, &[("Cargo.toml", CARGO), ("src/lib.rs", source)])
 }
 
 fn check(dir: &TempDir, args: &[&str]) -> String {
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir.path())
-        .envs(home(dir.path()))
+    let out = lighthouse(dir.path())
         .args(["check", "--no-store"])
         .args(args)
         .output()
@@ -87,10 +67,7 @@ fn a_check_marks_what_is_fixable_and_computes_no_fix() {
     );
     assert_eq!(group["check"], json!({"by": "cel", "runs": true}));
     assert!(group.get("brief").is_none(), "a safe fix needs no brief");
-    assert_eq!(
-        fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
-        MISORDERED
-    );
+    assert_eq!(read(&dir, "src/lib.rs"), MISORDERED);
 
     let full = check(&dir, &["--format", "json", "--detail", "full"]);
     let report: Value = serde_json::from_str(full.trim()).unwrap();
@@ -152,28 +129,16 @@ const SHOUT: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  n
 
 #[test]
 fn a_command_fix_that_runs_has_no_brief() {
-    let dir = tempfile::tempdir().unwrap();
-    let write = |name: &str, text: &str| {
-        let path = dir.path().join(name);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    };
     // The sandbox is off, so that the command fix runs on a machine whose
     // sandbox does not work.
-    write(
-        "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
-        ),
+    let dir = crate::support::project(
+        "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
+        &[
+            (".lighthouse/rules/shout.yaml", SHOUT),
+            ("a.txt", "hello\n"),
+        ],
     );
-    write(".lighthouse/rules/shout.yaml", SHOUT);
-    write("a.txt", "hello\n");
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(dir.path())
-        .env("XDG_CONFIG_HOME", dir.path().join(".home"))
-        .env("XDG_DATA_HOME", dir.path().join(".home"))
-        .env("XDG_CACHE_HOME", dir.path().join(".home"))
+    let out = lighthouse(dir.path())
         .args(["check", "--no-store", "--format", "json"])
         .output()
         .unwrap();

@@ -32,7 +32,7 @@ struct Lang {
     /// The suffixes of the files of a case that are indexed.
     exts: &'static [&'static str],
     min_cases: usize,
-    plugin: fn() -> Option<PathBuf>,
+    plugin: fn() -> PathBuf,
     /// A file of `generated/project` and an options table the plugin rejects.
     probe: (&'static str, fn() -> Value),
     manifest_id: &'static str,
@@ -71,7 +71,7 @@ const RUST: Lang = Lang {
     id: "rust",
     exts: &[".rs"],
     min_cases: 16,
-    plugin: || Some(lighthouse_test_support::lang_rust()),
+    plugin: lighthouse_test_support::lang_rust,
     probe: ("src/plain.rs", || json!({ "rust": { "nope": 1 } })),
     manifest_id: "lang-rust",
     globs: &["**/*.rs"],
@@ -365,9 +365,7 @@ fn calls_twice_at_a_place(actual: &Value) -> Vec<String> {
 }
 
 fn golden(lang: &Lang) {
-    let Some(dir) = (lang.plugin)() else {
-        return;
-    };
+    let dir = (lang.plugin)();
     let cases = conformance().join(lang.id);
     let update = env::var_os("UPDATE_GOLDEN").is_some();
     let mut names: Vec<_> = fs::read_dir(&cases)
@@ -434,9 +432,7 @@ fn python_plugin_matches_the_golden_wire_output() {
 #[test]
 fn initialize_declares_the_language_and_checks_the_protocol_version() {
     for lang in LANGS {
-        let Some(dir) = (lang.plugin)() else {
-            continue;
-        };
+        let dir = (lang.plugin)();
         let root = workspace();
         let mut plugin = Plugin::start(&dir, &root);
         let result = plugin.initialize(&root);
@@ -476,9 +472,7 @@ fn initialize_declares_the_language_and_checks_the_protocol_version() {
 #[test]
 fn bad_options_are_reported_as_incomplete_and_the_plugin_keeps_serving() {
     for lang in LANGS {
-        let Some(dir) = (lang.plugin)() else {
-            continue;
-        };
+        let dir = (lang.plugin)();
         let root = conformance()
             .join(lang.id)
             .join("generated/project")
@@ -508,9 +502,7 @@ fn bad_options_are_reported_as_incomplete_and_the_plugin_keeps_serving() {
 #[test]
 fn garbage_on_the_wire_is_answered_with_a_parse_error_and_ends_the_plugin() {
     for lang in LANGS {
-        let Some(dir) = (lang.plugin)() else {
-            continue;
-        };
+        let dir = (lang.plugin)();
         let root = workspace();
         let mut plugin = Plugin::start(&dir, &root);
         plugin.raw("Content-Length: 2\r\n\r\n{]");
@@ -523,9 +515,7 @@ fn garbage_on_the_wire_is_answered_with_a_parse_error_and_ends_the_plugin() {
 #[test]
 fn framing_survives_bodies_larger_than_one_read_and_mixed_case_headers() {
     for lang in LANGS {
-        let Some(dir) = (lang.plugin)() else {
-            continue;
-        };
+        let dir = (lang.plugin)();
         let root = workspace();
         let mut plugin = Plugin::start(&dir, &root);
         let init = json!({
@@ -596,9 +586,7 @@ fn overlays_replace_the_text_a_provider_reads() {
             "::added#function",
         ),
     ] {
-        let Some(dir) = (lang.plugin)() else {
-            continue;
-        };
+        let dir = (lang.plugin)();
         let root = conformance()
             .join(lang.id)
             .join("extents/project")

@@ -83,9 +83,7 @@ fn a_pooled_rust_run_equals_a_run_with_a_plugin_per_example() {
 
 #[test]
 fn a_pooled_go_run_equals_a_run_with_a_plugin_per_example() {
-    let Some(plugin) = lighthouse_test_support::lang_go() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_go();
     let config = Config::parse_inline(&format!(
         "plugins = [{{ id = \"lang-go\", path = {:?} }}]",
         plugin.to_str().unwrap()

@@ -2,53 +2,26 @@
 //! the real language plugins and over a text project with project-local rules
 //! that fix by operation and by command.
 
-use std::{fs, path::Path};
-
-use assert_cmd::Command;
+use crate::support::{CARGO, lighthouse, project, read, write};
 use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::mcp::Client;
 
-/// The binary in `dir`, with the user-level directories kept inside the
-/// project's own scratch space: nothing leaks between tests.
-pub(crate) fn lighthouse(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir)
-        .env("XDG_CONFIG_HOME", dir.join(".home"))
-        .env("XDG_DATA_HOME", dir.join(".home"))
-        .env("XDG_CACHE_HOME", dir.join(".home"));
-    cmd
-}
-
-pub(crate) fn write(dir: &Path, name: &str, text: &str) {
-    let path = dir.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
-
-pub(crate) fn read(dir: &TempDir, name: &str) -> String {
-    fs::read_to_string(dir.path().join(name)).unwrap()
-}
-
-/// A Go project with the design and testing rules; `None` after a skip
-/// message when there is no Go toolchain.
-pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> Option<TempDir> {
-    let plugin = lighthouse_test_support::lang_go()?;
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+/// A Go project with the design and testing rules.
+pub(crate) fn go_project(files: &[(&str, &str)], extra: &str) -> TempDir {
+    let plugin = lighthouse_test_support::lang_go();
+    let dir = project(
+        &format!(
             "plugins = [\"lang-go\"]\nextends = [\"core/recommended\", \"design/recommended\", \"testing/recommended\"]\n{extra}"
-        )),
+        ),
+        &[("go.mod", "module example.com/demo\n\ngo 1.26\n")],
     );
-    write(dir.path(), "go.mod", "module example.com/demo\n\ngo 1.26\n");
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     for (name, text) in files {
-        write(dir.path(), name, text);
+        write(&dir, name, text);
     }
-    Some(dir)
+    dir
 }
 
 pub(crate) fn rust_project(source: &str, extra: &str) -> TempDir {
@@ -67,24 +40,14 @@ fn rust_project_in(source: &str, extra: &str, pack: &str) -> TempDir {
     } else {
         format!(", \"{pack}/recommended\"")
     };
-    let dir = tempfile::tempdir().unwrap();
-    lighthouse_test_support::installed(
-        &dir.path().join(".home"),
-        &lighthouse_test_support::lang_rust(),
-    );
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
+    let dir = project(
+        &format!(
             "plugins = [\"lang-rust\"]\nextends = [\"design/recommended\"{extends_of}]\n{extra}"
-        )),
+        ),
+        &[("Cargo.toml", CARGO), ("src/lib.rs", source)],
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
-    write(dir.path(), "src/lib.rs", source);
+    let plugin = lighthouse_test_support::lang_rust();
+    lighthouse_test_support::installed(&dir.path().join(".home"), &plugin);
     dir
 }
 
@@ -93,9 +56,7 @@ const ORDERED: &str = "package demo\n\ntype Service struct{}\n\nfunc (s *Service
 
 #[test]
 fn dry_run_prints_the_diff_and_changes_nothing() {
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--dry-run"])
@@ -113,9 +74,7 @@ fn dry_run_prints_the_diff_and_changes_nothing() {
 
 #[test]
 fn fix_applies_safe_fixes_and_reports_what_is_left() {
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -137,9 +96,7 @@ fn fix_applies_safe_fixes_and_reports_what_is_left() {
 #[test]
 fn unsafe_fixes_are_previewed_until_asked_for() {
     let banner = "package demo\n\nfunc main() {\n\t_ = helper()\n}\n\n// ---- Helpers ----\nfunc helper() int {\n\treturn 1\n}\n";
-    let Some(dir) = go_project(&[("a.go", banner)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", banner)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -170,15 +127,13 @@ fn unsafe_fixes_are_previewed_until_asked_for() {
 
 #[test]
 fn paths_and_rules_select_what_is_fixed() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", MISORDERED),
             ("sub/b.go", &MISORDERED.replace("demo", "sub")),
         ],
         "",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args([
@@ -198,9 +153,7 @@ fn paths_and_rules_select_what_is_fixed() {
 #[test]
 fn an_unformatted_go_file_is_a_finding_and_its_fix_makes_gofmt_clean() {
     let squashed = "package demo\n\nfunc  helper() int {return 1}\n";
-    let Some(dir) = go_project(&[("a.go", squashed)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", squashed)], "");
 
     let found = lighthouse(dir.path())
         .args([
@@ -242,9 +195,7 @@ fn an_unformatted_go_file_is_a_finding_and_its_fix_makes_gofmt_clean() {
 #[test]
 fn a_reorder_whose_output_is_unformatted_is_applied_with_the_formatting_follow_up() {
     let squashed = "package demo\n\nfunc helper() int { return 1 }\n\ntype Service struct{}\n\nfunc (s *Service) Run() int {\n        return helper()\n}\n";
-    let Some(dir) = go_project(&[("a.go", squashed)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", squashed)], "");
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -262,12 +213,7 @@ fn a_reorder_whose_output_is_unformatted_is_applied_with_the_formatting_follow_u
 
 #[test]
 fn flags_that_only_make_sense_with_fix_are_refused_without_it() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n"),
-    );
+    let dir = project("plugins = []\n", &[]);
 
     for flag in ["--dry-run", "--unsafe-fixes"] {
         lighthouse(dir.path())
@@ -280,15 +226,13 @@ fn flags_that_only_make_sense_with_fix_are_refused_without_it() {
 #[test]
 fn a_rename_is_declined_because_no_provider_has_complete_references_yet() {
     let source = "package demo\n\nfunc doOld() int { return 1 }\n\nfunc Use() int { return doOld() + doOld() }\n";
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", source),
             (".lighthouse/rules/old.yaml", RENAME_RULE),
         ],
         "[rules]\n\"local/old-suffix\" = \"error\"\n",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args(["check", "--fix", "--rule", "local/old-suffix"])
@@ -305,7 +249,7 @@ fn a_rename_is_declined_in_rust_too() {
     write(
         dir.path(),
         ".lighthouse/rules/old.yaml",
-        &RENAME_RULE.replace("endsWith(\\\"Old\\\")", "endsWith(\\\"_old\\\")"),
+        RENAME_RULE.replace("endsWith(\\\"Old\\\")", "endsWith(\\\"_old\\\")"),
     );
 
     lighthouse(dir.path())
@@ -427,15 +371,10 @@ spec:
 "#;
 
 pub(crate) fn text_project(rule: &str) -> TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/shout\" = \"error\"\n"),
-    );
-    write(dir.path(), ".lighthouse/rules/shout.yaml", rule);
-    write(dir.path(), "a.txt", "hello\n");
-    dir
+    project(
+        "plugins = []\n[rules]\n\"local/shout\" = \"error\"\n",
+        &[(".lighthouse/rules/shout.yaml", rule), ("a.txt", "hello\n")],
+    )
 }
 
 #[test]
@@ -447,7 +386,7 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/plain\" = \"error\"\n"),
+        lighthouse_test_support::project("plugins = []\n[rules]\n\"local/plain\" = \"error\"\n"),
     );
     let named = [
         "check",
@@ -612,15 +551,13 @@ spec:
 
 #[test]
 fn a_replace_inserts_a_doc_line_in_go() {
-    let Some(dir) = go_project(
+    let dir = go_project(
         &[
             ("a.go", "package demo\n\nfunc Run() int { return 1 }\n"),
             (".lighthouse/rules/doc.yaml", DOCUMENT_RULE),
         ],
         "[rules]\n\"local/documented\" = \"error\"\n",
-    ) else {
-        return;
-    };
+    );
 
     lighthouse(dir.path())
         .args(["check", "--fix"])
@@ -642,7 +579,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
     write(
         dir.path(),
         ".lighthouse/rules/doc.yaml",
-        &DOCUMENT_RULE.replace("'// '", "'/// '"),
+        DOCUMENT_RULE.replace("'// '", "'/// '"),
     );
 
     lighthouse(dir.path())
@@ -659,9 +596,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
 #[test]
 fn a_run_without_the_store_still_honors_the_committed_rules() {
     let banner = "package demo\n\nfunc main() {\n\t_ = helper()\n}\n\n// ---- Helpers ----\nfunc helper() int {\n\treturn 1\n}\n";
-    let Some(dir) = go_project(&[("a.go", banner)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", banner)], "");
     let found = lighthouse(dir.path())
         .args([
             "check",
@@ -737,9 +672,7 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
         (".lighthouse/rules/broken.yaml", BROKEN_RULE),
     ];
     let enabled = "[rules]\n\"local/broken-name\" = \"error\"\n";
-    let Some(dir) = go_project(&files, enabled) else {
-        return;
-    };
+    let dir = go_project(&files, enabled);
     let fix = [
         "check",
         "--fix",
@@ -791,9 +724,7 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
     );
 
     // Without the broken rule the same project checks to the end.
-    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
-        return;
-    };
+    let dir = go_project(&[("a.go", MISORDERED)], "");
     let complete = Client::start(dir.path())
         .tool(
             "fix",

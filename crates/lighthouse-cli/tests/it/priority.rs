@@ -3,12 +3,13 @@
 //! lowest priority, that follows the fix that won. The fixes are filters
 //! written as shell one-liners, so no real tool but `rustfmt` is run.
 
-use std::fs;
+use crate::support::{CARGO, read, write};
+use lighthouse_test_support::entry;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::{cache_fixtures::write, mcp::Client};
+use crate::mcp::Client;
 
 /// A rule that flags `a.txt` while it says `start`, and whose fix writes
 /// `letter` in its place. `priority` is a line of the fix, or empty.
@@ -76,7 +77,7 @@ fn notes_of(rules: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{enabled}[fix]\n{fix}")),
+        lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{enabled}[fix]\n{fix}")),
     );
     for (name, letter, priority, safety) in rules {
         let line = if *priority == 0 {
@@ -86,8 +87,8 @@ fn notes_of(rules: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
         };
         write(
             dir.path(),
-            &format!(".lighthouse/rules/{name}.yaml"),
-            &rule(name, letter, &line, safety),
+            format!(".lighthouse/rules/{name}.yaml"),
+            rule(name, letter, &line, safety),
         );
     }
     write(dir.path(), "a.txt", "start\n");
@@ -101,7 +102,7 @@ fn fix(dir: &TempDir, path: &str) -> Value {
 }
 
 fn note(dir: &TempDir) -> String {
-    fs::read_to_string(dir.path().join("a.txt")).unwrap()
+    read(dir, "a.txt")
 }
 
 #[test]
@@ -172,16 +173,12 @@ fn a_fix_that_overlaps_the_formatter_wins_and_the_formatting_follows_it() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\n[rules]\n\"core/formatted\" = \"error\"\n\"local/rename\" = \"error\"\n",
-            plugin.to_str().unwrap()
+        lighthouse_test_support::project(&format!(
+            "plugins = [{}]\n[rules]\n\"core/formatted\" = \"error\"\n\"local/rename\" = \"error\"\n",
+            entry(&plugin)
         )),
     );
-    write(
-        dir.path(),
-        "Cargo.toml",
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-    );
+    write(dir.path(), "Cargo.toml", CARGO);
     let rename = rule("rename", "x", "", "safe")
         .replace("grep -q start", "grep -q bad_one")
         .replace("s/start/x/", "s/bad_one/good_one/")
@@ -197,7 +194,7 @@ fn a_fix_that_overlaps_the_formatter_wins_and_the_formatting_follows_it() {
 
     let fixed = fix(&dir, "src/lib.rs");
 
-    let text = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    let text = read(&dir, "src/lib.rs");
     assert_eq!(text, "pub fn good_one() {}\n", "{fixed}");
     // The content fix wins the overlap; the formatter, which lost it, is
     // taken in the round after.

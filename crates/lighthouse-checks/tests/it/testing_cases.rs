@@ -58,10 +58,10 @@ fn judged(plugin: (&str, &Path), files: &[(&str, &str)], rule: &str) -> Judged {
     }
 }
 
-fn go(tests: &str, rule: &str) -> Option<Judged> {
-    let plugin: PathBuf = lighthouse_test_support::lang_go()?;
+fn go(tests: &str, rule: &str) -> Judged {
+    let plugin: PathBuf = lighthouse_test_support::lang_go();
     let test = format!("package sample\n\nimport \"testing\"\n\n{tests}");
-    Some(judged(
+    judged(
         ("lang-go", &plugin),
         &[
             ("go.mod", "module sample\n\ngo 1.23\n"),
@@ -69,19 +69,19 @@ fn go(tests: &str, rule: &str) -> Option<Judged> {
             ("sample_test.go", &test),
         ],
         rule,
-    ))
+    )
 }
 
-fn typescript(tests: &str, rule: &str) -> Option<Judged> {
-    let plugin: PathBuf = lighthouse_test_support::lang_typescript()?;
-    Some(judged(
+fn typescript(tests: &str, rule: &str) -> Judged {
+    let plugin: PathBuf = lighthouse_test_support::lang_typescript();
+    judged(
         ("lang-typescript", &plugin),
         &[
             ("package.json", "{ \"name\": \"demo\" }\n"),
             ("a.test.ts", tests),
         ],
         rule,
-    ))
+    )
 }
 
 const TABLE: &str = "func TestTable(t *testing.T) {
@@ -93,9 +93,7 @@ const TABLE: &str = "func TestTable(t *testing.T) {
 
 #[test]
 fn a_table_test_beside_a_helper_is_no_candidate() {
-    let Some(found) = go(&format!("{TABLE}\nfunc helper() {{}}\n"), STYLE) else {
-        return;
-    };
+    let found = go(&format!("{TABLE}\nfunc helper() {{}}\n"), STYLE);
 
     assert_eq!(found.candidates, []);
 }
@@ -103,9 +101,7 @@ fn a_table_test_beside_a_helper_is_no_candidate() {
 #[test]
 fn a_scenario_test_beside_a_table_test_is_left_to_a_model() {
     let scenario = "func TestOne(t *testing.T) {\n\tt.Run(\"one\", func(t *testing.T) {})\n}\n";
-    let Some(found) = go(&format!("{TABLE}\n{scenario}"), STYLE) else {
-        return;
-    };
+    let found = go(&format!("{TABLE}\n{scenario}"), STYLE);
 
     assert_eq!(found.findings, []);
     assert_eq!(found.candidates.len(), 2, "{:?}", found.candidates);
@@ -127,9 +123,7 @@ func (B) TestOne(t *testing.T) {
 	t.Run(\"one\", func(t *testing.T) {})
 }
 ";
-    let Some(found) = go(tests, STYLE) else {
-        return;
-    };
+    let found = go(tests, STYLE);
 
     assert_eq!(found.candidates, []);
 }
@@ -146,10 +140,8 @@ describe(\"x\", () => {
   });
 });
 ";
-    let Some(depth) = typescript(tests, DEPTH) else {
-        return;
-    };
-    let style = typescript(tests, STYLE).unwrap();
+    let depth = typescript(tests, DEPTH);
+    let style = typescript(tests, STYLE);
 
     assert_eq!(depth.findings, []);
     assert_eq!(style.findings, []);
@@ -175,9 +167,7 @@ fn modifiers_and_default_imports_are_cases() {
     ];
     for (outer, middle, inner) in chains {
         let source = format!("{vitest}{}", nested(outer, middle, inner));
-        let Some(found) = typescript(&source, DEPTH) else {
-            return;
-        };
+        let found = typescript(&source, DEPTH);
         assert_eq!(found.findings, [("a.test.ts".to_owned(), 3)], "{source}");
     }
     let source = format!(
@@ -185,20 +175,20 @@ fn modifiers_and_default_imports_are_cases() {
         nested("test", "test", "test")
     );
     assert_eq!(
-        typescript(&source, DEPTH).unwrap().findings,
+        typescript(&source, DEPTH).findings,
         [("a.test.ts".to_owned(), 3)]
     );
 }
 
 /// Whether the one TypeScript test of `source` is a table, told by whether it
 /// is paired with a scenario test beside it.
-fn is_table(source: &str) -> Option<bool> {
+fn is_table(source: &str) -> bool {
     let source = format!(
         "import {{ describe, it }} from \"vitest\";\n\n{source}\n\ndescribe(\"peer\", () => {{\n  it(\"one\", () => {{}});\n}});\n"
     );
-    let found = typescript(&source, STYLE)?;
+    let found = typescript(&source, STYLE);
     assert_eq!(found.findings, [], "TypeScript has the review arm only");
-    Some(!found.candidates.is_empty())
+    !found.candidates.is_empty()
 }
 
 #[test]
@@ -256,9 +246,7 @@ fn the_style_of_a_typescript_test() {
         ),
     ];
     for (source, table) in cases {
-        let Some(found) = is_table(source) else {
-            return;
-        };
+        let found = is_table(source);
         assert_eq!(found, table, "{source}");
     }
 }
@@ -272,9 +260,7 @@ describe(\"get\", () => {
   it.each([[1]])(\"measures %s\", (n) => {});
 });
 ";
-    let Some(found) = typescript(source, STYLE) else {
-        return;
-    };
+    let found = typescript(source, STYLE);
 
     assert_eq!(found.findings, []);
     assert_eq!(found.candidates, [("a.test.ts".to_owned(), 3)]);
@@ -282,9 +268,7 @@ describe(\"get\", () => {
 
 #[test]
 fn a_parametrized_python_test_beside_a_plain_one_is_left_to_a_model() {
-    let Some(plugin) = lighthouse_test_support::lang_python() else {
-        return;
-    };
+    let plugin = lighthouse_test_support::lang_python();
     let source = "import pytest
 
 
@@ -334,8 +318,8 @@ func ObjectsAreEqual(a, b any) bool { return a == b }
 ";
 
 /// The findings of the poll rule in one test function with `body`.
-fn polled(body: &str) -> Option<Vec<u32>> {
-    let plugin: PathBuf = lighthouse_test_support::lang_go()?;
+fn polled(body: &str) -> Vec<u32> {
+    let plugin: PathBuf = lighthouse_test_support::lang_go();
     let test = format!(
         "package sample
 
@@ -370,7 +354,7 @@ func TestRun(t *testing.T) {{
         ],
         POLL,
     );
-    Some(found.findings.into_iter().map(|(_, line)| line).collect())
+    found.findings.into_iter().map(|(_, line)| line).collect()
 }
 
 /// The code of issue #20: an assertion inside the condition of a default poller.
@@ -382,9 +366,7 @@ fn an_assertion_in_a_testify_poll_is_reported() {
 \t\treturn got == 1
 \t})
 ";
-    let Some(found) = polled(body) else {
-        return;
-    };
+    let found = polled(body);
 
     assert_eq!(found, [14]);
 }
@@ -404,9 +386,7 @@ fn formatted_and_method_pollers_of_testify_are_pollers() {
 \t\treturn true
 \t})
 ";
-    let Some(found) = polled(body) else {
-        return;
-    };
+    let found = polled(body);
 
     assert_eq!(found, [13, 17, 21]);
 }
@@ -418,9 +398,7 @@ fn a_comparison_or_a_constructor_of_testify_asserts_nothing() {
 \t\treturn require.ObjectsAreEqual(1, 1)
 \t})
 ";
-    let Some(found) = polled(body) else {
-        return;
-    };
+    let found = polled(body);
 
     assert_eq!(found, Vec::<u32>::new());
 }

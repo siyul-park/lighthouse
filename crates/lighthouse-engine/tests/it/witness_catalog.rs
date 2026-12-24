@@ -23,12 +23,9 @@ const ORDER: [&str; 4] = [
 #[test]
 #[ignore = "a measurement: run in release with --nocapture"]
 fn the_order_rules_of_the_bundled_catalog() {
-    let (oracle, go) = oracle();
+    let oracle = oracle();
     let catalog = bundled();
     for language in ["rust", "go"] {
-        if language == "go" && !go {
-            continue;
-        }
         for bound in [2, 3] {
             let rules = ORDER
                 .iter()
@@ -63,7 +60,7 @@ fn the_order_rules_of_the_bundled_catalog() {
 #[test]
 #[ignore = "slow: run by `make rules` in release"]
 fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
-    let (oracle, _) = oracle();
+    let oracle = oracle();
     let catalog = bundled();
     let rule = catalog.rule("design/top-down-order").unwrap();
     let cell = Cell {
@@ -94,7 +91,7 @@ fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
 #[test]
 #[ignore = "slow: run by `make rules` in release"]
 fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
-    let (oracle, go) = oracle();
+    let oracle = oracle();
     let catalog = bundled();
     let cel = lighthouse_test_support::cel();
     let orders = |language: &str| -> Vec<(&Rule, Map<String, Value>)> {
@@ -107,9 +104,6 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
     };
     for language in ["rust", "go", "python", "typescript"] {
         let rendered = matches!(language, "rust" | "go");
-        if language == "go" && !go {
-            continue;
-        }
         let rules = orders(language);
         let mut names: Vec<&str> = rules.iter().map(|(d, _)| d.id()).collect();
         names.sort_unstable();
@@ -160,31 +154,18 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
     }
 }
 
-/// An oracle over the bundled catalog and the plugins of Rust and, when a Go
-/// toolchain runs, Go; whether Go is among them.
-fn oracle() -> (Oracle<'static>, bool) {
-    let mut plugins = vec![format!(
-        "{{ id = \"lang-rust\", path = {:?} }}",
-        lang_rust().display().to_string()
-    )];
-    let go = lang_go();
-    if let Some(go) = &go {
-        plugins.push(format!(
-            "{{ id = \"lang-go\", path = {:?} }}",
-            go.display().to_string()
-        ));
-    }
+/// An oracle over the bundled catalog and the plugins of Rust and Go.
+fn oracle() -> Oracle<'static> {
+    let plugins = [("lang-rust", lang_rust()), ("lang-go", lang_go())]
+        .map(|(id, path)| format!("{{ id = \"{id}\", path = {path:?} }}"));
     let config = Config::parse_inline(&format!("plugins = [{}]", plugins.join(", "))).unwrap();
     let config: &'static Config = Box::leak(Box::new(config));
-    (
-        Oracle::new(pooled(registry, config), bundled()),
-        go.is_some(),
-    )
+    Oracle::new(pooled(registry, config), bundled())
 }
 
 #[test]
 fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
-    let (oracle, _) = oracle();
+    let oracle = oracle();
     let catalog = bundled();
     let rule = catalog.rule("design/declaration-groups").unwrap();
     let mut cell = Cell {
@@ -218,7 +199,7 @@ fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
 
 #[test]
 fn a_search_runs_its_members_again_for_other_params_of_an_attribute_and_keeps_them() {
-    let (oracle, _) = oracle();
+    let oracle = oracle();
     let rule = bundled().rule("design/declaration-groups").unwrap();
     let cell = |attributes| Cell {
         language: "rust",

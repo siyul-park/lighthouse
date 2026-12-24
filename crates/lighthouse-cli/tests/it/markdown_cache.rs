@@ -4,15 +4,13 @@
 //! runs again for the files when the project's files or its Markdown change.
 //! Stand-ins log each run they are given.
 
+use crate::support::{lighthouse, write};
+use lighthouse_test_support::entry;
 use lighthouse_test_support::executable;
 use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-
-use assert_cmd::Command;
-
-use crate::{cache_fixtures::write, checks::home};
 
 /// Fails (exit 1) on a file that holds the word BAD, as the real tools do on a
 /// finding, and logs the arguments of each run.
@@ -24,18 +22,14 @@ struct Project {
 }
 
 fn project() -> Project {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lighthouse.toml",
-        &lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-markdown\", path = {:?} }}]\n[sandbox]\nenabled = false\n[rules]\n\"markdown/gfm\" = \"warn\"\n\"markdown/links\" = \"warn\"\n",
-            lighthouse_test_support::lang_markdown().to_str().unwrap()
-        )),
+    let config = format!(
+        "plugins = [{}]\n[sandbox]\nenabled = false\n[rules]\n\"markdown/gfm\" = \"warn\"\n\"markdown/links\" = \"warn\"\n",
+        entry(&lighthouse_test_support::lang_markdown()),
     );
-    write(dir.path(), "a.md", "# A\n");
-    write(dir.path(), "b.md", "# B BAD\n");
-    write(dir.path(), "c.md", "# C\n");
+    let dir = crate::support::project(
+        &config,
+        &[("a.md", "# A\n"), ("b.md", "# B BAD\n"), ("c.md", "# C\n")],
+    );
     let tools = tempfile::tempdir().unwrap();
     for tool in ["markdownlint-cli2", "lychee"] {
         let log = tools.path().join(format!("{tool}.log"));
@@ -54,10 +48,7 @@ fn check(project: &Project) -> String {
             .chain(env::split_paths(&env::var_os("PATH").unwrap())),
     )
     .unwrap();
-    let out = Command::cargo_bin("lighthouse")
-        .unwrap()
-        .current_dir(project.dir.path())
-        .envs(home(project.dir.path()))
+    let out = lighthouse(project.dir.path())
         .env("PATH", path)
         .args(["check", "--no-store", "--format", "json", "--rule"])
         .arg("markdown/gfm")

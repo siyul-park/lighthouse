@@ -1,12 +1,10 @@
 //! The fixes of a check in SARIF.
 
+use crate::support::{lighthouse, read};
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::{
-    fix::{lighthouse, read},
-    fx::{LONG, project},
-};
+use crate::fx::{LONG, project};
 
 /// The `results` of the SARIF of `lighthouse check` with `args` over the
 /// rules that are fixed by an ops fix and by the agent.
