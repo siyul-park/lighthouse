@@ -4,7 +4,7 @@ use lighthouse_protocol::{
 };
 use serde_json::{Value, json};
 
-use crate::{provider, regions};
+use crate::provider;
 
 /// The tree of one YAML document, as the host sees it.
 fn tree_of(host: &str) -> HostTree {
