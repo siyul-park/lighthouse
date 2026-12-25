@@ -115,14 +115,11 @@ impl Source<Value> {
                         "textPointer {target} is not inside the subtree at {pointer}"
                     ));
                 }
-                if pointer_value(&self.ast, target)
+                let held = pointer_value(&self.ast, target)
                     .and_then(Value::as_str)
-                    .is_none()
-                {
-                    return Err(format!(
-                        "textPointer {target} does not resolve to a string scalar"
-                    ));
-                }
+                    .ok_or_else(|| {
+                        format!("textPointer {target} does not resolve to a string scalar")
+                    })?;
                 let target_entry = self
                     .mapping
                     .get(target)
@@ -136,6 +133,14 @@ impl Source<Value> {
                         "textPointer {target} range is outside the source-bearing node {pointer}"
                     ));
                 }
+                (target_entry.text_map.is_some()
+                    || host.get(target_range[0]..target_range[1]) == Some(held))
+                .then_some(())
+                .ok_or_else(|| {
+                    format!(
+                        "the text at {target} is not what the host writes there, and it has no textMap"
+                    )
+                })?;
             }
         }
         Ok(())

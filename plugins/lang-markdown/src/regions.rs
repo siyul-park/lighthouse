@@ -22,12 +22,12 @@ pub(crate) struct Block<'a> {
 
 /// The lines of a block's body in the document, and the text read from them.
 pub(crate) struct Body {
-    /// Where the body lies; the whole lines it was read from when `map` is
-    /// `None`.
+    /// Where the body lies; the whole lines it was read from when a line
+    /// cannot be matched to its source exactly.
     pub(crate) range: [usize; 2],
-    /// Which bytes of the text came from which bytes of the document, `None`
-    /// when a line cannot be matched to its source exactly.
-    pub(crate) map: Option<Vec<TextMapSegment>>,
+    /// Which bytes of the text came from which bytes of the document: one
+    /// segment over the whole when a line cannot be matched.
+    pub(crate) map: Vec<TextMapSegment>,
 }
 
 /// The body of `block`.
@@ -43,7 +43,7 @@ pub(crate) fn locate(lines: &Lines, block: &Block) -> Body {
         let at = lines.start(first);
         return Body {
             range: [at, at],
-            map: Some(Vec::new()),
+            map: Vec::new(),
         };
     }
     let whole = [lines.start(first), lines.end(last)];
@@ -53,11 +53,14 @@ pub(crate) fn locate(lines: &Lines, block: &Block) -> Body {
                 map[0].source_range[0] as usize,
                 map[map.len() - 1].source_range[1] as usize,
             ],
-            map: Some(map),
+            map,
         },
         _ => Body {
             range: whole,
-            map: None,
+            map: vec![TextMapSegment {
+                text_range: [0, block.literal.len() as u32],
+                source_range: whole.map(|at| at as u32),
+            }],
         },
     }
 }

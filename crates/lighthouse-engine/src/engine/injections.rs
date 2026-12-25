@@ -67,6 +67,14 @@ struct Pending {
     payload: Arc<Payload>,
 }
 
+/// Why one selected candidate is no region, and the byte of the host file
+/// where it starts.
+#[derive(Debug)]
+struct Refused {
+    at: Option<u32>,
+    reason: String,
+}
+
 /// What the source trees of a host unit select, under the key it was made for.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Injected {
@@ -238,12 +246,15 @@ impl<'a> Injecting<'a> {
                 let (mut selected, mut incomplete) = (Vec::new(), Vec::new());
                 for index in self.matching(path) {
                     let rule = &self.rules[index];
-                    match select_rule(rule, source_ast, self.named) {
-                        Ok(regions) => selected.extend(regions),
-                        Err(reason) => incomplete.push(Incomplete::new(
-                            path.clone(),
-                            format!("injection {}: {reason}", rule.spec.id),
-                        )),
+                    let regions = select_rule(rule, source_ast, self.named)
+                        .unwrap_or_else(|reason| vec![Err(Refused { at: None, reason })]);
+                    for region in regions {
+                        match region {
+                            Ok(region) => selected.push(region),
+                            Err(refused) => {
+                                incomplete.push(failed(rule, path, &self.files, &refused))
+                            }
+                        }
                     }
                 }
                 (path.clone(), selected, incomplete)
@@ -419,69 +430,108 @@ fn nesting(text: &str) -> usize {
     deepest
 }
 
+/// The `incomplete` entry of what `rule` could not take of the file.
+fn failed(
+    rule: &Injection<'_>,
+    path: &Path,
+    files: &BTreeMap<&Path, &Input>,
+    refused: &Refused,
+) -> Incomplete {
+    let line = refused
+        .at
+        .and_then(|at| Some((at, files.get(path)?)))
+        .map(|(at, input)| {
+            let position = LineIndex::new(&input.text).position(at as usize);
+            format!("line {}: ", position.line)
+        })
+        .unwrap_or_default();
+    Incomplete::new(
+        path.to_path_buf(),
+        format!("injection {}: {line}{}", rule.spec.id, refused.reason),
+    )
+}
+
+/// What each candidate `rule` selects of the file comes to. An error is one of
+/// the rule's own selector, which leaves nothing to take.
 fn select_rule(
     rule: &Injection<'_>,
     source_ast: &Source<Value>,
     named: Named<'_>,
-) -> Result<Vec<Region>, String> {
+) -> Result<Vec<Result<Region, Refused>>, String> {
+    Ok(evaluate_selector(source_ast, "", &rule.select)?
+        .into_iter()
+        .filter_map(|candidate| {
+            let at = placing(source_ast, &candidate.pointer)
+                .and_then(|entry| entry.range)
+                .map(|range| range[0]);
+            region(rule, source_ast, candidate, named)
+                .map_err(|reason| Refused { at, reason })
+                .transpose()
+        })
+        .collect())
+}
+
+/// The region `candidate` is, none for one that is text and not code.
+fn region(
+    rule: &Injection<'_>,
+    source_ast: &Source<Value>,
+    candidate: Selected<'_>,
+    named: Named<'_>,
+) -> Result<Option<Region>, String> {
     let spec = rule.spec;
-    let mut output = Vec::new();
-    for candidate in evaluate_selector(source_ast, "", &rule.select)? {
-        let provider = if let Some(provider) = &spec.language {
-            provider.clone()
-        } else {
-            let selector = rule.language_from.as_ref().ok_or_else(|| {
-                "an injection requires exactly one of language or languageFrom".to_owned()
-            })?;
-            let values = evaluate_selector(source_ast, &candidate.pointer, selector)?;
-            // A candidate with no name, or one no enabled language answers
-            // to, is not code: it is text, and nothing is said of it.
-            let [value] = values.as_slice() else {
-                continue;
-            };
-            let Some(provider) = scalar(value.value)?.as_str().and_then(named) else {
-                continue;
-            };
-            provider
-        };
-
-        let context = resolve_context(spec, source_ast, &candidate)?;
-        let source = resolve_source(spec, source_ast, &candidate)?;
-        let source_text = source
-            .value
-            .as_str()
-            .ok_or_else(|| format!("source pointer {} is not a string scalar", source.pointer))?;
-        let source_entry = placing(source_ast, &source.pointer)
-            .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
-        let source_range = source_entry.range.ok_or_else(|| {
-            format!(
-                "source scalar {} has no original source range",
-                source.pointer
-            )
+    let provider = if let Some(provider) = &spec.language {
+        provider.clone()
+    } else {
+        let selector = rule.language_from.as_ref().ok_or_else(|| {
+            "an injection requires exactly one of language or languageFrom".to_owned()
         })?;
+        let values = evaluate_selector(source_ast, &candidate.pointer, selector)?;
+        // A candidate with no name, or one no enabled language answers
+        // to, is not code: it is text, and nothing is said of it.
+        let [value] = values.as_slice() else {
+            return Ok(None);
+        };
+        let Some(provider) = scalar(value.value)?.as_str().and_then(named) else {
+            return Ok(None);
+        };
+        provider
+    };
 
-        let path = &source_ast.path;
-        let id = format!(
-            "{}:{}:{}:{}:{}:{}",
-            spec.id.len(),
-            spec.id,
-            path.len(),
-            path,
-            candidate.pointer.len(),
-            candidate.pointer
-        );
-        output.push(Region {
-            id,
-            node_pointer: candidate.pointer,
-            provider,
-            syntax: spec.syntax.clone(),
-            context,
-            text: source_text.to_owned(),
-            source_range,
-            text_map: source_entry.text_map.clone(),
-        });
-    }
-    Ok(output)
+    let context = resolve_context(spec, source_ast, &candidate)?;
+    let source = resolve_source(spec, source_ast, &candidate)?;
+    let source_text = source
+        .value
+        .as_str()
+        .ok_or_else(|| format!("source pointer {} is not a string scalar", source.pointer))?;
+    let source_entry = placing(source_ast, &source.pointer)
+        .ok_or_else(|| format!("source scalar {} has no source-map entry", source.pointer))?;
+    let source_range = source_entry.range.ok_or_else(|| {
+        format!(
+            "source scalar {} has no original source range",
+            source.pointer
+        )
+    })?;
+
+    let path = &source_ast.path;
+    let id = format!(
+        "{}:{}:{}:{}:{}:{}",
+        spec.id.len(),
+        spec.id,
+        path.len(),
+        path,
+        candidate.pointer.len(),
+        candidate.pointer
+    );
+    Ok(Some(Region {
+        id,
+        node_pointer: candidate.pointer,
+        provider,
+        syntax: spec.syntax.clone(),
+        context,
+        text: source_text.to_owned(),
+        source_range,
+        text_map: source_entry.text_map.clone(),
+    }))
 }
 
 fn resolve_source<'a>(
@@ -505,19 +555,16 @@ fn resolve_source<'a>(
         let selector = selector
             .and_then(Value::as_str)
             .ok_or_else(|| format!("context.{key}.value must be a selector"))?;
-        let values = evaluate(source_ast, &candidate.pointer, selector)?;
-        if values.len() != 1 {
-            return Err(format!(
-                "context.{key}.value returned {} values; expected exactly one source",
-                values.len()
-            ));
-        }
-        if !values[0].value.is_string() {
+        let value = one(
+            evaluate(source_ast, &candidate.pointer, selector)?,
+            format_args!("context.{key}.value"),
+        )?;
+        if !value.value.is_string() {
             return Err(format!(
                 "context.{key}.value did not return a string scalar"
             ));
         }
-        return Ok(values[0].clone());
+        return Ok(value);
     }
 
     if candidate.value.is_string() {
@@ -582,6 +629,16 @@ fn resolve_context(
     Ok(Value::Object(context))
 }
 
+/// The single value of `values`, which `asked` selected.
+fn one<'a>(
+    values: Vec<Selected<'a>>,
+    asked: std::fmt::Arguments<'_>,
+) -> Result<Selected<'a>, String> {
+    let [value] = <[_; 1]>::try_from(values)
+        .map_err(|values| format!("{asked} returned {} values; expected one", values.len()))?;
+    Ok(value)
+}
+
 fn resolve_identity(
     source_ast: &Source<Value>,
     candidate: &Selected<'_>,
@@ -595,14 +652,12 @@ fn resolve_identity(
         let selector = selector
             .as_str()
             .ok_or_else(|| format!("context.identity.{name} must be a selector"))?;
-        let values = identity_values(source_ast, candidate, selector)?;
-        if values.len() != 1 {
-            return Err(format!(
-                "identity selector {selector} returned {}; expected one value for the selected logical root",
-                values.len()
-            ));
-        }
-        resolved.insert(name.clone(), scalar(values[0].value)?);
+        // Scoped to the logical root of the candidate, which has one.
+        let value = one(
+            identity_values(source_ast, candidate, selector)?,
+            format_args!("identity selector {selector}"),
+        )?;
+        resolved.insert(name.clone(), scalar(value.value)?);
     }
     Ok(Value::Object(resolved))
 }
@@ -629,15 +684,12 @@ fn resolve_variable(
                 let selector = setting
                     .as_str()
                     .ok_or_else(|| format!("context.{context_key}.name must be a selector"))?;
-                let values = evaluate(source_ast, &candidate.pointer, selector)?;
-                if values.len() != 1 {
-                    return Err(format!(
-                        "variable.name selector {selector} returned {}; expected one value",
-                        values.len()
-                    ));
-                }
-                let value = scalar(values[0].value)?;
-                let range = source_range(source_ast, &values[0].pointer)?;
+                let named = one(
+                    evaluate(source_ast, &candidate.pointer, selector)?,
+                    format_args!("variable.name selector {selector}"),
+                )?;
+                let value = scalar(named.value)?;
+                let range = source_range(source_ast, &named.pointer)?;
                 resolved.insert(field.clone(), value);
                 resolved.insert("nameStart".to_owned(), Value::from(range[0]));
                 resolved.insert("nameEnd".to_owned(), Value::from(range[1]));

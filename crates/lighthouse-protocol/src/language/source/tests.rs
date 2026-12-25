@@ -478,3 +478,35 @@ fn keeps_lines_tells_indented_lines_from_folded_and_escaped_ones() {
     ));
     assert!(!kept("a\n\nb", "ab", &[([0, 1], [0, 1]), ([1, 2], [3, 4])]));
 }
+
+#[test]
+fn a_text_without_a_text_map_is_the_bytes_of_its_range() {
+    let source = |text: &str| Source {
+        path: "a.go".to_owned(),
+        ast: serde_json::json!({"text": text}),
+        mapping: BTreeMap::from([
+            (
+                String::new(),
+                Mapping {
+                    range: Some([0, 3]),
+                    text_pointer: Some("/text".to_owned()),
+                    text_map: None,
+                },
+            ),
+            (
+                "/text".to_owned(),
+                Mapping {
+                    range: Some([1, 2]),
+                    ..Mapping::default()
+                },
+            ),
+        ]),
+    };
+    assert_eq!(source("a").validate("\"a\""), Ok(()));
+    assert_eq!(
+        source("b").validate("\"a\""),
+        Err(
+            "the text at /text is not what the host writes there, and it has no textMap".to_owned()
+        )
+    );
+}

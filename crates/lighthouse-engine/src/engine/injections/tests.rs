@@ -106,7 +106,7 @@ fn source_projection_uses_text_pointer_without_searching_values() {
         syntax: None,
         context: None,
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
+    let result = taken(&Injection::new(&rule), &ast, &|_| None).unwrap();
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].node_pointer, "/expr-node");
     assert_eq!(result[0].text, "x > 1");
@@ -142,7 +142,7 @@ fn context_selectors_use_the_documented_scopes() {
             "declared": true
         })),
     };
-    let result = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
+    let result = taken(&Injection::new(&rule), &ast, &|_| None).unwrap();
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].provider, "cel");
     assert_eq!(result[0].text, "x > 1");
@@ -199,10 +199,50 @@ fn unsupported_composite_candidates_are_errors_not_empty_success() {
         context: None,
     };
     assert!(
-        select_rule(&Injection::new(&rule), &ast, &|_| None)
+        taken(&Injection::new(&rule), &ast, &|_| None)
             .unwrap_err()
             .contains("no explicit text_pointer")
     );
+}
+
+#[test]
+fn a_candidate_that_is_no_region_fails_alone() {
+    let ast = Source {
+        path: "doc.yaml".to_owned(),
+        ast: serde_json::json!({"items":[{"expr": "x"}, {"expr": 1}, {"expr": "y"}]}),
+        mapping: BTreeMap::from([
+            ("/items/0/expr".to_owned(), entry([0, 1])),
+            ("/items/1/expr".to_owned(), entry([2, 3])),
+            ("/items/2/expr".to_owned(), entry([4, 5])),
+        ]),
+    };
+    let rule = InjectionSpec {
+        id: "embedded".to_owned(),
+        files: vec!["**/*.yaml".to_owned()],
+        select: "$.items[*].expr".to_owned(),
+        language: Some("cel".to_owned()),
+        language_from: None,
+        syntax: None,
+        context: None,
+    };
+    let found = select_rule(&Injection::new(&rule), &ast, &|_| None).unwrap();
+    let kept: Vec<_> = found.iter().flatten().map(|r| r.text.as_str()).collect();
+    assert_eq!(kept, ["x", "y"]);
+    let failed: Vec<_> = found.iter().filter_map(|r| r.as_ref().err()).collect();
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].at, Some(2));
+}
+
+/// The regions `rule` selects, or what the first candidate that is none says.
+fn taken(
+    rule: &Injection<'_>,
+    ast: &Source<Value>,
+    named: Named<'_>,
+) -> Result<Vec<lighthouse_plugin::Region>, String> {
+    select_rule(rule, ast, named)?
+        .into_iter()
+        .map(|region| region.map_err(|refused| refused.reason))
+        .collect()
 }
 
 /// A YAML-shaped AST of an anchor and an alias of it: the alias points to the
@@ -236,7 +276,7 @@ fn an_alias_is_a_region_of_its_own_on_the_text_of_its_anchor() {
         context: Some(serde_json::json!({"declaration": {}})),
     };
 
-    let found = select_rule(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
+    let found = taken(&Injection::new(&rule), &aliased(), &|_| None).unwrap();
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].node_pointer, "/alias");
@@ -305,7 +345,7 @@ fn named(name: &str) -> Option<String> {
 
 fn analysed(blocks: &[(&str, &str, &[&str])]) -> Vec<(String, Value)> {
     let rule = markdown_rule();
-    select_rule(&Injection::new(&rule), &document(blocks), &named)
+    taken(&Injection::new(&rule), &document(blocks), &named)
         .unwrap()
         .into_iter()
         .map(|source| (source.provider, source.context))
@@ -372,7 +412,7 @@ fn a_fence_in_a_list_is_found_below_the_top_of_the_document() {
     };
     let rule = markdown_rule();
 
-    let found = select_rule(&Injection::new(&rule), &ast, &named).unwrap();
+    let found = taken(&Injection::new(&rule), &ast, &named).unwrap();
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].node_pointer, "/children/0/children/0");
