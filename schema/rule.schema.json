@@ -345,7 +345,7 @@
           "type": "array"
         },
         "follows": {
-          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
+          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. Of a check that is neither `independent` nor `follows`,\nonly a clean answer is kept, unless it is bundled with Lighthouse.",
           "type": "boolean"
         },
         "independent": {
@@ -467,7 +467,7 @@
           "type": "object"
         },
         "follows": {
-          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
+          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. Of a check that is neither `independent` nor `follows`,\nonly a clean answer is kept, unless it is bundled with Lighthouse.",
           "type": "boolean"
         },
         "independent": {
