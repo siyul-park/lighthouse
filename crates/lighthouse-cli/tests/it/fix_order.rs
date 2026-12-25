@@ -165,3 +165,34 @@ fn a_type_with_an_impl_beside_it_stays_and_says_why() {
         "struct Inner;\n\nimpl Inner {\n    fn run(&self) {}\n}\n\npub struct Outer {\n    inner: Inner,\n    plain: Plain,\n}\n\nstruct Plain;\n"
     );
 }
+
+#[test]
+fn a_helper_one_of_whose_callers_it_cannot_follow_stays() {
+    let source = "fn helper() -> u8 {\n    1\n}\n\nfn other() -> u8 {\n    2\n}\n\npub fn first() -> u8 {\n    helper() + other()\n}\n\npub struct Store;\n\nimpl Store {\n    pub fn run(&self) -> u8 {\n        helper()\n    }\n}\n";
+    let params = "params = { shared_after_last_caller = true }";
+    let dir = rust_project(
+        source,
+        &format!("[rules]\n\"{RULE}\" = {{ level = \"warn\", {params} }}\n"),
+    );
+
+    fix(&dir, &[RULE]).stderr(predicate::str::contains(
+        "`helper` and `run` are not in the same block",
+    ));
+
+    let fixed = read(&dir, "src/lib.rs");
+    let at = |item: &str| fixed.find(item).unwrap();
+    assert!(at("fn helper") < at("pub fn first"), "{fixed}");
+    assert!(at("pub fn first") < at("fn other"), "{fixed}");
+}
+
+#[test]
+fn a_type_whose_impl_is_on_one_line_stays_and_says_why() {
+    let source = "struct Inner;\n\nimpl Inner { fn run(&self) {} }\n\npub struct Outer {\n    inner: Inner,\n}\n";
+    let dir = rust_project(source, "");
+
+    fix(&dir, &[RULE]).stderr(predicate::str::contains(
+        "a block of its own holds members of `Inner`",
+    ));
+
+    assert_eq!(read(&dir, "src/lib.rs"), source);
+}

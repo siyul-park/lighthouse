@@ -63,23 +63,31 @@ impl Lowerer<'_> {
     /// is hidden stays; one that cannot move stays too, and `left` says why, or
     /// the error when it is the only one.
     pub(super) fn relocate(&self, moves: &[(&Node, &Node)]) -> Result<Vec<TextEdit>, String> {
-        let mut files: BTreeMap<PathBuf, Scopes> = BTreeMap::new();
+        let mut accepted = Vec::new();
         for &(node, target) in moves {
             if matches!(node, Node::Symbol(id) if self.held.contains(id)) {
                 continue;
             }
             match (self.siblings(node, target), node) {
-                (Ok((moved, target)), _) => files
-                    .entry(moved.symbol.file.clone())
-                    .or_default()
-                    .entry((moved.container, moved.scope.clone()))
-                    .or_default()
-                    .add(moved, target),
+                (Ok(blocks), _) => accepted.push(blocks),
                 (Err(why), Node::Symbol(id)) if moves.len() > 1 => {
                     self.left.borrow_mut().insert(id.clone(), why);
                 }
                 (Err(why), _) => return Err(why),
             }
+        }
+        // Only now: one that cannot go after all it is to go after stays.
+        let mut files: BTreeMap<PathBuf, Scopes> = BTreeMap::new();
+        for (moved, target) in accepted {
+            if self.stays(&moved.symbol.id) {
+                continue;
+            }
+            files
+                .entry(moved.symbol.file.clone())
+                .or_default()
+                .entry((moved.container, moved.scope.clone()))
+                .or_default()
+                .add(moved, target);
         }
         let mut edits = Vec::new();
         for (file, scopes) in &mut files {
@@ -139,7 +147,7 @@ impl Lowerer<'_> {
         if moved.container != after.container || moved.scope != after.scope {
             return Err(apart(name, &after.symbol.name));
         }
-        if self.has_block_apart(&moved) {
+        if self.has_block_apart(&moved)? {
             return Err(format!(
                 "a block of its own holds members of `{name}`, which would not follow it"
             ));
@@ -148,14 +156,20 @@ impl Lowerer<'_> {
     }
 
     /// Whether a block beside the type `block` holds a member of it, as an
-    /// `impl` does.
-    fn has_block_apart(&self, block: &Block) -> bool {
-        block.symbol.kind == SymbolKind::Type
-            && self
-                .project
-                .symbols_in(&block.symbol.file)
-                .filter(|s| s.owner.as_ref() == Some(&block.symbol.id))
-                .filter_map(|s| self.block(&Node::Symbol(s.id.clone())).ok())
-                .any(|member| member.scope.is_none() && member.container != block.container)
+    /// `impl` does, whether or not the member could be moved on its own.
+    fn has_block_apart(&self, block: &Block) -> Result<bool, String> {
+        if block.symbol.kind != SymbolKind::Type {
+            return Ok(false);
+        }
+        let owner = Some(&block.symbol.id);
+        for member in self.project.symbols_in(&block.symbol.file) {
+            if member.owner.as_ref() == owner
+                && self.scope_of(member).is_none()
+                && self.container_of(member)? != block.container
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 }

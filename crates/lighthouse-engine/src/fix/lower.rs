@@ -434,7 +434,7 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Whether a reorder leaves `id` where it is.
+    /// Whether a move or a reorder leaves `id` where it is.
     fn stays(&self, id: &SymbolId) -> bool {
         self.held.contains(id) || self.left.borrow().contains_key(id)
     }
@@ -479,6 +479,19 @@ impl<'a> Lowerer<'a> {
             group: container.group,
             pinned: false,
         })
+    }
+
+    /// The bracket the name of `symbol` sits in, which is known also for one
+    /// that shares its lines with other code.
+    fn container_of(&self, symbol: &Symbol) -> Result<Option<usize>, String> {
+        let outside = || format!("`{}` has no place in its file", symbol.name);
+        let place = self.project.place(&symbol.id).ok_or_else(outside)?;
+        let text = self.sources.text(&symbol.file)?;
+        let starts = self.starts(&symbol.file)?;
+        let range = LineIndex::over(&text, &starts)
+            .range(place.span)
+            .ok_or_else(outside)?;
+        Ok(self.sources.containers(&symbol.file)?.at(range.start).open)
     }
 
     /// `at`, moved up over the comments above it that have their lines to
