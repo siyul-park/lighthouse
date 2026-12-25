@@ -4,7 +4,9 @@
 use std::path::PathBuf;
 
 use crate::support::{json, lighthouse, project, write};
-use lighthouse_test_support::{entry, lang_go, lang_markdown, lang_rust};
+use lighthouse_test_support::{
+    entry, lang_go, lang_markdown, lang_python, lang_rust, lang_typescript,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -127,7 +129,33 @@ const fn rust_broken(
     }
 }
 
-const BROKEN: [BrokenCel; 6] = [
+/// The first argument of every call of `check` of a Python module `q`, and of
+/// a TypeScript one.
+const SCRIPT_PASSED: &str = "$..?(@.to == 'q::check#function').arguments[0]";
+
+const fn python_broken(
+    source: &'static str,
+    select: &'static str,
+    told: [&'static str; 2],
+) -> BrokenCel {
+    BrokenCel {
+        plugin: lang_python,
+        files: [("pyproject.toml", ""), ("q.py", source)],
+        select,
+        told,
+    }
+}
+
+const fn typescript_broken(source: &'static str, told: [&'static str; 2]) -> BrokenCel {
+    BrokenCel {
+        plugin: lang_typescript,
+        files: [("tsconfig.json", "{}"), ("q.ts", source)],
+        select: SCRIPT_PASSED,
+        told,
+    }
+}
+
+const BROKEN: [BrokenCel; 14] = [
     BrokenCel {
         plugin: lang_go,
         files: [
@@ -169,6 +197,50 @@ const BROKEN: [BrokenCel; 6] = [
         "pub fn init() { check(\"1 +\r\n2 +\"); }\r\nfn check(_: &str) {}\r\n",
         RUST_PASSED,
         ["at 1:24 does not parse", "<input>:2:4"],
+    ),
+    // Behind an escape.
+    python_broken(
+        "def check(_): pass\ncheck(\"\\\"a\\\" + )\")\n",
+        SCRIPT_PASSED,
+        ["at 2:8 does not parse", "<input>:1:7"],
+    ),
+    // Two strings that are one, behind a byte order mark and a form feed.
+    python_broken(
+        "\u{feff}def check(_): pass\n\u{c}check(\"1 \" \"+\")\n",
+        SCRIPT_PASSED,
+        ["at 2:9 does not parse", "<input>:1:4"],
+    ),
+    // A string in a call no reference names.
+    python_broken(
+        "import sqlx\nsqlx.query(\"\\\"a\\\" + )\")\n",
+        "$..?(@.kind == 'Call' && @.children[0].name == 'query').arguments[0]",
+        ["at 2:13 does not parse", "<input>:1:7"],
+    ),
+    // Over two lines that end in CRLF.
+    python_broken(
+        "def check(_): pass\r\ncheck(\"\"\"1 +\r\n2 +\"\"\")\r\n",
+        SCRIPT_PASSED,
+        ["at 2:10 does not parse", "<input>:2:4"],
+    ),
+    // Behind an escape.
+    typescript_broken(
+        "function check(_: string) {}\ncheck(\"\\\"a\\\" + )\");\n",
+        ["at 2:8 does not parse", "<input>:1:7"],
+    ),
+    // Behind a byte order mark, which is no column.
+    typescript_broken(
+        "\u{feff}function check(_: string) {} check(\"\\\"a\\\" + )\");\n",
+        ["at 1:37 does not parse", "<input>:1:7"],
+    ),
+    // A template that a tag reads.
+    typescript_broken(
+        "function check(_: TemplateStringsArray) {}\ncheck`\\\"a\\\" + )`;\n",
+        ["at 2:7 does not parse", "<input>:1:7"],
+    ),
+    // Over two lines that end in CRLF.
+    typescript_broken(
+        "function check(_: string) {}\r\ncheck(`1 +\r\n2 +`);\r\n",
+        ["at 2:8 does not parse", "<input>:2:4"],
     ),
 ];
 
@@ -254,60 +326,137 @@ fn a_statement_above_a_cel_string_keeps_the_fingerprints_of_its_findings() {
     assert_eq!(before, after);
 }
 
-/// The same of a Rust crate: the value a CEL string below `above` declares.
-fn rust_fingerprints_below(above: &str) -> Vec<String> {
-    let source = format!(
-        "fn check(_: &str) {{}}\n\npub fn init() {{\n{above}    check(\"[1].map(x, x + 1)\");\n}}\n"
-    );
+/// A host whose CEL strings declare a value below `{above}`, in a function of
+/// its `q`.
+struct Below {
+    plugin: fn() -> PathBuf,
+    files: [&'static str; 2],
+    manifest: &'static str,
+    source: &'static str,
+    statement: &'static str,
+    select: &'static str,
+}
+
+const BELOW: [Below; 3] = [
+    Below {
+        plugin: lang_rust,
+        files: ["Cargo.toml", "q.rs"],
+        manifest: CRATE,
+        source: "fn check(_: &str) {}\n\npub fn init() {\n{above}    check(\"[1].map(x, x + 1)\");\n}\n",
+        statement: "    println!(\"above\");\n",
+        select: RUST_PASSED,
+    },
+    Below {
+        plugin: lang_python,
+        files: ["pyproject.toml", "q.py"],
+        manifest: "",
+        source: "def check(_): pass\n\ndef init():\n{above}    check(\"[1].map(x, x + 1)\")\n",
+        statement: "    print(\"above\")\n",
+        select: SCRIPT_PASSED,
+    },
+    Below {
+        plugin: lang_typescript,
+        files: ["tsconfig.json", "q.ts"],
+        manifest: "{}",
+        source: "function check(_: string) {}\n\nexport function init() {\n{above}  check(\"[1].map(x, x + 1)\");\n}\n",
+        statement: "  console.log(\"above\");\n",
+        select: SCRIPT_PASSED,
+    },
+];
+
+fn fingerprints_of(host: &Below, above: &str) -> Vec<String> {
+    let [manifest, file] = host.files;
     let config = format!(
-        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.rs\"], select = \"{RUST_PASSED}\", language = \"cel\", context = {{ variable = {{ value = \"$.text\" }} }} }}]\n",
-        entry(&lang_rust()),
+        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"q.*\"], select = \"{}\", language = \"cel\", context = {{ variable = {{ value = \"$.text\" }} }} }}]\n",
+        entry(&(host.plugin)()),
+        host.select,
     );
-    let dir = project(&config, &[("Cargo.toml", CRATE), ("q.rs", &source)]);
+    let source = host.source.replace("{above}", above);
+    let dir = project(&config, &[(manifest, host.manifest), (file, &source)]);
     fingerprints(&dir)
 }
 
 #[test]
-fn a_statement_above_a_cel_string_of_a_crate_keeps_its_fingerprints() {
-    let before = rust_fingerprints_below("");
-    let after = rust_fingerprints_below("    println!(\"above\");\n");
+fn a_statement_above_a_cel_string_of_a_code_host_keeps_its_fingerprints() {
+    for host in BELOW {
+        let before = fingerprints_of(&host, "");
+        let after = fingerprints_of(&host, host.statement);
 
-    assert!(!before.is_empty());
-    assert_eq!(before, after);
+        assert!(!before.is_empty(), "{}", host.files[1]);
+        assert_eq!(before, after, "{}", host.files[1]);
+    }
+}
+
+/// A host with a tree above the bound beside a broken string: `deep` nests
+/// further than a tree may, `broken` has CEL that does not parse.
+struct Deep {
+    plugin: fn() -> PathBuf,
+    ext: &'static str,
+    manifest: (&'static str, &'static str),
+    deep: String,
+    broken: &'static str,
+    strings: &'static str,
 }
 
 #[test]
-fn a_rust_file_above_the_bound_costs_only_its_own_injections() {
-    let config = format!(
-        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.rs\"], select = \"$..?(@.kind == 'LitStr')\", language = \"cel\" }}]\n",
-        entry(&lang_rust()),
-    );
-    // Each parenthesis is a node: two levels of JSON.
-    let deep = format!(
-        "pub const DEEP: u8 = {}1{};\n",
-        "(".repeat(300),
-        ")".repeat(300)
-    );
-    let dir = project(
-        &config,
-        &[
-            ("Cargo.toml", CRATE),
-            ("q.rs", "mod deep;\npub const BROKEN: &str = \"1 +\";\n"),
-            ("deep.rs", &deep),
-        ],
-    );
+fn a_file_above_the_bound_costs_only_its_own_injections() {
+    // Each parenthesis or term is a node: two levels of JSON.
+    let sum = vec!["1"; 300].join(" + ");
+    let hosts = [
+        Deep {
+            plugin: lang_rust,
+            ext: "rs",
+            manifest: ("Cargo.toml", CRATE),
+            deep: format!(
+                "pub const DEEP: u8 = {}1{};\n",
+                "(".repeat(300),
+                ")".repeat(300)
+            ),
+            broken: "mod deep;\npub const BROKEN: &str = \"1 +\";\n",
+            strings: "@.kind == 'LitStr'",
+        },
+        Deep {
+            plugin: lang_python,
+            ext: "py",
+            manifest: ("pyproject.toml", ""),
+            deep: format!("DEEP = {sum}\n"),
+            broken: "BROKEN = \"1 +\"\n",
+            strings: "@.kind == 'Constant' && @.text != 'none'",
+        },
+        Deep {
+            plugin: lang_typescript,
+            ext: "ts",
+            manifest: ("tsconfig.json", "{}"),
+            deep: format!("export const DEEP = {sum};\n"),
+            broken: "export const BROKEN = \"1 +\";\n",
+            strings: "@.kind == 'StringLiteral'",
+        },
+    ];
+    for host in hosts {
+        let config = format!(
+            "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.{}\"], select = \"$..?({})\", language = \"cel\" }}]\n",
+            entry(&(host.plugin)()),
+            host.ext,
+            host.strings,
+        );
+        let (q, deep) = (format!("q.{}", host.ext), format!("deep.{}", host.ext));
+        let dir = project(
+            &config,
+            &[host.manifest, (&q, host.broken), (&deep, &host.deep)],
+        );
 
-    let (_, gaps) = said(&checked(&dir));
+        let (_, gaps) = said(&checked(&dir));
 
-    assert_eq!(gaps.len(), 2, "{gaps:?}");
-    assert!(
-        gaps.iter()
-            .any(|gap| gap.0 == json!("deep.rs") && gap.1.contains("nests deeper")),
-        "{gaps:?}"
-    );
-    assert!(
-        gaps.iter()
-            .any(|gap| gap.0 == json!("q.rs") && gap.1.contains("does not parse")),
-        "{gaps:?}"
-    );
+        assert_eq!(gaps.len(), 2, "{gaps:?}");
+        assert!(
+            gaps.iter()
+                .any(|gap| gap.0 == json!(deep) && gap.1.contains("nests deeper")),
+            "{gaps:?}"
+        );
+        assert!(
+            gaps.iter()
+                .any(|gap| gap.0 == json!(q) && gap.1.contains("does not parse")),
+            "{gaps:?}"
+        );
+    }
 }

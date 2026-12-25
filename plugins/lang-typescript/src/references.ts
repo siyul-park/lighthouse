@@ -624,7 +624,7 @@ function importedFromProject(alias: ts.Symbol): boolean {
   return specifier !== undefined && ts.isStringLiteralLike(specifier) && specifier.text.startsWith(".");
 }
 
-function strip(expression: ts.Expression): ts.Expression {
+export function strip(expression: ts.Expression): ts.Expression {
   let current = expression;
   while (
     ts.isParenthesizedExpression(current) ||

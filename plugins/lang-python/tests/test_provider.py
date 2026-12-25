@@ -13,7 +13,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(declared["globs"], ["**/*.{py,pyi}"])
         self.assertEqual(declared["aliases"], ["python", "py", "py3", "python3", "rusthon"])
         self.assertEqual(ALIASES, declared["aliases"])
-        self.assertEqual(declared["capabilities"], ["semantic-references", "calls", "extent", "overlays"])
+        self.assertEqual(declared["capabilities"], ["semantic-references", "calls", "extent", "overlays", "source-ast"])
 
     def test_the_manifest_declares_hash_comments_and_not_the_derived_capability(self):
         declared = language()

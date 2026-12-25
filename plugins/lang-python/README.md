@@ -12,7 +12,7 @@ The Python language provider: parses each file with the `ast` of the interpreter
 - `main.py`, `provider.py`: the entry, and the `Provider` with `manifest()` and `index(params)`; one request is one `Indexing`.
 - `index.py`: one parsed file to one `Fragment`.
 - `project/`: the files and import roots (`files.py`), parsed files (`model.py`), `symtable` scopes (`scopes.py`) and names resolved to declarations (`resolve.py`).
-- Roles, named after the `Fragment` field they fill: `modules.py`, `symbols.py`, `references.py`, `functions.py` (with `flow.py`), `comments.py`, `regions.py`; and `extent.py`, `visibility.py`, `generated.py`.
+- Roles, named after the `Fragment` field they fill: `modules.py`, `symbols.py`, `references.py`, `functions.py` (with `flow.py`), `comments.py`, `regions.py`; `tree.py`, the syntax tree; and `extent.py`, `visibility.py`, `generated.py`.
 
 ## Attributes and capabilities
 
@@ -25,7 +25,9 @@ The Python language provider: parses each file with the `ast` of the interpreter
 | `tests` | `test_*` functions, `Test*` classes, `unittest.TestCase` methods, symbols of kind `test` |
 | `comments` | the span of every comment (the host reads the `@generated` and `DO NOT EDIT` headers) |
 
-Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `calls`, `extent`, `overlays`.
+Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `calls`, `extent`, `overlays`, `source-ast`.
+
+- `source-ast` is the tree of the file as it is written ([the envelope](../../docs/plugin-protocol.md#the-syntax-tree-of-a-code-host)).
 
 ## Project model
 

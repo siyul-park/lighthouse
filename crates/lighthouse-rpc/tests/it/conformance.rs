@@ -93,7 +93,13 @@ const TYPESCRIPT: Lang = Lang {
         "**/*.spec.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "**/__tests__/**",
     ],
-    capabilities: &["semantic-references", "calls", "extent", "overlays"],
+    capabilities: &[
+        "semantic-references",
+        "calls",
+        "extent",
+        "overlays",
+        "source-ast",
+    ],
     comments: ("//", Some(["/*", "*/"]), None),
 };
 
@@ -112,7 +118,13 @@ const PYTHON: Lang = Lang {
         "**/tests/**",
         "**/test/**",
     ],
-    capabilities: &["semantic-references", "calls", "extent", "overlays"],
+    capabilities: &[
+        "semantic-references",
+        "calls",
+        "extent",
+        "overlays",
+        "source-ast",
+    ],
     comments: ("#", None, None),
 };
 
@@ -682,12 +694,12 @@ struct Strings {
     /// The value of each string of the tree, in order, and what the host writes
     /// for each segment of its map: none for one the host writes as it is.
     texts: &'static [(&'static str, &'static [&'static str])],
-    /// An expression whose value no source fixes: one node, with its range
-    /// alone.
-    unfixed: &'static str,
+    /// Expressions whose value no source fixes, or is no text: each one node,
+    /// with its range alone.
+    unfixed: &'static [&'static str],
 }
 
-const STRINGS: [Strings; 2] = [
+const STRINGS: [Strings; 4] = [
     Strings {
         language: "go",
         file: ("go.mod", "module example.com/p\n\ngo 1.26\n"),
@@ -699,7 +711,7 @@ const STRINGS: [Strings; 2] = [
             ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
             ("n", &[]),
         ],
-        unfixed: "\"x\" + name",
+        unfixed: &["\"x\" + name"],
     },
     Strings {
         language: "rust",
@@ -719,7 +731,41 @@ const STRINGS: [Strings; 2] = [
             ("in tokens", &[]),
             ("nm", &["n", "\\x6d"]),
         ],
-        unfixed: "b\"\\xff\"",
+        unfixed: &["b\"\\xff\""],
+    },
+    Strings {
+        language: "typescript",
+        file: ("tsconfig.json", "{}"),
+        source: "\u{feff}// A comment.\r\nconst escaped = \"a\\\"b\\u96ea\";\r\nconst lines = `one\r\ntwo`;\r\nconst joined = \"x\\\r\ny\";\r\nconst pair = '\\uD83D\\uDE00!';\r\ncheck(\"\\\"a\\\" + )\");\r\nconst cooked = tag`n\\x6d`;\r\nconst raw = tag`\\u`;\r\nconst hole = `a ${name}`;\r\nconst sum = \"x\" + name;\r\nconst lone = \"\\ud800\";\r\n",
+        texts: &[
+            ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u96ea"]),
+            ("one\ntwo", &["one", "\r\n", "two"]),
+            ("xy", &["x", "y"]),
+            ("\u{1f600}!", &["\\uD83D\\uDE00", "!"]),
+            ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
+            ("nm", &["n", "\\x6d"]),
+            ("x", &[]),
+        ],
+        unfixed: &["`\\u`", "`a ${name}`", "\"x\" + name", "\"\\ud800\""],
+    },
+    Strings {
+        language: "python",
+        file: ("pyproject.toml", ""),
+        source: "\u{feff}\"\"\"A \\\"doc\\\".\"\"\"\r\nESCAPED = \"a\\\"b\\u96ea\"\r\n\u{c}LINES = \"\"\"one\r\ntwo\"\"\"\r\nJOINED = (\"x\"  # between\r\n    'y')\r\nCONTINUED = \"x\\\r\ny\"\r\nRAW = r\"a\\d\"\r\nUNKNOWN = \"a\\d\"\r\nEMPTY = \"\" \"a\"\r\ncheck(\"\\\"a\\\" + )\")\r\nNAME = b\"n\\x6d\"\r\nBYTES = b\"\\xff\"\r\nHOLE = f\"a {name}\"\r\nSUM = \"z\" + name\r\nLONE = \"\\ud800\"\r\n",
+        texts: &[
+            ("A \"doc\".", &["A ", "\\\"", "doc", "\\\"", "."]),
+            ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u96ea"]),
+            ("one\ntwo", &["one", "\r\n", "two"]),
+            ("xy", &["x", "y"]),
+            ("xy", &["x", "y"]),
+            ("a\\d", &[]),
+            ("a\\d", &[]),
+            ("a", &["a"]),
+            ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
+            ("nm", &["n", "\\x6d"]),
+            ("z", &[]),
+        ],
+        unfixed: &["b\"\\xff\"", "f\"a {name}\"", "\"z\" + name", "\"\\ud800\""],
     },
 ];
 
@@ -801,16 +847,14 @@ fn the_strings_of_a_syntax_tree_are_their_values_at_their_places() {
             .collect();
         assert_eq!(found, expected, "{}", lang.id);
 
-        let (pointer, entry) = source
-            .mapping
-            .iter()
-            .find(|(_, entry)| {
-                entry
-                    .range
-                    .is_some_and(|range| written(range) == case.unfixed)
-            })
-            .unwrap_or_else(|| panic!("{} places no {}", lang.id, case.unfixed));
-        assert_eq!(entry.text_pointer, None, "{}", lang.id);
-        assert_eq!(source.value_at(pointer).unwrap()["text"], Value::Null);
+        for unfixed in case.unfixed {
+            let (pointer, entry) = source
+                .mapping
+                .iter()
+                .find(|(_, entry)| entry.range.is_some_and(|range| written(range) == *unfixed))
+                .unwrap_or_else(|| panic!("{} places no {}", lang.id, unfixed));
+            assert_eq!(entry.text_pointer, None, "{}", lang.id);
+            assert_eq!(source.value_at(pointer).unwrap()["text"], Value::Null);
+        }
     }
 }

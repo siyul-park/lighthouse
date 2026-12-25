@@ -22,6 +22,11 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(found.read("a.py"), "x = 1\n")
         self.assertIsNone(found.read("missing.py"))
 
+    def test_project_host(self):
+        found = project({})
+        self.assertIsNone(found.host("missing.py"))
+        self.assertEqual(Project("/nowhere", {"a.py": "x\r\n"}).host("a.py"), b"x\r\n")
+
     def test_project_read_prefers_overlays_and_reads_regions(self):
         with tempfile.TemporaryDirectory() as root:
             found = Project(root, {"a.py": "overlay\n"}, {"snip/snippet.py": "fence\n"})

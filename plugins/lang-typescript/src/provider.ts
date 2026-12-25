@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type * as sdk from "./sdk/server.ts";
 import { digest } from "./api.ts";
-import { type Found, index } from "./index.ts";
+import ts from "typescript";
+import { addSource, type Found, index, read } from "./index.ts";
+import { treeOf } from "./tree.ts";
 import { isDeclarationFile, slashed } from "./project/paths.ts";
 import { planRegions } from "./regions.ts";
 import type {
@@ -38,7 +40,7 @@ export class Provider implements sdk.Provider {
           testNaming: { prefix: "", snakeCase: false, variants: false, ancestors: false },
         },
         comments: { lineComment: "//", blockComment: ["/*", "*/"] },
-        capabilities: ["semantic-references", "calls", "extent", "overlays"],
+        capabilities: ["semantic-references", "calls", "extent", "overlays", "source-ast"],
         orderedDeclarations: true,
         units: { by: "file", settings: ["tsconfig.json", "jsconfig.json", "package.json"] },
       },
@@ -61,6 +63,10 @@ export class Provider implements sdk.Provider {
     const regions = planRegions(refs);
     const { root, overlays, found } = run;
     const tests = new Set(params.tests ?? []);
+    const trees = new Set(
+      refs.filter((file) => file.sourceAst === true && file.region == null).map((file) => file.path),
+    );
+    run.declarationTrees(trees);
     const regionFragments = index({
       root,
       overlays,
@@ -68,6 +74,7 @@ export class Provider implements sdk.Provider {
       listed: params.files ?? files,
       // A region is a test where the host takes the file that holds it for one.
       tests: new Set([...tests, ...regions.filter((s) => tests.has(s.path)).map((s) => s.rel)]),
+      trees,
       regions,
       result: found,
     });
@@ -80,7 +87,7 @@ export class Provider implements sdk.Provider {
 class Indexing {
   readonly root: string;
   readonly overlays = new Map<string, string>();
-  readonly found: Found = { fragments: [], notices: [], incomplete: [], shapes: new Map() };
+  readonly found: Found = { fragments: [], notices: [], incomplete: [], sources: [], shapes: new Map() };
   /** Files with no analysis to give: declarations, and files that cannot be read. */
   private readonly bare: Fragment[] = [];
   private readonly gaps: Incomplete[] = [];
@@ -107,11 +114,29 @@ class Indexing {
     return admitted;
   }
 
+  /** A declaration file is not analysed, so its tree, which names no call, is parsed here. */
+  declarationTrees(wanted: ReadonlySet<string>): void {
+    for (const rel of wanted) {
+      if (!isDeclarationFile(rel)) continue;
+      const abs = slashed(path.join(this.root, rel));
+      addSource(this.found, rel, () => {
+        const text = this.overlays.get(abs) ?? read(abs);
+        const file = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true);
+        return treeOf(text, file, emptyFragment(rel));
+      });
+    }
+  }
+
   /** The answers for the units: what was found is grouped by path once, for all of them. */
   units(units: readonly UnitRef[], answered: readonly Fragment[]): UnitResult[] {
     const fragments = Map.groupBy([...this.found.fragments, ...this.bare, ...answered], (f) => f.file.path);
+    const sources = Map.groupBy(this.found.sources, (source) => source.path);
     const gaps = Map.groupBy([...this.found.incomplete, ...this.gaps], (gap) => gap.path);
-    return units.map((unit) => this.unit(unit, fragments, gaps));
+    return units.map((unit) => {
+      const trees = (unit.files ?? []).flatMap((file) => sources.get(file.path) ?? []);
+      const result = this.unit(unit, fragments, gaps);
+      return trees.length === 0 ? result : { ...result, sources: trees };
+    });
   }
 
   /** The answer for one unit: its files, or its regions. */

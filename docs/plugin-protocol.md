@@ -187,7 +187,12 @@ Only strings and comments have places in `mapping`. A node with `text` has an en
 quotes or comment marks, and, when those bytes are not the value, a `textMap` with one segment for
 each escape or line end the host writes otherwise. A string that the source does not fix, as a
 concatenation, has an entry with its `range` alone, so that a message can name its line: selecting
-it is an error of that candidate, and no other. Line ends of two bytes are one `\n` of a value.
+it is an error of that candidate, and no other. Line ends of two bytes are one `\n` of a value. So
+is a string whose value is no text, as bytes that are not UTF-8 or half of a surrogate pair.
+
+The `to` of a call is the `to` of the reference the provider states at the name of the callee. A
+comment is a node where the parser's visitor gives one. A file that does not parse has no tree, and
+one that is not UTF-8, or holds a string elsewhere than the parser says, is `incomplete`.
 
 ### Common source selection
 
@@ -1014,12 +1019,11 @@ Rust with a notice.
   written.
 - [The syntax tree](#the-syntax-tree-of-a-code-host) is what `syn::visit` walks, `kind` being the
   name of the `syn` type (`ExprCall`, `ItemFn`, `LitStr`); an enum such as `Expr` or `Item` is no
-  node. The `to` of a call is the symbol id its reference names (`d::check#function`). A `Macro`
-  node holds its path and, when the tokens are expressions, their `arguments`; its strings, and
-  those of an attribute's tokens, are `LitStr`, `LitByteStr` or `LitCStr` nodes even where nothing
-  parses, and nothing else of those tokens is in the tree. A doc comment is an `Attribute` with a
-  `LitStr`, as `syn` reads it. The line ends of a raw string or a comment are `\n`, as `rustc`
-  reads them. A byte or C string whose value is not UTF-8 has no `text`.
+  node. A `Macro` node holds its path and, when the tokens are expressions, their `arguments`; its
+  strings, and those of an attribute's tokens, are `LitStr`, `LitByteStr` or `LitCStr` nodes even
+  where nothing parses, and nothing else of those tokens is in the tree. A doc comment is an
+  `Attribute` with a `LitStr`, as `syn` reads it; a raw one ends its lines with `\n`, as `rustc`
+  reads it.
 
 ## `lang-typescript`
 
@@ -1028,11 +1032,11 @@ Rust with a notice.
 state none unless a rest parameter takes them all.
 
 Reports `semantic-references`, `extent` (from the first decorator or modifier to the last
-token) and `overlays`. Language
+token), `overlays` and `source-ast`. Language
 `typescript`, aliases `typescript`, `ts`, `tsx`, `typescriptreact`, `javascript`, `js`
 and `node` (Linguist's names). It is a Node (24 or newer) process that loads
 TypeScript 6.0.3 from its own `node_modules`, never the one of the project it reads,
-and executes nothing of the project. It does not return `source-ast`. Its units are files; the
+and executes nothing of the project. Its units are files; the
 `api` of a unit is its declarations without the bodies of functions that state a return type,
 and the `api` of the project files it imports, so that a body edit analyzes one file. A unit also
 lists the files that would satisfy a relative import that resolves to none, and a test file the
@@ -1040,6 +1044,12 @@ subject it is named after or the files that would be it. `tsconfig.json`,
 `jsconfig.json` and `package.json` are the settings of every unit.
 
 - Context: no keys; any key is an `incomplete` entry.
+- [The syntax tree](#the-syntax-tree-of-a-code-host) is what `ts.forEachChild` walks, `kind` being
+  the first name of the node's `SyntaxKind` (`CallExpression`, `StringLiteral`,
+  `NoSubstitutionTemplateLiteral`, `JsxText`); punctuation is no node. A tagged template is a call
+  of its tag, the template its argument, with no `text` when it has no cooked value. JSX text and
+  attribute strings have no escapes: their value is what is written, and one with a character
+  reference (`&amp;`) has no `text`.
 - Programs: one per owning `tsconfig.json` or `jsconfig.json` (the nearest above a
   file, or the one a project reference points to); `paths`, `baseUrl` and project
   references resolve as `tsc` does. A file in no project goes in a default program
@@ -1110,14 +1120,18 @@ and `lru_cache`), for a `*` splat that no `*args` takes and the positionals afte
 `**` splats.
 
 Reports `semantic-references`, `extent` (from the first decorator to the last token, or to
-the docstring of an attribute) and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
+the docstring of an attribute), `overlays` and `source-ast`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
 (GitHub Linguist's names). It is a Python process (3.11 or newer, standard library only, always `python3 -I`) that reads
-sources with the `ast` and `symtable` of the interpreter that runs it and never imports or executes the project. It does
-not return `source-ast`. Its units are files; the `api` of a unit is its tree without the bodies of the functions of its
+sources with the `ast` and `symtable` of the interpreter that runs it and never imports or executes the project. Its units are files; the `api` of a unit is its tree without the bodies of the functions of its
 module (a class keeps its methods), and it imports every unit, so a body edit of a function analyzes one file. `pyproject.toml`
 is the setting of every unit. `semantic-references` is partial: only names that scopes, imports and annotations
 settle are `semantic`.
 
+- [The syntax tree](#the-syntax-tree-of-a-code-host) is what `ast.iter_child_nodes` walks, `kind`
+  being the name of the `ast` class (`Call`, `Constant`, `keyword`), in source order; operators and
+  `Load` and `Store` are no nodes. A keyword argument is a `keyword` node with a `name` among the
+  `arguments`. Strings written next to each other are one `Constant`; an f-string or t-string has
+  no `text`, and neither have its constant parts.
 - Context: no keys; any key is an `incomplete` entry. The interpreter is the `python3` on `PATH`; an older one refuses to
   start with a message on stderr.
 - Import roots: the project root, `src` when the layout says so and the package directories `pyproject.toml` declares

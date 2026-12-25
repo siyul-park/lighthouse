@@ -12,7 +12,7 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 - `main.ts`, `provider.ts`: the entry, and the `Provider` with `manifest()` and `index(params)`.
 - `project.ts`, `project/` (`paths.ts`, `selfref.ts`): one program per owning `tsconfig.json` or `jsconfig.json` (project references followed), a default program for files in none, the overlay-aware compiler host.
 - `index.ts`, `index/` (`unit.ts`, `diagnostics.ts`): groups files and fences by program; the fragment of one file.
-- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `references.ts` (with `references/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts`, `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
+- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `references.ts` (with `references/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts`, `comments.ts`, `regions.ts`; `tree.ts`, the syntax tree; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
 
 ## Attributes and capabilities
 
@@ -25,7 +25,9 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...); the outermost one is a test symbol that holds the calls inside it |
 | `comments` | the span of every comment (the host reads the `@generated` header) |
 
-Capabilities: `semantic-references`, `calls`, `extent`, `overlays`.
+Capabilities: `semantic-references`, `calls`, `extent`, `overlays`, `source-ast`.
+
+- `source-ast` is the tree of the file as it is written ([the envelope](../../docs/plugin-protocol.md#the-syntax-tree-of-a-code-host)).
 
 ## Project model
 

@@ -70,12 +70,18 @@ class Project:
             return self.overlays[rel]
         if rel in self.regions:
             return self.regions[rel]
+        data = self.host(rel)
+        return None if data is None else decode(data)
+
+    def host(self, rel: str) -> bytes | None:
+        """The bytes of a file as the host holds them: its overlay, else the disk; None when it cannot be read."""
+        if rel in self.overlays:
+            return self.overlays[rel].encode("utf-8")
         try:
             with open(os.path.join(self.root, rel), "rb") as handle:
-                data = handle.read()
+                return handle.read()
         except OSError:
             return None
-        return decode(data)
 
     def _exists(self, rel: str) -> bool:
         return rel in self.files
