@@ -269,31 +269,14 @@ impl<'a> RuleTester<'a> {
             .is_none_or(|language| *language == example.language || example.language == NEUTRAL)
     }
 
-    /// The shareable projects an example of `language` runs extending: those
-    /// of the catalog whose injections produce that language, in name order.
-    /// What a language is written in is the data of those projects; the
-    /// example never sees the injections of the project that runs it.
-    fn extends(&self, language: &str) -> Vec<String> {
-        self.catalog
-            .projects()
-            .injecting(language)
-            .map(str::to_owned)
-            .collect()
-    }
-
     /// The plugins an example needs that `registry` lacks: those the
     /// projects it extends list, directly or through their own `extends`.
     fn lacking(&self, registry: &Registry, example: &Example) -> Vec<String> {
-        let extends = self.extends(&example.language);
+        let extends = extends(self.catalog, &example.language);
         if extends.is_empty() {
             return Vec::new();
         }
-        let inherited = extending(&extends).and_then(|config| {
-            config
-                .inheriting(self.catalog.projects())
-                .map_err(|e| e.to_string())
-        });
-        inherited.map_or_else(
+        inherited(self.catalog, &extends).map_or_else(
             |_| Vec::new(),
             |config| {
                 config
@@ -446,7 +429,7 @@ impl<'a> RuleTester<'a> {
         rules_config(
             registry,
             &configured,
-            &self.extends(&example.language),
+            &extends(self.catalog, &example.language),
             &example.attributes,
         )
     }
@@ -842,10 +825,21 @@ fn analysis_languages<'a>(
     languages
 }
 
-/// A configuration that extends `projects` and sets nothing else.
-fn extending(projects: &[String]) -> Result<Config, String> {
+/// The shareable projects of `catalog` whose injections produce `language`,
+/// in name order. What a language is written in is their data; an example runs
+/// extending them, and never sees the injections of the project that runs it.
+fn extends(catalog: &Catalog, language: &str) -> Vec<String> {
+    let names = catalog.projects().injecting(language);
+    names.map(str::to_owned).collect()
+}
+
+/// What `projects` and the projects they extend set, as the engine resolves
+/// them.
+fn inherited(catalog: &Catalog, projects: &[String]) -> Result<Config, String> {
     let list = toml::Value::try_from(projects).map_err(|e| e.to_string())?;
-    Config::parse_inline(&format!("extends = {list}")).map_err(|e| e.to_string())
+    Config::parse_inline(&format!("extends = {list}"))
+        .and_then(|config| config.inheriting(catalog.projects()))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

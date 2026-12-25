@@ -4,11 +4,14 @@
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
+use lighthouse_spec::{AttributeParams, Catalog, Rule};
 use serde_json::{Map, Value};
 
 use super::{Alphabet, Language, Scratch, enumerate};
-use crate::{Engine, tester::rules_config};
+use crate::{
+    Engine,
+    tester::{extends, inherited, rules_config},
+};
 
 /// A rule with the params it runs with.
 type Decided<'a> = (&'a Rule, &'a Map<String, Value>);
@@ -33,7 +36,12 @@ pub(super) fn flags(
         .iter()
         .map(|(rule, params)| (*rule, Some(*params)))
         .collect();
-    let config = rules_config(&registry, &rules, &extends(catalog, language), attributes)?;
+    let config = rules_config(
+        &registry,
+        &rules,
+        &extends(catalog, language.id()),
+        attributes,
+    )?;
     let ids: Vec<String> = rules.iter().map(|(d, _)| d.id().to_owned()).collect();
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;
@@ -70,17 +78,6 @@ pub(super) fn flags(
     Ok(flags)
 }
 
-/// The shareable projects that inject `language` into the files of a project:
-/// what a language is written in is their data, and it decides what the
-/// facts of a shape are.
-pub(super) fn extends(catalog: &Catalog, language: Language) -> Vec<String> {
-    catalog
-        .projects()
-        .injecting(language.id())
-        .map(str::to_owned)
-        .collect()
-}
-
 /// The plugins that read the shapes and the CEL libraries the checks call,
 /// with their versions: what moves when a provider or a library does.
 pub(super) fn provider(registry: &Registry) -> String {
@@ -100,14 +97,11 @@ pub(super) fn provider(registry: &Registry) -> String {
 /// The digest of the projects that inject the language, as the engine
 /// resolves them: configuration the params of a rule do not hold.
 pub(super) fn injected(catalog: &Catalog, language: Language) -> Result<String, String> {
-    let extends = extends(catalog, language);
+    let extends = extends(catalog, language.id());
     if extends.is_empty() {
         return Ok(String::new());
     }
-    let list = toml::Value::try_from(&extends).map_err(|why| why.to_string())?;
-    let config = Config::parse_inline(&format!("extends = {list}"))
-        .and_then(|config| config.inheriting(catalog.projects()))
-        .map_err(|why| why.to_string())?;
+    let config = inherited(catalog, &extends)?;
     let hash = blake3::hash(format!("{config:?}").as_bytes());
     Ok(hash.to_hex()[..16].to_owned())
 }

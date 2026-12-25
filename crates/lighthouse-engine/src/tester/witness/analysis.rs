@@ -125,6 +125,12 @@ pub(crate) struct Setting {
     pub(crate) bound: usize,
     pub(crate) tests: bool,
     pub(crate) hook: Option<String>,
+    pub(crate) provenance: Provenance,
+}
+
+/// What a search depends on besides its cell and bound.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub(crate) struct Provenance {
     /// The digest of the text of every package the shapes render to: moves
     /// when the renderer, the alphabet or the enumeration does.
     pub(crate) renderer: String,
@@ -136,15 +142,6 @@ pub(crate) struct Setting {
     /// The digest of the projects that inject the language, which the params
     /// of a rule do not hold (they decide the attributes, not the rule), so
     /// they are part of the key and not of the assumption.
-    pub(crate) injected: String,
-}
-
-/// What a search depends on besides its cell and bound.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Provenance {
-    pub(crate) renderer: String,
-    pub(crate) provider: String,
-    pub(crate) tool: String,
     pub(crate) injected: String,
 }
 
@@ -165,10 +162,7 @@ impl Setting {
             bound,
             tests: alphabet.tests,
             hook: alphabet.hook.map(str::to_owned),
-            renderer: provenance.renderer,
-            provider: provenance.provider,
-            tool: provenance.tool,
-            injected: provenance.injected,
+            provenance,
         }
     }
 }
@@ -201,7 +195,7 @@ pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usi
         Basis::Bounded(Bounded {
             declarations: setting.bound,
             alphabet: describe(language, alphabet),
-            renderer: setting.renderer.clone(),
+            renderer: setting.provenance.renderer.clone(),
             params: flags.keys().cloned().collect(),
         })
     } else {
