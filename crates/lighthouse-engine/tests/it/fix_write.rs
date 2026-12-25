@@ -7,7 +7,7 @@ use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
+use lighthouse_plugin::FixRequest;
 use lighthouse_spec::FixScope;
 
 use crate::support::*;
@@ -134,35 +134,29 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
         fs::set_permissions(dir.path().join("sub"), fs::Permissions::from_mode(0o755)).unwrap();
         return;
     }
-    struct Sub(FixerManifest);
-    impl Fixer for Sub {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let at = lighthouse_model::Position { line: 2, col: 1 };
-            Ok(FixOutcome::Proposed {
-                description: "sub".to_owned(),
-                ops: vec![
-                    EditOp::Replace {
-                        file: request.file.to_owned(),
-                        span: request.finding.unwrap().span,
-                        text: "DONE".to_owned(),
-                    },
-                    EditOp::Replace {
-                        file: "sub/b.toy".into(),
-                        span: lighthouse_model::Span { start: at, end: at },
-                        text: "// x\n".to_owned(),
-                    },
-                ],
-                safety: Safety::Safe,
-            })
-        }
-    }
+    let sub = Fixes::new(fixer("nested/todo"), move |request: &FixRequest| {
+        let at = lighthouse_model::Position { line: 2, col: 1 };
+        Ok(FixOutcome::Proposed {
+            description: "sub".to_owned(),
+            ops: vec![
+                EditOp::Replace {
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
+                    text: "DONE".to_owned(),
+                },
+                EditOp::Replace {
+                    file: "sub/b.toy".into(),
+                    span: lighthouse_model::Span { start: at, end: at },
+                    text: "// x\n".to_owned(),
+                },
+            ],
+            safety: Safety::Safe,
+        })
+    });
     let plugin = Double::new(
         "nested",
         vec![Box::new(Word::new("nested/todo", "TODO"))],
-        vec![Box::new(Sub(fixer("nested/todo")))],
+        vec![Box::new(sub)],
     );
     let engine = engine_of(&dir, &[plugin], r#""nested/todo" = "error""#);
     let plan = plan_of("nested/todo", "nested/todo", Safety::Safe);

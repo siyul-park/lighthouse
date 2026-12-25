@@ -12,7 +12,7 @@ use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
+use lighthouse_plugin::FixRequest;
 use lighthouse_spec::FixScope;
 
 use crate::support::*;
@@ -21,45 +21,39 @@ use crate::support::*;
 /// what `replace` makes of the first `TODO` of the file: the report of the run.
 fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engine::FixReport {
     let dir = project(text);
-    struct Grow(FixerManifest, fn(&str) -> String);
-    impl Fixer for Grow {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let first = request
-                .text
-                .lines()
-                .position(|l| l.contains("TODO"))
-                .unwrap_or(0);
-            let col = request
-                .text
-                .lines()
-                .nth(first)
-                .and_then(|l| l.find("TODO"))
-                .unwrap_or(0);
-            let at = |col: usize| lighthouse_model::Position {
-                line: u32::try_from(first + 1).unwrap(),
-                col: u32::try_from(col + 1).unwrap(),
-            };
-            Ok(FixOutcome::Proposed {
-                description: "grow".to_owned(),
-                ops: vec![EditOp::Replace {
-                    file: request.file.to_owned(),
-                    span: lighthouse_model::Span {
-                        start: at(col),
-                        end: at(col + "TODO".len()),
-                    },
-                    text: (self.1)(request.text),
-                }],
-                safety: Safety::Safe,
-            })
-        }
-    }
+    let grow = Fixes::new(fixer("grow/grow"), move |request: &FixRequest| {
+        let first = request
+            .text
+            .lines()
+            .position(|l| l.contains("TODO"))
+            .unwrap_or(0);
+        let col = request
+            .text
+            .lines()
+            .nth(first)
+            .and_then(|l| l.find("TODO"))
+            .unwrap_or(0);
+        let at = |col: usize| lighthouse_model::Position {
+            line: u32::try_from(first + 1).unwrap(),
+            col: u32::try_from(col + 1).unwrap(),
+        };
+        Ok(FixOutcome::Proposed {
+            description: "grow".to_owned(),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: lighthouse_model::Span {
+                    start: at(col),
+                    end: at(col + "TODO".len()),
+                },
+                text: replace(request.text),
+            }],
+            safety: Safety::Safe,
+        })
+    });
     let plugin = Double::new(
         "grow",
         vec![Box::new(Word::new("grow/todo", "TODO"))],
-        vec![Box::new(Grow(fixer("grow/grow"), replace))],
+        vec![Box::new(grow)],
     );
     let engine = engine_of(&dir, &[plugin], r#""grow/todo" = "warn""#);
     let plan = plan_of("grow/todo", "grow/grow", Safety::Safe);
