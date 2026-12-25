@@ -271,6 +271,13 @@ impl Session {
         Ok(registry)
     }
 
+    /// The rule `id` of the catalog.
+    pub(crate) fn rule(&self, id: &str) -> Result<&lighthouse_spec::Rule> {
+        self.catalog
+            .rule(id)
+            .ok_or_else(|| format!("unknown rule `{id}`").into())
+    }
+
     /// The language plugins the config lists, started once, and the registry
     /// with them. More registries can be built from them with
     /// [`registry`](Self::registry); they share the processes, which end with

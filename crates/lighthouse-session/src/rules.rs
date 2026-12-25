@@ -99,8 +99,13 @@ pub struct RuleTest {
 
 /// What a rule test learned that its report does not carry: the
 /// structured form of what `rule check` tells.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub(crate) struct Analysis {
+    /// The processes the examples ran on, for what runs them again.
+    pub(crate) plugins: Vec<Started>,
+    /// What each example of each rule reported, by rule and example, before
+    /// suppression.
+    pub(crate) reported: crate::compare::Findings,
     /// The conflicts the examples declare and still have, by language.
     pub(crate) declared: Vec<(String, Vec<Conflict>)>,
     /// The contradictions found among the rules, settled or not.
@@ -358,7 +363,8 @@ pub(crate) fn test_catalog(
     skipped.extend(lacking.iter().map(|(plugin, examples)| {
         format!("plugin `{plugin}` is not available: {examples} example(s) not run")
     }));
-    let analysis = found.analysis;
+    let mut analysis = found.analysis;
+    analysis.plugins = plugins;
     let test = RuleTest {
         rules: rules.len(),
         languages: languages.len(),
@@ -384,7 +390,7 @@ pub(crate) fn test_catalog(
 /// that an example is judged the same on any machine: modules are read as the
 /// example's `go.mod` says, and nothing is fetched. The build cache is the
 /// user's own, which is shared by every example and keyed by content.
-pub(crate) fn hermetic_go() -> Vec<(String, String)> {
+fn hermetic_go() -> Vec<(String, String)> {
     vec![
         ("GOFLAGS".to_owned(), "-mod=mod".to_owned()),
         ("GOPROXY".to_owned(), "off".to_owned()),

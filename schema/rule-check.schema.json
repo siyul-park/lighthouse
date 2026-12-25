@@ -58,10 +58,10 @@
     "changed": {
       "description": "Where the rule reports otherwise than the version the project has, in\neach language; only for a document whose id the project has.",
       "items": {
-        "description": "Two sets of findings on the same subjects, in one language.",
+        "description": "How a rule and the version in force differ in one language.",
         "properties": {
           "differing": {
-            "description": "How many of `subjects` only one of the two reports; none where the\nother rule reports them all.",
+            "description": "How many of them only one of the two does.",
             "format": "uint",
             "minimum": 0,
             "type": "integer"
@@ -70,32 +70,27 @@
             "type": "string"
           },
           "onlyHere": {
-            "description": "Where only this rule reports, the first few.",
+            "description": "Where only the new version reports, the first few.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "onlyThere": {
-            "description": "Where only the other one does, the first few.",
+            "description": "Where only the version in force does, the first few.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "subjects": {
-            "description": "How many subjects were compared: those this rule reports on, or for\na changed rule those either version does.",
+            "description": "How many subjects either version reports.",
             "format": "uint",
             "minimum": 0,
             "type": "integer"
-          },
-          "with": {
-            "description": "The other rule, or the rule itself for the version in force.",
-            "type": "string"
           }
         },
         "required": [
-          "with",
           "language",
           "subjects",
           "differing",
@@ -188,41 +183,27 @@
       "type": "array"
     },
     "impliedBy": {
-      "description": "The rules in force that report every subject this one reports, on\nthe project and the examples of this rule. Empirical: none reported\notherwise among the subjects counted.",
+      "description": "The rules in force that report every subject this one reports, on\nthe project and the examples of this rule, when it reports at least\n5. Empirical: none reported otherwise among the subjects counted.",
       "items": {
-        "description": "Two sets of findings on the same subjects, in one language.",
+        "description": "A rule in force that reports every subject another does, in one language.",
         "properties": {
-          "differing": {
-            "description": "How many of `subjects` only one of the two reports; none where the\nother rule reports them all.",
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          },
           "language": {
             "type": "string"
           },
-          "onlyHere": {
-            "description": "Where only this rule reports, the first few.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "onlyThere": {
-            "description": "Where only the other one does, the first few.",
+            "description": "Where only `with` reports, the first few.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "subjects": {
-            "description": "How many subjects were compared: those this rule reports on, or for\na changed rule those either version does.",
+            "description": "How many subjects the other rule reports, all of them `with` too.",
             "format": "uint",
             "minimum": 0,
             "type": "integer"
           },
           "with": {
-            "description": "The other rule, or the rule itself for the version in force.",
             "type": "string"
           }
         },
@@ -230,8 +211,6 @@
           "with",
           "language",
           "subjects",
-          "differing",
-          "onlyHere",
           "onlyThere"
         ],
         "type": "object"

@@ -16,6 +16,9 @@ use crate::fixture::{UNSANDBOXED, project, project_with, session, write};
 /// How many files the project has beyond the one its rule fails.
 const NOTES: usize = 25;
 
+/// The fewest subjects a comparison says something about.
+const MIN_SUBJECTS: usize = 5;
+
 /// A rule that fails the same files as `local/short` under another name.
 fn again() -> Value {
     json!({
@@ -55,6 +58,13 @@ fn longer_than(name: &str, lines: usize) -> Value {
     rule["spec"]["examples"][0]["files"][0]["body"] = json!(note(lines + 1));
     rule["spec"]["examples"][1]["files"][0]["body"] = json!(note(lines));
     rule
+}
+
+/// Writes files of `body` enough to compare rules on.
+fn notes(dir: &Path, extension: &str, body: &str) {
+    for n in 1..MIN_SUBJECTS {
+        write(dir, &format!("note-{n}.{extension}"), body);
+    }
 }
 
 fn checked(dir: &Path, target: Target) -> RuleCheck {
@@ -106,18 +116,12 @@ fn a_stricter_copy_is_implied_and_the_looser_rule_is_not() {
 }
 
 #[test]
-fn a_few_subjects_are_too_few_to_tell() {
+fn too_few_subjects_say_nothing_of_what_implies() {
     let dir = project("warn");
 
     let check = checked(dir.path(), Target::Document(longer_than("longer", 2)));
 
-    assert_eq!(
-        implied(&check),
-        [
-            "implied by local/short [text]: it reports all 2 subject(s) of local/longer; no witness in 2 subject(s); too few to tell"
-        ],
-        "the example and the note of the project"
-    );
+    assert!(check.implied_by.is_empty(), "{:?}", check.implied_by);
 }
 
 #[test]
@@ -135,8 +139,15 @@ fn a_rule_is_compared_at_the_params_of_the_project() {
     write_rule(dir.path(), "limit", &limit);
     // Nothing of the project is reported: the example alone tells them apart.
     write(dir.path(), "a.txt", "a\n");
+    let mut longer = longer_than("longer", 2);
+    let examples = longer["spec"]["examples"].as_array_mut().unwrap();
+    for n in 1..MIN_SUBJECTS {
+        let mut again = examples[0].clone();
+        again["name"] = json!(format!("long-{n}"));
+        examples.push(again);
+    }
 
-    let check = checked(dir.path(), Target::Document(longer_than("longer", 2)));
+    let check = checked(dir.path(), Target::Document(longer));
 
     let by: Vec<_> = check.implied_by.iter().map(|c| c.with.as_str()).collect();
     assert_eq!(
@@ -153,12 +164,14 @@ fn a_model_rule_is_undecided_and_implies_nothing() {
     peer["metadata"]["name"] = json!("local/peer");
     peer["spec"]["check"] = json!({ "type": "model", "select": "file" });
     write_rule(dir.path(), "peer", &peer);
+    notes(dir.path(), "txt", "a\na\na\n");
 
     let other = checked(dir.path(), Target::Document(again()));
     let own = checked(dir.path(), Target::Id("local/peer".to_owned()));
 
     assert_eq!(other.undecided, ["local/peer"]);
-    assert!(other.implied_by.iter().all(|c| c.with != "local/peer"));
+    let by: Vec<_> = other.implied_by.iter().map(|c| c.with.as_str()).collect();
+    assert_eq!(by, ["local/short"]);
     assert_eq!(own.verdict, CheckVerdict::Undecided);
     assert_eq!(own.reason.as_deref(), Some("only a model decides it"));
     assert_eq!(own.code(), 0);
@@ -183,6 +196,7 @@ fn an_abstaining_rule_is_compared_and_undecided() {
     let mut unsure = longer_than("unsure", 2);
     unsure["spec"]["check"]["abstain"] = json!("object.lines == 2");
     write_rule(dir.path(), "unsure", &unsure);
+    notes(dir.path(), "txt", "a\na\na\n");
 
     let check = checked(dir.path(), Target::Document(again()));
 
@@ -222,11 +236,12 @@ fn a_finding_a_directive_allows_still_counts() {
         "b.yaml",
         "# lighthouse:disable local/peer -- kept\na: 1\nb: 2\n",
     );
+    notes(dir.path(), "yaml", "a: 1\nb: 2\n");
 
     let check = checked(dir.path(), Target::Document(marked("mine")));
 
     assert_eq!(check.implied_by.len(), 1, "{check:?}");
-    assert_eq!(check.implied_by[0].subjects, 2);
+    assert_eq!(check.implied_by[0].subjects, MIN_SUBJECTS + 1);
 }
 
 #[test]
@@ -242,6 +257,47 @@ fn a_changed_operator_names_the_place() {
     assert_eq!(
         lines,
         ["changed [text]: 1 of 3 subject(s) differ: example short a.txt:1 only now"]
+    );
+}
+
+#[test]
+fn examples_the_two_versions_name_alike_are_two_subjects() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    write_rule(dir.path(), "longer", &longer_than("longer", 2));
+    // Both call their invalid example `long`, of other files: the old one's
+    // three lines are no longer reported, the new one's five still are.
+    let tighter = longer_than("longer", 4);
+
+    let check = checked(dir.path(), Target::Document(tighter));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        [
+            "changed [text]: 3 of 4 subject(s) differ: a.txt:1 no longer, example short a.txt:1 no longer, example long a.txt:1 no longer"
+        ]
+    );
+}
+
+#[test]
+fn the_version_in_force_is_run_on_its_own_examples() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    write_rule(dir.path(), "longer", &longer_than("longer", 2));
+    // The names are swapped: what the test of the new version found under a
+    // name says nothing of the old version's example of that name.
+    let mut tighter = longer_than("longer", 3);
+    tighter["spec"]["examples"][0]["name"] = json!("short");
+    tighter["spec"]["examples"][1]["name"] = json!("long");
+    tighter["spec"]["examples"][1]["files"][0]["body"] = json!("a\n");
+
+    let check = checked(dir.path(), Target::Document(tighter));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        [
+            "changed [text]: 2 of 3 subject(s) differ: a.txt:1 no longer, example long a.txt:1 no longer"
+        ]
     );
 }
 
@@ -712,4 +768,40 @@ fn a_rule_about_rules_is_compared_on_the_rules_its_examples_plant() {
     );
 
     assert_eq!(check.reason, None, "{check:?}");
+}
+
+#[test]
+fn a_line_both_versions_give_is_told_once() {
+    let dir = project_with(
+        "warn",
+        &format!("\"local/broken\" = \"warn\"\n{UNSANDBOXED}"),
+    );
+    let broken = |most: usize| {
+        let mut rule = longer_than("broken", 2);
+        rule["spec"]["params"] = json!({ "properties": {
+            "most": { "type": "integer", "default": most, "description": "Unused." }
+        } });
+        rule["spec"]["check"] = json!({ "type": "command", "command": ["false"] });
+        let mut second = rule["spec"]["examples"][0].clone();
+        second["name"] = json!("another");
+        second["files"][0]["body"] = json!("b\n");
+        rule["spec"]["examples"]
+            .as_array_mut()
+            .expect("examples")
+            .push(second);
+        rule
+    };
+    write_rule(dir.path(), "broken", &broken(1));
+
+    let check = checked(dir.path(), Target::Document(broken(2)));
+
+    let mut told = check.incomplete.clone();
+    told.sort_unstable();
+    told.dedup();
+    assert_eq!(
+        told.len(),
+        check.incomplete.len(),
+        "{:#?}",
+        check.incomplete
+    );
 }

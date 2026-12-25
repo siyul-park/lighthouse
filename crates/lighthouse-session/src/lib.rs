@@ -38,7 +38,7 @@ pub mod signal;
 
 pub use authoring::{Authored, create_rule, replace_rule};
 pub use check::{CheckReport, CheckRequest, Checked, check};
-pub use compare::Compared;
+pub use compare::{Changed, Implied};
 pub use convert::{Conversion, convert};
 pub use descriptor::Fixing;
 pub use docs::{configured_docs, contained};

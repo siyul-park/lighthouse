@@ -124,7 +124,7 @@ impl Target {
             && session
                 .catalog
                 .rule(&finding.rule)
-                .and_then(|rule| compare::selected(rule, Some(language)))
+                .and_then(|rule| compare::selected(rule, language))
                 == Some(SubjectKind::File);
         let verb = if file_form {
             "disable"

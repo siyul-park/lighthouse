@@ -208,11 +208,11 @@ the enabled rules on the same subject and language that a model decides some par
 Rules are also compared by running them: over a run of the project with the rule enabled
 and over the examples, each rule at the params of the project, and on findings before
 suppression. `impliedBy` lists the rules in force that report every subject this one does,
-with the `subjects` looked at and, in `onlyThere`, where only the other one reports.
-`changed`, for a document whose id the project has, tells by language where the rule
+when it reports at least 5, with the `subjects` looked at and, in `onlyThere`, where only
+the other one reports. `changed`, for a document whose id the project has, tells by language where the rule
 reports otherwise than that version (`onlyHere` now only, `onlyThere` no longer). Both are
 witnesses or their absence among N subjects, never a proof or a finding, and under 5
-subjects the text says it is too few to tell. What a model decides is not compared.
+subjects `changed` says it is too few to tell. What a model decides is not compared.
 
 The check costs a check of the whole project and the examples; a changed rule adds a
 check of the project for that rule alone, and its examples, once for each version; a comparison that did not finish is told in `incomplete`

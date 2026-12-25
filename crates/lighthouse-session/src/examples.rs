@@ -145,6 +145,10 @@ fn merge(units: Vec<Unit>) -> Found {
         found.lacking.extend(unit.tested.lacking);
         found.review.extend(prefixed(unit.tested.review));
         found.spent += unit.tested.spent;
+        for (example, findings) in unit.tested.reported {
+            let at = (unit.rule.clone(), example);
+            found.analysis.reported.insert(at, findings);
+        }
         let total = unit.tested.spent.total();
         found.per_unit.push((unit.rule, language.clone(), total));
         found.failures.extend(prefixed(unit.tested.failures));

@@ -18,8 +18,8 @@ use serde_json::Value;
 use crate::{
     Result, Session, active_rules,
     authoring::{complete, layer, local_name},
-    compare::{self, Compared, share_a_kind},
-    rules::{RuleTest, left_to_models, test_catalog},
+    compare::{self, Changed, Implied, share_a_kind},
+    rules::{Analysis, RuleTest, left_to_models, test_catalog},
 };
 
 /// What `rule check` checks.
@@ -98,13 +98,13 @@ pub struct RuleCheck {
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
     /// The rules in force that report every subject this one reports, on
-    /// the project and the examples of this rule. Empirical: none reported
-    /// otherwise among the subjects counted.
-    pub implied_by: Vec<Compared>,
+    /// the project and the examples of this rule, when it reports at least
+    /// 5. Empirical: none reported otherwise among the subjects counted.
+    pub implied_by: Vec<Implied>,
     /// Where the rule reports otherwise than the version the project has, in
     /// each language; only for a document whose id the project has.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub changed: Vec<Compared>,
+    pub changed: Vec<Changed>,
     /// Why nothing was compared or searched, when the verdict is
     /// `undecided`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -293,9 +293,18 @@ impl RuleCheck {
                 .iter()
                 .map(|line| format!("not searched: {line}")),
         );
-        told.extend(self.changed.iter().map(Compared::changed_line));
+        told.extend(self.changed.iter().map(Changed::changed_line));
         (!told.is_empty())
             .then(|| format!("checked against the rules in force: {}", told.join("; ")))
+    }
+
+    /// Tells why analyses did not run in full, each line once.
+    fn unfinished(&mut self, lines: impl IntoIterator<Item = String>) {
+        for line in lines {
+            if !self.incomplete.contains(&line) {
+                self.incomplete.push(line);
+            }
+        }
     }
 
     /// The worst of what was found: a contradiction no rule settles,
@@ -320,9 +329,9 @@ impl RuleCheck {
 pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<RuleCheck> {
     let document = matches!(target, Target::Document(_));
     let (candidate, id) = overlay(session, target)?;
-    let (mut check, _) = examine(&candidate, &id, detail, true)?;
+    let (mut check, _, analysis) = examine(&candidate, &id, detail, true)?;
     if document && session.catalog.rule(&id).is_some() {
-        compare_versions(&mut check, session, &candidate)?;
+        compare_versions(&mut check, session, &candidate, &analysis)?;
     }
     Ok(check)
 }
@@ -334,22 +343,20 @@ pub(crate) fn compare_versions(
     check: &mut RuleCheck,
     session: &Session,
     candidate: &Session,
+    analysis: &Analysis,
 ) -> Result<()> {
     // The version the project has is compared as it would be once accepted.
-    let old = session
-        .catalog
-        .rule(&check.rule)
-        .map(|rule| serde_norway::from_str::<Value>(&Catalog::rule_text(rule)))
-        .ok_or_else(|| format!("unknown rule `{}`", check.rule))??;
+    let old = Catalog::rule_text(session.rule(&check.rule)?);
+    let old = serde_norway::from_str::<Value>(&old)?;
     let (before, _) = overlay(session, Target::Document(old))?;
-    match compare::changed(&before, candidate, &check.rule) {
-        Ok(found) => {
-            check.changed = found.compared;
-            check.incomplete.extend(found.unfinished);
+    match compare::changed(&before, candidate, &check.rule, analysis) {
+        Ok((changed, unfinished)) => {
+            check.changed = changed;
+            check.unfinished(unfinished);
         }
-        Err(why) => check
-            .incomplete
-            .push(format!("the version in force could not be compared: {why}")),
+        Err(why) => {
+            check.unfinished([format!("the version in force could not be compared: {why}")]);
+        }
     }
     Ok(())
 }
@@ -364,11 +371,8 @@ pub(crate) fn examine(
     id: &str,
     detail: Detail,
     compared: bool,
-) -> Result<(RuleCheck, RuleTest)> {
-    let rule = candidate
-        .catalog
-        .rule(id)
-        .ok_or_else(|| format!("unknown rule `{id}`"))?;
+) -> Result<(RuleCheck, RuleTest, Analysis)> {
+    let rule = candidate.rule(id)?;
     let mut check = RuleCheck {
         rule: id.to_owned(),
         ..RuleCheck::default()
@@ -377,9 +381,9 @@ pub(crate) fn examine(
     if !rule.automated() {
         check.reason = Some(why_undecided(rule).to_owned());
         check.verdict = check.worst_verdict();
-        return Ok((check, RuleTest::default()));
+        return Ok((check, RuleTest::default(), Analysis::default()));
     }
-    let (mut test, analysis) =
+    let (mut test, mut analysis) =
         test_catalog(candidate, &candidate.catalog, &[id.to_owned()], None, None)?;
     // A contradiction is the check's to tell, and only a new one is refused.
     test.failures
@@ -389,8 +393,7 @@ pub(crate) fn examine(
         .iter()
         .map(|c| contradiction(c, id, detail))
         .collect();
-    check.conflicts = analysis
-        .declared
+    check.conflicts = std::mem::take(&mut analysis.declared)
         .into_iter()
         .flat_map(|(language, found)| {
             found.into_iter().map(move |found| Conflict {
@@ -416,19 +419,20 @@ pub(crate) fn examine(
     check
         .independent_of
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
-    let found = match compared {
-        true => compare::implied_by(candidate, id)?,
-        false => compare::Comparison::default(),
-    };
     let searched =
         !check.bounded.is_empty() || !check.contradicts.is_empty() || !check.conflicts.is_empty();
-    if compared && !found.reports && !searched {
-        check.reason = Some(why_undecided(rule).to_owned());
+    let mut unfinished = Vec::new();
+    if compared {
+        let (implied, reported) = compare::implied_by(candidate, id, &analysis)?;
+        if !reported.reports(id) && !searched {
+            check.reason = Some(why_undecided(rule).to_owned());
+        }
+        check.implied_by = implied;
+        unfinished = reported.unfinished;
     }
-    check.implied_by = found.compared;
     check.verdict = check.worst_verdict();
-    check.incomplete.extend(found.unfinished);
-    Ok((check, test))
+    check.unfinished(unfinished);
+    Ok((check, test, analysis))
 }
 
 /// The session with `target` in it, in memory, enabled at the severity it
@@ -436,9 +440,7 @@ pub(crate) fn examine(
 pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     let (mut candidate, id) = match target {
         Target::Id(id) => {
-            if session.catalog.rule(&id).is_none() {
-                return Err(format!("unknown rule `{id}`").into());
-            }
+            session.rule(&id)?;
             (session.clone(), id)
         }
         Target::Document(mut document) => {
