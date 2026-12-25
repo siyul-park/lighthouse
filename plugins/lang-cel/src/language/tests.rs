@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use lighthouse_model::ucm::File;
-use lighthouse_plugin::{Source, Workspace};
+use lighthouse_plugin::{HostFile, Source, Workspace};
 use serde_json::json;
 
 use super::*;
@@ -851,10 +851,10 @@ fn the_expressions_of_a_template_share_the_map_of_its_region() {
             "{{ a.name }} has {{ size(a.tags) }}",
         )],
     );
-    let files = [HostFile {
-        file,
-        text: SCALARS.to_owned(),
-        regions: vec![region],
+    let files = [Source {
+        file: &file,
+        text: SCALARS,
+        regions: &[region],
     }];
     let hosts = [lighthouse_model::LineIndex::new(SCALARS)];
 

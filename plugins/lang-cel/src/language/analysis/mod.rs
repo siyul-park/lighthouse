@@ -19,7 +19,6 @@ mod metrics;
 mod names;
 mod spans;
 
-use metrics::Metrics;
 pub(super) use names::{external_module, function_catalog};
 use names::{external_symbol, library_target, standard_target};
 use spans::{call_span, expr_span, field_span};
@@ -76,19 +75,15 @@ impl<'a> Analysis<'a> {
     pub(super) fn new(
         variables: &'a [VariableDecl],
         libraries: &'a [CelLibraryManifest],
+        blocks: BTreeSet<String>,
         external: &'a mut BTreeMap<SymbolId, (Symbol, Place)>,
     ) -> Self {
         Self {
             variables,
             libraries,
             external,
-            blocks: BTreeSet::new(),
+            blocks,
         }
-    }
-
-    /// The same, knowing which blocks the document has.
-    pub(super) fn blocks(self, blocks: BTreeSet<String>) -> Self {
-        Self { blocks, ..self }
     }
 
     pub(super) fn run(
@@ -99,11 +94,11 @@ impl<'a> Analysis<'a> {
         (doc_id, scope): (&str, &str),
     ) -> Result<(FunctionSummary, Vec<Reference>), String> {
         let scopes = self.effective(scope);
-        let mut summary = Metrics::of(program.expression()).summary(
+        let summary = metrics::summary(
+            program.expression(),
             from.clone(),
             self.forwards_to(program, from, (doc_id, &scopes)),
         );
-        summary.signature.results[0].text = metrics::result_type(program.expression()).to_owned();
         let at = Expression {
             program,
             mapped,
@@ -277,22 +272,15 @@ impl<'a> Analysis<'a> {
         if call.func_name.starts_with('_') {
             return None;
         }
-        let found = |id: SymbolId, namespaced| {
-            Some(Resolved {
+        if let Some(known) = library_target(call, self.libraries).or_else(|| standard_target(call))
+        {
+            let id = known.symbol.0.id.clone();
+            self.external.entry(id.clone()).or_insert(known.symbol);
+            return Some(Resolved {
                 id,
                 resolution: Resolution::Syntactic,
-                namespaced,
-            })
-        };
-        if let Some(library) = library_target(call, self.libraries) {
-            let id = library.symbol.0.id.clone();
-            self.external.entry(id.clone()).or_insert(library.symbol);
-            return found(id, library.namespaced);
-        }
-        if let Some(standard) = standard_target(call) {
-            let id = standard.symbol.0.id.clone();
-            self.external.entry(id.clone()).or_insert(standard.symbol);
-            return found(id, standard.namespaced);
+                namespaced: known.namespaced,
+            });
         }
         Some(Resolved {
             id: unresolved(&call.func_name, SymbolKind::Function),
