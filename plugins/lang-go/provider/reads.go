@@ -185,12 +185,16 @@ func (pl *planner) requirement(dir, path string) module.Version {
 			mod = req.Mod
 		}
 	}
+	replaced := mod
 	for _, rep := range file.Replace {
-		if rep.Old.Path == mod.Path && (rep.Old.Version == "" || rep.Old.Version == mod.Version) {
-			mod = rep.New
+		switch rep.Old {
+		case mod:
+			return rep.New
+		case module.Version{Path: mod.Path}:
+			replaced = rep.New
 		}
 	}
-	return mod
+	return replaced
 }
 
 // unitReads are the files the answer of d depends on that are not in the key of
