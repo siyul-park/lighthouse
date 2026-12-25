@@ -22,7 +22,7 @@ pub(super) fn labels(
     models: &ModelOptions,
 ) -> Result<Vec<Sample>> {
     let models = ModelOptions {
-        attached: attached(&session.root, &session.catalog),
+        attached: attached(&session.root, &session.catalog)?,
         collect: true,
         ..models.clone()
     };

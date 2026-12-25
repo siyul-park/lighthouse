@@ -6,7 +6,7 @@ use crate::support::{json, output};
 use std::path::Path;
 
 use lighthouse_model::{AgentKind, Attribution};
-use lighthouse_store::{Change, RevisionSpec, append_revision};
+use lighthouse_store::{RevisionSpec, append_revision};
 use serde_json::{Value, json};
 
 use crate::{
@@ -93,7 +93,6 @@ fn a_layer_below_that_decides_carries_what_the_explored_model_said() {
         parent: None,
         meaning_version: None,
         check_revision: None,
-        change: Change::Minor,
         evaluation: json!({}),
         approval: Attribution::new(AgentKind::Person, Some("kim".to_owned())),
         model: Some(MODEL.to_owned()),

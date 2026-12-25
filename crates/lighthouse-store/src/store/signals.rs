@@ -19,8 +19,8 @@ const FIRST_SAID: usize = 5;
 
 impl Store {
     /// Records a signal unless one with its id is there already, and purges
-    /// the signals older than `retention_secs`. Returns whether it was new.
-    pub fn add_signal(&mut self, new: &NewSignal, retention_secs: u64) -> Result<bool, Error> {
+    /// the signals older than `retention_secs`.
+    pub fn add_signal(&mut self, new: &NewSignal, retention_secs: u64) -> Result<(), Error> {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -29,7 +29,7 @@ impl Store {
              strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?1)",
             params![format!("-{retention_secs} seconds")],
         )?;
-        let added = tx.execute(
+        tx.execute(
             "INSERT OR IGNORE INTO signals (signal_id, session, generated_at, event, class, excerpt, \
                  features, rule, agent_type, agent_id, agent_role) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
@@ -48,7 +48,7 @@ impl Store {
             ],
         )?;
         tx.commit()?;
-        Ok(added > 0)
+        Ok(())
     }
 
     /// The signals matching `filter`, oldest first.

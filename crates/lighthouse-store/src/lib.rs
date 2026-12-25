@@ -1,8 +1,8 @@
 //! The quality store: findings with their history in a local SQLite cache,
 //! and the judgments and suppressions on them in a committed, append-only
-//! judgment log (`.lighthouse/judgments.jsonl`) that the cache is synchronized
-//! from. The cache has one schema and no migrations: a database of another
-//! version is emptied and filled again from the log.
+//! judgment log (`.lighthouse/judgments.jsonl`), which is read as it is. The
+//! cache has one schema and no migrations: a database of another version is
+//! emptied, and what runs saw is gathered again.
 //!
 //! Labels for later learning follow [`lighthouse_model::Label`]: `fail` is
 //! positive, `pass` and `notApplicable` are negative, a `fail` left in place by
@@ -20,11 +20,9 @@ mod store;
 
 use lighthouse_model::Schema;
 pub(crate) use log::RevisionRecord;
-pub use log::{
-    Change, JudgmentRecord, JudgmentSpec, RevisionSpec, SuppressionRecord, SuppressionSpec,
-};
+pub use log::{JudgmentRecord, JudgmentSpec, RevisionSpec, SuppressionRecord, SuppressionSpec};
 pub use record::{
-    Filter, FindingRecord, NewJudgment, Observed, Route, Ruling, Run, RunSummary, Standing, Status,
+    Filter, FindingRecord, NewJudgment, Observed, Route, Ruling, Run, Standing, Status,
     StatusFilter, Unchecked, Versions,
 };
 pub(crate) use record::{Proposed, Resolved};

@@ -4,7 +4,7 @@ use std::{thread, time::Duration};
 
 use crate::support::*;
 use lighthouse_model::Suppression;
-use lighthouse_store::{Run, RunSummary, Standing, Status, Store, Unchecked};
+use lighthouse_store::{Run, Standing, Status, Store, Unchecked};
 use rusqlite::Connection;
 
 /// A store on disk with a run recorded, and a connection that can tamper with
@@ -45,7 +45,7 @@ fn an_equal_run_skips_the_rows_and_refreshes_the_sightings() {
         dirty: false,
         ..first
     };
-    assert_eq!(store.record(&again).unwrap(), RunSummary::default());
+    store.record(&again).unwrap();
 
     assert!(
         store.finding("f1").is_err(),
@@ -109,7 +109,7 @@ fn a_finding_resolves_after_a_skipped_run() {
     let (_dir, mut store, _raw) = recorded(&first);
     store.record(&first).unwrap();
     let gone = run(vec![observed("f1", "design/a", "a.go")]);
-    assert_eq!(store.record(&gone).unwrap().resolved, 1);
+    store.record(&gone).unwrap();
     assert_eq!(store.finding("f2").unwrap().status, Status::Resolved);
     assert_eq!(store.finding("f1").unwrap().status, Status::Open);
     // The resolved finding is not refreshed by the run that equals the last.

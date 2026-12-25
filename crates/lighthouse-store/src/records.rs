@@ -6,13 +6,13 @@ use std::{collections::BTreeMap, path::Path};
 use crate::{Error, JudgmentRecord, RevisionRecord, RevisionSpec, Store, log};
 
 /// What the judgment log of a project holds.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Records {
     /// Every judgment, with the suppressions that go with it.
     pub judgments: Vec<JudgmentRecord>,
     pub revisions: Vec<RevisionRecord>,
     /// What the reader skipped.
-    pub(crate) notices: Vec<String>,
+    pub notices: Vec<String>,
 }
 
 impl Records {

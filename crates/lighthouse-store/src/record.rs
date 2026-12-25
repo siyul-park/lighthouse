@@ -161,15 +161,6 @@ impl Observed {
     }
 }
 
-/// What recording a run changed.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct RunSummary {
-    pub opened: usize,
-    pub reopened: usize,
-    pub resolved: usize,
-    pub deactivated: usize,
-}
-
 /// What a listing selects.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Filter {

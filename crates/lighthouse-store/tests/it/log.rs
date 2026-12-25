@@ -7,7 +7,9 @@ use lighthouse_model::{
     AgentKind, Attribution, Judgment, Label, SuppressionKind, SuppressionStatus,
 };
 use lighthouse_protocol::{canonical, hash};
-use lighthouse_store::{Error, JudgmentSpec, Observed, Records, Standing, Store, SuppressionSpec};
+use lighthouse_store::{
+    Error, JudgmentSpec, Observed, Records, Standing, StatusFilter, Store, SuppressionSpec,
+};
 use tempfile::TempDir;
 
 /// A project root that has recorded `findings` and judged some of them.
@@ -346,7 +348,7 @@ fn the_records_of_the_log_have_schemas() {
 
 #[test]
 fn a_judgment_spec_is_what_a_recorded_judgment_shows() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let record = store
         .resolve(&review("f1", Judgment::Pass), stamp("sem1"))
         .unwrap()
@@ -495,8 +497,13 @@ fn a_last_line_an_interrupted_write_cut_short_is_skipped_with_a_notice() {
     let store = Store::open(dir.path()).unwrap();
 
     assert_eq!(store.history("f1").unwrap().len(), 1);
-    assert_eq!(store.notices().len(), 1, "{:?}", store.notices());
-    assert!(store.notices()[0].contains("line 2 is cut short"));
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
+    assert!(store.notices().unwrap()[0].contains("line 2 is cut short"));
     drop(store);
 
     // The next judgment cuts the torn line off instead of gluing to it.
@@ -504,7 +511,7 @@ fn a_last_line_an_interrupted_write_cut_short_is_skipped_with_a_notice() {
     judge(&mut store, "f1", Judgment::Fail);
     drop(store);
     let healed = Store::open(dir.path()).unwrap();
-    assert!(healed.notices().is_empty());
+    assert!(healed.notices().unwrap().is_empty());
     assert_eq!(healed.history("f1").unwrap().len(), 2);
 
     // A bad line anywhere else is still an error.
@@ -534,7 +541,12 @@ fn a_suppression_without_its_judgment_is_ignored_with_a_notice() {
     // Its judgment is missing.
     fs::write(&path, format!("{}\n{suppression}\n", lines[1])).unwrap();
     let store = Store::open(dir.path()).unwrap();
-    assert_eq!(store.notices().len(), 1, "{:?}", store.notices());
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
     assert_eq!(standing_of(&store, "f1"), None);
     assert_eq!(standing_of(&store, "f2"), Some(Standing::Judged));
     drop(store);
@@ -548,7 +560,12 @@ fn a_suppression_without_its_judgment_is_ignored_with_a_notice() {
     record["metadata"]["name"] = lighthouse_protocol::hash::short(&canonical, 16).into();
     fs::write(&path, format!("{without}{record}\n")).unwrap();
     let store = Store::open(dir.path()).unwrap();
-    assert_eq!(store.notices().len(), 1, "{:?}", store.notices());
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Judged));
 }
 
@@ -619,21 +636,18 @@ fn reading_the_log_attaches_a_suppression_to_the_judgment_it_goes_with() {
 }
 
 #[test]
-fn store_refresh() {
+fn an_open_store_follows_the_log_as_it_changes() {
     let findings = [observed("f1", "design/a", "a.go")];
     let judged = clone_with(&findings, &[("f1", Judgment::Pass)]);
     let tree = tempfile::tempdir().unwrap();
     let mut store = Store::open(tree.path()).unwrap();
     store.record(&run(findings.to_vec())).unwrap();
-    store.refresh().unwrap();
     assert_eq!(standing_of(&store, "f1"), None);
 
     fs::write(Store::log_path_in(tree.path()), log_of(judged.path())).unwrap();
-    store.refresh().unwrap();
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Suppressed));
 
     fs::write(Store::log_path_in(tree.path()), "").unwrap();
-    store.refresh().unwrap();
     assert_eq!(standing_of(&store, "f1"), None, "the judgment left the log");
 }
 
@@ -676,4 +690,89 @@ fn store_none(store: &Store) -> usize {
         .iter()
         .map(|e| e.suppressions.len())
         .sum()
+}
+
+#[test]
+fn an_open_store_shows_the_judgment_another_one_made() {
+    let findings = [observed("f1", "design/a", "a.go")];
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    let listing = Store::open(dir.path()).unwrap();
+    judge_suppressed(&mut judging, "f1", "named policy");
+    assert_eq!(standing_of(&listing, "f1"), Some(Standing::Suppressed));
+    assert_eq!(
+        fingerprints(&listing, &status(StatusFilter::Suppressed)),
+        ["f1"]
+    );
+    assert_eq!(listing.history("f1").unwrap().len(), 1);
+    assert_eq!(
+        standing_for(&listing, &findings[0]),
+        Some(Standing::Suppressed)
+    );
+}
+
+#[test]
+fn an_open_store_shows_a_line_the_log_got_from_elsewhere() {
+    let findings = [observed("f1", "design/a", "a.go")];
+    let other = clone_with(&findings, &[("f1", Judgment::Pass)]);
+    let dir = clone_with(&findings, &[]);
+    let listing = Store::open(dir.path()).unwrap();
+    fs::write(Store::log_path_in(dir.path()), log_of(other.path())).unwrap();
+    assert_eq!(standing_of(&listing, "f1"), Some(Standing::Suppressed));
+}
+
+#[test]
+fn a_store_holds_of_its_own_judgments_what_a_new_one_reads() {
+    let findings = [
+        observed("f1", "design/a", "a.go"),
+        observed("f2", "design/a", "b.go"),
+    ];
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    judge(&mut judging, "f2", Judgment::Pass);
+    judge_suppressed(&mut judging, "f1", "named policy");
+    judge(&mut judging, "f2", Judgment::Fail);
+    let read = Store::open(dir.path()).unwrap();
+    for fingerprint in ["f1", "f2"] {
+        assert_eq!(
+            judging.history(fingerprint).unwrap(),
+            read.history(fingerprint).unwrap()
+        );
+        assert_eq!(
+            standing_of(&judging, fingerprint),
+            standing_of(&read, fingerprint)
+        );
+    }
+}
+
+#[test]
+fn a_line_that_lands_while_a_store_judges_is_not_lost_to_it() {
+    let findings = [
+        observed("f1", "design/a", "a.go"),
+        observed("f2", "design/a", "b.go"),
+    ];
+    let other = clone_with(&findings, &[("f2", Judgment::Pass)]);
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    let pulled = log_of(other.path());
+    judging
+        .resolve(&review("f1", Judgment::Pass), |finding| {
+            // What a `git pull` does: it takes no lock of the store.
+            fs::write(Store::log_path_in(dir.path()), &pulled).unwrap();
+            stamp("sem1")(finding)
+        })
+        .unwrap();
+    assert_eq!(judging.history("f2").unwrap().len(), 1);
+}
+
+#[test]
+fn prune_keeps_a_finding_another_store_judged_meanwhile() {
+    let findings = [observed("f1", "design/a", "a.go")];
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    let mut pruning = Store::open(dir.path()).unwrap();
+    pruning.record(&run(Vec::new())).unwrap();
+    judge(&mut judging, "f1", Judgment::Pass);
+    assert_eq!(pruning.prune(None).unwrap(), 0);
+    assert_eq!(pruning.history("f1").unwrap().len(), 1);
 }

@@ -259,7 +259,7 @@ fn a_conversion_whose_cache_cannot_be_written_still_retires_the_log() {
     rusqlite::Connection::open(dir.path().join(".lighthouse/lighthouse.db"))
         .unwrap()
         .execute_batch(
-            "CREATE TRIGGER no_allowance BEFORE INSERT ON allowances \
+            "CREATE TRIGGER no_suppression BEFORE INSERT ON suppressions \
              BEGIN SELECT RAISE(ABORT, 'the cache is full'); END;",
         )
         .unwrap();

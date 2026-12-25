@@ -404,22 +404,22 @@ A finding's identity (its fingerprint) is seeded by the rule's uid, so judgments
 a rename; see [architecture](architecture.md#fingerprints).
 
 Judgments and suppressions are appended to `.lighthouse/judgments.jsonl` (shared through git)
-and cached in SQLite. `lighthouse log compact` (planned, not built yet) is to fold expired and superseded records; the raw
+which every reader reads; SQLite keeps no copy. `lighthouse log compact` (planned, not built yet) is to fold expired and superseded records; the raw
 history stays in git.
 
 ## Revision
 
 A revision is a change to a rule: `{rule, parent, meaningVersion, checkRevision,
-change, evaluation, approval}`.
+evaluation, approval, model}`.
 
 - Authored edits to the YAML are revisions whose history is git.
 - Rule-level model bindings, thresholds and approvals are `Revision` records in `judgments.jsonl`.
 - Lighthouse proposes revisions; it never applies one without approval.
 
-**`change` is derived, never declared.** The classification is inspired by Semantic
+**The class of a change is derived, never declared or recorded.** The classification is inspired by Semantic
 Versioning but is not SemVer: it says which version of the rule moved.
 
-| `change` | When | Examples | Evaluation | Judgments |
+| Class | When | Examples | Evaluation | Judgments |
 | --- | --- | --- | --- | --- |
 | `major` | the meaning version changed | a stricter requirement, a new param default | required | reused only as evidence, revalidated |
 | `minor` | only the check revision changed | replace `type: model` with a `cel` check, bind or retrain a rule-level model, narrow or widen a selector | required, against the current revision | kept |

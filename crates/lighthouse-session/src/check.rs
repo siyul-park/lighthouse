@@ -14,13 +14,13 @@ use lighthouse_report::{
     Briefing, Compact, Counts, Descriptor, Detail, Format, Full, Report, render, report,
 };
 use lighthouse_spec::{Catalog, Rule};
-use lighthouse_store::Store;
+use lighthouse_store::{Records, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::environment::User;
 use crate::{
-    Fixing, Remembered, Result, RuleSet, Session, findings, model::attached, review, scope,
+    Fixing, Remembered, Result, RuleSet, Session, findings, model::bound_ids, review, scope,
 };
 
 /// The environment variable that sets the size limit of the cache, in MB.
@@ -303,17 +303,29 @@ pub(crate) fn check_with(
     }
     let root = session.root.clone();
     let catalog = Arc::clone(&session.catalog);
+    let mut notices = Vec::new();
     let attached = if request.detached {
         BTreeMap::new()
     } else {
-        attached(&root, &catalog)
+        match Records::read(&root) {
+            Ok(records) => {
+                // A run that keeps its findings is told this by its store.
+                if !request.store {
+                    notices.extend_from_slice(&records.notices);
+                }
+                bound_ids(&records, &catalog)
+            }
+            Err(error) => {
+                notices.push(format!("attached models were not used: {error}"));
+                BTreeMap::new()
+            }
+        }
     };
     engine.set_models(ModelOptions {
         attached,
         ..request.models.clone()
     });
     let setup = started.elapsed();
-    let mut notices = Vec::new();
     let enabled = catalog.rules().map(Rule::id).filter(|id| engine.active(id));
     let rules = RuleSet::new(&request.rules)?.expand(enabled)?;
     let mut run = analyze(engine, &root, request, &rules, &mut notices)?;

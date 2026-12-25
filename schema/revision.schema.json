@@ -43,15 +43,6 @@
       ],
       "type": "object"
     },
-    "Change": {
-      "description": "How far a revision moves a rule. Binding or retraining a model is\n`minor`.",
-      "enum": [
-        "major",
-        "minor",
-        "patch"
-      ],
-      "type": "string"
-    },
     "Metadata": {
       "additionalProperties": false,
       "description": "Who a resource is. Identity is `name`; grouping is by label, never by\nwhere the document is stored.",
@@ -94,9 +85,6 @@
           "$ref": "#/$defs/Attribution",
           "description": "`prov:wasAttributedTo`: who approved it."
         },
-        "change": {
-          "$ref": "#/$defs/Change"
-        },
         "checkRevision": {
           "type": [
             "string",
@@ -138,7 +126,6 @@
       },
       "required": [
         "rule",
-        "change",
         "approval",
         "generatedAtTime"
       ],

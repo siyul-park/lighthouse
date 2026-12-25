@@ -5,31 +5,11 @@ use std::{fs, thread};
 use crate::support::*;
 use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionStatus};
 use lighthouse_store::{Error, Filter, Standing, Status, StatusFilter, Store};
-use rusqlite::Connection;
 use serde_json::json;
 
 #[test]
-fn judgments_and_suppressions_are_append_only() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut store = Store::open(dir.path()).unwrap();
-    store
-        .record(&run(vec![observed("f1", "design/a", "a.go")]))
-        .unwrap();
-    judge_suppressed(&mut store, "f1", "named policy");
-
-    let raw = Connection::open(Store::path_in(dir.path())).unwrap();
-    for table in ["judgments", "suppressions"] {
-        let update = raw.execute(&format!("UPDATE {table} SET fingerprint = 'x'"), []);
-        assert!(update.unwrap_err().to_string().contains("append-only"));
-        let delete = raw.execute(&format!("DELETE FROM {table}"), []);
-        assert!(delete.unwrap_err().to_string().contains("append-only"));
-    }
-    assert_eq!(store.history("f1").unwrap().len(), 1);
-}
-
-#[test]
 fn standings_follow_the_latest_judgment() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("pass", "design/a", "a.go"),
         observed("fail", "design/a", "b.go"),
         observed("left", "design/a", "c.go"),
@@ -73,7 +53,7 @@ fn standings_follow_the_latest_judgment() {
 
 #[test]
 fn a_judgment_expires_when_the_rule_or_the_evidence_changes() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("rule", "design/a", "a.go"),
         observed("evidence", "design/a", "b.go"),
         observed("same", "design/a", "c.go"),
@@ -110,7 +90,7 @@ fn a_judgment_expires_when_the_rule_or_the_evidence_changes() {
 fn evidence_that_only_reflows_does_not_expire_a_judgment() {
     let mut first = observed("f1", "design/a", "a.go");
     first.evidence = json!({ "callee": "a  b\n c", "n": 1 });
-    let mut store = memory_with(&[first]);
+    let (_dir, mut store) = store_with(&[first]);
     judge(&mut store, "f1", Judgment::Pass);
     let mut reflowed = observed("f1", "design/a", "a.go");
     reflowed.evidence = json!({ "n": 1, "callee": "a b c" });
@@ -123,7 +103,7 @@ fn a_judgment_hides_by_the_authored_severity_of_the_finding_not_by_its_reported_
     let mut error = observed("f1", "design/a", "a.go");
     error.severity = Severity::Error;
     error.authored_severity = Severity::Warn;
-    let mut store = memory_with(&[error]);
+    let (_dir, mut store) = store_with(&[error]);
     judge(&mut store, "f1", Judgment::Pass);
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Suppressed));
     assert!(
@@ -137,7 +117,7 @@ fn errors_are_never_hidden_by_a_judgment() {
     let mut error = observed("f1", "design/a", "a.go");
     error.severity = Severity::Warn;
     error.authored_severity = Severity::Error;
-    let mut store = memory_with(&[error]);
+    let (_dir, mut store) = store_with(&[error]);
     judge_suppressed(&mut store, "f1", "intentional-exception");
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Unsuppressible));
     assert_eq!(
@@ -151,7 +131,7 @@ fn errors_are_never_hidden_by_a_judgment() {
 
 #[test]
 fn narrowing_lists_the_findings_judged_not_applicable() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("broad", "design/a", "a.go"),
         observed("wrong", "design/a", "b.go"),
     ]);
@@ -185,7 +165,7 @@ fn as_str_names_each_standing() {
 
 #[test]
 fn a_finding_asks_for_review_when_its_rule_did_not_author_an_error_and_nobody_judged_it() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let finding = |store: &Store| store.finding("f1").unwrap();
     assert!(finding(&store).needs_review(), "authored info");
 
@@ -215,7 +195,7 @@ fn a_finding_asks_for_review_when_its_rule_did_not_author_an_error_and_nobody_ju
 #[test]
 fn changing_only_how_a_rule_is_checked_keeps_its_judgments_and_changing_what_it_means_expires_them()
 {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     judge(&mut store, "f1", Judgment::Pass);
 
     // Same meaning, another check: the judgment stands.
@@ -236,7 +216,7 @@ fn the_model_that_decided_a_finding_is_recorded_with_the_finding_and_the_judgmen
  {
     let mut decided = observed("f1", "design/a", "a.go");
     decided.model_version = Some("fake/any@111".to_owned());
-    let mut store = memory_with(&[decided]);
+    let (_dir, mut store) = store_with(&[decided]);
     judge(&mut store, "f1", Judgment::Pass);
     assert_eq!(
         store.finding("f1").unwrap().model_version.as_deref(),
@@ -306,7 +286,7 @@ fn a_judgment_applies_to_a_finding_the_store_never_recorded_and_expires_against_
 
 #[test]
 fn a_person_outranks_an_agent_on_the_same_subject_and_meaning_version() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let mut person = review("f1", Judgment::Fail);
     person.suppress = Some("named policy".to_owned());
     person.attribution.kind = lighthouse_model::AgentKind::Person;
@@ -346,7 +326,7 @@ fn a_person_outranks_an_agent_on_the_same_subject_and_meaning_version() {
 
 #[test]
 fn a_suppression_needs_a_justification() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     for blank in ["", "   ", "\t\n"] {
         let mut input = review("f1", Judgment::Fail);
         input.suppress = Some(blank.to_owned());
@@ -358,7 +338,7 @@ fn a_suppression_needs_a_justification() {
 
 #[test]
 fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let mut proposal = review("f1", Judgment::Fail);
     proposal.suppress = Some("wire name".to_owned());
     proposal.proposed = true;
@@ -402,7 +382,7 @@ fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
 
 #[test]
 fn ruling() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let found = store.finding("f1").unwrap();
     assert_eq!(store.ruling(&found).unwrap(), None);
 

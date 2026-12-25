@@ -11,8 +11,8 @@ mod rebuild;
 mod train;
 
 pub use attach::{Attachment, Detachment, attach, detach};
-pub(crate) use bound::attached;
 pub use bound::{Binding, BoundModel, bound_models, remote_bound};
+pub(crate) use bound::{attached, bound_ids};
 pub use eval::{EvalRequest, eval};
 pub use labelling::{Labelling, Repo};
 pub use lighthouse_ml::eval::{EvalReport, Side};

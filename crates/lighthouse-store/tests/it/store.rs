@@ -1,4 +1,4 @@
-//! Opening the cache: one built from the log, shared by processes.
+//! Opening the cache: one of this version, shared by processes.
 
 use std::{fs, path::Path, thread};
 
@@ -16,21 +16,21 @@ fn schema_version(root: &Path) -> i64 {
 }
 
 #[test]
-fn store_opens_a_cache_and_builds_one_of_another_version_again_from_the_log() {
+fn store_opens_a_cache_and_builds_one_of_another_version_again_beside_the_log() {
     let dir = tempfile::tempdir().unwrap();
     assert!(Store::path_in(dir.path()).ends_with(".lighthouse/lighthouse.db"));
     assert!(Store::log_path_in(dir.path()).ends_with(".lighthouse/judgments.jsonl"));
     assert!(Store::open_existing(dir.path()).unwrap().is_none());
 
     let mut first = Store::open(dir.path()).unwrap();
-    assert_eq!(schema_version(dir.path()), 18);
+    assert_eq!(schema_version(dir.path()), 19);
     first
         .record(&run(vec![observed("f1", "design/a", "a.go")]))
         .unwrap();
     judge(&mut first, "f1", Judgment::Pass);
     drop(first);
     let again = Store::open_existing(dir.path()).unwrap().unwrap();
-    assert_eq!(schema_version(dir.path()), 18);
+    assert_eq!(schema_version(dir.path()), 19);
     assert_eq!(again.finding("f1").unwrap().judgment, Some(Judgment::Pass));
     drop(again);
 
@@ -40,7 +40,7 @@ fn store_opens_a_cache_and_builds_one_of_another_version_again_from_the_log() {
             .pragma_update(None, "user_version", version)
             .unwrap();
         let rebuilt = Store::open(dir.path()).unwrap();
-        assert_eq!(schema_version(dir.path()), 18, "from {version}");
+        assert_eq!(schema_version(dir.path()), 19, "from {version}");
         assert!(
             matches!(rebuilt.finding("f1"), Err(Error::UnknownFinding(_))),
             "the sightings of a cache of another version are gone"
@@ -48,7 +48,7 @@ fn store_opens_a_cache_and_builds_one_of_another_version_again_from_the_log() {
         assert_eq!(
             rebuilt.history("f1").unwrap().len(),
             1,
-            "the judgments come back from the log"
+            "the judgments are in the log"
         );
     }
 }
@@ -85,7 +85,7 @@ fn processes_opening_a_fresh_cache_together_all_succeed() {
         })
         .collect();
     for handle in handles {
-        assert_eq!(handle.join().unwrap(), 18);
+        assert_eq!(handle.join().unwrap(), 19);
     }
 }
 
@@ -128,7 +128,7 @@ fn two_stores_on_one_cache_can_record_and_resolve_at_once() {
 }
 
 #[test]
-fn a_cache_with_tables_and_no_version_is_built_again_from_the_log() {
+fn a_cache_with_tables_and_no_version_is_built_again_beside_the_log() {
     let dir = tempfile::tempdir().unwrap();
     let mut first = Store::open(dir.path()).unwrap();
     first
@@ -143,7 +143,7 @@ fn a_cache_with_tables_and_no_version_is_built_again_from_the_log() {
 
     let rebuilt = Store::open(dir.path()).unwrap();
 
-    assert_eq!(schema_version(dir.path()), 18);
+    assert_eq!(schema_version(dir.path()), 19);
     assert_eq!(rebuilt.history("f1").unwrap().len(), 1, "from the log");
     assert!(rebuilt.list(&all()).unwrap().is_empty());
 }

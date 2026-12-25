@@ -7,7 +7,7 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Judgment, Label, Position, Severity, Span, Suppression,
 };
 use lighthouse_store::{
-    Error, Filter, Observed, Run, RunSummary, Standing, Status, StatusFilter, Store, Unchecked,
+    Error, Filter, Observed, Run, Standing, Status, StatusFilter, Store, Unchecked,
 };
 use serde_json::json;
 
@@ -15,16 +15,7 @@ use serde_json::json;
 fn record_inserts_refreshes_and_reopens_findings() {
     let mut store = Store::open_in_memory().unwrap();
     let mut finding = observed("f1", "design/a", "a.go");
-    let summary = store.record(&run(vec![finding.clone()])).unwrap();
-    assert_eq!(
-        summary,
-        RunSummary {
-            opened: 1,
-            reopened: 0,
-            resolved: 0,
-            deactivated: 0
-        }
-    );
+    store.record(&run(vec![finding.clone()])).unwrap();
     let first = store.finding("f1").unwrap();
     assert_eq!(first.message, "message of f1");
     assert_eq!(first.first_seen, first.last_seen);
@@ -45,14 +36,12 @@ fn record_inserts_refreshes_and_reopens_findings() {
     assert_eq!(second.first_seen, first.first_seen);
     assert!(second.last_seen >= first.last_seen);
 
-    let gone = store.record(&run(vec![])).unwrap();
-    assert_eq!(gone.resolved, 1);
+    store.record(&run(vec![])).unwrap();
     let resolved = store.finding("f1").unwrap();
     assert!(resolved.resolved_at.is_some());
     assert_eq!(resolved.status, Status::Resolved);
 
-    let back = store.record(&run(vec![finding])).unwrap();
-    assert_eq!(back.reopened, 1);
+    store.record(&run(vec![finding])).unwrap();
     let reopened = store.finding("f1").unwrap();
     assert_eq!(reopened.resolved_at, None);
     assert_eq!(reopened.reopened, 1);
@@ -60,7 +49,7 @@ fn record_inserts_refreshes_and_reopens_findings() {
 
 #[test]
 fn record_resolves_only_inside_the_reported_scope() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("in", "design/a", "src/a.go"),
         observed("outside", "design/a", "docs/b.go"),
         observed("other-rule", "design/b", "src/c.go"),
@@ -70,7 +59,7 @@ fn record_resolves_only_inside_the_reported_scope() {
         ran: vec!["design/a".to_owned()],
         ..run(vec![])
     };
-    assert_eq!(store.record(&partial).unwrap().resolved, 1);
+    store.record(&partial).unwrap();
     assert!(store.finding("in").unwrap().resolved_at.is_some());
     assert_eq!(store.finding("outside").unwrap().resolved_at, None);
     assert_eq!(store.finding("other-rule").unwrap().resolved_at, None);
@@ -79,7 +68,7 @@ fn record_resolves_only_inside_the_reported_scope() {
         reported: vec![],
         ..partial
     };
-    assert_eq!(store.record(&nothing_reported).unwrap().resolved, 0);
+    store.record(&nothing_reported).unwrap();
     assert_eq!(store.finding("outside").unwrap().resolved_at, None);
 }
 
@@ -90,31 +79,33 @@ fn record_never_resolves_what_the_run_could_not_check() {
         observed("same-dir", "design/a", "pkg/b.go"),
         observed("elsewhere", "design/a", "other/c.go"),
     ];
-    let mut store = memory_with(&findings);
+    let (_dir, mut store) = store_with(&findings);
     let seen = observed("seen", "design/a", "pkg/a.go");
 
     let everything = Run {
         unchecked: Unchecked::Everything,
         ..run(vec![seen.clone()])
     };
-    assert_eq!(store.record(&everything).unwrap().resolved, 0);
+    store.record(&everything).unwrap();
+    for absent in ["elsewhere", "same-dir"] {
+        assert_eq!(store.finding(absent).unwrap().resolved_at, None);
+    }
 
     let one_directory = Run {
         unchecked: Unchecked::Paths(vec!["pkg".to_owned()]),
         ..run(vec![seen])
     };
-    let summary = store.record(&one_directory).unwrap();
-    assert_eq!(
-        summary.resolved, 1,
+    store.record(&one_directory).unwrap();
+    assert_eq!(store.finding("same-dir").unwrap().resolved_at, None);
+    assert!(
+        store.finding("elsewhere").unwrap().resolved_at.is_some(),
         "only the finding outside pkg is resolved"
     );
-    assert_eq!(store.finding("same-dir").unwrap().resolved_at, None);
-    assert!(store.finding("elsewhere").unwrap().resolved_at.is_some());
 }
 
 #[test]
 fn findings_of_rules_no_longer_configured_go_inactive_and_come_back() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("kept", "design/a", "a.go"),
         observed("dropped", "design/b", "b.go"),
     ]);
@@ -123,7 +114,7 @@ fn findings_of_rules_no_longer_configured_go_inactive_and_come_back() {
         ran: vec!["design/a".to_owned()],
         ..run(vec![observed("kept", "design/a", "a.go")])
     };
-    assert_eq!(store.record(&only_a).unwrap().deactivated, 1);
+    store.record(&only_a).unwrap();
     let dropped = store.finding("dropped").unwrap();
     assert!(dropped.inactive_at.is_some());
     assert_eq!(dropped.status, Status::Inactive);
@@ -148,7 +139,7 @@ fn findings_of_rules_no_longer_configured_go_inactive_and_come_back() {
 
 #[test]
 fn finding_expands_unique_prefixes_and_rejects_the_rest() {
-    let store = memory_with(&[
+    let (_dir, store) = store_with(&[
         observed("abcdefg1", "design/a", "a.go"),
         observed("abcdefg2", "design/a", "b.go"),
         observed("xyzwvut0", "design/a", "c.go"),
@@ -176,7 +167,7 @@ fn finding_expands_unique_prefixes_and_rejects_the_rest() {
 
 #[test]
 fn resolve_freezes_the_finding_as_it_was_last_seen() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     let mut input = review("f1", Judgment::Fail);
     input.reason = Some("hot path".to_owned());
     input.suppress = Some("named policy".to_owned());
@@ -226,7 +217,7 @@ fn resolve_freezes_the_finding_as_it_was_last_seen() {
 
 #[test]
 fn resolve_validates_suppressions_findings_and_the_sighting() {
-    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let (_dir, mut store) = store_with(&[observed("f1", "design/a", "a.go")]);
     for judgment in [Judgment::Pass, Judgment::NotApplicable] {
         let mut input = review("f1", judgment);
         input.suppress = Some("why".to_owned());
@@ -254,7 +245,7 @@ fn resolve_validates_suppressions_findings_and_the_sighting() {
 
 #[test]
 fn list_filters_by_rule_and_status() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("a1", "design/a", "a.go"),
         observed("a2", "design/a", "b.go"),
         observed("b1", "design/b", "c.go"),
@@ -294,7 +285,7 @@ fn list_filters_by_rule_and_status() {
 
 #[test]
 fn prune_removes_only_unjudged_findings_that_are_resolved_or_inactive() {
-    let mut store = memory_with(&[
+    let (_dir, mut store) = store_with(&[
         observed("open", "design/a", "a.go"),
         observed("resolved", "design/a", "b.go"),
         observed("reviewed", "design/a", "c.go"),
@@ -345,7 +336,7 @@ fn a_finding_starts_where_its_locator_says_and_at_zero_without_a_span() {
     located.locator = json!({ "span": { "start": { "line": 7, "col": 3 } } });
     let mut bare = observed("f2", "design/a", "a.go");
     bare.locator = json!({});
-    let store = memory_with(&[located, bare]);
+    let (_dir, store) = store_with(&[located, bare]);
     let at = store.finding("f1").unwrap();
     assert_eq!((at.line(), at.col()), (7, 3));
     let nowhere = store.finding("f2").unwrap();
@@ -371,8 +362,7 @@ fn a_finding_seen_as_it_was_is_seen_again_and_one_that_changed_is_written() {
         dirty: false,
         ..run(vec![kept, moved])
     };
-    let summary = store.record(&partial).unwrap();
-    assert_eq!(summary, RunSummary::default());
+    store.record(&partial).unwrap();
 
     let seen = store.finding("kept").unwrap();
     assert_eq!(seen.first_seen, before.first_seen);
@@ -386,11 +376,12 @@ fn a_finding_seen_as_it_was_is_seen_again_and_one_that_changed_is_written() {
 }
 
 #[test]
-fn a_finding_listed_twice_by_a_run_is_opened_once() {
+fn a_finding_listed_twice_by_a_run_is_recorded_once() {
     let mut store = Store::open_in_memory().unwrap();
     let finding = observed("twice", "design/a", "a.go");
-    let summary = store.record(&run(vec![finding.clone(), finding])).unwrap();
-    assert_eq!(summary.opened, 1);
+    store.record(&run(vec![finding.clone(), finding])).unwrap();
+    assert_eq!(store.list(&all()).unwrap().len(), 1);
+    assert_eq!(store.finding("twice").unwrap().reopened, 0);
 }
 
 fn allowed(fingerprint: &str, line: u32) -> Observed {

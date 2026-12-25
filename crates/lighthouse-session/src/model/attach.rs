@@ -8,7 +8,7 @@ use lighthouse_ml::attach::{attachable, evidence};
 use lighthouse_model::{Attribution, now};
 use lighthouse_plugin::{State, request_of};
 use lighthouse_spec::Rule;
-use lighthouse_store::{Change, Records, RevisionSpec, append_revision};
+use lighthouse_store::{Records, RevisionSpec, append_revision};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -141,7 +141,7 @@ fn ask(session: &Session, rule: &Rule, model: &str) -> Result<()> {
     Ok(())
 }
 
-/// Appends a minor revision of `rule` on top of its latest to the log of
+/// Appends a revision of `rule` on top of its latest to the log of
 /// `session`, approved by `approval`, binding `model` (none unbinds), and
 /// gives its id.
 fn append(
@@ -160,7 +160,6 @@ fn append(
             parent: records.latest(key).map(|latest| latest.id.clone()),
             meaning_version: Some(rule.meaning_version()),
             check_revision: Some(rule.check_revision(None)),
-            change: Change::Minor,
             evaluation,
             approval,
             model: model.map(str::to_owned),

@@ -7,7 +7,7 @@ use crate::support::{json, output, read, write};
 use std::{fs, path::Path};
 
 use lighthouse_model::{AgentKind, Attribution};
-use lighthouse_store::{Change, RevisionSpec, append_revision};
+use lighthouse_store::{RevisionSpec, append_revision};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -188,7 +188,6 @@ fn a_model_that_is_a_service_is_not_local() {
         parent: None,
         meaning_version: None,
         check_revision: None,
-        change: Change::Minor,
         evaluation: json!({}),
         approval: Attribution::new(AgentKind::Person, Some("kim".to_owned())),
         model: Some("openai/gpt".to_owned()),

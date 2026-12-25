@@ -41,7 +41,7 @@ pub fn rebuild(request: &RebuildRequest) -> Result<Vec<Rebuilt>> {
     let store = request.labelling.sessions()?.remove(0).1.store;
     let session = session.stored_in(&store);
     let mut rows = Vec::new();
-    for (id, model) in attached(&session.root, &session.catalog) {
+    for (id, model) in attached(&session.root, &session.catalog)? {
         let Some(rule) = session.catalog.rule(&id).filter(|_| named.matches(&id)) else {
             continue;
         };

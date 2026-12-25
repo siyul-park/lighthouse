@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_model::ModelRef;
 use lighthouse_spec::Catalog;
+use lighthouse_store::Records;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -84,7 +85,7 @@ pub fn bound_models(session: &Session, rules: &[String]) -> Result<Vec<BoundMode
             }
         }
     }
-    for (rule, model) in &attached(&session.root, catalog) {
+    for (rule, model) in &attached(&session.root, catalog)? {
         if named.matches(rule) {
             bind(model, Some(rule.as_str()), Binding::Attached);
         }
@@ -93,17 +94,19 @@ pub fn bound_models(session: &Session, rules: &[String]) -> Result<Vec<BoundMode
 }
 
 /// Whether the project binds a model that reaches a service outside the
-/// machine.
+/// machine; yes when its bindings cannot be read.
 pub fn remote_bound(session: &Session) -> bool {
-    bound_models(session, &[]).is_ok_and(|models| models.iter().any(|m| m.remote))
+    !bound_models(session, &[]).is_ok_and(|models| !models.iter().any(|m| m.remote))
 }
 
 /// The model each rule is bound to by an approved revision, by rule
 /// id.
-pub(crate) fn attached(root: &Path, catalog: &Catalog) -> BTreeMap<String, String> {
-    let Ok(records) = lighthouse_store::Records::read(root) else {
-        return BTreeMap::new();
-    };
+pub(crate) fn attached(root: &Path, catalog: &Catalog) -> Result<BTreeMap<String, String>> {
+    Ok(bound_ids(&Records::read(root)?, catalog))
+}
+
+/// [`attached`] of records already read.
+pub(crate) fn bound_ids(records: &Records, catalog: &Catalog) -> BTreeMap<String, String> {
     let named = |key: &str| {
         catalog
             .rules()
