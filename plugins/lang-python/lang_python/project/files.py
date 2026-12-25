@@ -77,8 +77,12 @@ class Project:
         """The bytes of a file as the host holds them: its overlay, else the disk; None when it cannot be read."""
         if rel in self.overlays:
             return self.overlays[rel].encode("utf-8")
+        path = os.path.join(self.root, rel)
+        # Opening a pipe would wait for its writer.
+        if not os.path.isfile(path):
+            return None
         try:
-            with open(os.path.join(self.root, rel), "rb") as handle:
+            with open(path, "rb") as handle:
                 return handle.read()
         except OSError:
             return None
