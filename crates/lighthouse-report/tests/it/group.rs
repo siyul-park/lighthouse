@@ -6,8 +6,7 @@ use lighthouse_model::{
     Position, Preview, PreviewEdit, PreviewFile, Safety, Severity, Span, Unavailable,
 };
 use lighthouse_report::{
-    Aim, Apply, Briefing, CheckInfo, Descriptor, Entry, FixInfo, Format, GroupOptions, Grouped,
-    render,
+    Aim, Apply, Briefing, CheckInfo, Descriptor, Entry, FixInfo, Format, Grouped, render,
 };
 use serde_json::{Value, json};
 
@@ -49,7 +48,7 @@ fn grouped_entries() -> Vec<Entry> {
 
 #[test]
 fn grouped_of_orders_errors_first_and_cuts_at_the_limit() {
-    let all = Grouped::of(grouped_entries(), &GroupOptions::default());
+    let all = Grouped::of(grouped_entries(), &Briefing::default());
     let rules: Vec<_> = json_of(&all.data())["groups"]
         .as_array()
         .unwrap()
@@ -60,9 +59,9 @@ fn grouped_of_orders_errors_first_and_cuts_at_the_limit() {
 
     let cut = Grouped::of(
         grouped_entries(),
-        &GroupOptions {
+        &Briefing {
             limit: Some(2),
-            ..GroupOptions::default()
+            ..Briefing::default()
         },
     );
     assert_eq!(
@@ -75,26 +74,26 @@ fn grouped_of_orders_errors_first_and_cuts_at_the_limit() {
 
 #[test]
 fn grouped_fields_say_how_to_resolve_once_when_a_finding_asks_for_review() {
-    let grouped = Grouped::of(grouped_entries(), &GroupOptions::default());
+    let grouped = Grouped::of(grouped_entries(), &Briefing::default());
     let fields = json_of(&grouped.data());
     assert!(fields["resolve"].is_string() && fields["judgments"].is_object());
     let errors_only = Grouped::of(
         vec![entry("acme/b", Severity::Error, "y.go", 9, &spread(3))],
-        &GroupOptions::default(),
+        &Briefing::default(),
     );
     assert!(json_of(&errors_only.data()).get("resolve").is_none());
 }
 
 #[test]
 fn grouped_asks_review_when_a_shown_finding_does() {
-    assert!(Grouped::of(grouped_entries(), &GroupOptions::default()).asks_review());
+    assert!(Grouped::of(grouped_entries(), &Briefing::default()).asks_review());
     let only_error = vec![entry("acme/b", Severity::Error, "y.go", 9, &spread(3))];
-    assert!(!Grouped::of(only_error, &GroupOptions::default()).asks_review());
+    assert!(!Grouped::of(only_error, &Briefing::default()).asks_review());
 }
 
 #[test]
 fn grouped_text_prints_a_header_and_a_line_per_finding() {
-    let text = Grouped::of(grouped_entries(), &GroupOptions::default()).text();
+    let text = Grouped::of(grouped_entries(), &Briefing::default()).text();
     assert!(
         text.starts_with("acme/b error\n  y.go:9:1 finding at 9 3000000\n"),
         "{text}"
@@ -111,7 +110,7 @@ fn a_mixed_group_asks_for_review_and_marks_the_instances_that_do() {
     let mut reversed = vec![plain.clone(), asking.clone()];
     reversed.reverse();
     for entries in [vec![asking.clone(), plain.clone()], reversed] {
-        let grouped = Grouped::of(entries, &GroupOptions::default());
+        let grouped = Grouped::of(entries, &Briefing::default());
         assert!(grouped.asks_review());
         let fields = json_of(&grouped.data());
         let group = &fields["groups"][0];
@@ -126,7 +125,7 @@ fn a_mixed_group_asks_for_review_and_marks_the_instances_that_do() {
                 .contains("x.go:1:1 finding at 1 1000000 [review]\n")
         );
     }
-    let only = Grouped::of(vec![asking], &GroupOptions::default());
+    let only = Grouped::of(vec![asking], &Briefing::default());
     let rows = &json_of(&only.data())["groups"][0]["files"]["x.go"];
     assert_eq!(rows[0].as_array().unwrap().len(), 3, "not mixed: no marker");
 }
@@ -140,9 +139,9 @@ fn a_symbol_is_dropped_only_when_the_message_names_it_as_a_word() {
     confusable.message = "function FooBar is bad".to_owned();
     confusable.fingerprint = spread(2);
     confusable.line = 2;
-    let fields = json_of(&Grouped::of(vec![named], &GroupOptions::default()).data());
+    let fields = json_of(&Grouped::of(vec![named], &Briefing::default()).data());
     assert!(fields["groups"][0].get("evidence").is_none(), "{fields:?}");
-    let fields = json_of(&Grouped::of(vec![confusable], &GroupOptions::default()).data());
+    let fields = json_of(&Grouped::of(vec![confusable], &Briefing::default()).data());
     assert_eq!(
         fields["groups"][0]["evidence"]["symbol"],
         "pkg::Foo#function"
@@ -156,7 +155,7 @@ fn evidence_note_and_fix_have_their_own_slots() {
     e.note = Some("the real note".to_owned());
     let mut f = entry("acme/a", Severity::Warn, "x.go", 2, &spread(2));
     f.evidence = json!({ "note": "different", "fix": 2, "other": 1 });
-    let fields = json_of(&Grouped::of(vec![e, f], &GroupOptions::default()).data());
+    let fields = json_of(&Grouped::of(vec![e, f], &Briefing::default()).data());
     let rows = fields["groups"][0]["files"]["x.go"].as_array().unwrap();
     assert_eq!(rows[0][3]["note"], "the real note");
     assert_eq!(rows[0][3]["evidence"]["note"], "evidence called note");
@@ -277,10 +276,10 @@ fn described(descriptor: Descriptor, tool_form: bool) -> String {
     let entries = vec![entry("acme/a", Severity::Warn, "x.go", 1, &spread(1))];
     Grouped::of(
         entries,
-        &GroupOptions {
+        &Briefing {
             descriptors: Some(&descriptors),
             tool_form,
-            ..GroupOptions::default()
+            ..Briefing::default()
         },
     )
     .text()
@@ -367,9 +366,9 @@ fn a_group_in_json_carries_the_descriptor_once() {
     let group = &json_of(
         &Grouped::of(
             entries,
-            &GroupOptions {
+            &Briefing {
                 descriptors: Some(&descriptors),
-                ..GroupOptions::default()
+                ..Briefing::default()
             },
         )
         .data(),

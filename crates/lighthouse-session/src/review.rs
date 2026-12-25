@@ -205,14 +205,22 @@ pub fn show_with_brief(
     detail: Detail,
 ) -> Result<Shown> {
     let finding = show(root, fingerprint)?;
-    let mut shown = fixed(session, finding)?;
+    let (brief, fix) = fixed(session, &finding)?;
+    let (mut precedence, mut ruling, mut precedents) = (None, None, None);
     if detail == Detail::Full {
         let store = existing_store(root)?;
-        shown.precedence = Some(why::precedence(session, &shown.finding)?);
-        shown.ruling = why::hiding(&store, &shown.finding)?;
-        shown.precedents = Some(why::precedents(&store, &shown.finding)?);
+        precedence = Some(why::precedence(session, &finding)?);
+        ruling = why::hiding(&store, &finding)?;
+        precedents = Some(why::precedents(&store, &finding)?);
     }
-    Ok(shown)
+    Ok(Shown {
+        finding,
+        brief,
+        fix,
+        precedence,
+        ruling,
+        precedents,
+    })
 }
 
 /// Every judgment recorded on a finding, oldest first.
@@ -297,7 +305,7 @@ pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Re
     if proposal.by.kind == by.kind && proposal.by.id == by.id {
         return Err(format!(
             "{} proposed this suppression and cannot accept it: another reviewer must (`--attributed-to` names who)",
-            who(&proposal.by)
+            proposal.by
         )
         .into());
     }
@@ -313,18 +321,6 @@ pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Re
             ..review.clone()
         },
     )
-}
-
-/// An attribution as `--attributed-to` writes it.
-pub fn who(by: &Attribution) -> String {
-    let kind = match by.kind {
-        AgentKind::Person => "person",
-        AgentKind::SoftwareAgent => "agent",
-    };
-    match &by.id {
-        Some(id) => format!("{kind}:{id}"),
-        None => kind.to_owned(),
-    }
 }
 
 /// Records the judgments one after the other, opening the store and reading
@@ -389,33 +385,22 @@ fn settle(
     Ok(recorded)
 }
 
-/// `finding` with how its fix runs and its brief.
-fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
+/// The brief of `finding` and how its fix runs, when `session` knows its rule.
+fn fixed(
+    session: Option<&Session>,
+    finding: &FindingRecord,
+) -> Result<(Option<String>, Option<FixInfo>)> {
     let Some((session, rule)) = session.and_then(|s| Some((s, s.catalog.rule(&finding.rule)?)))
     else {
-        return Ok(Shown {
-            finding,
-            brief: None,
-            fix: None,
-            precedence: None,
-            ruling: None,
-            precedents: None,
-        });
+        return Ok((None, None));
     };
     let fingerprints = [finding.fingerprint.as_str()];
     let described = Fixing::of(session)?.describe(rule, Aim::Findings(&fingerprints));
     let brief = match &described {
-        Some(descriptor) if descriptor.brief => Some(brief_of(session, rule, &finding)?),
+        Some(descriptor) if descriptor.brief => Some(brief_of(session, rule, finding)?),
         _ => None,
     };
-    Ok(Shown {
-        finding,
-        brief,
-        fix: described.and_then(|descriptor| descriptor.fix),
-        precedence: None,
-        ruling: None,
-        precedents: None,
-    })
+    Ok((brief, described.and_then(|descriptor| descriptor.fix)))
 }
 
 /// The brief for fixing `finding` by `rule`.

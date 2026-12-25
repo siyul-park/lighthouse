@@ -186,10 +186,13 @@ impl Store {
     /// because the finding is an error (its authored severity, not its
     /// severity, decides). It is computed from the judgments alone, so it holds
     /// on a clone that has no findings recorded yet.
-    pub fn standings_for(&self, findings: &[Observed]) -> Result<BTreeMap<String, Ruling>, Error> {
+    pub fn standings_for<'a>(
+        &self,
+        findings: impl IntoIterator<Item = &'a Observed>,
+    ) -> Result<BTreeMap<String, Ruling>, Error> {
         let standings = standings(&self.conn)?;
         Ok(findings
-            .iter()
+            .into_iter()
             .filter_map(|f| Some((f.fingerprint.clone(), standings.ruling(f)?)))
             .collect())
     }

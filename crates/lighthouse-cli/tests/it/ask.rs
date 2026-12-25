@@ -104,8 +104,8 @@ fn answered(dir: &Path, patch: &str, extra: &[&str]) -> (Value, i32) {
     (json, out.status.code().unwrap())
 }
 
-fn fingerprints(delta: &Value) -> BTreeSet<String> {
-    delta
+fn fingerprints(side: &Value) -> BTreeSet<String> {
+    side["findings"]
         .as_array()
         .unwrap()
         .iter()
@@ -123,11 +123,17 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     );
     assert_eq!(code, 1);
     assert_eq!(answer["verdict"], "forbidden");
-    assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
-    assert_eq!(answer["fired"][0]["path"], "small.txt");
-    assert_eq!(answer["fired"][0]["rule"], "core/max-lines");
-    assert_eq!(answer["fired"][0]["severity"], "error");
-    assert_eq!(answer["cleared"], serde_json::json!([]));
+    // Each side is what `check` would report of those findings.
+    let fired = &answer["fired"];
+    assert_eq!(fired["status"], "findings");
+    assert_eq!(fired["counts"]["error"], 1);
+    assert_eq!(fired["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(fired["findings"][0]["location"]["path"], "small.txt");
+    assert_eq!(fired["findings"][0]["rule"], "core/max-lines");
+    assert_eq!(fired["findings"][0]["severity"], "error");
+    // Nothing is recorded, so no judgment is offered.
+    assert!(fired["findings"][0].get("resolve").is_none(), "{fired}");
+    assert_eq!(answer["cleared"]["status"], "clean");
     assert_eq!(answer["premises"][0]["rule"], "core/max-lines");
     // `big.txt` fails before and after, but is not what the edit touches.
     assert_eq!(answer["unchanged"], 0);
@@ -151,9 +157,12 @@ fn an_edit_that_shortens_the_failing_file_is_permitted_and_clears_its_finding() 
     );
     assert_eq!(code, 0);
     assert_eq!(answer["verdict"], "permitted");
-    assert_eq!(answer["fired"], serde_json::json!([]));
-    assert_eq!(answer["cleared"].as_array().unwrap().len(), 1);
-    assert_eq!(answer["cleared"][0]["path"], "big.txt");
+    assert_eq!(answer["fired"]["findings"], serde_json::json!([]));
+    assert_eq!(answer["cleared"]["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        answer["cleared"]["findings"][0]["location"]["path"],
+        "big.txt"
+    );
 }
 
 #[test]
@@ -165,7 +174,7 @@ fn a_finding_at_info_does_not_forbid() {
         &["--detail", "full"],
     );
     assert_eq!((code, answer["verdict"].as_str()), (0, Some("permitted")));
-    assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
+    assert_eq!(answer["fired"]["findings"].as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -187,7 +196,8 @@ fn compact_groups_the_findings_by_rule() {
     patch += &diff("new.txt", None, BIG);
     let (answer, code) = answered(dir.path(), &patch, &[]);
     assert_eq!(code, 1);
-    let group = &answer["fired"][0];
+    assert!(answer["fired"].get("resolve").is_none(), "{answer}");
+    let group = &answer["fired"]["groups"][0];
     assert_eq!(group["rule"], "core/max-lines");
     assert_eq!(group["severity"], "error");
     let rows = group["files"].as_object().unwrap();
@@ -196,21 +206,25 @@ fn compact_groups_the_findings_by_rule() {
         ["new.txt", "small.txt"]
     );
     let row = &rows["small.txt"][0];
-    assert_eq!(row[0], 4);
-    assert_eq!(row[3].as_str().unwrap().len(), 7);
+    assert_eq!(row[0], "4:1");
+    assert_eq!(row[2].as_str().unwrap().len(), 7);
 }
 
 #[test]
-fn the_text_form_is_one_line_per_finding() {
+fn the_text_form_is_that_of_a_check() {
     let dir = project("error");
     let out = ask(dir.path(), &diff("small.txt", Some(SMALL), BIG), &[]);
     let text = String::from_utf8(out.stdout).unwrap();
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines[0], "forbidden");
+    assert_eq!(lines[1], "fired:");
     assert!(
-        lines[1].starts_with("fired small.txt:4:1: error core/max-lines: "),
+        lines[2].starts_with("small.txt:4:1: error core/max-lines: file has 6 lines"),
         "{text}"
     );
+    assert_eq!(lines[3], "summary: 1 error, 0 warn, 0 info, 0 incomplete");
+    // Nothing was cleared.
+    assert!(!text.contains("cleared:"), "{text}");
     assert_eq!(out.status.code(), Some(1));
 }
 
@@ -308,8 +322,8 @@ fn a_line_that_only_moves_is_neither_fired_nor_cleared() {
     let moved = diff("big.txt", Some(BIG), &format!("{BIG}g\n"));
     let (answer, code) = answered(dir.path(), &moved, &["--detail", "full"]);
     assert_eq!(code, 0, "{answer}");
-    assert_eq!(answer["fired"], serde_json::json!([]));
-    assert_eq!(answer["cleared"], serde_json::json!([]));
+    assert_eq!(answer["fired"]["findings"], serde_json::json!([]));
+    assert_eq!(answer["cleared"]["findings"], serde_json::json!([]));
     assert_eq!(answer["unchanged"], 1);
 }
 
@@ -421,8 +435,16 @@ fn a_line_added_above_a_finding_neither_fires_nor_clears_it() {
         &["--detail", "full"],
     );
     assert_eq!(code, 0, "{answer}");
-    assert_eq!(answer["fired"], serde_json::json!([]), "{answer}");
-    assert_eq!(answer["cleared"], serde_json::json!([]), "{answer}");
+    assert_eq!(
+        answer["fired"]["findings"],
+        serde_json::json!([]),
+        "{answer}"
+    );
+    assert_eq!(
+        answer["cleared"]["findings"],
+        serde_json::json!([]),
+        "{answer}"
+    );
     assert!(answer["unchanged"].as_u64().unwrap() >= 1);
 }
 
@@ -439,7 +461,21 @@ fn an_edit_the_language_provider_cannot_parse_leaves_the_answer_unknown() {
         (3, Some("unknown")),
         "{answer}"
     );
-    assert_eq!(answer["incomplete"][0]["path"], "src/lib.rs");
+    // Each side says what its own run did not check, and only there.
+    assert!(answer.get("incomplete").is_none(), "{answer}");
+    assert_eq!(
+        answer["fired"]["incomplete"][0][0], "src/lib.rs",
+        "{answer}"
+    );
+    // "Not checked" is never "clean".
+    assert_eq!(answer["fired"]["status"], "incomplete", "{answer}");
+    let out = ask(
+        dir.path(),
+        &diff("src/lib.rs", Some(DOCUMENTED), BROKEN),
+        &[],
+    );
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.contains("src/lib.rs: incomplete: "), "{text}");
 }
 
 #[test]
@@ -472,8 +508,11 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
         (1, Some("forbidden")),
         "{answer}"
     );
-    assert_eq!(answer["fired"][0]["rule"], "design/exported-doc");
-    let parts = answer["incomplete"].as_array().unwrap();
+    assert_eq!(
+        answer["fired"]["findings"][0]["rule"],
+        "design/exported-doc"
+    );
+    let parts = answer["fired"]["incomplete"].as_array().unwrap();
     assert!(
         parts.iter().any(|part| part["path"] == "src/broken.rs"),
         "{answer}"
@@ -494,8 +533,8 @@ fn a_question_leaves_the_next_check_as_a_plain_check_would_find_it() {
     let patch = diff("big.txt", Some(BIG), SMALL) + &diff("new.txt", None, BIG);
     for _ in 0..2 {
         let (answer, _) = answered(dir.path(), &patch, &["--detail", "full"]);
-        assert_eq!(answer["cleared"].as_array().unwrap().len(), 1);
-        assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
+        assert_eq!(answer["cleared"]["findings"].as_array().unwrap().len(), 1);
+        assert_eq!(answer["fired"]["findings"].as_array().unwrap().len(), 1);
         assert_eq!(check(), plain);
     }
     assert!(!dir.path().join("new.txt").exists());

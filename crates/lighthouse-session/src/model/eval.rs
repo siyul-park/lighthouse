@@ -138,9 +138,8 @@ fn one(request: &EvalRequest, repo: &Repo, session: &Session, first: bool) -> Re
         .filter(|l| l.observed.is_none())
         .map(|l| l.key.clone())
         .collect();
-    let dir = &request.labelling.dir;
     let (engine, base) = run(
-        (session, dir),
+        session,
         &request.rule,
         Some(labelled),
         layered || request.audit.is_some(),
@@ -171,7 +170,7 @@ fn one(request: &EvalRequest, repo: &Repo, session: &Session, first: bool) -> Re
         let beside = file.session(session)?;
         // The candidate's fingerprints are not known before it runs, so it
         // asks models about everything it selects.
-        let (_, found) = run((&beside, dir), &file.id, None, request.audit.is_some())?;
+        let (_, found) = run(&beside, &file.id, None, request.audit.is_some())?;
         let shown = if first {
             examples::labels(&beside, rule, &file.id, &models)?
         } else {
@@ -201,7 +200,7 @@ fn one(request: &EvalRequest, repo: &Repo, session: &Session, first: bool) -> Re
 /// models about the subjects with these `fingerprints` (all it selects when
 /// none), and keeping the subjects they are put when `collect`.
 fn run(
-    (session, dir): (&Session, &Path),
+    session: &Session,
     rule: &str,
     fingerprints: Option<BTreeSet<String>>,
     collect: bool,
@@ -209,7 +208,7 @@ fn run(
     let (checked, engine) = check_owning(
         session,
         &CheckRequest {
-            paths: vec![dir.to_owned()],
+            paths: vec![session.root.clone()],
             rules: vec![rule.to_owned()],
             store: false,
             cache: false,

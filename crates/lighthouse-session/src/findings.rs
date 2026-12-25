@@ -67,7 +67,7 @@ impl Remembered {
                             d.fingerprint.clone(),
                             format!(
                                 "suppression proposed by {}, awaiting review (`lighthouse review accept`)",
-                                crate::review::who(&proposal.by)
+                                proposal.by
                             ),
                         );
                     }

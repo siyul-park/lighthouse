@@ -67,6 +67,22 @@ impl Attribution {
     }
 }
 
+/// `person`, `agent` or `model`, then `:<id>`: the way `--attributed-to`
+/// spells it, which takes no `model` from a caller.
+impl fmt::Display for Attribution {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match (self.kind, self.role) {
+            (AgentKind::Person, _) => "person",
+            (_, Some(Role::Model)) => "model",
+            _ => "agent",
+        })?;
+        match &self.id {
+            Some(id) => write!(f, ":{id}"),
+            None => Ok(()),
+        }
+    }
+}
+
 /// What kind of agent a record is attributed to, a W3C PROV class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub enum AgentKind {

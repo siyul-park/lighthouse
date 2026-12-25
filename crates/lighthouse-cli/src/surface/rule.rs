@@ -11,7 +11,7 @@ use lighthouse_model::Attribution;
 use lighthouse_report::{Aim, CheckInfo, Descriptor, FixInfo};
 use lighthouse_session::{
     Authored, CheckRequest, Checked, Fixing, RuleRow, RuleTest, Session, TestTimings, active_rules,
-    ask::{self, Answer, Delta, WhatIf},
+    ask::{self, Answer, WhatIf},
     consistency::{self, Refused, RuleCheck, Target},
     create_rule, explain,
     model::{self, EvalReport, EvalRequest, Side},
@@ -277,11 +277,7 @@ pub(crate) fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<R
     let question = WhatIf {
         edit: &args.edit,
         paths: &ctx.paths(&session.root, &args.paths)?,
-        // The text names every finding; the detail is the JSON's.
-        detail: match format {
-            Format::Text => lighthouse_report::Detail::Full,
-            Format::Json => args.detail.into(),
-        },
+        detail: args.detail.into(),
     };
     let mut check = |request: CheckRequest| -> lighthouse_session::Result<Checked> {
         match ctx.kept() {
@@ -491,23 +487,10 @@ fn decidability_line(items: &[RuleItem]) -> String {
     )
 }
 
-/// The answer as text: the verdict, then a line for each finding the edit
-/// adds or removes.
+/// The answer as text: the verdict, then the findings the edit adds or
+/// removes.
 fn answered(answer: &Answer) -> String {
-    let mut out = format!("{}\n", answer.verdict);
-    for (label, delta) in [("fired", &answer.fired), ("cleared", &answer.cleared)] {
-        let Delta::Full(items) = delta else { continue };
-        for item in items {
-            let fix = item.fix.as_ref().map_or(String::new(), |fix| {
-                format!(" (fix: {}, {})", fix.safety, fix.by)
-            });
-            let _ = writeln!(
-                out,
-                "{label} {}:{}:{}: {} {}: {}{fix}",
-                item.path, item.line, item.col, item.severity, item.rule, item.message
-            );
-        }
-    }
+    let mut out = format!("{}\n{}", answer.verdict, answer.text);
     let _ = writeln!(out, "unchanged: {}", answer.unchanged);
     if !answer.undecided.is_empty() {
         let _ = writeln!(
@@ -515,13 +498,6 @@ fn answered(answer: &Answer) -> String {
             "undecided: {} enabled rule(s) a model decides",
             answer.undecided.len()
         );
-    }
-    for part in &answer.incomplete {
-        let path = part
-            .path
-            .as_ref()
-            .map_or("-".to_owned(), |p| p.display().to_string());
-        let _ = writeln!(out, "incomplete: {path}: {}", part.reason);
     }
     out
 }

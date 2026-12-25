@@ -40,7 +40,7 @@ impl AskVerdict {
     /// An incomplete part of the run without the edit only puts the findings it covers in
     /// doubt: they may have been there already.
     pub(super) fn of(
-        appear: &[&Diagnostic],
+        appear: &[Diagnostic],
         (before, after): (&[Incomplete], &[Incomplete]),
         (root, scope): (&Path, &[PathBuf]),
     ) -> AskVerdict {
@@ -52,7 +52,7 @@ impl AskVerdict {
         let covers = |part: &Incomplete, file: &Path| {
             relative(part).is_none_or(|path| file.starts_with(path))
         };
-        let loud: Vec<&&Diagnostic> = appear
+        let loud: Vec<&Diagnostic> = appear
             .iter()
             .filter(|d| matches!(d.severity, Severity::Error | Severity::Warn))
             .collect();

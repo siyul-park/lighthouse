@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{read::DERIVED_PREFIX, spelled};
+use super::read::DERIVED_PREFIX;
 use crate::{Result, Session};
 
 /// The similarity from which an existing rule is named a possible
@@ -158,7 +158,7 @@ pub(crate) fn settle_derived(
                 } else {
                     SignalStatus::Linked { rule }
                 };
-                store.settle_signal(&signal.id, &status, &spelled(by))?;
+                store.settle_signal(&signal.id, &status, &by.to_string())?;
                 settled.signals.push(signal.signal.id);
             }
             Err(lighthouse_store::Error::UnknownSignal(_)) => settled.unknown.push(id),
@@ -205,7 +205,7 @@ pub fn support(session: &Session, rule: &Rule) -> Result<Option<Support>> {
         if seen.contains(&signal.id) {
             continue;
         }
-        let source = spelled(&signal.by);
+        let source = signal.by.to_string();
         let source = source.split(':').next().unwrap_or_default().to_owned();
         people += usize::from(source == "person");
         signals += 1;

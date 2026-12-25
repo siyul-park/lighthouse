@@ -1,12 +1,13 @@
 //! Asking what an edit would do: the verdict follows what fires, and nothing
 //! is remembered.
 
-use lighthouse_report::Detail;
+use lighthouse_report::{Detail, Report};
 use lighthouse_session::{
     CheckRequest, Checked,
-    ask::{self, Answer, AskVerdict, Delta, WhatIf},
+    ask::{self, Answer, AskVerdict, WhatIf},
     check,
 };
+use serde_json::Value;
 
 use crate::fixture::{project, session, write};
 
@@ -32,15 +33,21 @@ fn asked(severity: &str, edit: &str) -> Answer {
     ask::what_if(&session, &question, &mut run).unwrap()
 }
 
+/// The findings of one side of a full answer.
+fn findings(side: &Report) -> Vec<Value> {
+    serde_json::to_value(side).unwrap()["findings"]
+        .as_array()
+        .expect("a full answer lists the findings")
+        .clone()
+}
+
 #[test]
 fn what_if() {
     let answer = asked("error", LENGTHEN);
 
-    let Delta::Full(fired) = &answer.fired else {
-        panic!("a full answer lists the findings");
-    };
+    let fired = findings(&answer.fired);
     assert_eq!(fired.len(), 1);
-    assert_eq!(fired[0].rule, "local/short");
+    assert_eq!(fired[0]["rule"], "local/short");
     assert_eq!(answer.unchanged, 0);
 }
 
@@ -49,8 +56,8 @@ fn answer() {
     let answer = asked("error", REWORD);
 
     assert_eq!(answer.verdict, AskVerdict::Permitted);
-    assert!(matches!(&answer.fired, Delta::Full(items) if items.is_empty()));
-    assert!(matches!(&answer.cleared, Delta::Full(items) if items.is_empty()));
+    assert!(findings(&answer.fired).is_empty());
+    assert!(findings(&answer.cleared).is_empty());
 }
 
 #[test]
