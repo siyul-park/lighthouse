@@ -11,6 +11,7 @@ use std::{
 
 use lighthouse_engine::{Overlays, Run};
 use lighthouse_model::{Diagnostic, Params};
+use lighthouse_rpc::Started;
 use lighthouse_spec::{Example, ExampleKind, Rule, SubjectKind};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -140,8 +141,9 @@ impl Reported {
 /// Where one rule reports in one language: each subject and its place.
 type Places = BTreeMap<String, String>;
 
-/// What each example of each rule reported, by rule and example.
-pub(crate) type Findings = BTreeMap<(String, String), Vec<Diagnostic>>;
+/// What each example of each rule reported, by rule and the example's number
+/// among the rule's.
+pub(crate) type Findings = BTreeMap<(String, usize), Vec<Diagnostic>>;
 
 /// What a finding is told apart by.
 type Key = fn(&Diagnostic) -> String;
@@ -170,7 +172,14 @@ pub(crate) fn implied_by(
         .filter(|e| e.kind == ExampleKind::Invalid)
         .collect();
     let key: Key = |d| format!("{}\0{}", d.file.display(), subject(d));
-    let reported = reported(session, &ids, &examples, key, analysis, &analysis.reported)?;
+    let reported = reported(
+        session,
+        &ids,
+        &examples,
+        key,
+        &analysis.plugins,
+        &analysis.reported,
+    )?;
     let mut implied = Vec::new();
     for (language, _) in reported.found.keys().filter(|(_, rule)| rule == id) {
         let mine = reported.places(language, id);
@@ -221,7 +230,14 @@ pub(crate) fn changed(
     // is compared.
     let key: Key = |d| format!("{}:{}", d.file.display(), d.span.start.line);
     let ids = [id.to_owned()];
-    let is = reported(after, &ids, &examples, key, analysis, &analysis.reported)?;
+    let is = reported(
+        after,
+        &ids,
+        &examples,
+        key,
+        &analysis.plugins,
+        &analysis.reported,
+    )?;
     // Two versions that judge alike report alike: the params are the
     // project's for both.
     let same = (&old.check, &old.languages, &old.scope, &old.params)
@@ -234,7 +250,7 @@ pub(crate) fn changed(
             &ids,
             &examples,
             key,
-            analysis,
+            &analysis.plugins,
             &Findings::new(),
         )?),
     };
@@ -292,7 +308,7 @@ fn reported(
     ids: &[String],
     examples: &[&Example],
     key: Key,
-    analysis: &Analysis,
+    plugins: &[Started],
     tested: &Findings,
 ) -> Result<Reported> {
     let mut reported = Reported::default();
@@ -310,7 +326,7 @@ fn reported(
             part.message()
         ));
     }
-    examples::testing(session, &session.catalog, &analysis.plugins, |tester, _| {
+    examples::testing(session, &session.catalog, plugins, |tester, _| {
         let tester = tester();
         for (n, example) in examples.iter().enumerate() {
             on_example(
@@ -348,9 +364,12 @@ fn on_example(
     // example: what it found is what the project's params find when the two
     // are the same.
     if let [(rule, set)] = rules[..]
-        && rule.examples.iter().any(|own| std::ptr::eq(own, example))
+        && let Some(number) = rule
+            .examples
+            .iter()
+            .position(|own| std::ptr::eq(own, example))
         && set.cloned().unwrap_or_default() == example.params
-        && let Some(found) = tested.get(&(rule.id().to_owned(), example.name.clone()))
+        && let Some(found) = tested.get(&(rule.id().to_owned(), number))
     {
         reported.add(found.iter(), Some((n, &example.name)), key, language);
         return Ok(());

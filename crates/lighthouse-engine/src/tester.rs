@@ -375,10 +375,10 @@ impl<'a> RuleTester<'a> {
         }
         let allowed = outcome.suppressed.iter().map(|s| &s.diagnostic);
         let own = outcome.diagnostics.iter().chain(allowed);
-        tested.reported.push((
-            example.name.clone(),
-            own.filter(|d| d.rule_id == rule.id()).cloned().collect(),
-        ));
+        if let Some(number) = rule.examples.iter().position(|e| std::ptr::eq(e, example)) {
+            let own = own.filter(|d| d.rule_id == rule.id()).cloned().collect();
+            tested.reported.push((number, own));
+        }
         let candidates_meet =
             example.kind == ExampleKind::Invalid && model_only_in(&engine, rule, example);
         let met = matched(example, rule.id(), &outcome, candidates_meet);
@@ -568,8 +568,8 @@ pub struct Tested {
     /// One line for each example that does not hold.
     pub failures: Vec<String>,
     /// The findings of the rule on each example that ran in full, before
-    /// suppression, by the example's name.
-    pub reported: Vec<(String, Vec<Diagnostic>)>,
+    /// suppression, by the example's number among the rule's.
+    pub reported: Vec<(usize, Vec<Diagnostic>)>,
     /// Each conflict with another rule that an example declares and still has.
     pub conflicts: Vec<Conflict>,
     /// Where the time of its examples went.

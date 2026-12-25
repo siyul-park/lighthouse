@@ -302,6 +302,41 @@ fn the_version_in_force_is_run_on_its_own_examples() {
 }
 
 #[test]
+fn examples_that_share_a_name_in_one_version_are_two_examples() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    write_rule(dir.path(), "longer", &longer_than("longer", 2));
+    let mut tighter = longer_than("longer", 3);
+    tighter["spec"]["examples"][1]["name"] = json!("long");
+
+    let check = checked(dir.path(), Target::Document(tighter));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        [
+            "changed [text]: 2 of 3 subject(s) differ: a.txt:1 no longer, example long a.txt:1 no longer"
+        ]
+    );
+}
+
+#[test]
+fn a_version_only_a_model_decides_is_not_compared() {
+    let mut judged = longer_than("longer", 2);
+    judged["spec"]["check"] = json!({ "type": "model", "select": "file" });
+    for (in_force, document) in [
+        (longer_than("longer", 2), judged.clone()),
+        (judged, longer_than("longer", 2)),
+    ] {
+        let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+        write_rule(dir.path(), "longer", &in_force);
+
+        let check = checked(dir.path(), Target::Document(document));
+
+        assert!(check.changed.is_empty(), "{:?}", check.changed);
+    }
+}
+
+#[test]
 fn an_equal_rewrite_says_how_many_it_looked_at() {
     let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
     write_rule(dir.path(), "longer", &longer_than("longer", 2));

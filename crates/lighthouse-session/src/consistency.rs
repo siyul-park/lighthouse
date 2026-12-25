@@ -345,6 +345,12 @@ pub(crate) fn compare_versions(
     candidate: &Session,
     analysis: &Analysis,
 ) -> Result<()> {
+    // What only a model decides is not compared, and a version the examples
+    // were not run for has nothing to compare.
+    let id = &check.rule;
+    if !(session.rule(id)?.automated() && candidate.rule(id)?.automated()) {
+        return Ok(());
+    }
     // The version the project has is compared as it would be once accepted.
     let old = Catalog::rule_text(session.rule(&check.rule)?);
     let old = serde_norway::from_str::<Value>(&old)?;
