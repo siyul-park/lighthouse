@@ -82,6 +82,12 @@ impl CommandChecker {
         self.arms.programs().any(|p| !p.env.is_empty())
     }
 
+    /// The `reads` of each program that says what it reads.
+    pub(crate) fn reads(&self) -> Vec<Vec<String>> {
+        let said = self.arms.programs().filter(|p| !p.reads.is_empty());
+        said.map(|p| p.reads.clone()).collect()
+    }
+
     /// Whether the findings for a file of `language` also depend on which
     /// files the project has: the program is cacheable but not `independent`,
     /// so it may read what the file names.

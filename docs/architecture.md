@@ -380,6 +380,8 @@ program reads is not observed, so the findings of a `command` check depend on:
 
 - the text of the file, for a bundled or `independent` or `follows` command over a
   file, plus the list of the project's files where the file's siblings may be read;
+- for a command that says what it [`reads`](programs.md#what-a-program-reads), the
+  configuration, those files and what the providers say they read;
 - otherwise the hash of the project's files, the configuration and what the
   providers answered (the files outside the project they read included): any edit
   runs it again. Such an answer is kept only when it is complete and has no

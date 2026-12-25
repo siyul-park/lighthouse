@@ -39,7 +39,7 @@ spec:
     is `main`: `go build` then writes the binary into the project, which the
     sandbox forbids). The whole module is
     compiled, not one file; a run that finds nothing is kept for as long as
-    the project's files are as they were, and one that finds something runs
+    the files it reads are as they were, and one that finds something runs
     again, since what it found may come from outside the project. A node that spans several lines keeps
     only its first line in the message. `//gcassert:noescape` is accepted but
     never reported on Go 1.25 and later: gcassert 0.0.0-20260313214104 matches
@@ -52,6 +52,7 @@ spec:
     files: ["**/go.mod"]
     command: [gcassert, "./..."]
     cwd: file
+    reads: ["**/*.{go,c,cc,cpp,cxx,m,h,hh,hpp,hxx,f,F,for,f90,s,S,sx,swig,swigcxx,syso}", "**/go.mod", "**/go.sum", "**/go.work", "**/go.work.sum", "**/vendor/modules.txt", "**/default.pgo"]
     output: lines
     stream: stderr
   provenance:
