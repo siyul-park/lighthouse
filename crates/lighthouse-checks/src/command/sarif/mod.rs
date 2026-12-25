@@ -11,11 +11,12 @@ pub mod words;
 
 use std::path::{Path, PathBuf};
 
-use lighthouse_model::{ColumnUnit, Diagnostic, Position, Span, Suppression, byte_position};
+use lighthouse_model::{
+    ColumnUnit, Diagnostic, Position, Span, Suppression, byte_position, slashed,
+};
 use lighthouse_plugin::{CheckerManifest, Context};
 use lighthouse_spec::{Sarif, SarifColumns};
 
-use crate::glob::slashed;
 use serde_json::{Map, Value, json};
 
 use self::{

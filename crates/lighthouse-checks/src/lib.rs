@@ -18,7 +18,6 @@ mod compose;
 mod error;
 mod eval;
 mod fix;
-mod glob;
 mod graph;
 mod indexes;
 mod library;

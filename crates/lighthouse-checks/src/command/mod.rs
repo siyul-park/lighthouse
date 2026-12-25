@@ -21,7 +21,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
+use lighthouse_model::{Diagnostic, Position, RunScope, Span, slashed, squash};
 use lighthouse_plugin::{
     CheckerManifest, Context, Error as PluginError, PATHS, PROJECT_STATE, THIS_RUN,
 };
@@ -39,7 +39,7 @@ use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 use url::Url;
 
-use crate::{glob::slashed, library::Absent};
+use crate::library::Absent;
 
 /// The most bytes of arguments one run is given; more files go to more runs.
 const ARGUMENT_BUDGET: usize = 96 * 1024;
