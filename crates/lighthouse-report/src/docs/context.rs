@@ -231,9 +231,7 @@ impl RuleDoc {
                 .primary_check()
                 .filter(|_| rule.severity.is_some())
                 .map(|check| check.kind.name().to_owned()),
-            fix: rule
-                .primary_fix()
-                .map(|_| rule.fix_safety(None).to_string()),
+            fix: rule.primary_fix().map(|_| rule.fix_safety().to_string()),
             state: project.state(rule.id()),
             params: params(
                 rule.params.as_ref(),

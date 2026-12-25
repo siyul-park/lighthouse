@@ -296,15 +296,15 @@ fn the_effective_safety_of_a_fix_is_decided_in_one_place() {
     .unwrap()
     .clone();
 
-    assert_eq!(ops_safe.fix_safety(None), Safety::Safe);
-    assert_eq!(ops_unsafe.fix_safety(None), Safety::Unsafe);
+    assert_eq!(ops_safe.fix_safety(), Safety::Safe);
+    assert_eq!(ops_unsafe.fix_safety(), Safety::Unsafe);
     assert_eq!(
-        model.fix_safety(None),
+        model.fix_safety(),
         Safety::Unsafe,
         "a model's is never safe"
     );
     assert_eq!(
-        unfixed.fix_safety(None),
+        unfixed.fix_safety(),
         Safety::Unsafe,
         "a model would make it"
     );
@@ -313,32 +313,10 @@ fn the_effective_safety_of_a_fix_is_decided_in_one_place() {
         ..spec
     });
     assert_eq!(
-        warned.fix_safety(None),
+        warned.fix_safety(),
         Safety::Unsafe,
         "a safe fix of a rule that does not author `error` is unsafe"
     );
-}
-
-#[test]
-fn the_safety_a_project_gives_a_rule_replaces_every_other_in_the_last_place() {
-    let catalog = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
-    let ops = catalog.rule("p/a").unwrap().clone();
-    let warned = ops.clone().map_spec(|spec| RuleSpec {
-        severity: Some(Severity::Warn),
-        ..spec
-    });
-    let model = Catalog::from_files(
-        fixable("  fix:\n    safety: unsafe\n    type: model\n"),
-        &lighthouse_test_support::cel(),
-    )
-    .unwrap()
-    .rule("p/a")
-    .unwrap()
-    .clone();
-
-    assert_eq!(ops.fix_safety(Some(Safety::Unsafe)), Safety::Unsafe);
-    assert_eq!(warned.fix_safety(Some(Safety::Safe)), Safety::Safe);
-    assert_eq!(model.fix_safety(Some(Safety::Safe)), Safety::Safe);
 }
 
 #[test]

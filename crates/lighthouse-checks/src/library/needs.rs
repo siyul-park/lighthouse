@@ -454,11 +454,11 @@ impl Needs {
 
 /// Whether the step of a comprehension appends the iteration variable itself
 /// (a `filter`), as opposed to something computed from it (a `map`).
-/// The string `program` compares `root.field` to in its leading conjunct: the
-/// program is `root.field == '<value>'`, or a chain of `&&` that starts with it.
-/// Nothing else is read: a `||`, a negation, a conjunct that is not the first
-/// or a value that is not a literal says nothing of which subjects pass.
-pub(crate) fn leading_equality(program: &Program, root: &str, field: &str) -> Option<String> {
+/// The kind `program` compares `object.kind` to in its leading conjunct: the
+/// program is `object.kind == '<value>'`, or a chain of `&&` that starts with
+/// it. Nothing else is read: a `||`, a negation, a conjunct that is not the
+/// first or a value that is not a literal says nothing of which subjects pass.
+pub(crate) fn leading_equality(program: &Program) -> Option<String> {
     let mut at = program.expression();
     loop {
         let Expr::Call(call) = &at.expr else {
@@ -470,8 +470,8 @@ pub(crate) fn leading_equality(program: &Program, root: &str, field: &str) -> Op
                 let Expr::Select(select) = &left.expr else {
                     return None;
                 };
-                let names_it = select.field == field
-                    && matches!(&select.operand.expr, Expr::Ident(name) if name == root);
+                let names_it = select.field == "kind"
+                    && matches!(&select.operand.expr, Expr::Ident(name) if name == "object");
                 return match &right.expr {
                     Expr::Literal(LiteralValue::String(value)) if names_it => {
                         Some(value.to_string())

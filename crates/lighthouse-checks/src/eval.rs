@@ -177,11 +177,10 @@ pub(crate) fn compile(
         .map_err(|e| Error::invalid(rule, format!("{what}: {e}")))
 }
 
-/// Compiled `name: expression` pairs.
+/// The compiled `name: expression` pairs of `evidence`.
 pub(crate) fn compile_all(
     cel: &Env,
     rule: &str,
-    what: &str,
     sources: impl IntoIterator<Item = (impl AsRef<str>, impl AsRef<str>)>,
 ) -> Result<Vec<(String, Arc<SharedProgram>)>, Error> {
     sources
@@ -190,7 +189,7 @@ pub(crate) fn compile_all(
             let name = name.as_ref();
             Ok((
                 name.to_owned(),
-                compile(cel, rule, &format!("{what} `{name}`"), source.as_ref())?,
+                compile(cel, rule, &format!("evidence `{name}`"), source.as_ref())?,
             ))
         })
         .collect()
