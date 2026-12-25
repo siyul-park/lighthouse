@@ -60,6 +60,27 @@ describe("the protocol loop", () => {
     assert.equal(replies[1]!.result, null);
   });
 
+  it("answers every message of an input that has already ended", async () => {
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const chunks: Buffer[] = [];
+    stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    // The whole conversation is in the input before it is served, so the input
+    // closes while all but the first messages wait to be decoded.
+    const requests = Array.from({ length: 100 }, (_, at) => frame({ id: at + 2, method: "unknown" }));
+    stdin.end(
+      frame({ id: 1, method: "initialize", params: INITIALIZE }) +
+        requests.join("") +
+        frame({ id: 102, method: "shutdown" }) +
+        frame({ method: "exit" }),
+    );
+
+    const code = await serve(stdin, stdout, new Provider("lang-typescript", "0"));
+
+    assert.equal(parse(chunks).length, 102);
+    assert.equal(code, 0);
+  });
+
   it("declares the language, its aliases and its honest capabilities", async () => {
     const { replies } = await converse(frame({ id: 1, method: "initialize", params: INITIALIZE }), 1);
 

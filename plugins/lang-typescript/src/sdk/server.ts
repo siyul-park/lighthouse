@@ -74,7 +74,9 @@ class Loop {
         this.finish(1);
       }),
     );
-    reader.onClose(() => this.enqueue(() => this.finish(this.exitCode())));
+    // The reader hands a message over only after one turn of the event loop, which it asked for when the message
+    // arrived, but reports the close at once: one more turn puts the close behind every message.
+    reader.onClose(() => setImmediate(() => this.enqueue(() => this.finish(this.exitCode()))));
     reader.listen((message) => this.enqueue(() => this.handle(message as Incoming)));
   }
 

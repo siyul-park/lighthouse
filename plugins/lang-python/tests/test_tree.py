@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from typing import Any
+from unittest import mock
 
 from lang_python.provider import Provider
 from lang_python.tree import tree_of
@@ -43,6 +44,20 @@ class SyntaxTree(unittest.TestCase):
 
         self.assertEqual([node["kind"] for node in call["arguments"]], ["keyword", "Starred", "keyword"])
         self.assertEqual(texts(call), ["1", "2", "3"])
+
+    def test_telling_the_arguments_of_a_call_apart_compares_none(self):
+        compared = []
+
+        def equal(self: ast.AST, other: object) -> bool:
+            compared.append(other)
+            return self is other
+
+        source = "f(%s)\n" % ", ".join(["1"] * 8)
+        with mock.patch.object(ast.Constant, "__eq__", equal, create=True):
+            unit = answer({"q.py": source})
+
+        self.assertEqual(len(unit["sources"]), 1)
+        self.assertEqual(compared, [])
 
     def test_tree_of(self):
         parsed = ast.parse('f("x")\n')

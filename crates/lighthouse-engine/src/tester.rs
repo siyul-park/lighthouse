@@ -639,7 +639,7 @@ struct Ran {
 }
 
 /// The files of the example that write local rules, by file name.
-pub fn local_rules(example: &Example) -> Files {
+fn local_rules(example: &Example) -> Files {
     example
         .files
         .iter()

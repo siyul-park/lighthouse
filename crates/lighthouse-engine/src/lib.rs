@@ -29,6 +29,6 @@ pub use fix::{
 pub(crate) use tester::Witness;
 pub use tester::{
     Basis, Bounded, Cell, Conflict, DeclKind, ExampleRun, Oracle, Plant, Planted, RuleTester,
-    Searched, Spent, Tested, Verdict, Visibility, local_rules, matched,
+    Searched, Spent, Tested, Verdict, Visibility, matched,
 };
 pub use timings::{FixTimings, Timings};
