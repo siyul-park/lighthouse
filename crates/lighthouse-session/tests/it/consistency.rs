@@ -96,7 +96,6 @@ fn a_rule_of_the_catalog_is_checked_as_it_is() {
 
     assert_eq!(checked.rule, "local/short");
     assert_eq!(checked.verdict, CheckVerdict::Independent);
-    assert_eq!(checked.decidability, "formal");
 }
 
 #[test]
@@ -365,7 +364,7 @@ fn undecided() {
 
     let told = consistency::undecided(&candidate, rule).unwrap();
 
-    assert!(told.is_empty(), "no enabled rule is beyond formal reach");
+    assert!(told.is_empty(), "no enabled rule is a model's");
 }
 
 #[test]
@@ -405,8 +404,6 @@ fn likely_implied() {
 fn blank() -> RuleCheck {
     RuleCheck {
         rule: "local/x".to_owned(),
-        decidability: "formal".to_owned(),
-        decidability_reason: "translated".to_owned(),
         ..RuleCheck::default()
     }
 }
@@ -487,7 +484,9 @@ fn selecting(name: &str, own: &str, language_block: bool) -> Value {
 #[test]
 fn rules_are_compared_by_what_each_selects_in_a_language_they_share() {
     let dir = project_with("warn", "\"local/peer\" = \"warn\"\n");
-    let peer = serde_json::to_string(&selecting("local/peer", "symbol", false)).unwrap();
+    let mut peer = selecting("local/peer", "symbol", false);
+    peer["spec"]["check"] = json!({ "type": "model", "select": "symbol" });
+    let peer = serde_json::to_string(&peer).unwrap();
     write(dir.path(), ".lighthouse/rules/peer.yaml", &peer);
     let (candidate, id) = consistency::overlay(
         &session(dir.path()),

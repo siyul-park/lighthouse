@@ -120,23 +120,14 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
             let _ = if args.all {
                 writeln!(
                     out,
-                    "{}\t{}\t{}\t{}\t{}",
-                    row.id,
-                    row.status,
-                    row.severity,
-                    row.decidability
-                        .as_ref()
-                        .map_or("-", |t| t.decidability.as_str()),
-                    row.title
+                    "{}\t{}\t{}\t{}",
+                    row.id, row.status, row.severity, row.title
                 )
             } else {
                 writeln!(out, "{}\t{}\t{}", row.id, row.severity, row.title)
             };
         }
         out.push_str(&omitted_line(omitted));
-        if args.all {
-            out.push_str(&decidability_line(&list.rules));
-        }
         out
     })
 }
@@ -405,11 +396,7 @@ pub(super) fn rate_lines<R: Display>(out: &mut String, rates: &[(&str, Option<R>
 /// The lines of a check, worst first.
 fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
-    let _ = writeln!(
-        out,
-        "{}: {:?}; decidability {} ({})",
-        checked.rule, checked.verdict, checked.decidability, checked.decidability_reason
-    );
+    let _ = writeln!(out, "{}: {:?}", checked.rule, checked.verdict);
     for c in &checked.contradicts {
         let _ = writeln!(out, "{}", c.told());
         for arrangement in c.witness["arrangements"].as_array().into_iter().flatten() {
@@ -455,32 +442,10 @@ fn checked_text(checked: &RuleCheck) -> String {
     for rule in &checked.undecided {
         let _ = writeln!(
             out,
-            "undecided: {rule} bears on it and no formal analysis decides it"
+            "undecided: {rule} bears on it and only a model decides it"
         );
     }
     out
-}
-
-/// How many of the listed rules have each decidability.
-fn decidability_line(items: &[RuleItem]) -> String {
-    let count = |wanted: &str| {
-        let found = items
-            .iter()
-            .filter(|i| {
-                i.row
-                    .decidability
-                    .as_ref()
-                    .is_some_and(|c| c.decidability.as_str() == wanted)
-            })
-            .count();
-        format!("{wanted} {found}")
-    };
-    format!(
-        "decidability: {}, {}, {}\n",
-        count("formal"),
-        count("order"),
-        count("undecided")
-    )
 }
 
 /// The answer as text: the verdict, then the findings the edit adds or

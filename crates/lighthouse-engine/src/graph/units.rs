@@ -20,6 +20,7 @@ use lighthouse_graph::{Digest, Error, Graph, Input, Query};
 #[cfg(test)]
 use lighthouse_model::ucm::{Fragment, Host, key};
 use lighthouse_plugin::UnitsBy;
+use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{CONTENT, FILES};
 use serde::{Deserialize, Serialize};
 
@@ -208,6 +209,19 @@ pub(crate) fn set_units(graph: &mut Graph, fragments: &[Fragment]) -> Result<(),
     Host::set_units(graph, fragments)
 }
 
+/// The `api` of every unit of the language, together, each as `api` gives it.
+pub(crate) fn every(
+    graph: &Graph,
+    language: &String,
+    mut api: impl FnMut(&str) -> Result<String, Error>,
+) -> Result<String, Error> {
+    let mut hasher = Hasher::new();
+    for unit in graph.query(&UNITS, language)?.iter() {
+        hasher.part(&unit.id).part(api(&unit.id)?);
+    }
+    Ok(hasher.hex())
+}
+
 /// The units of a language, sorted by id: it reads the paths of the files and
 /// nothing else, so a body edit never moves it.
 fn units(graph: &Graph, language: &String) -> Result<Vec<Unit>, Error> {
@@ -324,7 +338,10 @@ fn find<'a>(units: &'a [Unit], id: &str) -> Option<&'a Unit> {
 /// of its body. Of every unit, it is the `api` of all of them.
 fn api(graph: &Graph, unit: &(String, String)) -> Result<String, Error> {
     if unit.1 == EVERY {
-        return every(graph, &unit.0);
+        return every(graph, &unit.0, |id| {
+            let of = graph.query(&API, &(unit.0.clone(), id.to_owned()))?;
+            Ok(of.as_ref().clone())
+        });
     }
     if find(&graph.query(&UNITS, &unit.0)?, &unit.1).is_none() {
         return Ok(String::new());
@@ -332,19 +349,6 @@ fn api(graph: &Graph, unit: &(String, String)) -> Result<String, Error> {
     Ok(graph
         .input(&FRAGMENT, unit)?
         .map_or_else(String::new, |stored| stored.api.clone()))
-}
-
-/// The `api` of every unit of the language, together.
-fn every(graph: &Graph, language: &String) -> Result<String, Error> {
-    let mut hasher = blake3::Hasher::new();
-    for unit in graph.query(&UNITS, language)?.iter() {
-        let api = graph.query(&API, &(language.clone(), unit.id.clone()))?;
-        for part in [unit.id.as_str(), api.as_str()] {
-            hasher.update(&(part.len() as u64).to_le_bytes());
-            hasher.update(part.as_bytes());
-        }
-    }
-    Ok(hasher.finalize().to_hex().to_string())
 }
 
 fn stat_of(path: &str) -> Option<(u64, i64)> {

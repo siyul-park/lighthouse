@@ -274,26 +274,28 @@ impl Engine {
 
     /// What every rule and fix depends on besides the code: the plugins and
     /// how the languages are configured.
-    pub(crate) fn setting(&self) -> String {
-        let mut hasher = Hasher::new();
-        for plugin in self.registry.manifests() {
-            hasher.update(&plugin.id);
-            hasher.update(&plugin.version);
-        }
-        // What the plugins add to the environment of every program.
-        for (name, value) in &self.ws.sandbox.plugin_env {
-            hasher.update(name);
-            hasher.update(value);
-        }
-        // Maps of sorted keys: the same configuration is the same text.
-        let maps = [
-            serde_json::to_string(&self.ws.languages),
-            serde_json::to_string(&self.ws.test_naming),
-        ];
-        for map in maps {
-            hasher.update(map.unwrap_or_default());
-        }
-        hasher.hex()
+    pub(crate) fn setting(&self) -> &str {
+        self.setting.get_or_init(|| {
+            let mut hasher = Hasher::new();
+            for plugin in self.registry.manifests() {
+                hasher.update(&plugin.id);
+                hasher.update(&plugin.version);
+            }
+            // What the plugins add to the environment of every program.
+            for (name, value) in &self.ws.sandbox.plugin_env {
+                hasher.update(name);
+                hasher.update(value);
+            }
+            // Maps of sorted keys: the same configuration is the same text.
+            let maps = [
+                serde_json::to_string(&self.ws.languages),
+                serde_json::to_string(&self.ws.test_naming),
+            ];
+            for map in maps {
+                hasher.update(map.unwrap_or_default());
+            }
+            hasher.hex()
+        })
     }
 
     /// Asks the rules of `asked` again, at the files it names and no other:
@@ -528,19 +530,7 @@ impl Engine {
         timings: &mut Timings,
     ) -> Result<Gathered, Error> {
         let graph = scene.graph;
-        let key = |task: &Task, file: &str| {
-            (
-                task.rule.manifest().id.clone(),
-                file.to_owned(),
-                task.variant.clone(),
-            )
-        };
-        let mut keys = Vec::new();
-        for file in &plan.files {
-            let name = file.input.file.path.to_string_lossy();
-            keys.extend(file.tasks.iter().filter(|t| t.node).map(|t| key(t, &name)));
-        }
-        keys.extend(plan.project.iter().filter(|t| t.node).map(|t| key(t, "")));
+        let keys = plan.nodes();
         let pulled = keys.len();
         let releases = Arc::new(releases(&plan));
         let registry = self.registry.clone();

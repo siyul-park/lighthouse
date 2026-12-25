@@ -136,14 +136,6 @@
       },
       "type": "array"
     },
-    "decidability": {
-      "description": "How far the rule can be reasoned about without running it: `formal`,\n`order` or `undecided`.",
-      "type": "string"
-    },
-    "decidabilityReason": {
-      "description": "Why it has that decidability.",
-      "type": "string"
-    },
     "incomplete": {
       "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
       "items": {
@@ -195,7 +187,7 @@
       "type": "string"
     },
     "undecided": {
-      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (`undecided`): they may bear on this one.",
+      "description": "The enabled rules on the same subject and a shared language that\nonly a model decides: they may bear on this one.",
       "items": {
         "type": "string"
       },
@@ -230,8 +222,6 @@
   "required": [
     "rule",
     "verdict",
-    "decidability",
-    "decidabilityReason",
     "contradicts",
     "likelyImpliedBy",
     "conflicts",

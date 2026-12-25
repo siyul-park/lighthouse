@@ -283,8 +283,6 @@ impl At {
 }
 
 mod evaluation;
-#[cfg(test)]
-mod fidelity;
 
 /// Where the findings about `reference` of `file` are reported, when it
 /// starts at a subject of the rule's scope: at the identifier that names the

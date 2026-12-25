@@ -7,8 +7,9 @@ use lighthouse_model::{
 };
 use lighthouse_spec::{
     BLOCK_TYPES, CelCheck, CelFix, Check, CheckKind, CommandCheck, CommandFix, Fix, FixKind,
-    FixScope, ModelCheck, ModelFix, Program,
+    FixScope, ModelCheck, ModelFix, Program, Rule,
 };
+use serde_json::{Value, json};
 
 fn cel() -> lighthouse_spec::Env {
     lighthouse_test_support::cel()
@@ -227,4 +228,83 @@ fn block_of_each_kind_answers_to_its_own_name() {
     assert_eq!(names.len(), BLOCK_TYPES.len());
     assert!(!checks[1].block().deterministic());
     assert!(!checks[2].block().names_files());
+}
+
+/// A rule about symbols with the fields of `blocks` in its spec.
+fn ruled(blocks: Value) -> Rule {
+    let mut spec = json!({
+        "title": "Probe", "context": "A probe.", "scope": { "subject": "symbol" },
+        "requirement": "A probe MUST hold."
+    });
+    spec.as_object_mut()
+        .expect("an object")
+        .extend(blocks.as_object().expect("an object").clone());
+    serde_json::from_value(json!({
+        "apiVersion": "lighthouse/v1alpha1", "kind": "Rule",
+        "metadata": { "name": "local/probe" }, "spec": spec
+    }))
+    .expect("a rule")
+}
+
+#[test]
+fn rule_spec_orders() {
+    let env = cel();
+    let checking = |condition: &str| json!({ "type": "cel", "where": condition, "message": "m" });
+    let editing = |edits: &str| json!({ "safety": "unsafe", "type": "cel", "edits": edits });
+    let check = || checking("object.n > 1");
+    let moving = || editing("[move(symbol, after(symbol))]");
+    let across = || editing("[move(symbol, end(object.file))]");
+    let abstaining =
+        json!({ "type": "cel", "where": "object.n > 1", "abstain": "true", "message": "m" });
+
+    for edits in [moving(), editing("[reorder([symbol])]")] {
+        assert!(ruled(json!({ "check": check(), "fix": edits })).orders(&env));
+    }
+
+    for (case, blocks) in [
+        ("no check", json!({ "fix": moving() })),
+        ("no fix", json!({ "check": check() })),
+        (
+            "a fix that keeps the order",
+            json!({ "check": check(), "fix": editing("[remove(symbol)]") }),
+        ),
+        (
+            "a model's check",
+            json!({ "check": { "type": "model" }, "fix": moving() }),
+        ),
+        (
+            "a command's check",
+            json!({ "check": { "type": "command", "command": ["gofmt"] }, "fix": moving() }),
+        ),
+        (
+            "nothing to select",
+            json!({ "scope": { "subject": "project" }, "check": check(), "fix": moving() }),
+        ),
+        (
+            "an abstain",
+            json!({ "check": abstaining, "fix": moving() }),
+        ),
+        (
+            "a condition that is never true",
+            json!({ "check": checking("false"), "fix": moving() }),
+        ),
+        (
+            "a move to the start of a file",
+            json!({ "check": check(), "fix": editing("[move(symbol, start(object.file))]") }),
+        ),
+        (
+            "a move to the end of a file",
+            json!({ "check": check(), "fix": across() }),
+        ),
+        (
+            "a language's move across files",
+            json!({ "check": check(), "fix": moving(), "languages": { "go": { "fix": across() } } }),
+        ),
+        (
+            "a language's model",
+            json!({ "check": check(), "fix": moving(), "languages": { "go": { "check": { "type": "model" } } } }),
+        ),
+    ] {
+        assert!(!ruled(blocks).orders(&env), "{case}");
+    }
 }

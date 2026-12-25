@@ -2,9 +2,6 @@
 //! the documents tests put in a project.
 
 pub mod catalog;
-mod query;
-
-pub use query::holds;
 
 /// The registry of the bundled CEL libraries, built the way the composition
 /// root of the tool builds it.

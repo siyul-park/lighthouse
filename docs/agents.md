@@ -205,7 +205,7 @@ that report on at least 90% of the subjects this one reports on, when it has at 
 over a run of the project with the rule enabled: a lead for a person, not a proof and
 never a finding. `conflicts` holds the conflicts the rule's examples
 declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
-`undecided` the enabled rules on the same subject and language that no formal analysis
+`undecided` the enabled rules on the same subject and language that only a model
 decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
 and the rule's examples; a run that did not finish is told in `incomplete` and does not
 change the verdict or the exit code. The tool takes a document only: for a rule of the

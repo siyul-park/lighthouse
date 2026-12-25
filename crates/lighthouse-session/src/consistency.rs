@@ -9,7 +9,6 @@
 use std::path::Path;
 
 use lighthouse_engine::{Bounded, Contradicted, Overlays};
-use lighthouse_logic::Decidability;
 use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
@@ -97,11 +96,6 @@ pub struct RuleCheck {
     /// The worst of what was found, in this order: `contradicts`,
     /// `incomplete`, `conflicts`, `independent`.
     pub verdict: CheckVerdict,
-    /// How far the rule can be reasoned about without running it: `formal`,
-    /// `order` or `undecided`.
-    pub decidability: String,
-    /// Why it has that decidability.
-    pub decidability_reason: String,
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
@@ -116,7 +110,7 @@ pub struct RuleCheck {
     /// that it does not contradict.
     pub independent_of: Vec<String>,
     /// The enabled rules on the same subject and a shared language that
-    /// no formal analysis decides (`undecided`): they may bear on this one.
+    /// only a model decides: they may bear on this one.
     pub undecided: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
@@ -332,7 +326,7 @@ pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<R
 /// The check of the rule `id` of `candidate`, with the test of its
 /// examples that it rests on. `cofire` runs the project to find the
 /// rules that likely imply it, which costs one check of the project;
-/// without it only the formal part is done. What a search covered is told
+/// without it only the examples and the search run. What a search covered is told
 /// only when it found nothing and finished.
 pub(crate) fn examine(
     candidate: &Session,
@@ -344,11 +338,8 @@ pub(crate) fn examine(
         .catalog
         .rule(id)
         .ok_or_else(|| format!("unknown rule `{id}`"))?;
-    let classified = lighthouse_logic::decidability(candidate.comp.cel(), rule);
     let mut check = RuleCheck {
         rule: id.to_owned(),
-        decidability: classified.decidability.as_str().to_owned(),
-        decidability_reason: classified.decidability_reason,
         ..RuleCheck::default()
     };
     if !rule.automated() {
@@ -437,8 +428,8 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     Ok((candidate, id))
 }
 
-/// The enabled rules that are `undecided` and select what `rule` selects, in
-/// a language both apply to: as co-firing compares rules.
+/// The enabled rules that only a model decides and that select what `rule`
+/// selects, in a language both apply to: as co-firing compares rules.
 pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
     let active = active_rules(session)?;
     let mut ids: Vec<String> = session
@@ -446,10 +437,7 @@ pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
         .filter(|d| share_a_kind(rule, d))
-        .filter(|d| {
-            lighthouse_logic::decidability(session.comp.cel(), d).decidability
-                == Decidability::Undecided
-        })
+        .filter(|d| d.asks_model())
         .map(|d| d.id().to_owned())
         .collect();
     ids.sort_unstable();
