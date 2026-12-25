@@ -255,7 +255,7 @@ pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capabil
                 span: request.finding.unwrap().span,
                 text: with.to_owned(),
             }],
-            safety: safety,
+            safety,
         })
     })
 }
