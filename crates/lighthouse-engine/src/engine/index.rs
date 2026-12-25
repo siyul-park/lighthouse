@@ -24,6 +24,9 @@ use crate::{
 };
 use lighthouse_model::ucm::{ORDERED_BY, PAYLOAD, Payload, REGIONS_UNIT};
 
+/// The most units a message about a language names.
+const NAMED: usize = 5;
+
 /// One language of the step: its call and what is known of it.
 struct Lane<'a> {
     language: usize,
@@ -322,23 +325,38 @@ impl Engine {
             .map(|lane| Ok(graph.input(&CLAIMED, &lane.id)?.unwrap_or_default()))
             .collect::<Result<_, EngineError>>()?;
         let rounds = 1 + 2 * lanes.iter().map(|lane| lane.units().count()).sum::<usize>();
-        for _ in 0..rounds {
+        for round in 0.. {
             let mut asked: Vec<(usize, Vec<Pending<'_>>)> = Vec::new();
-            let mut recalled = false;
+            let mut recalled: Vec<(usize, Vec<String>)> = Vec::new();
             for (at, lane) in lanes.iter().enumerate() {
                 let (stale, taken) = self.stale(graph, lane, &settled)?;
-                recalled |= taken;
                 if !stale.is_empty() {
                     asked.push((at, stale));
                 }
+                if !taken.is_empty() {
+                    recalled.push((at, taken));
+                }
+            }
+            if asked.is_empty() && recalled.is_empty() {
+                break;
+            }
+            if round >= rounds {
+                for (at, lane) in lanes.iter().enumerate() {
+                    let asked = asked.iter().filter(|(of, _)| *of == at);
+                    let asked = asked.flat_map(|(_, units)| units.iter().map(|p| p.id.as_str()));
+                    let taken = recalled.iter().filter(|(of, _)| *of == at);
+                    let taken = taken.flat_map(|(_, units)| units.iter().map(String::as_str));
+                    let stale: BTreeSet<&str> = asked.chain(taken).collect();
+                    if !stale.is_empty() {
+                        run.incomplete.push(unsettled(&lane.id, &stale, rounds));
+                    }
+                }
+                break;
             }
             // An answer taken back moved the `api` of its unit: what imports
             // it is judged again before anything is asked.
-            if recalled {
+            if !recalled.is_empty() {
                 continue;
-            }
-            if asked.is_empty() {
-                return Ok(());
             }
             let answers: Vec<(
                 Result<Indexed, lighthouse_plugin::Error>,
@@ -374,15 +392,15 @@ impl Engine {
     /// answer for under the key they have now, or whose imports are not what
     /// that answer saw, and for which no earlier answer of the unit is that.
     /// A unit that was asked and gave nothing clean is not asked again. Also
-    /// whether an earlier answer was taken back, which moves what others
+    /// the units whose earlier answer was taken back, which moves what others
     /// import.
     fn stale<'a>(
         &self,
         graph: &mut Graph,
         lane: &'a Lane<'_>,
         settled: &BTreeSet<(String, String)>,
-    ) -> Result<(Vec<Pending<'a>>, bool), EngineError> {
-        let (mut pending, mut recalled) = (Vec::new(), false);
+    ) -> Result<(Vec<Pending<'a>>, Vec<String>), EngineError> {
+        let (mut pending, mut recalled) = (Vec::new(), Vec::new());
         for (id, call) in lane.units() {
             let unit = lane.at(id);
             if settled.contains(&unit) {
@@ -399,7 +417,7 @@ impl Engine {
             if let Some((answer, payload)) = self.earlier(graph, lane, &unit, &key)? {
                 graph.set_input(&FRAGMENT, &unit, answer, Durability::Volatile)?;
                 graph.set_input(&PAYLOAD, &unit, payload, Durability::Volatile)?;
-                recalled = true;
+                recalled.push(id.to_owned());
                 continue;
             }
             pending.push(Pending {
@@ -648,6 +666,27 @@ impl Lane<'_> {
 
     fn at(&self, id: &str) -> (String, String) {
         (self.id.clone(), id.to_owned())
+    }
+}
+
+/// What a run says of a language whose units are still stale after the last
+/// round: what was read of them may not be what they import now.
+fn unsettled(language: &str, stale: &BTreeSet<&str>, rounds: usize) -> Incomplete {
+    let named: Vec<&str> = stale.iter().take(NAMED).copied().collect();
+    let more = match stale.len() - named.len() {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    Incomplete {
+        provider: Some(language.to_owned()),
+        ..Incomplete::new(
+            None,
+            format!(
+                "{} unit(s) were still stale after {rounds} rounds of indexing, their analysis may be out of date: {}{more}",
+                stale.len(),
+                named.join(", ")
+            ),
+        )
     }
 }
 

@@ -13,7 +13,7 @@ use std::{
 
 use cel::common::types::CelNull;
 use cel::common::value::Val;
-use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use lighthouse_model::{
     Params, slashed,
     ucm::{CodeModel, File, Held, SymbolId, View},
@@ -551,7 +551,6 @@ fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
 }
 
 fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let runtime = Runtime::of(graph)?;
     let started = Instant::now();
     let mut nodes = 0;

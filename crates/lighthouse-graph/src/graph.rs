@@ -29,6 +29,10 @@ const DEFAULT_RETAIN: u64 = 64;
 /// Verify mode samples one green node in this many when on by default.
 const VERIFY_PERIOD: u64 = 64;
 
+/// The name of the build's version among [`Options::versions`]. Every query
+/// reads it, so no stored value outlives the program that computed it.
+pub const BUILD: &str = "binary";
+
 /// The versions given in [`Options`], as `Static` inputs by name: a query that
 /// reads one is run again when it changes.
 pub static VERSION: Input<String, String> = Input::new("version");
@@ -161,6 +165,8 @@ impl Graph {
             shared: Arc::new(shared),
             frame: None,
         };
+        // A stored node names what it read by kind, the versions among them.
+        graph.shared.register(&VERSION)?;
         for (name, version) in options.versions {
             graph.set_input(&VERSION, &name, version.clone(), Durability::Static)?;
             graph.shared.versions.locked().insert(name, version);

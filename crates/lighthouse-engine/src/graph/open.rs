@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, PoisonError};
 
-use lighthouse_graph::{Graph, Options};
+use lighthouse_graph::{BUILD, Graph, Options};
 use lighthouse_plugin::Runtime;
 
 use crate::{cache, engine::Engine, graph::FRAGMENT};
@@ -23,7 +23,7 @@ impl Engine {
         slot.get_or_insert_with(|| {
             let options = || {
                 Options {
-                    versions: [("binary".to_owned(), cache::build_identity())].into(),
+                    versions: [(BUILD.to_owned(), cache::build_identity())].into(),
                     ..Options::default()
                 }
                 // The answer of a unit and its payload are read together.

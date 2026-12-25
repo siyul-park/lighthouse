@@ -13,7 +13,7 @@
 
 use std::{collections::HashMap, sync::PoisonError};
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use serde::{Deserialize, Serialize};
 
 use crate::{FINDINGS, Runtime};
@@ -24,7 +24,7 @@ use crate::{FINDINGS, Runtime};
 static RUN: Input<(), String> = Input::new("run");
 
 /// What a run over the reported paths of `scope` reports.
-static REPORT: Query<String, Reported> = Query::new("report", report).decided_by(2);
+static REPORT: Query<String, Reported> = Query::new("report", report).decided_by(1);
 
 /// The output of a run, as the host states it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,7 +97,6 @@ pub fn state_report(
 
 fn report(graph: &Graph, scope: &String) -> Result<Reported, Error> {
     graph.input(&RUN, &())?;
-    graph.input(&VERSION, &"binary".to_owned())?;
     let runtime = Runtime::of(graph)?;
     let stated = runtime
         .statements

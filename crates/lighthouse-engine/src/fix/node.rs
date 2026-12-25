@@ -20,7 +20,7 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_graph::{Error, Graph, Input, Query, VERSION};
+use lighthouse_graph::{Error, Graph, Input, Query};
 use lighthouse_model::{
     Diagnostic, Params, Safety,
     ucm::{Capability, CodeModel, EditOp, FixOutcome, Held, SymbolId, View},
@@ -204,7 +204,6 @@ fn runs_program(_: &Graph, (_, ask): &(String, String)) -> bool {
 }
 
 fn values(graph: &Graph, (rule, at): &(String, String)) -> Result<Value, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let fixing = graph
         .input(&FIXING, rule)?
         .ok_or_else(|| Error::Encode(format!("{rule}: the fix is not declared")))?;
@@ -234,7 +233,6 @@ fn values(graph: &Graph, (rule, at): &(String, String)) -> Result<Value, Error> 
 }
 
 fn fix(graph: &Graph, (rule, ask): &(String, String)) -> Result<Fixed, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let fixing = graph
         .input(&FIXING, rule)?
         .ok_or_else(|| Error::Encode(format!("{rule}: the fix is not declared")))?;
