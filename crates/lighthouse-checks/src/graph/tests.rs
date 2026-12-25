@@ -9,7 +9,7 @@ use crate::{
     local::Local,
     native::{Data, NATIVE, Natives, attribute_key, class_of},
 };
-use lighthouse_graph::{Durability, Graph, Options};
+use lighthouse_graph::{Durability, Graph, Options, digest};
 use lighthouse_model::ucm::{Comment, Host};
 use lighthouse_model::{
     Position, Span,
@@ -400,6 +400,33 @@ fn a_rule_sees_the_same_fields_when_another_rule_asks_for_more() {
     }
 
     assert!(seen > 0);
+}
+
+/// The digest the graph keeps of the nodes of a file holds what is read of
+/// them, so a line added above a declaration moves it only for who reads where
+/// the declaration is.
+#[test]
+fn a_line_added_above_leaves_the_nodes_no_place_is_read_of() {
+    let ws = Workspace::new(".");
+    let reads = Reads {
+        fields: ["name".to_owned()].into(),
+        ..Reads::default()
+    };
+    for kind in [SYMBOL, FUNCTION] {
+        let made = |shift| {
+            let part = Spec {
+                shift,
+                ..spec("m0", &["x"])
+            };
+            let project = Project::merge(fragments(&[part]));
+            let local = Local::new(&project, &ws, [reads.clone()]);
+            let key = attribute_key(kind, &class_of(&reads), "p0.rs");
+            let natives = local.pull(NATIVE, &key).unwrap();
+            digest(natives.downcast::<Natives>().unwrap().as_ref()).unwrap()
+        };
+
+        assert_eq!(made(0), made(3), "{kind:?}");
+    }
 }
 
 #[test]

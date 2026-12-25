@@ -38,12 +38,9 @@ mod sole_callees;
 mod tests;
 pub(crate) mod users;
 
-/// The fields of a node that are where it is and what it says.
-const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "doc"];
-
 /// The summary of a function, read when a field asks for it: the summary moves
-/// with the body of the function, so a node related to another one is built
-/// without it unless an expression reads what it holds.
+/// with the body of the function, so a node is built without it unless an
+/// expression reads what it holds.
 #[derive(Clone, Copy)]
 pub(super) struct Summary<'p> {
     project: &'p dyn CodeModel,
@@ -261,13 +258,6 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// A symbol with every attribute its check asks for.
-    pub(crate) fn symbol(&self, symbol: &Symbol) -> Value {
-        let mut value = base::symbol(self.project, symbol);
-        self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
-        value
-    }
-
     /// A reference standing in `file`, with `from` built as the nodes one hop
     /// from the node of a check are: the symbol that holds it with what the
     /// expressions read of it. A module holds as `base::reference` has it.
@@ -287,37 +277,25 @@ impl<'a> Builder<'a> {
         value
     }
 
-    /// A symbol as a subject of `select: symbol`: its attributes, and its function's
-    /// as `function` when a check asks for them.
-    pub(crate) fn symbol_value(&self, symbol: &Symbol) -> Value {
-        let mut value = self.symbol(symbol);
-        if self.needs.field("function") {
-            value["function"] = self.function(symbol).unwrap_or(Value::Null);
-        }
-        value
+    /// The node of the check as the expressions read it.
+    pub(crate) fn symbol(&self, symbol: &Symbol) -> Value {
+        self.node(symbol, 0)
     }
 
-    /// A function or method with every attribute its check asks for; `None` when
-    /// the symbol is not a function (a type, a constant, a variable): it has
-    /// no summary, is no subject of a function check, and its `function` is
-    /// `null`. That is "not applicable", never a failure.
+    /// A function or method as the expressions read it; `None` when the symbol is
+    /// not a function (a type, a constant, a variable): it has no summary, is
+    /// no subject of a function check, and its `function` is `null`. That is
+    /// "not applicable", never a failure.
     pub(crate) fn function(&self, symbol: &Symbol) -> Option<Value> {
-        self.project.function(&symbol.id)?;
-        let mut value = base::function(self.project, symbol, &|f| self.needs.field(f))?;
-        self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
+        let mut value = self.summarized(symbol, 0)?;
+        extend(&mut value, self.fields(symbol, 0));
         Some(value)
     }
 
-    /// A test with every attribute its check asks for; `None` for a symbol that
-    /// is no test.
+    /// A test as the expressions read it; `None` for a symbol that is no test.
     pub(crate) fn test(&self, symbol: &Symbol) -> Option<Value> {
-        if symbol.kind != SymbolKind::Test {
-            return None;
-        }
-        let mut value = base::function(self.project, symbol, &|f| self.needs.field(f))
-            .unwrap_or_else(|| base::symbol(self.project, symbol));
-        self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
-        Some(value)
+        (symbol.kind == SymbolKind::Test)
+            .then(|| self.function(symbol).unwrap_or_else(|| self.symbol(symbol)))
     }
 
     /// A module with the attributes its check asks for.
@@ -412,24 +390,10 @@ impl<'a> Builder<'a> {
         value
     }
 
-    fn enrich(&self, value: &mut Value, symbol: &Symbol, summary: Summary<'_>) {
-        if let Some(map) = value.as_object_mut() {
-            map.extend(self.extras(symbol, summary));
-        }
-    }
-
-    /// The fields on top of the base fields of a symbol, which only the
-    /// expressions of this check ask for.
-    fn extras(&self, symbol: &Symbol, summary: Summary<'_>) -> Map<String, Value> {
-        let mut extras = self.fields(symbol, summary, 0);
-        self.relations(&mut extras, symbol, 0);
-        extras
-    }
-
-    /// The extra fields that are no relation to other nodes: what a node
-    /// related to another one has, as the node itself, `hop` hops from the node
-    /// of the check.
-    fn fields(&self, symbol: &Symbol, summary: Summary<'_>, hop: usize) -> Map<String, Value> {
+    /// The fields on top of the model's own that the expressions read of a node
+    /// `hop` hops from the node of the check, its relations among them.
+    fn fields(&self, symbol: &Symbol, hop: usize) -> Map<String, Value> {
+        let summary = Summary::of(self.project, symbol);
         let needs = self.needs_at(hop);
         let mut extras = Map::new();
         let map = &mut extras;
@@ -455,6 +419,7 @@ impl<'a> Builder<'a> {
             map.insert("words".to_owned(), json!(crate::text::words(&symbol.name)));
         }
         self.natives(map, symbol, summary, hop);
+        self.relations(map, symbol, hop);
         extras
     }
 
@@ -565,36 +530,36 @@ impl<'a> Builder<'a> {
         }
         #[cfg(test)]
         self.related_builds.set(self.related_builds.get() + 1);
-        let value = self.build_related(symbol, hop);
+        let value = self.node(symbol, hop);
         self.related.borrow_mut().insert(key, value.clone());
         value
     }
 
-    /// A related node as the expressions read it; see [`Builder::related`].
-    fn build_related(&self, symbol: &Symbol, hop: usize) -> Value {
-        let summary = Summary::of(self.project, symbol);
+    /// The node `hop` hops from the node of the check as the expressions read it:
+    /// what they read of it there, and its id. So an edit of what none of them
+    /// reads, such as a line added above, leaves the node as it was.
+    fn node(&self, symbol: &Symbol, hop: usize) -> Value {
         let needs = self.needs_at(hop);
-        // Where a related node is moves with any edit above it, and what it says
-        // with an edit of its comment: the rules that read neither of it do not
-        // depend on either, and the node is built from its shape alone.
-        let placed = POSITIONAL.iter().any(|name| needs.field(name));
-        // A related node holds what the rule reads of it, and its id.
-        let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
-        let mut fields = self.fields(symbol, summary, hop);
-        self.relations(&mut fields, symbol, hop);
+        let mut value = base::symbol(self.project, symbol, &|name| needs.field(name));
+        let mut fields = self.fields(symbol, hop);
         if needs.field("function") {
-            let mut function =
-                base::function(self.project, symbol, &|f| needs.field(f)).unwrap_or(Value::Null);
-            if let Some(map) = function.as_object_mut() {
-                map.extend(fields.clone());
-            }
+            let mut function = self.summarized(symbol, hop).unwrap_or(Value::Null);
+            extend(&mut function, fields.clone());
             fields.insert("function".to_owned(), function);
         }
-        self.attributes_of(&mut fields, symbol, needs);
-        if let Some(map) = value.as_object_mut() {
-            map.extend(fields);
+        // The node of the check is given its attributes by who judges it.
+        if hop > 0 {
+            self.attributes_of(&mut fields, symbol, needs);
         }
+        extend(&mut value, fields);
         value
+    }
+
+    /// The function view of a node, with what the expressions read of its
+    /// summary; none for a symbol without one.
+    fn summarized(&self, symbol: &Symbol, hop: usize) -> Option<Value> {
+        let needs = self.needs_at(hop);
+        base::function(self.project, symbol, &|name| needs.field(name))
     }
 
     /// The values of the attributes `needs` reads of the node `symbol`: what is
@@ -828,7 +793,14 @@ pub(crate) fn subject_value(
     match kind {
         SubjectKind::Function => builder.function(symbol),
         SubjectKind::Test => builder.test(symbol),
-        _ => Some(builder.symbol_value(symbol)),
+        _ => Some(builder.symbol(symbol)),
+    }
+}
+
+/// Adds `fields` to `value`, when it is an object.
+fn extend(value: &mut Value, fields: Map<String, Value>) {
+    if let Some(map) = value.as_object_mut() {
+        map.extend(fields);
     }
 }
 

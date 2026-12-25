@@ -1,6 +1,7 @@
-//! The code model as the values a rule's expressions see. Every field is
-//! present for every value (an absent owner is the empty string), so an
-//! expression never has to ask whether a field exists.
+//! The code model as the values a rule's expressions see. A symbol holds the
+//! fields the expressions read and its id; each field they read is present (an
+//! absent owner is the empty string), so an expression never has to ask whether
+//! a field exists.
 
 use std::path::Path;
 
@@ -25,6 +26,37 @@ const POS_LINE: u64 = 1 << 20;
 /// contradict (`conflicts`) and the conflicts its examples declare
 /// (`candidates`).
 pub(crate) const COMPUTED_RULE_ATTRIBUTES: [&str; 2] = ["conflicts", "candidates"];
+
+/// What a model asked about a symbol is told of it, whatever the rule reads:
+/// the fields [`symbol`] and [`function`] make, but the lists and the body.
+pub(crate) const FIELDS: [&str; 26] = [
+    "qualified_name",
+    "name",
+    "kind",
+    "visibility",
+    "owner_kind",
+    "owner_visibility",
+    "file",
+    "file_stem",
+    "module",
+    "test",
+    "file_test",
+    "generated",
+    "owner_key",
+    "declaration",
+    "implementation",
+    "line",
+    "col",
+    "pos",
+    "end_line",
+    "documented",
+    "doc",
+    "language",
+    "statements",
+    "top_level_statements",
+    "max_nesting",
+    "id",
+];
 
 /// The span of a declaration whose place the model does not hold.
 const UNPLACED: Span = Span {
@@ -78,56 +110,24 @@ pub(crate) fn file_stem(project: &dyn CodeModel, file: &Path) -> String {
         .unwrap_or_default()
 }
 
-pub(crate) fn symbol(project: &dyn CodeModel, s: &Symbol) -> Value {
-    symbol_with(project, s, true, &|_| true)
-}
-
-/// A symbol as [`symbol`] has it, with the fields that are where it is and
-/// what it says (`doc` too) only when `placed`, and only the fields `want`
-/// names, and its id.
-pub(crate) fn symbol_with(
-    project: &dyn CodeModel,
-    s: &Symbol,
-    placed: bool,
-    want: &dyn Fn(&str) -> bool,
-) -> Value {
-    let mut value = shaped(project, s, placed, want);
-    let Some(map) = value.as_object_mut() else {
-        return value;
-    };
-    if want("language") {
-        let language = project
-            .language_of(s)
-            .map_or_else(String::new, str::to_owned);
-        map.insert("language".to_owned(), json!(language));
-    }
-    if placed && want("doc") {
-        let doc = project
-            .place(&s.id)
-            .and_then(|p| p.doc.clone())
-            .unwrap_or_default();
-        map.insert("doc".to_owned(), json!(doc));
-    }
-    value
-}
-
-/// A symbol with its function summary; the metrics are zero for a symbol
-/// that has no body.
+/// A symbol with its function summary, only the fields `want` names and the
+/// id; none for a symbol that has no body.
 pub(crate) fn function(
     project: &dyn CodeModel,
     s: &Symbol,
     want: &dyn Fn(&str) -> bool,
 ) -> Option<Value> {
     let summary = project.function(&s.id)?;
-    let mut value = extended(
-        symbol(project, s),
-        json!({
-        "statements": summary.statements,
-        "top_level_statements": summary.top_level,
-        "max_nesting": summary.max_nesting,
-        }),
-    );
-    // A list for each body and a place, so each is made only for who reads it.
+    let mut value = symbol(project, s, want);
+    for (name, number) in [
+        ("statements", summary.statements),
+        ("top_level_statements", summary.top_level),
+        ("max_nesting", summary.max_nesting),
+    ] {
+        if want(name) {
+            value[name] = json!(number);
+        }
+    }
     if want("flow") {
         value["flow"] = summary.flow.iter().map(construct).collect();
     }
@@ -275,39 +275,10 @@ pub(crate) fn file(
     })
 }
 
-/// A control-flow construct as expressions read it: every key, whatever the
-/// provider left out.
-fn construct(flow: &Flow) -> Value {
-    let to = flow.to.as_deref().map(|to| {
-        let qualified =
-            SymbolId::parse(to).map_or_else(|| to.to_owned(), |id| id.qualified().to_owned());
-        let name = qualified.rsplit("::").next().unwrap_or_default().to_owned();
-        (name, qualified)
-    });
-    let (name, qualified) = to.unwrap_or_default();
-    let condition = match (flow.kind, flow.condition) {
-        (FlowKind::If | FlowKind::ElseIf, Some(Condition::Value)) => "value",
-        (FlowKind::If | FlowKind::ElseIf, None) => "comparison",
-        _ => "",
-    };
-    let mut value = json!(flow);
-    value["then"] = flow.then.map_or_else(|| json!(""), |then| json!(then));
-    value["to"] = json!({ "name": name, "qualified_name": qualified });
-    value["condition"] = json!(condition);
-    value
-}
-
-/// A range as the parser states it: `start` and the exclusive `end`.
-fn range(span: Span) -> Value {
-    let at = |p: Position| json!({ "line": p.line, "col": p.col });
-    json!({ "start": at(span.start), "end": at(span.end) })
-}
-
-/// A node with its place fields (`line`, `col`, `pos`, `end_line` and
-/// `documented`) only when `placed`: without them it is the declaration's
-/// shape, which a body edit leaves as it was. Only the fields `want` names
-/// are made, and the id.
-fn shaped(project: &dyn CodeModel, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> bool) -> Value {
+/// A symbol as the expressions read it: the fields `want` names and its id. Each
+/// is made only for who reads it, so that an edit that moves a declaration
+/// leaves what does not read its place as it was.
+pub(crate) fn symbol(project: &dyn CodeModel, s: &Symbol, want: &dyn Fn(&str) -> bool) -> Value {
     let mut map = serde_json::Map::new();
     let mut put = |name: &str, value: &dyn Fn() -> Value| {
         if name == "id" || want(name) {
@@ -340,26 +311,50 @@ fn shaped(project: &dyn CodeModel, s: &Symbol, placed: bool, want: &dyn Fn(&str)
     // The method implements one a trait or interface declares elsewhere:
     // its placement and ownership are that declaration's, as the provider says.
     put("implementation", &|| json!(s.implementation));
-    if placed {
-        let place = project.place(&s.id);
-        let span = place.map_or(UNPLACED, |p| p.span);
-        put("line", &|| json!(span.start.line));
-        put("col", &|| json!(span.start.col));
-        put("pos", &|| json!(pos(span.start)));
-        put("end_line", &|| json!(span.end.line));
-        put("documented", &|| {
-            json!(place.is_some_and(|p| p.doc.is_some()))
-        });
-    }
+    let place = || project.place(&s.id);
+    let span = || place().map_or(UNPLACED, |p| p.span);
+    put("line", &|| json!(span().start.line));
+    put("col", &|| json!(span().start.col));
+    put("pos", &|| json!(pos(span().start)));
+    put("end_line", &|| json!(span().end.line));
+    put("documented", &|| {
+        json!(place().is_some_and(|p| p.doc.is_some()))
+    });
+    put("doc", &|| {
+        json!(place().and_then(|p| p.doc.clone()).unwrap_or_default())
+    });
+    put("language", &|| {
+        json!(project.language_of(s).unwrap_or_default())
+    });
     Value::Object(map)
 }
 
-/// `value` with the fields of the object `extra` added.
-fn extended(mut value: Value, extra: Value) -> Value {
-    if let (Some(into), Value::Object(extra)) = (value.as_object_mut(), extra) {
-        into.extend(extra);
-    }
+/// A control-flow construct as expressions read it: every key, whatever the
+/// provider left out.
+fn construct(flow: &Flow) -> Value {
+    let to = flow.to.as_deref().map(|to| {
+        let qualified =
+            SymbolId::parse(to).map_or_else(|| to.to_owned(), |id| id.qualified().to_owned());
+        let name = qualified.rsplit("::").next().unwrap_or_default().to_owned();
+        (name, qualified)
+    });
+    let (name, qualified) = to.unwrap_or_default();
+    let condition = match (flow.kind, flow.condition) {
+        (FlowKind::If | FlowKind::ElseIf, Some(Condition::Value)) => "value",
+        (FlowKind::If | FlowKind::ElseIf, None) => "comparison",
+        _ => "",
+    };
+    let mut value = json!(flow);
+    value["then"] = flow.then.map_or_else(|| json!(""), |then| json!(then));
+    value["to"] = json!({ "name": name, "qualified_name": qualified });
+    value["condition"] = json!(condition);
     value
+}
+
+/// A range as the parser states it: `start` and the exclusive `end`.
+fn range(span: Span) -> Value {
+    let at = |p: Position| json!({ "line": p.line, "col": p.col });
+    json!({ "start": at(span.start), "end": at(span.end) })
 }
 
 fn path(p: &Path) -> String {

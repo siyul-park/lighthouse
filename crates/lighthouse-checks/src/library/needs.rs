@@ -190,6 +190,12 @@ impl Needs {
         }
     }
 
+    /// Adds `fields` to what is read of the node.
+    pub(crate) fn also(&mut self, fields: &[&str]) {
+        let fields = fields.iter().map(|field| (*field).to_owned());
+        self.level(0).fields.extend(fields);
+    }
+
     /// How many hops from the node these needs read: 0 when only the node is.
     pub(crate) fn hops(&self) -> usize {
         self.levels.len().saturating_sub(1)

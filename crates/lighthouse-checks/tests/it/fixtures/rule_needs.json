@@ -209,16 +209,39 @@
   "design/reserved-verbs": {
     "check": {
       "read": {
-        "class": "5181fad850535cad",
+        "class": "f5c8ed762e6e1cdc",
         "reads": {
           "dynamic": false,
           "fields": [
+            "col",
+            "declaration",
+            "doc",
+            "documented",
+            "end_line",
+            "file",
+            "file_stem",
+            "file_test",
+            "generated",
             "id",
+            "implementation",
+            "kind",
+            "language",
+            "line",
+            "max_nesting",
+            "module",
             "name",
+            "owner_key",
+            "owner_kind",
+            "owner_visibility",
+            "pos",
+            "qualified_name",
             "results",
+            "statements",
             "test",
             "text",
+            "top_level_statements",
             "verbs",
+            "visibility",
             "words"
           ],
           "related": [
