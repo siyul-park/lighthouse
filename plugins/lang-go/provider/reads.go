@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 )
 
 // outside adds the modules the project builds with that live outside it (the
@@ -28,8 +30,9 @@ func (pl *planner) outside(batches []*batch) {
 		}
 	}
 	module := func(dir, path string) {
-		if mod, ok := moduleAt(dir); ok {
-			pl.modules = append(pl.modules, moduleRoot{path: pathOr(path, mod), dir: dir})
+		if file := goMod(dir); file != nil && file.Module != nil {
+			pl.gomods[dir] = file
+			pl.modules = append(pl.modules, moduleRoot{path: pathOr(path, file.Module.Mod.Path), dir: dir})
 		}
 		walkSources(dir, add)
 	}
@@ -49,6 +52,7 @@ func (pl *planner) outside(batches []*batch) {
 		}
 		if data, err := os.ReadFile(filepath.Join(b.dir, "go.mod")); err == nil {
 			if file, err := modfile.Parse("go.mod", data, nil); err == nil {
+				pl.gomods[b.dir] = file
 				replaces(b.dir, file.Replace)
 			}
 		}
@@ -133,7 +137,7 @@ func (pl *planner) vendor(dir string, add func(string)) {
 // linkVendored links u to the vendored package of an import path, from the
 // nearest vendor directory above it that lists the package; one that is listed
 // and not there is a read, since it may appear.
-func (pl *planner) linkVendored(u *directory, path string) {
+func (pl *planner) linkVendored(u *directory, path string) bool {
 	for root := u.abs; ; root = filepath.Dir(root) {
 		if pl.vendors[root][path] {
 			dir := filepath.Join(root, "vendor", filepath.FromSlash(path))
@@ -144,12 +148,53 @@ func (pl *planner) linkVendored(u *directory, path string) {
 				dep.vendored = true
 				u.deps = append(u.deps, dep)
 			}
-			return
+			return true
 		}
 		if root == filepath.Dir(root) {
-			return
+			return false
 		}
 	}
+}
+
+// awaited states the module in the module cache that path, an import of u,
+// belongs to when it is not there: the answer of u changes when it arrives.
+func (pl *planner) awaited(u *directory, path string) {
+	mod := pl.requirement(u.abs, path)
+	cached := pl.r.cached(mod)
+	if cached == "" {
+		return
+	}
+	if _, err := os.Stat(cached); errors.Is(err, fs.ErrNotExist) {
+		u.reads = append(u.reads, cached)
+	}
+}
+
+// requirement is the module version that the module holding dir takes the
+// package of an import path from; zero where it requires none that holds it.
+func (pl *planner) requirement(dir, path string) module.Version {
+	for pl.gomods[dir] == nil && dir != filepath.Dir(dir) {
+		dir = filepath.Dir(dir)
+	}
+	file := pl.gomods[dir]
+	if file == nil {
+		return module.Version{}
+	}
+	var mod module.Version
+	for _, req := range file.Require {
+		if strings.HasPrefix(path+"/", req.Mod.Path+"/") && len(req.Mod.Path) > len(mod.Path) {
+			mod = req.Mod
+		}
+	}
+	replaced := mod
+	for _, rep := range file.Replace {
+		switch rep.Old {
+		case mod:
+			return rep.New
+		case module.Version{Path: mod.Path}:
+			replaced = rep.New
+		}
+	}
+	return replaced
 }
 
 // unitReads are the files the answer of d depends on that are not in the key of
@@ -172,19 +217,6 @@ func (pl *planner) unitReads(d *directory) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
-}
-
-// moduleAt is the module path the go.mod in dir declares.
-func moduleAt(dir string) (string, bool) {
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	if err != nil {
-		return "", false
-	}
-	file, err := modfile.ParseLax("go.mod", data, nil)
-	if err != nil || file.Module == nil {
-		return "", false
-	}
-	return file.Module.Mod.Path, true
 }
 
 // pathOr is the import path a `replace` gives the module, else the one the

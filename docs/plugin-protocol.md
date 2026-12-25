@@ -292,7 +292,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
 - `incomplete`: `{ path?, reason }` for every file, or without `path` every
   scope, that could not be analyzed fully: load, parse and type errors, missing
   dependencies. A file listed here MAY still have a fragment with what could be
-  recovered. Never drop a gap silently: "not checked" is not "passed". A unit with an `incomplete` entry or a notice is asked again on every run.
+  recovered. Never drop a gap silently: "not checked" is not "passed". An answer is kept, its units' `incomplete` entries with it, and a unit is asked again as any other is: when its files, its `reads` or an imported `api` changed. A provider states in `reads` whatever a gap waits for. Only the units of a request whose result itself had a notice or an `incomplete` entry are asked again on every run.
 - `timings`: optional `{ phase, micros }` entries, in the order the phases ran, saying where the
   provider's own time went (the Go provider: `plan`, `load`, `analyse`, `serialise`). The
   host prints them under `check --timings` as `index <language>: <phase> <ms>, ...`; they change
@@ -788,7 +788,8 @@ settled in one round. So is each directory of a module's package that is importe
 so that the unit is asked again when the package appears. Its `reads` are its directory, its Go files
 that are not listed (`testdata`, `vendor`, ignored), the directories its `//go:embed` patterns look in,
 the same of every imported directory that is no unit (a vendored one among them), reached through no other unit, and what lies outside the
-project that a module builds with (`replace` targets, workspace members, `vendor/modules.txt`). Only the directories asked for are loaded. A type that satisfies an interface
+project that a module builds with (`replace` targets, workspace members, `vendor/modules.txt`), and,
+for an import of a required module that is not in the module cache, the place it arrives at. Only the directories asked for are loaded. A type that satisfies an interface
 of a package its unit does not import is settled by the host from the method sets the unit states
 (see "Method sets"). `go.mod`, `go.sum`, `go.work`, `go.work.sum` and the `go env` values that
 decide a build are the settings of every unit.

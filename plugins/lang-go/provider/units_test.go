@@ -371,6 +371,22 @@ func TestProviderStatesUnlistedReads(t *testing.T) {
 		require.Equal(t, []string{"gen", "hid"}, units["."].Imports, "a vendored package is no unit")
 		require.NotContains(t, units["use"].Reads, filepath.Join(root, "hid", "hid.go"), "the unit of the root states it")
 	})
+
+	t.Run("a missing module is awaited where one replacement of it points", func(t *testing.T) {
+		root, cache := t.TempDir(), t.TempDir()
+		t.Setenv("GOMODCACHE", cache)
+		t.Setenv("GOPROXY", "off")
+		writeTree(t, root, map[string]string{
+			"go.mod": testModule + "\nrequire example.com/dep v1.0.0\n\nreplace (\n" +
+				"\texample.com/dep v1.0.0 => example.com/exact v1.0.0\n\texample.com/dep => example.com/any v1.0.0\n" +
+				"\texample.com/exact => example.com/next v1.0.0\n)\n",
+			"a.go": "package m\n\nimport _ \"example.com/dep\"\n",
+		})
+
+		units := byID(unitsListing(t, root, "a.go"))
+
+		require.Contains(t, units["."].Reads, filepath.Join(cache, "example.com", "exact@v1.0.0"))
+	})
 }
 
 func unitsAt(t *testing.T, root string) []sdk.UnitResult {
