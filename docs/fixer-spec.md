@@ -48,11 +48,15 @@ fix:
   `applied` entries have one `fix` number, counts of fixes count the change once, and the
   fingerprint of any of them applies it. A SARIF log carries it on the first of their results.
 - **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays.
-- **What is hidden is not moved.** A `reorder` leaves in place a declaration about which a
-  finding of the rule is hidden, by a directive or a judgment, in the finding's file, or in any
-  file for `scope: files`; the specs grouped with it stay too. It also leaves in place one that
-  the order puts before a declaration of its owner in an earlier block, and a finding about
-  either is left alone, saying why.
+- **The moves of one fix are one change**, made over the file as it is: what goes after a
+  declaration goes along with it, and what goes after several comes after the last of them. A
+  declaration that cannot move stays, saying why, and the others are moved; so do those that go
+  after one another. A type with an `impl` beside it stays.
+- **What is hidden is not moved.** A `move` or a `reorder` leaves in place a declaration about
+  which a finding of the rule is hidden, by a directive or a judgment, in any file and for the rest
+  of the run, also when the finding ends because its neighbours moved. A `reorder` keeps the specs
+  grouped with it too, and leaves in place one that the order puts before a declaration of its
+  owner in an earlier block, saying why.
 - **A kept preview is applied as it was shown, or nothing is.** An application writes nothing, and
   says why, when the findings it names were not all shown the same change, or
   when a change shown is also for a finding that a directive or a judgment hides since. When a later

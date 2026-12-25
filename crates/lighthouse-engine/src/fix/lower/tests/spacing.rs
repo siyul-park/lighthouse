@@ -38,16 +38,12 @@ fn a_move_to_the_end_keeps_two_blank_lines_between_module_declarations() {
 }
 
 #[test]
-fn a_move_of_the_last_declaration_to_the_front_keeps_the_separation_and_the_end() {
+fn a_move_of_the_last_declaration_up_keeps_the_separation_and_the_end() {
     let case = case(PYTHON, PYTHON_SYMBOLS, vec![]);
-    let op = EditOp::Move {
-        node: id("c"),
-        anchor: Anchor::Before(id("a")),
-    };
 
     assert_eq!(
-        case.run(&[op]).unwrap(),
-        "def c():\n    pass\n\n\ndef a():\n    pass\n\n\ndef b():\n    pass\n"
+        case.run(&[after("c", "a")]).unwrap(),
+        "def a():\n    pass\n\n\ndef c():\n    pass\n\n\ndef b():\n    pass\n"
     );
 }
 
@@ -150,14 +146,13 @@ fn crlf_keeps_its_separation_and_its_line_ends() {
 
 #[test]
 fn trailing_blank_lines_of_the_file_stay_when_the_last_declaration_moves() {
-    let text = "fn a() {}\n\nfn b() {}\n\n";
-    let case = case(text, &[("a", 1, 1), ("b", 3, 3)], vec![]);
-    let op = EditOp::Move {
-        node: id("b"),
-        anchor: Anchor::Before(id("a")),
-    };
+    let text = "fn a() {}\n\nfn b() {}\n\nfn c() {}\n\n";
+    let case = case(text, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], vec![]);
 
-    assert_eq!(case.run(&[op]).unwrap(), "fn b() {}\n\nfn a() {}\n\n");
+    assert_eq!(
+        case.run(&[after("c", "a")]).unwrap(),
+        "fn a() {}\n\nfn c() {}\n\nfn b() {}\n\n"
+    );
 }
 
 #[test]

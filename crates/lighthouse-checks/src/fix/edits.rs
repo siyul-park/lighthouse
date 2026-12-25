@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use lighthouse_model::{
     Position, Span, eol_of,
-    ucm::{Anchor, CodeModel, EditOp, Node, Owner, SymbolId},
+    ucm::{CodeModel, EditOp, Node, Owner, SymbolId},
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -47,7 +47,7 @@ enum File {
     Value { path: PathBuf },
 }
 
-/// Where `add` and `move` put their text or declaration.
+/// Where `add` puts its text; `move` takes `after` alone.
 #[derive(Deserialize)]
 #[serde(tag = "edit", rename_all = "lowercase")]
 enum Where {
@@ -114,20 +114,12 @@ fn one(edit: Edit, place: &Place) -> Lowered {
         }
         Edit::Move {
             node: moved,
-            anchor,
-        } => {
-            let anchor = match anchor {
-                Where::Before { node: next } => Anchor::Before(node(&next)?),
-                Where::After { node: prev } => Anchor::After(node(&prev)?),
-                Where::Start { .. } | Where::End { .. } => {
-                    return Err("`move` goes before or after a declaration".to_owned());
-                }
-            };
-            vec![EditOp::Move {
-                node: node(&moved)?,
-                anchor,
-            }]
-        }
+            anchor: Where::After { node: prev },
+        } => vec![EditOp::Move {
+            node: node(&moved)?,
+            after: node(&prev)?,
+        }],
+        Edit::Move { .. } => return Err("`move` goes after a declaration".to_owned()),
         Edit::Rename { symbol, name } => {
             let Node::Symbol(symbol) = node(&symbol)? else {
                 return Err("`rename` needs a symbol".to_owned());

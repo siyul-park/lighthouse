@@ -109,7 +109,7 @@ fn a_function_is_not_moved_next_to_a_method_of_a_class() {
     let why = module()
         .run(&[EditOp::Move {
             node: id("fixture"),
-            anchor: Anchor::Before(method("test_a")),
+            after: method("test_a"),
         }])
         .unwrap_err();
 
@@ -121,7 +121,7 @@ fn a_method_is_not_moved_next_to_a_function() {
     let why = module()
         .run(&[EditOp::Move {
             node: method("test_b"),
-            anchor: Anchor::After(id("helper")),
+            after: id("helper"),
         }])
         .unwrap_err();
 
@@ -164,7 +164,7 @@ fn a_declaration_is_not_put_above_an_import() {
     let why = late()
         .run(&[EditOp::Move {
             node: id("CONST"),
-            anchor: Anchor::Before(id("test_one")),
+            after: id("test_one"),
         }])
         .unwrap_err();
 
@@ -176,7 +176,7 @@ fn a_declaration_is_put_below_the_imports_it_follows() {
     let moved = late()
         .run(&[EditOp::Move {
             node: id("test_one"),
-            anchor: Anchor::After(id("CONST")),
+            after: id("CONST"),
         }])
         .unwrap();
 
@@ -202,8 +202,8 @@ fn an_import_inside_a_function_is_no_module_level_import() {
 
     let moved = case
         .run(&[EditOp::Move {
-            node: id("second"),
-            anchor: Anchor::Before(id("first")),
+            node: id("first"),
+            after: id("second"),
         }])
         .unwrap();
 

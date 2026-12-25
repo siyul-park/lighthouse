@@ -12,20 +12,6 @@ fn a_move_after_keeps_blank_line_separation() {
 }
 
 #[test]
-fn a_move_before_puts_the_block_and_a_blank_line_ahead() {
-    let case = case(THREE, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], vec![]);
-    let op = EditOp::Move {
-        node: id("c"),
-        anchor: Anchor::Before(id("a")),
-    };
-
-    assert_eq!(
-        case.run(&[op]).unwrap(),
-        "fn c() {}\n\nfn a() {}\n\nfn b() {}\n"
-    );
-}
-
-#[test]
 fn a_move_takes_leading_comment_lines_of_the_extent_along() {
     let text = "fn a() {}\n\n// b does it.\nfn b() {}\n\nfn c() {}\n";
     let case = case(text, &[("a", 1, 1), ("b", 3, 4), ("c", 6, 6)], vec![]);
@@ -45,12 +31,10 @@ fn a_move_of_the_last_block_without_a_final_newline_leaves_the_file_without_one(
         &[("a", 1, 1), ("b", 3, 3)],
         vec![],
     );
-    let op = EditOp::Move {
-        node: id("b"),
-        anchor: Anchor::Before(id("a")),
-    };
-
-    assert_eq!(case.run(&[op]).unwrap(), "fn b() {}\n\nfn a() {}");
+    assert_eq!(
+        case.run(&[after("a", "b")]).unwrap(),
+        "fn b() {}\n\nfn a() {}"
+    );
 }
 
 #[test]
@@ -156,4 +140,68 @@ fn a_block_comment_after_the_closing_brace_shares_the_line() {
     let why = case.run(&[after("a", "c")]).unwrap_err();
 
     assert!(why.contains("shares its lines"), "{why}");
+}
+
+/// Three functions of which each is called by the next.
+const CHAIN: &[(&str, u32, u32)] = &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)];
+
+#[test]
+fn a_declaration_takes_along_what_goes_after_it() {
+    let case = case(THREE, CHAIN, vec![]);
+
+    let moved = case.run(&[after("a", "b"), after("b", "c")]).unwrap();
+
+    assert_eq!(moved, "fn c() {}\n\nfn b() {}\n\nfn a() {}\n");
+}
+
+#[test]
+fn a_declaration_that_goes_after_several_comes_after_the_last() {
+    let case = case(THREE, CHAIN, vec![]);
+
+    let moved = case.run(&[after("a", "c"), after("a", "b")]).unwrap();
+
+    assert_eq!(moved, "fn b() {}\n\nfn c() {}\n\nfn a() {}\n");
+}
+
+#[test]
+fn declarations_that_go_after_each_other_stay_and_say_why() {
+    let case = case(THREE, CHAIN, vec![]);
+
+    let (moved, left) = case
+        .holding(&[after("a", "b"), after("b", "a")], &[])
+        .unwrap();
+
+    assert_eq!(moved, THREE);
+    assert_eq!(left.len(), 2, "{left:?}");
+    assert!(left[0].contains("go after one another"), "{left:?}");
+}
+
+#[test]
+fn a_move_of_a_hidden_declaration_is_not_made_and_the_others_are() {
+    let case = case(THREE, CHAIN, vec![]);
+
+    let (moved, left) = case
+        .holding(&[after("a", "b"), after("b", "c")], &["b"])
+        .unwrap();
+
+    assert_eq!(moved, "fn b() {}\n\nfn a() {}\n\nfn c() {}\n");
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_move_that_cannot_be_made_says_why_and_the_others_are_made() {
+    let text = "fn a() {}\n\nfn b() {}\n\nconst (\n    c\n    d\n)\n";
+    let symbols = &[("a", 1, 1), ("b", 3, 3), ("c", 6, 6), ("d", 7, 7)];
+    let case = case(text, symbols, vec![]);
+
+    let (moved, left) = case
+        .holding(&[after("a", "b"), after("c", "d")], &[])
+        .unwrap();
+
+    assert_eq!(
+        moved,
+        "fn b() {}\n\nfn a() {}\n\nconst (\n    c\n    d\n)\n"
+    );
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert!(left[0].contains("parenthesized group"), "{left:?}");
 }

@@ -8,11 +8,12 @@ use std::sync::{
 
 use lighthouse_engine::{Engine, FixPlan, FixReport, FixRun, cache};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, LineIndex, Params, Safety,
+    Diagnostic, Fingerprint, LineIndex, Params, Position, Safety, Span,
     ucm::{EditOp, FixOutcome, Node, Owner, SymbolId, SymbolKind},
 };
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
+    Checker, CheckerManifest, Comments, Context, Error as PluginError, FixRequest, Fixer,
+    FixerManifest,
 };
 use lighthouse_spec::FixScope;
 use tempfile::TempDir;
@@ -286,8 +287,14 @@ impl Fixer for Elsewhere {
 
 #[test]
 fn a_reorder_of_another_file_leaves_what_is_hidden_there() {
-    let dir = project("TODO\n");
-    std::fs::write(dir.path().join("b.toy"), "fn c TODO\nfn b\nfn a\n").unwrap();
+    for scope in [FixScope::References, FixScope::Files] {
+        reorders_around_the_hidden_one(scope);
+    }
+}
+
+fn reorders_around_the_hidden_one(scope: FixScope) {
+    let dir = project("fn t TODO\n");
+    std::fs::write(dir.path().join("b.toy"), "fn c TODO\nfn b\nfn a\ncall t\n").unwrap();
     let checkers: Vec<Box<dyn Checker>> =
         vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
     let fixers: Vec<Box<dyn Fixer>> = vec![Box::new(Elsewhere(fixer("fake/elsewhere")))];
@@ -296,7 +303,7 @@ fn a_reorder_of_another_file_leaves_what_is_hidden_there() {
         &[Double::new("fake", checkers, fixers)],
         "\"fake/todo\" = \"error\"",
     );
-    let plan = plan("fake/elsewhere", Safety::Safe).with_scope("fake/todo", FixScope::Files);
+    let plan = plan("fake/elsewhere", Safety::Safe).with_scope("fake/todo", scope);
     let found = engine
         .fix(
             &plan,
@@ -324,5 +331,124 @@ fn a_reorder_of_another_file_leaves_what_is_hidden_there() {
         .unwrap();
 
     assert_eq!(report.applied.len(), 1, "{:?}", report.declined);
-    assert_eq!(read(&dir, "b.toy"), "fn c TODO\nfn a\nfn b\n");
+    assert_eq!(read(&dir, "b.toy"), "fn c TODO\nfn a\nfn b\ncall t\n");
+}
+
+/// Settles the finding it is asked for. While the hidden finding on `line` of
+/// `b.toy` is there it ends it in passing, and afterwards it puts that file in
+/// the order of its names.
+struct InPassing {
+    manifest: FixerManifest,
+    line: u32,
+}
+
+impl Fixer for InPassing {
+    fn manifest(&self) -> &FixerManifest {
+        &self.manifest
+    }
+
+    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+        let mut ops = vec![EditOp::Replace {
+            file: request.file.to_owned(),
+            span: request.finding.unwrap().span,
+            text: "DONE".to_owned(),
+        }];
+        // Two `TODO` in the file: the first round.
+        ops.push(if request.text.matches("TODO").count() > 1 {
+            EditOp::Replace {
+                file: "b.toy".into(),
+                span: span_on(self.line, "fn c ", "TODO"),
+                text: "gone".to_owned(),
+            }
+        } else {
+            EditOp::Reorder {
+                owner: Owner::File("b.toy".into()),
+                order: ["a", "b", "c"]
+                    .map(|name| Node::Symbol(function(name)))
+                    .to_vec(),
+            }
+        });
+        Ok(FixOutcome::Proposed {
+            description: "settle".to_owned(),
+            ops,
+            safety: Safety::Safe,
+        })
+    }
+}
+
+fn span_on(line: u32, before: &str, word: &str) -> Span {
+    let at = |col: usize| Position {
+        line,
+        col: u32::try_from(col + 1).unwrap(),
+    };
+    Span {
+        start: at(before.len()),
+        end: at(before.len() + word.len()),
+    }
+}
+
+/// Fixes `a.toy`, whose two rounds end the hidden finding of `c` in `b.toy`
+/// and then order that file, and returns that file. `b` is its text, `line`
+/// the one of `c`; a finding no directive of `b` allows is hidden by a
+/// judgment.
+fn ordered_after_the_hidden_finding_ended(b: &str, line: u32) -> String {
+    let dir = project("fn x TODO\nfn y TODO\n");
+    std::fs::write(dir.path().join("b.toy"), b).unwrap();
+    let checkers: Vec<Box<dyn Checker>> =
+        vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
+    let in_passing = InPassing {
+        manifest: fixer("fake/passing"),
+        line,
+    };
+    let commented = toy().with_comments(Comments::line("//"));
+    let double = Double::new("fake", checkers, vec![Box::new(in_passing)])
+        .with_languages(vec![Box::new(Toy(commented))]);
+    let engine = engine_of(&dir, &[double], "\"fake/todo\" = \"error\"");
+    let plan = plan("fake/passing", Safety::Safe);
+    let found = engine
+        .fix(
+            &plan,
+            &FixRun {
+                rules: vec!["fake/bad".to_owned()],
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+    let diagnostics = &found.finished.diagnostics;
+    let judged = diagnostics.iter().filter(|d| d.file.ends_with("b.toy"));
+
+    let report = engine
+        .fix(
+            &plan,
+            &FixRun {
+                skip: judged.map(|d| d.fingerprint.clone()).collect(),
+                ..FixRun::default()
+            },
+        )
+        .unwrap();
+
+    assert_eq!(report.applied.len(), 2, "{:?}", report.declined);
+    read(&dir, "b.toy")
+}
+
+#[test]
+fn what_a_judgment_hid_in_a_round_is_held_in_the_ones_after_it() {
+    let b = "fn c TODO\nfn b\nfn a\ncall x\ncall y\n";
+
+    let ordered = ordered_after_the_hidden_finding_ended(b, 1);
+
+    assert_eq!(ordered, "fn c gone\nfn a\nfn b\ncall x\ncall y\n");
+}
+
+#[test]
+fn what_a_directive_hid_in_a_round_is_held_in_the_ones_after_it() {
+    let allowed = "// lighthouse:disable-next-line fake/todo -- kept first\n";
+    let b = format!("{allowed}fn c TODO\nfn b\nfn a\ncall x\ncall y\n");
+
+    let ordered = ordered_after_the_hidden_finding_ended(&b, 2);
+
+    assert_eq!(
+        ordered,
+        format!("{allowed}fn c gone\nfn a\nfn b\ncall x\ncall y\n")
+    );
 }
