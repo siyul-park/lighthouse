@@ -134,7 +134,8 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     // Nothing is recorded, so no judgment is offered.
     assert!(fired["findings"][0].get("resolve").is_none(), "{fired}");
     assert_eq!(answer["cleared"]["status"], "clean");
-    assert_eq!(answer["premises"][0]["rule"], "core/max-lines");
+    // The findings of each side name their rules, once.
+    assert!(answer.get("premises").is_none(), "{answer}");
     // `big.txt` fails before and after, but is not what the edit touches.
     assert_eq!(answer["unchanged"], 0);
     // Nothing is written, nothing is remembered.
@@ -198,6 +199,8 @@ fn compact_groups_the_findings_by_rule() {
     assert_eq!(code, 1);
     assert!(answer["fired"].get("resolve").is_none(), "{answer}");
     let group = &answer["fired"]["groups"][0];
+    // Nothing is recorded, so `review show` could give no brief.
+    assert!(group.get("brief").is_none(), "{answer}");
     assert_eq!(group["rule"], "core/max-lines");
     assert_eq!(group["severity"], "error");
     let rows = group["files"].as_object().unwrap();

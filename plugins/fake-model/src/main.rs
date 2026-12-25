@@ -15,23 +15,31 @@ use std::{
     fs,
     io::{Read, Write, stdin, stdout},
     path::Path,
+    path::PathBuf,
     process::ExitCode,
 };
 
 use lighthouse_protocol::{
     Answer, Capabilities, CreateFineTuningJobRequest, EditParams, EditResult, ErrorObject,
-    FineTuningJob, FineTuningJobStatus, Handler, InitializeParams, InitializeResult, Model, NOUL,
-    Supports, SystemOneRequest, SystemOneResponse, Tool, ToolEvent, artifact_path, canonical,
-    dataset_path, hash::sha256, serve,
+    FineTuningJob, FineTuningJobStatus, Handler, InitializeParams, InitializeResult, MODELS_DIR,
+    Model, NOUL, Supports, SystemOneRequest, SystemOneResponse, Tool, ToolEvent, artifact_path,
+    canonical, dataset_path,
+    hash::{Digest, sha256},
+    serve,
 };
 use serde_json::{Value, json};
 
 const ID: &str = "fake-model";
 
-struct Fake;
+#[derive(Default)]
+struct Fake {
+    /// The store of models, under the project root.
+    models: PathBuf,
+}
 
 impl Handler for Fake {
-    fn initialize(&mut self, _: InitializeParams) -> Result<InitializeResult, ErrorObject> {
+    fn initialize(&mut self, params: InitializeParams) -> Result<InitializeResult, ErrorObject> {
+        self.models = params.root()?.join(MODELS_DIR);
         let model = Model {
             deterministic: true,
             abstains: true,
@@ -48,6 +56,21 @@ impl Handler for Fake {
     }
 
     fn classify(&mut self, params: SystemOneRequest) -> Result<SystemOneResponse, ErrorObject> {
+        // A trained model is its artifact: without it there is nothing to ask.
+        if let Some(digest) = params
+            .model
+            .split_once('@')
+            .and_then(|(_, digest)| Digest::parse(digest))
+        {
+            let path = artifact_path(&self.models, digest.hex());
+            if !path.is_file() {
+                let missing = format!(
+                    "{}: no artifact; run `lighthouse model rebuild`",
+                    path.display()
+                );
+                return Err(missing.into());
+            }
+        }
         let noul = noul_by_text(&params.state.text);
         Ok(SystemOneResponse {
             model: params.model,
@@ -174,7 +197,7 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::from(3),
             Err(_) => ExitCode::FAILURE,
         },
-        _ => match serve(stdin().lock(), stdout().lock(), &mut Fake) {
+        _ => match serve(stdin().lock(), stdout().lock(), &mut Fake::default()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("fake-model: {e}");

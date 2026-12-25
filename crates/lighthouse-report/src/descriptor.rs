@@ -72,16 +72,23 @@ pub struct Descriptor {
 
 impl Descriptor {
     /// The line an agent reads under a rule: what its fix is and how to
-    /// apply it, else how to get the brief of `fingerprint`. `tool_form` names
-    /// tool calls, not command lines.
-    pub fn line(&self, fingerprint: &str, tool_form: bool) -> String {
-        let brief = if tool_form {
-            format!("review_show {fingerprint} for a brief")
-        } else {
-            format!("lighthouse review show {fingerprint} for a brief")
+    /// apply it, else how to get the brief of the finding `fingerprint` names;
+    /// none when no store holds one. `tool_form` names tool calls, not command
+    /// lines.
+    pub fn line(&self, fingerprint: Option<&str>, tool_form: bool) -> String {
+        let brief = fingerprint.map(|fingerprint| {
+            if tool_form {
+                format!("review_show {fingerprint} for a brief")
+            } else {
+                format!("lighthouse review show {fingerprint} for a brief")
+            }
+        });
+        let then = |said: String, next: Option<String>| match next {
+            Some(next) => format!("{said} \u{2014} {next}"),
+            None => said,
         };
         let Some(fix) = &self.fix else {
-            return format!("fix: none \u{2014} {brief}");
+            return then("fix: none".to_owned(), brief);
         };
         let how = match (fix.why, fix.written) {
             (Some(why), _) => format!(", not running: {why}"),
@@ -91,10 +98,10 @@ impl Descriptor {
         };
         let next = match fix.why {
             Some(_) => brief,
-            None if tool_form => fix.apply.tool_line(),
-            None => fix.apply.apply.clone(),
+            None if tool_form => Some(fix.apply.tool_line()),
+            None => Some(fix.apply.apply.clone()),
         };
-        format!("fix: {} ({}{how}) \u{2014} {next}", fix.safety, fix.by)
+        then(format!("fix: {} ({}{how})", fix.safety, fix.by), next)
     }
 }
 

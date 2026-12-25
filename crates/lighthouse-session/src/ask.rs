@@ -2,15 +2,11 @@
 //! would be with the edit, and the findings are compared. Neither run is
 //! remembered.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
-};
+use std::{collections::BTreeSet, path::PathBuf};
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Fingerprint, Severity, exit, under};
+use lighthouse_model::{Diagnostic, Fingerprint, exit, under};
 use lighthouse_report::{Briefing, Detail, Format, Report, render, report};
-use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -27,7 +23,6 @@ use crate::{CheckRequest, Checked, Result, Session, active_rules, findings, patc
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
     pub verdict: AskVerdict,
-    pub premises: Vec<Premise>,
     /// Findings the edit would add to the files it edits and to `paths`, as
     /// `check` reports them.
     pub fired: Report,
@@ -64,44 +59,6 @@ impl Answer {
             AskVerdict::Forbidden => exit::FOUND,
             AskVerdict::Unknown => exit::INCOMPLETE,
         }
-    }
-}
-
-/// A rule that bears on the answer.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Premise {
-    pub rule: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) uid: Option<String>,
-    /// The first line of its requirement.
-    pub(crate) requirement: String,
-    /// The severity it fires at here.
-    pub severity: Severity,
-}
-
-impl Premise {
-    /// The rules behind `found`, once each, with the severity they fire at.
-    pub(crate) fn all<'a>(
-        catalog: &Catalog,
-        found: impl Iterator<Item = &'a Diagnostic>,
-    ) -> Vec<Premise> {
-        let mut out: BTreeMap<&str, Premise> = BTreeMap::new();
-        for d in found {
-            out.entry(d.rule_id.as_str()).or_insert_with(|| {
-                let rule = catalog.rule(&d.rule_id);
-                Premise {
-                    rule: d.rule_id.clone(),
-                    uid: rule.and_then(|d| d.uid()).map(str::to_owned),
-                    requirement: rule
-                        .and_then(|d| d.requirement.lines().next())
-                        .unwrap_or_default()
-                        .to_owned(),
-                    severity: d.severity,
-                }
-            });
-        }
-        out.into_values().collect()
     }
 }
 
@@ -152,7 +109,6 @@ pub fn what_if(
     text += &gone;
     Ok(Answer {
         verdict,
-        premises: Premise::all(&session.catalog, appear.iter().chain(&vanish)),
         fired,
         cleared,
         unchanged: is.len() - appear.len(),

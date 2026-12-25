@@ -552,6 +552,11 @@ fn the_reviewer_comes_from_flags_then_the_environment_then_a_human() {
     assert!(who.contains(&("Person", "dana")), "{who:?}");
     assert!(who.contains(&("SoftwareAgent", "hook")), "{who:?}");
     assert!(who.contains(&("Person", "ana")), "{who:?}");
+    // The rows of text spell them as `--attributed-to` does.
+    let rows = stdout(lighthouse(dir.path()).args(["review", "history", &fingerprint]));
+    for by in ["person:dana", "agent:hook", "person:ana"] {
+        assert!(rows.contains(&format!("\t{by}\t")), "{rows}");
+    }
 
     lighthouse(dir.path())
         .env("LIGHTHOUSE_ATTRIBUTED_TO", "robot:r2")

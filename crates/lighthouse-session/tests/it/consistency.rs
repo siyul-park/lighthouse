@@ -4,7 +4,7 @@
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Bound, CheckVerdict, Contradiction, Refused, RuleCheck, Target,
+    self, Bound, CheckVerdict, Contradiction, Refused, RuleCheck, Target,
 };
 use serde_json::{Value, json};
 
@@ -55,8 +55,6 @@ fn a_rule_that_reports_on_the_same_subjects_is_likely_implied() {
     .unwrap();
 
     assert_eq!(checked.verdict, CheckVerdict::Independent);
-    assert_eq!(checked.basis, Basis::Empirical);
-    assert!(checked.implied.is_empty(), "no proof of implication");
     let told: Vec<_> = checked
         .likely_implied_by
         .iter()
@@ -137,7 +135,6 @@ fn contradiction(with: &[&str], resolved_by: Option<&str>) -> Contradiction {
     Contradiction {
         language: "go".to_owned(),
         with: with.iter().map(|w| (*w).to_owned()).collect(),
-        basis: Basis::Proven,
         witness: json!({ "shape": "a public type A, a public function B" }),
         resolved_by: resolved_by.map(str::to_owned),
     }
@@ -278,22 +275,6 @@ fn rule_check_worst_verdict() {
 }
 
 #[test]
-fn rule_check_weakest_basis() {
-    let mut check = blank();
-    assert_eq!(
-        check.weakest_basis(),
-        Basis::Empirical,
-        "nothing but co-firing ran"
-    );
-
-    check.bounded = vec![scope_of("go")];
-    assert_eq!(check.weakest_basis(), Basis::Bounded, "a search finished");
-
-    check.incomplete = vec!["go: no renderer".to_owned()];
-    assert_eq!(check.weakest_basis(), Basis::Incomplete);
-}
-
-#[test]
 fn check_rule() {
     let dir = project("warn");
 
@@ -320,7 +301,10 @@ fn rule_check() {
 
     let told = serde_json::to_value(&checked).unwrap();
     assert_eq!(told["rule"], "local/also-short");
-    assert_eq!(told["implied"], json!([]), "kept so the shape is stable");
+    // Proven implication is not computed, and what a list holds says how it
+    // was reached.
+    assert!(told.get("implied").is_none(), "{told}");
+    assert!(told.get("basis").is_none(), "{told}");
     assert!(told.get("bounded").is_none(), "told only when searched");
 }
 
@@ -427,16 +411,6 @@ fn blank() -> RuleCheck {
     }
 }
 
-fn scope_of(language: &str) -> Bound {
-    Bound {
-        language: language.to_owned(),
-        declarations: 2,
-        alphabet: "a".to_owned(),
-        renderer: "r".to_owned(),
-        params: Vec::new(),
-    }
-}
-
 fn conflict() -> consistency::Conflict {
     consistency::Conflict {
         language: "text".to_owned(),
@@ -525,4 +499,19 @@ fn rules_are_compared_by_what_each_selects_in_a_language_they_share() {
     let told = consistency::undecided(&candidate, rule).unwrap();
 
     assert_eq!(told, ["local/peer"]);
+}
+
+#[test]
+fn bound() {
+    let searched = lighthouse_engine::Bounded {
+        declarations: 2,
+        alphabet: "types".to_owned(),
+        renderer: "go".to_owned(),
+        params: Vec::new(),
+    };
+    let dir = project("warn");
+
+    let told = Bound::from((&("go".to_owned(), searched), &*session(dir.path()).catalog));
+
+    assert_eq!((told.language.as_str(), told.declarations), ("go", 2));
 }

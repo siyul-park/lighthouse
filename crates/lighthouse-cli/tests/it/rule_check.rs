@@ -67,7 +67,10 @@ fn full_detail_adds_the_arrangements_of_the_witness() {
             detail,
         ]));
         assert_eq!(checked["verdict"], "contradicts", "{checked}");
-        assert_eq!(checked["contradicts"][0]["basis"], "proven");
+        assert!(
+            checked["contradicts"][0].get("basis").is_none(),
+            "{checked}"
+        );
         checked["contradicts"][0]["witness"]["arrangements"].clone()
     };
 
@@ -76,7 +79,7 @@ fn full_detail_adds_the_arrangements_of_the_witness() {
 }
 
 #[test]
-fn a_rule_that_orders_nothing_is_independent_and_the_basis_is_stated() {
+fn a_rule_that_orders_nothing_is_independent() {
     let dir = text_project();
     write(dir.path(), "probe.yaml", rule(LONG));
 
@@ -84,15 +87,15 @@ fn a_rule_that_orders_nothing_is_independent_and_the_basis_is_stated() {
         json_of(lighthouse(dir.path()).args(["rule", "check", "probe.yaml", "--format", "json"]));
 
     assert_eq!(checked["verdict"], "independent", "{checked}");
-    assert_eq!(checked["basis"], "empirical");
-    assert_eq!(checked["implied"], json!([]));
+    assert!(checked.get("basis").is_none(), "{checked}");
+    assert!(checked.get("implied").is_none(), "{checked}");
     assert_eq!(checked["contradicts"], json!([]));
     lighthouse(dir.path())
         .args(["rule", "check", "probe.yaml"])
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "local/probe: Independent (Empirical basis)",
+            "local/probe: Independent; decidability",
         ));
 }
 

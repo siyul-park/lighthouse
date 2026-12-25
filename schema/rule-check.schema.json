@@ -3,31 +3,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The `RuleCheck` kind: what the rules in force say of one rule.",
   "properties": {
-    "basis": {
-      "description": "The weakest basis among the entries; `incomplete` when an analysis did\nnot finish.",
-      "oneOf": [
-        {
-          "const": "proven",
-          "description": "Shown by a witness.",
-          "type": "string"
-        },
-        {
-          "const": "bounded",
-          "description": "No other exists within a stated bound.",
-          "type": "string"
-        },
-        {
-          "const": "empirical",
-          "description": "Seen on the code of the project, not shown.",
-          "type": "string"
-        },
-        {
-          "const": "incomplete",
-          "description": "An analysis did not finish.",
-          "type": "string"
-        }
-      ]
-    },
     "bounded": {
       "description": "What the searches done in full covered: no other contradiction exists\nwithin it. Never \"proven consistent\". Told only when none was found.",
       "items": {
@@ -130,31 +105,6 @@
       "items": {
         "description": "A set of rules that cannot hold together.",
         "properties": {
-          "basis": {
-            "description": "How an entry was reached, strongest first.",
-            "oneOf": [
-              {
-                "const": "proven",
-                "description": "Shown by a witness.",
-                "type": "string"
-              },
-              {
-                "const": "bounded",
-                "description": "No other exists within a stated bound.",
-                "type": "string"
-              },
-              {
-                "const": "empirical",
-                "description": "Seen on the code of the project, not shown.",
-                "type": "string"
-              },
-              {
-                "const": "incomplete",
-                "description": "An analysis did not finish.",
-                "type": "string"
-              }
-            ]
-          },
           "language": {
             "description": "The language of the code the contradiction is on.",
             "type": "string"
@@ -180,7 +130,6 @@
         "required": [
           "language",
           "with",
-          "basis",
           "witness"
         ],
         "type": "object"
@@ -194,64 +143,6 @@
     "decidabilityReason": {
       "description": "Why it has that decidability.",
       "type": "string"
-    },
-    "implied": {
-      "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
-      "items": {
-        "description": "Rules that provably cover this one.",
-        "properties": {
-          "basis": {
-            "description": "How an entry was reached, strongest first.",
-            "oneOf": [
-              {
-                "const": "proven",
-                "description": "Shown by a witness.",
-                "type": "string"
-              },
-              {
-                "const": "bounded",
-                "description": "No other exists within a stated bound.",
-                "type": "string"
-              },
-              {
-                "const": "empirical",
-                "description": "Seen on the code of the project, not shown.",
-                "type": "string"
-              },
-              {
-                "const": "incomplete",
-                "description": "An analysis did not finish.",
-                "type": "string"
-              }
-            ]
-          },
-          "by": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "equivalence": {
-            "description": "How a set of rules covers one.",
-            "enum": [
-              "equivalent",
-              "implied"
-            ],
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "by",
-          "equivalence",
-          "basis",
-          "label"
-        ],
-        "type": "object"
-      },
-      "type": "array"
     },
     "incomplete": {
       "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
@@ -272,31 +163,6 @@
       "items": {
         "description": "A rule that reports on most of the subjects of this one.",
         "properties": {
-          "basis": {
-            "description": "How an entry was reached, strongest first.",
-            "oneOf": [
-              {
-                "const": "proven",
-                "description": "Shown by a witness.",
-                "type": "string"
-              },
-              {
-                "const": "bounded",
-                "description": "No other exists within a stated bound.",
-                "type": "string"
-              },
-              {
-                "const": "empirical",
-                "description": "Seen on the code of the project, not shown.",
-                "type": "string"
-              },
-              {
-                "const": "incomplete",
-                "description": "An analysis did not finish.",
-                "type": "string"
-              }
-            ]
-          },
           "by": {
             "type": "string"
           },
@@ -319,8 +185,7 @@
           "by",
           "language",
           "cofire",
-          "subjects",
-          "basis"
+          "subjects"
         ],
         "type": "object"
       },
@@ -337,7 +202,7 @@
       "type": "array"
     },
     "verdict": {
-      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `conflicts`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `conflicts`, `independent`.",
       "oneOf": [
         {
           "const": "contradicts",
@@ -347,11 +212,6 @@
         {
           "const": "incomplete",
           "description": "An analysis involving this rule did not finish.",
-          "type": "string"
-        },
-        {
-          "const": "implied",
-          "description": "Other rules provably cover it.",
           "type": "string"
         },
         {
@@ -373,12 +233,10 @@
     "decidability",
     "decidabilityReason",
     "contradicts",
-    "implied",
     "likelyImpliedBy",
     "conflicts",
     "independentOf",
-    "undecided",
-    "basis"
+    "undecided"
   ],
   "title": "RuleCheck",
   "type": "object"

@@ -6,6 +6,7 @@ use std::path::Path;
 
 use lighthouse_ml::attach::{attachable, evidence};
 use lighthouse_model::{Attribution, now};
+use lighthouse_plugin::{State, request_of};
 use lighthouse_spec::Rule;
 use lighthouse_store::{Change, Records, RevisionSpec, append_revision};
 use schemars::JsonSchema;
@@ -61,6 +62,11 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
     if records.attached().get(rule.key()) == Some(&model) {
         reasons.push(format!("`{model}` is already attached"));
     }
+    if reasons.is_empty()
+        && let Err(why) = ask(&session, rule, &model)
+    {
+        reasons.push(format!("this project cannot ask `{model}`: {why}"));
+    }
     let revision = if reasons.is_empty() {
         Some(append(
             &session,
@@ -114,6 +120,25 @@ pub fn detach(
         rule: found.id().to_owned(),
         model,
     })
+}
+
+/// Puts `rule` to `model` as `session`, the project that takes the binding,
+/// would: the models it was evaluated with may lie in the store of another
+/// repository. A provider that cannot load it says why.
+fn ask(session: &Session, rule: &Rule, model: &str) -> Result<()> {
+    let (engine, _) = session.engine()?;
+    let nothing = State {
+        language: String::new(),
+        file: String::new(),
+        text: String::new(),
+        attributes: Value::Null,
+        neighbors: Vec::new(),
+    };
+    let asked = rule.references();
+    engine
+        .model(model)?
+        .classify(&request_of(nothing, asked.values().take(1)))?;
+    Ok(())
 }
 
 /// Appends a minor revision of `rule` on top of its latest to the log of
