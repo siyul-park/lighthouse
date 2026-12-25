@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/leads }
+spec:
+  subject: symbol
+  field: leads
+  description: >-
+    The declarations of its file that explain why a private function or a type
+    exists, in file order: the production callers of the function, or the types
+    that hold the type, each with whether the layout of the file orders the two
+    (`placed`). Empty where they are not all known, are not all in the file, or
+    use each other.
+  value:
+    type: cel
+    variables:
+      # The production callers of a private function, when every one of them
+      # lives in its file, it is never used as a value, and no call leads back
+      # to it. A package variable that calls it is a table of handlers, and the
+      # statements a module runs when it loads call it where it has to be
+      # defined already.
+      - name: callers
+        expression: >-
+          object.function == null || object.visibility != 'private' || object.name in ['main', 'init']
+            || size(object.references) > 0 || object.kind == 'test' ? [] :
+          cel.bind(callers, object.callers.filter(c, !c.test),
+            callers.exists(c, c.kind == 'var' || c.name == '<module>')
+              || !callers.all(c, c.file == object.file)
+              || callers.exists(c, c.id in object.call_cycle)
+            ? [] : callers.sortBy(c, c.pos))
+      # The types of the file that hold this one, but not those in a cycle of
+      # holding with it: inside a cycle there is no order to keep.
+      - name: holders
+        expression: >-
+          object.kind != 'type' ? [] :
+          cel.bind(h, request.file.holding,
+          cel.bind(i, h.ids.indexOf(object.id),
+            i < 0 ? [] :
+            cel.bind(cycle, (h.cycles.filter(c, object.id in c) + [[]])[0],
+            cel.bind(ids, h.holders[i].filter(x, !(x in cycle)),
+              size(ids) == 0 ? [] : request.file.symbols.filter(a, a.id in ids).sortBy(a, a.pos)))))
+      - name: users
+        expression: >-
+          variables.callers.map(c, {'id': c.id, 'name': c.name, 'line': c.line, 'pos': c.pos, 'of_trait': c.kind == 'method' && c.implementation})
+            + variables.holders.map(c, {'id': c.id, 'name': c.name, 'line': c.line, 'pos': c.pos, 'of_trait': false})
+    # A group order wins where it puts the declaration first, and in the group
+    # `private` the callers decide the order already. An inherent method of Rust
+    # and its caller in a trait `impl` are in blocks of their own.
+    expression: >-
+      variables.users.map(u, {'id': u.id, 'name': u.name, 'line': u.line, 'pos': u.pos,
+        'placed': cel.bind(i, request.file.layout.placed_ids.indexOf(u.id),
+            object.declaration_rank >= 0 && i >= 0 && object.declaration_rank < request.file.layout.places[i])
+          || (object.declaration_group == 'private' && u.id in request.file.layout.private_ids)
+          || (object.language == 'rust' && object.kind == 'method' && !object.implementation && u.of_trait)})

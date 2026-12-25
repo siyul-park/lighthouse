@@ -3,7 +3,7 @@
 //! moves or reorders declarations. `undecided`: the rest, with the reason, so
 //! that what widening the fragment would buy can be counted.
 //!
-//! Known limit: a `move` to `before(x)` or `after(x)` is O even when `x` is in
+//! Known limit: a `move` to `after(x)` is O even when `x` is in
 //! another file; only the `start` and `end` anchors, which name a file, are
 //! read as placement.
 

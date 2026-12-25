@@ -422,14 +422,7 @@ fn lowered(
 ) -> Result<Lowered, String> {
     let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);
     let lowerer = Lowerer::new(view, sources, &complete).holding(held);
-    let mut edits = Vec::new();
-    for op in ops {
-        edits.extend(
-            lowerer
-                .lower(op)
-                .map_err(|why| format!("{}: {why}", op_name(op)))?,
-        );
-    }
+    let edits = lowerer.lower(ops)?;
     let left = lowerer.into_left();
     if edits.is_empty() && left.is_empty() {
         return Err(NO_CHANGE.to_owned());
@@ -470,15 +463,4 @@ fn provides(runtime: &Runtime, language: &str, capability: Capability) -> bool {
 fn moves_only(ops: &[EditOp]) -> bool {
     ops.iter()
         .all(|op| matches!(op, EditOp::Move { .. } | EditOp::Reorder { .. }))
-}
-
-fn op_name(op: &EditOp) -> &'static str {
-    match op {
-        EditOp::Move { .. } => "move",
-        EditOp::Delete { .. } => "delete",
-        EditOp::Reorder { .. } => "reorder",
-        EditOp::Rename { .. } => "rename",
-        EditOp::DeleteRange { .. } => "delete_range",
-        EditOp::Replace { .. } => "replace",
-    }
 }

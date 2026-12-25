@@ -15,7 +15,7 @@ use std::{
 
 use lighthouse_model::{
     LineIndex, Position, Span, eol_of,
-    ucm::{Anchor, Comment, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
+    ucm::{Comment, EditOp, Node, Owner, Symbol, SymbolId, SymbolKind},
 };
 
 use lighthouse_graph::Graph;
@@ -31,6 +31,7 @@ use super::{
 
 mod imports;
 mod load_order;
+mod relocate;
 mod rename;
 mod spacing;
 mod survey;
@@ -130,6 +131,15 @@ impl<'a> Sources<'a> {
     }
 }
 
+/// The order wanted of blocks of one container.
+struct Order<'b> {
+    wanted: Vec<&'b Block>,
+    /// A reorder moves the fewest of them; moves move all that are not pinned.
+    fewest: bool,
+    /// The blank lines between what is put in.
+    separation: usize,
+}
+
 /// A declaration located in its file: the symbol, the whole lines its extent
 /// fills, the bracket it sits in, the declaration whose body it is in (a class
 /// of a language that brackets nothing) and, for one of a parenthesized group,
@@ -162,22 +172,44 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// The same, whose reorders leave `held` where they are.
+    /// The same, whose moves and reorders leave `held` where they are.
     pub(crate) fn holding(mut self, held: &'a [SymbolId]) -> Self {
         self.held = held;
         self
     }
 
-    /// The declarations a reorder left where they are against its order, and
+    /// The declarations a move or a reorder left where they are, and
     /// why.
     pub(crate) fn into_left(self) -> BTreeMap<SymbolId, String> {
         self.left.into_inner()
     }
 
-    /// The text edits of one operation, or why it cannot be lowered.
-    pub(crate) fn lower(&self, op: &EditOp) -> Result<Vec<TextEdit>, String> {
+    /// The text edits of the operations of one fix, or why one cannot be
+    /// lowered. Its moves are made together, over the file as it is.
+    pub(crate) fn lower(&self, ops: &[EditOp]) -> Result<Vec<TextEdit>, String> {
+        let moves: Vec<(&Node, &Node)> = ops
+            .iter()
+            .filter_map(|op| match op {
+                EditOp::Move { node, after } => Some((node, after)),
+                _ => None,
+            })
+            .collect();
+        let mut edits = self
+            .relocate(&moves)
+            .map_err(|why| format!("move: {why}"))?;
+        for op in ops {
+            edits.extend(
+                self.one(op)
+                    .map_err(|why| format!("{}: {why}", op_name(op)))?,
+            );
+        }
+        Ok(edits)
+    }
+
+    /// The text edits of one operation that is no move.
+    fn one(&self, op: &EditOp) -> Result<Vec<TextEdit>, String> {
         match op {
-            EditOp::Move { node, anchor } => self.relocate(node, anchor),
+            EditOp::Move { .. } => Ok(Vec::new()),
             EditOp::Delete { node } => self.delete(node),
             EditOp::Reorder { owner, order } => self.reorder(owner, order),
             EditOp::Rename { symbol, name } => self.rename(symbol, name),
@@ -276,69 +308,6 @@ impl<'a> Lowerer<'a> {
         Ok(edits)
     }
 
-    fn relocate(&self, node: &Node, anchor: &Anchor) -> Result<Vec<TextEdit>, String> {
-        let (Anchor::Before(target) | Anchor::After(target)) = anchor;
-        let moved = self.block(node)?;
-        let beside = self.block(target)?;
-        let file = moved.symbol.file.clone();
-        if beside.symbol.file != file {
-            return Err("moving a declaration to another file is not supported".to_owned());
-        }
-        if moved.symbol.id == beside.symbol.id {
-            return Err("a declaration cannot be moved next to itself".to_owned());
-        }
-        if moved.group.is_some() || beside.group.is_some() {
-            return Err(format!(
-                "`{}` is one of a parenthesized group, whose order is part of its meaning",
-                moved.symbol.name
-            ));
-        }
-        if moved.container != beside.container || moved.scope != beside.scope {
-            return Err(apart(&moved.symbol.name, &beside.symbol.name));
-        }
-        let text = self.sources.text(&file)?;
-        let survey = self.survey(&file)?;
-        let separation = survey.separation(moved.container, moved.scope.as_ref());
-        let removal = with_blank(&text, moved.carried.clone(), Some(separation));
-        let eol = eol_of(&text);
-        let mut block = text[moved.carried.clone()].to_owned();
-        if !block.ends_with('\n') {
-            block.push_str(eol);
-        }
-        let (at, inserted) = match anchor {
-            Anchor::After(_) => (
-                beside.lines.end,
-                spacing::after(&text, beside.lines.end, separation, &[block], eol),
-            ),
-            Anchor::Before(_) => (
-                beside.carried.start,
-                spacing::before(separation, &[block], eol),
-            ),
-        };
-        if removal.start < at && at < removal.end {
-            return Err("the target lies inside the moved declaration".to_owned());
-        }
-        self.keeps_imports(
-            &survey.imports,
-            &text,
-            &[(moved.lines.start, at, moved.symbol.id.module().to_owned())],
-        )?;
-        self.keeps_load_order(
-            &file,
-            &text,
-            &[Placed {
-                lines: moved.lines.clone(),
-                at,
-                seq: 0,
-                module: moved.symbol.id.module().to_owned(),
-            }],
-        )?;
-        Ok(vec![
-            TextEdit::delete(file.clone(), removal),
-            TextEdit::insert_from(file, at, inserted, moved.lines.start),
-        ])
-    }
-
     /// Puts the listed declarations in order, one container at a time, by
     /// moving the fewest of them: those that are out of order against the
     /// longest run that is already in order. What stays keeps its place, with
@@ -366,7 +335,6 @@ impl<'a> Lowerer<'a> {
             Owner::Symbol(_) => BTreeMap::new(),
         };
         let blocks = self.units(blocks, impls)?;
-        let survey = self.survey(&file)?;
         let mut containers: BTreeMap<(Option<usize>, Option<&SymbolId>), Vec<&Block>> =
             BTreeMap::new();
         for block in &blocks {
@@ -375,11 +343,34 @@ impl<'a> Lowerer<'a> {
                 .or_default()
                 .push(block);
         }
+        // Innermost first: a block that moves takes the edits made within it.
+        let orders = containers
+            .into_values()
+            .rev()
+            .map(|group| {
+                let ids: Vec<&SymbolId> = group.iter().map(|b| &b.symbol.id).collect();
+                let order = self.respecting(&file, &ids)?;
+                let mut spans: Vec<_> = group.iter().map(|b| b.carried.clone()).collect();
+                spans.sort_by_key(|span| span.start);
+                Ok(Order {
+                    wanted: order.into_iter().map(|n| group[n]).collect(),
+                    fewest: true,
+                    separation: spacing::separation(&text, &spans),
+                })
+            })
+            .collect::<Result<_, String>>()?;
+        self.arrange(&file, orders)
+    }
+
+    /// The edits that put the blocks of each of `orders`, a container of
+    /// `file` each, in the order wanted, by moving the fewest of them.
+    fn arrange(&self, file: &Path, orders: Vec<Order>) -> Result<Vec<TextEdit>, String> {
+        let text = self.sources.text(file)?;
+        let survey = self.survey(file)?;
         let mut edits = Vec::new();
         let mut places = Vec::new();
-        // Innermost first: a block that moves takes the edits made within it.
-        for group in containers.values().rev() {
-            let mut current: Vec<&Block> = group.clone();
+        for order in &orders {
+            let mut current = order.wanted.clone();
             current.sort_by_key(|b| b.lines.start);
             if current
                 .windows(2)
@@ -387,12 +378,6 @@ impl<'a> Lowerer<'a> {
             {
                 return Err("declarations to reorder overlap".to_owned());
             }
-            let ids: Vec<&SymbolId> = group.iter().map(|b| &b.symbol.id).collect();
-            let wanted: Vec<&Block> = self
-                .respecting(&file, &ids)?
-                .into_iter()
-                .map(|n| group[n])
-                .collect();
             // A test stays where it is before a declaration does, the tests
             // being the spec the file reads, unless an import follows it: the
             // declarations cannot go above that import, so the test goes below.
@@ -414,7 +399,7 @@ impl<'a> Lowerer<'a> {
                     }
                 })
                 .collect();
-            let (moved, placed) = moves(&text, (&current, &wanted), &weights, &mut edits)?;
+            let (moved, placed) = moves(&text, &current, order, &weights, &mut edits)?;
             edits.extend(moved);
             places.extend(placed);
         }
@@ -423,7 +408,7 @@ impl<'a> Lowerer<'a> {
             .map(|p| (p.lines.start, p.at, p.module.clone()))
             .collect();
         self.keeps_imports(&survey.imports, &text, &imports)?;
-        self.keeps_load_order(&file, &text, &places)?;
+        self.keeps_load_order(file, &text, &places)?;
         Ok(edits)
     }
 
@@ -449,7 +434,7 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// Whether the reorder leaves `id` where it is.
+    /// Whether a move or a reorder leaves `id` where it is.
     fn stays(&self, id: &SymbolId) -> bool {
         self.held.contains(id) || self.left.borrow().contains_key(id)
     }
@@ -494,6 +479,19 @@ impl<'a> Lowerer<'a> {
             group: container.group,
             pinned: false,
         })
+    }
+
+    /// The bracket the name of `symbol` sits in, which is known also for one
+    /// that shares its lines with other code.
+    fn container_of(&self, symbol: &Symbol) -> Result<Option<usize>, String> {
+        let outside = || format!("`{}` has no place in its file", symbol.name);
+        let place = self.project.place(&symbol.id).ok_or_else(outside)?;
+        let text = self.sources.text(&symbol.file)?;
+        let starts = self.starts(&symbol.file)?;
+        let range = LineIndex::over(&text, &starts)
+            .range(place.span)
+            .ok_or_else(outside)?;
+        Ok(self.sources.containers(&symbol.file)?.at(range.start).open)
     }
 
     /// `at`, moved up over the comments above it that have their lines to
@@ -556,10 +554,10 @@ pub(crate) struct Lowerer<'a> {
     sources: &'a Sources<'a>,
     /// Whether the provider of a language declares `complete-references`.
     complete: &'a dyn Fn(&str) -> bool,
-    /// The declarations a reorder is not to move: a finding about each is
+    /// The declarations a move or a reorder is not to move: a finding about each is
     /// hidden.
     held: &'a [SymbolId],
-    /// Those a reorder left where they are against its order, and why.
+    /// Those a move or a reorder left where they are, and why.
     left: RefCell<BTreeMap<SymbolId, String>>,
 }
 
@@ -628,6 +626,17 @@ fn code_follows(rest: &str) -> bool {
     !(rest.starts_with("/*") && rest.find("*/") == rest.len().checked_sub(2))
 }
 
+fn op_name(op: &EditOp) -> &'static str {
+    match op {
+        EditOp::Move { .. } => "move",
+        EditOp::Delete { .. } => "delete",
+        EditOp::Reorder { .. } => "reorder",
+        EditOp::Rename { .. } => "rename",
+        EditOp::DeleteRange { .. } => "delete_range",
+        EditOp::Replace { .. } => "replace",
+    }
+}
+
 /// Why `a` is not put next to `b`.
 fn apart(a: &str, b: &str) -> String {
     format!(
@@ -635,128 +644,157 @@ fn apart(a: &str, b: &str) -> String {
     )
 }
 
-/// The edits that move the blocks of `current` (in file order) that are not in
-/// the longest run already in the order of `wanted`: each is removed and put
-/// after the block that precedes it in `wanted`, or before the first block
-/// that stays when none does.
+/// The edits that move the blocks of `current` (in file order) that do not stay:
+/// each is removed and put after the block that precedes it in the order wanted,
+/// or before the first block that stays when none does.
 /// Also the offsets each moved block comes from and goes to, with its module.
 fn moves(
     text: &str,
-    (current, wanted): (&[&Block], &[&Block]),
+    current: &[&Block],
+    order: &Order,
     weights: &[usize],
     within: &mut Vec<TextEdit>,
 ) -> Result<(Vec<TextEdit>, Vec<Placed>), String> {
-    let rank: BTreeMap<&SymbolId, usize> = wanted
-        .iter()
-        .enumerate()
-        .map(|(n, b)| (&b.symbol.id, n))
-        .collect();
-    let ranks: Vec<usize> = current.iter().map(|b| rank[&b.symbol.id]).collect();
-    let stays = heaviest_run(&ranks, weights);
-    // Blocks that must stay and are out of order leave their container alone.
-    let unmet = (0..current.len()).any(|n| current[n].pinned && !stays.contains(&n));
-    if stays.len() == current.len() || unmet {
+    let Some(kept) = staying(current, order, weights) else {
         return Ok((Vec::new(), Vec::new()));
-    }
-    let eol = eol_of(text);
-    let separation = spacing::separation(
-        text,
-        &current
-            .iter()
-            .map(|b| b.carried.clone())
-            .collect::<Vec<_>>(),
-    );
-    let kept: BTreeSet<&SymbolId> = stays.iter().map(|&n| &current[n].symbol.id).collect();
-    let mut body = |block: &Block| -> Result<String, String> {
-        let carried = &block.carried;
-        let (inner, rest): (Vec<_>, Vec<_>) = std::mem::take(within)
-            .into_iter()
-            .partition(|e| carried.start <= e.range.start && e.range.end <= carried.end);
-        *within = rest;
-        let inner: Vec<TextEdit> = inner
-            .into_iter()
-            .map(|mut e| {
-                e.range = e.range.start - carried.start..e.range.end - carried.start;
-                e
-            })
-            .collect();
-        let mut body = apply(&text[carried.clone()], &inner.iter().collect::<Vec<_>>())?;
-        if !body.ends_with('\n') {
-            body.push_str(eol);
-        }
-        Ok(body)
     };
-    let mut edits = Vec::new();
-    let file = current[0].symbol.file.clone();
-    let moved: Vec<Range<usize>> = current
+    let puts = puts(text, &order.wanted, &kept, within)?;
+    let file = &current[0].symbol.file;
+    let removed = removals(text, current, &kept, order.separation);
+    let mut edits: Vec<TextEdit> = removed
         .iter()
-        .filter(|b| !kept.contains(&b.symbol.id))
-        .map(|b| b.carried.clone())
+        .map(|range| TextEdit::delete(file.clone(), range.clone()))
         .collect();
-    let mut removed: Vec<Range<usize>> = Vec::new();
-    for range in joined(text, moved) {
-        let range = with_blank(text, range, Some(separation));
-        edits.push(TextEdit::delete(file.clone(), range.clone()));
-        removed.push(range);
-    }
     let first_kept = current.iter().find(|b| kept.contains(&b.symbol.id));
-    let by_id: BTreeMap<&SymbolId, &Block> = current.iter().map(|b| (&b.symbol.id, *b)).collect();
+    let mut placed = Vec::new();
+    for (after, put) in puts {
+        let Some(&beside) = after
+            .and_then(|id| current.iter().find(|b| b.symbol.id == *id))
+            .or(first_kept)
+        else {
+            continue;
+        };
+        let at = match after {
+            Some(_) => after_end(beside, &removed),
+            None => beside.carried.start,
+        };
+        let inserted = match after {
+            Some(_) => spacing::after(text, at, order.separation, &put.bodies, eol_of(text)),
+            None => spacing::before(order.separation, &put.bodies, eol_of(text)),
+        };
+        let rank = put.from.iter().map(|(lines, _)| lines.start).min();
+        let edit = TextEdit::insert_from(file.clone(), at, inserted, rank.unwrap_or(0));
+        edits.push(edit);
+        placed.extend(placed_at(at, put.from));
+    }
+    Ok((edits, placed))
+}
+
+/// What is put in, by the block that stays and it follows; `None` for what
+/// goes before the first that stays.
+fn puts<'b>(
+    text: &str,
+    wanted: &[&'b Block],
+    kept: &BTreeSet<&SymbolId>,
+    within: &mut Vec<TextEdit>,
+) -> Result<BTreeMap<Option<&'b SymbolId>, Put>, String> {
     let mut after: Option<&Block> = None;
-    let mut put: BTreeMap<Option<&SymbolId>, Put> = BTreeMap::new();
-    for block in wanted {
+    let mut puts: BTreeMap<Option<&SymbolId>, Put> = BTreeMap::new();
+    for &block in wanted {
         if kept.contains(&block.symbol.id) {
             after = Some(block);
             continue;
         }
-        let Put { bodies, from } = put.entry(after.map(|a| &a.symbol.id)).or_default();
+        let Put { bodies, from } = puts.entry(after.map(|a| &a.symbol.id)).or_default();
         from.push((block.lines.clone(), block.symbol.id.module().to_owned()));
-        bodies.push(body(block)?);
+        bodies.push(body_of(text, block, within)?);
     }
-    let mut placed = Vec::new();
-    for (anchor, Put { bodies, from }) in put {
-        let beside = match anchor {
-            Some(id) => by_id.get(id),
-            None => first_kept,
-        };
-        let Some(beside) = beside else { continue };
-        let (at, inserted) = if anchor.is_some() {
-            // The last block of a file that has no line end takes the line end
-            // before it with it: what goes in after `beside` goes in before it.
-            let end = beside.lines.end;
-            // The deletions are of runs apart from each other, in file order.
-            let next = removed.partition_point(|r| r.start + 1 < end);
-            let at = if removed
-                .get(next)
-                .is_some_and(|r| r.start + 1 == end && r.end > end)
-            {
-                end - 1
-            } else {
-                end
-            };
-            (at, spacing::after(text, at, separation, &bodies, eol))
-        } else {
-            let at = beside.carried.start;
-            (at, spacing::before(separation, &bodies, eol))
-        };
-        let rank = from.iter().map(|(lines, _)| lines.start).min().unwrap_or(0);
-        placed.extend(
-            from.into_iter()
-                .enumerate()
-                .map(|(seq, (lines, module))| Placed {
-                    lines,
-                    at,
-                    seq,
-                    module,
-                }),
-        );
-        edits.push(TextEdit::insert_from(
-            beside.symbol.file.clone(),
-            at,
-            inserted,
-            rank,
-        ));
+    Ok(puts)
+}
+
+/// Where each block that goes in at `at` came from, in the order put.
+fn placed_at(at: usize, from: Vec<(Range<usize>, String)>) -> impl Iterator<Item = Placed> {
+    let from = from.into_iter().enumerate();
+    from.map(move |(seq, (lines, module))| Placed {
+        lines,
+        at,
+        seq,
+        module,
+    })
+}
+
+/// The blocks of `current` that stay where they are, or `None` when nothing is
+/// to move: all of them stay, or one that must stay is out of order, which
+/// leaves its container alone.
+fn staying<'b>(
+    current: &[&'b Block],
+    order: &Order,
+    weights: &[usize],
+) -> Option<BTreeSet<&'b SymbolId>> {
+    let stays = if order.fewest {
+        let wanted = order.wanted.iter().enumerate();
+        let rank: BTreeMap<&SymbolId, usize> = wanted.map(|(n, b)| (&b.symbol.id, n)).collect();
+        let ranks: Vec<usize> = current.iter().map(|b| rank[&b.symbol.id]).collect();
+        heaviest_run(&ranks, weights)
+    } else {
+        (0..current.len()).filter(|&n| current[n].pinned).collect()
+    };
+    let unmet = (0..current.len()).any(|n| current[n].pinned && !stays.contains(&n));
+    (stays.len() < current.len() && !unmet)
+        .then(|| stays.iter().map(|&n| &current[n].symbol.id).collect())
+}
+
+/// The lines `block` takes along, with the edits made `within` them applied,
+/// which are taken out of it.
+fn body_of(text: &str, block: &Block, within: &mut Vec<TextEdit>) -> Result<String, String> {
+    let carried = &block.carried;
+    let (inner, rest): (Vec<_>, Vec<_>) = std::mem::take(within)
+        .into_iter()
+        .partition(|e| carried.start <= e.range.start && e.range.end <= carried.end);
+    *within = rest;
+    let inner: Vec<TextEdit> = inner
+        .into_iter()
+        .map(|mut e| {
+            e.range = e.range.start - carried.start..e.range.end - carried.start;
+            e
+        })
+        .collect();
+    let mut body = apply(&text[carried.clone()], &inner.iter().collect::<Vec<_>>())?;
+    if !body.ends_with('\n') {
+        body.push_str(eol_of(text));
     }
-    Ok((edits, placed))
+    Ok(body)
+}
+
+/// What the blocks of `current` that are not `kept` leave behind, in file
+/// order: runs apart from each other.
+fn removals(
+    text: &str,
+    current: &[&Block],
+    kept: &BTreeSet<&SymbolId>,
+    separation: usize,
+) -> Vec<Range<usize>> {
+    let moved = current
+        .iter()
+        .filter(|b| !kept.contains(&b.symbol.id))
+        .map(|b| b.carried.clone())
+        .collect();
+    joined(text, moved)
+        .into_iter()
+        .map(|range| with_blank(text, range, Some(separation)))
+        .collect()
+}
+
+/// Where what goes after `beside` is put in. The last block of a file that has
+/// no line end takes the line end before it with it: it then goes in before
+/// that.
+fn after_end(beside: &Block, removed: &[Range<usize>]) -> usize {
+    let end = beside.lines.end;
+    let next = removed.partition_point(|r| r.start + 1 < end);
+    let taken = removed
+        .get(next)
+        .is_some_and(|r| r.start + 1 == end && r.end > end);
+    if taken { end - 1 } else { end }
 }
 
 /// `ranges`, in file order, with those that only blank lines separate made one:

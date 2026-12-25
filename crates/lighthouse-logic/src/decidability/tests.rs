@@ -122,7 +122,7 @@ fn a_move_to_the_edge_of_a_file_is_placement() {
         (Decidability::Undecided, "placement".to_owned())
     );
     assert_eq!(
-        classify(&cel("object.n > 1"), &fix("[move(symbol, before(symbol))]")).0,
+        classify(&cel("object.n > 1"), &fix("[move(symbol, after(symbol))]")).0,
         Decidability::Order
     );
 }

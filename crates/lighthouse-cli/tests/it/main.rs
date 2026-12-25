@@ -24,6 +24,7 @@ mod fix_edit;
 mod fix_events;
 mod fix_groups;
 mod fix_header;
+mod fix_order;
 mod fix_programs;
 mod fix_scope;
 mod fix_spacing;
