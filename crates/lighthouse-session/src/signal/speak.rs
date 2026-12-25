@@ -2,9 +2,13 @@
 //! message that reads like a rule, the review task at a stop, and the
 //! digest of the project's rules at the start of a session.
 
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 use lighthouse_model::SignalClass;
+use lighthouse_plugin::NEUTRAL;
 use lighthouse_spec::{Rule, RuleStatus};
 use lighthouse_store::{Filter, Signal, StatusFilter, Store};
 
@@ -12,7 +16,7 @@ use super::{
     propose::{CANDIDATE_FLOOR, candidates, documents, first_line, support},
     read::DERIVED_PREFIX,
 };
-use crate::{Result, Session, active_rules, git::git, scope::changed};
+use crate::{Result, Session, active_rules, cache, git::git, scope::changed};
 
 /// Rules the digest lists, as ECC's session start limits its instincts.
 const DIGEST_LIMIT: usize = 6;
@@ -85,11 +89,18 @@ pub fn digest(session: &Session) -> Result<Option<String>> {
     }
     let branch = git(root, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_default();
     let mut about = vec![branch.trim().to_owned()];
-    about.extend(
-        languages_of(&changed(root).unwrap_or_default())
-            .into_iter()
-            .map(str::to_owned),
-    );
+    let files = changed(root).unwrap_or_default();
+    // The languages as a run reads the files. Asking takes the engine, so none
+    // is built when nothing changed; a kept answer starts no plugin.
+    if !files.is_empty() {
+        let (engine, ..) = session.engine_kept(Some(&cache::dir(root)))?;
+        let languages: BTreeSet<&str> = files
+            .iter()
+            .filter_map(|file| engine.language_of(file))
+            .filter(|language| *language != NEUTRAL)
+            .collect();
+        about.extend(languages.into_iter().map(str::to_owned));
+    }
     about.extend(
         open_findings(root)?
             .into_keys()
@@ -143,24 +154,4 @@ fn open_findings(root: &Path) -> Result<BTreeMap<String, usize>> {
         }
     }
     Ok(counts)
-}
-
-/// The language ids of the files, by extension.
-fn languages_of(files: &[std::path::PathBuf]) -> Vec<&'static str> {
-    let mut found = Vec::new();
-    for file in files {
-        let language = match file.extension().and_then(|e| e.to_str()) {
-            Some("rs") => "rust",
-            Some("go") => "go",
-            Some("md") => "markdown",
-            Some("yaml" | "yml") => "yaml",
-            Some("toml") => "toml",
-            Some("cel") => "cel",
-            _ => continue,
-        };
-        if !found.contains(&language) {
-            found.push(language);
-        }
-    }
-    found
 }

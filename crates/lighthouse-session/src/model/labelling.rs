@@ -1,6 +1,6 @@
 //! Where the labels of a rule come from, and the labels.
 
-use std::{env, path::PathBuf};
+use std::path::PathBuf;
 
 use lighthouse_ml::labels::{Labels, Sample, Table};
 use lighthouse_model::Judged;
@@ -13,6 +13,9 @@ use crate::{Result, Session};
 /// What the labels of a rule are drawn from.
 #[derive(Clone, Default)]
 pub struct Labelling {
+    /// The directory this project is found from, and the one a relative
+    /// repository is under.
+    pub dir: PathBuf,
     /// The repositories the labels are about; this project when empty.
     pub repos: Vec<Repo>,
     /// The table of reviewed findings, when there is one.
@@ -27,16 +30,15 @@ impl Labelling {
     /// is the store of datasets and models of all of them: one model is
     /// trained on the labels of every repository, and each finds it there.
     pub(crate) fn sessions(&self) -> Result<Vec<(Repo, Session)>> {
-        let start = env::current_dir()?;
         let repos = if self.repos.is_empty() {
             vec![Repo {
                 name: None,
-                root: start,
+                root: self.dir.clone(),
             }]
         } else {
             let at = |repo: &Repo| Repo {
                 name: repo.name.clone(),
-                root: start.join(&repo.root),
+                root: self.dir.join(&repo.root),
             };
             self.repos.iter().map(at).collect()
         };
@@ -46,7 +48,7 @@ impl Labelling {
                 .root
                 .canonicalize()
                 .map_err(|e| format!("{}: {e}", repo.root.display()))?;
-            let session = Session::load_in(&root, self.config.as_deref(), &self.user)?;
+            let session = Session::load(&root, self.config.as_deref(), &self.user)?;
             let session = match sessions.first() {
                 Some((_, first)) => session.stored_in(&first.store),
                 None => session,

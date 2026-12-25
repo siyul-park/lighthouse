@@ -75,9 +75,9 @@ impl Warm {
         Self { loaded: None, user }
     }
 
-    /// The project that `dir` belongs to, as [`Session::load_in`] (when
-    /// `required`) or `Session::open` reads it, loaded again only when what
-    /// it is made of changed.
+    /// The project that `dir` belongs to, as [`Session::load`] (when
+    /// `required`) or [`Session::load_or_default`] reads it, loaded again
+    /// only when what it is made of changed.
     pub fn session(
         &mut self,
         (dir, config): (&Path, Option<&Path>),
@@ -151,7 +151,7 @@ impl fmt::Debug for Warm {
 impl Loaded {
     fn load(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
         let watched = watch(dir, config, user);
-        let session = Session::open(dir, config, false, user)?;
+        let session = Session::load_or_default(dir, config, user)?;
         Ok(Self {
             stamp: Stamp::of(&session, watched),
             configured: config.is_some() || dir.ancestors().any(|a| Config::file_in(a).is_some()),

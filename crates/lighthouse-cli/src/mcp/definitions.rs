@@ -3,7 +3,7 @@
 //! from the command's arguments, its output schema from the kind it returns
 //! and its annotations from the table of tools.
 
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use crate::surface::tools;
 use lighthouse_session::Session;
@@ -14,8 +14,8 @@ use serde_json::Value;
 /// Every tool, in the order of the table. A tool that may reach outside the
 /// machine says so only when this project binds a remote model; when the
 /// project cannot be loaded it says so as the table does.
-pub(crate) fn all() -> Vec<Tool> {
-    let session = Session::load_or_default(None, &User::current()).ok();
+pub(crate) fn all(dir: &Path) -> Vec<Tool> {
+    let session = Session::load_or_default(dir, None, &User::current()).ok();
     tools::tools()
         .iter()
         .map(|tool| {

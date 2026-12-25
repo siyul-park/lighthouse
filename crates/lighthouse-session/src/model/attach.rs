@@ -48,7 +48,8 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
         .model
         .clone()
         .ok_or("--model names the model to attach")?;
-    let session = Session::load(request.labelling.config.as_deref(), &request.labelling.user)?;
+    let asked = &request.labelling;
+    let session = Session::load(&asked.dir, asked.config.as_deref(), &asked.user)?;
     let rule = session
         .catalog
         .rule(&request.rule)
@@ -84,12 +85,13 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
 
 /// Appends the revision that unbinds the model of `rule`.
 pub fn detach(
+    dir: &Path,
     config: Option<&Path>,
     user: &User,
     rule: &str,
     approval: Attribution,
 ) -> Result<Detachment> {
-    let session = Session::load(config, user)?;
+    let session = Session::load(dir, config, user)?;
     let found = session
         .catalog
         .rule(rule)

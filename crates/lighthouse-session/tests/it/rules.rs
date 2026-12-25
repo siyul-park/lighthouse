@@ -6,7 +6,7 @@ use crate::fixture::{UNSANDBOXED, project, project_with, session, write};
 fn rule_rows() {
     let dir = project("warn");
     let session = session(dir.path());
-    let registry = session.in_process_registry().unwrap();
+    let registry = session.registry(None).unwrap();
 
     let ruled = lighthouse_session::rule_rows(&session, &registry, false);
     let short = ruled.iter().find(|r| r.id == "local/short").unwrap();
@@ -95,7 +95,7 @@ fn rule_text() {
 fn explain() {
     let dir = project("error");
     let session = session(dir.path());
-    let registry = session.in_process_registry().unwrap();
+    let registry = session.registry(None).unwrap();
 
     let rule = lighthouse_session::explain(&session.catalog, &registry, "local/short").unwrap();
     assert!(rule.contains("Notes are short"), "{rule}");

@@ -7,6 +7,7 @@
 //! is `rule test` (or `--examples`).
 
 use std::{
+    cell::OnceCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
@@ -16,7 +17,7 @@ use std::{
 use lighthouse_checks::Composition;
 use lighthouse_model::{Format, Resource, documents, kind_of, resource};
 use lighthouse_plugin::{Registry, plugin_of};
-use lighthouse_rpc::{Found, PluginSpec};
+use lighthouse_rpc::{Found, PluginSpec, Registered, StartOptions};
 use lighthouse_spec::{Catalog, Rule};
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
@@ -50,6 +51,10 @@ pub struct Problem {
     pub path: String,
     pub message: String,
 }
+
+/// The started plugins of the project and what starting them left to report,
+/// or why they did not start.
+type Plugins = std::result::Result<(Arc<Registry>, Registered), String>;
 
 /// The languages the project's plugins provide, or why that is not known.
 type Served = std::result::Result<BTreeSet<String>, String>;
@@ -122,10 +127,11 @@ impl Sets {
         for (path, config) in &self.projects {
             self.project(path, config, &known, (session, registry), problems);
         }
-        self.contradictions(session, (problems, notices));
+        // Started at the first of the two questions that need them, once.
+        let started = OnceCell::new();
+        self.contradictions(session, &started, (problems, notices));
         let mut roots = BTreeSet::new();
         let mut named = BTreeSet::new();
-        let mut served: Option<Served> = None;
         for (dir, files) in &self.catalogs {
             let at = self.catalog_root(dir).unwrap_or_else(|| dir.clone());
             let (loaded, shipped) = match self.catalog_root(dir) {
@@ -145,8 +151,8 @@ impl Sets {
             match loaded {
                 Ok((place, catalog)) => {
                     uids(&catalog, &place, problems);
-                    let served = served.get_or_insert_with(|| served_languages(session));
-                    languages(&catalog, shipped, (served, &place), problems);
+                    let served = served_languages(plugins(session, &started));
+                    languages(&catalog, shipped, (&served, &place), problems);
                     if named.insert(at.clone()) {
                         naming((session, registry), &at, problems)?;
                     }
@@ -187,9 +193,9 @@ impl Sets {
     fn contradictions(
         &self,
         session: &Session,
+        started: &OnceCell<Plugins>,
         (problems, notices): (&mut Vec<Problem>, &mut Vec<String>),
     ) {
-        let mut started: Option<Option<Arc<Registry>>> = None;
         for (path, project) in &self.projects {
             let Ok(config) = Config::from_resource(project.clone()) else {
                 continue;
@@ -197,13 +203,7 @@ impl Sets {
             if problems.iter().any(|p| p.path == *path) {
                 continue;
             }
-            let registry = started.get_or_insert_with(|| {
-                session
-                    .registry()
-                    .ok()
-                    .map(|(registry, _)| Arc::new(registry))
-            });
-            let Some(registry) = registry else {
+            let Ok((registry, _)) = plugins(session, started) else {
                 notices.push(format!(
                     "{path}: the search for contradictions was not done: the plugins did not start"
                 ));
@@ -310,7 +310,7 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
     files.dedup();
     // A local rule that does not build is reported with the documents that
     // hold it, not as a failure of validating them, so it is left out.
-    let registry = session.in_process_registry().or_else(|_| {
+    let registry = session.registry(None).or_else(|_| {
         lighthouse_checks::registry(&session.comp, crate::libraries()?)
             .map_err(|e| Box::<dyn std::error::Error + Send + Sync>::from(e.to_string()))
     })?;
@@ -469,10 +469,20 @@ fn by_file_name(files: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// The ids of the languages the project's plugins provide, started for the
-/// purpose, or why that is not known.
-fn served_languages(session: &Session) -> Served {
-    let (registry, registered) = session.registry().map_err(|e| e.to_string())?;
+/// The project's plugins, started when `started` holds none yet.
+fn plugins<'a>(session: &Session, started: &'a OnceCell<Plugins>) -> &'a Plugins {
+    started.get_or_init(|| {
+        let (registry, started) = session
+            .start_plugins(&StartOptions::default())
+            .map_err(|e| e.to_string())?;
+        Ok((Arc::new(registry), started.registered))
+    })
+}
+
+/// The ids of the languages the started plugins provide, or why that is not
+/// known.
+fn served_languages(plugins: &Plugins) -> Served {
+    let (registry, registered) = plugins.as_ref().map_err(Clone::clone)?;
     if let Some(part) = registered.incomplete.first() {
         return Err(format!("a language plugin did not start: {}", part.reason));
     }
