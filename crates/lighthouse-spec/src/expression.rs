@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use cel::common::ast::{EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue};
 
-use crate::{Env, Origin, Origins, is_root, origin::is_keyed, origin::rooted_in};
+use crate::{Env, Origin, Origins, SubjectKind, is_root, origin::is_keyed, origin::rooted_in};
 
 /// The value a check judges: the selected subject, whatever its kind.
 pub const OBJECT: &str = "object";
@@ -133,6 +133,19 @@ pub enum Anchor {
     RequestModule,
     /// Any other value of the model: an element of a list, a bound name.
     Other,
+}
+
+impl Anchor {
+    /// The kind of the node the anchor stands for where `object` is the kind
+    /// of the object; none for another value.
+    pub(crate) fn subject(self, object: Option<SubjectKind>) -> Option<SubjectKind> {
+        match self {
+            Self::Object => object,
+            Self::RequestFile => Some(SubjectKind::File),
+            Self::RequestModule => Some(SubjectKind::Module),
+            Self::Other => None,
+        }
+    }
 }
 
 /// The expressions directly inside `expr`: the operands of a call or a

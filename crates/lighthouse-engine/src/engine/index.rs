@@ -638,7 +638,6 @@ impl Engine {
 }
 
 impl Lane<'_> {
-    /// The ids of the units of the call, the unit of regions last.
     /// The units of the lane by id, each with its call; the unit of regions
     /// last, which has none.
     fn units(&self) -> impl Iterator<Item = (&str, Option<&UnitCall<'_>>)> {
