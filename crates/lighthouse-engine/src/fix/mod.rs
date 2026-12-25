@@ -87,7 +87,7 @@ impl FixPlan {
                 rule.id(),
                 FixBinding {
                     fixer: FixedBy::Fixer(rule.id().to_owned()),
-                    cap: rule.fix_safety(None),
+                    cap: rule.fix_safety(),
                     languages: languages_of(rule),
                     by: fix.kind.name(),
                     requirements: rule.fix_requirements(None, None),
@@ -130,7 +130,7 @@ impl FixPlan {
                 rule.id(),
                 FixBinding {
                     fixer: FixedBy::Model,
-                    cap: rule.fix_safety(None),
+                    cap: rule.fix_safety(),
                     languages: Vec::new(),
                     by: "model",
                     requirements: rule

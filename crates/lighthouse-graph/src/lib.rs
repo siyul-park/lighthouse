@@ -24,7 +24,6 @@ mod blob;
 pub mod db;
 mod dirty;
 mod error;
-mod explain;
 mod fan;
 mod frame;
 mod graph;
@@ -42,8 +41,6 @@ mod store;
 
 pub use blob::{checkpoint, trim};
 pub use error::Error;
-pub(crate) use explain::Explanation;
-pub use explain::Reason;
 pub use graph::{Graph, Options, VERSION, holds};
 pub use node::{Digest, RETAINED};
 pub use pool::{WORKER_STACK, configure_pool, worker_pool};

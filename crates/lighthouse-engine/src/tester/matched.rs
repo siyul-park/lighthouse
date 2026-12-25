@@ -4,6 +4,7 @@
 
 use std::fmt::Write as _;
 
+use lighthouse_model::slashed;
 use lighthouse_spec::Example;
 
 use crate::Run;
@@ -93,7 +94,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             .iter()
             .filter(|d| d.rule_id == checker)
             .map(|d| Seen {
-                file: lighthouse_model::slashed(&d.file),
+                file: slashed(&d.file),
                 line: d.span.start.line,
                 message: d.message.clone(),
                 fingerprint: d.fingerprint.as_str().to_owned(),
@@ -136,7 +137,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
     matched.hits = vec![None; example.expect.len()];
     for index in order {
         let expect = &example.expect[index];
-        let wanted = expect.path.as_deref().map(|path| path.replace('\\', "/"));
+        let wanted = expect.path.as_deref().map(|path| slashed(path.as_ref()));
         let at = |seen: &Seen| {
             seen.line == expect.line && wanted.as_ref().is_none_or(|path| *path == seen.file)
         };

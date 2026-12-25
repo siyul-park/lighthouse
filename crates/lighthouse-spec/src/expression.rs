@@ -339,13 +339,13 @@ pub(crate) fn compile_problem(cel: &Env, what: &str, source: &str) -> Option<Str
         })
 }
 
-/// Why the `{{ cel }}` template `text`, written as `what`, is not well formed.
-pub(crate) fn template_problem(cel: &Env, what: &str, text: &str) -> Option<String> {
+/// Why the `{{ cel }}` template `text` of a check's message is not well formed.
+pub(crate) fn template_problem(cel: &Env, text: &str) -> Option<String> {
     match parse_template(text) {
-        Err(problem) => Some(format!("{what}: {problem}")),
+        Err(problem) => Some(format!("check message: {problem}")),
         Ok(parts) => parts.iter().find_map(|part| match part {
             TemplatePart::Hole(source) => {
-                compile_problem(cel, &format!("{what}: `{source}`"), source)
+                compile_problem(cel, &format!("check message: `{source}`"), source)
             }
             TemplatePart::Text(_) => None,
         }),

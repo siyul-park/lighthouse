@@ -13,8 +13,15 @@ impl Builder<'_> {
     /// The attributes of a file that a provider states or that name other files:
     /// `blocks`, `edition` and `siblings`, each when a check reads it.
     pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
+        // The `const` and `var` declarations a provider states: empty when it
+        // states none for a language that has the attribute, and no field for a
+        // language that has not.
         if self.needs.field("blocks")
-            && let Some(list) = self.provider_list(file, "blocks")
+            && let Some(list) = file.attributes.get("blocks").cloned().or_else(|| {
+                self.needs
+                    .offered("blocks", file.analysis_language())
+                    .then(|| json!([]))
+            })
         {
             value["blocks"] = list;
         }
@@ -26,17 +33,6 @@ impl Builder<'_> {
         if self.needs.field("siblings") {
             value["siblings"] = self.siblings_of(file);
         }
-    }
-
-    /// A list a provider states in the file attribute `name` (the `const` and
-    /// `var` declarations as `blocks`): empty when it states none for a language that has
-    /// the attribute, and none for a language that has not.
-    pub(super) fn provider_list(&self, file: &File, name: &str) -> Option<Value> {
-        file.attributes.get(name).cloned().or_else(|| {
-            self.needs
-                .offered(name, file.analysis_language())
-                .then(|| json!([]))
-        })
     }
 
     /// `[{path, stem, test}]`: the other files of the directory, ascending by

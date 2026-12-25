@@ -18,7 +18,6 @@ mod compose;
 mod error;
 mod eval;
 mod fix;
-mod glob;
 mod graph;
 mod indexes;
 mod library;
@@ -35,7 +34,7 @@ mod views;
 mod attribute;
 
 pub mod command;
-pub mod layout;
+mod layout;
 pub mod metrics;
 #[doc(hidden)]
 pub mod probe;

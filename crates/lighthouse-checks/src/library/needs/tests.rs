@@ -346,7 +346,7 @@ fn the_nodes_a_relation_reaches_have_a_level_though_only_an_unknown_value_is_rea
 }
 
 fn kind_of(source: &str) -> Option<String> {
-    leading_equality(&env().compile(source).unwrap(), "object", "kind")
+    leading_equality(&env().compile(source).unwrap())
 }
 
 #[test]

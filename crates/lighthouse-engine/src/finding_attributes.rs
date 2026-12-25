@@ -2,7 +2,7 @@ use lighthouse_model::ucm::CodeModel;
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_graph::Graph;
-use lighthouse_model::{Diagnostic, ucm::SymbolId};
+use lighthouse_model::{Diagnostic, slashed, ucm::SymbolId};
 use lighthouse_plugin::AttributeSource;
 use serde_json::{Map, Value, json};
 
@@ -60,9 +60,8 @@ impl<'a> FindingAttributes<'a> {
             .filter(|s| self.project.function(&s.id).is_some())
             .count();
         let record = self.project.file(file);
-        let key = file.to_string_lossy();
         Ok(json!({
-            "path": key.replace('\\', "/"),
+            "path": slashed(file),
             "lines": self.lines.get(file),
             "symbols": symbols.len(),
             "functions": functions,

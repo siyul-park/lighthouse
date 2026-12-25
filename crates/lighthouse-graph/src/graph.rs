@@ -9,9 +9,9 @@ use std::{
 };
 
 use crate::{
-    Durability, Error, Explanation, Input, Key, Query, Value,
+    Durability, Error, Input, Key, Query, Value,
     dirty::Dirty,
-    explain, fan,
+    fan,
     frame::Frame,
     node::{Locked, NodeId},
     query::{Kind, decode, digest_bytes, encode},
@@ -277,22 +277,6 @@ impl Graph {
     /// [`Options::data`].
     pub fn data<T: Any + Send + Sync>(&self) -> Option<&T> {
         self.shared.data.as_deref()?.downcast_ref()
-    }
-
-    /// Why the query last ran for this key: the first dependency whose digest
-    /// moved, walked down to an input. `None` when the node was not touched
-    /// in this process. It backs `lighthouse cache explain`.
-    pub fn explain<K: Key, V: Value>(
-        &self,
-        query: &'static Query<K, V>,
-        key: &K,
-    ) -> Result<Option<Explanation>, Error> {
-        let registered = self.shared.register(query)?;
-        let id = NodeId {
-            kind: registered.name,
-            key: encode(key)?.into(),
-        };
-        Ok(explain::walk(&self.shared, id))
     }
 
     /// The nodes that ran since the last call, as `kind(key)`, in order of

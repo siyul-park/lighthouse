@@ -9,7 +9,7 @@ use std::{
 use crate::{
     Durability, Error, Graph,
     frame::Frame,
-    node::{Cause, Dep, Digest, Locked, Node, NodeId, Slot, Trace},
+    node::{Dep, Digest, Locked, Node, NodeId, Slot, Trace},
     query::{Kind, digest_bytes},
     shared::now,
 };
@@ -32,31 +32,33 @@ impl Graph {
     ) -> Result<(), Error> {
         let snapshot = Snapshot::of(&slot.node.locked());
         if !snapshot.present {
-            return self.execute(slot, kind, Cause::Computed);
+            return self.execute(slot, kind);
         }
-        match self.revalidate(&snapshot, kind)? {
-            Some(_) if self.take_back(slot, kind)? => Ok(()),
-            Some(moved) => self.execute(slot, kind, moved),
-            None => self.green(slot, kind, want_value),
+        if !self.revalidate(&snapshot, kind)? {
+            return self.green(slot, kind, want_value);
         }
+        if self.take_back(slot, kind)? {
+            return Ok(());
+        }
+        self.execute(slot, kind)
     }
 
-    /// `None` when nothing the node read has moved since it was verified:
-    /// no input of its durability changed, or each dependency, validated in
-    /// order, is what it was when the node read it. Otherwise why it must run.
-    fn revalidate(&self, snapshot: &Snapshot, kind: &dyn Kind) -> Result<Option<Cause>, Error> {
+    /// Whether something the node read has moved since it was verified: not
+    /// when no input of its durability changed, or each dependency, validated
+    /// in order, is what it was when the node read it.
+    fn revalidate(&self, snapshot: &Snapshot, kind: &dyn Kind) -> Result<bool, Error> {
         let revision = self.shared.revision.load(Ordering::Acquire);
         let quiet = self.shared.changed[snapshot.durability.index()].load(Ordering::Acquire)
             <= snapshot.verified_at;
         if snapshot.verified_at == revision || quiet {
-            return Ok(None);
+            return Ok(false);
         }
         self.moved(&snapshot.deps, kind)
     }
 
-    /// The first of the leading dependencies, validated in order, whose digest
-    /// is not the one recorded.
-    fn moved(&self, deps: &[Dep], kind: &dyn Kind) -> Result<Option<Cause>, Error> {
+    /// Whether one of the leading dependencies, validated in order up to the
+    /// first that does, no longer has the digest recorded.
+    fn moved(&self, deps: &[Dep], kind: &dyn Kind) -> Result<bool, Error> {
         let looked = kind.deciding().unwrap_or(usize::MAX);
         for dep in deps.iter().take(looked) {
             let known = self.shared.registered(&dep.id.kind);
@@ -65,19 +67,16 @@ impl Graph {
                 .transpose()?;
             let moved = match pulled {
                 // Read as unset: whatever it is set to since is news.
-                Some(pulled) if dep.digest == [0; 32] => {
-                    (!pulled.missing).then(|| Cause::DepMoved(dep.id.clone()))
-                }
-                Some(pulled) if !pulled.missing => {
-                    (pulled.digest != dep.digest).then(|| Cause::DepMoved(dep.id.clone()))
-                }
-                _ => Some(Cause::UnknownDep(dep.id.clone())),
+                Some(pulled) if dep.digest == [0; 32] => !pulled.missing,
+                Some(pulled) if !pulled.missing => pulled.digest != dep.digest,
+                // Of a kind not registered, or no longer there.
+                _ => true,
             };
-            if moved.is_some() {
-                return Ok(moved);
+            if moved {
+                return Ok(true);
             }
         }
-        Ok(None)
+        Ok(false)
     }
 
     /// Takes the newest retained state of the node whose dependencies are all
@@ -91,7 +90,7 @@ impl Graph {
         };
         for trace in traces {
             match self.moved(&trace.deps, kind) {
-                Ok(None) => {
+                Ok(false) => {
                     let Some(blob) = self.shared.trace_bytes(&trace)? else {
                         continue;
                     };
@@ -103,7 +102,7 @@ impl Graph {
                     self.audit(slot, kind, expected)?;
                     return Ok(true);
                 }
-                Ok(Some(_)) | Err(Error::Incomplete(_) | Error::Encode(_)) => {}
+                Ok(true) | Err(Error::Incomplete(_) | Error::Encode(_)) => {}
                 Err(err) => return Err(err),
             }
         }
@@ -133,7 +132,6 @@ impl Graph {
         node.value = Some(value);
         node.blob = Some(blob);
         node.value_dirty = !(same && node.on_disk);
-        node.cause = Cause::Retained;
         node.used_at = now();
         self.shared.dirty.mark(slot, &mut node);
         Ok(())
@@ -152,7 +150,6 @@ impl Graph {
             let revision = self.shared.revision.load(Ordering::Acquire);
             if node.verified_at != revision {
                 node.verified_at = revision;
-                node.cause = Cause::Green;
                 self.shared.mark_verified(slot, &mut node);
             }
             self.shared.dirty.touch(slot, &mut node);
@@ -160,7 +157,7 @@ impl Graph {
         };
         self.audit(slot, kind, expected)?;
         if needs_value && !self.load_value(slot, kind, expected)? {
-            return self.execute(slot, kind, Cause::Evicted);
+            return self.execute(slot, kind);
         }
         Ok(())
     }
@@ -207,12 +204,7 @@ impl Graph {
 
     /// Runs the query and keeps the value. An equal digest keeps `changed_at`:
     /// the backdating that lets what read it stay green.
-    fn execute(
-        &self,
-        slot: &Arc<Slot>,
-        kind: &'static dyn Kind,
-        cause: Cause,
-    ) -> Result<(), Error> {
+    fn execute(&self, slot: &Arc<Slot>, kind: &'static dyn Kind) -> Result<(), Error> {
         let Some(frame) = &self.frame else {
             return Ok(());
         };
@@ -244,7 +236,6 @@ impl Graph {
         node.blob = kept.then_some(output.blob);
         // A value the store holds already is the one the digest says.
         node.value_dirty = kept && !(same && node.on_disk);
-        node.cause = cause;
         node.used_at = now();
         self.shared.dirty.mark(slot, &mut node);
         Ok(())

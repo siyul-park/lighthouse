@@ -57,7 +57,7 @@ impl CelChecker {
             .ok_or_else(|| Error::invalid(id, "a project rule needs a `select`"))?;
         let condition = compile(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
-        let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
+        let evidence = compile_all(cel, id, &check.evidence)?;
         let at = check
             .at
             .as_ref()
@@ -94,7 +94,7 @@ impl CelChecker {
             ));
         }
         let kind = (select == SubjectKind::Reference && abstain.is_none())
-            .then(|| library::leading_equality(&condition, "object", "kind"))
+            .then(|| library::leading_equality(&condition))
             .flatten();
         Ok(Self {
             attributes: uses.refs().to_vec(),

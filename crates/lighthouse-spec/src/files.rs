@@ -16,7 +16,7 @@ use std::{
 use crate::{
     CONFIG, Error, GitAttributes, Held, ROOT, Walked, ignores::matcher as ignore_matcher, key,
 };
-use ignore::{WalkBuilder, gitignore::Gitignore};
+use ignore::gitignore::Gitignore;
 use lighthouse_graph::{Durability, Graph, Options};
 use lighthouse_model::STATE_DIR;
 
@@ -146,52 +146,5 @@ impl ProjectFiles {
             }
         }
         true
-    }
-
-    /// Every file of the project, sorted, by the `ignore` crate's own walker:
-    /// the reference that [`ProjectFiles::walk`] is tested against, which is
-    /// what a run uses.
-    #[doc(hidden)]
-    pub fn walker_list(&self) -> Listing {
-        let this = self.clone();
-        let root = self.root.clone();
-        let walk = WalkBuilder::new(&self.root)
-            .require_git(false)
-            .hidden(false)
-            .parents(false)
-            .git_global(false)
-            .ignore(false)
-            .filter_entry(move |entry| {
-                let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
-                entry
-                    .path()
-                    .strip_prefix(&root)
-                    .is_ok_and(|rel| this.enters(rel, is_dir))
-            })
-            .build();
-        let mut listing = Listing::default();
-        for entry in walk {
-            match entry {
-                Ok(entry) if entry.file_type().is_some_and(|t| t.is_file()) => {
-                    if let Ok(rel) = entry.path().strip_prefix(&self.root) {
-                        listing.files.push(rel.to_owned());
-                    }
-                }
-                Ok(_) => {}
-                Err(e) => listing.errors.push(e.to_string()),
-            }
-        }
-        listing.files.sort();
-        let texts = listing
-            .files
-            .iter()
-            .filter(|f| GitAttributes::is_file(f))
-            .map(|f| (f.clone(), std::fs::read_to_string(self.root.join(f)).ok()))
-            .collect();
-        let (attributes, notices) = GitAttributes::from_texts(texts);
-        listing.notices = notices;
-        listing.files.retain(|f| !attributes.is_vendored(f));
-        listing.attributes = attributes;
-        listing
     }
 }

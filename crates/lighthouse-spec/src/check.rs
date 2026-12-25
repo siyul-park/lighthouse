@@ -263,7 +263,7 @@ impl CelCheck {
         }
         self.expressions()
             .find_map(|(what, source)| compile_problem(cel, &format!("check {what}"), source))
-            .or_else(|| template_problem(cel, "check message", &self.message))
+            .or_else(|| template_problem(cel, &self.message))
     }
 
     /// What is wrong with `prompt`.
