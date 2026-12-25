@@ -24,6 +24,9 @@ use crate::{
 };
 use lighthouse_model::ucm::{ORDERED_BY, PAYLOAD, Payload, REGIONS_UNIT};
 
+/// The most units a message about a language names.
+const NAMED: usize = 5;
+
 /// One language of the step: its call and what is known of it.
 struct Lane<'a> {
     language: usize,
@@ -322,7 +325,7 @@ impl Engine {
             .map(|lane| Ok(graph.input(&CLAIMED, &lane.id)?.unwrap_or_default()))
             .collect::<Result<_, EngineError>>()?;
         let rounds = 1 + 2 * lanes.iter().map(|lane| lane.units().count()).sum::<usize>();
-        for _ in 0..rounds {
+        for round in 0.. {
             let mut asked: Vec<(usize, Vec<Pending<'_>>)> = Vec::new();
             let mut recalled = false;
             for (at, lane) in lanes.iter().enumerate() {
@@ -334,11 +337,18 @@ impl Engine {
             }
             // An answer taken back moved the `api` of its unit: what imports
             // it is judged again before anything is asked.
-            if recalled {
+            if recalled && round < rounds {
                 continue;
             }
             if asked.is_empty() {
-                return Ok(());
+                break;
+            }
+            if round >= rounds {
+                for (at, stale) in &asked {
+                    run.incomplete
+                        .push(unsettled(&lanes[*at].id, stale, rounds));
+                }
+                break;
             }
             let answers: Vec<(
                 Result<Indexed, lighthouse_plugin::Error>,
@@ -648,6 +658,27 @@ impl Lane<'_> {
 
     fn at(&self, id: &str) -> (String, String) {
         (self.id.clone(), id.to_owned())
+    }
+}
+
+/// What a run says of a language whose units are still stale after the last
+/// round: what was read of them may not be what they import now.
+fn unsettled(language: &str, stale: &[Pending<'_>], rounds: usize) -> Incomplete {
+    let named: Vec<&str> = stale.iter().take(NAMED).map(|p| p.id.as_str()).collect();
+    let more = match stale.len() - named.len() {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    Incomplete {
+        provider: Some(language.to_owned()),
+        ..Incomplete::new(
+            None,
+            format!(
+                "{} unit(s) were still stale after {rounds} rounds of indexing, their analysis may be out of date: {}{more}",
+                stale.len(),
+                named.join(", ")
+            ),
+        )
     }
 }
 

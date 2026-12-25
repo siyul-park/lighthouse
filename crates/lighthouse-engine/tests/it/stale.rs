@@ -406,3 +406,60 @@ fn an_answer_a_failed_run_left_out_serves_a_later_run() {
     assert_eq!(later, before);
     assert_eq!(asked, Vec::<String>::new());
 }
+
+/// A language whose answers never agree with what they import: each also
+/// answers a unit nobody asked for, whose `api` the graph never holds, so the
+/// unit that imports it is stale again after every round.
+struct Restless(LanguageManifest);
+
+impl LanguageProvider for Restless {
+    fn manifest(&self) -> &LanguageManifest {
+        &self.0
+    }
+
+    fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
+        let asked = units.iter().map(|unit| {
+            let fragment = Fragment {
+                files: vec![unit.files[0].file.clone()],
+                ..Fragment::default()
+            };
+            let mut answer = Fragments::new(unit.id, vec![fragment]);
+            answer.imports = vec!["ghost".to_owned()];
+            answer
+        });
+        let mut ghost = Fragments::new("ghost", Vec::new());
+        ghost.api = "never held".to_owned();
+        Ok(Indexed {
+            units: asked.chain([ghost]).collect(),
+            ..Indexed::default()
+        })
+    }
+}
+
+#[test]
+fn a_run_that_does_not_settle_is_incomplete() {
+    let names = ["a.t", "b.t", "c.t", "d.t", "e.t", "f.t", "g.t"];
+    let (project, _cache) = project(&names.map(|name| (name, "")));
+    let language = Restless(LanguageManifest::new("t", vec!["**/*.t".to_owned()]));
+    let plugin =
+        Double::new("uses", Vec::new(), Vec::new()).with_languages(vec![Box::new(language)]);
+    let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
+    let engine = Engine::new(
+        registry_of(&[plugin]),
+        config,
+        lighthouse_test_support::bundled(),
+        project.path(),
+    )
+    .unwrap();
+
+    let incomplete = answered(engine, None)["incomplete"].clone();
+
+    assert_eq!(
+        incomplete,
+        json!([{
+            "provider": "t",
+            "reason": "7 unit(s) were still stale after 15 rounds of indexing, \
+                their analysis may be out of date: a.t, b.t, c.t, d.t, e.t and 2 more",
+        }])
+    );
+}
