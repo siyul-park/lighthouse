@@ -29,6 +29,7 @@ fn a_dry_run_previews_an_unsafe_fix_and_writes_nothing() {
     let preview = &report.previews[0].preview;
     assert_eq!(preview.safety, Safety::Unsafe);
     assert!(preview.files[0].hunks.contains("+DONE here"));
+    assert!(report.changes.is_empty());
     assert_eq!(text(&dir), "fn a\nTODO here\n", "nothing was written");
 }
 

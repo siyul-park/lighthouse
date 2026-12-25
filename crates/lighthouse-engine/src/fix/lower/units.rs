@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_model::{LineIndex, ucm::SymbolId};
 
-use super::{Block, Lowerer, lines_of};
+use super::{Block, Lowerer, has_word, lines_of};
 
 impl Lowerer<'_> {
     /// `blocks` as the reorder moves them, without those that stay and with
@@ -118,7 +118,7 @@ impl Lowerer<'_> {
             let Some((head, close)) = containers.declaration(open) else {
                 continue;
             };
-            if !is_impl(&text[head..open]) {
+            if !has_word(&text[head..open], "impl") {
                 continue;
             }
             let Some(lines) = lines_of(&text, &(head..close + 1)) else {
@@ -236,13 +236,6 @@ impl Lowerer<'_> {
             ..spec
         })
     }
-}
-
-/// Whether `header`, up to its `{`, is that of an `impl`.
-fn is_impl(header: &str) -> bool {
-    header
-        .split(|c: char| !c.is_alphanumeric() && c != '_')
-        .any(|word| word == "impl")
 }
 
 /// Where the code at or after `from` starts, past blank lines and comments.

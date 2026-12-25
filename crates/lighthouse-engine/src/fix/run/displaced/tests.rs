@@ -131,7 +131,7 @@ fn only_the_files_that_only_move_are_judged() {
 }
 
 fn proposal(key: &str, edits: Vec<TextEdit>) -> Proposal {
-    use crate::fix::{FixedBy, propose::Aim};
+    use crate::fix::FixedBy;
     use lighthouse_model::{Fingerprint, Safety};
     Proposal {
         fingerprint: Fingerprint::new("r", key, key),
@@ -144,7 +144,6 @@ fn proposal(key: &str, edits: Vec<TextEdit>) -> Proposal {
         priority: 0,
         files: edits.iter().map(|e| e.file.clone()).collect(),
         edits: edits.into(),
-        aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
         moves_only: true,

@@ -20,7 +20,7 @@ use crate::{
     Outcome, Run,
     fix::{
         FixedBy,
-        propose::{Aim, Proposal},
+        propose::{Change, Proposal},
     },
 };
 
@@ -151,10 +151,17 @@ pub(super) fn proposal(finding: &Diagnostic) -> Proposal {
         priority: 0,
         edits: Vec::new().into(),
         files: vec![finding.file.clone()],
-        aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
         moves_only: false,
+    }
+}
+
+/// The change of the one proposal of `finding`.
+pub(super) fn change(finding: &Diagnostic) -> Change {
+    Change {
+        proposal: proposal(finding),
+        others: Vec::new(),
     }
 }
 
@@ -176,7 +183,7 @@ fn a_fix_is_kept_when_the_finding_is_gone_and_nothing_loud_is_new() {
     let quiet = finding("other", 4, Severity::Info, "n");
     let after = run(vec![quiet], Vec::new());
 
-    let verdict = judge(&[proposal(&hit)], &[], &before, &after);
+    let verdict = judge(&[change(&hit)], &before, &after);
 
     assert!(
         verdict.own.is_empty() && verdict.files.is_empty(),
@@ -193,7 +200,7 @@ fn a_fix_that_leaves_the_finding_or_the_rule_in_the_file_did_not_resolve_it() {
         run(vec![hit.clone()], Vec::new()),
         run(vec![renamed], Vec::new()),
     ] {
-        let verdict = judge(&[proposal(&hit)], &[], &before, &after);
+        let verdict = judge(&[change(&hit)], &before, &after);
         let (class, reason) = &verdict.own[&hit.fingerprint];
         assert_eq!(*class, Class::Unresolved);
         assert_eq!(reason, "did not resolve the finding");
@@ -206,7 +213,7 @@ fn a_fix_that_adds_a_warning_or_an_error_to_the_file_introduced_it() {
     let hit = finding("r", 3, Severity::Warn, "a");
     let before = run(vec![hit.clone()], Vec::new());
     let new = finding("design/other", 7, Severity::Error, "z");
-    let verdict = judge(&[proposal(&hit)], &[], &before, &run(vec![new], Vec::new()));
+    let verdict = judge(&[change(&hit)], &before, &run(vec![new], Vec::new()));
     let (class, reason) = &verdict.own[&hit.fingerprint];
     assert_eq!(*class, Class::Introduced);
     assert_eq!(reason, "introduced design/other at line 7");
@@ -217,12 +224,7 @@ fn a_fix_that_leaves_its_file_partly_analyzed_is_not_kept() {
     let hit = finding("r", 3, Severity::Warn, "a");
     let before = run(vec![hit.clone()], Vec::new());
     let part = Incomplete::new(PathBuf::from(FILE), "syntax error");
-    let verdict = judge(
-        &[proposal(&hit)],
-        &[],
-        &before,
-        &run(Vec::new(), vec![part]),
-    );
+    let verdict = judge(&[change(&hit)], &before, &run(Vec::new(), vec![part]));
     let (class, reason) = &verdict.own[&hit.fingerprint];
     assert_eq!(*class, Class::Incomplete);
     assert_eq!(reason, "analysis incomplete: syntax error");
@@ -232,9 +234,9 @@ fn a_fix_that_leaves_its_file_partly_analyzed_is_not_kept() {
 fn only_fixes_by_a_model_are_judged() {
     let hit = finding("r", 3, Severity::Warn, "a");
     let before = run(vec![hit.clone()], Vec::new());
-    let mut rule_made = proposal(&hit);
-    rule_made.fixer = FixedBy::Fixer("design/short-names".to_owned());
-    let verdict = judge(&[rule_made], &[], &before, &run(vec![hit], Vec::new()));
+    let mut rule_made = change(&hit);
+    rule_made.proposal.fixer = FixedBy::Fixer("design/short-names".to_owned());
+    let verdict = judge(&[rule_made], &before, &run(vec![hit], Vec::new()));
     assert!(verdict.own.is_empty());
 }
 

@@ -14,11 +14,12 @@ use std::{
 use lighthouse_model::{Diagnostic, Span, Unavailable, slashed};
 use lighthouse_plugin::{EditRequest, Edited, FixRule, Model, ModelClient};
 use lighthouse_protocol::ToolEvent;
-use lighthouse_protocol::hash::{self, Hasher};
+use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::FixScope;
 use serde::{Deserialize, Serialize};
 
 use super::{BatchTrace, Class, Event, ModelFixer};
+use crate::fix::edits::moved;
 use crate::{
     cache::{Digest, digest_of},
     engine::{Refusal, named},
@@ -262,8 +263,7 @@ pub(in crate::fix) fn conflict(
     world: &World<'_>,
 ) -> Option<String> {
     bases.iter().find_map(|(path, base)| {
-        let now = world.text(path).map(|text| hash::sha256(&text));
-        (now.as_ref() != Some(base)).then(|| {
+        moved(base, world.text(path).as_deref()).then(|| {
             format!(
                 "`{}` is not as the agent found it: an earlier edit of this pass changed it",
                 path.display()

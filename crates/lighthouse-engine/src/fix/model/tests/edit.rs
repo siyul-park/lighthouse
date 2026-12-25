@@ -3,11 +3,11 @@
 
 use std::path::Path;
 
-use lighthouse_model::{Diagnostic, Fingerprint, Severity};
+use lighthouse_model::{Diagnostic, Severity};
 use lighthouse_plugin::FixRule;
 use lighthouse_spec::{Example, ExampleFile, ExampleKind, FixScope};
 
-use super::{FILE, finding, proposal, run};
+use super::{FILE, change, finding, proposal, run};
 use crate::fix::model::{
     Class,
     verify::{Verdict, judge},
@@ -16,7 +16,7 @@ use crate::{
     Outcome,
     fix::{
         brief::{Target, brief},
-        propose::{Aim, Proposal},
+        propose::Change,
     },
 };
 
@@ -140,23 +140,15 @@ When done, reply with one line per finding: its number and `fixed` or `left` wit
     assert_eq!(text, brief(&targets, &[], None));
 }
 
-fn shared(finding: &Diagnostic) -> Proposal {
-    Proposal {
-        aim: Aim::File,
-        ..proposal(finding)
-    }
-}
-
 /// The verdict on the edit of one file for `findings`, the first of which is
 /// kept and the others share its edits, after the check `after`.
 fn judged(findings: &[Diagnostic], after: &Outcome) -> Verdict {
-    let kept = [shared(&findings[0])];
-    let merged: Vec<(Proposal, Fingerprint)> = findings[1..]
-        .iter()
-        .map(|f| (shared(f), findings[0].fingerprint.clone()))
-        .collect();
+    let kept = [Change {
+        proposal: proposal(&findings[0]),
+        others: findings[1..].iter().map(proposal).collect(),
+    }];
     let before = run(findings.to_vec(), Vec::new());
-    judge(&kept, &merged, &before, after)
+    judge(&kept, &before, after)
 }
 
 #[test]
@@ -213,7 +205,7 @@ fn a_finding_that_only_changed_its_fingerprint_with_a_rename_is_not_new() {
     let renamed = finding("design/other", 9, Severity::Warn, "new name");
     let before = run(vec![target.clone(), side.clone()], Vec::new());
     let verdict =
-        |after: Vec<Diagnostic>| judge(&[shared(&target)], &[], &before, &run(after, Vec::new()));
+        |after: Vec<Diagnostic>| judge(&[change(&target)], &before, &run(after, Vec::new()));
 
     let kept = verdict(vec![renamed.clone()]);
     assert!(kept.files.is_empty() && kept.own.is_empty(), "{kept:?}");
