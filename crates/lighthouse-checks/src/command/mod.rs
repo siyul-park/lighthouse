@@ -23,7 +23,7 @@ use std::{
 
 use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
 use lighthouse_plugin::{
-    CheckerManifest, Context, Error as PluginError, PATHS, PROJECT_STATE, THIS_RUN,
+    CheckerManifest, Context, Error as PluginError, PATHS, PROJECT_STATE, READS, THIS_RUN,
 };
 use lighthouse_process::{
     Environment, Home, Job, Policy, context, copy_project, expand, referenced,
@@ -262,9 +262,13 @@ impl CommandChecker {
             declared.extend(item);
         }
         // A program whose findings may not be stored may read any file of the
-        // project.
+        // project, unless it says which.
         if !self.cacheable(meta.scope) {
-            ctx.queries.pull(PROJECT_STATE.name(), "")?;
+            let reads = json!(program.reads).to_string();
+            match program.reads.is_empty() {
+                true => ctx.queries.pull(PROJECT_STATE.name(), "")?,
+                false => ctx.queries.pull(READS.name(), &reads)?,
+            };
         }
         // A variable taken from the host is not in any key.
         if !referenced(&declared).is_empty() {

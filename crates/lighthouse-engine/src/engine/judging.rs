@@ -18,8 +18,8 @@ use std::{
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
 use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
-    Asked, BATCH, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key, Reads, Runtime, TOOL,
-    judge, run_batches, set_check_config,
+    Asked, BATCH, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key, PROJECT_STATE, READS,
+    Reads, Runtime, TOOL, judge, run_batches, set_check_config,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::AttributeParams;
@@ -362,6 +362,7 @@ impl Engine {
             programs.extend(task.rule.manifest().tools.iter().cloned());
         }
         self.params_in_force(graph, run)?;
+        self.program_reads(graph, plan, run)?;
         COMMAND.register(graph)?;
         let tools: Vec<String> = programs.into_iter().collect();
         for (tool, identity) in
@@ -372,6 +373,64 @@ impl Engine {
         if batching {
             self.set_batches(graph, run)?;
             run_batches(graph, batches_of(graph, plan)?)?;
+        }
+        Ok(())
+    }
+
+    /// Sets what the programs of the plan that say what they read are kept by:
+    /// the listed files their globs match and what the providers say they
+    /// read. Texts that stand in place of files are not on the disk a program
+    /// reads, so then it is kept as one that says nothing.
+    fn program_reads(&self, graph: &mut Graph, plan: &Plan, run: &Judgment) -> Result<(), Error> {
+        let tasks = plan.files.iter().flat_map(|file| &file.tasks);
+        let wanted: BTreeSet<Vec<String>> = tasks
+            .chain(&plan.project)
+            .flat_map(|task| task.rule.program_reads())
+            .collect();
+        if wanted.is_empty() {
+            return Ok(());
+        }
+        let listed = graph.query(&lighthouse_spec::FILES, &())?;
+        let mut stated = BTreeSet::new();
+        for unit in lighthouse_graph::keys(graph, &crate::graph::FRAGMENT) {
+            let stored = graph.input(&crate::graph::FRAGMENT, &unit)?;
+            let reads = stored.iter().flat_map(|stored| &stored.reads);
+            stated.extend(reads.map(|read| (read.path.clone(), read.hash.clone())));
+        }
+        // What a stated directory holds is read too: what a package embeds
+        // lies in one, and only its name is in the hash of the directory.
+        let root = self.ws.root.canonicalize().unwrap_or(self.ws.root.clone());
+        let inside = |path: &str| {
+            Path::new(path)
+                .strip_prefix(&root)
+                .ok()
+                .map(lighthouse_spec::key)
+        };
+        let held: BTreeSet<String> = stated.iter().filter_map(|(path, _)| inside(path)).collect();
+        for reads in wanted {
+            let globs = lighthouse_spec::glob_set(&reads)?;
+            let mut hasher = Hasher::new();
+            hasher.update(&self.setup);
+            let read = |path: &&String| {
+                let directory = Path::new(path).parent().unwrap_or(Path::new(""));
+                globs.is_match(path) || held.contains(&lighthouse_spec::key(directory))
+            };
+            for path in listed.iter().filter(read) {
+                hasher.part(path);
+                hasher.part(graph.query(&lighthouse_spec::CONTENT, path)?.blake3);
+            }
+            for (path, hash) in &stated {
+                hasher.part(path);
+                hasher.part(hash);
+            }
+            let mut state = hasher.hex();
+            if run.overlaid {
+                let project = graph.input(&PROJECT_STATE, &())?;
+                state = project.map(|state| state.as_ref().clone()).unwrap_or(state);
+            }
+            let key = serde_json::to_string(&reads)
+                .map_err(|e| lighthouse_graph::Error::Encode(e.to_string()))?;
+            graph.set_input(&READS, &key, state, Durability::Volatile)?;
         }
         Ok(())
     }

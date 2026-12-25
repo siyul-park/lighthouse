@@ -36,7 +36,7 @@ spec:
     `go test` fails without naming a line of the project (a module that
     cannot be loaded). Code that needs cgo for a target needs that target's C
     toolchain; set `CGO_ENABLED=0` in the platform's entry to leave it out. A
-    run that finds nothing is kept for as long as the project's files are as
+    run that finds nothing is kept for as long as the files it reads are as
     they were; one that finds something runs again, since a module cache or a
     toolchain outside the project may have caused it.
   severity: error
@@ -64,6 +64,7 @@ spec:
     cwd: file
     command: [go, test, -exec=true, -vet=off, -trimpath, "-run=^$", ./...]
     matrix: platforms
+    reads: ["**/*.{go,c,cc,cpp,cxx,m,h,hh,hpp,hxx,f,F,for,f90,s,S,sx,swig,swigcxx,syso}", "**/go.mod", "**/go.sum", "**/go.work", "**/go.work.sum", "**/vendor/modules.txt", "**/default.pgo"]
     output: lines
     stream: stderr
   provenance:

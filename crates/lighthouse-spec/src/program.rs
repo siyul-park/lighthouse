@@ -47,7 +47,7 @@ const FILE_ATTRIBUTE: (&str, &str) = ("{{ request.file.", " }}");
 const PLACEHOLDERS: [&str; 6] = [FILES, FILE, RULE, LINE, SYMBOL, MODEL];
 /// The keys a program table may have, for the loaders that read it beside
 /// others.
-pub(crate) const FIELDS: [&str; 14] = [
+pub(crate) const FIELDS: [&str; 15] = [
     "command",
     "batch",
     "env",
@@ -60,6 +60,7 @@ pub(crate) const FIELDS: [&str; 14] = [
     "success",
     "independent",
     "follows",
+    "reads",
     "sarif",
     "sandbox",
 ];
@@ -180,6 +181,12 @@ pub struct Program {
     /// is run every time, unless it is bundled with Lighthouse.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub follows: bool,
+    /// The files of the project the program reads, as globs of
+    /// project-relative paths; what the language providers say they read is
+    /// added, with what a directory they read holds. Its author is trusted, as with `independent`: a clean answer is
+    /// kept while these stay as they are. Only for a check.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reads: Vec<String>,
     /// How a SARIF log is read; only with `output: sarif`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sarif: Option<Sarif>,
@@ -204,6 +211,7 @@ impl Program {
             success: None,
             independent: false,
             follows: false,
+            reads: Vec::new(),
             sarif: None,
             sandbox: None,
         }
@@ -295,9 +303,24 @@ impl Program {
             .or_else(|| self.batch_problem(point, file_scope))
             .or_else(|| self.attribute_problem(point))
             .or_else(|| self.output_problem(point))
+            .or_else(|| self.reads_problem(point))
             .or_else(|| self.env_problem())
             .or_else(|| self.matrix_problem(point))
             .or_else(|| self.sandbox_problem())
+    }
+
+    fn reads_problem(&self, point: Point) -> Option<String> {
+        if self.reads.is_empty() {
+            return None;
+        }
+        if point != Point::Check || self.independent || self.follows {
+            return Some(
+                "`reads` is for a check that is neither `independent` nor `follows`".to_owned(),
+            );
+        }
+        crate::glob_set(&self.reads)
+            .err()
+            .map(|e| format!("`reads`: {e}"))
     }
 
     /// `batch` is a check's, tells files from `{{ request.files }}`, and goes with a
