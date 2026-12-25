@@ -74,7 +74,8 @@ run: a check leaves the analysis incomplete, a fix is declined with the end of i
 ## What a check reads
 
 What a program answered is kept until something it may have read changes. Lighthouse cannot see what it
-reads, so the rule says it, and is believed:
+reads, so the rule says it, and is believed. Of a check that is neither bundled nor says `independent` or
+`follows`, only a clean answer is kept: one that found something runs again every time.
 
 | The rule says | Runs again when |
 | --- | --- |

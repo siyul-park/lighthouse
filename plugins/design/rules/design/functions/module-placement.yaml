@@ -29,8 +29,8 @@ spec:
     keeps over a lower layer's API (cel's folding predicates over `common/ast`, a
     pass's `hoistable` over `ssa`): they are the same as those of the helpers that
     do belong (`ssa` `entry`, `types` `box`). The conceptual similarity of the
-    function and the module (Bavota et al.'s Methodbook, the embeddings of the
-    model roadmap) is what would make the check deterministic. Extract package for
+    function and the module (Bavota et al.'s Methodbook, by embeddings) is what
+    would make the check deterministic. Extract package for
     a group of such functions (Bavota et al., EMSE 2014) was tried and found one
     case in four projects, wrong.
   scope:

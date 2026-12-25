@@ -96,7 +96,7 @@
                 },
                 {
                   "const": "no budget",
-                  "description": "A model that costs, and `[models] budget` allows no request.",
+                  "description": "A model that costs, and `[spec.models] budget` allows no request.",
                   "type": "string"
                 },
                 {

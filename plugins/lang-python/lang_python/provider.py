@@ -235,7 +235,7 @@ def _unknown_option(options: Any) -> str | None:
     if options is None:
         return None
     if not isinstance(options, dict):
-        return "[languages.%s] must be a table" % LANGUAGE
+        return "[spec.languages.%s] must be a table" % LANGUAGE
     for key in options:
-        return "unknown key `%s` in [languages.%s]" % (key, LANGUAGE)
+        return "unknown key `%s` in [spec.languages.%s]" % (key, LANGUAGE)
     return None

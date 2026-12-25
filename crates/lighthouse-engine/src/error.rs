@@ -22,7 +22,7 @@ pub enum Error {
     UnknownInjectionLanguage(String),
     #[error("`{0}` belongs to a plugin not listed in `plugins`")]
     PluginNotListed(String),
-    #[error("unknown model `{0}`: declare it under `[models.<name>]`")]
+    #[error("unknown model `{0}`: declare its provider under `[spec.models.providers.<name>]`")]
     UnknownModel(String),
     #[error("model `{name}`: {reason}")]
     Model { name: String, reason: String },

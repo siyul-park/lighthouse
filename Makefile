@@ -85,9 +85,15 @@ $(TOOLS)/.installed: $(TOOLS_MODULE)/go.mod $(TOOLS_MODULE)/go.sum
 	cd $(TOOLS_MODULE) && GOBIN=$(TOOLS) go install tool && go mod tidy -diff
 	touch $@
 
-# The release binary every check below runs; cargo knows when it is fresh.
+# The release binary every check below runs; cargo knows when it is fresh. The
+# link puts the plugins `make plugins` builds beside it, where it looks for them.
+# A directory at its name is not the link, and `ln` would link inside it.
 cli:
 	cargo build --release -p lighthouse-cli
+	@if [ -e target/release/plugins ] && [ ! -L target/release/plugins ]; then \
+		echo "target/release/plugins is not the link to ../plugins: move it away" >&2; exit 1; \
+	fi
+	ln -sfn ../plugins target/release/plugins
 
 test: plugins tools
 	cargo test --workspace

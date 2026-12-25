@@ -1,6 +1,6 @@
 # lang-rust
 
-Rust for Lighthouse: it reads sources with `syn`, resolves names itself, and answers the [plugin protocol](../../docs/plugin-protocol.md). It never runs cargo or the compiler. It brings the pack `rust`.
+Rust for Lighthouse: it reads sources with `syn`, resolves names itself, and answers the [plugin protocol](../../docs/plugin-protocol.md). It never runs cargo or the compiler.
 What users see of it is in [Languages](../../docs/languages.md#rust).
 
 - `project.rs` finds the packages, targets and modules, `names.rs` resolves paths, `functions.rs` reads a body, `index.rs` makes the fragment of a file.

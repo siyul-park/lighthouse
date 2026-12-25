@@ -13,7 +13,7 @@ spec:
 
     The naming convention is the language's, not a policy: its provider declares
     it (`conventions.test_naming`) and a project replaces parts of it in
-    `[languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`,
+    `[spec.languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`,
     `ancestors`).
 
     Go: A function or type is owned by `TestName`, a method by

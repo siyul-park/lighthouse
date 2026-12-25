@@ -109,10 +109,10 @@ pub fn one_per_check<'c>(catalog: &'c Catalog, language: &str) -> Vec<&'c Rule> 
 }
 
 /// The language plugins of this repository that provide a pack.
-const PACK_PLUGINS: [&str; 3] = ["lang-go", "lang-markdown", "lang-rust"];
+const PACK_PLUGINS: [&str; 2] = ["lang-go", "lang-markdown"];
 
 /// The bundled catalog with the packs of the language plugins of this
-/// repository (`go`, `markdown`, `rust`), validated once like [`bundled`]:
+/// repository (`go`, `markdown`), validated once like [`bundled`]:
 /// what a project that lists those plugins has.
 pub fn full() -> &'static Catalog {
     static FULL: OnceLock<Catalog> = OnceLock::new();

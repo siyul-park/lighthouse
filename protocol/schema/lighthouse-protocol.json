@@ -190,7 +190,7 @@
         "options": {
           "additionalProperties": true,
           "default": {},
-          "description": "Per-language options from `[languages.<id>]`, keyed by language id.",
+          "description": "Per-language options from `[spec.languages.<id>]`, keyed by language id.",
           "type": "object"
         },
         "overlays": {
@@ -225,7 +225,7 @@
             "snakeCase": false,
             "variants": true
           },
-          "description": "How tests are named after the symbols they own. The project may\nreplace each part in `[languages.<id>] testNaming`."
+          "description": "How tests are named after the symbols they own. The project may\nreplace each part in `[spec.languages.<id>] testNaming`."
         }
       },
       "type": "object"

@@ -24,10 +24,7 @@ fn bundled_catalog_has_the_packs_of_the_bundled_plugins_and_full_adds_the_langua
         .iter()
         .map(|p| &*p.id)
         .collect();
-    assert_eq!(
-        full,
-        ["core", "design", "go", "markdown", "rust", "testing"]
-    );
+    assert_eq!(full, ["core", "design", "go", "markdown", "testing"]);
 }
 
 #[test]
@@ -514,7 +511,7 @@ fn every_bundled_and_shipped_pack_is_valid_in_full() {
         bundled.version(),
         Catalog::embedded(&cel).unwrap().version()
     );
-    for plugin in ["lang-go", "lang-markdown", "lang-rust"] {
+    for plugin in ["lang-go", "lang-markdown"] {
         Catalog::load_over_embedded(&plugins.join(plugin).join("rules"), &cel).unwrap();
     }
 }

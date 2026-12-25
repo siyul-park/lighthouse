@@ -65,7 +65,7 @@ fn the_listed_plugins_are_found_in_listing_order_from_their_manifests() {
 }
 
 #[test]
-fn the_plugin_of_a_pack_is_the_one_that_holds_it_else_the_plugin_of_the_language() {
+fn the_plugin_of_a_pack_is_the_one_that_holds_it_else_none() {
     let dir = tempfile::tempdir().unwrap();
     let search = dir.path().join("installed");
     plugin(
@@ -76,10 +76,10 @@ fn the_plugin_of_a_pack_is_the_one_that_holds_it_else_the_plugin_of_the_language
     );
 
     let by_catalog = lighthouse_rpc::plugin_of_pack("x", std::slice::from_ref(&search));
-    let by_language = lighthouse_rpc::plugin_of_pack("go", std::slice::from_ref(&search));
+    let by_nobody = lighthouse_rpc::plugin_of_pack("go", std::slice::from_ref(&search));
 
-    assert_eq!(by_catalog, "toolbox");
-    assert_eq!(by_language, "lang-go");
+    assert_eq!(by_catalog.as_deref(), Some("toolbox"));
+    assert_eq!(by_nobody, None);
 }
 
 #[test]

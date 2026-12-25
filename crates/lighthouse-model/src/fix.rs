@@ -21,7 +21,7 @@ pub enum Unavailable {
     /// The fix runs a program, and this machine has no sandbox to run it in.
     #[serde(rename = "sandbox unavailable")]
     NoSandbox,
-    /// A model that costs, and `[models] budget` allows no request.
+    /// A model that costs, and `[spec.models] budget` allows no request.
     #[serde(rename = "no budget")]
     NoBudget,
     /// A model that costs, and the requests the budget allows were made.

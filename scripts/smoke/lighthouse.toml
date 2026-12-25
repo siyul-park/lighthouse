@@ -13,4 +13,4 @@ plugins = [
   "lang-markdown",
 ]
 # Only packs that need no outside program (go/recommended runs go): the smoke test proves the build, not the runner's tools.
-extends = ["design/recommended", "rust/recommended"]
+extends = ["design/recommended"]

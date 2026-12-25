@@ -28,10 +28,10 @@ pub(crate) fn rust_project(source: &str, extra: &str) -> TempDir {
     rust_project_in(source, extra, "")
 }
 
-/// The same, with the pack `rust` and its recommended rules:
-/// `core/formatted`.
+/// The same, with the recommended rules of `core` too, `core/formatted` among
+/// them.
 fn rust_formatted_project(source: &str, extra: &str) -> TempDir {
-    rust_project_in(source, extra, "rust")
+    rust_project_in(source, extra, "core")
 }
 
 fn rust_project_in(source: &str, extra: &str, pack: &str) -> TempDir {

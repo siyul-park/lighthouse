@@ -24,15 +24,20 @@ fn with_pack(spec: &str) -> TempDir {
         "lighthouse.toml",
         &lighthouse_test_support::project(spec),
     );
-    write(
-        dir.path(),
-        "plugins/lang-x/lighthouse-plugin.toml",
-        MANIFEST,
-    );
-    write(dir.path(), "plugins/lang-x/rules/x/pack.yaml", PACK);
-    write(dir.path(), "plugins/lang-x/rules/x/s/a.yaml", RULE);
+    plugin(dir.path(), "plugins/lang-x");
     dir
 }
+
+/// Writes the plugin `lang-x` with its pack into `at`, a directory of the
+/// project at `root`.
+fn plugin(root: &Path, at: &str) {
+    write(root, &format!("{at}/lighthouse-plugin.toml"), MANIFEST);
+    write(root, &format!("{at}/rules/x/pack.yaml"), PACK);
+    write(root, &format!("{at}/rules/x/s/a.yaml"), RULE);
+}
+
+/// Where a project keeps a plugin that is found by its id.
+const INSTALLED: &str = ".lighthouse/plugins/lang-x";
 
 const LISTED: &str =
     "plugins = [{ id = \"lang-x\", path = \"plugins/lang-x\" }]\nextends = [\"x/recommended\"]\n";
@@ -73,6 +78,7 @@ fn a_project_loads_the_listed_plugin_and_its_catalog() {
 #[test]
 fn a_pack_whose_plugin_is_not_listed_names_the_plugin_to_list() {
     let dir = with_pack("extends = [\"x/recommended\"]\n");
+    plugin(dir.path(), INSTALLED);
     let session = session(dir.path());
 
     let error = lighthouse_session::active_rules(&session)
@@ -115,6 +121,7 @@ fn spec_validate_reports_a_bundled_plugin_and_a_pack_without_its_plugin() {
         "missing.toml",
         &lighthouse_test_support::project("extends = [\"x/recommended\"]\n"),
     );
+    plugin(dir.path(), INSTALLED);
     let session = session(dir.path());
 
     let found = lighthouse_session::validate_paths(&session, &[bundled, missing], false).unwrap();

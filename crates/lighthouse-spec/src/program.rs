@@ -177,8 +177,8 @@ pub struct Program {
     /// points to, the modules a `mod` declares), as `lychee` does. A bundled
     /// check keeps the findings of a file while the project's files, the text
     /// of its files of the same language, the program and its configuration
-    /// are as they were. A check that is neither `independent` nor `follows`
-    /// is run every time, unless it is bundled with Lighthouse.
+    /// are as they were. Of a check that is neither `independent` nor `follows`,
+    /// only a clean answer is kept, unless it is bundled with Lighthouse.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub follows: bool,
     /// The files of the project the program reads, as globs of
