@@ -168,6 +168,12 @@ impl SubjectKind {
                 (Self::Symbol, Self::Function | Self::Test) | (Self::Function, Self::Test)
             )
     }
+
+    /// Whether one of the two covers the other: a field of each would be two
+    /// fields of one node.
+    pub(crate) fn overlaps(self, other: Self) -> bool {
+        self.covers(other) || other.covers(self)
+    }
 }
 
 impl fmt::Display for SubjectKind {

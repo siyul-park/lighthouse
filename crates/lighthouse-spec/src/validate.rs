@@ -50,7 +50,6 @@ pub(crate) fn one(catalog: &Catalog, rule: &Rule, cel: &Env) -> Result<(), Error
         .collect();
     for attribute in read.into_iter().filter_map(|id| catalog.attribute(id)) {
         attribute_alone(attribute, cel)?;
-        attribute_params(attribute)?;
     }
     example_attributes(catalog, std::iter::once(rule))
 }
@@ -69,11 +68,7 @@ pub(crate) fn projects(catalog: &Catalog) -> Result<(), Error> {
 
 pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
-    let (pack, name) = id
-        .split_once('/')
-        .ok_or_else(|| Error::invalid(id, "an id is `<pack>/<name>`"))?;
-    kebab(pack)?;
-    kebab(name)?;
+    qualified(id)?;
     if let Some(uid) = rule.uid()
         && !lighthouse_model::is_uid(uid)
     {
@@ -126,7 +121,6 @@ fn attributes(catalog: &Catalog, cel: &Env, valid: &Catalog) -> Result<(), Error
         .filter(|a| valid.attribute(a.id()).is_none());
     for attribute in added {
         attribute_alone(attribute, cel)?;
-        attribute_params(attribute)?;
     }
     example_attributes(
         catalog,
@@ -307,15 +301,11 @@ fn params(rule: &Rule) -> Result<(), Error> {
 }
 
 /// What an attribute holds to on its own: its id, subject, field,
-/// description and blocks.
+/// description, blocks and params, which are held as a rule's are.
 fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error> {
     let id = attribute.id();
     let invalid = |reason: String| Error::invalid(id, reason);
-    let (pack, name) = id
-        .split_once('/')
-        .ok_or_else(|| invalid("an id is `<pack>/<name>`".to_owned()))?;
-    kebab(pack)?;
-    kebab(name)?;
+    qualified(id)?;
     if !attribute.subject.supported() {
         return Err(invalid(format!(
             "subject `{}` is not supported yet",
@@ -345,18 +335,13 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
             return Err(invalid(problem));
         }
     }
-    Ok(())
-}
-
-/// The params an attribute declares: the same rules as a rule's params.
-fn attribute_params(attribute: &crate::Attribute) -> Result<(), Error> {
     let empty = crate::ParamsSchema::default();
     let schema = attribute.params.as_ref().unwrap_or(&empty);
     let languages = attribute
         .languages
         .iter()
         .map(|(l, s)| (l.as_str(), &s.params));
-    param_schema(attribute.id(), schema, languages)
+    param_schema(id, schema, languages)
 }
 
 fn param_schema<'a>(
@@ -511,12 +496,7 @@ fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
     }
     let mut conflicts = BTreeSet::new();
     for other in &example.conflicts {
-        if other == id
-            || !other
-                .split_once('/')
-                .is_some_and(|(p, n)| kebab(p).is_ok() && kebab(n).is_ok())
-            || !conflicts.insert(other)
-        {
+        if other == id || qualified(other).is_err() || !conflicts.insert(other) {
             return Err(fail(format!(
                 "conflict `{other}` is not the id of another rule, or is repeated"
             )));
@@ -655,6 +635,15 @@ fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
         return Err("the fixes of a rule agree on `safety`, `priority` and `scope`");
     }
     Ok(())
+}
+
+/// `id` is a `<pack>/<name>`, each part kebab-case.
+fn qualified(id: &str) -> Result<(), Error> {
+    let (pack, name) = id
+        .split_once('/')
+        .ok_or_else(|| Error::invalid(id, "an id is `<pack>/<name>`"))?;
+    kebab(pack)?;
+    kebab(name)
 }
 
 fn kebab(name: &str) -> Result<(), Error> {
