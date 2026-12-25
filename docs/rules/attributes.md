@@ -87,6 +87,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `implied_owner` | cel |  |  | all |  |  |  | design/implied-owner |
 | `kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, SymbolKind | 1 | host |
 | `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
+| `leads` | cel |  |  | all |  |  |  | design/leads |
 | `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `load_after` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
 | `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
@@ -157,6 +158,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `implied_owner`: The type a private free function is a method of in all but name: every caller outside test code is a method of it, and the function takes it or uses it or a member of it (`taken`, `used`). Null for any other symbol.
 - `kind`: `function`, `method`, `type`, `field`, `variant`, `const`, `var`, `interface` or `test`
 - `language`: the language the declaration is analyzed as
+- `leads`: The declarations of its file that explain why a private function or a type exists, in file order: the production callers of the function, or the types that hold the type, each with whether the layout of the file orders the two (`placed`). Empty where they are not all known, are not all in the file, or use each other.
 - `line`: the first line of the declaration
 - `load_after`: the declarations of its file, or of its class body, that must be bound above it, each with its `id` and `pos`: what the code it runs as the file loads uses, and what every function that code calls uses, to any depth; empty in a language that does not order its declarations
 - `load_before`: the declarations and the top-level code of its file that need it bound as the file loads, by the same relation as `load_after`, each with its `id` (empty for top-level code) and `pos`; empty in a language that does not order its declarations

@@ -44,21 +44,14 @@ fn reorder(names: &[&str]) -> EditOp {
     }
 }
 
-fn before(node: &str, anchor: &str) -> EditOp {
-    EditOp::Move {
-        node: id(node),
-        anchor: Anchor::Before(id(anchor)),
-    }
-}
-
 #[test]
 fn a_declaration_is_not_moved_above_a_binding_it_needs_at_load() {
-    let case = ordered(&[("c", "a", ReferenceKind::Read, When::Load)]);
+    let case = ordered(&[("c", "b", ReferenceKind::Read, When::Load)]);
 
-    let why = case.run(&[before("c", "a")]).unwrap_err();
+    let why = case.run(&[after("c", "a")]).unwrap_err();
 
     assert!(
-        why.contains("load order") && why.contains("`c`") && why.contains("`a`"),
+        why.contains("load order") && why.contains("`c`") && why.contains("`b`"),
         "{why}"
     );
 }
@@ -90,7 +83,7 @@ fn calling_a_function_at_load_needs_what_its_body_uses() {
         ("b", "a", ReferenceKind::Read, When::Call),
     ]);
 
-    let why = case.run(&[before("c", "a")]).unwrap_err();
+    let why = case.run(&[after("a", "c")]).unwrap_err();
 
     assert!(why.contains("load order"), "{why}");
 }
@@ -110,8 +103,8 @@ fn a_language_without_ordered_declarations_moves_freely() {
     let case = case(LOADED, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], edges);
 
     assert_eq!(
-        case.run(&[before("c", "a")]).unwrap(),
-        "fn c() {}\n\nfn a() {}\n\nfn b() {}\n"
+        case.run(&[after("c", "a")]).unwrap(),
+        "fn a() {}\n\nfn c() {}\n\nfn b() {}\n"
     );
 }
 

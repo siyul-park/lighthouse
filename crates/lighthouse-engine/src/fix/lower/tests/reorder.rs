@@ -136,7 +136,7 @@ fn reorder_declines_a_group_with_a_spec_the_order_does_not_list() {
 
     assert_eq!(
         why,
-        "`b` of a grouped declaration is not ordered; it stays in place"
+        "reorder: `b` of a grouped declaration is not ordered; it stays in place"
     );
 }
 
@@ -281,7 +281,7 @@ fn holding(text: &str, symbols: &[(&str, u32, u32)], held: &str, order: &[&str])
         owner: Owner::File(FILE.into()),
         order: order.iter().map(|name| id(name)).collect(),
     };
-    let edits = lowerer.lower(&op).unwrap();
+    let edits = lowerer.lower(&[op]).unwrap();
     apply(text, &edits.iter().collect::<Vec<_>>()).unwrap()
 }
 
@@ -339,7 +339,7 @@ fn reorder_leaves_a_container_alone_when_two_kept_blocks_are_out_of_order() {
         order: vec![id("B.b"), id("A.a")],
     };
 
-    assert!(lowerer.lower(&op).unwrap().is_empty());
+    assert!(lowerer.lower(&[op]).unwrap().is_empty());
 }
 
 #[test]

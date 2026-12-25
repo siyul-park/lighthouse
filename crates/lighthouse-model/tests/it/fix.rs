@@ -1,6 +1,6 @@
 use lighthouse_model::{
     Position, Safety, Span,
-    ucm::{Anchor, EditOp, FixOutcome, Node, Owner, SymbolId},
+    ucm::{EditOp, FixOutcome, Node, Owner, SymbolId},
 };
 use serde_json::json;
 
@@ -40,7 +40,7 @@ fn edit_operations_are_tagged_json_a_command_can_print() {
     let ops = vec![
         EditOp::Move {
             node: Node::Symbol(id.clone()),
-            anchor: Anchor::After(Node::Symbol(id.clone())),
+            after: Node::Symbol(id.clone()),
         },
         EditOp::Reorder {
             owner: Owner::File("a.go".into()),
@@ -58,7 +58,7 @@ fn edit_operations_are_tagged_json_a_command_can_print() {
     let json = serde_json::to_value(&ops).unwrap();
 
     assert_eq!(json[0]["op"], "move");
-    assert_eq!(json[0]["anchor"]["after"]["symbol"], "m::f#function");
+    assert_eq!(json[0]["after"]["symbol"], "m::f#function");
     assert_eq!(json[1]["owner"]["file"], "a.go");
     assert_eq!(json[2]["op"], "delete_range");
     let back: Vec<EditOp> = serde_json::from_value(json).unwrap();

@@ -11,7 +11,7 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -70,9 +70,6 @@ pub(super) enum Taking<'a> {
     },
 }
 
-/// The declarations of the hidden findings of each rule and file.
-type Hidden<'o> = BTreeMap<(&'o str, &'o Path), BTreeSet<SymbolId>>;
-
 /// What a fix run asks of fixers: the findings it takes up and the proposals
 /// the fixers make of them.
 pub(super) struct Proposer<'e> {
@@ -85,9 +82,15 @@ pub(super) struct Proposer<'e> {
     keeping: bool,
     /// The previews to keep when the run ends.
     pending: RefCell<Vec<Proposal>>,
+    /// What was hidden in any round of the run: a fix that moves what stands
+    /// around a declaration can end its finding, and it still stays.
+    hidden: RefCell<Hidden>,
     /// The time the programs of command fixes ran.
     pub(super) command_time: Cell<Duration>,
 }
+
+/// The declarations of the hidden findings of each rule.
+type Hidden = BTreeMap<String, BTreeSet<SymbolId>>;
 
 /// A finding's fix, lowered and ready to apply.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -138,6 +141,7 @@ impl<'e> Proposer<'e> {
             models: None,
             keeping: false,
             pending: RefCell::default(),
+            hidden: RefCell::default(),
             command_time: Cell::new(Duration::ZERO),
         }
     }
@@ -182,7 +186,7 @@ impl<'e> Proposer<'e> {
         };
         let (scopes, _) = Scopes::new(&self.run.paths, &self.engine.ws.root)?;
         let mut asks: Vec<Ask> = Vec::new();
-        let hidden = self.hidden(outcome);
+        self.note_hidden(outcome);
         let selected = self.select(outcome, &scopes, taking);
         // A named finding stands for every finding its file's fix is for.
         let named = matches!(taking, Taking::Selected) && !self.run.fingerprints.is_empty();
@@ -240,7 +244,7 @@ impl<'e> Proposer<'e> {
                 asked_to_edit.push((finding, binding));
                 continue;
             }
-            let at = (&sources, overlays, &hidden);
+            let at = (&sources, overlays);
             let slot = self.slot(outcome, finding, &binding, at, &mut asks);
             slots.push((finding, binding, slot));
         }
@@ -324,28 +328,15 @@ impl<'e> Proposer<'e> {
             .collect()
     }
 
-    /// The declarations a finding about which is hidden, by a directive or a
-    /// judgment, by rule and file.
-    fn hidden<'o>(&self, outcome: &'o Outcome) -> Hidden<'o> {
-        let judged = outcome
-            .diagnostics
-            .iter()
-            .filter(|d| self.run.skip.contains(&d.fingerprint));
-        let mut hidden = Hidden::new();
-        for d in outcome
-            .suppressed
-            .iter()
-            .map(|s| &s.diagnostic)
-            .chain(judged)
-        {
+    /// Adds the declarations a finding about which is hidden now, by a
+    /// directive or a judgment.
+    fn note_hidden(&self, outcome: &Outcome) {
+        let mut hidden = self.hidden.borrow_mut();
+        for d in self.hidden_findings(outcome).into_values() {
             if let Some(id) = d.symbol.as_deref().and_then(SymbolId::parse) {
-                hidden
-                    .entry((d.rule_id.as_str(), d.file.as_path()))
-                    .or_default()
-                    .insert(id);
+                hidden.entry(d.rule_id.clone()).or_default().insert(id);
             }
         }
-        hidden
     }
 
     fn binding(&self, rule: &str) -> Option<FixBinding> {
@@ -404,7 +395,7 @@ impl<'e> Proposer<'e> {
         outcome: &Outcome,
         finding: &Diagnostic,
         binding: &FixBinding,
-        (sources, overlays, hidden): (&Sources, &Overlays, &Hidden),
+        (sources, overlays): (&Sources, &Overlays),
         asks: &mut Vec<Ask>,
     ) -> Slot {
         let program = self
@@ -417,7 +408,9 @@ impl<'e> Proposer<'e> {
         match (made, program) {
             (Ok(Some(mut ask)), _) => {
                 if program.is_none() {
-                    ask.held = self.held(hidden, finding);
+                    let hidden = self.hidden.borrow();
+                    let held = hidden.get(&finding.rule_id);
+                    ask.held = held.into_iter().flatten().cloned().collect();
                 }
                 asks.push(ask);
                 Slot::Asked(asks.len() - 1)
@@ -429,22 +422,6 @@ impl<'e> Proposer<'e> {
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
             (Err(reason), _) => Slot::Done(Box::new(Err(reason))),
         }
-    }
-
-    /// The declarations a reorder asked for `finding` leaves where they are:
-    /// those `hidden` of its rule in its file, or in every file for a fix
-    /// that may change any.
-    fn held(&self, hidden: &Hidden, finding: &Diagnostic) -> Vec<SymbolId> {
-        let name = self.run.fixer.as_deref().unwrap_or(&finding.rule_id);
-        let everywhere = self.plan.scope(name) == FixScope::Files;
-        let ids: BTreeSet<&SymbolId> = hidden
-            .iter()
-            .filter(|((rule, file), _)| {
-                *rule == finding.rule_id && (everywhere || *file == finding.file)
-            })
-            .flat_map(|(_, ids)| ids)
-            .collect();
-        ids.into_iter().cloned().collect()
     }
 
     /// What a fix by a registered fixer is asked, or why it cannot be.

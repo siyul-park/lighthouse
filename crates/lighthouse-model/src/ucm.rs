@@ -29,7 +29,7 @@ mod table;
 mod view;
 
 pub use applicability::Applicability;
-pub use edit::{Anchor, EditOp, FixOutcome, Owner};
+pub use edit::{EditOp, FixOutcome, Owner};
 pub use function::{Event, FunctionSummary, Signature, TypeRef};
 pub use kinds::{
     COLLISIONS, DECLARATIONS, DUPLICATED, HOST, Host, IMPLEMENTS, INCOMING, MARKERS, MEMBERS,

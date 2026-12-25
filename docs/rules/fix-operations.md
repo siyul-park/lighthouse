@@ -53,12 +53,12 @@ edits: "[replace(request.finding.span, '// ' + request.rule.id)]"
 
 ## `move`
 
-Relocates a declaration, with its leading doc comments and attributes, next to another one. Both must live in the same container (the same file level, the same impl or class body); the blank-line separation of the moved block is kept.
+Relocates a declaration, with its leading doc comments and attributes, to right after another one. Both must live in the same container (the same file level, the same impl or class body); the blank-line separation of the moved block is kept. The moves of one fix are made together, and a hidden declaration is not moved ([fixer spec](../fixer-spec.md)).
 
 | param | type | meaning |
 | --- | --- | --- |
 | `node` | node or symbol id, required | The declaration to move. |
-| `anchor` | `before(node)` or `after(node)`, required | The declaration it goes next to. |
+| `anchor` | `after(node)`, required | The declaration it goes after. |
 
 ```yaml
 edits: "[move(object, after(request.finding.evidence.caller))]"

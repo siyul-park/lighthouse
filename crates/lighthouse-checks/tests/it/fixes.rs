@@ -11,7 +11,7 @@ use lighthouse_checks::Checks;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, Severity, Span,
     ucm::{
-        Anchor, EditOp, File, FixOutcome, Fragment, Node, Owner, Place, Project, Symbol, SymbolId,
+        EditOp, File, FixOutcome, Fragment, Node, Owner, Place, Project, Symbol, SymbolId,
         SymbolKind, Visibility,
     },
 };
@@ -222,7 +222,7 @@ fn evaluate(fix: &str, finding: &Diagnostic) -> Result<FixOutcome, Error> {
 }
 
 #[test]
-fn a_move_takes_its_node_and_anchor_from_the_finding() {
+fn a_move_takes_both_declarations_from_the_finding() {
     let fix = "safety: unsafe\ntype: cel\nedits: '[move(request.finding.evidence.callee, after(request.finding.evidence.caller))]'";
     let evidence = json!({ "callee": id("a").as_str(), "caller": id("c").as_str() });
 
@@ -240,7 +240,7 @@ fn a_move_takes_its_node_and_anchor_from_the_finding() {
         ops,
         [EditOp::Move {
             node: node("a"),
-            anchor: Anchor::After(node("c"))
+            after: node("c")
         }]
     );
     assert_eq!(safety, lighthouse_model::Safety::Unsafe);
@@ -248,54 +248,29 @@ fn a_move_takes_its_node_and_anchor_from_the_finding() {
 }
 
 #[test]
-fn a_move_before_is_a_before_anchor() {
+fn a_move_goes_after_a_declaration_alone() {
     let fix = "safety: safe\ntype: cel\nedits: '[move(request.finding.symbol, before(request.finding.evidence.first))]'";
     let evidence = json!({ "first": id("b").as_str() });
 
-    let got = ops(evaluate(fix, &finding(Some("a"), evidence)).unwrap());
+    let why = reason(evaluate(fix, &finding(Some("a"), evidence)).unwrap());
 
-    assert_eq!(
-        got,
-        [EditOp::Move {
-            node: node("a"),
-            anchor: Anchor::Before(node("b"))
-        }]
-    );
+    assert_eq!(why, "`move` goes after a declaration");
 }
 
 #[test]
 fn the_expression_chooses_which_edits_apply() {
-    let fix = "safety: safe\ntype: cel\nedits: >-\n  request.finding.evidence.role == 'fixture' ? [move(request.finding.symbol, before(request.finding.evidence.at))]\n  : request.finding.evidence.role == 'helper' ? [move(request.finding.symbol, after(request.finding.evidence.at))]\n  : []";
+    let fix = "safety: safe\ntype: cel\nedits: >-\n  request.finding.evidence.role == 'fixture' ? [remove(request.finding.symbol)]\n  : request.finding.evidence.role == 'helper' ? [move(request.finding.symbol, after(request.finding.evidence.at))]\n  : []";
     let at = id("c").as_str().to_owned();
+    let of = |role: &str| {
+        let evidence = json!({ "role": role, "at": at });
+        evaluate(fix, &finding(Some("a"), evidence)).unwrap()
+    };
 
-    let fixture = ops(evaluate(
-        fix,
-        &finding(Some("a"), json!({ "role": "fixture", "at": at })),
-    )
-    .unwrap());
-    let helper = ops(evaluate(
-        fix,
-        &finding(Some("a"), json!({ "role": "helper", "at": at })),
-    )
-    .unwrap());
-    let neither =
-        reason(evaluate(fix, &finding(Some("a"), json!({ "role": "x", "at": at }))).unwrap());
+    let (fixture, helper) = (ops(of("fixture")), ops(of("helper")));
 
-    assert!(matches!(
-        &fixture[..],
-        [EditOp::Move {
-            anchor: Anchor::Before(_),
-            ..
-        }]
-    ));
-    assert!(matches!(
-        &helper[..],
-        [EditOp::Move {
-            anchor: Anchor::After(_),
-            ..
-        }]
-    ));
-    assert_eq!(neither, "the fix proposes no edit");
+    assert_eq!(fixture, [EditOp::Delete { node: node("a") }]);
+    assert!(matches!(&helper[..], [EditOp::Move { .. }]));
+    assert_eq!(reason(of("x")), "the fix proposes no edit");
 }
 
 #[test]

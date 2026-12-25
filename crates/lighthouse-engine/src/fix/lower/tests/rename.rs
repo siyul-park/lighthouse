@@ -86,7 +86,7 @@ fn renamed(visibility: Visibility, to: &str, complete: bool) -> Result<String, S
     let sources = Sources::new(case.dir.path(), &case.project, &overlays);
     let provides = |_: &str| complete;
     let lowerer = Lowerer::new(&case.project, &sources, &provides);
-    lowerer.lower(&rename(to)).map(|_| String::new())
+    lowerer.lower(&[rename(to)]).map(|_| String::new())
 }
 
 #[test]
