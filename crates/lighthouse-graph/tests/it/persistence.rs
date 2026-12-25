@@ -223,8 +223,21 @@ mod eviction_order {
             .expect("set");
         pull(&graph).expect("pull");
         graph.commit().expect("commit");
+        drop(graph);
+        // Whatever the two took to run, the static one is the better to drop
+        // by bytes for the time: only durability speaks for keeping it.
+        rusqlite::Connection::open(&path)
+            .expect("open the file")
+            .execute_batch(
+                "UPDATE node SET cost = 1000000 WHERE kind = 'volatile-big';
+                 UPDATE node SET cost = 1 WHERE kind = 'static-big'",
+            )
+            .expect("cost");
+        let mut graph = Graph::open(&path, options.clone()).expect("open");
+        graph
+            .set_input(&SEED, &(), 1, Durability::Volatile)
+            .expect("set");
         lighthouse_graph::trim(&mut graph, 1).expect("trim");
-        graph.take_executed();
 
         drop(graph);
         let mut graph = Graph::open(&path, options).expect("open");

@@ -30,7 +30,8 @@ const DEFAULT_RETAIN: u64 = 64;
 const VERIFY_PERIOD: u64 = 64;
 
 /// The name of the build's version among [`Options::versions`]. Every query
-/// reads it, so no stored value outlives the program that computed it.
+/// reads it, so no stored value outlives the program that computed it. One
+/// that is not given is empty.
 pub const BUILD: &str = "binary";
 
 /// The versions given in [`Options`], as `Static` inputs by name: a query that
@@ -167,7 +168,11 @@ impl Graph {
         };
         // A stored node names what it read by kind, the versions among them.
         graph.shared.register(&VERSION)?;
-        for (name, version) in options.versions {
+        // Every query reads the build's: unset, it would make every node
+        // `Volatile`.
+        let mut versions = options.versions;
+        versions.entry(BUILD.to_owned()).or_default();
+        for (name, version) in versions {
             graph.set_input(&VERSION, &name, version.clone(), Durability::Static)?;
             graph.shared.versions.locked().insert(name, version);
         }
