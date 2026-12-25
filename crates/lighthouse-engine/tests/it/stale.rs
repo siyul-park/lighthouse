@@ -2,6 +2,7 @@
 //! looked for appears or goes, though no file of that unit moved.
 
 use std::{
+    collections::BTreeMap,
     fs,
     path::Path,
     path::PathBuf,
@@ -461,5 +462,69 @@ fn a_run_that_does_not_settle_is_incomplete() {
             "reason": "7 unit(s) were still stale after 15 rounds of indexing, \
                 their analysis may be out of date: a.t, b.t, c.t, d.t, e.t and 2 more",
         }])
+    );
+}
+
+/// A language of two `*.t` files that import each other and whose `api` turns
+/// over each time the unit is asked for, so that with a cache every state soon
+/// has an earlier answer, and a round takes one back instead of asking.
+struct Flipping(LanguageManifest, Arc<Mutex<BTreeMap<String, bool>>>);
+
+impl LanguageProvider for Flipping {
+    fn manifest(&self) -> &LanguageManifest {
+        &self.0
+    }
+
+    fn index(&self, _: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, PluginError> {
+        let mut turns = self.1.lock().unwrap();
+        let units = units.iter().map(|unit| {
+            let turn = turns.entry(unit.id.to_owned()).or_default();
+            *turn = !*turn;
+            let fragment = Fragment {
+                files: vec![unit.files[0].file.clone()],
+                ..Fragment::default()
+            };
+            let mut answer = Fragments::new(unit.id, vec![fragment]);
+            answer.api = turn.to_string();
+            answer.imports = vec![if unit.id == "a.t" { "b.t" } else { "a.t" }.to_owned()];
+            answer
+        });
+        Ok(Indexed {
+            units: units.collect(),
+            ..Indexed::default()
+        })
+    }
+}
+
+#[test]
+fn a_run_still_taking_answers_back_at_the_limit_is_incomplete() {
+    let (project, cache) = project(&[("a.t", "one\n"), ("b.t", "one\n")]);
+    let turns = Arc::new(Mutex::new(BTreeMap::new()));
+    let run = || {
+        let manifest = LanguageManifest::new("t", vec!["**/*.t".to_owned()]);
+        let language = Flipping(manifest, Arc::clone(&turns));
+        let plugin =
+            Double::new("uses", Vec::new(), Vec::new()).with_languages(vec![Box::new(language)]);
+        let config = Config::parse_inline("plugins = [\"uses\"]\n").unwrap();
+        let engine = Engine::new(
+            registry_of(&[plugin]),
+            config,
+            lighthouse_test_support::bundled(),
+            project.path(),
+        )
+        .unwrap();
+        answered(engine, Some(cache.path()))["incomplete"].clone()
+    };
+    run();
+    write(project.path(), ("a.t", "two\n"));
+
+    let incomplete = run();
+
+    assert_eq!(incomplete.as_array().map_or(0, Vec::len), 1, "{incomplete}");
+    assert!(
+        incomplete[0]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("still stale after 5 rounds")),
+        "{incomplete}"
     );
 }
