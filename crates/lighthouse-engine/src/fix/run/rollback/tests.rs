@@ -77,3 +77,23 @@ fn a_file_another_kind_of_fix_edits_is_not_judged() {
     other.moves_only = false;
     assert!(scattering(&changes([first, other]), |_| Some(TEXT.to_owned())).is_empty());
 }
+
+#[test]
+fn every_finding_of_a_change_taken_out_is_among_the_declined() {
+    let mut first = changes([moving("1", c_before_a())]);
+    first[0].others.push(moving("same", c_before_a()));
+    let second = moving(
+        "2",
+        vec![TextEdit::insert(
+            "f.rs".into(),
+            11,
+            "fn c() {}\n\n".to_owned(),
+        )],
+    );
+    let kept = first.into_iter().chain(changes([second])).collect();
+    let (standing, gone) = keeping_declarations(kept, |_| Some(TEXT.to_owned()));
+    assert!(standing.is_empty());
+    let declined: Vec<Fingerprint> = gone.into_iter().map(|(p, _)| p.fingerprint).collect();
+    let fingerprint = |key| Fingerprint::new("r", "f.rs", key);
+    assert_eq!(declined, ["1", "same", "2"].map(fingerprint));
+}
