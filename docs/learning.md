@@ -19,7 +19,8 @@ A learned part must:
   - model version.
 
 Models are local derived artifacts, rebuildable from `judgments.jsonl`, and are not committed.
-Attaching one is a `minor` revision with an evaluation report.
+Attaching one appends a revision with its evaluation report; its class (`minor`) is derived, not
+recorded.
 
 ## Features
 

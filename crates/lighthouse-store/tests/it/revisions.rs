@@ -1,8 +1,10 @@
-use std::fs;
+use std::{fs, path::Path, sync::mpsc, thread, time::Duration};
 
-use lighthouse_model::{AgentKind, Attribution};
+use crate::support::*;
+
+use lighthouse_model::{AgentKind, Attribution, Judgment};
 use lighthouse_protocol::{canonical, hash};
-use lighthouse_store::{Records, RevisionSpec, Store, append_revision};
+use lighthouse_store::{Records, RevisionSpec, Store};
 use serde_json::json;
 
 fn revision(rule: &str, model: Option<&str>) -> RevisionSpec {
@@ -18,6 +20,10 @@ fn revision(rule: &str, model: Option<&str>) -> RevisionSpec {
     }
 }
 
+fn append(root: &Path, spec: RevisionSpec) -> String {
+    Store::open(root).unwrap().append_revision(spec).unwrap()
+}
+
 #[test]
 fn a_project_without_a_log_has_no_revisions() {
     let dir = tempfile::tempdir().unwrap();
@@ -28,14 +34,14 @@ fn a_project_without_a_log_has_no_revisions() {
 #[test]
 fn the_latest_revision_of_a_rule_decides_the_model_it_is_bound_to() {
     let dir = tempfile::tempdir().unwrap();
-    append_revision(dir.path(), revision("uid-a", Some("local/learned@1"))).unwrap();
-    append_revision(dir.path(), revision("uid-b", Some("openai/gpt"))).unwrap();
-    append_revision(dir.path(), revision("uid-a", Some("local/learned@2"))).unwrap();
+    append(dir.path(), revision("uid-a", Some("local/learned@1")));
+    append(dir.path(), revision("uid-b", Some("openai/gpt")));
+    append(dir.path(), revision("uid-a", Some("local/learned@2")));
     let attached = Records::read(dir.path()).unwrap().attached();
     assert_eq!(attached["uid-a"], "local/learned@2");
     assert_eq!(attached["uid-b"], "openai/gpt");
 
-    append_revision(dir.path(), revision("uid-a", None)).unwrap();
+    append(dir.path(), revision("uid-a", None));
     let attached = Records::read(dir.path()).unwrap().attached();
     assert!(!attached.contains_key("uid-a"));
 }
@@ -43,7 +49,7 @@ fn the_latest_revision_of_a_rule_decides_the_model_it_is_bound_to() {
 #[test]
 fn a_revision_is_read_back_whole_and_the_store_still_opens_over_the_log() {
     let dir = tempfile::tempdir().unwrap();
-    let id = append_revision(dir.path(), revision("uid-a", Some("openai/gpt"))).unwrap();
+    let id = append(dir.path(), revision("uid-a", Some("openai/gpt")));
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.revisions.len(), 1);
     assert_eq!(records.revisions[0].id, id);
@@ -57,16 +63,41 @@ fn a_revision_is_read_back_whole_and_the_store_still_opens_over_the_log() {
 #[test]
 fn the_latest_revision_of_a_rule_is_the_last_one_logged_for_it() {
     let dir = tempfile::tempdir().unwrap();
-    let first = append_revision(dir.path(), revision("uid-a", Some("local/learned@1"))).unwrap();
-    let other = append_revision(dir.path(), revision("uid-b", None)).unwrap();
+    let first = append(dir.path(), revision("uid-a", Some("local/learned@1")));
+    let other = append(dir.path(), revision("uid-b", None));
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.latest("uid-a").unwrap().id, first);
     assert_eq!(records.latest("uid-b").unwrap().id, other);
     assert!(records.latest("uid-c").is_none());
 
-    let next = append_revision(dir.path(), revision("uid-a", None)).unwrap();
+    let next = append(dir.path(), revision("uid-a", None));
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.latest("uid-a").unwrap().id, next);
+    assert_eq!(records.latest("uid-a").unwrap().spec.parent, Some(first));
+}
+
+#[test]
+fn a_revision_waits_for_the_write_lock_of_the_store() {
+    let (dir, mut judging) = store_with(&[observed("f1", "design/a", "a.go")]);
+    let (appended, landed) = mpsc::channel();
+    let mut other = Store::open(dir.path()).unwrap();
+    let mut writer = None;
+    judging
+        .resolve(&review("f1", Judgment::Pass), |finding| {
+            // The judging store holds the lock while it asks for versions.
+            writer = Some(thread::spawn(move || {
+                other.append_revision(revision("uid-a", None)).unwrap();
+                appended.send(()).unwrap();
+            }));
+            assert!(
+                landed.recv_timeout(Duration::from_millis(300)).is_err(),
+                "a revision was appended under another writer's lock"
+            );
+            stamp("sem1")(finding)
+        })
+        .unwrap();
+    writer.unwrap().join().unwrap();
+    assert_eq!(Records::read(dir.path()).unwrap().revisions.len(), 1);
 }
 
 #[test]

@@ -3,7 +3,7 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use crate::{Error, JudgmentRecord, RevisionRecord, RevisionSpec, Store, log};
+use crate::{Error, JudgmentRecord, RevisionRecord, Store, log};
 
 /// What the judgment log of a project holds.
 #[derive(Clone, Debug, Default)]
@@ -43,12 +43,4 @@ impl Records {
         }
         bound
     }
-}
-
-/// Appends a revision to the log of the project at `root` and returns its id.
-pub fn append_revision(root: &Path, spec: RevisionSpec) -> Result<String, Error> {
-    let id = log::id_of(&spec)?;
-    let line = log::line(&id, spec)?;
-    log::append(&Store::log_path_in(root), &[line])?;
-    Ok(id)
 }

@@ -16,8 +16,9 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Records, Resolved, Route,
-    Ruling, Run, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Records, Resolved,
+    RevisionSpec, Route, Ruling, Run, SuppressionRecord, Unchecked, Versions, log, schema,
+    standings::Standings,
 };
 
 mod lexical;
@@ -291,6 +292,25 @@ impl Store {
         }
         tx.commit()?;
         Ok(Resolved { record, finding })
+    }
+
+    /// Appends a revision of its rule on top of the latest in the log, under
+    /// the write lock, and returns its id.
+    pub fn append_revision(&mut self, mut spec: RevisionSpec) -> Result<String, Error> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let records = match &self.log {
+            Some(log) => log.read()?,
+            None => Arc::default(),
+        };
+        spec.parent = records.latest(&spec.rule).map(|latest| latest.id.clone());
+        let id = log::id_of(&spec)?;
+        if let Some(log) = &self.log {
+            log::append(&log.path, &[log::line(&id, spec)?])?;
+        }
+        tx.commit()?;
+        Ok(id)
     }
 
     /// Removes the suppression records of `fingerprints` from the judgment
