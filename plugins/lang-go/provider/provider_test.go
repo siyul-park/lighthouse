@@ -141,8 +141,7 @@ func TestProviderIndex(t *testing.T) {
 
 	t.Run("ends a comment where its source does, whatever the line ends", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-			"package p\r\n\r\n/* é\r\n\r\n*/\r\nfunc a() {}\r\n\r\n// x\ry\r\nfunc b() {}\r\n"), 0o644))
+		writeFile(t, root, "p.go", "package p\r\n\r\n/* é\r\n\r\n*/\r\nfunc a() {}\r\n\r\n// x\ry\r\nfunc b() {}\r\n")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
@@ -161,7 +160,7 @@ func TestProviderIndex(t *testing.T) {
 	t.Run("leaves a file with a broken package clause incomplete, and reads the rest", func(t *testing.T) {
 		root := t.TempDir()
 		for name, body := range map[string]string{"go.mod": "module example.com/p\n\ngo 1.22\n", "good.go": "package p\n", "bad.go": "func a() {}\n", "empty.go": ""} {
-			require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(body), 0o644))
+			writeFile(t, root, name, body)
 		}
 		files := []sdk.FileRef{{Path: "bad.go"}, {Path: "empty.go"}, {Path: "good.go"}}
 
@@ -183,7 +182,7 @@ func TestProviderIndex(t *testing.T) {
 	t.Run("classifies entry points the way go test does", func(t *testing.T) {
 		root := t.TempDir()
 		write := func(name, body string) {
-			require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(body), 0o644))
+			writeFile(t, root, name, body)
 		}
 		write("go.mod", "module example.com/p\n\ngo 1.22\n")
 		write("p.go", "package p\n")
@@ -229,12 +228,10 @@ func helper(t *testing.T)             {}
 
 	t.Run("a use is a call, a read, a write or a type, and an import says whether it is external", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-		require.NoError(t, os.MkdirAll(filepath.Join(root, "errors"), 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "errors", "e.go"), []byte("package errors\n\nfunc Local() {}\n"), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-			"package p\n\nimport (\n\t\"errors\"\n\tlocal \"example.com/p/errors\"\n)\n\nvar count int\n\ntype T struct{ n int }\n\nfunc run() {}\n\n"+
-				"func use(t *T) {\n\trun()\n\tcount = 1\n\tcount++\n\t_ = count\n\tt.n = 2\n\t_ = errors.New(\"x\")\n\tlocal.Local()\n\t_ = T{}\n}\n"), 0o644))
+		writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+		writeFile(t, root, "errors/e.go", "package errors\n\nfunc Local() {}\n")
+		writeFile(t, root, "p.go", "package p\n\nimport (\n\t\"errors\"\n\tlocal \"example.com/p/errors\"\n)\n\nvar count int\n\ntype T struct{ n int }\n\nfunc run() {}\n\n"+
+			"func use(t *T) {\n\trun()\n\tcount = 1\n\tcount++\n\t_ = count\n\tt.n = 2\n\t_ = errors.New(\"x\")\n\tlocal.Local()\n\t_ = T{}\n}\n")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
@@ -263,9 +260,8 @@ func helper(t *testing.T)             {}
 
 	t.Run("the references of a declaration are one group, headed by it", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-			"package p\n\nfunc run() {}\n\nfunc use() {\n\trun()\n\trun()\n\tprintln()\n}\n"), 0o644))
+		writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+		writeFile(t, root, "p.go", "package p\n\nfunc run() {}\n\nfunc use() {\n\trun()\n\trun()\n\tprintln()\n}\n")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
@@ -291,10 +287,9 @@ func helper(t *testing.T)             {}
 
 	t.Run("a call of what the project does not declare is stated by name, external, and no use of the body", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-			"package p\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\t\"sync\"\n)\n\ntype S struct{ sync.Mutex }\n\n"+
-				"func use(s *S, b *strings.Builder, f func()) {\n\ts.Lock()\n\tb.WriteString(fmt.Sprint(len(\"x\")))\n\tf()\n\tpanic(\"p\")\n}\n"), 0o644))
+		writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+		writeFile(t, root, "p.go", "package p\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\t\"sync\"\n)\n\ntype S struct{ sync.Mutex }\n\n"+
+			"func use(s *S, b *strings.Builder, f func()) {\n\ts.Lock()\n\tb.WriteString(fmt.Sprint(len(\"x\")))\n\tf()\n\tpanic(\"p\")\n}\n")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
@@ -323,9 +318,8 @@ func helper(t *testing.T)             {}
 
 	t.Run("a package variable's initializer uses what it names", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-			"package p\n\nfunc run() {}\n\nfunc build() int { return 1 }\n\nvar handlers = map[string]func(){\"a\": run}\n\nvar size = build()\n"), 0o644))
+		writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+		writeFile(t, root, "p.go", "package p\n\nfunc run() {}\n\nfunc build() int { return 1 }\n\nvar handlers = map[string]func(){\"a\": run}\n\nvar size = build()\n")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
@@ -370,8 +364,8 @@ func helper(t *testing.T)             {}
 
 	t.Run("a toolchain missing from PATH leaves the files incomplete, never clean", func(t *testing.T) {
 		root := t.TempDir()
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte("package p\n"), 0o644))
+		writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+		writeFile(t, root, "p.go", "package p\n")
 		t.Setenv("PATH", t.TempDir())
 		t.Setenv("GOROOT", "")
 
@@ -511,10 +505,9 @@ func hashedGoFiles(t *testing.T, root string) []sdk.FileRef {
 
 func TestArgumentsOfCalls(t *testing.T) {
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
-		"package p\n\nconst name = \"n\"\n\nfunc each(rows []int) func(string, func()) { return nil }\n\nfunc run(rows []int, x string) {\n"+
-			"\teach(rows)(name, func() {})\n\tprintln(x, \"a\", name)\n}\n"), 0o644))
+	writeFile(t, root, "go.mod", "module example.com/p\n\ngo 1.22\n")
+	writeFile(t, root, "p.go", "package p\n\nconst name = \"n\"\n\nfunc each(rows []int) func(string, func()) { return nil }\n\nfunc run(rows []int, x string) {\n"+
+		"\teach(rows)(name, func() {})\n\tprintln(x, \"a\", name)\n}\n")
 
 	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 		Project: sdk.ProjectRef{Root: root},

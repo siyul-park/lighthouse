@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -189,7 +188,7 @@ func TestProviderUnits(t *testing.T) {
 			result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
 				Project: sdk.ProjectRef{Root: root},
 				Units:   []sdk.UnitRef{unit},
-				Files:   projectFiles(t, root),
+				Files:   filesOf(goFiles(t, root)),
 			})
 			require.NoError(t, err)
 			alone = append(alone, result.Units...)
@@ -207,7 +206,7 @@ func TestProviderUnits(t *testing.T) {
 			_, err := g.Index(sdk.IndexParams{
 				Project: sdk.ProjectRef{Root: root},
 				Units:   []sdk.UnitRef{unit},
-				Files:   projectFiles(t, root),
+				Files:   filesOf(goFiles(t, root)),
 			})
 			require.NoError(t, err)
 			packages[unit.ID] = g.Stats().Packages
@@ -229,7 +228,7 @@ func TestProviderUnits(t *testing.T) {
 			result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
 				Project: sdk.ProjectRef{Root: root},
 				Units:   asked,
-				Files:   projectFiles(t, root),
+				Files:   filesOf(goFiles(t, root)),
 				Context: sdk.Context{Options: map[string]json.RawMessage{"go": options}},
 			})
 			require.NoError(t, err)
@@ -272,7 +271,7 @@ func TestProviderUnits(t *testing.T) {
 		result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
 			Units:   unitRefs(t, root),
-			Files:   projectFiles(t, root),
+			Files:   filesOf(goFiles(t, root)),
 			Context: sdk.Context{Options: map[string]json.RawMessage{"go": options}},
 		})
 
@@ -289,7 +288,6 @@ func TestProviderUnits(t *testing.T) {
 	})
 }
 
-// unitsAt indexes every directory of the project as a unit of its own.
 func TestProviderUnitsApi(t *testing.T) {
 	apiAfter := func(t *testing.T, edits map[string]string) (string, string) {
 		root := t.TempDir()
@@ -385,12 +383,13 @@ func TestProviderStatesUnlistedReads(t *testing.T) {
 	})
 }
 
+// unitsAt indexes every directory of the project as a unit of its own.
 func unitsAt(t *testing.T, root string) []sdk.UnitResult {
 	t.Helper()
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
 		Project: sdk.ProjectRef{Root: root},
 		Units:   unitRefs(t, root),
-		Files:   projectFiles(t, root),
+		Files:   filesOf(goFiles(t, root)),
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.Incomplete)
@@ -409,7 +408,7 @@ func unitsListing(t *testing.T, root string, listed ...string) []sdk.UnitResult 
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
 		Project: sdk.ProjectRef{Root: root},
 		Units:   units,
-		Files:   slices.DeleteFunc(projectFiles(t, root), func(p string) bool { return !keep(p) }),
+		Files:   slices.DeleteFunc(filesOf(goFiles(t, root)), func(p string) bool { return !keep(p) }),
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.Incomplete)
@@ -420,7 +419,7 @@ func unitsListing(t *testing.T, root string, listed ...string) []sdk.UnitResult 
 func unitRefs(t *testing.T, root string) []sdk.UnitRef {
 	t.Helper()
 	groups := map[string][]sdk.FileRef{}
-	for _, rel := range projectFiles(t, root) {
+	for _, rel := range filesOf(goFiles(t, root)) {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		require.NoError(t, err)
 		sum := sha256.Sum256(data)
@@ -437,22 +436,6 @@ func unitRefs(t *testing.T, root string) []sdk.UnitRef {
 		units = append(units, sdk.UnitRef{ID: id, Files: groups[id]})
 	}
 	return units
-}
-
-// projectFiles are the Go files of the project, as the host lists them.
-func projectFiles(t *testing.T, root string) []string {
-	t.Helper()
-	var files []string
-	require.NoError(t, filepath.WalkDir(root, func(p string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || !strings.HasSuffix(p, ".go") {
-			return err
-		}
-		rel, err := filepath.Rel(root, p)
-		files = append(files, filepath.ToSlash(rel))
-		return err
-	}))
-	sort.Strings(files)
-	return files
 }
 
 func writeTree(t *testing.T, root string, files map[string]string) {

@@ -156,7 +156,7 @@ func TestProviderReadsTheProjectFromSource(t *testing.T) {
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 			Project: sdk.ProjectRef{Root: root},
 			Units:   units,
-			Files:   projectFiles(t, root),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)

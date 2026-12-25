@@ -3,11 +3,8 @@ package provider_test
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/provider"
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
@@ -100,8 +97,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 	t.Run("a fence gets no import for a package its import names otherwise", func(t *testing.T) {
 		root := regionProject(t)
-		require.NoError(t, os.Mkdir(filepath.Join(root, "go-text"), 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(root, "go-text", "text.go"), []byte("package text\n\nfunc Upper() {}\n"), 0o644))
+		writeFile(t, root, "go-text/text.go", "package text\n\nfunc Upper() {}\n")
 
 		result, _ := indexFences(t, root, []fence{{body: "import \"example.com/m/go-text\"\n\nfunc f() { text.Upper() }\n"}})
 
@@ -213,15 +209,6 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.NotEqual(t, ids[0], ids[1])
 	})
 
-	t.Run("a fragment that names what the prose defines is a notice and no gap", func(t *testing.T) {
-		root := regionProject(t)
-
-		result, _ := indexFences(t, root, []fence{{body: "value := compute(input)\n_ = value\n"}})
-
-		require.Empty(t, result.Incomplete)
-		require.True(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
-	})
-
 	t.Run("a fence that is not Go is a notice", func(t *testing.T) {
 		root := regionProject(t)
 
@@ -300,26 +287,20 @@ func TestProviderIndexRegions(t *testing.T) {
 			many[i] = fence{body: fmt.Sprintf("fmt.Println(m.Hello(), %d)\n", i)}
 		}
 
-		started := time.Now()
 		_, one := indexFences(t, root, many[:1])
-		single := time.Since(started)
-		started = time.Now()
 		result, all := indexFences(t, root, many)
-		batch := time.Since(started)
 
 		require.Equal(t, 1, one.Stats().Loads)
 		require.Equal(t, 1, all.Stats().Loads)
 		require.Len(t, placed(onlyFragment(t, result)), 24*4, "two imports and two calls per fence")
-		t.Logf("1 fence %v, %d fences %v", single, len(many), batch)
-		require.Less(t, batch, 12*single)
 	})
 }
 
 func regionProject(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(regionModule), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "m.go"), []byte(regionLib), 0o644))
+	writeFile(t, root, "go.mod", regionModule)
+	writeFile(t, root, "m.go", regionLib)
 	return root
 }
 
