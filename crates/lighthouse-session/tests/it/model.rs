@@ -220,24 +220,29 @@ fn labelling() {
 
 #[test]
 fn repo() {
-    // A repository other than the working directory's is where the labels are
-    // read, and the rows of the table that name it are its labels.
+    // A repository other than the working directory's is where the check runs
+    // and the labels are read; the rows of the table that name it are its
+    // labels.
     let dir = bound();
     labelled(dir.path());
     let elsewhere = tempfile::tempdir().unwrap();
-    let labelled_in = |name: &str| {
+    let graded_in = |name: &str| {
         let mut asked = request(dir.path(), None);
         asked.labelling.repos =
             vec![Repo::parse(&format!("{name}={}", canonical(dir.path()).display())).unwrap()];
         asked.labelling.dir = elsewhere.path().to_owned();
-        lighthouse_session::model::eval(&asked).unwrap().labelled
+        lighthouse_session::model::eval(&asked).unwrap()
     };
+    let report = graded_in("r");
+    assert_eq!(report.labelled, 4, "three rows of the table and an example");
+    let precision = report.current.metrics.precision.unwrap();
+    assert_eq!((precision.hits, precision.of), (3, 3));
+    assert_eq!(report.current.usage.model_decided, 1);
     assert_eq!(
-        labelled_in("r"),
-        4,
-        "three rows of the table and an example"
+        graded_in("other").labelled,
+        1,
+        "no row names this repository"
     );
-    assert_eq!(labelled_in("other"), 1, "no row names this repository");
 }
 
 #[test]
