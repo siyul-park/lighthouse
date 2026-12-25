@@ -53,6 +53,10 @@ pub static PROJECT_STATE: Input<(), String> = Input::new("project_state");
 /// node never stands. `Volatile`.
 pub static THIS_RUN: Input<(), String> = Input::new("this_run");
 
+/// The digest of what the programs that say what they read are kept by, by
+/// their `reads` as JSON, set by the host. `Volatile`.
+pub static READS: Input<String, String> = Input::new("program_reads");
+
 /// The files of the batch a file is in, for the rules that run a program over
 /// a batch: the files of its unit, or of its directory. `Volatile`.
 pub static BATCH: Input<String, Vec<String>> = Input::new("batch");
@@ -209,6 +213,12 @@ impl Queries for Pulled<'_> {
                 unkept.store(true, Ordering::Relaxed);
             }
             return match self.graph.input(input, &()) {
+                Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
+                Err(e) => Err(PluginError::Failed(e.to_string())),
+            };
+        }
+        if kind == READS.name() {
+            return match self.graph.input(&READS, &key.to_owned()) {
                 Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
                 Err(e) => Err(PluginError::Failed(e.to_string())),
             };
