@@ -327,6 +327,61 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
 }
 
 #[test]
+fn a_fix_of_a_file_held_for_fixes_that_undo_each_other_is_declined() {
+    // As above, with a finding of a third rule in the file, whose unsafe fix
+    // is left to be previewed until the file is held.
+    let either = Checks::new(
+        Word::new("flip/any", "TODO").manifest().clone(),
+        move |ctx: &Context, params: &Params| {
+            let mut found = Word::new("flip/any", "TODO").check(ctx, params)?;
+            found.extend(Word::new("flip/any", "BAD").check(ctx, params)?);
+            Ok(found)
+        },
+    );
+    let flip = Fixes::new(fixer("flip/any"), move |request: &FixRequest| {
+        let to = if request.text.contains("TODO") {
+            "BAD"
+        } else {
+            "TODO"
+        };
+        Ok(FixOutcome::Proposed {
+            description: format!("flip to {to}"),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: to.to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    });
+    let dir = project("TODO\nWARN\n");
+    let engine = engine_of(
+        &dir,
+        &[Double::new(
+            "flip",
+            vec![Box::new(either), Box::new(Word::new("flip/warn", "WARN"))],
+            vec![
+                Box::new(flip),
+                Box::new(rewrite("flip/warn", "DONE", Safety::Unsafe, &[])),
+            ],
+        )],
+        "\"flip/any\" = \"warn\"\n\"flip/warn\" = \"warn\"",
+    );
+    let mut plan = plan_of("flip/any", "flip/any", Safety::Safe);
+    let warned = plan_of("flip/warn", "flip/warn", Safety::Unsafe);
+    plan.insert("flip/warn", warned.get("flip/warn").unwrap().clone());
+
+    let report = engine.fix(&plan, &FixRun::default()).unwrap();
+
+    let declined = report
+        .declined
+        .iter()
+        .find(|d| d.rule_id == "flip/warn")
+        .expect("the fix of the held file is declined");
+    assert!(declined.reason.contains("undid each other"), "{declined:?}");
+}
+
+#[test]
 fn a_fix_that_adds_a_warning_is_rolled_back_like_one_that_adds_an_error() {
     // `fake/to-warn` turns TODO into WARN, flagged by a warn-level rule.
     let dir = project("TODO\n");
