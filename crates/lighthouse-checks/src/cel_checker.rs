@@ -78,7 +78,7 @@ impl CelChecker {
             .map(Arc::as_ref)
             .chain(message.programs())
             .collect::<Vec<&SharedProgram>>();
-        let variables = library::variables(
+        let mut variables = library::variables(
             comp,
             id,
             &check.variables,
@@ -86,6 +86,11 @@ impl CelChecker {
             Role::Check,
             uses.fields(),
         )?;
+        // A model is told of the symbol it is asked about, not only of what
+        // the rule reads.
+        if abstain.is_some() && select.is_symbol() {
+            variables.needs.also(&base::FIELDS);
+        }
         let needs = &variables.needs;
         let kind = (select == SubjectKind::Reference && abstain.is_none())
             .then(|| library::leading_equality(&condition))

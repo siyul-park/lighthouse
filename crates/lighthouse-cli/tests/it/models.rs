@@ -130,6 +130,71 @@ fn a_bound_model_fails_what_it_is_sure_of_and_the_rest_is_left_to_review() {
     assert_eq!(code, 0, "warnings do not fail the run, a review never does");
 }
 
+/// The fields of the object the model was asked about `maybe_bad` with, when
+/// the check of `RULE` has the line `select`.
+fn asked_fields(select: &str) -> Vec<String> {
+    let dir = project(&bound().replace(
+        "command = [",
+        "command = [\"sh\", \"-c\", 'tee -a asked | \"$@\"', \"sh\", ",
+    ));
+    let rule = RULE.replace("    type: cel\n", &format!("    type: cel\n{select}"));
+    write(dir.path(), ".lighthouse/rules/ban.yaml", rule);
+    check(dir.path(), &["--no-cache"]);
+    let asked = read(dir.path(), "asked");
+    let state = serde_json::Deserializer::from_str(&asked)
+        .into_iter::<Value>()
+        .map(|request| request.unwrap()["state"].clone())
+        .find(|state| state["attributes"]["name"] == "maybe_bad")
+        .unwrap_or_else(|| panic!("no request is about maybe_bad: {asked}"));
+    state["attributes"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect()
+}
+
+/// The fields of a symbol a model is told of, whatever its rule reads.
+const TOLD: [&str; 23] = [
+    "col",
+    "declaration",
+    "doc",
+    "documented",
+    "end_line",
+    "file",
+    "file_stem",
+    "file_test",
+    "generated",
+    "id",
+    "implementation",
+    "kind",
+    "language",
+    "line",
+    "module",
+    "name",
+    "owner_key",
+    "owner_kind",
+    "owner_visibility",
+    "pos",
+    "qualified_name",
+    "test",
+    "visibility",
+];
+
+#[test]
+fn a_model_is_told_every_field_of_a_symbol_whatever_the_rule_reads() {
+    assert_eq!(asked_fields(""), TOLD);
+}
+
+#[test]
+fn a_model_is_told_every_field_of_a_function_whatever_the_rule_reads() {
+    let mut told = TOLD.to_vec();
+    told.extend(["max_nesting", "statements", "top_level_statements"]);
+    told.sort_unstable();
+
+    assert_eq!(asked_fields("    select: function\n"), told);
+}
+
 #[test]
 fn subjects_nothing_decided_are_a_review_in_either_report_and_no_failure() {
     let dir = project(&bound());

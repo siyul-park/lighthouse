@@ -74,6 +74,8 @@ verify):
 
 A `select: reference` check whose `where` leads with `object.kind == '<kind>'` (the first conjunct of a chain of `&&`, nothing else) judges the references of that kind only, and builds no value for the others; any other form of `where` judges all, and so does a check a model abstains on.
 
+A node holds the fields the expressions of its check read, and its `id`. A node taken whole, as a value of `evidence` or a side of `==`, therefore shows and compares those fields only; read a field to have it there. A model asked about a symbol is told every field of it but its relations, lists and body, whatever the rule reads.
+
 A block of either kind says what it needs as one set of requirements (provider capabilities, a program, a model route, or nothing that serves it), and one environment says whether the project and the machine meet them; no consumer matches on the `type` for that. There are no profiles or tiers beyond that.
 
 **Results and execution errors are different things.** A provider that runs and finds a
