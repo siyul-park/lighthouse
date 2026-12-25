@@ -12,7 +12,7 @@ The Python language provider: parses each file with the `ast` of the interpreter
 - `main.py`, `provider.py`: the entry, and the `Provider` with `manifest()` and `index(params)`; one request is one `Indexing`.
 - `index.py`: one parsed file to one `Fragment`.
 - `project/`: the files and import roots (`files.py`), parsed files (`model.py`), `symtable` scopes (`scopes.py`) and names resolved to declarations (`resolve.py`).
-- Roles, named after the `Fragment` field they fill: `modules.py`, `symbols.py`, `references.py`, `functions.py` (with `flow.py`), `tests.py` (the statements of a test body), `comments.py`, `regions.py`; and `extent.py`, `visibility.py`, `generated.py`.
+- Roles, named after the `Fragment` field they fill: `modules.py`, `symbols.py`, `references.py`, `functions.py` (with `flow.py`), `comments.py`, `regions.py`; and `extent.py`, `visibility.py`, `generated.py`.
 
 ## Attributes and capabilities
 
