@@ -116,7 +116,7 @@ func (r *run) admit(regions []*regionUnit) {
 
 // regionUnit is the unit of one region; modules holds the module roots found.
 func (r *run) regionUnit(ref *sdk.FileRef, modules map[string]string) *regionUnit {
-	// The region's path is `<dir of its host>/.lighthouse-regions/<host>.<n>`.
+	// The region's path is `<dir of its host>/.lighthouse-snippets/<host>.<n>`.
 	// No disk has that directory: a fence of its own is an overlay, one package.
 	s := &regionUnit{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
 	pkg, wrapper := "main", "main"
