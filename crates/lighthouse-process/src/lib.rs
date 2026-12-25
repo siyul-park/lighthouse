@@ -11,6 +11,8 @@ mod copy;
 mod launch;
 mod program;
 mod sandbox;
+#[cfg(test)]
+mod tests;
 
 pub use copy::{clone_file, copy_project};
 pub use program::{
@@ -31,7 +33,7 @@ use sandbox::{Started, ended, runnable, wrap};
 use std::{
     collections::BTreeMap,
     ffi::OsStr,
-    io::{Read, Write},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     process::Child,
     sync::{
@@ -69,8 +71,8 @@ pub struct Ran {
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
     /// More was printed than `max_output` keeps (or, when the lines went to a
-    /// [`Lines`], a line was longer than `MAX_LINE`): the rest was dropped,
-    /// so what was kept is not everything the program said.
+    /// [`Lines`], a line was longer than `MAX_LINE`), or a pipe was not read
+    /// to its end: what was kept is not everything the program said.
     pub truncated: bool,
 }
 
@@ -94,11 +96,17 @@ pub struct Invocation<'a> {
     pub sandbox: Sandbox<'a>,
 }
 
-/// What a reader thread has collected so far.
+/// A reader thread and what it collects.
 struct Captured {
-    bytes: Arc<Mutex<Vec<u8>>>,
-    overflowed: Arc<AtomicBool>,
+    kept: Arc<Kept>,
     reader: thread::JoinHandle<()>,
+}
+
+/// What a reader thread has collected so far.
+#[derive(Default)]
+struct Kept {
+    bytes: Mutex<Vec<u8>>,
+    cut: AtomicBool,
 }
 
 impl Captured {
@@ -110,10 +118,15 @@ impl Captured {
         while !self.reader.is_finished() && waited.elapsed() < DRAIN {
             thread::sleep(POLL);
         }
-        let bytes = self.bytes.lock().map(|b| b.clone()).unwrap_or_default();
+        let bytes = self
+            .kept
+            .bytes
+            .lock()
+            .map(|b| b.clone())
+            .unwrap_or_default();
         // A reader still running after the drain has not seen the end of the
         // output either.
-        let cut = self.overflowed.load(Ordering::Relaxed) || !self.reader.is_finished();
+        let cut = self.kept.cut.load(Ordering::Relaxed) || !self.reader.is_finished();
         (bytes, cut)
     }
 }
@@ -259,10 +272,10 @@ fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String
         let _ = input.write_all(&payload);
     });
     let stdout = match lines {
-        Some(lines) => capture_lines(Some(pipes.stdout), lines),
-        None => capture(Some(pipes.stdout), invocation.max_output),
+        Some(lines) => capture_lines(pipes.stdout, lines),
+        None => capture(pipes.stdout, invocation.max_output),
     };
-    let stderr = capture(Some(pipes.stderr), invocation.max_output);
+    let stderr = capture(pipes.stderr, invocation.max_output);
     let started = Instant::now();
     // Looked at often at first: most programs are short.
     let mut pause = Duration::from_millis(1);
@@ -391,58 +404,50 @@ fn exited(child: &mut dyn Running) -> std::io::Result<Option<()>> {
 
 /// Reads the pipe a line at a time into `lines`; a line longer than
 /// [`MAX_LINE`] is read to its end and dropped.
-fn capture_lines<R: Read + Send + 'static>(pipe: Option<R>, lines: Lines) -> Captured {
-    let overflowed = Arc::new(AtomicBool::new(false));
-    let overflow = Arc::clone(&overflowed);
-    let reader = thread::spawn(move || {
-        let Some(mut pipe) = pipe else {
-            return;
-        };
+fn capture_lines(pipe: impl Read + Send + 'static, lines: Lines) -> Captured {
+    captured(move |kept| {
         let mut buffer = LineBuffer::default();
-        let mut chunk = [0u8; 8192];
-        while let Ok(n) = pipe.read(&mut chunk) {
-            if n == 0 {
-                break;
+        drain(pipe, &kept.cut, |chunk| {
+            if buffer.push(chunk, &lines) {
+                kept.cut.store(true, Ordering::Relaxed);
             }
-            if buffer.push(&chunk[..n], &lines) {
-                overflow.store(true, Ordering::Relaxed);
-            }
-        }
+        });
         buffer.finish(&lines);
-    });
-    Captured {
-        bytes: Arc::default(),
-        overflowed,
-        reader,
-    }
+    })
 }
 
-fn capture<R: Read + Send + 'static>(pipe: Option<R>, max: usize) -> Captured {
-    let bytes = Arc::new(Mutex::new(Vec::new()));
-    let sink = Arc::clone(&bytes);
-    let overflowed = Arc::new(AtomicBool::new(false));
-    let overflow = Arc::clone(&overflowed);
-    let reader = thread::spawn(move || {
-        let Some(mut pipe) = pipe else {
-            return;
-        };
-        let mut chunk = [0u8; 8192];
-        while let Ok(n) = pipe.read(&mut chunk) {
-            if n == 0 {
-                break;
-            }
-            if let Ok(mut kept) = sink.lock() {
-                let room = max.saturating_sub(kept.len());
-                if n > room {
-                    overflow.store(true, Ordering::Relaxed);
+fn capture(pipe: impl Read + Send + 'static, max: usize) -> Captured {
+    captured(move |kept| {
+        drain(pipe, &kept.cut, |chunk| {
+            if let Ok(mut bytes) = kept.bytes.lock() {
+                let room = max.saturating_sub(bytes.len());
+                if chunk.len() > room {
+                    kept.cut.store(true, Ordering::Relaxed);
                 }
-                kept.extend_from_slice(&chunk[..n.min(room)]);
+                bytes.extend_from_slice(&chunk[..chunk.len().min(room)]);
             }
+        });
+    })
+}
+
+/// Runs `read` on a thread over what it keeps.
+fn captured(read: impl FnOnce(&Kept) + Send + 'static) -> Captured {
+    let kept = Arc::<Kept>::default();
+    let shared = Arc::clone(&kept);
+    let reader = thread::spawn(move || read(&shared));
+    Captured { kept, reader }
+}
+
+/// Hands `chunk` each piece the pipe gives, to its end. An interrupted read is
+/// tried again; any other failure ends the output there and sets `cut`.
+fn drain(mut pipe: impl Read, cut: &AtomicBool, mut chunk: impl FnMut(&[u8])) {
+    let mut read = [0u8; 8192];
+    loop {
+        match pipe.read(&mut read) {
+            Ok(0) => break,
+            Ok(n) => chunk(&read[..n]),
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(_) => return cut.store(true, Ordering::Relaxed),
         }
-    });
-    Captured {
-        bytes,
-        overflowed,
-        reader,
     }
 }

@@ -131,6 +131,7 @@ fn the_environment_is_the_allowlist_the_declared_variables_and_lighthouses_own()
         "the declared variable is among the variables of the run"
     );
     let printed = ran("env | sort", &environment, Duration::from_secs(5));
+    assert!(printed.success && !printed.truncated, "{printed:?}");
     let text = String::from_utf8_lossy(&printed.stdout).into_owned();
     let names: Vec<&str> = text.lines().filter_map(|l| l.split('=').next()).collect();
 
@@ -177,6 +178,7 @@ fn a_variable_in_a_value_is_the_users_and_an_unset_one_names_itself() {
         &environment,
         Duration::from_secs(5),
     );
+    assert!(printed.success && !printed.truncated, "{printed:?}");
     assert_eq!(printed.stdout, b"ok");
     assert_eq!(
         environment.scrub("it said sk-test-value twice: sk-test-value"),
@@ -241,8 +243,11 @@ fn a_value_a_program_echoes_on_stdout_is_scrubbed_too_unless_stdout_is_data() {
         profile: &profile,
     };
 
-    let read = String::from_utf8(job.run().unwrap().stdout).unwrap();
-    let data = String::from_utf8(job.run_keeping_stdout().unwrap().stdout).unwrap();
+    let [read, data] = [job.run(), job.run_keeping_stdout()].map(|ran| {
+        let ran = ran.unwrap();
+        assert!(ran.success && !ran.truncated, "{ran:?}");
+        String::from_utf8(ran.stdout).unwrap()
+    });
 
     assert_eq!(read, "a/b.go:1: key ${LIGHTHOUSE_PROGRAM_TEST_STDOUT}\n");
     assert!(
@@ -351,6 +356,7 @@ fn run_lines_hands_the_lines_over_and_scrubs_only_stderr() {
     }))
     .unwrap();
 
+    assert!(ran.success && !ran.truncated, "{ran:?}");
     assert_eq!(*seen.lock().unwrap(), ["one", "two"]);
     assert!(ran.stdout.is_empty());
     assert_eq!(ran.stderr, b"err\n");

@@ -185,8 +185,8 @@ impl Reading {
         Arc::new(move |line| reading.feed(line))
     }
 
-    /// What the lines said, once the run is over; `cut` when the program
-    /// printed more than was read.
+    /// What the lines said, once the run is over; `cut` when not all the
+    /// program printed was read.
     pub(crate) fn finish(&self, cut: bool) -> Mapped {
         let found = std::mem::take(&mut *self.found.lock().unwrap_or_else(PoisonError::into_inner));
         let mut notes = Vec::new();
@@ -203,7 +203,10 @@ impl Reading {
             ));
         }
         if cut {
-            notes.push("a line of its output was too long to read".to_owned());
+            notes.push(
+                "not all of its output was read: a line too long, the cap, or a failed read"
+                    .to_owned(),
+            );
         }
         let events = found
             .calls
