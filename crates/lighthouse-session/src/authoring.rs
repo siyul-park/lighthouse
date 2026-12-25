@@ -56,6 +56,14 @@ pub struct Authored {
     pub unknown_signals: Vec<String>,
 }
 
+/// A project held for authoring, with the local rules it has now: another
+/// writer may have changed them while this one waited.
+struct Locked {
+    files: BTreeMap<String, String>,
+    session: Session,
+    _lock: File,
+}
+
 /// Adds the local rule the `Rule` document describes. The document is
 /// complete: `metadata.name` is its id (`local/<name>`), `spec` carries the
 /// examples. A missing `apiVersion` or `metadata.uid` is filled in, and a
@@ -64,8 +72,13 @@ pub struct Authored {
 /// derives from become recorded.
 pub fn create_rule(session: &Session, mut document: Value, by: &Attribution) -> Result<Authored> {
     let (id, name) = local_name(&document)?;
-    let _lock = lock(&session.root)?;
-    if local_files(&session.root)?.is_some_and(|f| f.contains_key(&file_name(&name))) {
+    let Locked {
+        files,
+        session,
+        _lock,
+    } = locked(session)?;
+    let session = &session;
+    if files.contains_key(&file_name(&name)) {
         return Err(format!("`{id}` already exists; change it with `rule update`").into());
     }
     complete(&mut document);
@@ -96,8 +109,12 @@ pub fn create_rule(session: &Session, mut document: Value, by: &Attribution) -> 
 /// examples are a local rule.
 pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) -> Result<Authored> {
     let id = document_id(&document)?;
-    let _lock = lock(&session.root)?;
-    let files = local_files(&session.root)?.unwrap_or_default();
+    let Locked {
+        files,
+        session,
+        _lock,
+    } = locked(session)?;
+    let session = &session;
     let Some(name) = id.strip_prefix("local/") else {
         if session.catalog.rule(&id).is_none() {
             return Err(format!("unknown rule `{id}`").into());
@@ -111,10 +128,6 @@ pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) ->
     let text = files
         .get(&file_name(name))
         .ok_or_else(|| format!("`{id}` is not a local rule of this project"))?;
-    // The version replaced is the one on disk now, which another writer may
-    // have put there while this one waited for the lock.
-    let local = Catalog::from_local(files.clone(), session.comp.cel())?;
-    let session = &session.with_local(Some(local))?;
     let uid = parse(text)?
         .pointer("/metadata/uid")
         .cloned()
@@ -205,6 +218,20 @@ fn checked_name(name: &str) -> Result<()> {
         "`{name}` is not a valid rule name: lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit, without `..`"
     )
     .into())
+}
+
+fn locked(session: &Session) -> Result<Locked> {
+    let lock = lock(&session.root)?;
+    let files = local_files(&session.root)?;
+    let local = files
+        .clone()
+        .map(|files| Catalog::from_local(files, session.comp.cel()))
+        .transpose()?;
+    Ok(Locked {
+        session: session.with_local(local)?,
+        files: files.unwrap_or_default(),
+        _lock: lock,
+    })
 }
 
 /// Serializes authoring in a project, across threads and processes.

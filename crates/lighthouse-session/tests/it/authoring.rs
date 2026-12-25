@@ -89,6 +89,26 @@ fn create_rule() {
 }
 
 #[test]
+fn create_rule_names_a_repeat_written_while_it_waited() {
+    let dir = project("error");
+    // Loaded before another writer's rule, as a command that waits for the
+    // lock is.
+    let waiting = opened(dir.path());
+    let other = document("no-log-files", "A log MUST NOT be committed.");
+    lighthouse_session::create_rule(&opened(dir.path()), other, &kim()).unwrap();
+
+    let made = lighthouse_session::create_rule(
+        &waiting,
+        document("no-logs", "A log MUST NOT be committed."),
+        &kim(),
+    )
+    .unwrap();
+
+    assert_eq!(made.duplicates.len(), 1, "{:?}", made.duplicates);
+    assert_eq!(made.duplicates[0].id, "local/no-log-files");
+}
+
+#[test]
 fn a_rule_whose_examples_fail_is_not_written() {
     let dir = project("error");
     let mut bad = document("no-logs", "A log MUST NOT be committed.");
