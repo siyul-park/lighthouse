@@ -24,8 +24,9 @@ const AGENT: &str = "agent:claude-code";
 /// one time; the Stop hook checks every file the session edited.
 const EDIT_TIMEOUT: u64 = 120;
 const STOP_TIMEOUT: u64 = 300;
-/// The prompt and session hooks run no check: they read the catalog and the
-/// local store.
+/// The prompt and session hooks run no check. They read the catalog and the
+/// local store, and a session start the languages of the changed files, which
+/// starts a language plugin once, until its answer is kept.
 const SIGNAL_TIMEOUT: u64 = 10;
 
 /// Sets up Claude Code in the project at `root`, printing what changed.

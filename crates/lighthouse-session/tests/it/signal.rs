@@ -9,7 +9,7 @@ use lighthouse_session::{
 use serde_json::{Value, json};
 
 use crate::fixture::kim;
-use crate::fixture::{canonical, project, project_with, session};
+use crate::fixture::{canonical, git, project, project_with, session, write};
 
 const DIRECTIVE: &str = "From now on, never use unwrap() in library code.";
 const SECOND: &str = "Always return errors with context from now on.";
@@ -475,4 +475,62 @@ fn digest() {
         with.contains("- local/no-unwrap [1 signal(s) (directive: person 1), person share 0.67]"),
         "{with}"
     );
+}
+
+/// An accepted rule of the project that asks `requirement` of a file.
+fn accepted(at: usize, name: &str, requirement: &str) -> String {
+    format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\n  uid: 5e0c7a10-2b4d-4c8e-9f1a-00000000000{at}\nspec:\n  title: {requirement}\n  context: Read at the start of a session.\n  scope: {{ subject: file }}\n  requirement: {requirement}\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: object.path.endsWith(\".none\")\n    message: never\n  examples:\n    - {{ name: bad, language: text, kind: invalid, files: [{{ path: a.none, body: \"a\" }}], expect: [{{ line: 1 }}] }}\n    - {{ name: good, language: text, kind: valid, files: [{{ path: a.txt, body: \"a\" }}] }}\n"
+    )
+}
+
+#[test]
+fn a_changed_file_of_a_listed_language_ranks_the_rules_that_name_it() {
+    // Six rules are listed, the first by id when nothing ranks them: the two
+    // that name a language come after those.
+    let names = ["aa", "ab", "ac", "ad", "ae", "af", "zy", "zz"];
+    let levels: String = names
+        .iter()
+        .map(|name| format!("\"local/{name}\" = \"warn\"\n"))
+        .collect();
+    let plugins = format!(
+        "plugins = [{}, {}]\n[rules]\n{levels}",
+        lighthouse_test_support::entry(&lighthouse_test_support::lang_python()),
+        lighthouse_test_support::entry(&lighthouse_test_support::lang_typescript()),
+    );
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(&plugins),
+    );
+    for (at, name) in names.iter().enumerate() {
+        let requirement = match *name {
+            "zy" => "A Python module MUST hold one thing.",
+            "zz" => "A TypeScript module MUST hold one thing.",
+            _ => "A note MUST stay short.",
+        };
+        write(
+            dir.path(),
+            &format!(".lighthouse/rules/{name}.yaml"),
+            &accepted(at, name, requirement),
+        );
+    }
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    git(dir.path(), &["config", "user.name", "Kim"]);
+    git(dir.path(), &["config", "user.email", "kim@example.com"]);
+    write(
+        dir.path(),
+        ".gitignore",
+        ".lighthouse/*.db*\n.lighthouse/cache\n",
+    );
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "first"]);
+
+    write(dir.path(), "app.py", "VALUE = 1\n");
+    write(dir.path(), "app.ts", "export const value = 1;\n");
+    let digest = signal::digest(&session(dir.path())).unwrap().unwrap();
+
+    assert!(digest.contains("- local/zy:"), "{digest}");
+    assert!(digest.contains("- local/zz:"), "{digest}");
 }
