@@ -205,17 +205,20 @@ rule's examples declare, each as a record (`with`, `example`, `introduced`, `pla
 `independentOf` the order rules it was held to and does not contradict, and `undecided`
 the enabled rules on the same subject and language that a model decides some part of.
 
-Rules are also compared by running them: over a run of the project with the rule enabled
-and over the examples, each rule at the params of the project, and on findings before
-suppression. `impliedBy` lists the rules in force that report every subject this one does,
-when it reports at least 5, with the `subjects` looked at and, in `onlyThere`, where only
-the other one reports. `changed`, for a document whose id the project has, tells by language where the rule
-reports otherwise than that version (`onlyHere` now only, `onlyThere` no longer). Both are
-witnesses or their absence among N subjects, never a proof or a finding, and under 5
-subjects `changed` says it is too few to tell. What a model decides is not compared.
+Rules are also compared by running them, at the params of the project and on findings
+before suppression. `impliedBy` lists the rules in force that report every subject this one
+does over a run of the project with the rule enabled, when it reports at least 5 there,
+with the `subjects` looked at and, in `onlyThere`, where only the other one reports. The
+examples do not count for it. `changed`, for a document whose id the project has, tells by
+language where the rule reports otherwise than that version over the project and the
+examples of both (`onlyHere` now only, `onlyThere` no longer), and is empty when the two
+have the same `check`, `languages`, `scope` and `params`. Both are witnesses or their
+absence among N subjects, never a proof or a finding, and under 5 subjects `changed` says
+it is too few to tell. What a model decides is not compared.
 
-The check costs a check of the whole project and the examples; a changed rule adds a
-check of the project for that rule alone, and its examples, once for each version; a comparison that did not finish is told in `incomplete`
+The check costs a check of the whole project and the examples; a changed rule adds its
+examples for each version and a check of the project for the version in force; a
+comparison that did not finish is told in `incomplete`
 and does not change the verdict or the exit code. The tool takes a document only: for a
 rule of the catalog, pass its document (`rule_show` has it). The verdict is the worst of
 `contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was compared or searched,
@@ -230,8 +233,8 @@ same contradiction, however its witness reads). The tool answers `isError: true`
 witness, the command exits 1 and prints it (with `--format json` the `RuleCheck` in
 place of `Authored`), and nothing is written, recorded or changed;
 there is no flag to write it anyway. They do not look for `impliedBy`; `rule_update` compares
-with the version in force, which checks the project twice for that rule alone, once for
-each version, and adds the
+with the version in force, which, when the two do not judge alike, checks the project for
+that rule alone once for each version, and adds the
 `changed` lines to the reply's `note` with what else the check says (a settled
 contradiction, conflicts the examples declare, what could not be searched).
 

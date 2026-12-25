@@ -222,13 +222,14 @@ pub enum RuleCommand {
     /// to two declarations: a contradiction is shown with the code that
     /// proves it (`contradicts`); where the search finds none
     /// it says what it covered (`bounded`), never that the rules are
-    /// consistent. Rules are also compared by running them, over the project
-    /// and the rule's examples, at the params of the project and before
-    /// suppression: `impliedBy` lists the rules in force that report every
-    /// subject this one does, when it reports at least 5, and `changed`, for
-    /// a document whose id the project has, where the rule reports otherwise
-    /// than that version. Both say how many subjects they looked at, and
-    /// `changed` under 5 that this is too few to tell; neither is a proof or
+    /// consistent. Rules are also compared by running them, at the params of
+    /// the project and before suppression: `impliedBy` lists the rules in
+    /// force that report every subject this one does on the project (not on
+    /// the examples), when it reports at least 5 there, and `changed`, for a
+    /// document whose id the project has and that judges otherwise, where
+    /// the rule reports otherwise than that version on the project and the
+    /// examples. Both say how many subjects they looked at, and `changed`
+    /// under 5 that this is too few to tell; neither is a proof or
     /// a finding. The verdict is
     /// `contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was
     /// compared or searched, and `reason` says why) or `independent`. Exits 0

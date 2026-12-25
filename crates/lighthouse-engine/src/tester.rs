@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     fmt::Write as _,
     fs,
     ops::{Add, AddAssign},
@@ -16,7 +16,7 @@ use rayon::prelude::*;
 use tempfile::TempDir;
 
 use lighthouse_model::{
-    Diagnostic, Document, Format,
+    Document, Format,
     ucm::{Requirement, Requirements},
 };
 use lighthouse_plugin::Registry;
@@ -235,32 +235,23 @@ impl<'a> RuleTester<'a> {
             .map(|_| format!("`{program}` is not installed"))
     }
 
-    /// What `rules`, each at the params given with it, report on the files of
-    /// `example`: what a comparison of rules reads. The first is the rule
-    /// compared; each other runs only where it may judge the example. `None`
-    /// when the registry lacks a plugin the example needs.
+    /// What `rule` at `params` reports on the files of `example`: what a
+    /// comparison of rules reads. `None` when the registry lacks a plugin the
+    /// example needs.
     pub fn reported(
         &self,
-        rules: &[(&Rule, Option<&Map<String, Value>>)],
+        rule: &Rule,
+        params: Option<&Map<String, Value>>,
         example: &Example,
     ) -> Result<Option<Run>, String> {
         let (registry, own) = self.built(example)?;
         if !self.lacking(&registry, example).is_empty() {
             return Ok(None);
         }
-        let mut configured = rules.to_vec();
-        if let Some((compared, _)) = rules.first() {
-            let may: BTreeSet<&str> = self
-                .others(compared, example)
-                .iter()
-                .map(|d| d.id())
-                .collect();
-            configured.retain(|(d, _)| d.id() == compared.id() || may.contains(d.id()));
-        }
-        let ids: Vec<String> = configured.iter().map(|(d, _)| d.id().to_owned()).collect();
-        let config = self.configuration(&registry, own.as_ref(), configured, example)?;
+        let judged = (rule, params, [].as_slice());
+        let config = self.configuration(&registry, own.as_ref(), judged, example)?;
         self.prepared(registry, own.as_ref(), config)
-            .run_rules(&ids, example)
+            .run_rules(&[rule.id().to_owned()], example)
             .map(|(run, ..)| Some(run))
     }
 
@@ -337,10 +328,8 @@ impl<'a> RuleTester<'a> {
         let started = Instant::now();
         let (registry, own) = self.built(example)?;
         let shared: &[&Rule] = if fixing { &[] } else { &others };
-        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
-            vec![(rule, Some(&example.params))];
-        configured.extend(shared.iter().map(|other| (*other, None)));
-        let config = self.configuration(&registry, own.as_ref(), configured, example)?;
+        let judged = (rule, Some(&example.params), shared);
+        let config = self.configuration(&registry, own.as_ref(), judged, example)?;
         // A valid example is checked once for its own rule and the others,
         // and the findings are told apart by their rule.
         let mut rules = vec![rule.id().to_owned()];
@@ -372,12 +361,6 @@ impl<'a> RuleTester<'a> {
         spent.check += started.elapsed();
         if !outcome.incomplete.is_empty() {
             return Err(format!("analysis incomplete: {:?}", outcome.incomplete));
-        }
-        let allowed = outcome.suppressed.iter().map(|s| &s.diagnostic);
-        let own = outcome.diagnostics.iter().chain(allowed);
-        if let Some(number) = rule.examples.iter().position(|e| std::ptr::eq(e, example)) {
-            let own = own.filter(|d| d.rule_id == rule.id()).cloned().collect();
-            tested.reported.push((number, own));
         }
         let candidates_meet =
             example.kind == ExampleKind::Invalid && model_only_in(&engine, rule, example);
@@ -443,16 +426,18 @@ impl<'a> RuleTester<'a> {
         judge(example, &introduced(example, dir, &before, after))
     }
 
-    /// The configuration an example runs under: `rules`, each at the params
-    /// given with it, and the rules the example plants.
-    fn configuration<'r>(
+    /// The configuration an example runs under: the rule at `params`, the
+    /// rules that share its engine, and the rules it plants.
+    fn configuration(
         &self,
         registry: &Registry,
-        own: Option<&'r Catalog>,
-        mut rules: Vec<(&'r Rule, Option<&'r Map<String, Value>>)>,
+        own: Option<&Catalog>,
+        (rule, params, shared): (&Rule, Option<&Map<String, Value>>, &[&Rule]),
         example: &Example,
     ) -> Result<Config, String> {
-        rules.extend(
+        let mut configured = vec![(rule, params)];
+        configured.extend(shared.iter().map(|other| (*other, None)));
+        configured.extend(
             own.iter()
                 .flat_map(|catalog| catalog.rules())
                 .filter(|d| d.id().starts_with(PLANTED))
@@ -460,7 +445,7 @@ impl<'a> RuleTester<'a> {
         );
         rules_config(
             registry,
-            &rules,
+            &configured,
             &self.extends(&example.language),
             &example.attributes,
         )
@@ -479,15 +464,10 @@ impl<'a> RuleTester<'a> {
             catalog: own.unwrap_or(self.catalog),
             models: ModelOptions::candidates_only(),
             version_files: self.version_files.clone(),
-            search: self.search(own),
+            search: self.planting.as_ref().zip(own).map(|(planting, own)| {
+                ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&planting.orders))
+            }),
         }
-    }
-
-    /// The search for contradictions among the rules `own` plants.
-    fn search(&self, own: Option<&Catalog>) -> Option<ContradictionSearch> {
-        self.planting.as_ref().zip(own).map(|(planting, own)| {
-            ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&planting.orders))
-        })
     }
 
     /// The registry an example runs with, and the catalog it plants when it
@@ -567,9 +547,6 @@ impl<'a> RuleTester<'a> {
 pub struct Tested {
     /// One line for each example that does not hold.
     pub failures: Vec<String>,
-    /// The findings of the rule on each example that ran in full, before
-    /// suppression, by the example's number among the rule's.
-    pub reported: Vec<(usize, Vec<Diagnostic>)>,
     /// Each conflict with another rule that an example declares and still has.
     pub conflicts: Vec<Conflict>,
     /// Where the time of its examples went.

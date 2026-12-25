@@ -230,7 +230,7 @@ fn commit(
     let text = canonical(&layer(session, name, &doc)?, id)?;
     // The candidate is the one `rule check` makes of the same document.
     let (candidate, _) = overlay(session, Target::Document(doc.clone()))?;
-    let (mut check, test, analysis) = examine(&candidate, id, Detail::Compact, false)?;
+    let (mut check, test, ran) = examine(&candidate, id, Detail::Compact, false)?;
     if !test.failures.is_empty() {
         return Err(format!(
             "`{id}` was not written, its examples fail:\n{}",
@@ -247,7 +247,7 @@ fn commit(
         return Err(Refused::new(&check, &found, before.as_ref()).into());
     }
     if !created {
-        compare_versions(&mut check, session, &candidate, &analysis)?;
+        compare_versions(&mut check, session, &candidate, ran)?;
     }
     let dir = local_dir(&root);
     Catalog::write_local(&dir, name, &text)?;

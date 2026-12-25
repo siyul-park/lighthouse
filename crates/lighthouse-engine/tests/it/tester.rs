@@ -362,7 +362,7 @@ fn rule_tester_reported() {
     let flagged = &rule.examples[0];
 
     let run = RuleTester::new(registry, &catalog)
-        .reported(&[(rule, None)], flagged)
+        .reported(rule, None, flagged)
         .unwrap()
         .expect("nothing the example needs is missing");
 

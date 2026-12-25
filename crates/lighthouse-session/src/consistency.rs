@@ -18,8 +18,8 @@ use serde_json::Value;
 use crate::{
     Result, Session, active_rules,
     authoring::{complete, layer, local_name},
-    compare::{self, Changed, Implied, share_a_kind},
-    rules::{Analysis, RuleTest, left_to_models, test_catalog},
+    compare::{self, Changed, Implied, ProjectRun, share_a_kind},
+    rules::{RuleTest, left_to_models, test_catalog},
 };
 
 /// What `rule check` checks.
@@ -97,8 +97,8 @@ pub struct RuleCheck {
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
-    /// The rules in force that report every subject this one reports, on
-    /// the project and the examples of this rule, when it reports at least
+    /// The rules in force that report every subject this one reports on
+    /// the project, when it reports at least
     /// 5. Empirical: none reported otherwise among the subjects counted.
     pub implied_by: Vec<Implied>,
     /// Where the rule reports otherwise than the version the project has, in
@@ -329,9 +329,9 @@ impl RuleCheck {
 pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<RuleCheck> {
     let document = matches!(target, Target::Document(_));
     let (candidate, id) = overlay(session, target)?;
-    let (mut check, _, analysis) = examine(&candidate, &id, detail, true)?;
+    let (mut check, _, ran) = examine(&candidate, &id, detail, true)?;
     if document && session.catalog.rule(&id).is_some() {
-        compare_versions(&mut check, session, &candidate, &analysis)?;
+        compare_versions(&mut check, session, &candidate, ran)?;
     }
     Ok(check)
 }
@@ -343,20 +343,29 @@ pub(crate) fn compare_versions(
     check: &mut RuleCheck,
     session: &Session,
     candidate: &Session,
-    analysis: &Analysis,
+    ran: Option<ProjectRun>,
 ) -> Result<()> {
-    // What only a model decides is not compared, and a version the examples
-    // were not run for has nothing to compare.
-    let id = &check.rule;
-    if !(session.rule(id)?.automated() && candidate.rule(id)?.automated()) {
+    // What only a model decides is not compared, and two versions that judge
+    // alike report alike: the params are the project's for both.
+    let (old, new) = (session.rule(&check.rule)?, candidate.rule(&check.rule)?);
+    let alike = (&old.check, &old.languages, &old.scope, &old.params)
+        == (&new.check, &new.languages, &new.scope, &new.params);
+    if alike || !(old.automated() && new.automated()) {
         return Ok(());
     }
     // The version the project has is compared as it would be once accepted.
     let old = Catalog::rule_text(session.rule(&check.rule)?);
     let old = serde_norway::from_str::<Value>(&old)?;
     let (before, _) = overlay(session, Target::Document(old))?;
-    match compare::changed(&before, candidate, &check.rule, analysis) {
+    match compare::changed(&before, candidate, &check.rule, ran) {
         Ok((changed, unfinished)) => {
+            // Something was compared, so the rule is not undecided.
+            if changed.iter().any(|c| c.subjects > 0)
+                && check.reason.take().is_some()
+                && check.verdict == CheckVerdict::Undecided
+            {
+                check.verdict = CheckVerdict::Independent;
+            }
             check.changed = changed;
             check.unfinished(unfinished);
         }
@@ -377,7 +386,7 @@ pub(crate) fn examine(
     id: &str,
     detail: Detail,
     compared: bool,
-) -> Result<(RuleCheck, RuleTest, Analysis)> {
+) -> Result<(RuleCheck, RuleTest, Option<ProjectRun>)> {
     let rule = candidate.rule(id)?;
     let mut check = RuleCheck {
         rule: id.to_owned(),
@@ -387,9 +396,9 @@ pub(crate) fn examine(
     if !rule.automated() {
         check.reason = Some(why_undecided(rule).to_owned());
         check.verdict = check.worst_verdict();
-        return Ok((check, RuleTest::default(), Analysis::default()));
+        return Ok((check, RuleTest::default(), None));
     }
-    let (mut test, mut analysis) =
+    let (mut test, analysis) =
         test_catalog(candidate, &candidate.catalog, &[id.to_owned()], None, None)?;
     // A contradiction is the check's to tell, and only a new one is refused.
     test.failures
@@ -399,7 +408,8 @@ pub(crate) fn examine(
         .iter()
         .map(|c| contradiction(c, id, detail))
         .collect();
-    check.conflicts = std::mem::take(&mut analysis.declared)
+    check.conflicts = analysis
+        .declared
         .into_iter()
         .flat_map(|(language, found)| {
             found.into_iter().map(move |found| Conflict {
@@ -427,18 +437,18 @@ pub(crate) fn examine(
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
     let searched =
         !check.bounded.is_empty() || !check.contradicts.is_empty() || !check.conflicts.is_empty();
-    let mut unfinished = Vec::new();
+    let mut ran = None;
     if compared {
-        let (implied, reported) = compare::implied_by(candidate, id, &analysis)?;
-        if !reported.reports(id) && !searched {
+        let (implied, found) = compare::implied_by(candidate, id)?;
+        if !found.reports(id) && !searched {
             check.reason = Some(why_undecided(rule).to_owned());
         }
         check.implied_by = implied;
-        unfinished = reported.unfinished;
+        ran = Some(found);
     }
     check.verdict = check.worst_verdict();
-    check.unfinished(unfinished);
-    Ok((check, test, analysis))
+    check.unfinished(ran.iter().flat_map(|ran| ran.unfinished.clone()));
+    Ok((check, test, ran))
 }
 
 /// The session with `target` in it, in memory, enabled at the severity it
@@ -506,7 +516,7 @@ fn why_undecided(rule: &Rule) -> &'static str {
     } else if rule.checks().any(|check| check.kind.name() == "command") {
         "a command decides it"
     } else {
-        "it reports nothing in the project or its examples at the project's params"
+        "it reports nothing in the project at the project's params"
     }
 }
 
