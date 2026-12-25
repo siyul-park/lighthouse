@@ -183,8 +183,9 @@ pub struct Program {
     pub follows: bool,
     /// The files of the project the program reads, as globs of
     /// project-relative paths; what the language providers say they read is
-    /// added, with what a directory they read holds. Its author is trusted, as with `independent`: a clean answer is
-    /// kept while these stay as they are. Only for a check.
+    /// added, with what a directory they read holds. Its author is trusted, as
+    /// with `independent`: a clean answer is kept while these stay as they
+    /// are. Only for a check.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reads: Vec<String>,
     /// How a SARIF log is read; only with `output: sarif`.

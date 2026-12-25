@@ -370,7 +370,8 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The edits that put the blocks of each of `orders`, a container of
-    /// `file` each, in the order wanted, by moving the fewest of them.
+    /// `file` each, in the order wanted: the fewest of them are moved for a
+    /// reorder, and for moves every one that is not pinned.
     fn arrange(&self, file: &Path, orders: Vec<Order>) -> Result<Vec<TextEdit>, String> {
         let text = self.sources.text(file)?;
         let survey = self.survey(file)?;
