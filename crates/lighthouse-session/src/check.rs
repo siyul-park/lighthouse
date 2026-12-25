@@ -303,17 +303,20 @@ pub(crate) fn check_with(
     }
     let root = session.root.clone();
     let catalog = Arc::clone(&session.catalog);
+    let mut notices = Vec::new();
     let attached = if request.detached {
         BTreeMap::new()
     } else {
-        attached(&root, &catalog)
+        attached(&root, &catalog).unwrap_or_else(|error| {
+            notices.push(format!("attached models were not used: {error}"));
+            BTreeMap::new()
+        })
     };
     engine.set_models(ModelOptions {
         attached,
         ..request.models.clone()
     });
     let setup = started.elapsed();
-    let mut notices = Vec::new();
     let enabled = catalog.rules().map(Rule::id).filter(|id| engine.active(id));
     let rules = RuleSet::new(&request.rules)?.expand(enabled)?;
     let mut run = analyze(engine, &root, request, &rules, &mut notices)?;

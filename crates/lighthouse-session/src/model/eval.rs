@@ -129,7 +129,7 @@ fn one(request: &EvalRequest, repo: &Repo, session: &Session, first: bool) -> Re
         .into_iter()
         .filter(|l| l.source.weight() >= Source::Person.weight())
         .collect();
-    let attached = attached(&session.root, catalog).remove(&request.rule);
+    let attached = attached(&session.root, catalog)?.remove(&request.rule);
     let layered = attached.is_some() || request.model.is_some();
     // Models are asked about the labelled subjects only; a label with an
     // observed outcome (an example) is graded without a run.
