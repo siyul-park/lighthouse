@@ -3,7 +3,10 @@
 //! rules of its own.
 
 use lighthouse_session::environment::User;
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
 use clap::FromArgMatches;
 use lighthouse_cli::surface::{
@@ -13,7 +16,7 @@ use lighthouse_cli::surface::{
     reply::Body,
     tools::{input, tools},
 };
-use lighthouse_session::Session;
+use lighthouse_session::{Session, Warm};
 use serde_json::{Value, json};
 
 /// A context over a project that enables the `core` pack, and its directory.
@@ -23,6 +26,7 @@ fn core_project() -> (tempfile::TempDir, Context) {
     std::fs::write(&config, lighthouse_test_support::project("plugins = []\n")).unwrap();
     let ctx = Context {
         user: User::default(),
+        warm: Arc::new(Mutex::new(Warm::new(User::default()))),
         ..Context::person(dir.path().to_owned(), Some(config))
     };
     (dir, ctx)

@@ -421,3 +421,75 @@ fn a_report_of_a_program_with_a_fixed_env_is_recalled() {
     let ran = fs::read_to_string(probes.outside.path().join("host.log")).unwrap();
     assert_eq!(ran.lines().count(), 1);
 }
+
+#[test]
+fn a_server_that_fixed_keeps_what_its_programs_said_for_the_next_process() {
+    let probes = probes();
+    let dir = probes.dir.path();
+    configured(dir, "", "\"local/steady\" = \"error\"\n");
+    let runtime = serve::runtime();
+    let serving = serve::Serving::start(dir, runtime.path(), "1m");
+    let served = |args: &[&str]| {
+        let mut command = serve::lighthouse(dir, runtime.path());
+        command.args(["check", "--no-store"]).args(args);
+        command.output().unwrap()
+    };
+    served(&[]);
+    served(&["--fix"]);
+    write(dir, "unread.txt", "a file no rule names\n");
+    served(&[]);
+    drop(serving);
+    let before = runs(&probes).0;
+
+    check(dir, &["--no-serve"]);
+
+    assert_eq!((before, runs(&probes).0), (2, 2));
+}
+
+#[test]
+fn a_fix_the_run_may_not_write_is_made_once_and_not_in_every_round() {
+    let probes = probes();
+    let dir = probes.dir.path();
+    let log = probes.outside.path().join("fix.log");
+    configured(
+        dir,
+        "",
+        "\"local/first\" = \"error\"\n\"local/second\" = \"error\"\n",
+    );
+    let rule = |name: &str, file: &str, safety: &str, script: &str| {
+        let fix = format!(
+            "  fix:\n    type: command\n    safety: {safety}\n    command: [sh, {script}]\n    output: files\n"
+        );
+        let check = format!(
+            "  check:\n    type: cel\n    select: file\n    where: \"object.path == \\\"{file}\\\" && object.lines > 1\"\n    message: Too long\n"
+        );
+        format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: The file MUST be short.\n  severity: error\n{check}{fix}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: {file}, body: \"a\\nb\\n\" }}]\n      expect: [{{ line: 1 }}]\n      fixed: [{{ path: {file}, body: \"x\\n\" }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: {file}, body: \"a\\n\" }}]\n"
+        )
+    };
+    write(
+        dir,
+        ".lighthouse/rules/first.yaml",
+        rule("first", "a.txt", "safe", "tools/first.sh"),
+    );
+    write(
+        dir,
+        ".lighthouse/rules/second.yaml",
+        rule("second", "b.txt", "unsafe", "tools/second.sh"),
+    );
+    write(dir, "tools/first.sh", "echo x > a.txt\n");
+    write(
+        dir,
+        "tools/second.sh",
+        format!("echo run >> \"{}\"\necho x > b.txt\n", log.display()),
+    );
+    write(dir, "a.txt", "a\nb\n");
+    write(dir, "b.txt", "a\nb\n");
+
+    let done = check(dir, &["--fix"]);
+
+    assert_eq!(fs::read_to_string(dir.join("a.txt")).unwrap(), "x\n");
+    assert_eq!(fs::read_to_string(dir.join("b.txt")).unwrap(), "a\nb\n");
+    let ran = fs::read_to_string(log).unwrap_or_default().lines().count();
+    assert_eq!(ran, 1, "{}", done.1);
+}

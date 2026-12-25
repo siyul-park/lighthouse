@@ -20,6 +20,7 @@ use crate::{
     CheckRequest, Checked, Result, Session,
     check::{cache_limit, check, check_with},
     environment,
+    fix::{self, Fixed, Selection},
 };
 
 /// A loaded project and what a request leaves in it.
@@ -123,6 +124,31 @@ impl Warm {
         // The session was loaded for the first request only.
         loaded.session.loading.clear();
         checked
+    }
+
+    /// Fixes what `request` selects, once it is given the session, in the
+    /// project that `dir` belongs to: over the engine the checks have, so that
+    /// a fix starts from what they read and the check after it from what the
+    /// fix did. A request that keeps no cache is run as [`fix::run`] runs it.
+    pub fn fix(
+        &mut self,
+        (dir, config): (&Path, Option<&Path>),
+        request: impl FnOnce(&Session) -> Result<Selection>,
+    ) -> Result<Fixed> {
+        let loaded = self.refresh(dir, config)?;
+        loaded.demand(true)?;
+        let request = request(&loaded.session)?;
+        if !request.cache {
+            return fix::run(&loaded.session, &request);
+        }
+        let held = held(&loaded.session, loaded.stamp.limit, &mut loaded.engine)?;
+        held.started.revive();
+        fix::run_with(
+            &loaded.session,
+            (&mut held.engine, &held.notices),
+            &mut held.store,
+            &request,
+        )
     }
 
     /// The loaded project if what it is made of is as it was, else the project

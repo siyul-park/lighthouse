@@ -61,9 +61,9 @@ pub struct Context {
     /// The project file, when `--config` names one.
     pub config: Option<PathBuf>,
     pub caller: Caller,
-    /// The project kept loaded between operations, for a host that serves
-    /// them one after another.
-    pub warm: Option<Arc<Mutex<Warm>>>,
+    /// The project kept loaded, for the steps of one operation and between the
+    /// operations a host serves one after another.
+    pub warm: Arc<Mutex<Warm>>,
     /// What of the user's own projects are loaded with.
     pub user: User,
 }
@@ -71,47 +71,43 @@ pub struct Context {
 impl Context {
     /// A person at a terminal.
     pub fn person(dir: PathBuf, config: Option<PathBuf>) -> Self {
+        let user = User::current();
         Self {
             dir,
             config,
             caller: Caller::Person,
-            warm: None,
-            user: User::current(),
+            warm: Arc::new(Mutex::new(Warm::new(user.clone()))),
+            user,
         }
     }
 
     /// A coding agent, named by its client.
     pub fn agent(dir: PathBuf, name: impl Into<String>) -> Self {
         Self {
-            dir,
-            config: None,
             caller: Caller::Agent(name.into()),
-            warm: None,
-            user: User::current(),
+            ..Self::person(dir, None)
         }
     }
 
     /// The same caller served by `warm`.
     pub fn warmed(self, warm: Arc<Mutex<Warm>>) -> Self {
-        Self {
-            warm: Some(warm),
-            ..self
-        }
+        Self { warm, ..self }
     }
 
     /// The project kept loaded, locked for one operation.
-    pub(crate) fn kept(&self) -> Option<MutexGuard<'_, Warm>> {
-        self.warm
-            .as_ref()
-            .map(|warm| warm.lock().unwrap_or_else(PoisonError::into_inner))
+    pub(crate) fn kept(&self) -> MutexGuard<'_, Warm> {
+        self.warm.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Where the project is found from: the directory, and the project file
+    /// when one is named.
+    pub(crate) fn at(&self) -> (&Path, Option<&Path>) {
+        (&self.dir, self.config.as_deref())
     }
 
     /// The project, or the default one where there is none.
     pub(crate) fn session(&self) -> Result<Session> {
-        match self.kept() {
-            Some(mut warm) => warm.session((&self.dir, self.config.as_deref()), false),
-            None => Session::load_or_default(&self.dir, self.config.as_deref(), &self.user),
-        }
+        self.kept().session(self.at(), false)
     }
 
     /// The project root, without loading the project.

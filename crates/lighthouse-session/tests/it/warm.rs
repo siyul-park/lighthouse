@@ -7,9 +7,10 @@ use std::sync::Arc;
 use lighthouse_engine::ModelOptions;
 use lighthouse_report::Format;
 use lighthouse_session::environment::User;
+use lighthouse_session::fix::Selection;
 use lighthouse_session::{CheckRequest, Session, Warm};
 
-use crate::fixture::{LONG, project, session, write};
+use crate::fixture::{LONG, UNSANDBOXED, project, project_with, read, session, write};
 
 /// The request every test makes: the whole project, remembered nowhere.
 fn request(session: &Session) -> CheckRequest {
@@ -245,6 +246,32 @@ fn rewrite(file: &Path, text: &str) {
     std::fs::write(file, text).unwrap();
     let file = std::fs::File::options().write(true).open(file).unwrap();
     file.set_modified(modified).unwrap();
+}
+
+#[test]
+fn warm_fix() {
+    let dir = project_with("error", UNSANDBOXED);
+    let mut warm = Warm::new(User::default());
+    let at = (dir.path(), None);
+    let found = |warm: &mut Warm| {
+        let checked = warm.check(at, |session| Ok(request(session))).unwrap();
+        checked.run.diagnostics.len()
+    };
+    assert_eq!(found(&mut warm), 1);
+
+    let fixed = warm
+        .fix(at, |_| {
+            Ok(Selection {
+                unsafe_fixes: Some(true),
+                cache: true,
+                ..Selection::default()
+            })
+        })
+        .unwrap();
+
+    assert_eq!(fixed.applied.len(), 1, "{:?}", fixed.lines());
+    assert_eq!(read(dir.path(), "a.txt"), "a\nb\n");
+    assert_eq!(found(&mut warm), 0);
 }
 
 #[test]

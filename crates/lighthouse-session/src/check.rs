@@ -266,13 +266,7 @@ pub fn check(session: &Session, request: &CheckRequest) -> Result<Checked> {
 /// commands that train and evaluate them ask for.
 pub(crate) fn check_owning(session: &Session, request: &CheckRequest) -> Result<(Checked, Engine)> {
     let started = Instant::now();
-    let kept = request.cache.then(|| cache::dir(&session.root));
-    let (engine, notices, _) = session.engine_kept(kept.as_deref())?;
-    let mut engine = if request.cache {
-        engine.with_cache(cache::dir(&session.root), cache_limit())
-    } else {
-        engine
-    };
+    let (mut engine, notices) = engine_for(session, request.cache)?;
     let checked = check_with(
         session,
         (&mut engine, &notices),
@@ -281,6 +275,17 @@ pub(crate) fn check_owning(session: &Session, request: &CheckRequest) -> Result<
         started,
     )?;
     Ok((checked, engine))
+}
+
+/// The engine of one run over `session`, which keeps the project's cache when
+/// `cache` says so, and what assembling it had to say.
+pub(crate) fn engine_for(session: &Session, cache: bool) -> Result<(Engine, Vec<String>)> {
+    if !cache {
+        return session.engine();
+    }
+    let dir = cache::dir(&session.root);
+    let (engine, notices, _) = session.engine_kept(Some(&dir))?;
+    Ok((engine.with_cache(dir, cache_limit()), notices))
 }
 
 /// Like [`check`] over an `engine` that has served runs before, with the

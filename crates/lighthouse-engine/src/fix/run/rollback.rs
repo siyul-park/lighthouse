@@ -232,14 +232,15 @@ impl Orchestrator<'_> {
                     self.proposer.note_model(&p.rule_id, Event::Verified);
                 }
                 any = true;
-                let preview = (!shown && (self.proposer.run.dry_run || !self.permits(p.safety)))
-                    .then(|| {
-                        preview_of(p, |file| {
-                            let base = round_texts.bases.get(file).cloned();
-                            base.or_else(|| self.standing_text(file))
-                        })
+                let preview = (!shown
+                    && (self.proposer.run.dry_run || !self.proposer.permits(p.safety)))
+                .then(|| {
+                    preview_of(p, |file| {
+                        let base = round_texts.bases.get(file).cloned();
+                        base.or_else(|| self.standing_text(file))
                     })
-                    .flatten();
+                })
+                .flatten();
                 shown |= preview.is_some();
                 self.applied.push(Applied {
                     report: AppliedFix {

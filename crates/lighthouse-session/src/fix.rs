@@ -5,22 +5,23 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use lighthouse_engine::{
     AppliedFix, BatchTrace, DeclinedFix, Engine, FixPlan, FixRun, FixedBy, ModelCounts,
-    ModelOptions, PreviewedFix, ToolCounts, cache, unified_diff,
+    ModelOptions, PreviewedFix, ToolCounts, unified_diff,
 };
 use lighthouse_model::{Fingerprint, Preview, slashed};
 use lighthouse_protocol::ToolEvent;
 use lighthouse_report::{Aim, Apply, Incomplete};
 use lighthouse_spec::{Catalog, Rule};
+use lighthouse_store::Store;
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::{
-    Result, RuleSet, Session, check::cache_limit, descriptor::fix_plan, findings,
+    Result, RuleSet, Session, check::engine_for, descriptor::fix_plan, findings,
     rule_set::long_enough,
 };
 
@@ -383,22 +384,27 @@ impl Applied {
 /// nothing is recorded; otherwise every applied fix is recorded and the
 /// findings it removed are resolved in the store.
 pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
+    let (mut engine, notices) = engine_for(session, request.cache)?;
+    run_with(session, (&mut engine, &notices), &mut None, request)
+}
+
+/// Like [`run`] over an `engine` that has served runs before, with the notices
+/// its `assembly` left, and the store `kept` open by an earlier one.
+pub(crate) fn run_with(
+    session: &Session,
+    (engine, assembly): (&mut Engine, &[String]),
+    kept: &mut Option<Store>,
+    request: &Selection,
+) -> Result<Fixed> {
     for prefix in &request.targets.fingerprints {
         long_enough(prefix)?;
     }
     let catalog = &session.catalog;
     let root = &session.root;
-    let (engine, mut notices) = session.engine()?;
+    let mut notices = assembly.to_vec();
     let plan = fix_plan(session, &|id| engine.active(id))?;
-    let engine = engine.with_models(request.models.clone());
-    // The answers of models and the previews a run leaves are kept in the
-    // cache.
-    let engine = if request.cache {
-        engine.with_cache(cache::dir(root), cache_limit())
-    } else {
-        engine
-    };
-    let (skip, initial) = suppressed(&engine, root, catalog, request.store)?;
+    engine.set_models(request.models.clone());
+    let (skip, initial) = suppressed(engine, (root, catalog), request.store.then_some(&mut *kept))?;
     let run = FixRun {
         paths: request.targets.paths.clone(),
         rules: RuleSet::new(&request.targets.rules)?
@@ -413,7 +419,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     let mut report = engine.fix(&plan, &run)?;
     notices.extend(report.notices.iter().cloned());
     if request.store && !request.dry_run {
-        let remembered = findings::remember(root, catalog, &mut report.finished, &mut None);
+        let remembered = findings::remember(root, catalog, &mut report.finished, kept);
         notices.extend(remembered.notices);
     }
     let diff = report
@@ -515,9 +521,8 @@ fn shortest(report: &lighthouse_engine::FixReport) -> BTreeMap<&str, &str> {
 /// check itself comes back too, as the fix's first check.
 fn suppressed(
     engine: &Engine,
-    root: &std::path::Path,
-    catalog: &Catalog,
-    store: bool,
+    (root, catalog): (&Path, &Catalog),
+    store: Option<&mut Option<Store>>,
 ) -> Result<(BTreeSet<Fingerprint>, lighthouse_engine::Outcome)> {
     let checked = engine.check_project(&[], &[])?;
     let mut outcome = checked.run.clone();
@@ -526,8 +531,8 @@ fn suppressed(
         .iter()
         .map(|d| d.fingerprint.clone())
         .collect();
-    if store {
-        findings::remember(root, catalog, &mut outcome, &mut None);
+    if let Some(kept) = store {
+        findings::remember(root, catalog, &mut outcome, kept);
     } else {
         findings::apply_judgments(root, catalog, &mut outcome)?;
     }

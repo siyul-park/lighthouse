@@ -90,7 +90,7 @@ impl Orchestrator<'_> {
         phase: Phase,
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
-        if matches!(taking, Taking::Selected) {
+        if !matches!(taking, Taking::Introduced { .. }) {
             self.incomplete.extend(outcome.incomplete.iter().cloned());
             self.unasked.get_or_insert_with(|| {
                 model::unasked(outcome)
@@ -143,19 +143,15 @@ impl Orchestrator<'_> {
     /// check. Candidates live in memory only, so an error leaves the disk as it
     /// was.
     fn rounds(&mut self) -> Result<Outcome, Error> {
-        let (outcome, withheld) = self.apply_rules()?;
-        let withheld = match withheld {
-            Some(withheld) => withheld,
-            None => self.withheld(&outcome)?,
-        };
+        let outcome = self.apply_rules()?;
+        let withheld = self.withheld(&outcome)?;
         self.preview(&outcome, withheld)?;
         Ok(outcome)
     }
 
-    /// Rounds until one applies nothing, or the run stops; the run of the last
-    /// check and, when it ended because nothing was left to apply, the
-    /// proposals the run may not write over that state.
-    fn apply_rules(&mut self) -> Result<(Outcome, Option<Vec<Proposal>>), Error> {
+    /// Rounds until one applies nothing, or the run stops: the run of the last
+    /// check.
+    fn apply_rules(&mut self) -> Result<Outcome, Error> {
         let mut checked: Option<Outcome> = self.proposer.run.initial.clone();
         // The states of the texts the rounds began from: one that comes again
         // means the rounds go round.
@@ -173,21 +169,20 @@ impl Orchestrator<'_> {
                     "stopped after {} rounds: the texts are as they were at the start of an earlier round",
                     round - 1
                 ));
-                return Ok((outcome, None));
+                return Ok(outcome);
             }
-            let (proposals, declined) = self.proposals(&outcome, Phase::Rules, Taking::Selected)?;
+            let (proposals, declined) = self.proposals(&outcome, Phase::Rules, Taking::Writable)?;
             self.declined.extend(declined);
-            let proposals = self.unfrozen(proposals);
-            let (proposals, withheld): (Vec<_>, Vec<_>) =
-                proposals.into_iter().partition(|p| self.permits(p.safety));
+            let mut proposals = self.unfrozen(proposals);
+            proposals.retain(|p| self.proposer.permits(p.safety));
             if proposals.is_empty() {
-                return Ok((outcome, Some(withheld)));
+                return Ok(outcome);
             }
             checked = self.apply_round(&outcome, proposals, round)?;
             if checked.is_none() && self.rounds == round - 1 {
                 // Everything this round was rolled back: stop rather than repeat it.
                 // The graph still holds the index of the texts that were undone.
-                return Ok((self.recheck()?, None));
+                return self.recheck();
             }
             if round == MAX_ROUNDS {
                 self.notices.push(format!(
@@ -200,18 +195,21 @@ impl Orchestrator<'_> {
             Some(outcome) => outcome,
             None => self.recheck()?,
         };
-        Ok((self.watch(outcome, MAX_ROUNDS + 1)?, None))
+        self.watch(outcome, MAX_ROUNDS + 1)
     }
 
     /// The proposals over the state the rounds left that the run may not
-    /// write.
+    /// write: none when it may write every fix.
     fn withheld(&mut self, outcome: &Outcome) -> Result<Vec<Proposal>, Error> {
+        if self.proposer.permits(Safety::Unsafe) {
+            return Ok(Vec::new());
+        }
         let (proposals, declined) = self.proposals(outcome, Phase::Rules, Taking::Selected)?;
         self.declined.extend(declined);
         Ok(self
             .unfrozen(proposals)
             .into_iter()
-            .filter(|p| !self.permits(p.safety))
+            .filter(|p| !self.proposer.permits(p.safety))
             .collect())
     }
 
@@ -228,7 +226,7 @@ impl Orchestrator<'_> {
         let (written, withheld): (Vec<_>, Vec<_>) = self
             .unfrozen(proposals)
             .into_iter()
-            .partition(|p| self.permits(p.safety));
+            .partition(|p| self.proposer.permits(p.safety));
         let outcome = self.write_models(outcome, written)?;
         if !withheld.is_empty() {
             let start = self.mark();
@@ -308,18 +306,6 @@ impl Orchestrator<'_> {
             }
         }
         Ok((marks, current))
-    }
-
-    /// Whether the run may write a fix of this safety, whoever makes it: a
-    /// `safe` fix always, an `unsafe` one as the run asks (`--unsafe-fixes`,
-    /// `--no-unsafe-fixes`) or else as the project's `[fix] unsafe` says.
-    fn permits(&self, safety: Safety) -> bool {
-        safety == Safety::Safe
-            || self
-                .proposer
-                .run
-                .unsafe_fixes
-                .unwrap_or(self.proposer.engine.config.fix().unsafe_fixes)
     }
 
     /// Why the programs of `[fix] verify` do not pass over the texts of the

@@ -10,6 +10,7 @@ The operations every frontend shares, and the composition root that wires store,
 
 - `Session::load`, `find_in`, `catalog`, `registry`: the configuration, the catalog layers and the plugins of a project, found from a directory without changing the process's. What of the user's own they read is the `environment::User` they are given.
 - `check`, `Checked::render`, `Checked::report`, `fix::run`: run, narrow the report, remember the run.
+- `Warm`: a project kept loaded, whose checks and fixes share one engine.
 - `review::{list, show, history, prune, resolve}`: judgments through the store.
 - `create_rule`, `replace_rule`, `test_rules`, `validate_paths`: authoring.
 - `model::{eval, train, rebuild, attach, detach, list}`: models (they feed ml and convert store records for it). One store (the first repository's) keeps the datasets and models of a run over several.

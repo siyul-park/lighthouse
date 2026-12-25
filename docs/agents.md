@@ -40,7 +40,8 @@ the prompt and session hooks).
 
 `lighthouse mcp` serves MCP on stdio for the project found upward from the
 working directory. Config, local rules and the catalog are read on every call,
-so a rule just created is live at once. Tool failures are MCP tool errors
+so a rule just created is live at once. The server keeps one project loaded: a call that
+needs it waits while a `fix` runs, which can take minutes when a model writes the fix. Tool failures are MCP tool errors
 (`isError`) with a message to act on. `check` never calls an incomplete run
 clean: `status` is `incomplete` whenever something was not analyzed. A fix that changed
 nothing leaves out the incomplete parts of rules it was not asked about, unless one refused a
