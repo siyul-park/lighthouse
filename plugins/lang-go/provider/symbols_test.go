@@ -2,8 +2,6 @@ package provider_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strconv"
 	"testing"
 
@@ -137,7 +135,7 @@ func theString(t *testing.T, source sdk.Source) (string, *treeNode) {
 func indexSource(t *testing.T, host string) (sdk.Source, answer) {
 	t.Helper()
 	root := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(root, "example.go"), []byte(host), 0600))
+	writeFile(t, root, "example.go", host)
 	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
 		Project: sdk.ProjectRef{Root: root},
 		Units:   oneUnit([]sdk.FileRef{{Path: "example.go", Digest: "test", SourceAST: true}}),

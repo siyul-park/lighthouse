@@ -1,33 +1,9 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { MODULE_BODY } from "../src/functions.ts";
-import { Provider } from "../src/provider.ts";
 import { placed } from "./placed.ts";
 import type { Fragment } from "../src/sdk/wire.ts";
-
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
-
-/** The fragment of one file of a project made of the given files. */
-function fragmentOf(files: Record<string, string>, target: string): Fragment {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-module-body-")));
-  roots.push(root);
-  fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
-  const result = new Provider("lang-typescript", "0").index({
-    project: { root },
-    units: [{ id: target, files: [{ path: target, digest: "x" }] }],
-    files: [target],
-    context: { options: {} },
-  });
-  return result.units[0]!.fragments[0]!;
-}
+import { fragmentOf } from "./support.ts";
 
 const bodies = (fragment: Fragment) => (fragment.symbols ?? []).filter((symbol) => symbol.name === MODULE_BODY);
 

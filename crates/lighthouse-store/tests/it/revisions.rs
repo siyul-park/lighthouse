@@ -79,6 +79,7 @@ fn the_latest_revision_of_a_rule_is_the_last_one_logged_for_it() {
 #[test]
 fn a_revision_waits_for_the_write_lock_of_the_store() {
     let (dir, mut judging) = store_with(&[observed("f1", "design/a", "a.go")]);
+    let (started, starting) = mpsc::channel();
     let (appended, landed) = mpsc::channel();
     let mut other = Store::open(dir.path()).unwrap();
     let mut writer = None;
@@ -86,9 +87,12 @@ fn a_revision_waits_for_the_write_lock_of_the_store() {
         .resolve(&review("f1", Judgment::Pass), |finding| {
             // The judging store holds the lock while it asks for versions.
             writer = Some(thread::spawn(move || {
+                started.send(()).unwrap();
                 other.append_revision(revision("uid-a", None)).unwrap();
                 appended.send(()).unwrap();
             }));
+            // The wait below says something only once the writer runs.
+            starting.recv().unwrap();
             assert!(
                 landed.recv_timeout(Duration::from_millis(300)).is_err(),
                 "a revision was appended under another writer's lock"

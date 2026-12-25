@@ -1,22 +1,12 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
 import type { Source, UnitResult } from "../src/sdk/wire.ts";
-
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
+import { project } from "./support.ts";
 
 /** The unit answered for the file `name` of `text`, asked for its syntax tree. */
 function answer(name: string, text: string | Buffer, overlay?: string): UnitResult {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-")));
-  roots.push(root);
-  fs.writeFileSync(path.join(root, name), text);
+  const root = project({ [name]: text });
   const [unit] = new Provider("lang-typescript", "0").index({
     project: { root },
     units: [{ id: name, files: [{ path: name, digest: "x", sourceAst: true }] }],

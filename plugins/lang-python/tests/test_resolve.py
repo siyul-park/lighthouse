@@ -21,6 +21,7 @@ FILES = {
         "    def start(self): ...\n\n\ndef make() -> Engine: ...\n\n\nVALUE = Engine()\n"
     ),
     "pkg/extra.py": "__all__ = ['helper']\n\n\ndef helper(): ...\n\n\ndef _hidden(): ...\n",
+    "pkg/sub/__init__.py": "def here(): ...\n",
     "app.py": (
         "import pkg\nimport pkg.core as core\nfrom pkg import Engine\nfrom pkg.core import make\n"
         "from elsewhere import x\n\n\n"
@@ -144,9 +145,7 @@ class ResolverTests(unittest.TestCase):
     def test_resolver_file_of(self):
         world = World("app.py")
         self.assertEqual(world.resolver.file_of(world.decl("pkg/core.py", "Engine")), "pkg/core.py")
-        self.assertEqual(
-            world.resolver.file_of(world.decl("pkg/__init__.py", "Engine")) if False else "pkg/core.py", "pkg/core.py"
-        )
+        self.assertEqual(world.resolver.file_of(world.decl("pkg/sub/__init__.py", "here")), "pkg/sub/__init__.py")
 
     def test_resolver_attribute(self):
         world = World("app.py")

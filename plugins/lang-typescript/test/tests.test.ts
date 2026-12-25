@@ -1,33 +1,13 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
-import { Provider } from "../src/provider.ts";
+import { describe, it } from "node:test";
 import { placed } from "./placed.ts";
-
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
+import { fragmentOf } from "./support.ts";
 
 /** The calls of one test file, as `holder call`, the holder named by its title. */
 function holders(text: string): string[] {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-tests-")));
-  roots.push(root);
-  fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
-  fs.writeFileSync(path.join(root, "a.test.ts"), text);
-  const result = new Provider("lang-typescript", "0").index({
-    project: { root },
-    units: [{ id: "a.test.ts", files: [{ path: "a.test.ts", digest: "x" }] }],
-    files: ["a.test.ts"],
-    tests: ["a.test.ts"],
-    context: { options: {} },
-  });
   const name = (from: { symbol?: string; module?: string }) =>
     from.symbol === undefined ? "<module>" : from.symbol.split("::").slice(1).join("::").replace(/#.*/, "");
-  return placed(result.units[0]!.fragments[0]!)
+  return placed(fragmentOf({ "a.test.ts": text }, "a.test.ts", ["a.test.ts"]))
     .filter((reference) => reference.kind === "call")
     .map((reference) => `${name(reference.from)} ${reference.to}`);
 }

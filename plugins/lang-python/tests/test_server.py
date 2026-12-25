@@ -100,10 +100,6 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(int(head.split(b":")[1]), len(body))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class HoldTests(unittest.TestCase):
     def test_a_run_of_one_holder_is_one_group(self):
         run: Any = {"symbol": "m::run#function"}
@@ -112,3 +108,7 @@ class HoldTests(unittest.TestCase):
         for source, to in ((run, "a"), (run, "b"), ({"module": "m"}, "c"), (run, "d")):
             hold(groups, source, {"kind": "call", "to": to, "resolution": "semantic", "span": span})
         self.assertEqual([len(g["references"]) for g in groups], [2, 1, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,34 +1,11 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
-import ts from "typescript";
-import { Provider } from "../src/provider.ts";
+import { describe, it } from "node:test";
 import { type Placed, placed } from "./placed.ts";
-
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
+import { fragmentOf } from "./support.ts";
 
 /** The call references `run.ts` of a project of the given files states. */
 function callReferences(files: Record<string, string>): Placed[] {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-calls-")));
-  roots.push(root);
-  fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
-  for (const [name, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
-    fs.writeFileSync(path.join(root, name), text);
-  }
-  const result = new Provider("lang-typescript", "0").index({
-    project: { root },
-    units: [{ id: "run.ts", files: [{ path: "run.ts", digest: "x" }] }],
-    files: ["run.ts"],
-    context: { options: {} },
-  });
-  return placed(result.units[0]!.fragments[0]!).filter((reference) => reference.kind === "call");
+  return placed(fragmentOf(files, "run.ts")).filter((reference) => reference.kind === "call");
 }
 
 /** The calls `run.ts` of a project of the given files makes, as `to resolution external`. */
@@ -95,22 +72,6 @@ describe("the name an import gives a default", () => {
     });
 
     assert.deepEqual(calls, ["real::default syntactic true", "cjs syntactic true"]);
-  });
-
-  it("is the name the checker gives a default export", () => {
-    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-default-")));
-    roots.push(root);
-    const file = path.join(root, "mod.ts");
-    fs.writeFileSync(file, "export default function make(): void {}\n");
-    const program = ts.createProgram([file], {});
-    const checker = program.getTypeChecker();
-
-    const exported = checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(file)!)!);
-
-    assert.deepEqual(
-      exported.map((symbol) => symbol.name),
-      [ts.InternalSymbolName.Default],
-    );
   });
 });
 

@@ -2,9 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,7 +82,7 @@ func stemsOf(t *testing.T, goos, goarch string, files map[string]string) map[str
 	t.Helper()
 	root := t.TempDir()
 	write := func(name, body string) {
-		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(body), 0o644))
+		writeFile(t, root, name, body)
 	}
 	write("go.mod", "module example.com/p\n\ngo 1.22\n")
 	var refs []sdk.FileRef
