@@ -1,7 +1,8 @@
 # Codex CLI as an agent. A configuration layer: copy it into
-# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`, or
-# paste the table into `lighthouse.toml`; then bind it with
-# `[models] agent = "codex/<model>"`.
+# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`; for
+# `lighthouse.toml`, put `spec.` before the name of each table. Then bind it with
+# `[models] agent = "codex/<model>"`
+# and add `env` and `sandbox` for its login (docs/models.md).
 #
 # Sources (checked 2026-10-22):
 # - Context7 /openai/codex (codex-rs/exec/src/cli.rs): `codex exec`, `--json` (events to stdout as JSONL),

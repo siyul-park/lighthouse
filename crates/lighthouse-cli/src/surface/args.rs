@@ -140,7 +140,7 @@ pub(crate) struct FixOptions {
     #[arg(long, requires = "fix")]
     pub(crate) dry_run: bool,
     /// Write `unsafe` fixes, which are judgment calls, whatever makes them
-    /// (`true`), or only preview them (`false`); unset, `[fix] unsafe`
+    /// (`true`), or only preview them (`false`); unset, `[spec.fix] unsafe`
     /// decides. A preview is applied by naming its finding.
     #[arg(skip)]
     pub(crate) unsafe_fixes: Option<bool>,
@@ -152,7 +152,7 @@ pub(crate) struct FixOptions {
     )]
     #[serde(skip)]
     pub(crate) allow_unsafe: bool,
-    /// Only preview `unsafe` fixes, whatever `[fix] unsafe` says.
+    /// Only preview `unsafe` fixes, whatever `[spec.fix] unsafe` says.
     #[arg(long, requires = "fix", overrides_with = "allow_unsafe")]
     #[serde(skip)]
     pub(crate) no_unsafe_fixes: bool,

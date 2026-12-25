@@ -25,7 +25,7 @@ pub struct RuleConfig {
     pub level: Option<Severity>,
     pub params: Params,
     /// Whether generated code is checked by this rule; `None` leaves it to
-    /// the project's `generated.check` and the rule's scope.
+    /// the rule's scope.
     pub generated: Option<bool>,
     /// The models that judge this rule, before the project's
     /// `models.classification`.
@@ -36,7 +36,7 @@ pub struct RuleConfig {
     /// The safety every fix of this rule has, whoever makes it, whatever
     /// the rule and the provider claim.
     pub safety: Option<Safety>,
-    /// How `lighthouse eval` judges this rule's check.
+    /// How `lighthouse rule eval` judges this rule's check.
     pub evaluation: Option<Evaluation>,
     /// The layers that set the level, in the order they applied; empty for a
     /// rule not resolved from a project.
@@ -81,7 +81,7 @@ pub enum Stage {
     Extends,
     /// The `rules` of the resolved project.
     Project,
-    /// An `[[overrides]]` entry the file matched.
+    /// An `[[spec.overrides]]` entry the file matched.
     Override,
 }
 
@@ -155,7 +155,7 @@ pub struct RuleDetail {
     #[serde(default, skip_serializing_if = "Params::is_empty")]
     pub params: Params,
     /// Check generated code with this rule (`true`) or not (`false`),
-    /// whatever the rule's scope and the project's `generated.check` say.
+    /// whatever the rule's scope says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) generated: Option<bool>,
     /// The model, or the route of several, that judges this rule, before
@@ -173,7 +173,7 @@ pub struct RuleDetail {
     /// until `--unsafe-fixes`. Where layers disagree, `unsafe` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) safety: Option<Safety>,
-    /// How `lighthouse eval` judges this rule's check.
+    /// How `lighthouse rule eval` judges this rule's check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) evaluation: Option<Evaluation>,
 }

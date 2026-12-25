@@ -93,7 +93,7 @@ impl Descriptor {
         let how = match (fix.why, fix.written) {
             (Some(why), _) => format!(", not running: {why}"),
             (None, Some(false)) => ", previewed; apply each preview by its fingerprint".to_owned(),
-            (None, Some(true)) => ", written under `[fix] unsafe`".to_owned(),
+            (None, Some(true)) => ", written under `[spec.fix] unsafe`".to_owned(),
             (None, None) => String::new(),
         };
         let next = match fix.why {
@@ -118,7 +118,7 @@ pub struct FixInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub why: Option<Unavailable>,
     /// Whether an `unsafe` fix run without `--unsafe-fixes` is written
-    /// (`[fix] unsafe`) or previewed. Absent for a `safe` fix.
+    /// (`[spec.fix] unsafe`) or previewed. Absent for a `safe` fix.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub written: Option<bool>,
     #[serde(flatten)]

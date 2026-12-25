@@ -282,7 +282,7 @@ fn commit(
     }
     let dir = local_dir(&root);
     Catalog::write_local(&dir, name, &text)?;
-    let mut note = "enable the rule with `extends = [\"local/recommended\"]` or a [rules] entry if it is not on yet".to_owned();
+    let mut note = "enable the rule with `extends = [\"local/recommended\"]` or an entry in [spec.rules] if it is not on yet".to_owned();
     let uid = doc
         .pointer("/metadata/uid")
         .and_then(Value::as_str)

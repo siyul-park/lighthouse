@@ -68,7 +68,7 @@ pub enum Capability {
     /// reads them. A rule that requires it is not applicable to a language without it,
     /// with a notice.
     Calls,
-    /// Symbols carry an [`Symbol::extent`]: the full declaration range.
+    /// Symbols carry an `extent`: the full declaration range.
     Extent,
     /// Every reference to a symbol is stated: signatures, fields and
     /// receivers included, so a rename cannot miss one.

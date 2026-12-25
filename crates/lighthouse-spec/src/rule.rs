@@ -566,7 +566,7 @@ impl RuleSpec {
     /// it and the rule authors `error`, and then as far as its `safety`
     /// allows; every other fix, a model's among them, is `unsafe`. A
     /// provider's claim can make it `unsafe`, never `safe` again. The
-    /// project's `[rules."<id>"] safety` replaces all of that in the fix plan.
+    /// project's `[spec.rules."<id>"] safety` replaces all of that in the fix plan.
     pub fn fix_safety(&self) -> Safety {
         match self.primary_fix() {
             Some(fix) if fix.deterministic() && self.severity == Some(Severity::Error) => {

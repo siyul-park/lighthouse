@@ -32,7 +32,7 @@ pub struct ModelsSpec {
     /// The model (`<provider>/<model>`), or the route of several, that fixes
     /// by changing files: a headless agent run as a `command` without a
     /// `protocol`, in a scratch copy of the project. It makes the fixes of
-    /// the rules `[fix] rules` lists, unless a rule binds its own
+    /// the rules `[spec.fix] rules` lists, unless a rule binds its own
     /// `agent`. A request moves to the next model of a route when one fails.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) agent: Option<Names>,
@@ -95,7 +95,7 @@ impl Names {
     }
 }
 
-/// How a rule's check is judged by `lighthouse eval`. A policy, not a
+/// How a rule's check is judged by `lighthouse rule eval`. A policy, not a
 /// meaning: changing it moves no meaning version.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

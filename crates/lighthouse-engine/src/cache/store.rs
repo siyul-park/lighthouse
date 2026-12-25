@@ -29,7 +29,7 @@ const IGNORE: &str = "*\n";
 const SCHEMA: i64 = 3;
 
 /// The size, in bytes, the cache directory is kept under, the databases and
-/// what plugins keep together: 256 MB. See [`fit`](super::fit).
+/// what plugins keep together: 256 MB. See `fit`.
 pub const DEFAULT_LIMIT: u64 = 256 << 20;
 
 /// Free pages a write returns to the system: the cost of a run stays bounded,

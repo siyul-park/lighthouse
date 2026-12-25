@@ -1,4 +1,4 @@
-//! OpenAI's API (https://platform.openai.com/docs/api-reference). One
+//! OpenAI's API (<https://platform.openai.com/docs/api-reference>). One
 //! function per operation used, named by its operationId in snake_case. The
 //! types are `async-openai`'s, generated from OpenAI's OpenAPI spec; only its
 //! type features are enabled, and the HTTP is this crate's [`Client`].

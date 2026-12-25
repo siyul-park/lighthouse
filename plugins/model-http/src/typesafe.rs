@@ -1,4 +1,4 @@
-//! TypeSafe's API (https://docs.typesafe.ai/api). One function per operation
+//! TypeSafe's API (<https://docs.typesafe.ai/api>). One function per operation
 //! used. The docs title the endpoint "evaluation" and give no operationId, so
 //! the path names it: `systemone`. The bodies are the protocol's
 //! [`SystemOneRequest`] and [`SystemOneResponse`], System One's own.

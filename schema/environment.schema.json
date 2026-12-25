@@ -117,7 +117,7 @@
               "type": "null"
             }
           ],
-          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe rules `[fix] rules` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
+          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe rules `[spec.fix] rules` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
         },
         "budget": {
           "description": "Requests a run may send to models that cost something; the subjects\nof the rest are left to review. Default: 200.",
@@ -184,7 +184,7 @@
     },
     "ProviderSpec": {
       "additionalProperties": false,
-      "description": "A provider of models as the project writes it, under\n`[models.providers.<name>]`. A model is named `<provider>/<model>`.\n\nA provider is reached by exactly one of `url` (HTTP), `command` (a stdio\nprocess) and `plugin` (an rpc plugin); the only exception is a `protocol`\nof `openai` or `typesafe` alone, which is HTTP at that protocol's own\nservice. Fields that belong to one reach are refused on the others.",
+      "description": "A provider of models as the project writes it, under\n`models.providers.<name>`. A model is named `<provider>/<model>`.\n\nA provider is reached by exactly one of `url` (HTTP), `command` (a stdio\nprocess) and `plugin` (an rpc plugin); the only exception is a `protocol`\nof `openai` or `typesafe` alone, which is HTTP at that protocol's own\nservice. Fields that belong to one reach are refused on the others.",
       "properties": {
         "body": {
           "additionalProperties": true,
@@ -276,7 +276,7 @@
               "type": "null"
             }
           ],
-          "description": "`command` only: what the program may reach besides the project's\n`[sandbox]`. A provider whose `sandbox.network` lists a host is remote."
+          "description": "`command` only: what the program may reach besides the project's\n`[spec.sandbox]`. A provider whose `sandbox.network` lists a host is remote."
         },
         "timeout": {
           "description": "How long one request may take, such as `90s`: a run of a `command`\n(default 2m, 10m for `agent`) or an HTTP request of a `url` provider\n(default 2m; reasoning models may need `10m`). A `plugin` provider has\nnone: a plugin is not told one.",
@@ -312,7 +312,7 @@
     },
     "Sandbox": {
       "additionalProperties": false,
-      "description": "What a program may reach besides what the project's `[sandbox]` lets every\nprogram reach: its lists are added to the project's.",
+      "description": "What a program may reach besides what the project's `[spec.sandbox]` lets every\nprogram reach: its lists are added to the project's.",
       "properties": {
         "network": {
           "description": "Hosts the program may reach, through the proxy of the run: a name, or\n`*.suffix` for every host below it, either with `:port`.",
@@ -333,7 +333,7 @@
     },
     "SandboxSpec": {
       "additionalProperties": false,
-      "description": "The `sandbox` table of a project: every program Lighthouse runs for it\n(command checks, fixers, formatters, `[fix] verify`, agents and command\nproviders) runs under the OS sandbox. It reads everything but the secrets\nof the user and the project, writes only its scratch place, and reaches no\nnetwork but the hosts listed here and in its provider.",
+      "description": "The `sandbox` table of a project: every program Lighthouse runs for it\n(command checks, fixers, formatters, `[spec.fix] verify`, agents and command\nproviders) runs under the OS sandbox. It reads everything but the secrets\nof the user and the project, writes only its scratch place, and reaches no\nnetwork but the hosts listed here and in its provider.",
       "properties": {
         "enabled": {
           "description": "Whether programs run in the sandbox. Default: `true`. `false` runs\nprograms with your full access, and every run says so.",
@@ -343,7 +343,7 @@
           ]
         },
         "network": {
-          "description": "The hosts that command checks and `[fix] verify` commands may reach,\nthrough the proxy of the run: a name, or `*.suffix` for every host\nbelow it, either with `:port`. A provider lists its own. Default: none.",
+          "description": "The hosts that command checks and `[spec.fix] verify` commands may reach,\nthrough the proxy of the run: a name, or `*.suffix` for every host\nbelow it, either with `:port`. A provider lists its own. Default: none.",
           "items": {
             "type": "string"
           },
@@ -353,7 +353,7 @@
           ]
         },
         "write": {
-          "description": "The places besides their own that command checks and `[fix] verify`\ncommands may write: paths below the project, or below the home\ndirectory with `~/` in front, such as `target` or `~/.cargo/registry`.\nNever a secret. Default: none.",
+          "description": "The places besides their own that command checks and `[spec.fix] verify`\ncommands may write: paths below the project, or below the home\ndirectory with `~/` in front, such as `target` or `~/.cargo/registry`.\nNever a secret. Default: none.",
           "items": {
             "type": "string"
           },

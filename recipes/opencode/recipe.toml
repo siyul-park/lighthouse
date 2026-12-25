@@ -1,7 +1,8 @@
 # opencode as an agent. A configuration layer: copy it into
-# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`, or
-# paste the table into `lighthouse.toml`; then bind it with
-# `[models] agent = "opencode/<provider>/<model>"`.
+# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`; for
+# `lighthouse.toml`, put `spec.` before the name of each table. Then bind it with
+# `[models] agent = "opencode/<provider>/<model>"`
+# and add `env` and `sandbox` for its login (docs/models.md).
 #
 # Sources (checked 2026-10-22):
 # - `opencode run --help`, opencode 1.19.3: `--pure`, `--format json`, `--model provider/model`; the

@@ -1,4 +1,4 @@
-//! The permission to fix by a model: the rules `[fix] rules` lists
+//! The permission to fix by a model: the rules `[spec.fix] rules` lists
 //! that an agent can be given.
 
 use std::collections::BTreeSet;
@@ -35,7 +35,9 @@ pub(crate) fn permitted(
         ids: listed.into_iter().filter(fixable).collect(),
         notices: unmatched
             .into_iter()
-            .map(|pattern| format!("`[fix] rules` lists `{pattern}`, which matches no active rule"))
+            .map(|pattern| {
+                format!("`[spec.fix] rules` lists `{pattern}`, which matches no active rule")
+            })
             .collect(),
     })
 }

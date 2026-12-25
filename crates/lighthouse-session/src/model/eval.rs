@@ -1,4 +1,4 @@
-//! `lighthouse eval`: runs the checks of a rule, and of a candidate beside
+//! `lighthouse rule eval`: runs the checks of a rule, and of a candidate beside
 //! it, on the repositories its labels come from, and hands what they found to
 //! the host's evaluation (`lighthouse_ml::eval`). The model a revision
 //! attached, and the one `--model` names, are layers laid over the run of the

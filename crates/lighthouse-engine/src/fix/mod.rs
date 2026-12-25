@@ -278,7 +278,7 @@ impl CommandRun {
 pub struct FixBinding {
     /// What serves the rule.
     pub fixer: FixedBy,
-    /// The effective safety of the fix at best, [`RuleSpec::fix_safety`]: what
+    /// The effective safety of the fix at best, `RuleSpec::fix_safety`: what
     /// the fixer claims can only be as safe as this, unless the project gives
     /// the rule a safety of its own (see [`FixPlan::with_safety`]).
     pub cap: Safety,

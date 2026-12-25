@@ -885,7 +885,7 @@
     },
     "policy": {
       "additionalProperties": false,
-      "description": "How a rule's check is judged by `lighthouse eval`. A policy, not a\nmeaning: changing it moves no meaning version.",
+      "description": "How a rule's check is judged by `lighthouse rule eval`. A policy, not a\nmeaning: changing it moves no meaning version.",
       "properties": {
         "precision": {
           "default": 0.9,

@@ -44,7 +44,7 @@
         },
         {
           "const": "extent",
-          "description": "Symbols carry an [`Symbol::extent`]: the full declaration range.",
+          "description": "Symbols carry an `extent`: the full declaration range.",
           "type": "string"
         },
         {
@@ -70,7 +70,7 @@
       ]
     },
     "CelFix": {
-      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `params` and the check's\n`variables`. An empty list proposes no edit.",
+      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees\n`request.finding`, `object` (what the check selected), `request.file`,\n`params` and the `variables` of the check. An empty list proposes no edit.",
       "properties": {
         "edits": {
           "type": "string"
@@ -368,7 +368,7 @@
               "type": "null"
             }
           ],
-          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
+          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[spec.fix] verify` program."
         },
         "reads": {
           "description": "The files of the project the program reads, as globs of\nproject-relative paths; what the language providers say they read is\nadded, with what a directory they read holds. Its author is trusted, as\nwith `independent`: a clean answer is kept while these stay as they\nare. Only for a check.",
@@ -386,7 +386,7 @@
               "type": "null"
             }
           ],
-          "description": "What it may reach besides the project's `[sandbox]`."
+          "description": "What it may reach besides the project's `[spec.sandbox]`."
         },
         "sarif": {
           "anyOf": [
@@ -426,7 +426,7 @@
           ]
         },
         "timeout": {
-          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
+          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[spec.fix] verify` program.",
           "type": [
             "string",
             "null"
@@ -490,7 +490,7 @@
               "type": "null"
             }
           ],
-          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
+          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[spec.fix] verify` program."
         },
         "reads": {
           "description": "The files of the project the program reads, as globs of\nproject-relative paths; what the language providers say they read is\nadded, with what a directory they read holds. Its author is trusted, as\nwith `independent`: a clean answer is kept while these stay as they\nare. Only for a check.",
@@ -508,7 +508,7 @@
               "type": "null"
             }
           ],
-          "description": "What it may reach besides the project's `[sandbox]`."
+          "description": "What it may reach besides the project's `[spec.sandbox]`."
         },
         "sarif": {
           "anyOf": [
@@ -559,7 +559,7 @@
           ]
         },
         "timeout": {
-          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
+          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[spec.fix] verify` program.",
           "type": [
             "string",
             "null"
@@ -746,7 +746,7 @@
               "type": "integer"
             },
             "requires": {
-              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "description": "Provider capabilities the fix needs, besides those its edits\nimply; without them it is declined.",
               "items": {
                 "$ref": "#/$defs/Capability"
               },
@@ -778,7 +778,7 @@
               "type": "integer"
             },
             "requires": {
-              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "description": "Provider capabilities the fix needs, besides those its edits\nimply; without them it is declined.",
               "items": {
                 "$ref": "#/$defs/Capability"
               },
@@ -802,7 +802,7 @@
         },
         {
           "$ref": "#/$defs/ModelFix",
-          "description": "An agent that edits fixes the finding, and the checks accept the\nresult or not. The project lists the rules this applies to\n(`[fix] rules`); a listed rule without a fix of its own has\nthis one with the defaults.",
+          "description": "An agent that edits fixes the finding, and the checks accept the\nresult or not. The project lists the rules this applies to\n(`[spec.fix] rules`); a listed rule without a fix of its own has\nthis one with the defaults.",
           "properties": {
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
@@ -810,7 +810,7 @@
               "type": "integer"
             },
             "requires": {
-              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "description": "Provider capabilities the fix needs, besides those its edits\nimply; without them it is declined.",
               "items": {
                 "$ref": "#/$defs/Capability"
               },
@@ -840,7 +840,7 @@
           "type": "integer"
         },
         "requires": {
-          "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+          "description": "Provider capabilities the fix needs, besides those its edits\nimply; without them it is declined.",
           "items": {
             "$ref": "#/$defs/Capability"
           },
@@ -988,7 +988,7 @@
               "type": "null"
             }
           ],
-          "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
+          "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[spec.fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
         }
       },
       "type": "object"
@@ -1220,7 +1220,7 @@
     },
     "Sandbox": {
       "additionalProperties": false,
-      "description": "What a program may reach besides what the project's `[sandbox]` lets every\nprogram reach: its lists are added to the project's.",
+      "description": "What a program may reach besides what the project's `[spec.sandbox]` lets every\nprogram reach: its lists are added to the project's.",
       "properties": {
         "network": {
           "description": "Hosts the program may reach, through the proxy of the run: a name, or\n`*.suffix` for every host below it, either with `:port`.",
@@ -1407,7 +1407,7 @@
         },
         {
           "const": "event",
-          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `span` and the function it is in (`function`).",
+          "description": "A body event of a function (an error compared with `==`,\nasserted or formatted): one finding per event, at the event. The event has\nits `kind`, `detail`, `span` and the function it is in (`function`).",
           "type": "string"
         },
         {
