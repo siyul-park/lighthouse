@@ -13,8 +13,9 @@ spec:
     simplified rather than hidden in a one-use parameter object.
   scope:
     subject: symbol
-  requirement: A function SHOULD NOT exceed the configured number of parameters or
-    results for its role.
+  requirement: >-
+    A function SHOULD NOT have more parameters or results than the limit for its
+    role (`limits`).
   severity: warn
   params:
     properties:
@@ -99,15 +100,6 @@ spec:
       expression: |-
         size(variables.hidden) == 0 ? '' : ' (' + variables.hidden.map(h, string(h.fields) + ' in ' + h.struct).join(', ')
           + ' counted from structs used only here)'
-    - name: reachable
-      expression: |-
-        object.language == 'go' && object.visibility != 'private' && (object.kind == 'function'
-            || (object.kind == 'method' && (object.owner == null || object.owner.visibility != 'private')))
-    - name: exposed
-      expression: |-
-        variables.reachable ? (object.params + object.results)
-            .filter(t, t.symbol != '' && !t.exported)
-        : []
     - name: found
       expression: |-
         (object.metrics.measured && 'params' in params.kinds && variables.role_limits.params >= 0 && variables.effective_param_count > variables.role_limits.params
@@ -131,7 +123,6 @@ spec:
       max: variables.first.max
       role: object.role
       hidden: variables.hidden
-      types: variables.exposed.map(t, t.text)
     identity:
       subject: object.id
   languages:

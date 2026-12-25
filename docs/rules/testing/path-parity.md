@@ -6,7 +6,7 @@
 
 *Cache, fallback, protocol, platform, or implementation paths may drift independently despite passing their local tests.*
 
-When multiple execution paths implement the same public contract, tests SHOULD prove parity across those paths.
+Execution paths that implement one public contract SHOULD be tested for parity.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 

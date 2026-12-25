@@ -6,10 +6,10 @@ metadata:
   uid: 34721c4f-e430-4b9a-863a-4ac3f8c96174
 spec:
   title: Functions belong with the behavior they use
-  context: A free function that uses several members of one type may be that type's
-    behavior. This is a low-precision review candidate, not a deterministic finding.
-    Constructors and entry points are excluded; exported functions are excluded unless
-    a project explicitly opts them in.
+  context: >-
+    A free function that uses several members of one type may be that type's
+    behavior. This is a low-precision review candidate, not a deterministic
+    finding. Constructors, entry points and exported functions are excluded.
   scope:
     subject: symbol
   languages:
@@ -17,37 +17,19 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A function SHOULD live with the type whose behavior it principally
-    uses; a function SHOULD NOT be placed elsewhere merely by historical accident.
+  requirement: >-
+    A function SHOULD live with the type whose behavior it mainly uses.
   severity: info
   params:
     properties:
-      kinds:
-        type: array
-        items:
-          type: string
-          enum:
-          - type
-        default: []
-        description: Review feature envy against a type (`type`).
-      envy:
-        type: object
-        properties:
-          min_members:
-            type: integer
-          min_statements:
-            type: integer
-          include_exported:
-            type: boolean
-        default:
-          min_members: 3
-          min_statements: 3
-          include_exported: false
-        description: 'What makes a function a candidate for `envy`. `min_members`:
-          Fewest distinct members of the type the function must use. `min_statements`:
-          Fewest statements a function must have to be judged. `include_exported`:
-          Also judge exported functions, whose callers outside the module would have
-          to change.'
+      min_members:
+        type: integer
+        default: 3
+        description: Fewest distinct members of the type the function must use.
+      min_statements:
+        type: integer
+        default: 3
+        description: Fewest statements a function must have to be judged.
     additionalProperties: false
   check:
     type: cel
@@ -71,17 +53,15 @@ spec:
       expression: variables.members.map(m, m.name).distinct().sort()
     - name: envied
       expression: >-
-        'type' in params.kinds && object.kind == 'function' && !(object.name in ['main', 'init'])
-          && (object.visibility == 'private' || params.envy.include_exported) && object.role != 'constructor'
-          && size(object.references) == 0 && object.statements >= params.envy.min_statements
-          && size(variables.types) == 1 && size(variables.member_names) >= params.envy.min_members
+        object.kind == 'function' && !(object.name in ['main', 'init'])
+          && object.visibility == 'private' && object.role != 'constructor'
+          && size(object.references) == 0 && object.statements >= params.min_statements
+          && size(variables.types) == 1 && size(variables.member_names) >= params.min_members
           && !object.startup && variables.members[0].module == object.module
     - name: target
       expression: >-
         variables.envied
           ? variables.types[0].substring(variables.types[0].lastIndexOf('::') + 2).split('#')[0] : ''
-    - name: matched
-      expression: "variables.envied ? ['type'] : []"
     where: 'false'
     abstain: variables.envied
     message: |-
@@ -90,7 +70,6 @@ spec:
            + ') only; consider a method of ' + variables.target
          : '' }}
     evidence:
-      kind: 'size(variables.matched)>0 ? variables.matched[0] : '''''
       target: 'variables.envied ? variables.types[0] : '''''
       members: 'variables.envied ? variables.member_names : []'
     identity:
@@ -116,9 +95,6 @@ spec:
         int {\n\tn := len(s.items)\n\tn += s.total\n\tn += s.extra\n\treturn n\n}"
     expect:
     - line: 11
-    params:
-      kinds:
-      - type
   - name: envy-go-uses-members-of-two-types
     language: go
     kind: valid
@@ -143,9 +119,6 @@ spec:
         	n += c.hits
         	return n
         }
-    params:
-      kinds:
-      - type
     canonical: true
   - name: envy-go-uses-too-few-members
     language: go
@@ -171,9 +144,6 @@ spec:
         }
 
         func format(s *Store) int { return len(s.items) }
-    params:
-      kinds:
-      - type
     canonical: false
   - name: envy-rust-uses-three-fields-of-one-type
     language: rust
@@ -201,9 +171,6 @@ spec:
         }
     expect:
     - line: 13
-    params:
-      kinds:
-      - type
   - name: envy-rust-matches-over-the-variants-of-an-enum
     language: rust
     kind: valid
@@ -232,9 +199,6 @@ spec:
                 _ => Some(Level::Info),
             }
         }
-    params:
-      kinds:
-      - type
     canonical: true
   - name: envy-go-names-the-type-itself
     language: go
@@ -261,9 +225,6 @@ spec:
         	n += s.extra
         	return n
         }
-    params:
-      kinds:
-      - type
     canonical: false
   - name: envy-rust-free-function-builds-the-type
     language: rust
@@ -291,9 +252,6 @@ spec:
             store.extra = store.total;
             store
         }
-    params:
-      kinds:
-      - type
     canonical: false
   - name: envy-rust-names-the-type-but-returns-another-value
     language: rust
@@ -322,16 +280,10 @@ spec:
             n += store.extra;
             n
         }
-    params:
-      kinds:
-      - type
     canonical: false
   - name: envy-typescript-uses-three-fields-of-one-type
     language: typescript
     kind: invalid
-    params:
-      kinds:
-      - type
     files:
     - path: example.ts
       body: |-
@@ -356,9 +308,6 @@ spec:
   - name: envy-typescript-uses-members-of-two-types
     language: typescript
     kind: valid
-    params:
-      kinds:
-      - type
     files:
     - path: example.ts
       body: |-
@@ -382,9 +331,6 @@ spec:
   - name: envy-typescript-uses-too-few-members
     language: typescript
     kind: valid
-    params:
-      kinds:
-      - type
     files:
     - path: example.ts
       body: |-
@@ -402,9 +348,6 @@ spec:
   - name: python-envies-three-fields-of-one-type
     language: python
     kind: invalid
-    params:
-      kinds:
-      - type
     files:
     - path: stats/summary.py
       body: |-
@@ -428,9 +371,6 @@ spec:
   - name: python-uses-members-of-two-types
     language: python
     kind: valid
-    params:
-      kinds:
-      - type
     files:
     - path: stats/summary.py
       body: |-

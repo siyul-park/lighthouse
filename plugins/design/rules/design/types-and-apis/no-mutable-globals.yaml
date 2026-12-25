@@ -5,16 +5,21 @@ metadata:
   name: design/no-mutable-globals
   uid: 4d4d9ed4-61c3-42b6-a609-80a12af81871
 spec:
-  title: Mutable state has an explicit owner
-  context: Mutable globals hide who owns lifecycle and concurrency. A local or instance
-    owner makes mutation and synchronization explicit.
+  title: Mutable state does not live in globals
+  context: >-
+    Mutable globals hide who owns lifecycle and concurrency. A local or instance
+    owner makes mutation and synchronization explicit. TypeScript's exported
+    `let` and `var` are reported; whether any other global holds application
+    state is for a model to judge, and `design/no-reassigned-globals` reports a
+    Go variable that is assigned later.
   scope:
     subject: symbol
   languages:
     go: {}
     typescript: {}
-  requirement: Mutable global variables SHOULD NOT be used for application state;
-    state should be owned by an instance with a clear synchronization strategy.
+  requirement: >-
+    Application state SHOULD NOT live in a mutable global; an instance owns it
+    and synchronizes its use.
   severity: warn
   check:
     type: cel
@@ -22,22 +27,16 @@ spec:
     where: object.kind == "var" && object.owner == null && object.visibility != "private"
       && object.language == "typescript" && !object.name.startsWith("Err")
     abstain: |-
-      !object.test && !object.generated && ((object.kind == 'var' && object.owner == null)
-          || (object.kind == 'type' && size(object.members) > 0 && !object.data_only))
+      !object.test && !object.generated && object.kind == 'var' && object.owner == null
     message: "{{ object.visibility != 'private' ? 'exported ' : '' }}variable {{ object.name }}
       is mutable package state anyone can assign; keep it private and expose it through
       its owner"
     evidence:
-      kind: "'global'"
-      kinds: "['global']"
       symbol: object.id
       module: object.module
   provenance:
     wasDerivedFrom:
     - 'gochecknoglobals: https://github.com/leighmcculloch/gochecknoglobals'
-    - Martin, Clean Code (2008), ch. 6 Data/object anti-symmetry
-    - Martin, Clean Code (2008), ch. 6 DTOs, active records
-    - Martin, Clean Code (2008), ch. 6 Hybrids
     - Martin, Clean Code (2008), ch. 11 Globals, singletons
   examples:
   - name: go-global-is-left-to-review

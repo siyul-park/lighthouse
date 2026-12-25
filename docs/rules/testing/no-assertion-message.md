@@ -4,7 +4,7 @@
 
 `testing/no-assertion-message` · test · warn · cel · go, python, rust, typescript
 
-*A message that names the input stands in for a missing structure: one table case for each input, or one expectation for the whole result, so that the assertion's own diff shows what differs. A message also drifts from the code it describes. A call passes one when an argument is bound to a parameter named in `message_parameters`, so only calls whose callee the language provider resolves are judged. The `fail` of Node's and Chai's `assert`, whose message is the whole statement, is left out. Python's `assert x, "message"` is a statement, not a call, and is not covered. Neither is `unittest` (`self.assertEqual(a, b, "m")`), whose declarations the Python provider does not read, so Python has no default library: name the project's own helpers in `assertions`. Rust's assertion macros are not calls of a declaration either. A project decides whether it wants this rule: set `enabled`.*
+*A message that names the input stands in for a missing structure: one table case for each input, or one expectation for the whole result, so that the assertion's own diff shows what differs. A message also drifts from the code it describes. A call passes one when an argument is bound to a parameter named in `message_parameters`, so only calls whose callee the language provider resolves are judged. The `fail` of Node's and Chai's `assert`, whose message is the whole statement, is left out. Python's `assert x, "message"` is a statement, not a call, and is not covered. Neither is `unittest` (`self.assertEqual(a, b, "m")`), whose declarations the Python provider does not read, so Python has no default library: name the project's own helpers in `assertions`. Rust's assertion macros are not calls of a declaration either. The rule is off until a project turns it on (`testing/strict` does).*
 
 A test SHOULD NOT pass a failure message to an assertion call.
 
@@ -13,10 +13,9 @@ Derived from: https://github.com/siyul-park/lighthouse/issues/22; Lighthouse, do
 | param | default | meaning |
 | --- | --- | --- |
 | `assertions` | `[]`; go: `["^github\\.com/stretchr/testify/(assert\|require)::"]`; typescript: `["^chai::(assert\|expect)(::\|$)","^(node:)?assert(/strict)?(::\|$)","^vitest::(assert\|expect)(::\|$)"]` | Regular expressions on the qualified names of the functions of the assertion libraries. |
-| `enabled` | `false` | Report assertion calls that pass a failure message. |
 | `message_parameters` | `[]`; go: `["msgAndArgs","msg"]`; python: `["msg"]`; typescript: `["message"]` | Names of the parameters that take a failure message, as the libraries declare them. |
 
-invalid with `assertions: ["^assert::"]`, `enabled: true`:
+invalid with `assertions: ["^assert::"]`:
 
 ```go invalid store_test.go
 package store_test
@@ -34,7 +33,7 @@ func TestGet(t *testing.T) {
 }
 ```
 
-valid with `assertions: ["^assert::"]`, `enabled: true`:
+valid with `assertions: ["^assert::"]`:
 
 ```go valid store_test.go
 package store_test

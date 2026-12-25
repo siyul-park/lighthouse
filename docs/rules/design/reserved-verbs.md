@@ -4,9 +4,9 @@
 
 `design/reserved-verbs` · symbol · warn · cel · cel, go, python, rust, typescript
 
-*The configured verb list follows the project convention. A function that starts with a verb and returns a boolean is a query; one that starts with it and returns something else is for a model to judge, since the rule depends on behavior, not only a name prefix.*
+*The verb list follows the project convention. A result does not make a function a query: an action may report its success (`Publish() bool`, as `HashSet::insert` does). So a model judges every function that starts with a verb and returns something.*
 
-Configured action verbs SHOULD name actions or state transitions, not queries that return a boolean or report current state.
+A function name that starts with an action verb (`verbs`) SHOULD name an action or state change, not a query.
 
 Derived from: Lighthouse, docs/principles/design.md#naming
 

@@ -16,9 +16,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A function SHOULD NOT be a high fan-in/fan-out dependency hub or an
-    oversized coordinator; such functions deserve review for responsibility and change
-    propagation.
+  requirement: >-
+    A function SHOULD NOT be a large hub: many callers and many callees, or many
+    callees and few callers (`hub`).
   severity: warn
   params:
     properties:
@@ -47,7 +47,7 @@ spec:
         description: 'What marks a dependency hub or a high fan-out coordinator. `fan_in`:
           Callers that, with `fan_out` and `statements`, mark a dependency hub. `fan_out`:
           Callees of a dependency hub. `statements`: Statement count of a dependency
-          hub. `coordinator_fan_out`: Callees that, with the other `coordinator*` options,
+          hub. `coordinator_fan_out`: Callees that, with the other `coordinator*` params,
           mark a coordinator. `coordinator_max_fan_in`: Most callers a coordinator may
           have. `coordinator_statements`: Statement count of a coordinator.'
     additionalProperties: false
@@ -75,7 +75,6 @@ spec:
     message: "{{ 'function ' + object.name + ' is ' + variables.first.what + ': fan-in=' + string(variables.metrics.fan_in)
       + ' fan-out=' + string(variables.metrics.fan_out) }}"
     evidence:
-      kind: "'hub'"
       fan_in: variables.metrics.fan_in
       fan_out: variables.metrics.fan_out
       statements: variables.metrics.statements

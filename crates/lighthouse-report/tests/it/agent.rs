@@ -171,7 +171,12 @@ fn full_agent_json_is_one_object_of_tagged_records() {
     assert_eq!(coupling["symbol"], "jit::compile#function");
     assert_eq!(coupling["location"]["line"], 350);
     assert_eq!(coupling["evidence"]["fan_out"], 14);
-    assert!(coupling["requirement"].as_str().unwrap().contains("fan"));
+    assert!(
+        coupling["requirement"]
+            .as_str()
+            .unwrap()
+            .contains("callees")
+    );
     assert!(
         coupling["resolve"].is_object(),
         "a heuristic finding asks for review whatever its severity"

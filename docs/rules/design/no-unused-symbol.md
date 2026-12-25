@@ -2,17 +2,17 @@
 
 # Unused private symbols are removed
 
-`design/no-unused-symbol` · symbol · error · cel · cel, go, python, rust, typescript
+`design/no-unused-symbol` · symbol · error · cel · cel, go, python, typescript
 
 *A private symbol that is not called or referenced is dead code. Interface declarations, bodyless functions, generated declarations and test fixtures are not unused implementations; Rust dead-code analysis stays with rustc because it understands type positions and macro arguments.*
 
-An unused private function, method, variable or other configured symbol MUST be removed unless it is a fixture, an entry point, or a declaration implemented elsewhere.
+An unused private symbol of a checked kind (`symbols`) MUST be removed, unless it is a fixture, an entry point or implemented elsewhere.
 
 Derived from: Martin, Clean Code (2008), G9 Dead Code; Martin, Clean Code (2008), F4 Dead Function; Martin, Clean Code (2008), G12 Clutter; Martin, Clean Code (2008), ch. 12 Beck's four rules; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
 | param | default | meaning |
 | --- | --- | --- |
-| `symbols` | `["function","method","var"]`; rust: `[]` | Private symbol kinds checked for dead code. |
+| `symbols` | `["function","method","var"]` | Private symbol kinds checked for dead code. |
 
 ```go invalid
 package sample
@@ -33,4 +33,4 @@ func Run() int { return helper() }
 func helper() int { return 1 }
 ```
 
-Also: rust, cel, typescript, python
+Also: cel, typescript, python

@@ -6,7 +6,7 @@
 
 *Parameter and result limits follow the dominant language linter and the function’s role. Receivers, tests, entry points and interface implementations have specific exemptions; structs used only by one function count by their required fields. A constructor assembles a type, so its limit is higher; a signature is simplified rather than hidden in a one-use parameter object.*
 
-A function SHOULD NOT exceed the configured number of parameters or results for its role.
+A function SHOULD NOT have more parameters or results than the limit for its role (`limits`).
 
 Derived from: revive argument-limit 8: https://revive.run/r#argument-limit; clippy too_many_arguments 7: https://doc.rust-lang.org/clippy/lint_configuration.html; Sonar S107 7; detekt LongParameterList 5 and 6; ESLint max-params 3; revive function-result-limit 3: https://revive.run/r#function-result-limit; gocritic tooManyResultsChecker 5: https://go-critic.com/overview.html#toomanyresultschecker; Martin, Clean Code (2008), F1 Too Many Arguments; Martin, Clean Code (2008), G8 Too Much Information; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Introduce Parameter Object, Middle Man
 

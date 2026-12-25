@@ -49,7 +49,7 @@ A rule is a `Rule` resource committed with the catalog (see
 
 - `status` follows MADR: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
 - `supersedes` is a list: one rule superseding several is a merge; several superseding one is a split.
-- Grouping (pack, section) is the pack's `sections`, not spec fields. Preset membership is derived: `<pack>/recommended` holds each enforced rule whose check runs as a program, so not a model check, at its authored severity, unless the rule says `recommended: false` (a rule that reports nothing until a project turns it on), and `<pack>/strict` holds those too and also enables the params marked `strictDefault`.
+- Grouping (pack, section) is the pack's `sections`, not spec fields. Preset membership is derived: `<pack>/recommended` holds each enforced rule whose check runs as a program, so not a model check, at its authored severity, unless the rule says `recommended: false` (a rule that reports nothing until a project turns it on), and `<pack>/strict` holds those too.
 
 Severity belongs to the meaning. An authored `error` is *definitive*: it needs no judgment,
 and only a suppression waives it.

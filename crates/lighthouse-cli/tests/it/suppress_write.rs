@@ -329,7 +329,7 @@ fn a_generated_file_would_lose_a_directive_so_its_suppression_is_external() {
         &[lighthouse_test_support::lang_rust()],
         (
             "generated = { files = [\"src/lib.rs\"] }\n",
-            "\"core/max-len\" = { level = \"warn\", params = { enabled = true } }\n",
+            "\"core/max-len\" = \"warn\"\n",
         ),
         &[("src/lib.rs", &source)],
     );

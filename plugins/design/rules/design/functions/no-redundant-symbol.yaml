@@ -20,9 +20,10 @@ spec:
     rust: {}
     cel: {}
     typescript: {}
-  requirement: A symbol SHOULD earn its existence by naming reusable behavior, a contract,
-    an invariant, or a real abstraction; a forwarding wrapper or one-implementation
-    private interface SHOULD be consolidated when it adds no distinct responsibility.
+  requirement: >-
+    A symbol SHOULD name a behavior, contract, invariant or abstraction; a
+    forwarding wrapper or one-implementation private interface that adds none
+    SHOULD be removed.
   severity: warn
   params:
     properties:
@@ -77,8 +78,6 @@ spec:
          ? (object.language == 'cel'
            ? 'private variable ' + object.name + ' only forwards another variable; inline it'
            : 'private helper ' + object.name + ' is a single-use forwarding wrapper; inline it')
-         : variables.matched[0] == 'dead'
-         ? object.name + ' is never used; delete it'
          : object.name + ' has one implementation (' + object.implementers[0].name + '); use '
            + object.implementers[0].name + ' directly until a second one exists' }}
     evidence:

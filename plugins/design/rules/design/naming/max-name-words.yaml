@@ -17,17 +17,12 @@ spec:
     rust: {}
     cel: {}
     typescript: {}
-  requirement: A name SHOULD contain no more than the configured number of words and
-    SHOULD use only the qualifiers needed to distinguish its meaning.
+  requirement: >-
+    A name SHOULD have at most `max_words` words.
   severity: warn
   recommended: false
   params:
     properties:
-      enabled:
-        type: boolean
-        default: false
-        strictDefault: true
-        description: Enable name-length findings in the strict project.
       max_words:
         type: integer
         default: 3
@@ -39,7 +34,7 @@ spec:
     variables:
     - name: word_count
       expression: size(object.words)
-    where: params.enabled && variables.word_count > params.max_words
+    where: variables.word_count > params.max_words
     message: "{{ object.kind + ' ' + object.name + ' has ' + string(variables.word_count) +
       ' words, limit is ' + string(params.max_words) }}"
     evidence:
@@ -68,8 +63,6 @@ spec:
         func parseHTTPRequestBodyBytes() {}
     expect:
     - line: 3
-    params:
-      enabled: true
   - name: words-go-short-name
     language: go
     kind: valid
@@ -79,15 +72,12 @@ spec:
         package sample
 
         func parseHTTPRequest() {}
-    params:
-      enabled: true
     canonical: true
   - name: words-go-higher-limit
     language: go
     kind: valid
     params:
       max_words: 5
-      enabled: true
     files:
     - path: example.go
       body: |-
@@ -103,21 +93,17 @@ spec:
       body: fn parse_http_request_body_bytes() {}
     expect:
     - line: 1
-    params:
-      enabled: true
   - name: words-rust-short-name
     language: rust
     kind: valid
     files:
     - path: src/lib.rs
       body: fn parse_http_request() {}
-    params:
-      enabled: true
     canonical: true
   - name: cel-too-many-name-words
     language: cel
     kind: invalid
-    params: { enabled: true, max_words: 2 }
+    params: { max_words: 2 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -143,7 +129,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    params: { enabled: true, max_words: 2 }
+    params: { max_words: 2 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -167,8 +153,6 @@ spec:
   - name: words-typescript-long-name
     language: typescript
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: example.ts
       body: |-
@@ -178,8 +162,6 @@ spec:
   - name: words-typescript-short-name
     language: typescript
     kind: valid
-    params:
-      enabled: true
     files:
     - path: example.ts
       body: |-
@@ -190,7 +172,6 @@ spec:
     kind: valid
     params:
       max_words: 5
-      enabled: true
     files:
     - path: example.ts
       body: |-
@@ -199,8 +180,6 @@ spec:
   - name: python-long-name
     language: python
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: http/parse.py
       body: |-
@@ -211,8 +190,6 @@ spec:
   - name: python-short-name
     language: python
     kind: valid
-    params:
-      enabled: true
     canonical: true
     files:
     - path: http/parse.py
@@ -225,7 +202,6 @@ spec:
     kind: valid
     params:
       max_words: 5
-      enabled: true
     files:
     - path: http/parse.py
       body: |-

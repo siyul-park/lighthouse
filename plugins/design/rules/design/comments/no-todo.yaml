@@ -5,9 +5,11 @@ metadata:
   name: design/no-todo
   uid: 1ff5d12d-96f2-434e-b97e-bef9290da299
 spec:
-  title: TODO comments name deferred work
-  context: A TODO is a reminder without an owner or completion state in the code itself.
-    It is a review signal, not a build failure, and the strict preset opts into it.
+  title: TODO comments are resolved
+  context: >-
+    A TODO is a reminder without an owner or completion state in the code
+    itself. It is a review signal, not a build failure, so the rule is off until
+    a project turns it on (`design/strict` does).
   scope:
     subject: file
     tests: include
@@ -17,17 +19,13 @@ spec:
     rust: {}
     toml: {}
     typescript: {}
-  requirement: TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed
-    as actionable work, or removed rather than left without a disposition.
+  requirement: >-
+    A TODO, FIXME, BUG, HACK or XXX comment (`todo_keywords`) SHOULD be
+    resolved: do the work, or file it and delete the comment.
   severity: info
   recommended: false
   params:
     properties:
-      enabled:
-        type: boolean
-        default: false
-        strictDefault: true
-        description: Enable TODO-comment findings in the strict project.
       todo_keywords:
         type: array
         default:
@@ -56,13 +54,12 @@ spec:
     - name: prose
       expression: "!variables.documentation && !object.text.contains('```') && !variables.directive"
     - name: matched
-      expression: 'params.enabled && variables.prose && size(variables.bodies) > 0 && params.todo_keywords.exists(k,
+      expression: 'variables.prose && size(variables.bodies) > 0 && params.todo_keywords.exists(k,
         regex.matches(variables.bodies[0], ''^'' + k + ''\\b'')) ? [''todo''] : []'
     where: size(variables.matched) > 0
     message: "{{ params.todo_keywords.filter(k, regex.matches(variables.bodies[0], '^' + k + '\\\\b'))[0]
       + ' comment: do it, file it, or delete it' }}"
     evidence:
-      kind: "'todo'"
       comment: object.text
     identity:
       subject: object.file
@@ -95,13 +92,9 @@ spec:
         func Load() {}
     expect:
     - line: 3
-    params:
-      enabled: true
   - name: todo-owner-go-invalid
     language: go
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: sample.go
       body: |
@@ -114,8 +107,6 @@ spec:
   - name: todo-word-go-valid
     language: go
     kind: valid
-    params:
-      enabled: true
     files:
     - path: sample.go
       body: |
@@ -137,8 +128,6 @@ spec:
   - name: todo-rust-invalid
     language: rust
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: src/lib.rs
       body: |-
@@ -158,8 +147,6 @@ spec:
   - name: todo-toml-invalid
     language: toml
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: example.toml
       body: |-
@@ -171,8 +158,6 @@ spec:
     language: toml
     kind: valid
     canonical: true
-    params:
-      enabled: true
     files:
     - path: example.toml
       body: |-
@@ -182,8 +167,6 @@ spec:
   - name: todo-typescript-invalid
     language: typescript
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: sample.ts
       body: |
@@ -194,8 +177,6 @@ spec:
   - name: todo-owner-typescript-invalid
     language: typescript
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: sample.ts
       body: |
@@ -216,8 +197,6 @@ spec:
   - name: todo-javascript-invalid
     language: typescript
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: sample.js
       body: |
@@ -230,8 +209,6 @@ spec:
   - name: python-todo-invalid
     language: python
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: example.py
       body: |-

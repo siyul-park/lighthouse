@@ -88,8 +88,6 @@ pub struct ParamSchema {
     pub shape: Shape,
     pub default: Value,
     pub description: String,
-    #[serde(default, rename = "strictDefault")]
-    pub(crate) strict_default: bool,
 }
 
 impl ParamSchema {
@@ -99,7 +97,6 @@ impl ParamSchema {
             shape: Shape::of(kind),
             default,
             description: description.into(),
-            strict_default: false,
         }
     }
 }
@@ -114,17 +111,11 @@ impl TryFrom<Map<String, Value>> for ParamSchema {
             .as_str()
             .map(str::to_owned)
             .ok_or("`description` must be a string")?;
-        let strict_default = match keys.remove("strictDefault") {
-            None => false,
-            Some(Value::Bool(value)) => value,
-            Some(_) => return Err("`strictDefault` must be a boolean".to_owned()),
-        };
         let shape = Shape::deserialize(Value::Object(keys)).map_err(|e| e.to_string())?;
         Ok(Self {
             shape,
             default,
             description,
-            strict_default,
         })
     }
 }

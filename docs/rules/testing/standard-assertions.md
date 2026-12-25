@@ -6,7 +6,7 @@
 
 *Assertions centralize failure messages and keep tests concise. The configured third-party assertion imports are the boundary for the Go check; tests that do not use one are not judged by the deterministic arm.*
 
-Tests SHOULD assert outcomes with the standard testing-library or language-native assertions rather than manually comparing values and failing without a useful diagnostic.
+A test SHOULD assert with the assertion library its module uses (`libraries`), not compare and fail by hand.
 
 Derived from: Meszaros, xUnit Test Patterns, Obscure Test; Martin, Clean Code (2008), ch. 9 Clean tests; Martin, Clean Code (2008), ch. 9 Single concept per test; Martin, Clean Code (2008), ch. 9 One assert per test
 

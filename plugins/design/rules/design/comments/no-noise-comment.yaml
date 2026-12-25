@@ -40,8 +40,9 @@ spec:
         - "^import\\b.*\\bfrom\\s*['\"]|^import\\s*['\"]|^export\\s+(default\\b|(const|let|var|function|class|interface|type|enum|async)\\s+[\\w$]+)"
         - "^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*\\S.*[;,({\\[]$"
         - ^[A-Za-z_][\w.]*\(.*["'`0-9].*\)[;,]?$
-  requirement: Comments SHOULD NOT label sections, preserve commented-out code, record
-    history, or restate a block closing; prefer code structure and version control.
+  requirement: >-
+    A comment SHOULD NOT label a section, hold commented-out code, record
+    history or mark a closing brace.
   severity: warn
   params:
     properties:
@@ -57,6 +58,8 @@ spec:
         default:
         - banner
         - commented-code
+        - journal
+        - closing
         description: What to report.
       min_run:
         type: integer

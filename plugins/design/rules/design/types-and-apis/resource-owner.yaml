@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A resource SHOULD have one explicit owner responsible for releasing
-    it exactly once on every exit path.
+  requirement: >-
+    A resource SHOULD have one owner that releases it exactly once on every exit
+    path.
   severity: warn
   check:
     type: model
@@ -57,7 +58,14 @@ spec:
         )
 
         // Read reads the file and closes it once.
-        func Read(path string) ([]byte, error) { f, err := os.Open(path); if err != nil { return nil, err }; defer f.Close(); return io.ReadAll(f) }
+        func Read(path string) ([]byte, error) {
+        	f, err := os.Open(path)
+        	if err != nil {
+        		return nil, err
+        	}
+        	defer f.Close()
+        	return io.ReadAll(f)
+        }
   - name: python-file-opened-and-leaked
     language: python
     kind: invalid

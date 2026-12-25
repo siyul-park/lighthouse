@@ -13,9 +13,9 @@ spec:
   scope:
     subject: symbol
     examples: exclude
-  requirement: An unused private function, method, variable or other configured symbol
-    MUST be removed unless it is a fixture, an entry point, or a declaration implemented
-    elsewhere.
+  requirement: >-
+    An unused private symbol of a checked kind (`symbols`) MUST be removed,
+    unless it is a fixture, an entry point or implemented elsewhere.
   severity: error
   params:
     properties:
@@ -39,9 +39,6 @@ spec:
   languages:
     go: {}
     python: {}
-    rust:
-      params:
-        symbols: []
     cel: {}
     typescript: {}
   check:
@@ -62,7 +59,6 @@ spec:
     where: size(variables.matched) > 0
     message: "{{ object.name + ' is never used; delete it' }}"
     evidence:
-      kind: "'dead'"
       symbol: object.id
     identity:
       subject: object.id
@@ -164,25 +160,6 @@ spec:
             exit()
             return 1
         }
-  - name: dead-rust-off
-    language: rust
-    kind: valid
-    files:
-    - path: src/lib.rs
-      body: |-
-        /// Part of the example.
-        pub fn run() -> i32 {
-            helper()
-        }
-
-        fn helper() -> i32 {
-            1
-        }
-
-        fn unused() -> i32 {
-            2
-        }
-    canonical: true
   - name: cel-unused-variable
     language: cel
     kind: invalid
@@ -232,29 +209,6 @@ spec:
             where: usedValue == 1
             message: Example
 
-  - name: rust-unused-private-function
-    language: rust
-    kind: invalid
-    params:
-      symbols: [function]
-    files:
-    - path: src/lib.rs
-      body: |-
-        pub fn used() {}
-        fn unused() {}
-    expect: [{ line: 2 }]
-  - name: rust-private-functions-used
-    language: rust
-    kind: valid
-    params:
-      symbols: [function]
-    files:
-    - path: src/lib.rs
-      body: |-
-        fn helper() {}
-        /// Part of the example.
-        pub fn used() { helper(); }
-    canonical: false
   - name: dead-typescript-invalid
     language: typescript
     kind: invalid

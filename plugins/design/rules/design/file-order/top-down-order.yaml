@@ -26,32 +26,23 @@ spec:
   languages:
     go: {}
     rust: {}
-  requirement: A private function SHOULD be declared after the production callers
-    that explain why it exists, and a type SHOULD be declared after the types of
-    the same file that hold it as a field or embed it; public entry points and
-    wiring remain in their appropriate declaration groups.
+  requirement: >-
+    Where the group order leaves it open, a private function SHOULD come after
+    its first caller, and a type after the first type in its file that holds it.
   severity: warn
-  params:
-    properties:
-      shared_after_last_caller:
-        type: boolean
-        default: false
-        description: Require a helper used by several functions of its file to follow
-          all of them, not only the first.
-    additionalProperties: false
   check:
     type: cel
     select: symbol
     variables:
     # The declarations of the file with the one each is to follow: the first of
-    # its leads, or with `shared_after_last_caller` the last. A function that is
+    # its leads. A function that is
     # a method of a type in all but name is reported by `design/prefer-method`;
     # its order says nothing until its place agrees.
     - name: led
       expression: >-
         request.file.symbols.filter(s, size(s.leads) > 0 && s.implied_owner == null)
           .map(s, {'id': s.id, 'pos': s.pos, 'leads': s.leads,
-                   'lead': s.leads[params.shared_after_last_caller ? size(s.leads) - 1 : 0]})
+                   'lead': s.leads[0]})
           .filter(s, !s.lead.placed)
     - name: early
       expression: variables.led.filter(s, s.pos <= s.lead.pos)
@@ -72,9 +63,9 @@ spec:
           variables.led.filter(s, passed[ids.indexOf(s.id)] >= 0)))))
     where: object.id in variables.early_ids
     message: "{{ object.kind == 'type' ? 'type ' + object.name + ' is declared above ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '), which holds it; holders come first'
-      : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.shared_after_last_caller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
+      : 'private ' + object.kind + ' ' + object.name + ' is declared above its first caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
     evidence:
-      caller: variables.lead.id
+      leads: object.leads.map(l, l.id).sort()
       callee: object.id
     identity:
       subject: object.id
@@ -84,8 +75,7 @@ spec:
     # The order of the groups goes first: this is the order within them.
     priority: -1
     edits: >-
-      variables.moving.map(s, (params.shared_after_last_caller ? s.leads.filter(l, !l.placed) : [s.lead])
-        .map(l, move(s.id, after(l.id)))).flatten()
+      variables.moving.map(s, move(s.id, after(s.lead.id)))
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G10 Vertical Separation
@@ -132,37 +122,6 @@ spec:
         func Run() int { return helper() }
 
         func helper() int { return 1 }
-  - name: shared-leaf-between-callers
-    language: go
-    kind: invalid
-    fixed:
-    - path: example.go
-      body: |-
-        package sample
-
-        // First is part of the example.
-        func First() int { return leaf() }
-
-        // Second is part of the example.
-        func Second() int { return leaf() + 1 }
-
-        func leaf() int { return 1 }
-    params:
-      shared_after_last_caller: true
-    files:
-    - path: example.go
-      body: |-
-        package sample
-
-        // First is part of the example.
-        func First() int { return leaf() }
-
-        func leaf() int { return 1 }
-
-        // Second is part of the example.
-        func Second() int { return leaf() + 1 }
-    expect:
-    - line: 6
   - name: used-elsewhere
     language: go
     kind: valid

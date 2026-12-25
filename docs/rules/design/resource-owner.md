@@ -6,7 +6,7 @@
 
 *Ambiguous resource ownership leads to leaks, double-close bugs and shutdown races.*
 
-A resource SHOULD have one explicit owner responsible for releasing it exactly once on every exit path.
+A resource SHOULD have one owner that releases it exactly once on every exit path.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data
 
@@ -31,7 +31,14 @@ import (
 )
 
 // Read reads the file and closes it once.
-func Read(path string) ([]byte, error) { f, err := os.Open(path); if err != nil { return nil, err }; defer f.Close(); return io.ReadAll(f) }
+func Read(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
 ```
 
 Also: python, rust, typescript

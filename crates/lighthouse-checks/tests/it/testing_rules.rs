@@ -239,8 +239,6 @@ fn missing_owner_exempts_data_types_and_trait_impl_methods() {
         ["Object"],
         "Data has no methods; fmt is a trait impl"
     );
-    let all = w.names(&check(&w, MISSING, json!({ "include_data_types": true })));
-    assert_eq!(all, ["Data", "Object"]);
 }
 
 /// A crate `c` with a private submodule `c::sub` that declares `parse`, and an

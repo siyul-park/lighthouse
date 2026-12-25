@@ -209,7 +209,7 @@
   "design/reserved-verbs": {
     "check": {
       "read": {
-        "class": "f5c8ed762e6e1cdc",
+        "class": "19652a315624db08",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -238,7 +238,6 @@
             "results",
             "statements",
             "test",
-            "text",
             "top_level_statements",
             "verbs",
             "visibility",
@@ -261,7 +260,7 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "fbacad60174df8b4",
+        "class": "86bceff479ab2cdd",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -272,7 +271,6 @@
             "name",
             "placed",
             "pos",
-            "shared_after_last_caller",
             "symbols"
           ],
           "related": [
@@ -288,8 +286,7 @@
                 "line",
                 "name",
                 "placed",
-                "pos",
-                "shared_after_last_caller"
+                "pos"
               ]
             }
           ]
@@ -298,14 +295,13 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "49c08c96fd8885fa",
+      "class": "1050460bf49ad433",
       "reads": {
         "dynamic": false,
         "fields": [
           "id",
           "lead",
           "placed",
-          "shared_after_last_caller",
           "symbols"
         ],
         "related": [
@@ -319,8 +315,7 @@
               "id",
               "lead",
               "placed",
-              "pos",
-              "shared_after_last_caller"
+              "pos"
             ]
           }
         ]
@@ -511,7 +506,7 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "df6be72634d4927a",
+        "class": "2bd1b9b763d56ce8",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -520,7 +515,6 @@
             "function",
             "id",
             "implementation",
-            "include_data_types",
             "include_internal",
             "kind",
             "members",
@@ -540,7 +534,6 @@
                 "callers",
                 "exempt_methods",
                 "id",
-                "include_data_types",
                 "include_internal",
                 "kind",
                 "references",
@@ -555,7 +548,6 @@
               "fields": [
                 "exempt_methods",
                 "id",
-                "include_data_types",
                 "include_internal",
                 "kind",
                 "symbols",

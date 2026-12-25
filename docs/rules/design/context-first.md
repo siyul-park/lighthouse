@@ -6,7 +6,7 @@
 
 *Putting cancellation and deadlines first makes the lifetime of the operation visible at the call site. Framework types may be explicitly exempted.*
 
-A Go function that accepts `context.Context` SHOULD take it as its first parameter, except for explicitly allowed framework types.
+A Go function that takes `context.Context` SHOULD take it as its first parameter; only types in `allow_types_before` may come before it.
 
 Derived from: revive context-as-argument, option allow-types-before: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument; containedctx: https://github.com/sivchari/containedctx; revive context-as-argument: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data; Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
 

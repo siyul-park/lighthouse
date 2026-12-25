@@ -6,14 +6,14 @@
 
 *Panics and unwraps convert ordinary failures into process or task failure. Tests and entry points may have different conventions; configured Must-prefixed functions are explicit exceptions. Rust cannot say which type an unwrap is called on, so any call of a method named unwrap, expect, unwrap_err or expect_err counts.*
 
-Production code SHOULD return errors instead of panicking or unwrapping fallible results, except for explicitly named Must constructors and entry points.
+Production code SHOULD return errors instead of panicking or unwrapping; tests, entry points and `Must` functions (`allow_prefixes`) are exempt.
 
 Derived from: forbidigo patterns: https://github.com/ashanbrown/forbidigo#readme; clippy panic: https://rust-lang.github.io/rust-clippy/master/index.html#panic; clippy unwrap_used: https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used; clippy expect_used: https://rust-lang.github.io/rust-clippy/master/index.html#expect_used; clippy todo, unimplemented, unreachable: https://rust-lang.github.io/rust-clippy/master/index.html#todo; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented; Martin, Clean Code (2008), G26 Be Precise; Martin, Clean Code (2008), ch. 7 Provide context with exceptions; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs
 
 | param | default | meaning |
 | --- | --- | --- |
 | `allow_prefixes` | `["Must","must"]` | Name prefixes of functions that may panic. |
-| `kinds` | `[]` | What to report: panic-capable calls (`panic`) or fallible unwrap calls (`unwrap`). Both are enabled by the strict project. |
+| `kinds` | `["panic","unwrap"]` | What to report: panic-capable calls (`panic`) or fallible unwrap calls (`unwrap`). |
 
 invalid with `kinds: ["panic"]`:
 

@@ -93,18 +93,18 @@ spec:
     files:
     - path: users/store.py
       body: |-
-        class UserNotFoundError(LookupError):
+        class UnknownUserError(LookupError):
             """No user has the given ID."""
 
 
         def find(user_id: str) -> str:
             """Look a user up."""
-            raise UserNotFoundError(user_id)
+            raise UnknownUserError(user_id)
 
 
         def get(user_id: str) -> str:
             """Fetch a user."""
-            raise UserNotFoundError(user_id)
+            raise UnknownUserError(user_id)
   - name: rust-ad-hoc-error-strings
     language: rust
     kind: invalid
@@ -170,14 +170,14 @@ spec:
     - path: src/users.ts
       body: |
         /** No user has the given ID. */
-        export class UserNotFoundError extends Error {}
+        export class UnknownUserError extends Error {}
 
         /** Looks a user up. */
         export function find(id: string): string {
-          throw new UserNotFoundError(id);
+          throw new UnknownUserError(id);
         }
 
         /** Fetches a user. */
         export function get(id: string): string {
-          throw new UserNotFoundError(id);
+          throw new UnknownUserError(id);
         }

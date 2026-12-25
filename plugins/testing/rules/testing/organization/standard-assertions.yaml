@@ -23,9 +23,9 @@ spec:
       params:
         libraries:
         - chai
-  requirement: Tests SHOULD assert outcomes with the standard testing-library or language-native
-    assertions rather than manually comparing values and failing without a useful
-    diagnostic.
+  requirement: >-
+    A test SHOULD assert with the assertion library its module uses
+    (`libraries`), not compare and fail by hand.
   severity: warn
   params:
     properties:
@@ -67,8 +67,6 @@ spec:
            + ' ' + object.name + ' compares and fails by hand ' + string(variables.by_hand)
            + " time(s); use the project's assertion library" }}
     evidence:
-      kind: 'variables.manual ? ''manual'' : '''''
-      kinds: 'variables.manual ? [''manual''] : []'
       symbol: object.id
       manual_assertions: variables.by_hand
     identity:
