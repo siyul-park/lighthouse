@@ -21,7 +21,7 @@ impl Builder<'_> {
 
 /// The component of every symbol that is on a cycle of calls: two or more
 /// symbols, or one that calls itself.
-pub fn call_cycles(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
+pub(crate) fn call_cycles(project: &dyn CodeModel) -> BTreeMap<String, Vec<String>> {
     let mut ids: Vec<&lighthouse_model::ucm::SymbolId> = project.symbols().map(|s| &s.id).collect();
     ids.sort();
     let at =

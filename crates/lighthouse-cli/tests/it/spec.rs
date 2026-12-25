@@ -128,7 +128,7 @@ fn checked_in_schemas_match_the_types() {
 /// A fix refuses the fields its `type` does not have, so does the schema.
 #[test]
 fn the_fix_schema_allows_only_the_fields_of_its_type() {
-    let schema = lighthouse_session::schema_of("rule").unwrap().schema;
+    let schema = lighthouse_session::schemas().remove("Rule").unwrap().schema;
     let branches = schema["$defs"]["Fix"]["oneOf"].as_array().unwrap();
     assert_eq!(branches.len(), 3);
     for branch in branches {

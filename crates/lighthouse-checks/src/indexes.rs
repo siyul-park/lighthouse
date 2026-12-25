@@ -29,17 +29,17 @@ use crate::{
 };
 
 /// The kinds of the indexes, which [`Queries`] answers by name.
-pub const USERS: &str = "users";
-pub const NAMES: &str = "names";
-pub const IMPORTS: &str = "imports";
-pub const TESTS: &str = "tests";
+pub(crate) const USERS: &str = "users";
+pub(crate) const NAMES: &str = "names";
+pub(crate) const IMPORTS: &str = "imports";
+pub(crate) const TESTS: &str = "tests";
 /// What a module is of itself, by its path.
-pub const MODULE: &str = "module";
-pub const CALL_CYCLES: &str = "call_cycles";
-pub const CREDITED: &str = "credited";
+pub(crate) const MODULE: &str = "module";
+pub(crate) const CALL_CYCLES: &str = "call_cycles";
+pub(crate) const CREDITED: &str = "credited";
 
 /// What attributes read of the whole project, one entry at a time.
-pub trait Indexes {
+pub(crate) trait Indexes {
     /// Who uses `symbol` or takes it as a parameter, ascending by id. It is
     /// held for each file, so that a project of many symbols keeps few entries.
     fn users(&self, symbol: &Symbol) -> Vec<Use>;
@@ -65,7 +65,7 @@ pub trait Indexes {
 }
 
 /// The indexes made from a model, each when first asked for.
-pub struct Computed<'a> {
+pub(crate) struct Computed<'a> {
     model: &'a (dyn CodeModel + Sync),
     users: OnceLock<BTreeMap<SymbolId, Vec<Use>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
@@ -77,7 +77,7 @@ pub struct Computed<'a> {
 }
 
 impl<'a> Computed<'a> {
-    pub fn new(model: &'a (dyn CodeModel + Sync)) -> Self {
+    pub(crate) fn new(model: &'a (dyn CodeModel + Sync)) -> Self {
         Self {
             model,
             users: OnceLock::new(),
@@ -187,14 +187,14 @@ impl Computed<'_> {
 
 /// The indexes of a graph, pulled by name; what fails to be pulled reads as
 /// empty and is kept as the failure.
-pub struct Queried<'a> {
+pub(crate) struct Queried<'a> {
     queries: &'a dyn Queries,
     failed: Mutex<Option<Error>>,
 }
 
 impl<'a> Queried<'a> {
     /// The indexes `queries` answers.
-    pub fn new(queries: &'a dyn Queries) -> Self {
+    pub(crate) fn new(queries: &'a dyn Queries) -> Self {
         Self {
             queries,
             failed: Mutex::new(None),
@@ -288,7 +288,7 @@ pub(crate) fn of_file(
 }
 
 /// The key of the tests of some modules under a prefix.
-pub fn credit_key(prefix: &str, modules: &[String]) -> String {
+pub(crate) fn credit_key(prefix: &str, modules: &[String]) -> String {
     std::iter::once(prefix)
         .chain(modules.iter().map(String::as_str))
         .collect::<Vec<_>>()
@@ -296,7 +296,7 @@ pub fn credit_key(prefix: &str, modules: &[String]) -> String {
 }
 
 /// The prefix and the modules a [`credit_key`] names.
-pub fn credit_of(key: &str) -> (&str, Vec<String>) {
+pub(crate) fn credit_of(key: &str) -> (&str, Vec<String>) {
     let mut parts = key.split('\0');
     (
         parts.next().unwrap_or_default(),

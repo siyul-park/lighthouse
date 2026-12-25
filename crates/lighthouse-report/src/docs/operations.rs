@@ -169,17 +169,17 @@ const ORDERS: &str = "## Orders\n\n\
 /// One edit constructor.
 pub struct Operation {
     pub name: &'static str,
-    pub summary: &'static str,
+    pub(crate) summary: &'static str,
     pub params: &'static [Param],
-    pub example: &'static str,
+    pub(crate) example: &'static str,
 }
 
 /// One parameter of an edit constructor.
 pub struct Param {
     pub name: &'static str,
-    pub ty: &'static str,
-    pub required: bool,
-    pub description: &'static str,
+    pub(crate) ty: &'static str,
+    pub(crate) required: bool,
+    pub(crate) description: &'static str,
 }
 
 /// The page of the fix operations.

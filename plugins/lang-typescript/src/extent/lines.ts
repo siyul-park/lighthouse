@@ -43,24 +43,3 @@ export class Lines {
     return this.position(offset).line;
   }
 }
-
-/** The byte offsets at which the lines of a text begin. */
-export function byteLineStarts(text: Buffer): number[] {
-  const starts = [0];
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === 10) starts.push(i + 1);
-  }
-  return starts;
-}
-
-/** The position of a byte offset, given the byte starts of the lines. */
-export function positionAtByte(starts: readonly number[], offset: number): Position {
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const mid = (low + high + 1) >> 1;
-    if ((starts[mid] ?? 0) <= offset) low = mid;
-    else high = mid - 1;
-  }
-  return { line: low + 1, col: offset - (starts[low] ?? 0) + 1 };
-}

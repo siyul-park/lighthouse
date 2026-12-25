@@ -587,10 +587,10 @@ type SeenReference = (
 #[derive(Default)]
 pub(crate) struct MacroStats {
     /// The file defines `macro_rules!` macros.
-    pub defines: bool,
+    pub(crate) defines: bool,
     /// Invocations that were not read: item position, or arguments that are
     /// not expressions.
-    pub unread: u32,
+    pub(crate) unread: u32,
 }
 
 /// What a function is for, as far as the language says: a method of a trait

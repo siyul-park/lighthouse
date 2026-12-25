@@ -34,61 +34,61 @@ impl From<JudgmentArg> for Judgment {
 pub struct CheckArgs {
     /// Where to report findings; the whole project is analyzed anyway.
     /// Default: the whole project.
-    pub paths: Vec<PathBuf>,
+    pub(crate) paths: Vec<PathBuf>,
     /// Report only files changed in the working tree against HEAD (modified,
     /// added, renamed, untracked). A report filter like PATHS.
     #[arg(long, conflicts_with = "diff")]
-    pub changed: bool,
+    pub(crate) changed: bool,
     /// Report only files changed since the merge base of BASE and HEAD,
     /// including the working tree and untracked files. A report filter.
     #[arg(long, value_name = "BASE")]
-    pub diff: Option<String>,
+    pub(crate) diff: Option<String>,
     /// Run only these rules: ids, comma-separated or repeated, and globs
     /// such as `design/*`.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     /// Report at most this many findings, errors first, and say how many were
     /// left out. Default: 25 with `--format json`, all otherwise.
     #[arg(long, value_name = "N")]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
     /// With `--format json`: compact groups findings by rule and states a
     /// rule's text once; full gives one self-contained record per finding.
     #[arg(long, value_enum, default_value_t)]
-    pub detail: Detail,
+    pub(crate) detail: Detail,
     /// Do not record this run in `.lighthouse/lighthouse.db` and do not apply
     /// judgments. By default a run is recorded: findings it no longer reports
     /// are marked resolved (never when the analysis was incomplete), and
     /// findings a judgment hides stay out of the report.
     #[arg(long)]
-    pub no_store: bool,
+    pub(crate) no_store: bool,
     /// Run every rule instead of reusing the findings of earlier runs kept in
     /// `.lighthouse/cache`. The findings and the exit code are the same.
     #[arg(long)]
-    pub no_cache: bool,
+    pub(crate) no_cache: bool,
     /// Ask no model: a notice names the rules whose model check did not run,
     /// and what they would judge is left to review. With `--all-models` the
     /// subjects are listed for review instead, and no notice names the rules.
     #[arg(long)]
-    pub no_models: bool,
+    pub(crate) no_models: bool,
     /// Ask models that cost about the whole project, not only the files the
     /// run reports; the subjects of a rule with no bound model are then listed
     /// for review.
     #[arg(long)]
-    pub all_models: bool,
+    pub(crate) all_models: bool,
     /// Record what models fail as judgments attributed to them, so that
     /// training can reproduce them from `judgments.jsonl`.
     #[arg(long)]
-    pub record_model_labels: bool,
+    pub(crate) record_model_labels: bool,
     /// Fail on warnings too.
     #[arg(long)]
-    pub strict: bool,
+    pub(crate) strict: bool,
     /// Fail when there are more than N warnings (errors always fail).
     #[arg(long, value_name = "N")]
-    pub max_warnings: Option<usize>,
+    pub(crate) max_warnings: Option<usize>,
     /// Exit by findings even when the analysis was incomplete; the
     /// incompleteness is still reported.
     #[arg(long)]
-    pub allow_incomplete: bool,
+    pub(crate) allow_incomplete: bool,
 }
 
 /// How much each item of a report carries.
@@ -96,7 +96,7 @@ pub struct CheckArgs {
     Debug, Default, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize, JsonSchema,
 )]
 #[serde(rename_all = "lowercase")]
-pub enum Detail {
+pub(crate) enum Detail {
     /// Grouped by rule, a rule's text said once.
     #[default]
     Compact,
@@ -120,30 +120,30 @@ impl From<Detail> for lighthouse_report::Detail {
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct FixArgs {
     /// Fix findings under these paths.
-    pub paths: Vec<PathBuf>,
+    pub(crate) paths: Vec<PathBuf>,
     /// Fix the findings of these rules: ids or globs.
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     /// Fix these findings: fingerprints or unique prefixes of at least 7
     /// characters.
-    pub fingerprints: Vec<String>,
+    pub(crate) fingerprints: Vec<String>,
     /// Ask no model: what they would fix is left to review.
-    pub no_models: bool,
+    pub(crate) no_models: bool,
     #[serde(flatten)]
-    pub options: FixOptions,
+    pub(crate) options: FixOptions,
 }
 
 /// How `check --fix` fixes (the `fix` tool takes the same).
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct FixOptions {
+pub(crate) struct FixOptions {
     /// Print the unified diff and leave every file as it was.
     #[arg(long, requires = "fix")]
-    pub dry_run: bool,
+    pub(crate) dry_run: bool,
     /// Write `unsafe` fixes, which are judgment calls, whatever makes them
     /// (`true`), or only preview them (`false`); unset, `[fix] unsafe`
     /// decides. A preview is applied by naming its finding.
     #[arg(skip)]
-    pub unsafe_fixes: Option<bool>,
+    pub(crate) unsafe_fixes: Option<bool>,
     /// Write `unsafe` fixes, as `unsafeFixes: true` does.
     #[arg(
         long = "unsafe-fixes",
@@ -151,15 +151,15 @@ pub struct FixOptions {
         overrides_with = "no_unsafe_fixes"
     )]
     #[serde(skip)]
-    pub allow_unsafe: bool,
+    pub(crate) allow_unsafe: bool,
     /// Only preview `unsafe` fixes, whatever `[fix] unsafe` says.
     #[arg(long, requires = "fix", overrides_with = "allow_unsafe")]
     #[serde(skip)]
-    pub no_unsafe_fixes: bool,
+    pub(crate) no_unsafe_fixes: bool,
     /// Use this registered fixer for the selected findings instead of the one
     /// their rule names. Its fixes are `unsafe`.
     #[arg(long, requires = "fix", value_name = "ID")]
-    pub fixer: Option<String>,
+    pub(crate) fixer: Option<String>,
 }
 
 impl FixOptions {
@@ -182,10 +182,10 @@ impl FixOptions {
 pub struct RuleListArgs {
     /// Include every catalog rule with its implementation status.
     #[arg(long)]
-    pub all: bool,
+    pub(crate) all: bool,
     /// List at most this many rules and say how many were left out.
     #[arg(long, value_name = "N")]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
 }
 
 /// `rule show`.
@@ -194,7 +194,7 @@ pub struct RuleListArgs {
 pub struct RuleShowArgs {
     /// A rule id such as `design/exported-doc`.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
 }
 
 /// `rule signals`.
@@ -205,10 +205,10 @@ pub struct RuleSignalsArgs {
     /// and the findings of edits. By default, the open signals that state a
     /// rule.
     #[arg(long)]
-    pub all: bool,
+    pub(crate) all: bool,
     /// List at most this many signals and say how many were left out.
     #[arg(long, value_name = "N")]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
 }
 
 /// `rule signal dismiss`.
@@ -217,13 +217,13 @@ pub struct RuleSignalsArgs {
 pub struct SignalDismissArgs {
     /// The signal, by id or by a unique prefix of at least 7 characters.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
     /// Why the signal is not a rule. It labels the classifier's answer.
     #[arg(long, value_name = "TEXT")]
-    pub reason: String,
+    pub(crate) reason: String,
     #[command(flatten)]
     #[serde(flatten)]
-    pub attributed: Attributed,
+    pub(crate) attributed: Attributed,
 }
 
 /// `rule check`.
@@ -234,12 +234,12 @@ pub struct RuleCheckArgs {
     /// rule of the catalog; the tool takes a document only.
     #[command(flatten)]
     #[serde(flatten)]
-    pub document: DocumentArgs,
+    pub(crate) document: DocumentArgs,
     /// Full adds the arrangements of an order contradiction's witness: each
     /// order of the declarations and who flags it.
     #[arg(long, value_enum, default_value_t)]
     #[serde(default)]
-    pub detail: Detail,
+    pub(crate) detail: Detail,
 }
 
 /// `rule create` and `rule update`.
@@ -253,7 +253,7 @@ pub struct DocumentArgs {
     #[arg(value_name = "FILE|-")]
     #[serde(deserialize_with = "text_or_object")]
     #[schemars(schema_with = "document_schema")]
-    pub document: String,
+    pub(crate) document: String,
 }
 
 /// `rule ask`.
@@ -265,16 +265,16 @@ pub struct RuleAskArgs {
     /// takes; new files are allowed). On the command line this is a file, or
     /// `-` for stdin; the tool takes the text.
     #[arg(long, value_name = "FILE|-")]
-    pub edit: String,
+    pub(crate) edit: String,
     /// Report the answer for these files or directories as well as the files
     /// the edit touches.
     #[serde(default)]
-    pub paths: Vec<PathBuf>,
+    pub(crate) paths: Vec<PathBuf>,
     /// With `--format json`: compact groups the findings by rule; full
     /// gives one record per finding with its evidence.
     #[arg(long, value_enum, default_value_t)]
     #[serde(default)]
-    pub detail: Detail,
+    pub(crate) detail: Detail,
 }
 
 /// `rule test`.
@@ -283,31 +283,31 @@ pub struct RuleAskArgs {
 pub struct RuleTestArgs {
     /// Rules to test: ids and globs. Default: every checked rule.
     #[arg(value_name = "IDS", value_delimiter = ',')]
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     /// Run the examples in this language only.
     #[arg(long)]
-    pub language: Option<String>,
+    pub(crate) language: Option<String>,
     /// How many examples run at once. Default: as many as the machine runs at
     /// once; 1 runs them in turn. What is reported does not depend on it.
     #[arg(long, short = 'j', value_name = "N")]
-    pub jobs: Option<usize>,
+    pub(crate) jobs: Option<usize>,
     /// Print where the time went: starting the plugins, checking, fixing and
     /// crossing summed over the examples, and the ten slowest rules. Text:
     /// to stderr; JSON: under `timings`. Results do not change.
     #[arg(long)]
     #[serde(skip)]
-    pub timings: bool,
+    pub(crate) timings: bool,
 }
 
 /// Who a record is attributed to, for the commands that write one.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Attributed {
+pub(crate) struct Attributed {
     /// Who this is attributed to: `person` or `agent`, with an id after a
     /// colon (`agent:claude`). Default: the person from `git config
     /// user.name` on the command line, the client's name through MCP.
     #[arg(long, value_name = "WHO", env = ATTRIBUTED_TO, hide_env_values = true)]
-    pub attributed_to: Option<String>,
+    pub(crate) attributed_to: Option<String>,
 }
 
 /// `rule eval`.
@@ -316,22 +316,22 @@ pub struct Attributed {
 pub struct RuleEvalArgs {
     /// The rule, such as `design/prefer-method`.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
     #[command(flatten)]
     #[serde(flatten)]
-    pub labels: LabelSource,
+    pub(crate) labels: LabelSource,
     /// A rule file whose check is evaluated beside the current one.
     #[arg(long, value_name = "FILE", conflicts_with = "model")]
-    pub check: Option<PathBuf>,
+    pub(crate) check: Option<PathBuf>,
     /// A model to grade as the first layer of the rule, beside the
     /// current check: `<provider>/<model>@sha256:<hex>`. One fitted on labels
     /// is graded on those by refits that leave each fold out.
     #[arg(long, value_name = "REF")]
-    pub model: Option<String>,
+    pub(crate) model: Option<String>,
     /// Write this many selected subjects the check did not flag to a table
     /// for a person to label (`TP` or `FP`), to measure recall.
     #[arg(long, value_name = "N")]
-    pub audit: Option<usize>,
+    pub(crate) audit: Option<usize>,
 }
 
 /// Where the labels of a rule come from: the table of reviewed findings
@@ -339,15 +339,15 @@ pub struct RuleEvalArgs {
 /// that learns from labels.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct LabelSource {
+pub(crate) struct LabelSource {
     /// A table of reviewed findings (`fingerprint repo location verdict`).
     /// Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists.
     #[arg(long, value_name = "FILE")]
-    pub labels: Option<PathBuf>,
+    pub(crate) labels: Option<PathBuf>,
     /// A repository the labels are about, `name=dir`, where `name` is the
     /// `repo` column of the table. Repeatable; default: this project.
     #[arg(long, value_name = "NAME=DIR")]
-    pub repo: Vec<String>,
+    pub(crate) repo: Vec<String>,
 }
 
 impl LabelSource {
@@ -388,24 +388,24 @@ impl LabelSource {
 pub struct ReviewListArgs {
     /// Only the findings of these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     /// Which findings: `open` is still reported and not suppressed;
     /// `suppressed` lists those a judgment or a directive in the code keeps
     /// out, each with its `kind` (`external` or `inSource`).
     #[arg(long, value_enum, default_value_t)]
-    pub status: StatusFilter,
+    pub(crate) status: StatusFilter,
     /// Also list findings that do not ask for review (errors, and judged
     /// ones).
     #[arg(long)]
-    pub all: bool,
+    pub(crate) all: bool,
     /// List at most this many findings, errors first, and say how many were
     /// left out. Default: 50 with `--format json`, all otherwise.
     #[arg(long, value_name = "N")]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
     /// With `--format json`: compact groups findings by rule; full gives
     /// one record per finding with its full fingerprint and `lastSeen`.
     #[arg(long, value_enum, default_value_t)]
-    pub detail: Detail,
+    pub(crate) detail: Detail,
 }
 
 /// Which remembered findings a listing includes.
@@ -413,7 +413,7 @@ pub struct ReviewListArgs {
     Debug, Default, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize, JsonSchema,
 )]
 #[serde(rename_all = "lowercase")]
-pub enum StatusFilter {
+pub(crate) enum StatusFilter {
     /// Still reported and not suppressed.
     #[default]
     Open,
@@ -451,28 +451,28 @@ impl From<StatusFilter> for lighthouse_session::review::StatusFilter {
 pub struct ReviewResolveArgs {
     #[command(flatten)]
     #[serde(flatten)]
-    pub finding: FingerprintArgs,
+    pub(crate) finding: FingerprintArgs,
     /// `fail`: the finding is right. `pass`: the code conforms. `notApplicable`:
     /// the rule does not apply here.
     #[arg(long, value_enum)]
-    pub judgment: JudgmentArg,
+    pub(crate) judgment: JudgmentArg,
     /// With `fail`: why the finding stays. A person's is written as a
     /// directive in the code when the target holds one and the write
     /// verifies, else recorded as an external suppression; the answer says
     /// which. Either keeps it out of later reports.
     #[arg(long, value_name = "JUSTIFICATION")]
-    pub suppress: Option<String>,
+    pub(crate) suppress: Option<String>,
     /// Why, written for the next reader.
     #[arg(long)]
-    pub reason: Option<String>,
+    pub(crate) reason: Option<String>,
     #[command(flatten)]
     #[serde(flatten)]
-    pub attributed: Attributed,
+    pub(crate) attributed: Attributed,
     /// The `last seen` time of the finding as you read it (its `seen`
     /// evidence); refuses the judgment if the finding has been seen again
     /// since.
     #[arg(long, value_name = "LAST_SEEN")]
-    pub seen: Option<String>,
+    pub(crate) seen: Option<String>,
 }
 
 impl ReviewResolveArgs {
@@ -498,13 +498,13 @@ impl ReviewResolveArgs {
 pub struct ReviewAcceptArgs {
     #[command(flatten)]
     #[serde(flatten)]
-    pub finding: FingerprintArgs,
+    pub(crate) finding: FingerprintArgs,
     /// Why you accept it, written for the next reader.
     #[arg(long)]
-    pub reason: Option<String>,
+    pub(crate) reason: Option<String>,
     #[command(flatten)]
     #[serde(flatten)]
-    pub attributed: Attributed,
+    pub(crate) attributed: Attributed,
 }
 
 impl ReviewAcceptArgs {
@@ -526,7 +526,7 @@ pub struct ReviewConvertArgs {
     /// Who stands behind the decisions an agent made: `person:<id>` or
     /// `agent:<id>`. Required, never defaulted.
     #[arg(long, value_name = "WHO", required = true)]
-    pub attributed_to: String,
+    pub(crate) attributed_to: String,
 }
 
 /// `review show` and `review history`.
@@ -535,7 +535,7 @@ pub struct ReviewConvertArgs {
 pub struct FingerprintArgs {
     /// A fingerprint, or the start of one (at least 7 characters).
     #[arg(value_name = "FP")]
-    pub fingerprint: String,
+    pub(crate) fingerprint: String,
 }
 
 /// `review show`.
@@ -544,19 +544,19 @@ pub struct FingerprintArgs {
 pub struct ReviewShowArgs {
     #[command(flatten)]
     #[serde(flatten)]
-    pub finding: FingerprintArgs,
+    pub(crate) finding: FingerprintArgs,
     /// Compact is the finding with its fix and brief; full adds `precedence`
     /// (how its severity was reached, layer by layer), `ruling` (the
     /// judgment that hides it or does not, and why) and `precedents` (the
     /// judgments on other findings of its rule).
     #[arg(long, value_enum, default_value_t)]
     #[serde(default)]
-    pub detail: Detail,
+    pub(crate) detail: Detail,
 }
 
 /// A judgment, spelled as SARIF and the rule pipeline spell it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize, JsonSchema)]
-pub enum JudgmentArg {
+pub(crate) enum JudgmentArg {
     /// The code conforms: the finding is a false positive.
     #[serde(rename = "pass")]
     #[value(name = "pass")]
@@ -577,10 +577,10 @@ pub enum JudgmentArg {
 pub struct ModelListArgs {
     /// Only the models bound to these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     /// List at most this many models and say how many were left out.
     #[arg(long, value_name = "N")]
-    pub limit: Option<usize>,
+    pub(crate) limit: Option<usize>,
 }
 
 /// `config show`.
@@ -590,7 +590,7 @@ pub struct ConfigShowArgs {
     /// Name, for each key, the layer its value comes from: `bundled`, or the
     /// file.
     #[arg(long)]
-    pub origin: bool,
+    pub(crate) origin: bool,
 }
 
 /// `model train`.
@@ -600,19 +600,19 @@ pub struct ModelTrainArgs {
     /// The rule whose labels the model learns, such as
     /// `design/prefer-method`.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
     /// The model to train, `<provider>/<model>`. Default: the one bound to
     /// the rule.
     #[arg(long, value_name = "REF")]
-    pub model: Option<String>,
+    pub(crate) model: Option<String>,
     /// Also label the subjects nobody labelled with this model's answers
     /// (weight 0.5): a fail where it is sure of one, a pass where it is sure
     /// of the other. `<provider>/<model>`.
     #[arg(long, value_name = "REF")]
-    pub from_model: Option<String>,
+    pub(crate) from_model: Option<String>,
     #[command(flatten)]
     #[serde(flatten)]
-    pub labels: LabelSource,
+    pub(crate) labels: LabelSource,
 }
 
 /// `model attach`.
@@ -621,18 +621,18 @@ pub struct ModelTrainArgs {
 pub struct ModelAttachArgs {
     /// The rule the model judges, such as `design/prefer-method`.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
     /// The model to attach, `<provider>/<model>@sha256:<hex>` for a learned
     /// one: graded as the first layer of the rule before anything is
     /// written.
     #[arg(long, value_name = "REF")]
-    pub model: String,
+    pub(crate) model: String,
     #[command(flatten)]
     #[serde(flatten)]
-    pub labels: LabelSource,
+    pub(crate) labels: LabelSource,
     #[command(flatten)]
     #[serde(flatten)]
-    pub attributed: Attributed,
+    pub(crate) attributed: Attributed,
 }
 
 /// `model rebuild`.
@@ -641,9 +641,9 @@ pub struct ModelRebuildArgs {
     /// Rules or globs such as `design/*`; default: every rule with an
     /// attached model.
     #[arg(value_name = "ID")]
-    pub rule: Vec<String>,
+    pub(crate) rule: Vec<String>,
     #[command(flatten)]
-    pub labels: LabelSource,
+    pub(crate) labels: LabelSource,
 }
 
 /// `model detach`.
@@ -653,10 +653,10 @@ pub struct ModelDetachArgs {
     /// The rule whose attached model is detached, such as
     /// `design/prefer-method`.
     #[arg(value_name = "ID")]
-    pub id: String,
+    pub(crate) id: String,
     #[command(flatten)]
     #[serde(flatten)]
-    pub attributed: Attributed,
+    pub(crate) attributed: Attributed,
 }
 
 /// A judgment on a finding with nothing else said, attributed by `ctx` and

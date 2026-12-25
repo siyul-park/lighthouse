@@ -36,7 +36,7 @@ pub struct Session {
     /// The root of the store of datasets and trained models: `root`, or the
     /// first repository's when a run spans several, so that every repository
     /// finds the model trained on all of them.
-    pub store: PathBuf,
+    pub(crate) store: PathBuf,
     /// The catalog layer of `.lighthouse/rules`, when the project has one.
     pub(crate) local: Option<Catalog>,
     /// The catalog as it ships: the bundled packs and the packs of the plugins
@@ -53,7 +53,7 @@ pub struct Session {
     /// The environment of the configuration, layer by layer.
     pub(crate) layers: Layers,
     /// The CEL environment every rule of the session is compiled in.
-    pub comp: Composition,
+    pub(crate) comp: Composition,
     /// Where loading the session took its time, part by part.
     pub(crate) loading: Vec<(&'static str, Duration)>,
     /// What of the user's own the project was loaded with.

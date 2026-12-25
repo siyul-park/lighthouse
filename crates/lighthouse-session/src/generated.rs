@@ -5,7 +5,7 @@
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_checks::Composition;
-use lighthouse_model::{Schema, schema_file};
+use lighthouse_model::Schema;
 use lighthouse_report::docs::{
     Context, DOCS_DIR, FunctionDoc, ProjectRules, attributes_markdown, cel_functions_markdown,
     fix_operations_markdown, pages, render_skill,
@@ -47,13 +47,6 @@ pub fn schemas() -> BTreeMap<&'static str, Schema> {
     .flatten()
     .map(|d| (d.kind, d))
     .collect()
-}
-
-/// The schema of the kind named `kind`, in any letter case.
-pub fn schema_of(kind: &str) -> Option<Schema> {
-    schemas()
-        .into_values()
-        .find(|d| d.kind.eq_ignore_ascii_case(kind) || schema_file(d.kind) == kind)
 }
 
 /// The text of `skills/lighthouse/SKILL.md` for the project: what Lighthouse

@@ -24,7 +24,7 @@ mod table;
 
 /// The kind of the attributes of a subject, which [`lighthouse_plugin::Queries`]
 /// answers by name.
-pub const NATIVE: &str = "native";
+pub(crate) const NATIVE: &str = "native";
 
 /// The manifests of the language plugins this repository ships.
 const SHIPPED: [(&str, &str); 2] = [
@@ -45,7 +45,7 @@ const NOTHING: CelNull = CelNull;
 /// of this kind, and the tree in the form the runtime holds it, made when
 /// first read.
 #[derive(Debug, Default, Serialize, Deserialize)]
-pub struct Built {
+pub(crate) struct Built {
     native: Option<Data>,
     #[serde(skip)]
     var: OnceLock<Option<Var>>,
@@ -54,7 +54,7 @@ pub struct Built {
 /// What a rule's expression sees of a subject: a value of the language of
 /// expressions, held as a tree.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Data {
+pub(crate) enum Data {
     Null,
     Bool(bool),
     Int(i64),
@@ -124,7 +124,7 @@ impl Data {
 
 impl Built {
     /// The attribute of a subject, if it has one.
-    pub fn of(native: Option<Data>) -> Self {
+    pub(crate) fn of(native: Option<Data>) -> Self {
         Self {
             native,
             var: OnceLock::new(),
@@ -132,7 +132,7 @@ impl Built {
     }
 
     /// The tree.
-    pub fn native(&self) -> Option<&Data> {
+    pub(crate) fn native(&self) -> Option<&Data> {
         self.native.as_ref()
     }
 
@@ -152,11 +152,11 @@ impl Built {
 /// The attributes of the subjects of one kind in one file, by id, as one node of
 /// the graph holds them.
 #[derive(Debug, Default, Serialize, Deserialize)]
-pub struct Natives(Vec<(String, Built)>);
+pub(crate) struct Natives(Vec<(String, Built)>);
 
 impl Natives {
     /// The attributes of subjects, which are put in order of their ids.
-    pub fn of(mut subjects: Vec<(String, Built)>) -> Self {
+    pub(crate) fn of(mut subjects: Vec<(String, Built)>) -> Self {
         subjects.sort_by(|a, b| a.0.cmp(&b.0));
         Self(subjects)
     }
@@ -178,7 +178,7 @@ impl Natives {
 
     /// The attributes of the subject `id`.
     #[cfg(test)]
-    pub fn get(&self, id: &str) -> Option<&Built> {
+    pub(crate) fn get(&self, id: &str) -> Option<&Built> {
         self.at(self.position(id)?)
     }
 }
@@ -229,24 +229,24 @@ struct DeclaredProvides {
 }
 
 /// The key of the attribute of the subject `id` of the kind `subject`.
-pub fn subject_key(subject: &str, id: &str) -> String {
+pub(crate) fn subject_key(subject: &str, id: &str) -> String {
     format!("{subject}\0{id}")
 }
 
 /// The kind and the id a [`subject_key`] names; none when `key` is no such
 /// key.
-pub fn subject_of(key: &str) -> Option<(&str, &str)> {
+pub(crate) fn subject_of(key: &str) -> Option<(&str, &str)> {
     key.split_once('\0')
 }
 
 /// The key of the attributes of the subjects of the kind `kind` in the file `file`
 /// for what the rules of the class `class` read: see [`class_of`].
-pub fn attribute_key(kind: SubjectKind, class: &str, file: &str) -> String {
+pub(crate) fn attribute_key(kind: SubjectKind, class: &str, file: &str) -> String {
     subject_key(kind.name(), &format!("{class}\0{file}"))
 }
 
 /// The kind, the class and the file an [`attribute_key`] names.
-pub fn attribute_of(key: &str) -> Result<(SubjectKind, &str, &str), Error> {
+pub(crate) fn attribute_of(key: &str) -> Result<(SubjectKind, &str, &str), Error> {
     let mut parts = key.splitn(3, '\0');
     let kind = kind_of(parts.next().unwrap_or_default())?;
     Ok((
@@ -266,7 +266,7 @@ pub(crate) fn kind_of(name: &str) -> Result<SubjectKind, Error> {
 /// The name of what rules read of a kind of subject: rules that read the same
 /// are of one class and share the attributes they are made of, and a rule reads
 /// the same fields whatever the other rules read.
-pub fn class_of(reads: &Reads) -> String {
+pub(crate) fn class_of(reads: &Reads) -> String {
     let bytes = serde_json::to_vec(reads).unwrap_or_default();
     blake3::hash(&bytes).to_hex()[..16].to_owned()
 }

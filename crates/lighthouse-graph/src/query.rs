@@ -82,8 +82,8 @@ impl Signature {
 
 /// A value as computed: itself, and the bytes it hashes and is stored as.
 pub(crate) struct Output {
-    pub value: Arc<dyn Any + Send + Sync>,
-    pub blob: Arc<[u8]>,
+    pub(crate) value: Arc<dyn Any + Send + Sync>,
+    pub(crate) blob: Arc<[u8]>,
 }
 
 impl Output {

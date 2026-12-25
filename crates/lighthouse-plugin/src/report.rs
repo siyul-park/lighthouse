@@ -29,7 +29,7 @@ static REPORT: Query<String, Reported> = Query::new("report", report).decided_by
 /// The output of a run, as the host states it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Reported {
-    pub body: String,
+    pub(crate) body: String,
 }
 
 /// What the host gives `report` to answer with when it has to run.

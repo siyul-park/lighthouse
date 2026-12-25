@@ -11,7 +11,7 @@ const KEYWORDS: [&str; 3] = ["MUST", "SHOULD", "MAY"];
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SourceMapSpec {
-    pub sources: Vec<SourceLine>,
+    pub(crate) sources: Vec<SourceLine>,
 }
 
 impl Spec for SourceMapSpec {
@@ -25,14 +25,14 @@ pub(crate) struct SourceLine {
     /// `<page>#<section>`: the page under `docs/`, without `.md`, and the
     /// heading that gives the reason.
     #[serde(rename = "ref")]
-    pub reference: String,
-    pub text: String,
+    pub(crate) reference: String,
+    pub(crate) text: String,
     /// Ids of the rules that cover the line.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rules: Vec<String>,
+    pub(crate) rules: Vec<String>,
     /// Why no rule covers this line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub omitted: Option<String>,
+    pub(crate) omitted: Option<String>,
 }
 
 /// The GitHub anchor of a heading: lowercase, spaces as hyphens, and only

@@ -552,19 +552,6 @@ const EXAMPLES: &str = "  examples:
 ";
 
 #[test]
-fn identifiers_name_the_variables_the_comprehensions_and_the_calls_of_an_expression() {
-    let names = lighthouse_spec::identifiers(
-        &lighthouse_test_support::cel(),
-        "xs.filter(x, f(x) > variables.limit)",
-    );
-
-    for name in ["f", "limit", "x", "xs"] {
-        assert!(names.contains(name), "{name} in {names:?}");
-    }
-    assert!(lighthouse_spec::identifiers(&lighthouse_test_support::cel(), "1 +").is_empty());
-}
-
-#[test]
 fn variable() {
     let check = |variable: &str| {
         format!(

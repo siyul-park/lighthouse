@@ -133,19 +133,19 @@ pub struct NativeSpec {
     /// snake_case, as a rule reads it.
     #[schemars(regex(pattern = crate::name::SNAKE_CASE))]
     pub field: String,
-    pub description: String,
+    pub(crate) description: String,
     /// The JSON Schema of the value.
     pub schema: serde_json::Value,
     /// Moves whenever the shape or the extraction of the value does; at least 1.
     #[serde(default = "first_version")]
-    pub version: u32,
+    pub(crate) version: u32,
     /// What the provider must be able to do for the value to exist.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub capability: Option<Capability>,
+    pub(crate) capability: Option<Capability>,
     /// Where the meaning of the value comes from: a standard, a paper, or the
     /// doc that defines it.
-    pub citation: String,
-    pub kind: NativeKind,
+    pub(crate) citation: String,
+    pub(crate) kind: NativeKind,
 }
 
 impl Native {

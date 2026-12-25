@@ -39,12 +39,12 @@ pub mod signal;
 pub use authoring::{Authored, create_rule, replace_rule};
 pub use check::{CheckReport, CheckRequest, Checked, check};
 pub use cofiring::{Cofire, MIN_SHARE, MIN_SUBJECTS, cofiring, likely_implied_by};
-pub use convert::{Conversion, Converted, Kept, convert};
+pub use convert::{Conversion, convert};
 pub use descriptor::Fixing;
 pub use docs::{configured_docs, contained};
 pub use extends::{AUTHORING, Extended, ensure_extends};
-pub use findings::Remembered;
-pub use generated::{pack_docs, schema_of, schemas, skill_for};
+pub(crate) use findings::Remembered;
+pub use generated::{pack_docs, schemas, skill_for};
 pub use git::head;
 pub use lighthouse_engine::{FailOn, ModelOptions, cache};
 pub use lighthouse_model::{AgentKind, Attribution, Judgment, schema_file};
@@ -57,7 +57,7 @@ pub use rules::{
     rule_rows, rule_text, test_rules,
 };
 pub use scope::{changed, since};
-pub use validate::{Problem, Validated, validate_paths};
+pub use validate::validate_paths;
 pub use warm::Warm;
 
 /// Directories no search for files enters.

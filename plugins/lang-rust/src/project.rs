@@ -24,19 +24,19 @@ pub(crate) const SNIPPETS_DIR: &str = ".lighthouse-snippets";
 
 #[derive(Default)]
 pub(crate) struct Tree {
-    pub files: Vec<SourceFile>,
-    pub crates: Vec<Crate>,
-    pub mods: Vec<Mod>,
+    pub(crate) files: Vec<SourceFile>,
+    pub(crate) crates: Vec<Crate>,
+    pub(crate) mods: Vec<Mod>,
     /// `(file, reason)` for files that could not be read or parsed, or whose
     /// `mod` declarations point nowhere.
-    pub problems: Vec<(String, String)>,
+    pub(crate) problems: Vec<(String, String)>,
     /// Files claimed by several crate targets; only the first claim is kept.
-    pub shared: Vec<String>,
+    pub(crate) shared: Vec<String>,
     /// `(parent, name)` of a `mod name;` whose file another crate target
     /// already claimed, to the module that analyzes it.
-    pub aliases: HashMap<(usize, String), usize>,
+    pub(crate) aliases: HashMap<(usize, String), usize>,
     /// Text that stands in for the file at an absolute path.
-    pub overlays: HashMap<PathBuf, String>,
+    pub(crate) overlays: HashMap<PathBuf, String>,
     by_abs: HashMap<PathBuf, usize>,
     root: PathBuf,
 }
@@ -356,34 +356,34 @@ impl Tree {
 }
 
 pub(crate) struct Mod {
-    pub path: String,
-    pub name: String,
-    pub parent: Option<usize>,
-    pub krate: usize,
-    pub file: usize,
+    pub(crate) path: String,
+    pub(crate) name: String,
+    pub(crate) parent: Option<usize>,
+    pub(crate) krate: usize,
+    pub(crate) file: usize,
     /// Indexes of the nested inline `mod` items leading from the file's items
     /// to this module's items.
-    pub inline: Vec<usize>,
-    pub vis: Visibility,
-    pub cfg_test: bool,
+    pub(crate) inline: Vec<usize>,
+    pub(crate) vis: Visibility,
+    pub(crate) cfg_test: bool,
     dir: PathBuf,
     nested: bool,
 }
 
 pub(crate) struct Crate {
-    pub package: usize,
-    pub kind: TargetKind,
-    pub root: usize,
+    pub(crate) package: usize,
+    pub(crate) kind: TargetKind,
+    pub(crate) root: usize,
     /// Whether code outside the project can depend on the package.
-    pub exported: bool,
+    pub(crate) exported: bool,
     /// Label of the library crate an integration test crate exercises.
-    pub test_of: Option<String>,
+    pub(crate) test_of: Option<String>,
 }
 
 pub(crate) struct SourceFile {
-    pub rel: String,
-    pub text: String,
-    pub ast: syn::File,
+    pub(crate) rel: String,
+    pub(crate) text: String,
+    pub(crate) ast: syn::File,
     pub(crate) line_starts: Vec<usize>,
 }
 
@@ -420,12 +420,12 @@ impl SourceFile {
 
 /// What a crate target is made of, before its modules are read.
 pub(crate) struct Root {
-    pub label: String,
-    pub package: usize,
-    pub kind: TargetKind,
-    pub file: PathBuf,
-    pub exported: bool,
-    pub test_of: Option<String>,
+    pub(crate) label: String,
+    pub(crate) package: usize,
+    pub(crate) kind: TargetKind,
+    pub(crate) file: PathBuf,
+    pub(crate) exported: bool,
+    pub(crate) test_of: Option<String>,
 }
 
 enum Load {

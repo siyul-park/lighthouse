@@ -79,7 +79,7 @@ impl Index<'_> {
         }
     }
 
-    pub fn module_path(&self, m: ModId) -> &str {
+    pub(crate) fn module_path(&self, m: ModId) -> &str {
         &self.tree.mods[m].path
     }
 

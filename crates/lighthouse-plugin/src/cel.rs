@@ -98,7 +98,7 @@ impl Precedence {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Overload {
     pub params: Vec<String>,
-    pub result: String,
+    pub(crate) result: String,
 }
 
 impl Overload {

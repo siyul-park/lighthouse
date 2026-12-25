@@ -42,7 +42,7 @@ pub struct Placed {
     pub refused: Option<String>,
     /// How many other findings of the rule the directive allows as well.
     #[serde(skip_serializing_if = "is_zero")]
-    pub also_allowed: usize,
+    pub(crate) also_allowed: usize,
 }
 
 impl Placed {

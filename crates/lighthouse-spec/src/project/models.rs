@@ -28,27 +28,27 @@ pub struct ModelsSpec {
     /// moves to the next model of a route when one fails. When the route
     /// abstains, the subject is left to agent review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub classification: Option<Names>,
+    pub(crate) classification: Option<Names>,
     /// The model (`<provider>/<model>`), or the route of several, that fixes
     /// by changing files: a headless agent run as a `command` without a
     /// `protocol`, in a scratch copy of the project. It makes the fixes of
     /// the rules `[fix] rules` lists, unless a rule binds its own
     /// `agent`. A request moves to the next model of a route when one fails.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent: Option<Names>,
+    pub(crate) agent: Option<Names>,
     /// Which model of a route a request starts at. Default: `ordered`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub routing: Option<Routing>,
+    pub(crate) routing: Option<Routing>,
     /// Requests a run may send to models that cost something; the subjects
     /// of the rest are left to review. Default: 200.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub budget: Option<usize>,
+    pub(crate) budget: Option<usize>,
     /// The share, from 0 to 1, of the subjects an attached model fails that are
     /// sent on to the next layer as if it had abstained, so that labels keep
     /// coming from where the model is surest. The same subjects every run.
     /// Default: 0.05.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub explore: Option<f64>,
+    pub(crate) explore: Option<f64>,
     /// The providers the project defines, by name; a name that is built in
     /// overrides it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -79,7 +79,7 @@ pub enum Routing {
 /// else `openai`), or the models of a route.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
-pub enum Names {
+pub(crate) enum Names {
     One(String),
     Many(Vec<String>),
 }

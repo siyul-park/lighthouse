@@ -236,11 +236,6 @@ pub fn root_reads(program: &cel::Program, root: &str) -> RootReads {
     reads
 }
 
-/// The names of the variables a program reads: every `variables.<name>`.
-pub fn variable_reads(program: &cel::Program) -> BTreeSet<String> {
-    root_reads(program, VARIABLES).fields
-}
-
 /// The identifiers a program names: its variables, the variables its
 /// comprehensions bind, and the functions it calls.
 pub fn program_identifiers(program: &cel::Program) -> BTreeSet<String> {
@@ -291,53 +286,6 @@ pub fn program_calls(cel: &Env, program: &cel::Program) -> BTreeSet<Call> {
     let mut calls = BTreeSet::new();
     collect(cel, program.expression(), &mut calls);
     calls
-}
-
-/// The variables a program reads from its scope: the identifiers it names that
-/// no comprehension binds and that are no namespace of a function.
-pub fn free_variables(cel: &Env, program: &cel::Program) -> BTreeSet<String> {
-    fn collect(cel: &Env, expr: &IdedExpr, bound: &mut Vec<String>, into: &mut BTreeSet<String>) {
-        match &expr.expr {
-            Expr::Ident(name) => {
-                if !bound.contains(name) && !cel.is_namespace(name) {
-                    into.insert(name.clone());
-                }
-            }
-            Expr::Comprehension(c) => {
-                // The range and the initial value are read outside the variables
-                // the comprehension binds.
-                collect(cel, &c.iter_range, bound, into);
-                collect(cel, &c.accu_init, bound, into);
-                let before = bound.len();
-                bound.push(c.iter_var.clone());
-                bound.extend(c.iter_var2.clone());
-                bound.push(c.accu_var.clone());
-                collect(cel, &c.loop_cond, bound, into);
-                collect(cel, &c.loop_step, bound, into);
-                collect(cel, &c.result, bound, into);
-                bound.truncate(before);
-            }
-            _ => children(expr)
-                .into_iter()
-                .for_each(|c| collect(cel, c, bound, into)),
-        }
-    }
-    let mut names = BTreeSet::new();
-    collect(cel, program.expression(), &mut Vec::new(), &mut names);
-    names
-}
-
-/// The names an expression uses: its identifiers, the functions it calls and
-/// the variables it reads; a source that does not compile names none.
-pub fn identifiers(cel: &Env, source: &str) -> BTreeSet<String> {
-    cel.compile_shared(source).map_or_else(
-        |_| BTreeSet::new(),
-        |p| {
-            let mut names = program_identifiers(&p);
-            names.extend(variable_reads(&p));
-            names
-        },
-    )
 }
 
 /// The fields `program` reads by name of values of the model: not of the

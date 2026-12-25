@@ -14,9 +14,9 @@ const DECIMALS: f64 = 1e4;
 /// when no threshold reaches it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct Band {
-    pub upper: Option<f64>,
-    pub lower: Option<f64>,
-    pub precision: f64,
+    pub(crate) upper: Option<f64>,
+    pub(crate) lower: Option<f64>,
+    pub(crate) precision: f64,
 }
 
 /// The band of probabilities `p` of `rows` failing: the smallest threshold

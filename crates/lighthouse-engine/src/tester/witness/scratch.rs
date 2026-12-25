@@ -25,10 +25,10 @@ pub(crate) struct Scratch {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Unit {
     /// The index of the shape in the list the project was rendered from.
-    pub shape: usize,
-    pub arrangement: Arrangement,
+    pub(crate) shape: usize,
+    pub(crate) arrangement: Arrangement,
     /// The package name, `p0`, `p1`, ...
-    pub package: String,
+    pub(crate) package: String,
     /// The files, relative to the project root.
     pub files: Vec<PathBuf>,
 }

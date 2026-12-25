@@ -22,26 +22,26 @@ const FREED_TOGETHER: usize = 4096;
 
 /// What every handle shares.
 pub(crate) struct Shared {
-    pub revision: AtomicU64,
-    pub changed: [AtomicU64; Durability::COUNT],
+    pub(crate) revision: AtomicU64,
+    pub(crate) changed: [AtomicU64; Durability::COUNT],
     /// The revision at each of the last commits, oldest first: what a count of
     /// commits is worth in revisions.
-    pub marks: Mutex<Vec<u64>>,
-    pub kinds: RwLock<HashMap<&'static str, Registered>>,
-    pub slots: RwLock<HashMap<NodeId, Arc<Slot>>>,
-    pub store: Store,
-    pub dirty: Dirty,
-    pub executed: Mutex<Vec<NodeId>>,
-    pub waits: Mutex<()>,
-    pub verify_period: AtomicU64,
-    pub verify_count: AtomicU64,
-    pub versions: Mutex<Versions>,
+    pub(crate) marks: Mutex<Vec<u64>>,
+    pub(crate) kinds: RwLock<HashMap<&'static str, Registered>>,
+    pub(crate) slots: RwLock<HashMap<NodeId, Arc<Slot>>>,
+    pub(crate) store: Store,
+    pub(crate) dirty: Dirty,
+    pub(crate) executed: Mutex<Vec<NodeId>>,
+    pub(crate) waits: Mutex<()>,
+    pub(crate) verify_period: AtomicU64,
+    pub(crate) verify_count: AtomicU64,
+    pub(crate) versions: Mutex<Versions>,
     /// How many commits a row that nothing verified is kept.
-    pub retain: u64,
+    pub(crate) retain: u64,
     /// The kinds that live and die with another, see `Options::owned`.
-    pub owned: Vec<(&'static str, &'static str)>,
+    pub(crate) owned: Vec<(&'static str, &'static str)>,
     /// The graph's user data, fixed at open.
-    pub data: Option<Arc<dyn Any + Send + Sync>>,
+    pub(crate) data: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 impl Drop for Shared {
@@ -351,8 +351,8 @@ impl Shared {
 pub(crate) type Versions = BTreeMap<String, String>;
 
 pub(crate) struct Registered {
-    pub kind: &'static dyn Kind,
-    pub name: Arc<str>,
+    pub(crate) kind: &'static dyn Kind,
+    pub(crate) name: Arc<str>,
 }
 
 impl Registered {

@@ -78,17 +78,17 @@ pub struct Witness {
 /// One arrangement of a witness and who flags it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flagged {
-    pub arrangement: Arrangement,
+    pub(crate) arrangement: Arrangement,
     pub by: Vec<String>,
-    pub text: String,
+    pub(crate) text: String,
 }
 
 /// A rule that wants `first` declared above `second`, by index.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Forced {
-    pub first: usize,
-    pub second: usize,
-    pub by: Vec<String>,
+    pub(crate) first: usize,
+    pub(crate) second: usize,
+    pub(crate) by: Vec<String>,
 }
 
 /// A rule that flags every arrangement of its smallest such shape: the
@@ -98,59 +98,59 @@ pub struct Forced {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Single {
     pub rule: String,
-    pub shape: Shape,
+    pub(crate) shape: Shape,
 }
 
 /// The rules of a cell, sorted, under one [`Setting`]: the key of a
 /// verdict.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct CellKey {
-    pub setting: Setting,
-    pub rules: Vec<Assumption>,
+    pub(crate) setting: Setting,
+    pub(crate) rules: Vec<Assumption>,
 }
 
 /// The key of the flags of one rule: its assumption (uid and the digest
 /// of what it asks) under the setting.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub(crate) struct FlagsKey {
-    pub assumption: Assumption,
-    pub setting: Setting,
+    pub(crate) assumption: Assumption,
+    pub(crate) setting: Setting,
 }
 
 /// What the search of a cell fixes besides its rules: the key of flags and
 /// of the verdict.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub(crate) struct Setting {
-    pub language: String,
-    pub bound: usize,
-    pub tests: bool,
-    pub hook: Option<String>,
+    pub(crate) language: String,
+    pub(crate) bound: usize,
+    pub(crate) tests: bool,
+    pub(crate) hook: Option<String>,
     /// The digest of the text of every package the shapes render to: moves
     /// when the renderer, the alphabet or the enumeration does.
-    pub renderer: String,
+    pub(crate) renderer: String,
     /// The plugins that read the rendered files and the CEL libraries the
     /// checks call, with their versions.
-    pub provider: String,
+    pub(crate) provider: String,
     /// The build of Lighthouse: its attribute builders and built-in checks.
-    pub tool: String,
+    pub(crate) tool: String,
     /// The digest of the projects that inject the language, which the params
     /// of a rule do not hold (they decide the attributes, not the rule), so
     /// they are part of the key and not of the assumption.
-    pub injected: String,
+    pub(crate) injected: String,
 }
 
 /// What a search depends on besides its cell and bound.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Provenance {
-    pub renderer: String,
-    pub provider: String,
-    pub tool: String,
-    pub injected: String,
+    pub(crate) renderer: String,
+    pub(crate) provider: String,
+    pub(crate) tool: String,
+    pub(crate) injected: String,
 }
 
 /// The packages of the scratch project a rule flags, by index, sorted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Flags(pub Vec<usize>);
+pub(crate) struct Flags(pub(crate) Vec<usize>);
 
 impl Setting {
     /// The setting of a search with this alphabet.

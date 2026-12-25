@@ -13,24 +13,24 @@ use crate::Run;
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Matched {
     /// Lines of `expect` met by a candidate: their verdict is a model's.
-    pub met_by_candidate: Vec<u32>,
+    pub(crate) met_by_candidate: Vec<u32>,
     /// Lines of `expect` met by neither a finding nor a candidate.
-    pub missing: Vec<u32>,
+    pub(crate) missing: Vec<u32>,
     /// Lines of `expect` met by a candidate where the check decides, and a
     /// candidate is not what a decided check expects.
-    pub refused: Vec<u32>,
+    pub(crate) refused: Vec<u32>,
     /// Findings no `expect` names, every one for a valid example.
-    pub unexpected: Vec<(u32, String)>,
+    pub(crate) unexpected: Vec<(u32, String)>,
     /// Lines of `expect` whose finding or candidate lacks the expected
     /// message: the line, the message and the text it lacks.
-    pub wrong_message: Vec<(u32, String, String)>,
+    pub(crate) wrong_message: Vec<(u32, String, String)>,
     /// Every finding of the checker, by line and message.
-    pub findings: Vec<(u32, String)>,
+    pub(crate) findings: Vec<(u32, String)>,
     /// The line of every candidate of the checker, ascending.
-    pub candidate_lines: Vec<u32>,
+    pub(crate) candidate_lines: Vec<u32>,
     /// The lines of `expect`, in its order, as `path:line` where the example
     /// has several files.
-    pub expected: Vec<String>,
+    pub(crate) expected: Vec<String>,
     /// The findings and candidates of the checker, as `rule test` tells them.
     told: String,
     /// What met each line of `expect`, in its order.

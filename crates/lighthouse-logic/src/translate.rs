@@ -43,7 +43,8 @@ use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, SubjectKind, VARIA
 
 use crate::ir::{Cmp, Const, Op, Operand, Path, Root, Ucq};
 use formula::F;
-pub use reject::{Construct, Reject};
+pub(crate) use reject::Construct;
+pub use reject::Reject;
 
 type R<T> = Result<T, Reject>;
 

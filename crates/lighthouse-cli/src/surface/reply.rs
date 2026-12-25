@@ -27,7 +27,7 @@ pub const ATTRIBUTED_TO: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
 pub struct FormatArg {
     /// `text` for people, `json` for programs (its schema: `lighthouse schema`).
     #[arg(long, value_enum, default_value_t)]
-    pub format: Format,
+    pub(crate) format: Format,
 }
 
 /// How a command encodes the data it prints.
@@ -42,7 +42,7 @@ pub enum Format {
 
 /// `--format` of `check`.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum CheckFormat {
+pub(crate) enum CheckFormat {
     /// `path:line:col: severity id: message`, one finding a line.
     #[default]
     Text,

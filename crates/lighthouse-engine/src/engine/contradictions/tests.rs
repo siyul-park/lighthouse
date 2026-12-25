@@ -7,7 +7,8 @@ use super::{
     Contradicted, ContradictionSearch, Found, Unsearched, contradicted, declared::candidates,
     id_of, proven::incomplete_entries, resolver,
 };
-use crate::{Basis, Contradiction, Shape, Single, Verdict, Witness};
+use crate::tester::{Contradiction, Shape, Single};
+use crate::{Basis, Verdict, Witness};
 
 const FIRST: &str = "design/declaration-groups";
 const SECOND: &str = "design/top-down-order";

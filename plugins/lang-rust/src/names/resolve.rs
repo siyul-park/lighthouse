@@ -5,7 +5,7 @@ use super::*;
 impl Index<'_> {
     /// The project type an impl block is for. A generic parameter (a blanket
     /// impl) or a type outside the project has no owner.
-    pub fn impl_owner(&self, ty: &syn::Type, cx: &TyCx) -> Option<Sym> {
+    pub(crate) fn impl_owner(&self, ty: &syn::Type, cx: &TyCx) -> Option<Sym> {
         if let syn::Type::Path(p) = ty
             && p.path
                 .get_ident()
@@ -18,7 +18,7 @@ impl Index<'_> {
 
     /// The project type or trait a written type denotes, behind references,
     /// `Box`/`Arc`/`Rc`, `dyn Trait`, `impl Trait` and generic parameters.
-    pub fn type_sym(&self, ty: &syn::Type, cx: &TyCx) -> Option<Sym> {
+    pub(crate) fn type_sym(&self, ty: &syn::Type, cx: &TyCx) -> Option<Sym> {
         match ty {
             syn::Type::Reference(r) => self.type_sym(&r.elem, cx),
             syn::Type::Paren(p) => self.type_sym(&p.elem, cx),
@@ -38,7 +38,7 @@ impl Index<'_> {
         }
     }
 
-    pub fn resolve_path(
+    pub(crate) fn resolve_path(
         &self,
         m: ModId,
         segs: &[String],
@@ -77,7 +77,7 @@ impl Index<'_> {
     /// library or at a crate the project does not hold. A path the project's own
     /// names start (a module, a type, a workspace crate) stays inside, even when
     /// nothing indexed answers it.
-    pub fn written(&self, m: ModId, segs: &[String], extra: &[UseEntry]) -> Written {
+    pub(crate) fn written(&self, m: ModId, segs: &[String], extra: &[UseEntry]) -> Written {
         let Some((first, rest)) = segs.split_first() else {
             return Written::default();
         };
@@ -106,7 +106,7 @@ impl Index<'_> {
         }
     }
 
-    pub fn crate_root(&self, m: ModId) -> ModId {
+    pub(crate) fn crate_root(&self, m: ModId) -> ModId {
         self.tree.crates[self.tree.mods[m].krate].root
     }
 
@@ -133,7 +133,7 @@ impl Index<'_> {
         matches!(name, "std" | "core" | "alloc").then_some(Res::External)
     }
 
-    pub fn lookup_in_module(
+    pub(crate) fn lookup_in_module(
         &self,
         m: ModId,
         name: &str,
@@ -198,7 +198,7 @@ impl Index<'_> {
     }
 
     /// `sym::seg`: a variant of an enum, else an associated item.
-    pub fn member(&self, sym: Sym, seg: &str) -> Res {
+    pub(crate) fn member(&self, sym: Sym, seg: &str) -> Res {
         let sym = self.canonical(sym);
         match self.variants.get(&sym.id).and_then(|v| v.get(seg)) {
             Some(variant) => Res::Item(variant.clone()),
@@ -207,7 +207,7 @@ impl Index<'_> {
     }
 
     /// Follows type aliases to the type they name.
-    pub fn canonical(&self, sym: Sym) -> Sym {
+    pub(crate) fn canonical(&self, sym: Sym) -> Sym {
         let mut sym = sym;
         for _ in 0..8 {
             let Some((ty, cx)) = self.aliases.get(&sym.id) else {
@@ -247,7 +247,7 @@ impl Index<'_> {
 
     /// Owner path parts of an impl's items: the type, then for a trait impl
     /// the trait with its arguments, so two impls never share an id.
-    pub fn impl_parts(&self, i: &syn::ItemImpl, owner: Option<&Sym>) -> Vec<String> {
+    pub(crate) fn impl_parts(&self, i: &syn::ItemImpl, owner: Option<&Sym>) -> Vec<String> {
         let mut parts = vec![owner.map_or_else(|| type_text(&i.self_ty), |o| o.name.clone())];
         if let Some((_, path, _)) = &i.trait_ {
             parts.push(path_text(path));

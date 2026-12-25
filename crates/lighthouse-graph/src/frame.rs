@@ -15,7 +15,7 @@ const MAX_HOPS: usize = 100_000;
 /// One execution in progress: its place in the chain of queries that called
 /// it, what it has read, and what it waits for.
 pub(crate) struct Frame {
-    pub id: NodeId,
+    pub(crate) id: NodeId,
     parent: Option<Arc<Frame>>,
     reads: Mutex<Reads>,
     link: Mutex<Link>,

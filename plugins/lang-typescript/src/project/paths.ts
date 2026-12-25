@@ -40,7 +40,7 @@ export function subjectFiles(module: string): string[] {
 }
 
 /** The path without its source extension. */
-export function withoutExtension(file: string): string {
+function withoutExtension(file: string): string {
   const extension = SOURCE_EXTENSIONS.find((candidate) => file.endsWith(candidate));
   return extension === undefined ? file : file.slice(0, -extension.length);
 }

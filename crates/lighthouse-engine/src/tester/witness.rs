@@ -4,7 +4,10 @@
 //! between them; an arrangement is an order of its declarations in the file.
 //! Shapes are enumerated by increasing size and counted once up to renaming.
 
-pub use analysis::{Basis, Bounded, Contradiction, Flagged, Forced, Single, Verdict, Witness};
+#[cfg(test)]
+pub(crate) use analysis::Single;
+pub use analysis::{Basis, Bounded, Verdict};
+pub(crate) use analysis::{Contradiction, Flagged, Forced, Witness};
 use std::collections::BTreeSet;
 
 use lighthouse_spec::{AttributeParams, Rule};
@@ -53,7 +56,7 @@ pub struct Decl {
     /// A test in the test file names it as its target. The test does not count
     /// toward the size of the shape; its place in the test file is an order
     /// of its own.
-    pub tested: bool,
+    pub(crate) tested: bool,
 }
 
 /// What one declaration is.
@@ -88,14 +91,14 @@ pub enum Visibility {
 /// A directed relation between two declarations of a shape, by index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Edge {
-    pub from: usize,
-    pub to: usize,
-    pub relation: Relation,
+    pub(crate) from: usize,
+    pub(crate) to: usize,
+    pub(crate) relation: Relation,
 }
 
 /// How one declaration relates to another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum Relation {
+pub(crate) enum Relation {
     /// A method belongs to a type.
     Owner,
     /// A type names another as a field, a function, method, constant or
@@ -109,11 +112,11 @@ pub enum Relation {
 /// An order of the declarations of a shape in its source file, and of the
 /// tests that name them in its test file.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct Arrangement {
+pub(crate) struct Arrangement {
     /// Declaration indices, in source order.
-    pub source: Vec<usize>,
+    pub(crate) source: Vec<usize>,
     /// Indices of the tested declarations, in test order.
-    pub tests: Vec<usize>,
+    pub(crate) tests: Vec<usize>,
 }
 
 /// A language the search renders.
@@ -127,12 +130,12 @@ pub(crate) enum Language {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Alphabet {
     /// Test functions that name a target, for rules that read test files.
-    pub tests: bool,
+    pub(crate) tests: bool,
     /// The name a hook of a type carries, when hooks are in the alphabet. One
     /// representative hook per language suffices because the hooks of a type
     /// share one rank; if a param ever orders hooks among themselves, each
     /// needs its own kind.
-    pub hook: Option<&'static str>,
+    pub(crate) hook: Option<&'static str>,
 }
 
 /// Why no verdict can be given for a rule in a language: the caller

@@ -35,24 +35,24 @@ const MEANINGS: [(Judgment, &str); 3] = [
 /// fingerprint]` with a last object for what sets it apart.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Groups {
-    pub groups: Vec<Value>,
+    pub(crate) groups: Vec<Value>,
     /// What the limit left out.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub omitted: Option<Omitted>,
+    pub(crate) omitted: Option<Omitted>,
     /// How a judgment is recorded, said once for all groups; present when a
     /// shown finding of a recorded run asks for review.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub resolve: Option<&'static str>,
+    pub(crate) resolve: Option<&'static str>,
     /// What each judgment says; present with `resolve`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub judgments: Option<Judgments>,
+    pub(crate) judgments: Option<Judgments>,
 }
 
 /// How many groups and findings a report left out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-pub struct Omitted {
-    pub groups: usize,
-    pub findings: usize,
+pub(crate) struct Omitted {
+    pub(crate) groups: usize,
+    pub(crate) findings: usize,
 }
 
 /// What each judgment says, by judgment.

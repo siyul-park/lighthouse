@@ -1,7 +1,7 @@
 //! Judgments: who is judging, which findings wait for one, and recording a
 //! judgment on a finding. The store stays behind these functions.
 
-pub use crate::suppress::Placed;
+pub(crate) use crate::suppress::Placed;
 use std::env;
 use std::path::Path;
 
@@ -25,7 +25,7 @@ use crate::{
 };
 
 use crate::suppress;
-pub use crate::why::{Hiding, Precedent, Precedents};
+pub(crate) use crate::why::{Hiding, Precedents};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentRecord, NewJudgment, Standing, StatusFilter, SuppressionRecord,
@@ -38,8 +38,6 @@ pub use lighthouse_store::{
 pub struct Recorded {
     #[serde(rename = "recorded")]
     pub record: JudgmentRecord,
-    #[serde(skip)]
-    pub finding: FindingRecord,
     pub notices: Vec<String>,
     /// What the judgment does to the finding now.
     pub standing: Option<Standing>,
@@ -347,7 +345,6 @@ pub fn resolve_all(
         Ok(Recorded {
             notices: notices(&resolved.finding),
             record: resolved.record,
-            finding: resolved.finding,
             standing,
             catalog_error: catalog_error.clone(),
             suppression: None,

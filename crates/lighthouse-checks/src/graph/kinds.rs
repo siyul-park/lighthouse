@@ -47,28 +47,30 @@ use lighthouse_spec::{Catalog, SubjectKind};
 
 /// What the rules of a class read of the subjects of a kind, by the class.
 /// `Stable`.
-pub static READS: Input<String, Reads> = Input::new("reads");
+pub(crate) static READS: Input<String, Reads> = Input::new("reads");
 /// How the languages name their tests. `Stable`.
-pub static CONVENTIONS: Input<(), Conventions> = Input::new("conventions");
+pub(crate) static CONVENTIONS: Input<(), Conventions> = Input::new("conventions");
 
-pub static AGGREGATE: Query<Sort, Aggregate> = Query::new("aggregate", aggregate).transient();
+pub(crate) static AGGREGATE: Query<Sort, Aggregate> =
+    Query::new("aggregate", aggregate).transient();
 /// Kept, unlike the others: a value the next process finds in the store is
 /// not made again from the aggregate it reads.
-pub static INDEX: Query<(String, String), Entry> = Query::new("index", index);
-pub static SUBJECT: Query<(SubjectKind, String, String), Natives> =
+pub(crate) static INDEX: Query<(String, String), Entry> = Query::new("index", index);
+pub(crate) static SUBJECT: Query<(SubjectKind, String, String), Natives> =
     Query::new("native", native).transient();
 /// What is measured of the functions of a file.
-pub static MEASURED: Query<String, BTreeMap<SymbolId, Measures>> = Query::new("measures", measured);
+pub(crate) static MEASURED: Query<String, BTreeMap<SymbolId, Measures>> =
+    Query::new("measures", measured);
 
 /// The conventions of the languages the attributes follow.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Conventions {
-    pub test_naming: BTreeMap<String, TestNaming>,
+pub(crate) struct Conventions {
+    pub(crate) test_naming: BTreeMap<String, TestNaming>,
 }
 
 /// An index over the whole project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Aggregate {
+pub(crate) enum Aggregate {
     Users(BTreeMap<SymbolId, Vec<Use>>),
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
@@ -79,7 +81,7 @@ pub enum Aggregate {
 
 /// What an index says of one key.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Entry {
+pub(crate) enum Entry {
     Ids(Vec<SymbolId>),
     Strings(Vec<String>),
     Data(Option<Data>),
@@ -90,7 +92,7 @@ pub enum Entry {
 
 /// The sorts of aggregate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Sort {
+pub(crate) enum Sort {
     Users,
     Names,
     Imports,
@@ -115,13 +117,13 @@ impl Sort {
 }
 
 /// The queries of a graph, answered by its kinds.
-pub struct Pull<'g> {
+pub(crate) struct Pull<'g> {
     graph: &'g Graph,
 }
 
 impl<'g> Pull<'g> {
     /// The queries of `graph`.
-    pub fn new(graph: &'g Graph) -> Self {
+    pub(crate) fn new(graph: &'g Graph) -> Self {
         Self { graph }
     }
 }
@@ -173,7 +175,7 @@ impl Queries for Pull<'_> {
 }
 
 /// What the engine needs of the attributes: their inputs and the queries.
-pub struct Pulls {
+pub(crate) struct Pulls {
     attributes: Attributes,
 }
 

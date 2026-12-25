@@ -35,24 +35,24 @@ pub struct PackDoc {
     /// The title of the pack.
     pub title: String,
     /// What the pack is for, as authored.
-    pub intro: String,
+    pub(crate) intro: String,
     /// The sections, in reading order.
     pub sections: Vec<SectionDoc>,
     /// The attributes defined by the pack.
-    pub attributes: Vec<AttributeDoc>,
+    pub(crate) attributes: Vec<AttributeDoc>,
 }
 
 /// One section of a pack.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct SectionDoc {
     /// The section id.
-    pub id: String,
+    pub(crate) id: String,
     /// The section title.
-    pub title: String,
+    pub(crate) title: String,
     /// What the section is for, as authored.
-    pub intro: String,
+    pub(crate) intro: String,
     /// The page that gives the reason for the section, when the catalog cites one.
-    pub why_url: Option<String>,
+    pub(crate) why_url: Option<String>,
     /// The rules of the section, in reading order.
     pub rules: Vec<RuleDoc>,
 }
@@ -63,23 +63,23 @@ pub struct RuleDoc {
     /// The rule id, `<pack>/<name>`.
     pub id: String,
     /// The id of the pack that holds the rule.
-    pub pack: String,
+    pub(crate) pack: String,
     /// The title of the rule.
-    pub title: String,
+    pub(crate) title: String,
     /// What the rule requires, trimmed, with its RFC 2119 keyword.
     pub requirement: String,
     /// Why the rule exists.
-    pub context: String,
+    pub(crate) context: String,
     /// What follows from the rule, when authored.
-    pub consequences: Option<String>,
+    pub(crate) consequences: Option<String>,
     /// The sources the rule was derived from.
-    pub derived_from: Vec<String>,
+    pub(crate) derived_from: Vec<String>,
     /// The status of the rule; `accepted` is the default.
-    pub status: String,
+    pub(crate) status: String,
     /// The ids of the rules this one replaces.
-    pub supersedes: Vec<String>,
+    pub(crate) supersedes: Vec<String>,
     /// What the rule is about: its scope subject.
-    pub subject: String,
+    pub(crate) subject: String,
     /// The languages the rule has settings for; empty means every language.
     pub languages: Vec<String>,
     /// The authored severity.
@@ -87,7 +87,7 @@ pub struct RuleDoc {
     /// The kind of the primary check; null without a check or a severity.
     pub check: Option<String>,
     /// The safety of the fix; null without a fixer.
-    pub fix: Option<String>,
+    pub(crate) fix: Option<String>,
     /// Whether the project checks the rule.
     pub state: State,
     /// The params of the rule.
@@ -95,9 +95,9 @@ pub struct RuleDoc {
     /// The canonical example as fenced blocks.
     pub example_blocks: Vec<ExampleBlock>,
     /// The other languages that have examples.
-    pub example_also: Vec<String>,
+    pub(crate) example_also: Vec<String>,
     /// The page of the rule; null for a rule of the project's own layer.
-    pub help_url: Option<String>,
+    pub(crate) help_url: Option<String>,
 }
 
 /// Whether a project checks a rule.
@@ -143,11 +143,11 @@ pub struct AttributeDoc {
     /// The attribute id.
     pub id: String,
     /// The field of the subject that carries the value.
-    pub field: String,
+    pub(crate) field: String,
     /// The subject the field belongs to.
-    pub subject: String,
+    pub(crate) subject: String,
     /// What the attribute computes.
-    pub description: String,
+    pub(crate) description: String,
     /// The params of the attribute.
     pub params: Vec<ParamDoc>,
 }

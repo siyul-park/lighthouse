@@ -21,10 +21,10 @@ const PRECISION: f64 = 0.9;
 /// A model that is stored.
 pub(crate) struct Trained {
     /// The digest of its artifact (hex).
-    pub hex: String,
-    pub fitted: Fitted,
+    pub(crate) hex: String,
+    pub(crate) fitted: Fitted,
     /// `<name>@<dimension>`, or the name alone when nothing was embedded.
-    pub embedder: String,
+    pub(crate) embedder: String,
 }
 
 /// The rows of a dataset, the vectors of its examples and the embedder.

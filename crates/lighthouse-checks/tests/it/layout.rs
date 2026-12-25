@@ -1,12 +1,9 @@
 //! The vocabulary the ordering checks share.
 
-use lighthouse_checks::layout::{
-    declarations, declarations_in, exposed, is_declaration, owner_key,
-};
+use lighthouse_checks::layout::{declarations_in, is_declaration, owner_key};
 use lighthouse_model::ucm::{
     File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility,
 };
-use lighthouse_plugin::{Context, Text, Workspace};
 
 use crate::support::at;
 
@@ -60,22 +57,7 @@ fn declarations_lists_each_module_of_a_file_in_source_order() {
         places,
         ..Fragment::default()
     }]);
-    let ws = Workspace::new(".");
-    let given = Text::given("");
-    let ctx = Context {
-        workspace: &ws,
-        model: &project,
-        file: Some((&file, &given)),
-        directives: &lighthouse_plugin::Directives::default(),
-        notices: &lighthouse_plugin::Notices::default(),
-        applies: lighthouse_model::ucm::Applicability::default(),
-        models: &lighthouse_plugin::NoModels,
-        batch: &Default::default(),
-        documents: &lighthouse_plugin::NO_DOCUMENTS,
-        queries: &lighthouse_plugin::NoQueries,
-    };
-
-    let lists = declarations(&ctx);
+    let lists = declarations_in(&project, &file);
 
     let names: Vec<Vec<&str>> = lists
         .iter()
@@ -108,16 +90,6 @@ fn declarations_in_a_test_file_are_all_in_source_order() {
         .map(|l| l.iter().map(|s| s.name.as_str()).collect())
         .collect();
     assert_eq!(names, [["early", "TestLate", "late"]]);
-}
-
-#[test]
-fn exposed_is_everything_that_is_not_private() {
-    let mut s = symbol("a", SymbolKind::Function, None, 1);
-    assert!(exposed(&s));
-    s.visibility = Visibility::Internal;
-    assert!(exposed(&s));
-    s.visibility = Visibility::Private;
-    assert!(!exposed(&s));
 }
 
 #[test]
