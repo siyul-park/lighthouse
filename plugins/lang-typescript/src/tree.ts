@@ -2,7 +2,7 @@
 
 import ts from "typescript";
 import { Lines } from "./extent/lines.ts";
-import { strip } from "./references.ts";
+import { unwrap } from "./commonjs.ts";
 import type { Fragment, Mapping, Source } from "./sdk/wire.ts";
 
 interface Node {
@@ -91,7 +91,7 @@ class Walk {
     } else {
       return new Set();
     }
-    const named = strip(callee);
+    const named = unwrap(callee);
     const name = ts.isPropertyAccessExpression(named) ? named.name : named;
     const at = this.lines.position(name.getStart(this.file) + this.shift);
     const to = this.calls.get(`${at.line}:${at.col}`);
@@ -188,7 +188,7 @@ function joins(node: ts.Node): boolean {
   if (ts.isTemplateExpression(node)) return true;
   if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.PlusToken) return false;
   return [node.left, node.right].some((side) => {
-    const value = strip(side);
+    const value = unwrap(side);
     return ts.isStringLiteralLike(value) || joins(value);
   });
 }
