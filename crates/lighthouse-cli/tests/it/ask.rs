@@ -461,7 +461,12 @@ fn an_edit_the_language_provider_cannot_parse_leaves_the_answer_unknown() {
         (3, Some("unknown")),
         "{answer}"
     );
-    assert_eq!(answer["incomplete"][0]["path"], "src/lib.rs");
+    // Each side says what its own run did not check, and only there.
+    assert!(answer.get("incomplete").is_none(), "{answer}");
+    assert_eq!(
+        answer["fired"]["incomplete"][0][0], "src/lib.rs",
+        "{answer}"
+    );
     // "Not checked" is never "clean".
     assert_eq!(answer["fired"]["status"], "incomplete", "{answer}");
     let out = ask(
@@ -507,7 +512,7 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
         answer["fired"]["findings"][0]["rule"],
         "design/exported-doc"
     );
-    let parts = answer["incomplete"].as_array().unwrap();
+    let parts = answer["fired"]["incomplete"].as_array().unwrap();
     assert!(
         parts.iter().any(|part| part["path"] == "src/broken.rs"),
         "{answer}"

@@ -199,5 +199,5 @@ fn a_provider_that_was_killed_leaves_the_answer_unknown() {
     let edit = diff("src/lib.rs", Some(HELPER), "pub fn run() {}\n");
     let gone = client.tool("rule_ask", json!({ "edit": edit })).unwrap();
     assert_eq!(gone["verdict"], "unknown", "{gone}");
-    assert!(!gone["incomplete"].as_array().unwrap().is_empty());
+    assert!(!gone["fired"]["incomplete"].as_array().unwrap().is_empty());
 }

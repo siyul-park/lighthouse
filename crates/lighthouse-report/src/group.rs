@@ -129,7 +129,8 @@ struct Instance {
 
 impl Grouped {
     /// The groups of `entries` as `briefing` shapes them: errors first, then
-    /// the larger ones. At most `briefing.limit` findings are kept, in that order; what does not fit is counted.
+    /// the larger ones. At most `briefing.limit` findings are kept, in that
+    /// order; what does not fit is counted.
     /// Fingerprint prefixes are unique among all `entries`, shown or not.
     pub fn of(entries: Vec<Entry>, briefing: &Briefing) -> Self {
         let fingerprints: Vec<&str> = entries.iter().map(|e| e.fingerprint.as_str()).collect();

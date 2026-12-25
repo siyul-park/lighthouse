@@ -9,7 +9,7 @@ use std::{
 
 use lighthouse_engine::Overlays;
 use lighthouse_model::{Diagnostic, Fingerprint, Severity, exit, under};
-use lighthouse_report::{Briefing, Detail, Format, Incomplete, Report, render, report};
+use lighthouse_report::{Briefing, Detail, Format, Report, render, report};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -20,7 +20,9 @@ pub use verdict::AskVerdict;
 
 use crate::{CheckRequest, Checked, Result, Session, active_rules, findings, patch};
 
-/// The `Answer` kind: what the rules say of an edit.
+/// The `Answer` kind: what the rules say of an edit. What was not analyzed is
+/// in the `incomplete` of each side: `fired` for the run with the edit,
+/// `cleared` for the run without it.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
@@ -36,8 +38,6 @@ pub struct Answer {
     /// The enabled rules that only a model decides: the answer does not
     /// cover them.
     pub undecided: Vec<String>,
-    /// Parts of the project not analyzed, as `check` reports them.
-    pub incomplete: Vec<Incomplete>,
     /// `fired` and `cleared` as `check` prints them, each under its name; a
     /// side with nothing to say is left out.
     #[serde(skip)]
@@ -142,12 +142,6 @@ pub fn what_if(
     };
     let (was, is) = (in_scope(&before), in_scope(&after));
     let (appear, vanish) = (only(&is, &was), only(&was, &is));
-    let parts: BTreeSet<&lighthouse_model::Incomplete> = before
-        .run
-        .incomplete
-        .iter()
-        .chain(&after.run.incomplete)
-        .collect();
     let verdict = AskVerdict::of(
         &appear,
         (&before.run.incomplete, &after.run.incomplete),
@@ -163,7 +157,6 @@ pub fn what_if(
         cleared,
         unchanged: is.len() - appear.len(),
         undecided: Answer::undecided(session)?,
-        incomplete: parts.into_iter().map(Incomplete::from).collect(),
         text,
     })
 }

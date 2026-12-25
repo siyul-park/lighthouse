@@ -52,7 +52,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
   "outputSchema": {
     "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/answer.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `Answer` kind: what the rules say of an edit.",
+    "description": "The `Answer` kind: what the rules say of an edit. What was not analyzed is\nin the `incomplete` of each side: `fired` for the run with the edit,\n`cleared` for the run without it.",
     "properties": {
       "cleared": {
         "anyOf": [
@@ -610,34 +610,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ],
         "description": "Findings the edit would add to the files it edits and to `paths`, as\n`check` reports them."
       },
-      "incomplete": {
-        "description": "Parts of the project not analyzed, as `check` reports them.",
-        "items": {
-          "description": "A part of the project that was not checked, and why.",
-          "properties": {
-            "path": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "reason": {
-              "type": "string"
-            },
-            "type": {
-              "description": "`incomplete`.",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "path",
-            "reason"
-          ],
-          "type": "object"
-        },
-        "type": "array"
-      },
       "premises": {
         "items": {
           "description": "A rule that bears on the answer.",
@@ -725,8 +697,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "fired",
       "cleared",
       "unchanged",
-      "undecided",
-      "incomplete"
+      "undecided"
     ],
     "title": "Answer",
     "type": "object"
