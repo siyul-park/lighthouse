@@ -19,27 +19,27 @@ const DEFAULT_EDITION: &str = "2015";
 
 #[derive(Debug)]
 pub(crate) struct Package {
-    pub name: String,
-    pub lib_name: String,
+    pub(crate) name: String,
+    pub(crate) lib_name: String,
     /// Whether the package can be published to a registry; one that cannot
     /// (`publish = false`) has no consumers outside the project.
-    pub publishable: bool,
-    pub targets: Vec<Target>,
+    pub(crate) publishable: bool,
+    pub(crate) targets: Vec<Target>,
     /// Extern crate name (as written in code) to the package that provides it.
-    pub deps: BTreeMap<String, String>,
+    pub(crate) deps: BTreeMap<String, String>,
     /// The packages that `[dependencies]` and `[build-dependencies]` name, as
     /// opposed to `[dev-dependencies]`.
-    pub runtime: BTreeSet<String>,
+    pub(crate) runtime: BTreeSet<String>,
     /// The manifests the package reads from above itself, which may lie
     /// outside the project: the workspace that decides `publish.workspace`.
-    pub reads: Vec<PathBuf>,
+    pub(crate) reads: Vec<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct Target {
-    pub kind: TargetKind,
-    pub name: String,
-    pub root: PathBuf,
+    pub(crate) kind: TargetKind,
+    pub(crate) name: String,
+    pub(crate) root: PathBuf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

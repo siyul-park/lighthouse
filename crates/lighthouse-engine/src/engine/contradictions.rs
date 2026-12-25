@@ -49,9 +49,9 @@ pub type Orders = Arc<dyn Fn(&spec::Rule) -> bool + Send + Sync>;
 pub struct Found {
     pub contradicted: Vec<Contradicted>,
     /// The rules of contradictions that the catalog does not hold.
-    pub lost: Vec<String>,
+    pub(crate) lost: Vec<String>,
     /// Why the search could not be done in full; empty when it was.
-    pub incomplete: Vec<String>,
+    pub(crate) incomplete: Vec<String>,
     /// What a search done in full covered: the shapes it held the rules to.
     pub bounded: Option<Bounded>,
 }

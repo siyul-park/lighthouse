@@ -19,14 +19,14 @@ use crate::{
 
 /// What the node of a finding is looked up with.
 pub(super) struct Lookup<'a, 'b> {
-    pub object: Object,
-    pub finding: &'a Diagnostic,
-    pub project: &'a dyn CodeModel,
-    pub builder: &'a Builder<'b>,
-    pub text: &'a str,
+    pub(crate) object: Object,
+    pub(crate) finding: &'a Diagnostic,
+    pub(crate) project: &'a dyn CodeModel,
+    pub(crate) builder: &'a Builder<'b>,
+    pub(crate) text: &'a str,
     /// The file of the finding as the check read it, with its attributes.
-    pub file: Option<&'a Var>,
-    pub attributes: &'a Values,
+    pub(crate) file: Option<&'a Var>,
+    pub(crate) attributes: &'a Values,
 }
 
 /// The kind of node a fix reads as `object`: the subjects of a check whose

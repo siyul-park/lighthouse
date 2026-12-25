@@ -31,7 +31,7 @@ const SHOWN: usize = 140;
 #[serde(rename_all = "camelCase")]
 pub struct Duplicate {
     pub id: String,
-    pub status: String,
+    pub(crate) status: String,
     /// The first line of its requirement.
     pub requirement: String,
     /// BM25 of the rule for the new text, from 0 to 1.
@@ -42,9 +42,9 @@ pub struct Duplicate {
 #[derive(Debug, Default)]
 pub(crate) struct Settled {
     /// The ids of the signals now recorded or linked.
-    pub signals: Vec<String>,
+    pub(crate) signals: Vec<String>,
     /// Named ids that match no signal, such as ones the retention purged.
-    pub unknown: Vec<String>,
+    pub(crate) unknown: Vec<String>,
 }
 
 /// How well a proposal is supported: the distinct signals it derives from, by

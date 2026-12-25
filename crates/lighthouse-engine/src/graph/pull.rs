@@ -12,9 +12,9 @@ use crate::Error;
 
 /// What a pull of the files gives.
 pub(super) struct Pulled {
-    pub files: Vec<String>,
-    pub tree: Digest,
-    pub contents: BTreeMap<PathBuf, Content>,
+    pub(crate) files: Vec<String>,
+    pub(crate) tree: Digest,
+    pub(crate) contents: BTreeMap<PathBuf, Content>,
 }
 
 /// Pulls the file list, the content of the claimed files and the root's

@@ -18,7 +18,7 @@ pub struct SandboxSpec {
     /// Whether programs run in the sandbox. Default: `true`. `false` runs
     /// programs with your full access, and every run says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
+    pub(crate) enabled: Option<bool>,
     /// The hosts that command checks and `[fix] verify` commands may reach,
     /// through the proxy of the run: a name, or `*.suffix` for every host
     /// below it, either with `:port`. A provider lists its own. Default: none.
@@ -29,7 +29,7 @@ pub struct SandboxSpec {
     /// directory with `~/` in front, such as `target` or `~/.cargo/registry`.
     /// Never a secret. Default: none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub write: Option<Vec<String>>,
+    pub(crate) write: Option<Vec<String>>,
 }
 
 impl SandboxSpec {

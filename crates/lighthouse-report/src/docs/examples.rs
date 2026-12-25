@@ -17,7 +17,7 @@ pub struct ExampleBlock {
     /// The info string of the fence: language, kind and file, or `diff`.
     pub info: String,
     /// The text of the block, without a trailing newline.
-    pub text: String,
+    pub(crate) text: String,
 }
 
 /// The canonical pair as blocks, and the other languages that have examples.

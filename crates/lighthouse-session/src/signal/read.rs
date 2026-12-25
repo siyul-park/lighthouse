@@ -13,7 +13,7 @@ use super::{
 };
 
 /// The prefix of a `provenance.wasDerivedFrom` entry that names a signal.
-pub const DERIVED_PREFIX: &str = "signal:";
+pub(crate) const DERIVED_PREFIX: &str = "signal:";
 
 /// The rule id of a message that no rule decides.
 const ABSTAIN_RULE: &str = "";

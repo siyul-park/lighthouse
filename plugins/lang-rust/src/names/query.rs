@@ -6,7 +6,7 @@ use super::*;
 impl Index<'_> {
     /// The project type an `Result<T, _>` or `Option<T>` return type wraps, or
     /// the plain return type when `unwrap` is false.
-    pub fn return_sym(&self, fn_id: &str, unwrap: bool) -> Option<Sym> {
+    pub(crate) fn return_sym(&self, fn_id: &str, unwrap: bool) -> Option<Sym> {
         let sig = self.sigs.get(fn_id)?;
         let ret = sig.ret.as_ref()?;
         if !unwrap {
@@ -25,7 +25,7 @@ impl Index<'_> {
     /// The method `name` a value of type `recv` has: its own impls, then the
     /// default methods of the project traits it implements; a trait has its
     /// own methods.
-    pub fn method(&self, recv: &Sym, name: &str) -> Option<String> {
+    pub(crate) fn method(&self, recv: &Sym, name: &str) -> Option<String> {
         if let Some(entries) = self.assoc.get(&recv.id).and_then(|a| a.get(name)) {
             let methods: Vec<&Assoc> = entries
                 .iter()
@@ -57,7 +57,7 @@ impl Index<'_> {
     }
 
     /// The associated constant `name` of a type.
-    pub fn assoc_const(&self, recv: &Sym, name: &str) -> Option<String> {
+    pub(crate) fn assoc_const(&self, recv: &Sym, name: &str) -> Option<String> {
         let entries = self.assoc.get(&recv.id)?.get(name)?;
         entries
             .iter()
@@ -65,7 +65,7 @@ impl Index<'_> {
             .map(|a| a.id.clone())
     }
 
-    pub fn field(&self, owner: &Sym, name: &str) -> Option<&Field> {
+    pub(crate) fn field(&self, owner: &Sym, name: &str) -> Option<&Field> {
         self.fields.get(&owner.id)?.get(name)
     }
 }

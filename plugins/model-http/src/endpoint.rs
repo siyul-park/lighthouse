@@ -13,15 +13,15 @@ const TIMEOUT: Duration = Duration::from_secs(120);
 #[derive(Debug, PartialEq)]
 pub(crate) struct Endpoint {
     /// The protocols (published APIs) the provider declares.
-    pub protocols: Vec<String>,
-    pub url: String,
+    pub(crate) protocols: Vec<String>,
+    pub(crate) url: String,
     /// The headers of every request; a value may hold `${NAME}`, which
     /// [`Endpoint::headers`] expands when a request is made.
     declared: BTreeMap<String, String>,
     /// Merged shallowly into every request body; its keys override.
-    pub body: Map<String, Value>,
+    pub(crate) body: Map<String, Value>,
     /// How long one request may take.
-    pub timeout: Duration,
+    pub(crate) timeout: Duration,
 }
 
 impl Endpoint {

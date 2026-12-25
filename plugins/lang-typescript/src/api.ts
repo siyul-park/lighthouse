@@ -101,7 +101,7 @@ function bodyOf(node: ts.Node): ts.Block | undefined {
  * The project files a file imports, as the program resolved them. The files its
  * resolutions ask for, found or not, go to `looked`.
  */
-export function importsOf(model: Model, file: ts.SourceFile, looked?: Set<string>): ts.SourceFile[] {
+function importsOf(model: Model, file: ts.SourceFile, looked?: Set<string>): ts.SourceFile[] {
   const specifiers = ts.preProcessFile(file.text, true, true).importedFiles.map((imported) => imported.fileName);
   const found = new Map<string, ts.SourceFile>();
   for (const specifier of specifiers) {

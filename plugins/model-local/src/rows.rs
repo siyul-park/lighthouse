@@ -10,30 +10,30 @@ use serde_json::Value;
 /// What a training file holds.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Dataset {
-    pub rule: String,
-    pub lines: Vec<Line>,
+    pub(crate) rule: String,
+    pub(crate) lines: Vec<Line>,
     /// The code of the examples of what fails, and of what passes.
-    pub invalid: Vec<String>,
-    pub valid: Vec<String>,
+    pub(crate) invalid: Vec<String>,
+    pub(crate) valid: Vec<String>,
 }
 
 /// One subject: the labelled line of a training file, then embedded for the
 /// learners, or the subject a model is asked about.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Line {
-    pub text: String,
+    pub(crate) text: String,
     /// What the embedder gave for the text; empty until embedded, and for the
     /// rate, which reads nothing.
-    pub vector: Vec<f64>,
+    pub(crate) vector: Vec<f64>,
     /// Maximum and mean cosine to the invalid examples, then to the valid
     /// ones; 0 when a side has none.
-    pub sims: [f64; 4],
+    pub(crate) sims: [f64; 4],
     /// 1 for a fail, 0 for a pass.
-    pub label: f64,
-    pub weight: f64,
-    pub group: String,
+    pub(crate) label: f64,
+    pub(crate) weight: f64,
+    pub(crate) group: String,
     /// Who gave the label: `person`, `agent` or `model`.
-    pub source: String,
+    pub(crate) source: String,
 }
 
 /// Reads a JSON Lines training file.

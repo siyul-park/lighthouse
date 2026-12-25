@@ -22,7 +22,6 @@ pub struct Composition {
     cel: Env,
     functions: Arc<[Entry]>,
     bundled: Arc<OnceLock<Result<Catalog, String>>>,
-    built_in: bool,
 }
 
 impl Composition {
@@ -32,8 +31,7 @@ impl Composition {
     }
 
     /// The catalog compiled into the binary, validated against the
-    /// environment once: made with a built-in composition, on first use for
-    /// the others.
+    /// environment once, with the composition.
     pub fn bundled(&self) -> Result<&Catalog, Error> {
         self.bundled
             .get_or_init(|| Catalog::embedded(&self.cel).map_err(|e| e.to_string()))
@@ -69,19 +67,12 @@ impl Composition {
             cel: self.cel.clone().with_natives(natives),
             functions: Arc::clone(&self.functions),
             bundled: Arc::clone(&self.bundled),
-            built_in: self.built_in,
         })
     }
 
     /// The function catalog of the libraries, sorted by name.
     pub fn functions(&self) -> &[Entry] {
         &self.functions
-    }
-
-    /// Whether this was composed from the bundled library registry and can
-    /// therefore build the matching bundled plugin registry.
-    pub(crate) fn is_built_in(&self) -> bool {
-        self.built_in
     }
 }
 
@@ -96,23 +87,14 @@ pub struct Entry {
 /// registers in `libraries`: what every entry point builds before it reads a
 /// rule.
 pub fn compose(libraries: &Registry) -> Result<Composition, String> {
-    compose_with(libraries, true)
-}
-
-/// The composition of the libraries `registry` holds.
-pub fn compose_from(registry: &Registry) -> Result<Composition, String> {
-    compose_with(registry, false)
-}
-
-fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, String> {
     let mut env = lighthouse_spec::base()?;
-    for library in registry.cel().libraries() {
+    for library in libraries.cel().libraries() {
         let id = &library.manifest().id;
         library
             .register(&mut env)
             .map_err(|e| format!("CEL library `{id}`: {e}"))?;
     }
-    let functions: Vec<Entry> = registry
+    let functions: Vec<Entry> = libraries
         .cel()
         .functions()
         .into_iter()
@@ -130,14 +112,11 @@ fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, Stri
         cel: Env::new(env, namespaces).with_natives(crate::native::host()),
         functions: functions.into(),
         bundled: Arc::default(),
-        built_in,
     };
     // Made here, before any pool runs: the catalog is made on rayon, so a
     // worker that made it on demand while others waited for it could steal
     // a job that waits for it too, and wait for itself.
-    if built_in {
-        composition.bundled().map_err(|e| e.to_string())?;
-    }
+    composition.bundled().map_err(|e| e.to_string())?;
     Ok(composition)
 }
 

@@ -15,10 +15,9 @@ mod report;
 mod runtime;
 mod text;
 
-pub use cel::{
-    CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
-};
-pub use registry::{Language, Registry, plugin_of};
+pub(crate) use cel::CelCatalog;
+pub use cel::{CelLibrary, CelLibraryManifest, Function, Overload, Precedence};
+pub use registry::{Registry, plugin_of};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -43,9 +42,10 @@ pub use findings::{
     PATHS, PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_check_config,
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
+pub(crate) use lighthouse_protocol::LineIndex;
 use lighthouse_protocol::Units;
 pub use lighthouse_protocol::{
-    Comments, Conventions, LineIndex, Mapping, RegionMap, TestNaming, TextMapSegment, UnitsBy,
+    Comments, Conventions, Mapping, RegionMap, TestNaming, TextMapSegment, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,

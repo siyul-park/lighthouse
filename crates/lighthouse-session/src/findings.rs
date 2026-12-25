@@ -24,16 +24,16 @@ pub struct Remembered {
     pub suppressed: usize,
     /// The ones among them that a `fail` with an external suppression keeps in
     /// place: a report that lists suppressions lists these.
-    pub suppressions: Vec<Suppressed>,
+    pub(crate) suppressions: Vec<Suppressed>,
     /// Findings a judgment stands for and that stay in the report: they no
     /// longer ask for review.
-    pub judged: BTreeSet<Fingerprint>,
+    pub(crate) judged: BTreeSet<Fingerprint>,
     /// Why a finding is reported although a judgment was recorded on it.
-    pub notes: BTreeMap<Fingerprint, String>,
+    pub(crate) notes: BTreeMap<Fingerprint, String>,
     /// What the user should know about how the store was used.
     pub notices: Vec<String>,
     /// The store holds the run, so a judgment can name its findings.
-    pub recorded: bool,
+    pub(crate) recorded: bool,
 }
 
 impl Remembered {

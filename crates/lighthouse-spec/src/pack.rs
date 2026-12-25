@@ -11,9 +11,9 @@ use crate::Rule;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PackSpec {
-    pub title: String,
-    pub intro: String,
-    pub sections: Vec<SectionSpec>,
+    pub(crate) title: String,
+    pub(crate) intro: String,
+    pub(crate) sections: Vec<SectionSpec>,
 }
 
 impl Spec for PackSpec {
@@ -25,12 +25,12 @@ impl Spec for PackSpec {
 #[serde(deny_unknown_fields)]
 pub(crate) struct SectionSpec {
     /// Kebab-case name of the section inside the pack.
-    pub name: String,
+    pub(crate) name: String,
 
-    pub title: String,
-    pub intro: String,
+    pub(crate) title: String,
+    pub(crate) intro: String,
     /// Names of the rules, without the pack prefix, in reading order.
-    pub rules: Vec<String>,
+    pub(crate) rules: Vec<String>,
 }
 
 /// An ordered set of sections; the pack id is the prefix of its rule ids.

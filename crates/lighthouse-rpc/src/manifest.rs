@@ -107,7 +107,7 @@ pub struct PluginSpec {
     /// directory: the packs the plugin provides, read without starting the
     /// process.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub catalog: Option<PathBuf>,
+    pub(crate) catalog: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "provides_nothing")]
     pub provides: Provides,
     /// The files the plugin's toolchain leaves out of a project: the same
@@ -133,16 +133,16 @@ pub struct PluginSpec {
     /// `USER`, `LOGNAME`, `LANG`, `HOME`, `TMPDIR`). Two plugins may not give
     /// one name two values.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub env: BTreeMap<String, String>,
+    pub(crate) env: BTreeMap<String, String>,
     /// How the plugin's ecosystem marks its generated code: the same key,
     /// shape and merge as the project's `generated`.
     #[serde(default, skip_serializing_if = "GeneratedSpec::is_empty")]
-    pub generated: GeneratedSpec,
+    pub(crate) generated: GeneratedSpec,
     /// The values the plugin states of the nodes it indexes, by name, with
     /// their shape: the natives rules read as `object.x` or
     /// `request.file.x`. Known without starting the process.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub attributes: Vec<NativeSpec>,
+    pub(crate) attributes: Vec<NativeSpec>,
 }
 
 impl Spec for PluginSpec {

@@ -33,12 +33,6 @@ pub fn registry_of(
     catalog: &Catalog,
     mut registry: Registry,
 ) -> Result<Registry, Error> {
-    if !comp.is_built_in() {
-        return Err(Error::invalid(
-            "bundled",
-            "the bundled registry needs the composition from `compose()`",
-        ));
-    }
     let pulls = Pulls::of(comp, catalog)?;
     let built: Vec<_> = catalog
         .packs()

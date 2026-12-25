@@ -123,14 +123,14 @@ pub struct FixInfo {
 pub struct Apply {
     /// The command line.
     pub apply: String,
-    pub tool: ToolCall,
+    pub(crate) tool: ToolCall,
 }
 
 /// A tool call: the twin of a command line.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-pub struct ToolCall {
-    pub name: &'static str,
-    pub arguments: Value,
+pub(crate) struct ToolCall {
+    pub(crate) name: &'static str,
+    pub(crate) arguments: Value,
 }
 
 /// How the check of a rule runs here.

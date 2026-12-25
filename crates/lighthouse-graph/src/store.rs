@@ -79,46 +79,46 @@ CREATE TABLE meta(
 
 /// A node to write. A `value` of `None` with `with_value` clears the value.
 pub(crate) struct Write {
-    pub kind: String,
-    pub key: Vec<u8>,
-    pub row: Row,
-    pub with_value: bool,
-    pub value: Option<std::sync::Arc<[u8]>>,
+    pub(crate) kind: String,
+    pub(crate) key: Vec<u8>,
+    pub(crate) row: Row,
+    pub(crate) with_value: bool,
+    pub(crate) value: Option<std::sync::Arc<[u8]>>,
     /// What changed in the node's retained states.
-    pub traces: Option<Changes>,
+    pub(crate) traces: Option<Changes>,
 }
 
 /// A retained state as stored, without its value.
 pub(crate) struct StoredTrace {
-    pub row: i64,
-    pub digest: Digest,
-    pub deps: Vec<u8>,
-    pub durability: Durability,
+    pub(crate) row: i64,
+    pub(crate) digest: Digest,
+    pub(crate) deps: Vec<u8>,
+    pub(crate) durability: Durability,
 }
 
 /// What is stored of a node apart from its value.
 pub(crate) struct Row {
-    pub digest: Digest,
-    pub deps: Vec<u8>,
-    pub changed_at: u64,
-    pub verified_at: u64,
-    pub durability: Durability,
-    pub input: bool,
-    pub used_at: u64,
+    pub(crate) digest: Digest,
+    pub(crate) deps: Vec<u8>,
+    pub(crate) changed_at: u64,
+    pub(crate) verified_at: u64,
+    pub(crate) durability: Durability,
+    pub(crate) input: bool,
+    pub(crate) used_at: u64,
     /// Microseconds the last run of the node took.
-    pub cost: u64,
-    pub has_value: bool,
+    pub(crate) cost: u64,
+    pub(crate) has_value: bool,
     /// The store retains earlier states of the node.
-    pub has_traces: bool,
+    pub(crate) has_traces: bool,
 }
 
 /// The state that is not a node.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Meta {
-    pub revision: u64,
-    pub changed: [u64; Durability::COUNT],
-    pub versions: Vec<u8>,
-    pub marks: Vec<u8>,
+    pub(crate) revision: u64,
+    pub(crate) changed: [u64; Durability::COUNT],
+    pub(crate) versions: Vec<u8>,
+    pub(crate) marks: Vec<u8>,
 }
 
 pub(crate) struct Store {

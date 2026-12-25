@@ -34,9 +34,9 @@ const UNPLACED: Span = Span {
 
 /// What the target of a reference is called.
 pub(crate) struct Named<'a> {
-    pub id: &'a str,
-    pub name: &'a str,
-    pub qualified_name: &'a str,
+    pub(crate) id: &'a str,
+    pub(crate) name: &'a str,
+    pub(crate) qualified_name: &'a str,
 }
 
 pub(crate) fn visibility(v: Visibility) -> &'static str {

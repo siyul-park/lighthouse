@@ -36,39 +36,39 @@ const MAX_GUESSED_CANDIDATES: usize = 3;
 const MAX_GUESSED_PUBLIC_CANDIDATES: usize = 8;
 
 /// What the walk of one body found.
-pub struct Measures {
+pub(crate) struct Measures {
     /// Every place a use occurs, in walk order.
-    pub sites: Vec<Occurrence>,
+    pub(crate) sites: Vec<Occurrence>,
     /// Macro invocations in the body whose arguments are not expressions.
-    pub unread_macros: u32,
-    pub flow: Vec<Flow>,
-    pub max_nesting: u32,
-    pub statements: u32,
+    pub(crate) unread_macros: u32,
+    pub(crate) flow: Vec<Flow>,
+    pub(crate) max_nesting: u32,
+    pub(crate) statements: u32,
     /// Functions declared inside the body, to be reported as symbols of their
     /// own.
-    pub nested: Vec<syn::ItemFn>,
-    pub forwards_to: Option<String>,
+    pub(crate) nested: Vec<syn::ItemFn>,
+    pub(crate) forwards_to: Option<String>,
 }
 
 /// A use at one place: the identifier that names the target.
-pub struct Occurrence {
-    pub kind: ReferenceKind,
-    pub to: String,
-    pub resolution: Resolution,
-    pub span: Span,
+pub(crate) struct Occurrence {
+    pub(crate) kind: ReferenceKind,
+    pub(crate) to: String,
+    pub(crate) resolution: Resolution,
+    pub(crate) span: Span,
     /// The target is declared outside the project.
-    pub external: bool,
+    pub(crate) external: bool,
     /// The arguments of a call.
-    pub arguments: Vec<Argument>,
+    pub(crate) arguments: Vec<Argument>,
 }
 
 /// Where a function lives: the module of its id, its owner path parts and the
 /// type context its signature is read in.
-pub struct Home {
-    pub kind: SymbolKind,
-    pub module_path: String,
-    pub parts: Vec<String>,
-    pub cx: TyCx,
+pub(crate) struct Home {
+    pub(crate) kind: SymbolKind,
+    pub(crate) module_path: String,
+    pub(crate) parts: Vec<String>,
+    pub(crate) cx: TyCx,
 }
 
 enum Hit {
@@ -510,7 +510,7 @@ struct Scope {
 }
 
 /// Walks `block` and summarizes the calls, flow and counts of the body.
-pub fn analyze(
+pub(crate) fn analyze(
     idx: &Index,
     file: &SourceFile,
     home: &Home,

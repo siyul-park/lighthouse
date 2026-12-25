@@ -23,7 +23,7 @@ use crate::{
 
 /// Attributes that make a function a test, matched on the whole path:
 /// `test`, `tokio::test`, `rstest`, `test_case::test_case`, ...
-pub const TEST_ATTRIBUTES: [&str; 12] = [
+pub(crate) const TEST_ATTRIBUTES: [&str; 12] = [
     "test",
     "tokio::test",
     "async_std::test",
@@ -39,14 +39,14 @@ pub const TEST_ATTRIBUTES: [&str; 12] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum Ns {
+pub(crate) enum Ns {
     Type,
     Value,
 }
 
 /// What a path denotes.
 #[derive(Debug, Clone)]
-pub enum Res {
+pub(crate) enum Res {
     Module(ModId),
     Item(Sym),
     /// `Type::name` where `name` is not a variant: an associated item.
@@ -58,40 +58,40 @@ pub enum Res {
 /// A path as written with its first segment expanded, and whether it starts
 /// outside the project.
 #[derive(Default)]
-pub struct Written {
-    pub path: Vec<String>,
-    pub leaves: bool,
+pub(crate) struct Written {
+    pub(crate) path: Vec<String>,
+    pub(crate) leaves: bool,
 }
 
-pub struct Index<'t> {
-    pub tree: &'t Tree,
-    pub names: Vec<ModNames>,
-    pub externs: Vec<BTreeMap<String, ModId>>,
-    pub fields: HashMap<String, BTreeMap<String, Field>>,
-    pub variants: HashMap<String, BTreeMap<String, Sym>>,
-    pub aliases: HashMap<String, (syn::Type, TyCx)>,
-    pub assoc: HashMap<String, BTreeMap<String, Vec<Assoc>>>,
-    pub trait_impls: HashMap<String, Vec<Sym>>,
+pub(crate) struct Index<'t> {
+    pub(crate) tree: &'t Tree,
+    pub(crate) names: Vec<ModNames>,
+    pub(crate) externs: Vec<BTreeMap<String, ModId>>,
+    pub(crate) fields: HashMap<String, BTreeMap<String, Field>>,
+    pub(crate) variants: HashMap<String, BTreeMap<String, Sym>>,
+    pub(crate) aliases: HashMap<String, (syn::Type, TyCx)>,
+    pub(crate) assoc: HashMap<String, BTreeMap<String, Vec<Assoc>>>,
+    pub(crate) trait_impls: HashMap<String, Vec<Sym>>,
     /// The project traits each type states that it implements, by id, as the
     /// type's own fragment says them: an impl block counts when it declares a
     /// member or sits in the file of the type's module.
-    pub implementing: HashMap<String, Vec<String>>,
-    pub trait_methods: HashMap<String, BTreeMap<String, Assoc>>,
-    pub sigs: HashMap<String, Sig>,
-    pub variant_owner: HashMap<String, Sym>,
-    pub trait_docs: HashMap<String, String>,
+    pub(crate) implementing: HashMap<String, Vec<String>>,
+    pub(crate) trait_methods: HashMap<String, BTreeMap<String, Assoc>>,
+    pub(crate) sigs: HashMap<String, Sig>,
+    pub(crate) variant_owner: HashMap<String, Sym>,
+    pub(crate) trait_docs: HashMap<String, String>,
     /// Inherent methods by name, with whether each is `pub`: the candidates of
     /// a call whose receiver type is unknown.
-    pub inherent_methods: HashMap<String, Vec<(String, ModId, bool)>>,
-    pub exported: HashSet<String>,
-    pub exported_mods: HashSet<ModId>,
+    pub(crate) inherent_methods: HashMap<String, Vec<(String, ModId, bool)>>,
+    pub(crate) exported: HashSet<String>,
+    pub(crate) exported_mods: HashSet<ModId>,
     children: HashMap<(ModId, String), ModId>,
 }
 
 impl<'t> Index<'t> {
     /// Declares every module's items, then its impl blocks, then settles
     /// which items are exported.
-    pub fn build(tree: &'t Tree, packages: &[crate::project::cargo::Package]) -> Self {
+    pub(crate) fn build(tree: &'t Tree, packages: &[crate::project::cargo::Package]) -> Self {
         let mut children: HashMap<(ModId, String), ModId> = tree.aliases.clone();
         for (at, m) in tree.mods.iter().enumerate() {
             if let Some(parent) = m.parent {
@@ -128,83 +128,83 @@ impl<'t> Index<'t> {
     }
 }
 
-pub type ModId = usize;
+pub(crate) type ModId = usize;
 
 /// A declared, nameable item of the project.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Sym {
-    pub id: String,
-    pub name: String,
-    pub kind: SymbolKind,
-    pub module: ModId,
-    pub vis: Visibility,
+pub(crate) struct Sym {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) kind: SymbolKind,
+    pub(crate) module: ModId,
+    pub(crate) vis: Visibility,
 }
 
 /// Where a type written in source is read: its module, the type `Self` stands
 /// for and the generic parameters in scope.
 #[derive(Clone)]
-pub struct TyCx {
-    pub module: ModId,
-    pub self_ty: Option<Sym>,
-    pub generics: Generics,
+pub(crate) struct TyCx {
+    pub(crate) module: ModId,
+    pub(crate) self_ty: Option<Sym>,
+    pub(crate) generics: Generics,
 }
 
 /// Generic parameters in scope with the first trait bound of each.
-pub type Generics = Rc<BTreeMap<String, Option<syn::Path>>>;
+pub(crate) type Generics = Rc<BTreeMap<String, Option<syn::Path>>>;
 
-pub struct Field {
-    pub ty: syn::Type,
-    pub cx: TyCx,
-    pub id: String,
+pub(crate) struct Field {
+    pub(crate) ty: syn::Type,
+    pub(crate) cx: TyCx,
+    pub(crate) id: String,
 }
 
-pub struct Assoc {
-    pub id: String,
-    pub kind: SymbolKind,
-    pub via_trait: Option<ViaTrait>,
+pub(crate) struct Assoc {
+    pub(crate) id: String,
+    pub(crate) kind: SymbolKind,
+    pub(crate) via_trait: Option<ViaTrait>,
 }
 
 #[derive(Clone)]
-pub enum ViaTrait {
+pub(crate) enum ViaTrait {
     Project(Sym),
     Foreign,
 }
 
-pub struct Sig {
-    pub ret: Option<syn::Type>,
-    pub cx: TyCx,
+pub(crate) struct Sig {
+    pub(crate) ret: Option<syn::Type>,
+    pub(crate) cx: TyCx,
     /// The name of each parameter in order, `self` for the receiver; `None`
     /// for one written as a pattern that names no single binding.
-    pub params: Vec<Option<String>>,
+    pub(crate) params: Vec<Option<String>>,
     /// The first parameter is the receiver, which a method call does not pass.
-    pub receiver: bool,
+    pub(crate) receiver: bool,
 }
 
 #[derive(Default)]
-pub struct ModNames {
-    pub types: BTreeMap<String, Def>,
-    pub values: BTreeMap<String, Def>,
-    pub uses: Vec<UseEntry>,
+pub(crate) struct ModNames {
+    pub(crate) types: BTreeMap<String, Def>,
+    pub(crate) values: BTreeMap<String, Def>,
+    pub(crate) uses: Vec<UseEntry>,
 }
 
 #[derive(Debug, Clone)]
-pub enum Def {
+pub(crate) enum Def {
     Module(ModId, Visibility),
     Sym(Sym),
 }
 
 #[derive(Debug, Clone)]
-pub struct UseEntry {
-    pub vis: Visibility,
-    pub path: Vec<String>,
+pub(crate) struct UseEntry {
+    pub(crate) vis: Visibility,
+    pub(crate) path: Vec<String>,
     /// The bound name, `*` for a glob and `_` for an anonymous import.
-    pub name: String,
-    pub module: ModId,
+    pub(crate) name: String,
+    pub(crate) module: ModId,
     /// The `use` item the entry comes from, as written.
-    pub span: Span,
+    pub(crate) span: Span,
 }
 
-pub fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
+pub(crate) fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
     let mut id = module.to_owned();
     for part in parts {
         id.push_str("::");
@@ -215,7 +215,7 @@ pub fn symbol_id(module: &str, parts: &[&str], kind: SymbolKind) -> String {
     id
 }
 
-pub fn kind_name(kind: SymbolKind) -> &'static str {
+pub(crate) fn kind_name(kind: SymbolKind) -> &'static str {
     match kind {
         SymbolKind::Function => "function",
         SymbolKind::Method => "method",
@@ -229,13 +229,13 @@ pub fn kind_name(kind: SymbolKind) -> &'static str {
     }
 }
 
-pub fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
+pub(crate) fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
     attrs
         .iter()
         .any(|a| TEST_ATTRIBUTES.contains(&crate::syntax::attr_path(a).as_str()))
 }
 
-pub fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generics {
+pub(crate) fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generics {
     let mut found: BTreeMap<String, Option<syn::Path>> =
         outer.map(|o| (**o).clone()).unwrap_or_default();
     for param in &generics.params {
@@ -262,7 +262,7 @@ pub fn generics_of(generics: &syn::Generics, outer: Option<&Generics>) -> Generi
     Rc::new(found)
 }
 
-pub fn first_trait<'a>(
+pub(crate) fn first_trait<'a>(
     mut bounds: impl Iterator<Item = &'a syn::TypeParamBound>,
 ) -> Option<syn::Path> {
     bounds.find_map(|b| match b {
@@ -272,7 +272,11 @@ pub fn first_trait<'a>(
 }
 
 /// `use` trees as `(path, bound name)` pairs.
-pub fn flatten(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<(Vec<String>, String)>) {
+pub(crate) fn flatten(
+    tree: &UseTree,
+    prefix: &mut Vec<String>,
+    out: &mut Vec<(Vec<String>, String)>,
+) {
     match tree {
         UseTree::Path(p) => {
             prefix.push(p.ident.to_string());
@@ -296,12 +300,12 @@ pub fn flatten(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<(Vec<Stri
 }
 
 /// A type as source text without whitespace, for ids.
-pub fn type_text(ty: &syn::Type) -> String {
+pub(crate) fn type_text(ty: &syn::Type) -> String {
     squash(&ty.to_token_stream().to_string())
 }
 
 /// The last segment of a path with its generic arguments, without whitespace.
-pub fn path_text(path: &syn::Path) -> String {
+pub(crate) fn path_text(path: &syn::Path) -> String {
     path.segments
         .last()
         .map_or_else(String::new, |s| squash(&s.to_token_stream().to_string()))

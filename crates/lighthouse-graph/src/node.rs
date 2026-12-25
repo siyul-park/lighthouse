@@ -10,9 +10,9 @@ pub const RETAINED: usize = 3;
 
 /// A node and the signal that a claim on it was released.
 pub(crate) struct Slot {
-    pub id: NodeId,
-    pub node: Mutex<Node>,
-    pub ready: Condvar,
+    pub(crate) id: NodeId,
+    pub(crate) node: Mutex<Node>,
+    pub(crate) ready: Condvar,
 }
 
 impl Slot {
@@ -27,46 +27,46 @@ impl Slot {
 
 /// One stored result. Fields read from the disk are filled on first touch.
 pub(crate) struct Node {
-    pub loaded: bool,
-    pub present: bool,
-    pub input: bool,
-    pub persisted: bool,
-    pub digest: Digest,
-    pub deps: Arc<[Dep]>,
-    pub changed_at: u64,
-    pub verified_at: u64,
+    pub(crate) loaded: bool,
+    pub(crate) present: bool,
+    pub(crate) input: bool,
+    pub(crate) persisted: bool,
+    pub(crate) digest: Digest,
+    pub(crate) deps: Arc<[Dep]>,
+    pub(crate) changed_at: u64,
+    pub(crate) verified_at: u64,
     /// The `verified_at` the store has: a node found green is written again
     /// only when that is old, as nothing that read it can have moved.
-    pub stored_verified_at: u64,
-    pub durability: Durability,
-    pub used_at: u64,
-    pub synced_used_at: u64,
+    pub(crate) stored_verified_at: u64,
+    pub(crate) durability: Durability,
+    pub(crate) used_at: u64,
+    pub(crate) synced_used_at: u64,
     /// Microseconds the last run of the node took.
-    pub cost: u64,
-    pub value: Option<Arc<dyn Any + Send + Sync>>,
-    pub blob: Option<Arc<[u8]>>,
-    pub on_disk: bool,
-    pub state: State,
-    pub dirty: bool,
-    pub value_dirty: bool,
-    pub cause: Cause,
+    pub(crate) cost: u64,
+    pub(crate) value: Option<Arc<dyn Any + Send + Sync>>,
+    pub(crate) blob: Option<Arc<[u8]>>,
+    pub(crate) on_disk: bool,
+    pub(crate) state: State,
+    pub(crate) dirty: bool,
+    pub(crate) value_dirty: bool,
+    pub(crate) cause: Cause,
     /// Earlier states, newest first, none that is the current one.
-    pub traces: Vec<Trace>,
+    pub(crate) traces: Vec<Trace>,
     /// The store has traces of the node that are not in `traces` yet.
-    pub traces_stored: bool,
-    pub traces_dirty: bool,
+    pub(crate) traces_stored: bool,
+    pub(crate) traces_dirty: bool,
     /// The stored traces `traces` no longer has, by row.
-    pub traces_lost: Vec<i64>,
+    pub(crate) traces_lost: Vec<i64>,
 }
 
 /// An earlier state of a node: its value's digest, what it read, and where the
 /// bytes of the value are.
 #[derive(Debug, Clone)]
 pub(crate) struct Trace {
-    pub digest: Digest,
-    pub deps: Arc<[Dep]>,
-    pub durability: Durability,
-    pub bytes: Bytes,
+    pub(crate) digest: Digest,
+    pub(crate) deps: Arc<[Dep]>,
+    pub(crate) durability: Durability,
+    pub(crate) bytes: Bytes,
 }
 
 /// Where the bytes of a retained value are: in memory only, in the store with
@@ -81,8 +81,8 @@ pub(crate) enum Bytes {
 /// A node that was read, with the digest seen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Dep {
-    pub id: NodeId,
-    pub digest: Digest,
+    pub(crate) id: NodeId,
+    pub(crate) digest: Digest,
 }
 
 /// Whether some thread is validating or running the node.
@@ -106,8 +106,8 @@ pub(crate) enum Cause {
 /// The identity of a node: its kind and its encoded key.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct NodeId {
-    pub kind: Arc<str>,
-    pub key: Arc<[u8]>,
+    pub(crate) kind: Arc<str>,
+    pub(crate) key: Arc<[u8]>,
 }
 
 /// A BLAKE3 or SHA-256 value: what says of a value or of the parts of a key

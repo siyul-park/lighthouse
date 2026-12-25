@@ -42,6 +42,6 @@ pub mod probe;
 
 pub use bundled::{core_pack::version_files as core_version_files, ids, registry, registry_of};
 pub use checks::Checks;
-pub use compose::{Composition, Entry, compose, compose_from};
+pub use compose::{Composition, compose};
 pub use error::Error;
 pub use planting::{planted, with_local};

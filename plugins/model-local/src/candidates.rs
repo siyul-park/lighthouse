@@ -56,30 +56,30 @@ impl Model {
 /// The weighted share of fails among the rows, whatever the row.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Rate {
-    pub rate: f64,
+    pub(crate) rate: f64,
 }
 
 /// The rows nearest to the one asked vote, shrunk toward the rate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Knn {
-    pub k: usize,
-    pub rate: f64,
-    pub labels: Vec<f64>,
-    pub weights: Vec<f64>,
+    pub(crate) k: usize,
+    pub(crate) rate: f64,
+    pub(crate) labels: Vec<f64>,
+    pub(crate) weights: Vec<f64>,
     /// The vectors of the rows, which the artifact keeps among its references.
     #[serde(skip)]
-    pub rows: Vec<Vec<f64>>,
-    pub platt: Platt,
+    pub(crate) rows: Vec<Vec<f64>>,
+    pub(crate) platt: Platt,
 }
 
 /// L2 logistic regression on the vector and its similarities to the
 /// examples.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Logistic {
-    pub c: f64,
-    pub weights: Vec<f64>,
-    pub bias: f64,
-    pub platt: Platt,
+    pub(crate) c: f64,
+    pub(crate) weights: Vec<f64>,
+    pub(crate) bias: f64,
+    pub(crate) platt: Platt,
 }
 
 /// Maximum and mean cosine of `vector` to the invalid examples, then to the

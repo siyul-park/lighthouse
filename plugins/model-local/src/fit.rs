@@ -14,26 +14,26 @@ use crate::{
 /// What was fitted, and how it was chosen.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Fitted {
-    pub model: Model,
-    pub chosen: &'static str,
+    pub(crate) model: Model,
+    pub(crate) chosen: &'static str,
     /// Every candidate, in the order of the table.
-    pub candidates: Vec<Candidate>,
+    pub(crate) candidates: Vec<Candidate>,
     /// The chosen candidate's out-of-fold Brier score and AUROC.
-    pub brier: f64,
-    pub auroc: Option<f64>,
-    pub band: Band,
+    pub(crate) brier: f64,
+    pub(crate) auroc: Option<f64>,
+    pub(crate) band: Band,
 }
 
 /// A candidate as the card tells it: scored, or skipped with the reason.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct Candidate {
-    pub name: &'static str,
+    pub(crate) name: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub brier: Option<f64>,
+    pub(crate) brier: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub se: Option<f64>,
+    pub(crate) se: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub skipped: Option<String>,
+    pub(crate) skipped: Option<String>,
 }
 
 /// A candidate that was scored.

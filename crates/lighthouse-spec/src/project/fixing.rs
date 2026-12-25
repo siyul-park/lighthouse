@@ -66,7 +66,7 @@ pub struct FixSpec {
     /// rule that declares no `scope` has this one; one that declares a
     /// `scope` is narrowed to it, never widened. Default: `files`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scope: Option<FixScope>,
+    pub(crate) scope: Option<FixScope>,
     /// Programs that must pass over the project with the fixes by models in
     /// place, such as its tests: a command line, or a table with a `command`,
     /// a `timeout` (default `10m`) and the rest of a program. They run once
@@ -75,7 +75,7 @@ pub struct FixSpec {
     /// `status` unless it says `lines`) withdraws every fix by a model of the
     /// run to a preview.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub verify: Vec<ProgramSpec>,
+    pub(crate) verify: Vec<ProgramSpec>,
     /// The most code, in tokens (four characters each), that the brief of one
     /// run of an agent carries around the findings: the signatures of what
     /// the code uses, its imports and, for the scope `files`, the places that
@@ -83,7 +83,7 @@ pub struct FixSpec {
     /// the rest is over this, what is farthest from the findings is left out
     /// first, and the brief says how many items were. Default: `4000`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context: Option<u32>,
+    pub(crate) context: Option<u32>,
 }
 
 impl FixSpec {

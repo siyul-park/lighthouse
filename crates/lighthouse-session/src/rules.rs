@@ -123,23 +123,23 @@ pub(crate) struct Analysis {
 #[serde(rename_all = "camelCase")]
 pub struct TestTimings {
     /// Starting the plugins.
-    pub plugin_start: f64,
+    pub(crate) plugin_start: f64,
     /// Building each example's engine and checking it.
-    pub check: f64,
+    pub(crate) check: f64,
     /// Applying the fixes and judging them.
-    pub fix: f64,
+    pub(crate) fix: f64,
     /// Checking the examples against the other rules.
-    pub crossing: f64,
+    pub(crate) crossing: f64,
     /// The rules that took longest, with the language they ran in.
-    pub slowest: Vec<SlowRule>,
+    pub(crate) slowest: Vec<SlowRule>,
 }
 
 /// A rule and the time its examples took in one language.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct SlowRule {
-    pub rule: String,
-    pub language: String,
-    pub seconds: f64,
+pub(crate) struct SlowRule {
+    pub(crate) rule: String,
+    pub(crate) language: String,
+    pub(crate) seconds: f64,
 }
 
 impl TestTimings {

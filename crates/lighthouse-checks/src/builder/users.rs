@@ -14,12 +14,12 @@ use super::Builder;
 
 /// One declaration that uses another, or takes it as a parameter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Use {
-    pub user: SymbolId,
+pub(crate) struct Use {
+    pub(crate) user: SymbolId,
     /// Whether `user` is one of the callers.
-    pub caller: bool,
+    pub(crate) caller: bool,
     /// Whether a parameter of `user` is of the used type.
-    pub takes: bool,
+    pub(crate) takes: bool,
 }
 
 impl Builder<'_> {
@@ -76,7 +76,7 @@ pub(super) fn declared<'p>(project: &'p dyn CodeModel, ty: &str) -> Option<&'p S
 }
 
 /// Who uses or takes each declaration of the project.
-pub fn users(project: &dyn CodeModel) -> BTreeMap<SymbolId, Vec<Use>> {
+pub(crate) fn users(project: &dyn CodeModel) -> BTreeMap<SymbolId, Vec<Use>> {
     let mut found: BTreeMap<&SymbolId, BTreeMap<&SymbolId, (bool, bool)>> = BTreeMap::new();
     for symbol in project.symbols() {
         for used in project.uses(&symbol.id) {

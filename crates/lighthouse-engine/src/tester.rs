@@ -7,10 +7,10 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-pub use witness::{
-    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, DeclKind, Edge, Flagged, Forced,
-    Incomplete, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
-};
+pub(crate) use witness::Witness;
+pub use witness::{Basis, Bounded, Cell, DeclKind, Oracle, Searched, Verdict, Visibility};
+#[cfg(test)]
+pub(crate) use witness::{Contradiction, Shape, Single};
 
 use rayon::prelude::*;
 use tempfile::TempDir;
@@ -37,7 +37,7 @@ mod witness;
 
 pub use cross::Conflict;
 use cross::{cross, hits_in, introduced, judge, model_only};
-pub use matched::{Hit, Matched, matched};
+pub use matched::matched;
 
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";

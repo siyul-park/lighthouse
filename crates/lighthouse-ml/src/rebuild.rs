@@ -44,7 +44,7 @@ impl Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Learned<'a> {
     /// The whole reference.
-    pub model: &'a str,
+    pub(crate) model: &'a str,
     /// `<provider>/<model>`, which trains it.
     pub trainer: &'a str,
     /// The digest of the artifact.

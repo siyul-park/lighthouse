@@ -174,7 +174,7 @@ export class Model {
 }
 
 /** The node that carries the name of a declaration. */
-export function nameNodeOf(node: ts.Node): ts.Node | undefined {
+function nameNodeOf(node: ts.Node): ts.Node | undefined {
   if (ts.isBinaryExpression(node)) return nameNodeOf(node.left);
   if (ts.isExpressionStatement(node)) return nameNodeOf(node.expression);
   if (ts.isPropertyAccessExpression(node)) return node.name;

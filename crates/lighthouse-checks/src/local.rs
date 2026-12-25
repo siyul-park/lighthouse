@@ -19,7 +19,7 @@ use crate::{
 };
 
 /// The queries of a model, for the rules whose reads are known.
-pub struct Local<'a> {
+pub(crate) struct Local<'a> {
     model: &'a (dyn CodeModel + Sync),
     ws: &'a Workspace,
     reads: BTreeMap<String, Reads>,
@@ -29,7 +29,7 @@ pub struct Local<'a> {
 
 impl<'a> Local<'a> {
     /// The queries of `model` for what the rules read of subjects.
-    pub fn new(
+    pub(crate) fn new(
         model: &'a (dyn CodeModel + Sync),
         ws: &'a Workspace,
         reads: impl IntoIterator<Item = Reads>,

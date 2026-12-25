@@ -5,9 +5,9 @@ use std::io::Write;
 /// What a command prints to, and what it reads from its standard input when
 /// it reads any.
 pub(crate) struct Io<'a> {
-    pub out: &'a mut dyn Write,
-    pub err: &'a mut dyn Write,
-    pub stdin: Option<String>,
+    pub(crate) out: &'a mut dyn Write,
+    pub(crate) err: &'a mut dyn Write,
+    pub(crate) stdin: Option<String>,
 }
 
 impl<'a> Io<'a> {

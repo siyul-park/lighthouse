@@ -59,7 +59,7 @@ pub struct Precedent {
     pub path: String,
     pub judgment: Judgment,
     pub reason: String,
-    pub at: String,
+    pub(crate) at: String,
 }
 
 /// How the severity of `finding` was reached: the rule's own, then each

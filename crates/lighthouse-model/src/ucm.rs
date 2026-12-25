@@ -1,8 +1,8 @@
 use crate::vocabulary;
-pub use methods::{At, Implemented, Methods, Pending, Provided, Required, Settled};
-pub use slice::{
-    Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
-};
+pub(crate) use methods::Implemented;
+pub use methods::{At, Methods, Pending, Provided, Required, Settled};
+pub use slice::{Incoming, Relations, Resolved, Reverse, Sites, Slice, collisions, declared};
+pub(crate) use slice::{Listed, Tie};
 use std::{
     collections::BTreeMap,
     ops::{Deref, Range},

@@ -15,11 +15,11 @@ use crate::eval::{Var, cel_var};
 
 /// One event of a function, ready to be judged.
 pub(crate) struct EventSubject {
-    pub native: Var,
-    pub span: Span,
+    pub(crate) native: Var,
+    pub(crate) span: Span,
     /// What tells this event from the others of the function from one run to
     /// the next: its kind and its place among the events of that kind.
-    pub key: String,
+    pub(crate) key: String,
 }
 
 impl Builder<'_> {

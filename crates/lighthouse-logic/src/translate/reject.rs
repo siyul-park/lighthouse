@@ -9,7 +9,7 @@ use std::fmt;
 /// A construct the translator does not read. `as_str` is its token (the
 /// reason of a decidability), `Display` its prose.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Construct {
+pub(crate) enum Construct {
     Unused,
     Compile(String),
     Expansion,
@@ -120,7 +120,7 @@ impl fmt::Display for Construct {
 
 /// The construct that leaves the fragment.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Reject(pub Construct);
+pub struct Reject(pub(crate) Construct);
 
 impl Reject {
     /// The construct's token.

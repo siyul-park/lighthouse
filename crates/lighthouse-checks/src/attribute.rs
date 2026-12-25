@@ -40,30 +40,31 @@ use crate::{
 };
 
 /// The kind a [`Queries`] answers an attribute by.
-pub const KIND: &str = "attribute";
+pub(crate) const KIND: &str = "attribute";
 
 /// The configuration in force at a file of the project, by path: the key of its
 /// params. Set for every file, judged or not, for a relation may lead to any.
-pub static ATTRIBUTE_CONFIGURATION: Input<String, String> = Input::new("attribute-configuration");
+pub(crate) static ATTRIBUTE_CONFIGURATION: Input<String, String> =
+    Input::new("attribute-configuration");
 /// The params of attributes by id, as the engine resolved them, once for each
 /// distinct configuration.
-pub static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
+pub(crate) static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
     Input::new("attribute-configurations");
 /// The params of an attribute at a file: what of the configuration there is
 /// its own, so that setting another's leaves its values as they are. A file
 /// without a configuration is an error.
-pub static ATTRIBUTE_PARAMS: Query<(String, String), Params> =
+pub(crate) static ATTRIBUTE_PARAMS: Query<(String, String), Params> =
     Query::new("attribute-params", configured);
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
 /// read before the language of a file is looked at, so adding a block for a
 /// language that had none values the attribute again there. `Stable`, set from
 /// the compiled attributes.
-pub static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-revision");
+pub(crate) static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-revision");
 /// The values of an attribute at the nodes of its subject in a file. Kept like
 /// any query: a value computed under an unchanged revision, params and attributes
 /// is the one the next process finds.
-pub static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
+pub(crate) static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
 
 /// The values of the attributes a rule reads: field, subject and values.
 pub(crate) type Values = Vec<(String, SubjectKind, Arc<Evaluated>)>;
@@ -282,7 +283,7 @@ impl Block {
 
 /// The values of an attribute in one file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Evaluated {
+pub(crate) enum Evaluated {
     /// The attribute has no block for the file's language: its readers are not
     /// applicable there.
     NotApplicable,
@@ -333,12 +334,12 @@ enum Found {
 
 /// The key of the values of attribute `id` in `file`, spelled the same wherever
 /// it is asked.
-pub fn key(id: &str, file: &Path) -> String {
+pub(crate) fn key(id: &str, file: &Path) -> String {
     subject_key(id, &slashed(file))
 }
 
 /// Sets the params of attributes in force at each of `files`.
-pub fn set_params(
+pub(crate) fn set_params(
     graph: &mut Graph,
     files: &[&Path],
     params: AttributeParams,

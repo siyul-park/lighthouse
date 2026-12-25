@@ -63,7 +63,7 @@ pub struct EnvironmentSpec {
     pub fix: FixEnvironment,
     /// The sandbox the programs run in, and the hosts checks may reach.
     #[serde(default, skip_serializing_if = "SandboxSpec::is_empty")]
-    pub sandbox: SandboxSpec,
+    pub(crate) sandbox: SandboxSpec,
 }
 
 /// The bindings one rule has of its own. Its level, params and every
@@ -74,11 +74,11 @@ pub struct EnvironmentRule {
     /// The model, or the route of several, that judges this rule, before
     /// `models.classification`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub classification: Option<Names>,
+    pub(crate) classification: Option<Names>,
     /// The agent, or the route of several, that fixes this rule by
     /// editing files, before `models.agent`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent: Option<Names>,
+    pub(crate) agent: Option<Names>,
 }
 
 impl Spec for EnvironmentSpec {

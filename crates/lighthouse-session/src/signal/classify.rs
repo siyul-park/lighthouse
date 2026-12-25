@@ -67,7 +67,7 @@ pub struct Reading {
 pub struct Hit {
     pub class: SignalClass,
     /// The id of the rule that fired.
-    pub rule: &'static str,
+    pub(crate) rule: &'static str,
     /// The sentence it fired on, as written.
     pub sentence: String,
 }

@@ -66,19 +66,6 @@ pub fn subject(state: &State) -> String {
     out
 }
 
-/// The probability of yes that a program printed for question `id`: the
-/// System One body (`answers.<id>.noul`), or just `{"noul": p}`. Anything
-/// else, or a value outside 0 to 1, is no answer.
-pub fn noul_of(printed: &Value, id: &str) -> Option<f64> {
-    let p = printed
-        .get("answers")
-        .and_then(|answers| answers.get(id))
-        .and_then(|answer| answer.get("noul"))
-        .or_else(|| printed.get("noul"))?
-        .as_f64()?;
-    (0.0..=1.0).contains(&p).then_some(p)
-}
-
 /// The JSON in a model's text: the text itself, or what a fenced block holds.
 pub fn json_in(text: &str) -> Option<Value> {
     let trimmed = text.trim();

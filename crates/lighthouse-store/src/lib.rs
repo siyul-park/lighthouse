@@ -19,16 +19,18 @@ mod standings;
 mod store;
 
 use lighthouse_model::Schema;
+pub(crate) use log::RevisionRecord;
 pub use log::{
-    Change, JudgmentRecord, JudgmentSpec, RevisionRecord, RevisionSpec, SuppressionRecord,
-    SuppressionSpec,
+    Change, JudgmentRecord, JudgmentSpec, RevisionSpec, SuppressionRecord, SuppressionSpec,
 };
 pub use record::{
-    Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Route, Ruling, Run,
-    RunSummary, Standing, Status, StatusFilter, Unchecked, Versions,
+    Filter, FindingRecord, NewJudgment, Observed, Route, Ruling, Run, RunSummary, Standing, Status,
+    StatusFilter, Unchecked, Versions,
 };
-pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
-pub use store::{Ranked, Store};
+pub(crate) use record::{Proposed, Resolved};
+pub(crate) use signal::Proposal;
+pub use signal::{NewSignal, Signal, SignalFilter};
+pub use store::Store;
 
 pub use error::Error;
 pub use records::{Records, append_revision};

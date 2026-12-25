@@ -60,7 +60,7 @@ pub struct Targets {
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Fixed {
-    pub dry_run: bool,
+    pub(crate) dry_run: bool,
     /// The unified diff of every changed file, in path order.
     pub diff: String,
     pub applied: Vec<Applied>,
@@ -87,7 +87,7 @@ pub struct Fixed {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<Incomplete>,
     /// What the user should know, in the order it happened.
-    pub notices: Vec<String>,
+    pub(crate) notices: Vec<String>,
     /// What every fix left as a preview changes, by fingerprint, and in a dry
     /// run every fix that would be applied: the SARIF `fixes` of a report. Each
     /// is relative to the original text, so that it applies alone; the one
@@ -104,9 +104,9 @@ pub struct Fixed {
 pub struct Previewed {
     pub fingerprint: String,
     pub rule: String,
-    pub fixer: String,
+    pub(crate) fixer: String,
     pub safety: String,
-    pub description: String,
+    pub(crate) description: String,
     pub files: Vec<String>,
     /// The unified diff of the fix.
     pub diff: String,
@@ -115,7 +115,7 @@ pub struct Previewed {
     pub apply: Apply,
     /// How many findings the fix is for, when more than one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub findings: Option<usize>,
+    pub(crate) findings: Option<usize>,
 }
 
 /// Requests to models and what they cost.
@@ -134,7 +134,7 @@ pub struct Usage {
 pub struct Runs {
     /// Runs of the agent; answers kept from earlier runs are not counted.
     pub runs: usize,
-    pub seconds: f64,
+    pub(crate) seconds: f64,
     /// What each run did, from the events its harness reported; absent when
     /// the provider declares none. A run that was kept from an earlier one has
     /// no entry.
@@ -153,7 +153,7 @@ pub struct Batch {
     /// `(outside the project)`.
     pub reads: Vec<String>,
     /// What it searched, and the listings it made, in order.
-    pub searches: Vec<ToolEvent>,
+    pub(crate) searches: Vec<ToolEvent>,
     /// How many calls of each tool it made.
     #[serde(rename = "calls")]
     pub counts: ToolCounts,
@@ -185,9 +185,9 @@ impl From<&BatchTrace> for Batch {
 pub struct Applied {
     pub fingerprint: String,
     pub rule: String,
-    pub fixer: String,
+    pub(crate) fixer: String,
     pub safety: String,
-    pub description: String,
+    pub(crate) description: String,
     pub files: Vec<String>,
     /// A safe fix of what the change of other fixes introduced, in a file they
     /// all edited: the part of the change that is not theirs. In a file one fix

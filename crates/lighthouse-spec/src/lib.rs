@@ -35,26 +35,28 @@ mod union;
 mod validate;
 mod walk;
 
-pub use attribute::{
-    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeValue, CelValue,
-};
-pub use block::{BLOCK_TYPES, Block, CheckBlock, FixBlock};
+pub(crate) use attribute::AttributeSpec;
+pub use attribute::{Attribute, AttributeParams, AttributeValue};
+pub use block::BLOCK_TYPES;
+pub(crate) use block::{Block, CheckBlock, FixBlock};
+pub(crate) use expression::RootReads;
 pub use expression::{
-    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, RootReads, TemplatePart,
-    VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list, parse_template,
-    program_calls, program_identifiers, root_reads, variable_reads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, TemplatePart, VARIABLES,
+    children, field_reads, is_empty_list, parse_template, program_calls, program_identifiers,
+    root_reads,
 };
 use lighthouse_model::Schema;
-pub use origin::{Mark, Origin, Origins, ReadPath, is_root, is_subject, rooted_in};
-pub use pack::{Pack, Section};
+pub use origin::{Origin, Origins, is_root, rooted_in};
+pub(crate) use pack::{Pack, Section};
 pub use project::{
-    BUNDLED, CommandProtocol, Config, DocSpec, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
-    EventsSpec, FILE_NAME, FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec,
-    Layer, Layers, Level, ModelProvider, Models, OverrideSpec, PluginRef, Precedence, ProjectSpec,
-    Projects, RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec,
-    SignalsSpec, Stage, Step, Surface, TestNamingSpec, glob_set, is_relative,
+    BUNDLED, CommandProtocol, Config, DocSpec, EnvironmentSpec, Evaluation, EventsSpec, FILE_NAME,
+    FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec, Layer, Layers, Level,
+    ModelProvider, Models, OverrideSpec, PluginRef, Precedence, ProjectSpec, Projects,
+    RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, Stage, Step, Surface,
+    glob_set, is_relative,
 };
-pub use walk::{Entries, Kind, RACY_NS, Raw, Stat, Walked, read_entries};
+pub(crate) use walk::{Entries, Raw, Walked};
+pub use walk::{Kind, RACY_NS, Stat, read_entries};
 
 use attribute::RESERVED_FIELDS;
 pub use attribute_use::{AttributeRef, AttributeUse};

@@ -3,9 +3,9 @@
 /// A cut listing.
 #[derive(Debug)]
 pub(crate) struct Page<T> {
-    pub items: Vec<T>,
+    pub(crate) items: Vec<T>,
     /// How many items `limit` left out.
-    pub omitted: usize,
+    pub(crate) omitted: usize,
 }
 
 /// The first `limit` of `items`, or all of them.

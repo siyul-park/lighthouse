@@ -69,9 +69,9 @@ impl Answer {
 pub struct Premise {
     pub rule: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub uid: Option<String>,
+    pub(crate) uid: Option<String>,
     /// The first line of its requirement.
-    pub requirement: String,
+    pub(crate) requirement: String,
     /// The severity it fires at here.
     pub severity: Severity,
 }
@@ -164,13 +164,13 @@ impl Delta {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Group {
-    pub rule: String,
-    pub severity: Severity,
+    pub(crate) rule: String,
+    pub(crate) severity: Severity,
     /// The fix the rule declares, for the findings in it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub fix: Option<FixInfo>,
+    pub(crate) fix: Option<FixInfo>,
     /// By file, each `[line, col, message, fingerprint prefix]`.
-    pub files: BTreeMap<String, Vec<(u32, u32, String, String)>>,
+    pub(crate) files: BTreeMap<String, Vec<(u32, u32, String, String)>>,
 }
 
 /// One finding.
@@ -184,9 +184,9 @@ pub struct Item {
     pub col: u32,
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub symbol: Option<String>,
-    pub evidence: Value,
-    pub fingerprint: String,
+    pub(crate) symbol: Option<String>,
+    pub(crate) evidence: Value,
+    pub(crate) fingerprint: String,
     /// The fix the rule declares.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<FixInfo>,

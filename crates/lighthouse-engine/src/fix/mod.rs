@@ -412,7 +412,7 @@ pub struct FileChange {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct DeclinedFix {
     #[schemars(with = "String")]
-    pub fingerprint: Fingerprint,
+    pub(crate) fingerprint: Fingerprint,
     #[serde(rename = "rule")]
     pub rule_id: String,
     #[serde(rename = "path", serialize_with = "slashed_path")]

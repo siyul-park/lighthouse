@@ -309,12 +309,12 @@ struct Packages {
 /// What the analysis of a unit found.
 #[derive(Default)]
 pub(crate) struct Found {
-    pub fragments: Vec<Fragment>,
-    pub sources: Vec<Source>,
-    pub notices: Vec<String>,
-    pub incomplete: Vec<Incomplete>,
+    pub(crate) fragments: Vec<Fragment>,
+    pub(crate) sources: Vec<Source>,
+    pub(crate) notices: Vec<String>,
+    pub(crate) incomplete: Vec<Incomplete>,
     /// The files outside the unit the answer depends on.
-    pub reads: Vec<String>,
+    pub(crate) reads: Vec<String>,
 }
 
 /// The packages a request reads: what a fragment of its units can name.

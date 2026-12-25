@@ -44,7 +44,7 @@ pub struct Refused {
     pub found: Vec<Contradiction>,
     /// What of the old version could not be searched in full, so that a
     /// contradiction it had may be counted as new.
-    pub old_incomplete: Vec<String>,
+    pub(crate) old_incomplete: Vec<String>,
 }
 
 impl Refused {
@@ -233,7 +233,7 @@ pub struct LikelyImplied {
     pub cofire: f64,
     /// How many subjects this rule reports on in the language.
     pub subjects: usize,
-    pub basis: Basis,
+    pub(crate) basis: Basis,
 }
 
 /// A conflict with another rule that an example of the rule declares
@@ -263,8 +263,8 @@ pub struct Bound {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Assumed {
-    pub rule: String,
-    pub digest: String,
+    pub(crate) rule: String,
+    pub(crate) digest: String,
 }
 
 impl From<(&(String, Bounded), &Catalog)> for Bound {

@@ -17,7 +17,7 @@ export interface TestCall {
 }
 
 /** What the callee of a call says it is: `describe`, `it.skip`, `test.each(rows)`; none when it is no test call. */
-export function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
+function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
   let each = false;
   let suite = false;
   let current: ts.Expression = call.expression;

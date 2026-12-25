@@ -14,8 +14,8 @@ const MAX_BYTES: u64 = 1 << 20;
 /// The documents found, and what could not be settled about them.
 #[derive(Default)]
 pub(crate) struct Documents {
-    pub documents: Vec<Document>,
-    pub notices: Vec<String>,
+    pub(crate) documents: Vec<Document>,
+    pub(crate) notices: Vec<String>,
 }
 
 impl Documents {
