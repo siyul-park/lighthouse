@@ -297,7 +297,7 @@ pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Re
     if proposal.by.kind == by.kind && proposal.by.id == by.id {
         return Err(format!(
             "{} proposed this suppression and cannot accept it: another reviewer must (`--attributed-to` names who)",
-            who(&proposal.by)
+            proposal.by
         )
         .into());
     }
@@ -313,18 +313,6 @@ pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Re
             ..review.clone()
         },
     )
-}
-
-/// An attribution as `--attributed-to` writes it.
-pub fn who(by: &Attribution) -> String {
-    let kind = match by.kind {
-        AgentKind::Person => "person",
-        AgentKind::SoftwareAgent => "agent",
-    };
-    match &by.id {
-        Some(id) => format!("{kind}:{id}"),
-        None => kind.to_owned(),
-    }
 }
 
 /// Records the judgments one after the other, opening the store and reading

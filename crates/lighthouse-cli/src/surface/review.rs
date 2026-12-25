@@ -350,8 +350,7 @@ fn review_text(finding: &FindingRecord) -> String {
     if let Some(proposal) = &finding.proposal {
         return format!(
             "fail (suppression proposed by {}: {})",
-            review::who(&proposal.by),
-            proposal.justification
+            proposal.by, proposal.justification
         );
     }
     let base = match &finding.justification {

@@ -87,6 +87,9 @@ fn attribute_to() {
         refused.to_string().contains("is not person or agent"),
         "{refused}"
     );
+    // A model judges by running, never because a caller says it is one.
+    let model = review::attribute_to(Some("model:openai/gpt@1"), &default);
+    assert!(model.is_err(), "{model:?}");
 }
 
 #[test]
@@ -377,18 +380,6 @@ fn accept() {
             .unwrap_err()
             .to_string()
             .contains("no suppression is proposed")
-    );
-}
-
-#[test]
-fn who() {
-    assert_eq!(
-        review::who(&Attribution::new(AgentKind::Person, Some("kim".to_owned()))),
-        "person:kim"
-    );
-    assert_eq!(
-        review::who(&Attribution::new(AgentKind::SoftwareAgent, None)),
-        "agent"
     );
 }
 
