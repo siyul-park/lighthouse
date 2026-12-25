@@ -407,12 +407,8 @@ fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "{}: {:?} ({:?} basis); decidability {} ({})",
-        checked.rule,
-        checked.verdict,
-        checked.basis,
-        checked.decidability,
-        checked.decidability_reason
+        "{}: {:?}; decidability {} ({})",
+        checked.rule, checked.verdict, checked.decidability, checked.decidability_reason
     );
     for c in &checked.contradicts {
         let _ = writeln!(out, "{}", c.told());
@@ -423,7 +419,7 @@ fn checked_text(checked: &RuleCheck) -> String {
     for likely in &checked.likely_implied_by {
         let _ = writeln!(
             out,
-            "likely implied by {} [{}]: {}% of {} subjects (empirical)",
+            "likely implied by {} [{}]: {}% of {} subjects",
             likely.by, likely.language, likely.cofire, likely.subjects
         );
     }

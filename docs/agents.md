@@ -197,21 +197,20 @@ also takes the id of a catalog rule) says whether a rule holds together with the
 rules in force, before it is written: the document is laid over the project's rules
 in memory, and nothing is written or remembered. `contradicts` lists the sets of order
 rules that no arrangement of some declarations satisfies, each with the smallest code
-that shows it (`basis: proven`; `detail: "full"` adds every arrangement and who flags it);
+that shows it (`detail: "full"` adds every arrangement and who flags it);
 one a rule settles by superseding another is listed with `resolvedBy` and does not fail
 the check. Where the search finds none, `bounded` says what it covered (shapes of up to two
 declarations): never that the rules are consistent. `likelyImpliedBy` lists rules
 that report on at least 90% of the subjects this one reports on, when it has at least 20,
-over a run of the project with the rule enabled (`basis: empirical`): a lead for a
-person, never a finding. `implied` stays empty: proven implication is not computed yet, so
-the verdict is never `implied`. `conflicts` holds the conflicts the rule's examples
+over a run of the project with the rule enabled: a lead for a person, not a proof and
+never a finding. `conflicts` holds the conflicts the rule's examples
 declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
 `undecided` the enabled rules on the same subject and language that no formal analysis
 decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
 and the rule's examples; a run that did not finish is told in `incomplete` and does not
 change the verdict or the exit code. The tool takes a document only: for a rule of the
 catalog, pass its document (`rule_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `conflicts` and
-`independent` (exit 1, 3, 0, 0), with the weakest `basis` behind it. A document that does
+`independent` (exit 1, 3, 0, 0). A document that does
 not load or whose examples fail is a usage error (exit 2).
 
 `rule_create` and `rule_update` run the same check on the document, after their own

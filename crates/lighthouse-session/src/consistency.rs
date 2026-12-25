@@ -95,8 +95,7 @@ impl std::error::Error for Refused {}
 pub struct RuleCheck {
     pub rule: String,
     /// The worst of what was found, in this order: `contradicts`,
-    /// `incomplete`, `implied`, `conflicts`, `independent`. `implied` is
-    /// never the verdict yet: proven implication is not computed.
+    /// `incomplete`, `conflicts`, `independent`.
     pub verdict: CheckVerdict,
     /// How far the rule can be reasoned about without running it: `formal`,
     /// `order` or `undecided`.
@@ -106,9 +105,6 @@ pub struct RuleCheck {
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
-    /// The rules that provably imply this one or are equivalent to it.
-    /// Always empty: proven implication is not computed yet.
-    pub implied: Vec<Implied>,
     /// The rules that report on most of the subjects this one reports on,
     /// over the findings of the project's run with this rule enabled. A
     /// lead for a person, never a finding.
@@ -131,9 +127,6 @@ pub struct RuleCheck {
     /// here too, and does not change the verdict or the exit code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<String>,
-    /// The weakest basis among the entries; `incomplete` when an analysis did
-    /// not finish.
-    pub basis: Basis,
 }
 
 /// What the check found, worst first.
@@ -144,28 +137,11 @@ pub enum CheckVerdict {
     Contradicts,
     /// An analysis involving this rule did not finish.
     Incomplete,
-    /// Other rules provably cover it.
-    Implied,
     /// Its examples declare conflicts with other rules.
     Conflicts,
     /// Nothing was found.
     #[default]
     Independent,
-}
-
-/// How an entry was reached, strongest first.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Basis {
-    /// Shown by a witness.
-    Proven,
-    /// No other exists within a stated bound.
-    Bounded,
-    /// Seen on the code of the project, not shown.
-    #[default]
-    Empirical,
-    /// An analysis did not finish.
-    Incomplete,
 }
 
 /// A set of rules that cannot hold together.
@@ -177,7 +153,6 @@ pub struct Contradiction {
     /// The other rules; this one alone when it flags every order of
     /// some declarations.
     pub with: Vec<String>,
-    pub basis: Basis,
     /// The shape of code, the order each rule forces and, at `--detail
     /// full`, every arrangement and who flags it.
     pub witness: Value,
@@ -204,24 +179,6 @@ impl Contradiction {
     }
 }
 
-/// Rules that provably cover this one.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Implied {
-    pub by: Vec<String>,
-    pub equivalence: Equivalence,
-    pub basis: Basis,
-    pub label: String,
-}
-
-/// How a set of rules covers one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Equivalence {
-    Equivalent,
-    Implied,
-}
-
 /// A rule that reports on most of the subjects of this one.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -233,7 +190,6 @@ pub struct LikelyImplied {
     pub cofire: f64,
     /// How many subjects this rule reports on in the language.
     pub subjects: usize,
-    pub(crate) basis: Basis,
 }
 
 /// A conflict with another rule that an example of the rule declares
@@ -352,35 +308,17 @@ impl RuleCheck {
     }
 
     /// The worst of what was found: a contradiction no rule settles,
-    /// then an analysis that did not finish, then proven implication, then
-    /// a conflict, then nothing.
+    /// then an analysis that did not finish, then a conflict, then nothing.
     pub fn worst_verdict(&self) -> CheckVerdict {
         if self.contradicted() {
             CheckVerdict::Contradicts
         } else if !self.incomplete.is_empty() {
             CheckVerdict::Incomplete
-        } else if !self.implied.is_empty() {
-            CheckVerdict::Implied
         } else if !self.conflicts.is_empty() {
             CheckVerdict::Conflicts
         } else {
             CheckVerdict::Independent
         }
-    }
-
-    /// The weakest basis among the entries. `bounded` only where a search
-    /// finished and found nothing; with no entry at all, `empirical`: the
-    /// co-firing over the run of the project is all that was done.
-    pub fn weakest_basis(&self) -> Basis {
-        let entries = self
-            .contradicts
-            .iter()
-            .map(|c| c.basis)
-            .chain(self.implied.iter().map(|i| i.basis))
-            .chain(self.likely_implied_by.iter().map(|l| l.basis))
-            .chain((!self.bounded.is_empty()).then_some(Basis::Bounded))
-            .chain((!self.incomplete.is_empty()).then_some(Basis::Incomplete));
-        entries.max().unwrap_or(Basis::Empirical)
     }
 }
 
@@ -460,7 +398,6 @@ pub(crate) fn examine(
     };
     check.likely_implied_by = likely;
     check.verdict = check.worst_verdict();
-    check.basis = check.weakest_basis();
     check.incomplete.extend(unfinished);
     Ok((check, test))
 }
@@ -576,7 +513,6 @@ fn contradiction(c: &Contradicted, id: &str, detail: Detail) -> Contradiction {
     Contradiction {
         language: c.language.clone(),
         with,
-        basis: Basis::Proven,
         witness,
         resolved_by: c.resolved_by.clone(),
     }
@@ -588,6 +524,5 @@ fn implier(c: &Cofire) -> LikelyImplied {
         language: c.language.clone(),
         cofire: (c.percent() * 10.0).round() / 10.0,
         subjects: c.subjects,
-        basis: Basis::Empirical,
     }
 }

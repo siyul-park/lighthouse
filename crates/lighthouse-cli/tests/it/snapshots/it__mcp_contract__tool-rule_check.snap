@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Check a rule against the rules in force.\n\nFILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `conflicts` or `independent`, with the weakest basis behind it. Exits 0 independent or conflicts, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).",
+  "description": "Check a rule against the rules in force.\n\nFILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: a lead, not a proof and not a finding. The verdict is `contradicts`, `incomplete`, `conflicts` or `independent`. Exits 0 independent or conflicts, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule check`.",
@@ -49,31 +49,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "The `RuleCheck` kind: what the rules in force say of one rule.",
     "properties": {
-      "basis": {
-        "description": "The weakest basis among the entries; `incomplete` when an analysis did\nnot finish.",
-        "oneOf": [
-          {
-            "const": "proven",
-            "description": "Shown by a witness.",
-            "type": "string"
-          },
-          {
-            "const": "bounded",
-            "description": "No other exists within a stated bound.",
-            "type": "string"
-          },
-          {
-            "const": "empirical",
-            "description": "Seen on the code of the project, not shown.",
-            "type": "string"
-          },
-          {
-            "const": "incomplete",
-            "description": "An analysis did not finish.",
-            "type": "string"
-          }
-        ]
-      },
       "bounded": {
         "description": "What the searches done in full covered: no other contradiction exists\nwithin it. Never \"proven consistent\". Told only when none was found.",
         "items": {
@@ -176,31 +151,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "items": {
           "description": "A set of rules that cannot hold together.",
           "properties": {
-            "basis": {
-              "description": "How an entry was reached, strongest first.",
-              "oneOf": [
-                {
-                  "const": "proven",
-                  "description": "Shown by a witness.",
-                  "type": "string"
-                },
-                {
-                  "const": "bounded",
-                  "description": "No other exists within a stated bound.",
-                  "type": "string"
-                },
-                {
-                  "const": "empirical",
-                  "description": "Seen on the code of the project, not shown.",
-                  "type": "string"
-                },
-                {
-                  "const": "incomplete",
-                  "description": "An analysis did not finish.",
-                  "type": "string"
-                }
-              ]
-            },
             "language": {
               "description": "The language of the code the contradiction is on.",
               "type": "string"
@@ -226,7 +176,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "required": [
             "language",
             "with",
-            "basis",
             "witness"
           ],
           "type": "object"
@@ -240,64 +189,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "decidabilityReason": {
         "description": "Why it has that decidability.",
         "type": "string"
-      },
-      "implied": {
-        "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
-        "items": {
-          "description": "Rules that provably cover this one.",
-          "properties": {
-            "basis": {
-              "description": "How an entry was reached, strongest first.",
-              "oneOf": [
-                {
-                  "const": "proven",
-                  "description": "Shown by a witness.",
-                  "type": "string"
-                },
-                {
-                  "const": "bounded",
-                  "description": "No other exists within a stated bound.",
-                  "type": "string"
-                },
-                {
-                  "const": "empirical",
-                  "description": "Seen on the code of the project, not shown.",
-                  "type": "string"
-                },
-                {
-                  "const": "incomplete",
-                  "description": "An analysis did not finish.",
-                  "type": "string"
-                }
-              ]
-            },
-            "by": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "equivalence": {
-              "description": "How a set of rules covers one.",
-              "enum": [
-                "equivalent",
-                "implied"
-              ],
-              "type": "string"
-            },
-            "label": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "by",
-            "equivalence",
-            "basis",
-            "label"
-          ],
-          "type": "object"
-        },
-        "type": "array"
       },
       "incomplete": {
         "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
@@ -318,31 +209,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "items": {
           "description": "A rule that reports on most of the subjects of this one.",
           "properties": {
-            "basis": {
-              "description": "How an entry was reached, strongest first.",
-              "oneOf": [
-                {
-                  "const": "proven",
-                  "description": "Shown by a witness.",
-                  "type": "string"
-                },
-                {
-                  "const": "bounded",
-                  "description": "No other exists within a stated bound.",
-                  "type": "string"
-                },
-                {
-                  "const": "empirical",
-                  "description": "Seen on the code of the project, not shown.",
-                  "type": "string"
-                },
-                {
-                  "const": "incomplete",
-                  "description": "An analysis did not finish.",
-                  "type": "string"
-                }
-              ]
-            },
             "by": {
               "type": "string"
             },
@@ -365,8 +231,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "by",
             "language",
             "cofire",
-            "subjects",
-            "basis"
+            "subjects"
           ],
           "type": "object"
         },
@@ -383,7 +248,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "verdict": {
-        "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `conflicts`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+        "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `conflicts`, `independent`.",
         "oneOf": [
           {
             "const": "contradicts",
@@ -393,11 +258,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           {
             "const": "incomplete",
             "description": "An analysis involving this rule did not finish.",
-            "type": "string"
-          },
-          {
-            "const": "implied",
-            "description": "Other rules provably cover it.",
             "type": "string"
           },
           {
@@ -419,12 +279,10 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "decidability",
       "decidabilityReason",
       "contradicts",
-      "implied",
       "likelyImpliedBy",
       "conflicts",
       "independentOf",
-      "undecided",
-      "basis"
+      "undecided"
     ],
     "title": "RuleCheck",
     "type": "object"

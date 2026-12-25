@@ -220,14 +220,13 @@ pub enum RuleCommand {
     /// document is laid over the project's rules in memory and never
     /// written. Order rules are held to each other on every shape of up
     /// to two declarations: a contradiction is shown with the code that
-    /// proves it (`contradicts`, basis `proven`); where the search finds none
+    /// proves it (`contradicts`); where the search finds none
     /// it says what it covered (`bounded`), never that the rules are
     /// consistent. `likelyImpliedBy` lists the rules that report on at
     /// least 90% of the subjects this one reports on, when it has at least 20,
-    /// over a run of the project with it enabled: empirical, a lead and not a
-    /// finding. `implied` is always empty: proven implication is not computed
-    /// yet. The verdict is `contradicts`, `incomplete`, `conflicts` or
-    /// `independent`, with the weakest basis behind it. Exits 0 independent
+    /// over a run of the project with it enabled: a lead, not a proof and not
+    /// a finding. The verdict is `contradicts`, `incomplete`, `conflicts` or
+    /// `independent`. Exits 0 independent
     /// or conflicts, 1 a contradiction no rule settles, 2 a usage
     /// error, 3 an analysis involving this rule that did not finish.
     ///
