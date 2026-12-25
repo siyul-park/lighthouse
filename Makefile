@@ -114,10 +114,8 @@ examples: plugins cli tools
 	printf '%s\n' "$$out"; \
 	printf '%s\n' "$$out" | grep -q ', 0 skipped,' || { echo 'the gate runs every example: some were skipped' >&2; exit 1; }
 
-# Every example of every checked rule, and the queries of the translated
-# rules held to the rules on the subjects of the whole repository.
+# Every example of every checked rule, and the searches of the order rules.
 rules: examples
-	cargo test --release -p lighthouse-checks --test it -- --ignored the_query_holds_of_the_subjects_the_rule_reports_on_this_repository
 	cargo test --release -p lighthouse-engine --lib -- --ignored every_rendered
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::types_that_hold
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::the_bundled_catalog

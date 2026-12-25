@@ -11,7 +11,6 @@ fn rule_rows() {
     let ruled = lighthouse_session::rule_rows(&session, &registry, false);
     let short = ruled.iter().find(|r| r.id == "local/short").unwrap();
     assert_eq!(short.title, "Notes are short");
-    assert!(short.decidability.is_some());
     assert!(ruled.iter().any(|r| r.id == "core/max-lines"));
 
     let all = lighthouse_session::rule_rows(&session, &registry, true);

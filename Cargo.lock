@@ -1899,7 +1899,6 @@ dependencies = [
  "jsonschema",
  "lighthouse-engine",
  "lighthouse-graph",
- "lighthouse-logic",
  "lighthouse-model",
  "lighthouse-plugin",
  "lighthouse-process",
@@ -1960,7 +1959,6 @@ dependencies = [
  "globset",
  "ignore",
  "lighthouse-graph",
- "lighthouse-logic",
  "lighthouse-model",
  "lighthouse-plugin",
  "lighthouse-process",
@@ -1992,18 +1990,6 @@ dependencies = [
  "serde",
  "tempfile",
  "thiserror",
-]
-
-[[package]]
-name = "lighthouse-logic"
-version = "0.1.0"
-dependencies = [
- "cel",
- "lighthouse-spec",
- "lighthouse-test-support",
- "schemars",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2124,7 +2110,6 @@ dependencies = [
  "lighthouse-checks",
  "lighthouse-engine",
  "lighthouse-graph",
- "lighthouse-logic",
  "lighthouse-ml",
  "lighthouse-model",
  "lighthouse-plugin",
@@ -2195,13 +2180,11 @@ version = "0.1.0"
 dependencies = [
  "lang-cel",
  "lighthouse-checks",
- "lighthouse-logic",
  "lighthouse-model",
  "lighthouse-plugin",
  "lighthouse-rpc",
  "lighthouse-spec",
  "rayon",
- "serde_json",
  "toml",
 ]
 

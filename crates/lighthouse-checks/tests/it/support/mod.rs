@@ -782,10 +782,7 @@ pub fn tester<'a>(
         let (registry, catalog) = lighthouse_checks::planted(&comp, fresh(), catalog, files)?;
         Ok(Planted { registry, catalog })
     });
-    let orders = Arc::new(move |rule: &lighthouse_spec::Rule| {
-        lighthouse_logic::decidability(&cel, rule).decidability
-            == lighthouse_logic::Decidability::Order
-    });
+    let orders = Arc::new(move |rule: &lighthouse_spec::Rule| rule.orders(&cel));
     RuleTester::new(move || own(), catalog)
         .version_files(lighthouse_test_support::version_files())
         .planting(plant, orders)

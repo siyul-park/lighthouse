@@ -4,6 +4,10 @@ use std::{
     sync::Arc,
 };
 
+use cel::{
+    Program,
+    common::ast::{CallExpr, Expr, IdedExpr, LiteralValue},
+};
 use lighthouse_model::{
     Metadata, Resource, Safety, Severity, Spec, squash,
     ucm::{Applicability, Capability, Requirement, Requirements},
@@ -14,7 +18,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, ParamsSchema, Scope,
-    SubjectKind,
+    SubjectKind, children,
 };
 use lighthouse_protocol::{RuleRef, hash};
 
@@ -578,6 +582,30 @@ impl RuleSpec {
         self.has_check() && self.checks().all(|c| c.kind.deterministic())
     }
 
+    /// Whether the rule orders declarations: a program settles every subject
+    /// of each of its checks, and its fixes move or reorder within a file.
+    pub fn orders(&self, cel: &Env) -> bool {
+        let edits: Vec<Program> = self
+            .fixes()
+            .filter_map(|fix| cel.compile(fix.kind.block().sources().first()?).ok())
+            .collect();
+        let moves_to_a_file_edge = |call: &CallExpr| {
+            call.func_name == "move"
+                && call.args.get(1).is_some_and(|anchor| {
+                    matches!(&anchor.expr, Expr::Call(a) if matches!(a.func_name.as_str(), "start" | "end"))
+                })
+        };
+        let reorders = |call: &CallExpr| matches!(call.func_name.as_str(), "move" | "reorder");
+        self.has_check()
+            && self
+                .checks()
+                .all(|check| settles(cel, check, self.scope.subject))
+            && edits.iter().any(|p| calls(p.expression(), &reorders))
+            && !edits
+                .iter()
+                .any(|p| calls(p.expression(), &moves_to_a_file_edge))
+    }
+
     /// Whether the rule is enforced: accepted, and it has a check.
     pub fn enforced(&self) -> bool {
         self.status.enforced() && self.has_check()
@@ -596,4 +624,28 @@ fn yes() -> bool {
 
 fn is_yes(value: &bool) -> bool {
     *value
+}
+
+/// Whether `check` alone decides what a rule about `subject` finds: a `cel`
+/// check that selects, leaves nothing to a model and can hold.
+fn settles(env: &Env, check: &Check, subject: SubjectKind) -> bool {
+    let block = check.kind.block();
+    block.deterministic()
+        && block.as_cel(subject).is_some_and(|cel| {
+            cel.selects(subject).is_some() && cel.abstain.is_none() && !never(env, &cel.condition)
+        })
+}
+
+/// Whether `condition` is the literal `false`.
+fn never(env: &Env, condition: &str) -> bool {
+    env.compile(condition).is_ok_and(|program| {
+        matches!(&program.expression().expr,
+            Expr::Literal(LiteralValue::Boolean(b)) if !*b.inner())
+    })
+}
+
+/// Whether `expr` holds a call that `found` accepts.
+fn calls(expr: &IdedExpr, found: &dyn Fn(&CallExpr) -> bool) -> bool {
+    matches!(&expr.expr, Expr::Call(call) if found(call))
+        || children(expr).into_iter().any(|child| calls(child, found))
 }

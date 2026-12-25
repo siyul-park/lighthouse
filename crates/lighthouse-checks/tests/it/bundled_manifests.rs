@@ -134,3 +134,24 @@ fn natives_of_a_plugin_join_a_composition_once_and_two_schemas_are_refused() {
         "{error}"
     );
 }
+
+#[test]
+fn the_order_rules_are_those_whose_fix_moves_declarations() {
+    let cel = lighthouse_test_support::cel();
+    let mut ordering: Vec<_> = lighthouse_test_support::full()
+        .rules()
+        .filter(|rule| rule.orders(&cel))
+        .map(|rule| rule.id().to_owned())
+        .collect();
+    ordering.sort_unstable();
+
+    assert_eq!(
+        ordering,
+        [
+            "design/declaration-groups",
+            "design/top-down-order",
+            "design/vertical-distance",
+            "testing/file-layout",
+        ]
+    );
+}

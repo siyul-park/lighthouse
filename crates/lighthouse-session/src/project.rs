@@ -323,10 +323,7 @@ impl Session {
     /// Which rules of a catalog order declarations.
     pub(crate) fn orders(&self) -> Orders {
         let cel = self.comp.cel().clone();
-        Arc::new(move |rule| {
-            lighthouse_logic::decidability(&cel, rule).decidability
-                == lighthouse_logic::Decidability::Order
-        })
+        Arc::new(move |rule| rule.orders(&cel))
     }
 
     /// The engine of the project with its plugins started, and what starting

@@ -286,44 +286,15 @@ fn rule_list_all_shows_status_of_every_rule() {
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     for line in [
-        "core/max-lines\timplemented\tinfo\tformal\tFiles stay small and cohesive",
-        "design/declaration-groups\timplemented\terror\torder\tDeclarations follow ownership groups",
-        "design/no-duplication\tjudged\tinfo\tundecided\tBehavior has one implementation",
+        "core/max-lines\timplemented\tinfo\tFiles stay small and cohesive",
+        "design/declaration-groups\timplemented\terror\tDeclarations follow ownership groups",
+        "design/no-duplication\tjudged\tinfo\tBehavior has one implementation",
     ] {
         assert!(
             text.lines().any(|l| l == line || l.starts_with(line)),
             "{line}\n{text}"
         );
     }
-    let footer = text.lines().last().unwrap();
-    assert!(footer.starts_with("decidability: formal "), "{footer}");
-}
-
-#[test]
-fn rule_list_json_gives_the_decidability_and_its_reason() {
-    let dir = tempfile::tempdir().unwrap();
-    let out = lighthouse(dir.path())
-        .args(["rule", "list", "--all", "--format", "json"])
-        .output()
-        .unwrap();
-    let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    let item = |id: &str| {
-        list["rules"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|d| d["id"] == id)
-            .unwrap_or_else(|| panic!("{id}"))
-            .clone()
-    };
-
-    assert_eq!(item("core/max-lines")["decidability"], "formal");
-    assert_eq!(item("core/max-lines")["decidabilityReason"], "translated");
-    assert_eq!(item("design/declaration-groups")["decidability"], "order");
-    assert_eq!(
-        item("design/owner-file")["decidabilityReason"],
-        "outside-fragment:computed-list"
-    );
 }
 
 #[test]
