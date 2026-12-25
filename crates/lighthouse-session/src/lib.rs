@@ -50,7 +50,6 @@ pub use lighthouse_engine::{FailOn, ModelOptions, cache};
 pub use lighthouse_model::{AgentKind, Attribution, Judgment, schema_file};
 pub use lighthouse_report::docs::{AGENT_LOOP, DOCS_DIR, NOTICE, SKILL_MARKER};
 pub use lighthouse_spec::{FILE_NAME, local_dir};
-pub use lighthouse_store::take_skipped;
 pub use project::{DEFAULT_CONFIG, Session, catalog_at, config_file, project_root};
 use rule_set::RuleSet;
 pub use rules::{

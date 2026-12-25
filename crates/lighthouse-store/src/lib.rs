@@ -20,9 +20,7 @@ mod store;
 
 use lighthouse_model::Schema;
 pub(crate) use log::RevisionRecord;
-pub use log::{
-    JudgmentRecord, JudgmentSpec, RevisionSpec, SuppressionRecord, SuppressionSpec, take_skipped,
-};
+pub use log::{JudgmentRecord, JudgmentSpec, RevisionSpec, SuppressionRecord, SuppressionSpec};
 pub use record::{
     Filter, FindingRecord, NewJudgment, Observed, Route, Ruling, Run, Standing, Status,
     StatusFilter, Unchecked, Versions,

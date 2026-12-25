@@ -497,18 +497,21 @@ fn a_last_line_an_interrupted_write_cut_short_is_skipped_with_a_notice() {
     let store = Store::open(dir.path()).unwrap();
 
     assert_eq!(store.history("f1").unwrap().len(), 1);
-    let skipped = lighthouse_store::take_skipped();
-    assert_eq!(skipped.len(), 1, "{skipped:?}");
-    assert!(skipped[0].contains("line 2 is cut short"));
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
+    assert!(store.notices().unwrap()[0].contains("line 2 is cut short"));
     drop(store);
 
     // The next judgment cuts the torn line off instead of gluing to it.
     let mut store = Store::open(dir.path()).unwrap();
     judge(&mut store, "f1", Judgment::Fail);
     drop(store);
-    lighthouse_store::take_skipped();
     let healed = Store::open(dir.path()).unwrap();
-    assert!(lighthouse_store::take_skipped().is_empty());
+    assert!(healed.notices().unwrap().is_empty());
     assert_eq!(healed.history("f1").unwrap().len(), 2);
 
     // A bad line anywhere else is still an error.
@@ -538,8 +541,12 @@ fn a_suppression_without_its_judgment_is_ignored_with_a_notice() {
     // Its judgment is missing.
     fs::write(&path, format!("{}\n{suppression}\n", lines[1])).unwrap();
     let store = Store::open(dir.path()).unwrap();
-    let skipped = lighthouse_store::take_skipped();
-    assert_eq!(skipped.len(), 1, "{skipped:?}");
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
     assert_eq!(standing_of(&store, "f1"), None);
     assert_eq!(standing_of(&store, "f2"), Some(Standing::Judged));
     drop(store);
@@ -552,11 +559,13 @@ fn a_suppression_without_its_judgment_is_ignored_with_a_notice() {
     let canonical = serde_json::to_string(&record["spec"]).unwrap();
     record["metadata"]["name"] = lighthouse_protocol::hash::short(&canonical, 16).into();
     fs::write(&path, format!("{without}{record}\n")).unwrap();
-    // What the reads above left behind.
-    lighthouse_store::take_skipped();
     let store = Store::open(dir.path()).unwrap();
-    let skipped = lighthouse_store::take_skipped();
-    assert_eq!(skipped.len(), 1, "{skipped:?}");
+    assert_eq!(
+        store.notices().unwrap().len(),
+        1,
+        "{:?}",
+        store.notices().unwrap()
+    );
     assert_eq!(standing_of(&store, "f1"), Some(Standing::Judged));
 }
 
@@ -766,16 +775,4 @@ fn prune_keeps_a_finding_another_store_judged_meanwhile() {
     judge(&mut judging, "f1", Judgment::Pass);
     assert_eq!(pruning.prune(None).unwrap(), 0);
     assert_eq!(pruning.history("f1").unwrap().len(), 1);
-}
-
-#[test]
-fn take_skipped() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join(".lighthouse")).unwrap();
-    fs::write(Store::log_path_in(dir.path()), "{\"apiVersion\":").unwrap();
-    let store = Store::open(dir.path()).unwrap();
-    store.history("0123456789").unwrap_err();
-    Records::read(dir.path()).unwrap();
-    assert_eq!(lighthouse_store::take_skipped().len(), 1);
-    assert!(lighthouse_store::take_skipped().is_empty());
 }

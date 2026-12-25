@@ -111,8 +111,9 @@ impl Remembered {
     }
 }
 
-/// What the store has to say about a run's findings, by fingerprint.
-type Rulings = BTreeMap<String, Ruling>;
+/// What the store has to say about a run's findings, with what opening it
+/// skipped.
+type Rulings = (BTreeMap<String, Ruling>, Vec<String>);
 
 /// The versions of the rules seen so far in a run, by rule id and
 /// the language of the finding: the attributes a rule reads compute by
@@ -156,8 +157,9 @@ pub(crate) fn remember(
 ) -> Remembered {
     let mut remembered = Remembered::default();
     let rulings = match record(root, catalog, run, kept) {
-        Ok(rulings) => {
+        Ok((rulings, notices)) => {
             remembered.recorded = true;
+            remembered.notices.extend(notices);
             rulings
         }
         Err(e) => {
@@ -165,7 +167,10 @@ pub(crate) fn remember(
                 .notices
                 .push(format!("findings not recorded: {e}"));
             match read_only(root, catalog, run) {
-                Ok(rulings) => rulings,
+                Ok((rulings, notices)) => {
+                    remembered.notices.extend(notices);
+                    rulings
+                }
                 Err(e) => {
                     remembered.notices.push(format!(
                         "judgments not applied, so findings they hide are reported: {e}"
@@ -192,7 +197,7 @@ pub(crate) fn apply_judgments(
     catalog: &Catalog,
     run: &mut engine::Run,
 ) -> Result<usize, lighthouse_store::Error> {
-    let rulings = read_only(root, catalog, run)?;
+    let (rulings, _) = read_only(root, catalog, run)?;
     let before = run.diagnostics.len() + run.reviews.len();
     for found in [&mut run.diagnostics, &mut run.reviews] {
         found.retain(|d| {
@@ -242,7 +247,7 @@ fn record(
     // nothing recorded.
     let rulings = store.standings_for(&seen.observed)?;
     store.record(&seen)?;
-    Ok(rulings)
+    Ok((rulings, store.notices()?))
 }
 
 /// The judgments already recorded, matched to this run's findings, without
@@ -253,9 +258,12 @@ fn read_only(
     run: &engine::Run,
 ) -> Result<Rulings, lighthouse_store::Error> {
     let Some(store) = Store::open_existing(root)? else {
-        return Ok(BTreeMap::new());
+        return Ok((BTreeMap::new(), Vec::new()));
     };
-    store.standings_for(&observed_all(catalog, run))
+    Ok((
+        store.standings_for(&observed_all(catalog, run))?,
+        store.notices()?,
+    ))
 }
 
 /// Every finding of the run and every subject left to review, as the store

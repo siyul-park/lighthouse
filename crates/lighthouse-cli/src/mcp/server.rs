@@ -2,7 +2,6 @@
 //! operations. Each call runs on the blocking pool because checks start
 //! processes and open SQLite.
 
-use lighthouse_session::take_skipped;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -78,13 +77,13 @@ impl ServerHandler for Lighthouse {
         let ctx = Context::agent(self.dir.clone(), agent(&context)).warmed(Arc::clone(&self.warm));
         let name = request.name.to_string();
         let args = request.arguments.map_or(Value::Null, Value::Object);
-        let (outcome, skipped) = tokio::task::spawn_blocking(move || {
+        let outcome = tokio::task::spawn_blocking(move || {
             let outcome = tools::call(&ctx, &name, args);
-            ((name, outcome), take_skipped())
+            (name, outcome)
         })
         .await
         .map_err(|e| McpError::internal_error(format!("tool panicked: {e}"), None))?;
-        let mut result = match outcome {
+        let result = match outcome {
             (name, None) => {
                 return Err(McpError::invalid_params(
                     format!("unknown tool `{name}`"),
@@ -107,11 +106,6 @@ impl ServerHandler for Lighthouse {
             ) => CallToolResult::success(vec![ContentBlock::text(text)]),
             (_, Some(Err(e))) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
         };
-        result.content.extend(
-            skipped
-                .iter()
-                .map(|notice| ContentBlock::text(format!("lighthouse: {notice}"))),
-        );
         Ok(result.into())
     }
 

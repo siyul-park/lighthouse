@@ -121,6 +121,12 @@ impl Store {
         Ok(records)
     }
 
+    /// What reading the log skipped: a last line an interrupted write cut
+    /// short, a suppression that goes with no judgment.
+    pub fn notices(&self) -> Result<Vec<String>, Error> {
+        Ok(self.judged()?.notices.clone())
+    }
+
     /// Records what a run saw. Seen findings are inserted or refreshed (a
     /// resolved one is reopened); findings that were open inside the run's
     /// reported paths and rules and are not seen now are resolved, except
@@ -424,10 +430,8 @@ impl Log {
     fn current(&self) -> Option<Arc<Records>> {
         let read = self.read.borrow();
         let read = read.as_ref()?;
-        read.covers(&Stamp::of(&self.path)).then(|| {
-            log::tell(&read.records.notices);
-            Arc::clone(&read.records)
-        })
+        read.covers(&Stamp::of(&self.path))
+            .then(|| Arc::clone(&read.records))
     }
 
     /// The records as the file has them now, its judgments oldest first. The
