@@ -238,19 +238,16 @@ fn record(
     kept: &mut Option<Store>,
 ) -> Result<Rulings, lighthouse_store::Error> {
     let store = match kept.take() {
-        Some(mut store) => {
-            store.refresh()?;
-            store
-        }
+        Some(store) => store,
         None => Store::open(root)?,
     };
     let store = kept.insert(store);
     let seen = run_of(root, catalog, run);
+    // Read before the run is recorded: a log that cannot be read is told as
+    // nothing recorded.
+    let rulings = store.standings_for(&seen.observed)?;
     store.record(&seen)?;
-    Ok((
-        store.standings_for(&seen.observed)?,
-        store.notices().to_vec(),
-    ))
+    Ok((rulings, store.notices()?))
 }
 
 /// The judgments already recorded, matched to this run's findings, without
@@ -265,7 +262,7 @@ fn read_only(
     };
     Ok((
         store.standings_for(&observed_all(catalog, run))?,
-        store.notices().to_vec(),
+        store.notices()?,
     ))
 }
 

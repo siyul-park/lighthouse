@@ -161,7 +161,7 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
             .filter(|f| named.matches(&f.rule))
             .filter(|f| query.all_tiers || waits(f, query.status))
             .collect(),
-        notices: store.notices().to_vec(),
+        notices: store.notices()?,
     }))
 }
 

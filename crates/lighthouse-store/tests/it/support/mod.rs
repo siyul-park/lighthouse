@@ -1,6 +1,7 @@
 //! Findings, runs and judgments for the store tests.
 
 use std::thread;
+use tempfile::TempDir;
 
 use lighthouse_model::{AgentKind, Attribution, Judgment, Severity};
 use lighthouse_store::{
@@ -89,10 +90,13 @@ pub fn judge_suppressed(store: &mut Store, fingerprint: &str, justification: &st
     thread::sleep(std::time::Duration::from_millis(2));
 }
 
-pub fn memory_with(findings: &[Observed]) -> Store {
-    let mut store = Store::open_in_memory().unwrap();
+/// A store that has recorded `findings`, in a project of its own, where the
+/// judgment log is.
+pub fn store_with(findings: &[Observed]) -> (TempDir, Store) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = Store::open(dir.path()).unwrap();
     store.record(&run(findings.to_vec())).unwrap();
-    store
+    (dir, store)
 }
 
 pub fn standing_of(store: &Store, fingerprint: &str) -> Option<Standing> {

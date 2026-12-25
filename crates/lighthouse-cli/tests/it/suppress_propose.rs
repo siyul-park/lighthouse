@@ -340,7 +340,7 @@ fn a_cache_that_cannot_be_written_loses_no_judgment() {
     rusqlite::Connection::open(dir.path().join(".lighthouse/lighthouse.db"))
         .unwrap()
         .execute_batch(
-            "CREATE TRIGGER no_allowance BEFORE INSERT ON allowances \
+            "CREATE TRIGGER no_suppression BEFORE INSERT ON suppressions \
              BEGIN SELECT RAISE(ABORT, 'the cache is full'); END;",
         )
         .unwrap();

@@ -13,9 +13,8 @@
 //! record that cannot be read must not be skipped. The one exception is a last line an
 //! interrupted write cut short.
 //!
-//! The log is the only source of truth. Records are written here first, in one
-//! append, and the cache is derived from them; nothing is ever written here
-//! from the cache.
+//! The log is the only record of a judgment. Records are appended in one
+//! write and read from here; nothing is ever written here from the cache.
 
 use std::{
     borrow::Cow,

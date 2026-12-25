@@ -1,6 +1,5 @@
 //! What the judgments on a finding do to it now. The judgment that stands is
-//! picked from the records of the judgment log (their copy in the cache), and
-//! compared with the finding as the current run saw it, so a clone that holds
+//! picked from the records of the judgment log, and compared with the finding as the current run saw it, so a clone that holds
 //! only the log applies a committed judgment the same as the machine that
 //! recorded it.
 
@@ -10,15 +9,15 @@ use lighthouse_model::{Judgment, Severity, SuppressionStatus};
 
 use crate::{JudgmentRecord, Observed, Proposed, Route, Ruling, Standing};
 
-/// Every judgment of the cache, by fingerprint.
-pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentRecord>>);
+/// Judgments of the log, by fingerprint.
+pub(crate) struct Standings<'a>(BTreeMap<&'a str, Vec<&'a JudgmentRecord>>);
 
-impl Standings {
-    pub(crate) fn of(records: Vec<JudgmentRecord>) -> Self {
-        let mut found: BTreeMap<String, Vec<JudgmentRecord>> = BTreeMap::new();
+impl<'a> Standings<'a> {
+    pub(crate) fn of(records: impl IntoIterator<Item = &'a JudgmentRecord>) -> Self {
+        let mut found: BTreeMap<&str, Vec<&JudgmentRecord>> = BTreeMap::new();
         for record in records {
             found
-                .entry(record.spec.fingerprint.clone())
+                .entry(record.spec.fingerprint.as_str())
                 .or_default()
                 .push(record);
         }
@@ -34,9 +33,10 @@ impl Standings {
     /// judgment was given under the current meaning version, the same order
     /// picks among all of them, and the one that stands has expired.
     pub(crate) fn ruling(&self, finding: &Observed) -> Option<Ruling> {
-        let all = self.0.get(&finding.fingerprint)?;
+        let all = self.0.get(finding.fingerprint.as_str())?;
         let same: Vec<&JudgmentRecord> = all
             .iter()
+            .copied()
             .filter(|e| {
                 agree(
                     e.spec.meaning_version.as_deref(),
@@ -44,11 +44,7 @@ impl Standings {
                 )
             })
             .collect();
-        let pool: Vec<&JudgmentRecord> = if same.is_empty() {
-            all.iter().collect()
-        } else {
-            same
-        };
+        let pool: Vec<&JudgmentRecord> = if same.is_empty() { all.clone() } else { same };
         let top = pool.into_iter().max_by(|a, b| rank(a).cmp(&rank(b)))?;
         let accepted = top
             .suppressions

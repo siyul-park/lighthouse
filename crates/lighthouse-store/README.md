@@ -16,7 +16,7 @@ The quality store: findings with their history in a local SQLite cache, and the 
 
 ## Invariants
 
-- The log is the truth and the database (`.lighthouse/lighthouse.db`) is derived from it. One schema, no migrations: a database of another version is emptied and filled again from the log.
+- The log is the only record of a judgment; the database (`.lighthouse/lighthouse.db`) holds what runs saw, not the judgments. One schema, no migrations: a database of another version is emptied, and what runs saw is gathered again.
 - The log is append-only and committed with `merge=union`, so branches merge cleanly.
 - A judgment stands only under the meaning version it was given under; errors are never hidden by a judgment.
 - Labels for learning: `fail` is positive, `pass` and `notApplicable` are negative, a `fail` kept by a suppression is its own target, an unjudged finding has none.

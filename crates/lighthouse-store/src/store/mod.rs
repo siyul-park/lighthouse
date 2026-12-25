@@ -1,7 +1,9 @@
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
     thread,
     time::{Duration, SystemTime},
 };
@@ -14,8 +16,9 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Route, Ruling,
-    Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Records, Resolved, Route,
+    Ruling, Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema,
+    standings::Standings,
 };
 
 mod lexical;
@@ -41,11 +44,6 @@ const RACY: Duration = Duration::from_secs(2);
 /// Format version of the feature snapshot of a judgment.
 const SNAPSHOT_VERSION: u32 = 2;
 
-const JUDGMENT_COLUMNS: &str = "judgment_id, fingerprint, rule, rule_uid, meaning_version, \
-     check_revision, model_version, rule_hash, catalog_version, lighthouse_version, judgment, reason, \
-     agent_type, agent_id, agent_role, language, scope, evidence_digest, feature_snapshot, git_commit, \
-     generated_at";
-
 /// Most fingerprints an ambiguous prefix error lists.
 const MAX_CANDIDATES: usize = 5;
 
@@ -62,7 +60,7 @@ impl Store {
 
     /// Opens the store of the project at `root`, creating the cache and its
     /// directory, building its schema (a cache of another schema version is
-    /// emptied) and importing the judgment log.
+    /// emptied) and reading the judgment log.
     pub fn open(root: &Path) -> Result<Self, Error> {
         let path = Self::path_in(root);
         if let Some(dir) = path.parent() {
@@ -97,35 +95,36 @@ impl Store {
         conn.pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get::<_, String>(0))?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         schema::prepare(&mut conn)?;
-        let mut store = Self {
+        let store = Self {
             conn,
-            log,
-            notices: Vec::new(),
-            synced: None,
+            log: log.map(Log::new),
         };
-        store.sync()?;
+        // A log that cannot be read is told when the store opens.
+        store.judged()?;
         Ok(store)
     }
 
-    /// Brings the cache up to date with the log if the log changed since it
-    /// was last imported, as opening the store does: a store kept open across
-    /// runs sees the judgments another process appended.
-    pub fn refresh(&mut self) -> Result<(), Error> {
-        let unchanged = match (&self.log, &self.synced) {
-            (Some(log), Some(synced)) => synced.covers(&Stamp::of(log)),
-            _ => true,
+    /// The judgment log as the file has it now, so that a store kept open sees
+    /// what another process or a `git pull` added. It is read again under the
+    /// write lock, which orders appends: a record being appended is never half
+    /// seen.
+    fn judged(&self) -> Result<Arc<Records>, Error> {
+        let Some(log) = &self.log else {
+            return Ok(Arc::default());
         };
-        if unchanged {
-            return Ok(());
+        if let Some(records) = log.current() {
+            return Ok(records);
         }
-        self.notices.clear();
-        self.sync()
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let records = log.read()?;
+        tx.commit()?;
+        Ok(records)
     }
 
-    /// What opening the store skipped in the log: a last line an interrupted
-    /// write cut short, a suppression that goes with no judgment.
-    pub fn notices(&self) -> &[String] {
-        &self.notices
+    /// What reading the log skipped: a last line an interrupted write cut
+    /// short, a suppression that goes with no judgment.
+    pub fn notices(&self) -> Result<Vec<String>, Error> {
+        Ok(self.judged()?.notices.clone())
     }
 
     /// Records what a run saw. Seen findings are inserted or refreshed (a
@@ -173,7 +172,7 @@ impl Store {
             sight(&tx, fingerprint, run, &now)?;
         }
         summary.resolved = resolve_absent(&tx, run, &now)?;
-        reconcile_allowances(&tx, run)?;
+        reconcile_suppressions(&tx, run)?;
         summary.deactivated = reconcile_inactive(&tx, run, &now)?;
         LastRun::write(&tx, &digest, &now)?;
         tx.commit()?;
@@ -190,7 +189,8 @@ impl Store {
         &self,
         findings: impl IntoIterator<Item = &'a Observed>,
     ) -> Result<BTreeMap<String, Ruling>, Error> {
-        let standings = standings(&self.conn)?;
+        let judged = self.judged()?;
+        let standings = Standings::of(&judged.judgments);
         Ok(findings
             .into_iter()
             .filter_map(|f| Some((f.fingerprint.clone(), standings.ruling(f)?)))
@@ -199,8 +199,7 @@ impl Store {
 
     /// The judgment that stands on `finding`, if it was judged.
     pub fn ruling(&self, finding: &FindingRecord) -> Result<Option<Ruling>, Error> {
-        let of_finding = judgments_of(&self.conn, Some(&finding.fingerprint))?;
-        Ok(Standings::of(of_finding).ruling(finding))
+        Ok(Standings::of(&self.judged()?.judgments).ruling(finding))
     }
 
     /// The findings matching `filter`, by path and first sighting.
@@ -209,7 +208,8 @@ impl Store {
             "SELECT {FINDING_COLUMNS} WHERE (?1 IS NULL OR f.rule = ?1) \
              ORDER BY f.path, f.first_seen, f.fingerprint"
         ))?;
-        let standings = standings(&self.conn)?;
+        let judged = self.judged()?;
+        let standings = Standings::of(&judged.judgments);
         let rows = stmt.query_map(params![filter.rule], |row| finding_record(row, &standings))?;
         let found: Vec<FindingRecord> = rows.collect::<Result<_, _>>()?;
         Ok(found
@@ -220,18 +220,25 @@ impl Store {
 
     /// The finding whose fingerprint is, or uniquely starts with, `fingerprint`.
     pub fn finding(&self, fingerprint: &str) -> Result<FindingRecord, Error> {
-        load_finding(&self.conn, fingerprint)
+        let judged = self.judged()?;
+        load_finding(&self.conn, &judged, fingerprint)
     }
 
     /// The judgments on a finding, oldest first. The finding need not have
     /// been seen on this machine: a judgment from the judgment log is enough.
     pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentRecord>, Error> {
-        let full = expand(&self.conn, fingerprint)?;
-        judgments_of(&self.conn, Some(&full))
+        let judged = self.judged()?;
+        let full = expand(&self.conn, &judged, fingerprint)?;
+        Ok(judged
+            .judgments
+            .iter()
+            .filter(|j| j.spec.fingerprint == full)
+            .cloned()
+            .collect())
     }
 
     /// Appends a judgment, and the suppression that goes with it, to the
-    /// judgment log, then to the cache. The finding is read inside the
+    /// judgment log. The finding is read inside the
     /// transaction that records the judgment, and its evidence and the attributes
     /// of its last sighting are frozen as the feature snapshot. `versions`
     /// supplies the versions of the finding's rule. A suppression belongs
@@ -255,7 +262,11 @@ impl Store {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let finding = load_finding(&tx, &review.fingerprint)?;
+        let judged = match &self.log {
+            Some(log) => log.read()?,
+            None => Arc::default(),
+        };
+        let finding = load_finding(&tx, &judged, &review.fingerprint)?;
         if let Some(expected) = &review.expect_seen
             && *expected != finding.last_seen
         {
@@ -282,7 +293,7 @@ impl Store {
             )?;
             record.suppressions.push(suppression);
         }
-        if let Some(path) = &self.log {
+        if let Some(log) = &self.log {
             let lines = std::iter::once(log::line(&record.id, record.spec.clone()))
                 .chain(
                     record
@@ -291,23 +302,25 @@ impl Store {
                         .map(|s| log::line(&s.id, s.spec.clone())),
                 )
                 .collect::<Result<Vec<_>, _>>()?;
-            log::append(path, &lines)?;
+            log::append(&log.path, &lines)?;
         }
-        insert_judgment(&tx, &record)?;
         tx.commit()?;
         Ok(Resolved { record, finding })
     }
 
-    /// Removes the suppression records of `fingerprints` from the judgment log
-    /// and the cache: the suppression now lives in the code. The judgments
-    /// stay. Returns how many records were removed.
+    /// Removes the suppression records of `fingerprints` from the judgment
+    /// log: the suppression now lives in the code. The judgments stay.
+    /// Returns how many records were removed.
     pub fn retire_suppressions(&mut self, fingerprints: &BTreeSet<String>) -> Result<usize, Error> {
-        let Some(path) = self.log.clone() else {
+        let Some(log) = &self.log else {
             return Ok(0);
         };
-        let dropped = log::drop_suppressions(&path, fingerprints)?;
-        self.notices.clear();
-        self.sync()?;
+        // The log is rewritten: no judgment may be appended meanwhile.
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let dropped = log::drop_suppressions(&log.path, fingerprints)?;
+        tx.commit()?;
         Ok(dropped)
     }
 
@@ -337,15 +350,32 @@ impl Store {
             ),
             None => String::new(),
         };
-        let sql = format!(
-            "DELETE FROM findings WHERE (resolved_at IS NOT NULL OR inactive_at IS NOT NULL) \
-             AND NOT EXISTS (SELECT 1 FROM judgments j WHERE j.fingerprint = findings.fingerprint) \
-             {age}"
-        );
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let deleted = tx.execute(&sql, [])?;
+        // Read under the lock: a judgment made until now keeps its finding.
+        let judged = match &self.log {
+            Some(log) => log.read()?,
+            None => Arc::default(),
+        };
+        let judged: BTreeSet<&str> = judged
+            .judgments
+            .iter()
+            .map(|j| j.spec.fingerprint.as_str())
+            .collect();
+        let gone: Vec<String> = tx
+            .prepare(&format!(
+                "SELECT fingerprint FROM findings \
+                 WHERE (resolved_at IS NOT NULL OR inactive_at IS NOT NULL) {age}"
+            ))?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        let mut deleted = 0;
+        let mut delete = tx.prepare("DELETE FROM findings WHERE fingerprint = ?1")?;
+        for fingerprint in gone.iter().filter(|f| !judged.contains(f.as_str())) {
+            deleted += delete.execute(params![fingerprint])?;
+        }
+        drop(delete);
         tx.execute(
             "DELETE FROM sightings WHERE fingerprint NOT IN (SELECT fingerprint FROM findings)",
             [],
@@ -353,87 +383,83 @@ impl Store {
         tx.commit()?;
         Ok(deleted)
     }
-
-    /// Makes the cache hold exactly what the judgment log holds, the only source
-    /// of truth: records the log has are imported, records it lacks (a branch
-    /// switch, a removed line) are dropped from the cache. The log is read after
-    /// the write lock is taken, so a record being appended is never half seen.
-    /// Nothing is ever written to the log from here.
-    fn sync(&mut self) -> Result<(), Error> {
-        let Some(path) = self.log.clone() else {
-            return Ok(());
-        };
-        let stamp = Stamp::of(&path);
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let read = log::read(&path)?;
-        self.notices.extend(read.notices);
-        let wanted: BTreeSet<&str> = read
-            .judgments
-            .iter()
-            .flat_map(|e| {
-                std::iter::once(e.id.as_str()).chain(e.suppressions.iter().map(|s| s.id.as_str()))
-            })
-            .collect();
-        let mut stale: Vec<(&str, &str, String)> = Vec::new();
-        for (table, column) in [
-            ("judgments", "judgment_id"),
-            ("suppressions", "suppression_id"),
-        ] {
-            let mut stmt = tx.prepare(&format!("SELECT {column} FROM {table}"))?;
-            let ids = stmt.query_map([], |row| row.get::<_, String>(0))?;
-            for id in ids {
-                let id = id?;
-                if !wanted.contains(id.as_str()) {
-                    stale.push((table, column, id));
-                }
-            }
-        }
-        if !stale.is_empty() {
-            schema::lift_guards(&tx)?;
-            for (table, column, id) in &stale {
-                tx.execute(
-                    &format!("DELETE FROM {table} WHERE {column} = ?1"),
-                    params![id],
-                )?;
-            }
-            schema::restore_guards(&tx)?;
-        }
-        for record in &read.judgments {
-            insert_judgment(&tx, record)?;
-        }
-        tx.commit()?;
-        self.synced = Some(Synced {
-            stamp,
-            at: SystemTime::now(),
-        });
-        Ok(())
-    }
 }
 
 /// The quality store of one project. Findings and their sightings live in a
 /// SQLite file that is a local cache; judgments and suppressions live in the
-/// committed judgment log, which the cache is synchronized from whenever the
-/// store is opened, so that anyone with the log reaches the same standings.
-/// Safe to share between processes.
+/// committed judgment log, which the store reads, so that anyone with the log
+/// reaches the same standings. Safe to share between processes.
 pub struct Store {
     conn: Connection,
-    log: Option<PathBuf>,
-    notices: Vec<String>,
-    /// The log as it was when the cache last imported it.
-    synced: Option<Synced>,
+    log: Option<Log>,
 }
 
-/// What the cache imported, and when.
-struct Synced {
+/// The judgment log of a store, with what was last read of it.
+struct Log {
+    path: PathBuf,
+    read: RefCell<Option<Read>>,
+}
+
+/// What a read of the log found, and when the file was so.
+struct Read {
     stamp: Stamp,
     at: SystemTime,
+    records: Arc<Records>,
 }
 
 /// The size and modification time of the log; `None` when there is no log.
 #[derive(PartialEq)]
 struct Stamp(Option<(u64, SystemTime)>);
+
+impl Log {
+    fn new(path: PathBuf) -> Self {
+        Self {
+            path,
+            read: RefCell::default(),
+        }
+    }
+
+    /// The records last read, if the file still holds what they were read
+    /// from.
+    fn current(&self) -> Option<Arc<Records>> {
+        let read = self.read.borrow();
+        let read = read.as_ref()?;
+        read.covers(&Stamp::of(&self.path))
+            .then(|| Arc::clone(&read.records))
+    }
+
+    /// The records as the file has them now, its judgments oldest first. The
+    /// caller holds the write lock.
+    fn read(&self) -> Result<Arc<Records>, Error> {
+        if let Some(records) = self.current() {
+            return Ok(records);
+        }
+        let stamp = Stamp::of(&self.path);
+        let mut records = log::read(&self.path)?;
+        records.judgments.sort_by(|a, b| {
+            (&a.spec.generated_at_time, &a.id).cmp(&(&b.spec.generated_at_time, &b.id))
+        });
+        let records = Arc::new(records);
+        *self.read.borrow_mut() = Some(Read {
+            stamp,
+            at: SystemTime::now(),
+            records: Arc::clone(&records),
+        });
+        Ok(records)
+    }
+}
+
+impl Read {
+    /// Whether the log as `now` has it is the one that was read: the same
+    /// stamp, written long enough before the read to be told from a write
+    /// that came after it.
+    fn covers(&self, now: &Stamp) -> bool {
+        let settled = self.stamp.0.is_none_or(|(_, modified)| {
+            self.at.duration_since(modified).is_ok_and(|age| age > RACY)
+        });
+        settled && self.stamp == *now
+    }
+}
 
 impl Stamp {
     fn of(log: &Path) -> Self {
@@ -442,18 +468,6 @@ impl Stamp {
                 .ok()
                 .and_then(|meta| Some((meta.len(), meta.modified().ok()?))),
         )
-    }
-}
-
-impl Synced {
-    /// Whether the log as `now` has it is the one that was imported: the same
-    /// stamp, written long enough before the import to be told from a write
-    /// that came after it.
-    fn covers(&self, now: &Stamp) -> bool {
-        let settled = self.stamp.0.is_none_or(|(_, modified)| {
-            self.at.duration_since(modified).is_ok_and(|age| age > RACY)
-        });
-        settled && self.stamp == *now
     }
 }
 
@@ -590,10 +604,10 @@ fn upsert(
         "INSERT INTO findings (fingerprint, rule, rule_uid, severity, authored_severity, path, locator, symbol, \
              first_seen, last_message, last_evidence, last_attributes, last_params, \
              lighthouse_version, catalog_version, meaning_version, \
-             check_revision, model_version, rule_hash, evidence_digest, observation, by_model) \
+             check_revision, model_version, rule_hash, observation, by_model) \
          VALUES (:fingerprint, :rule, :rule_uid, :severity, :authored, :path, :locator, :symbol, :now, \
              :message, :evidence, :attributes, :params, :version, :catalog, \
-             :meaning_version, :check_revision, :model_version, :rule_hash, :digest, :observation, :by_model) \
+             :meaning_version, :check_revision, :model_version, :rule_hash, :observation, :by_model) \
          ON CONFLICT (fingerprint) DO UPDATE SET \
              rule = excluded.rule, \
              rule_uid = COALESCE(excluded.rule_uid, rule_uid), \
@@ -607,7 +621,7 @@ fn upsert(
              lighthouse_version = excluded.lighthouse_version, \
              catalog_version = excluded.catalog_version, meaning_version = excluded.meaning_version, \
              check_revision = excluded.check_revision, model_version = excluded.model_version, \
-             rule_hash = excluded.rule_hash, evidence_digest = excluded.evidence_digest, \
+             rule_hash = excluded.rule_hash, \
              observation = excluded.observation, by_model = excluded.by_model",
     )?
     .execute(
@@ -631,7 +645,6 @@ fn upsert(
             ":check_revision": observed.check_revision,
             ":model_version": observed.model_version,
             ":rule_hash": observed.rule_hash,
-            ":digest": observed.evidence_digest(),
             ":observation": digest,
             ":by_model": observed.route != Route::Check,
         },
@@ -687,7 +700,7 @@ fn put_suppression(
     suppression: &Suppression,
 ) -> Result<(), Error> {
     tx.prepare_cached(
-        "INSERT OR REPLACE INTO allowances (fingerprint, kind, file, line, justification) \
+        "INSERT OR REPLACE INTO suppressions (fingerprint, kind, file, line, justification) \
          VALUES (?1, ?2, ?3, ?4, ?5)",
     )?
     .execute(params![
@@ -700,11 +713,11 @@ fn put_suppression(
     Ok(())
 }
 
-/// Makes the allowances hold what the run saw: those of the findings it saw
+/// Makes the suppressions hold what the run saw: those of the findings it saw
 /// are replaced by the directives it found, and a finding no longer open has
 /// none.
-fn reconcile_allowances(tx: &Transaction, run: &Run) -> Result<(), Error> {
-    let mut clear = tx.prepare_cached("DELETE FROM allowances WHERE fingerprint = ?1")?;
+fn reconcile_suppressions(tx: &Transaction, run: &Run) -> Result<(), Error> {
+    let mut clear = tx.prepare_cached("DELETE FROM suppressions WHERE fingerprint = ?1")?;
     for observed in &run.observed {
         clear.execute(params![observed.fingerprint])?;
         if let Some(suppression) = &observed.suppression {
@@ -712,7 +725,7 @@ fn reconcile_allowances(tx: &Transaction, run: &Run) -> Result<(), Error> {
         }
     }
     tx.execute(
-        "DELETE FROM allowances WHERE fingerprint IN \
+        "DELETE FROM suppressions WHERE fingerprint IN \
          (SELECT fingerprint FROM findings WHERE resolved_at IS NOT NULL)",
         [],
     )?;

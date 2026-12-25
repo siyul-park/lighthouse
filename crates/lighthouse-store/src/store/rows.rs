@@ -1,71 +1,78 @@
-//! Reading and writing the rows of the store: findings, judgments and
-//! suppressions, and the errors that come with the database.
+//! Reading the rows of the store into findings, with the judgments of the log
+//! on them, and writing the judgment that reviewing one records.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
-use lighthouse_model::{
-    Attribution, Fingerprint, Judgment, Role, Severity, Suppression, SuppressionStatus,
-};
-use rusqlite::{
-    Connection, OptionalExtension, Row, Transaction, named_params, params, types::Type,
-};
+use lighthouse_model::{Fingerprint, Judgment, Role, Severity, Suppression, SuppressionStatus};
+use rusqlite::{Connection, OptionalExtension, Row, params, types::Type};
 use serde_json::{Value, json};
 
 use crate::{
-    Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Route, Standing,
-    Status, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
+    Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Records, Route,
+    Standing, Status, Versions, standings::Standings,
 };
 
-use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
+use super::{MAX_CANDIDATES, SNAPSHOT_VERSION};
 
 /// The columns of a finding with its last sighting, and the tables they come from.
 pub(super) const FINDING_COLUMNS: &str = "f.*, s.last_seen, s.last_commit, s.last_dirty, \
      a.kind AS allow_kind, a.file AS allow_file, a.line AS allow_line, \
      a.justification AS allow_justification \
      FROM findings f JOIN sightings s ON s.fingerprint = f.fingerprint \
-     LEFT JOIN allowances a ON a.fingerprint = f.fingerprint";
+     LEFT JOIN suppressions a ON a.fingerprint = f.fingerprint";
 
 /// The full fingerprint that `prefix` names, among findings and judgments: a
-/// whole fingerprint, or a unique prefix of at least [`Fingerprint::MIN_PREFIX`] characters.
-pub(super) fn expand(conn: &Connection, prefix: &str) -> Result<String, Error> {
-    let whole = conn
+/// whole fingerprint, or a unique prefix of at least [`Fingerprint::MIN_PREFIX`]
+/// characters. A judgment can outlive its finding, so both are searched.
+pub(super) fn expand(conn: &Connection, judged: &Records, prefix: &str) -> Result<String, Error> {
+    let judged = || judged.judgments.iter().map(|j| j.spec.fingerprint.as_str());
+    let seen: Option<String> = conn
         .query_row(
-            "SELECT fingerprint FROM findings WHERE fingerprint = ?1 \
-             UNION SELECT fingerprint FROM judgments WHERE fingerprint = ?1",
+            "SELECT fingerprint FROM findings WHERE fingerprint = ?1",
             params![prefix],
             |row| row.get(0),
         )
         .optional()?;
-    if let Some(whole) = whole {
-        return Ok(whole);
+    if seen.is_some() || judged().any(|f| f == prefix) {
+        return Ok(prefix.to_owned());
     }
     if prefix.len() < Fingerprint::MIN_PREFIX {
         return Err(Error::ShortFingerprint(prefix.to_owned()));
     }
     let mut stmt = conn.prepare(
         "SELECT fingerprint FROM findings WHERE substr(fingerprint, 1, length(?1)) = ?1 \
-         UNION SELECT fingerprint FROM judgments WHERE substr(fingerprint, 1, length(?1)) = ?1 \
          ORDER BY 1 LIMIT 6",
     )?;
-    let mut found: Vec<String> = stmt
+    let mut found: BTreeSet<String> = stmt
         .query_map(params![prefix], |row| row.get(0))?
         .collect::<Result<_, _>>()?;
+    found.extend(
+        judged()
+            .filter(|f| f.starts_with(prefix))
+            .map(str::to_owned),
+    );
     match found.len() {
         0 => Err(Error::UnknownFinding(prefix.to_owned())),
-        1 => Ok(found.remove(0)),
-        _ => {
-            found.truncate(MAX_CANDIDATES);
-            Err(Error::AmbiguousFinding {
-                prefix: prefix.to_owned(),
-                candidates: found,
-            })
-        }
+        1 => Ok(found.pop_first().unwrap_or_default()),
+        _ => Err(Error::AmbiguousFinding {
+            prefix: prefix.to_owned(),
+            candidates: found.into_iter().take(MAX_CANDIDATES).collect(),
+        }),
     }
 }
 
-pub(super) fn load_finding(conn: &Connection, prefix: &str) -> Result<FindingRecord, Error> {
-    let full = expand(conn, prefix)?;
-    let standings = Standings::of(judgments_of(conn, Some(&full))?);
+pub(super) fn load_finding(
+    conn: &Connection,
+    judged: &Records,
+    prefix: &str,
+) -> Result<FindingRecord, Error> {
+    let full = expand(conn, judged, prefix)?;
+    let standings = Standings::of(
+        judged
+            .judgments
+            .iter()
+            .filter(|j| j.spec.fingerprint == full),
+    );
     conn.query_row(
         &format!("SELECT {FINDING_COLUMNS} WHERE f.fingerprint = ?1"),
         params![full],
@@ -73,61 +80,6 @@ pub(super) fn load_finding(conn: &Connection, prefix: &str) -> Result<FindingRec
     )
     .optional()?
     .ok_or_else(|| Error::UnknownFinding(prefix.to_owned()))
-}
-
-/// What every judgment of the cache does to its finding.
-pub(super) fn standings(conn: &Connection) -> Result<Standings, Error> {
-    Ok(Standings::of(judgments_of(conn, None)?))
-}
-
-/// The judgments of one finding (every finding when `None`), oldest first,
-/// each with its suppressions.
-pub(super) fn judgments_of(
-    conn: &Connection,
-    fingerprint: Option<&str>,
-) -> Result<Vec<JudgmentRecord>, Error> {
-    let sql = format!(
-        "SELECT {JUDGMENT_COLUMNS} FROM judgments WHERE (?1 IS NULL OR fingerprint = ?1) \
-         ORDER BY generated_at, judgment_id"
-    );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![fingerprint], judgment_record)?;
-    let mut records: Vec<JudgmentRecord> = rows.collect::<Result<_, _>>()?;
-    let mut stmt = conn.prepare(
-        "SELECT suppression_id, judgment_id, fingerprint, kind, status, justification, \
-             agent_type, agent_id, agent_role, generated_at FROM suppressions \
-         WHERE (?1 IS NULL OR fingerprint = ?1) ORDER BY generated_at, suppression_id",
-    )?;
-    let rows = stmt.query_map(params![fingerprint], |row| {
-        Ok(SuppressionRecord {
-            id: row.get(0)?,
-            spec: SuppressionSpec {
-                judgment: row.get(1)?,
-                fingerprint: row.get(2)?,
-                kind: parse(&row.get::<_, String>(3)?)?,
-                status: parse(&row.get::<_, String>(4)?)?,
-                justification: row.get(5)?,
-                was_attributed_to: Attribution {
-                    kind: parse(&row.get::<_, String>(6)?)?,
-                    id: row.get(7)?,
-                    role: role_of(row.get(8)?)?,
-                },
-                generated_at_time: row.get(9)?,
-            },
-        })
-    })?;
-    let mut by_judgment: BTreeMap<String, Vec<SuppressionRecord>> = BTreeMap::new();
-    for suppression in rows {
-        let suppression = suppression?;
-        by_judgment
-            .entry(suppression.spec.judgment.clone())
-            .or_default()
-            .push(suppression);
-    }
-    for record in &mut records {
-        record.suppressions = by_judgment.remove(&record.id).unwrap_or_default();
-    }
-    Ok(records)
 }
 
 /// The judgment that recording `review` on `finding` writes: the finding
@@ -178,63 +130,6 @@ pub(super) fn record_of(
         snapshot,
         commit: review.commit.clone(),
     })
-}
-
-/// Writes the judgment and the suppressions that go with it.
-pub(super) fn insert_judgment(tx: &Transaction, record: &JudgmentRecord) -> Result<(), Error> {
-    let spec = &record.spec;
-    tx.execute(
-        "INSERT OR IGNORE INTO judgments (judgment_id, fingerprint, rule, rule_uid, \
-             meaning_version, check_revision, model_version, rule_hash, catalog_version, lighthouse_version, \
-             judgment, reason, agent_type, agent_id, agent_role, language, scope, evidence_digest, \
-             feature_snapshot, git_commit, generated_at) \
-         VALUES (:id, :fingerprint, :rule, :rule_uid, :meaning_version, :check_revision, :model_version, \
-             :rule_hash, :catalog, :version, :judgment, :reason, :agent_type, :agent_id, :agent_role, \
-             :language, :scope, :digest, :snapshot, :commit, :generated_at)",
-        named_params! {
-            ":id": record.id,
-            ":fingerprint": spec.fingerprint,
-            ":rule": spec.rule,
-            ":rule_uid": spec.rule_uid,
-            ":meaning_version": spec.meaning_version,
-            ":check_revision": spec.check_revision,
-            ":model_version": spec.model_version,
-            ":rule_hash": spec.rule_hash,
-            ":catalog": spec.catalog_version,
-            ":version": spec.lighthouse_version,
-            ":judgment": spec.judgment.as_str(),
-            ":reason": spec.reason,
-            ":agent_type": spec.was_attributed_to.kind.as_str(),
-            ":agent_id": spec.was_attributed_to.id,
-            ":agent_role": spec.was_attributed_to.role.map(Role::as_str),
-            ":language": spec.language,
-            ":scope": spec.scope,
-            ":digest": spec.evidence_digest,
-            ":snapshot": spec.snapshot.to_string(),
-            ":commit": spec.commit,
-            ":generated_at": spec.generated_at_time,
-        },
-    )?;
-    for SuppressionRecord { id, spec: s } in &record.suppressions {
-        tx.execute(
-            "INSERT OR IGNORE INTO suppressions (suppression_id, judgment_id, fingerprint, kind, \
-                 status, justification, agent_type, agent_id, agent_role, generated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            params![
-                id,
-                s.judgment,
-                s.fingerprint,
-                s.kind.as_str(),
-                s.status.as_str(),
-                s.justification,
-                s.was_attributed_to.kind.as_str(),
-                s.was_attributed_to.id,
-                s.was_attributed_to.role.map(Role::as_str),
-                s.generated_at_time,
-            ],
-        )?;
-    }
-    Ok(())
 }
 
 pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Result<FindingRecord> {
@@ -315,37 +210,6 @@ pub(super) fn conversion(error: impl std::error::Error + Send + Sync + 'static) 
 
 pub(super) fn role_of(text: Option<String>) -> rusqlite::Result<Option<Role>> {
     text.map(|text| parse(&text)).transpose()
-}
-
-fn judgment_record(row: &Row) -> rusqlite::Result<JudgmentRecord> {
-    Ok(JudgmentRecord {
-        id: row.get("judgment_id")?,
-        spec: JudgmentSpec {
-            fingerprint: row.get("fingerprint")?,
-            rule: row.get("rule")?,
-            rule_uid: row.get("rule_uid")?,
-            meaning_version: row.get("meaning_version")?,
-            check_revision: row.get("check_revision")?,
-            model_version: row.get("model_version")?,
-            rule_hash: row.get("rule_hash")?,
-            catalog_version: row.get("catalog_version")?,
-            lighthouse_version: row.get("lighthouse_version")?,
-            judgment: parse(&row.get::<_, String>("judgment")?)?,
-            reason: row.get("reason")?,
-            was_attributed_to: Attribution {
-                kind: parse(&row.get::<_, String>("agent_type")?)?,
-                id: row.get("agent_id")?,
-                role: role_of(row.get("agent_role")?)?,
-            },
-            generated_at_time: row.get("generated_at")?,
-            language: row.get("language")?,
-            scope: row.get("scope")?,
-            evidence_digest: row.get("evidence_digest")?,
-            snapshot: json_column(row, "feature_snapshot")?,
-            commit: row.get("git_commit")?,
-        },
-        suppressions: Vec::new(),
-    })
 }
 
 fn severity(row: &Row, name: &str) -> rusqlite::Result<Severity> {

@@ -408,8 +408,8 @@ again, and the report stands only while it says the same.
 Memory has two parts with different owners. **Sightings** (what `check` saw, when, with
 which attributes) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
 `lighthouse-store` crate). **Judgments** (and suppressions on findings) are shared
-through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
-them that it rebuilds from the file. See [Shared judgments](#shared-judgments).
+through a committed file, `.lighthouse/judgments.jsonl`, which the store reads as it is.
+See [Shared judgments](#shared-judgments).
 
 `lighthouse init` ignores `.lighthouse/*.db*` and marks the judgment log `merge=union`
 in `.gitattributes`. A run is recorded by default whenever the project has a
@@ -420,10 +420,10 @@ stderr, and still applies the judgments it can read. The database uses WAL with
 for each other, and opening is serialized the same way, so a hook, a stop script and a
 human can run at once. The database is a cache with one schema and no migrations: its
 version is `PRAGMA user_version`, and a database of another version, or one that has tables
-and no version, is emptied and filled again from the log (only the history of sightings is
-lost). A file that is not a
-database is named in the error and left where it is (move it aside; it is rebuilt from
-the log).
+and no version, is emptied (the history of sightings is lost, and what else the database
+holds, the signals and proposals of sessions; the judgments are in the log). A file that is
+not a database is named in the error and left where it is (move it aside and it is built
+again).
 
 The store is artifact-neutral: a finding's artifact is a path string and its locator is
 JSON (`{"span": {...}}` for text, a JSON pointer or region id for other artifacts), and
@@ -578,19 +578,16 @@ Three things decide that a finding is not reported, with different lifetimes:
 line per record, a `Judgment` record of the resource model (`apiVersion`, `kind`,
 `metadata.name` = the record's id, `spec` with camelCase keys; canonical, compact, keys
 sorted, so diffs are one line) and, with `--suppress`, a `Suppression` record that names
-the judgment's id, each with a single write and `fsync`, then updates the cache. The `id`
+the judgment's id, each with a single write and `fsync`. The `id`
 is a hash of the spec. No other kind is read: a line of another kind, an unknown
 `apiVersion`, a line whose id does not match its content or one that is not valid stops
 the store with the file and the line number, so a record is never skipped silently.
-Opening the store imports the records the cache does not have and ignores the ones it has,
-so the cache can always be deleted and rebuilt, a teammate's judgments apply as soon as
-the log is pulled, and CI hides what developers hid. Two branches that both appended merge
-by keeping both lines (`.gitattributes`: `merge=union`); the same record twice is one
-record. The log is the only source of truth and the cache is derived from it: opening
-the store (under the write lock, after reading the log) makes the cache hold exactly the
-log's records and never writes to the log, so a branch switch or a removed line shows only
-what the log there says. `review resolve` appends the judgment and its suppression in one
-write, then updates the cache. A last line an interrupted write cut short is skipped with a
+The log is the only record: the database holds no copy, and a store reads the log when it
+opens and again when the file has changed (under the write lock that orders appends), so a
+teammate's judgments apply as soon as the log is pulled, CI hides what developers hid, and
+a branch switch or a removed line shows only what the log there says. Two branches that both
+appended merge by keeping both lines (`.gitattributes`: `merge=union`); the same record
+twice is one record. A last line an interrupted write cut short is skipped with a
 notice, and the next append cuts it off; a suppression that goes with no judgment of its
 finding is ignored with a notice. Records are never edited by Lighthouse; a later or
 stronger judgment replaces the standing of the finding.
