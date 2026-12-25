@@ -287,7 +287,7 @@ impl Store {
                         .map(|s| log::line(&s.id, s.spec.clone())),
                 )
                 .collect::<Result<Vec<_>, _>>()?;
-            log::append(&log.path, &lines)?;
+            log.append(judged, &record, &lines)?;
         }
         tx.commit()?;
         Ok(Resolved { record, finding })
@@ -388,7 +388,8 @@ struct Log {
 /// What a read of the log found, and when the file was so.
 struct Read {
     stamp: Stamp,
-    at: SystemTime,
+    /// When the file was read; `None` after a write of this store.
+    at: Option<SystemTime>,
     records: Arc<Records>,
 }
 
@@ -419,6 +420,8 @@ impl Log {
         if let Some(records) = self.current() {
             return Ok(records);
         }
+        // Freed first: two copies of a long log need not be held at once.
+        self.read.take();
         let stamp = Stamp::of(&self.path);
         let mut records = log::read(&self.path)?;
         records.judgments.sort_by(|a, b| {
@@ -427,20 +430,52 @@ impl Log {
         let records = Arc::new(records);
         *self.read.borrow_mut() = Some(Read {
             stamp,
-            at: SystemTime::now(),
+            at: Some(SystemTime::now()),
             records: Arc::clone(&records),
         });
         Ok(records)
+    }
+
+    /// Appends the judgment `record` as `lines` and adds it to `records`,
+    /// which `read` just returned, so that a batch does not read the log
+    /// back after each of its own judgments. The caller holds the write
+    /// lock.
+    fn append(
+        &self,
+        mut records: Arc<Records>,
+        record: &JudgmentRecord,
+        lines: &[String],
+    ) -> Result<(), Error> {
+        log::append(&self.path, lines)?;
+        self.read.take();
+        // What the reader skipped may be gone now: the log is read again.
+        if records.notices.is_empty() {
+            let judgments = &mut Arc::make_mut(&mut records).judgments;
+            if judgments.iter().all(|j| j.id != record.id) {
+                let at = judgments.partition_point(|j| {
+                    (&j.spec.generated_at_time, &j.id)
+                        <= (&record.spec.generated_at_time, &record.id)
+                });
+                judgments.insert(at, record.clone());
+            }
+            *self.read.borrow_mut() = Some(Read {
+                stamp: Stamp::of(&self.path),
+                at: None,
+                records,
+            });
+        }
+        Ok(())
     }
 }
 
 impl Read {
     /// Whether the log as `now` has it is the one that was read: the same
     /// stamp, written long enough before the read to be told from a write
-    /// that came after it.
+    /// that came after it, or left by a write of this store.
     fn covers(&self, now: &Stamp) -> bool {
         let settled = self.stamp.0.is_none_or(|(_, modified)| {
-            self.at.duration_since(modified).is_ok_and(|age| age > RACY)
+            self.at
+                .is_none_or(|at| at.duration_since(modified).is_ok_and(|age| age > RACY))
         });
         settled && self.stamp == *now
     }

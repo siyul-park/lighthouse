@@ -722,6 +722,30 @@ fn an_open_store_shows_a_line_the_log_got_from_elsewhere() {
 }
 
 #[test]
+fn a_store_holds_of_its_own_judgments_what_a_new_one_reads() {
+    let findings = [
+        observed("f1", "design/a", "a.go"),
+        observed("f2", "design/a", "b.go"),
+    ];
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    judge(&mut judging, "f2", Judgment::Pass);
+    judge_suppressed(&mut judging, "f1", "named policy");
+    judge(&mut judging, "f2", Judgment::Fail);
+    let read = Store::open(dir.path()).unwrap();
+    for fingerprint in ["f1", "f2"] {
+        assert_eq!(
+            judging.history(fingerprint).unwrap(),
+            read.history(fingerprint).unwrap()
+        );
+        assert_eq!(
+            standing_of(&judging, fingerprint),
+            standing_of(&read, fingerprint)
+        );
+    }
+}
+
+#[test]
 fn prune_keeps_a_finding_another_store_judged_meanwhile() {
     let findings = [observed("f1", "design/a", "a.go")];
     let dir = clone_with(&findings, &[]);
