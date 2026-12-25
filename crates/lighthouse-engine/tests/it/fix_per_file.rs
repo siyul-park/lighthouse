@@ -12,7 +12,8 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome, Node, Owner, SymbolId, SymbolKind},
 };
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
+    Checker, CheckerManifest, Comments, Context, Error as PluginError, FixRequest, Fixer,
+    FixerManifest,
 };
 use lighthouse_spec::FixScope;
 use tempfile::TempDir;
@@ -333,14 +334,17 @@ fn reorders_around_the_hidden_one(scope: FixScope) {
     assert_eq!(read(&dir, "b.toy"), "fn c TODO\nfn a\nfn b\ncall t\n");
 }
 
-/// Settles the finding it is asked for. While the hidden finding of `b.toy`
-/// is there it ends it in passing, and afterwards it puts that file in the
-/// order of its names.
-struct InPassing(FixerManifest);
+/// Settles the finding it is asked for. While the hidden finding on `line` of
+/// `b.toy` is there it ends it in passing, and afterwards it puts that file in
+/// the order of its names.
+struct InPassing {
+    manifest: FixerManifest,
+    line: u32,
+}
 
 impl Fixer for InPassing {
     fn manifest(&self) -> &FixerManifest {
-        &self.0
+        &self.manifest
     }
 
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
@@ -353,7 +357,7 @@ impl Fixer for InPassing {
         ops.push(if request.text.matches("TODO").count() > 1 {
             EditOp::Replace {
                 file: "b.toy".into(),
-                span: span_on(1, "fn c ", "TODO"),
+                span: span_on(self.line, "fn c ", "TODO"),
                 text: "gone".to_owned(),
             }
         } else {
@@ -383,19 +387,23 @@ fn span_on(line: u32, before: &str, word: &str) -> Span {
     }
 }
 
-#[test]
-fn what_was_hidden_in_a_round_is_held_in_the_ones_after_it() {
+/// Fixes `a.toy`, whose two rounds end the hidden finding of `c` in `b.toy`
+/// and then order that file, and returns that file. `b` is its text, `line`
+/// the one of `c`; a finding no directive of `b` allows is hidden by a
+/// judgment.
+fn ordered_after_the_hidden_finding_ended(b: &str, line: u32) -> String {
     let dir = project("fn x TODO\nfn y TODO\n");
-    let b = "fn c TODO\nfn b\nfn a\ncall x\ncall y\n";
     std::fs::write(dir.path().join("b.toy"), b).unwrap();
     let checkers: Vec<Box<dyn Checker>> =
         vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
-    let fixers: Vec<Box<dyn Fixer>> = vec![Box::new(InPassing(fixer("fake/passing")))];
-    let engine = engine_of(
-        &dir,
-        &[Double::new("fake", checkers, fixers)],
-        "\"fake/todo\" = \"error\"",
-    );
+    let in_passing = InPassing {
+        manifest: fixer("fake/passing"),
+        line,
+    };
+    let commented = toy().with_comments(Comments::line("//"));
+    let double = Double::new("fake", checkers, vec![Box::new(in_passing)])
+        .with_languages(vec![Box::new(Toy(commented))]);
+    let engine = engine_of(&dir, &[double], "\"fake/todo\" = \"error\"");
     let plan = plan("fake/passing", Safety::Safe);
     let found = engine
         .fix(
@@ -407,21 +415,40 @@ fn what_was_hidden_in_a_round_is_held_in_the_ones_after_it() {
         )
         .unwrap();
     let diagnostics = &found.finished.diagnostics;
-    let hidden = diagnostics.iter().find(|d| d.file.ends_with("b.toy"));
+    let judged = diagnostics.iter().filter(|d| d.file.ends_with("b.toy"));
 
     let report = engine
         .fix(
             &plan,
             &FixRun {
-                skip: [hidden.unwrap().fingerprint.clone()].into(),
+                skip: judged.map(|d| d.fingerprint.clone()).collect(),
                 ..FixRun::default()
             },
         )
         .unwrap();
 
     assert_eq!(report.applied.len(), 2, "{:?}", report.declined);
+    read(&dir, "b.toy")
+}
+
+#[test]
+fn what_a_judgment_hid_in_a_round_is_held_in_the_ones_after_it() {
+    let b = "fn c TODO\nfn b\nfn a\ncall x\ncall y\n";
+
+    let ordered = ordered_after_the_hidden_finding_ended(b, 1);
+
+    assert_eq!(ordered, "fn c gone\nfn a\nfn b\ncall x\ncall y\n");
+}
+
+#[test]
+fn what_a_directive_hid_in_a_round_is_held_in_the_ones_after_it() {
+    let allowed = "// lighthouse:disable-next-line fake/todo -- kept first\n";
+    let b = format!("{allowed}fn c TODO\nfn b\nfn a\ncall x\ncall y\n");
+
+    let ordered = ordered_after_the_hidden_finding_ended(&b, 2);
+
     assert_eq!(
-        read(&dir, "b.toy"),
-        "fn c gone\nfn a\nfn b\ncall x\ncall y\n"
+        ordered,
+        format!("{allowed}fn c gone\nfn a\nfn b\ncall x\ncall y\n")
     );
 }

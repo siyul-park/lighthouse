@@ -7,7 +7,7 @@ use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::fix::{go_project, rust_project};
-use crate::support::{lighthouse, read, records, stdout, write};
+use crate::support::{lighthouse, read, records, stdout};
 
 const RULE: &str = "design/top-down-order";
 
@@ -136,7 +136,6 @@ func Build() int { return size() }
     fix(&dir, &rules);
 
     let ordered = read(&dir, "a.go");
-    write(&dir, "b.txt", "");
     fix(&dir, &rules).stderr(predicate::str::contains("fixed ").not());
     assert_eq!(read(&dir, "a.go"), ordered);
     lighthouse(dir.path())
