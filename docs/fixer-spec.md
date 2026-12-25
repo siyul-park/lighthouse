@@ -48,11 +48,11 @@ fix:
   `applied` entries have one `fix` number, counts of fixes count the change once, and the
   fingerprint of any of them applies it. A SARIF log carries it on the first of their results.
 - **Text written into a region of a host** (a fence, a scalar) is written with what stands before the declaration of the region on every line: indentation and `>`. A fix of several lines is declined when that is anything else (the region starts inside a line, as in a quoted scalar or a TOML string), or when no declaration of the region holds the place. A host that folds the lines of a value (a quoted scalar over several lines, YAML's `>`) is not told apart, and an indented outermost declaration passes its own indentation on.
-- **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays.
+- **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays. An `impl` that holds no listed member, such as `impl Marker for Row {}`, moves with the type or block it follows right below, and nothing is put between them; one elsewhere in the file stays where it is.
 - **The moves of one fix are one change**, made over the file as it is: what goes after a
   declaration goes along with it, and what goes after several comes after the last of them. A
   declaration that cannot move stays, saying why, and the others are moved; so do those that go
-  after one another. A type with an `impl` beside it stays.
+  after one another. A type with members in an `impl` beside it stays.
 - **What is hidden is not moved.** A `move` or a `reorder` leaves in place a declaration about
   which a finding of the rule is hidden, by a directive or a judgment, in any file and for the rest
   of the run, also when the finding ends because its neighbours moved. A `reorder` keeps the specs

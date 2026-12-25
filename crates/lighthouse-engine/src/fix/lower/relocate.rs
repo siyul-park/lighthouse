@@ -131,7 +131,13 @@ impl Lowerer<'_> {
 
     /// The declaration `node` and the one it goes after, or why it cannot.
     fn siblings(&self, node: &Node, target: &Node) -> Result<(Block, Block), String> {
-        let (moved, after) = (self.block(node)?, self.block(target)?);
+        let (mut moved, mut after) = (self.block(node)?, self.block(target)?);
+        let listed: BTreeSet<SymbolId> = [&moved, &after].map(|b| b.symbol.id.clone()).into();
+        let listed = listed.iter().collect();
+        for block in [&mut moved, &mut after] {
+            let name = block.symbol.name.clone();
+            self.carry_impls(block, &name, &listed)?;
+        }
         let name = &moved.symbol.name;
         if after.symbol.file != moved.symbol.file {
             return Err("moving a declaration to another file is not supported".to_owned());

@@ -112,6 +112,7 @@ impl Lowerer<'_> {
                 (*first, *any) = (at, true);
             }
         }
+        let listed = blocks.iter().map(|b| &b.symbol.id).collect();
         let mut found = BTreeMap::new();
         for (open, (at, moves)) in members {
             let Some((head, close)) = containers.declaration(open) else {
@@ -123,7 +124,7 @@ impl Lowerer<'_> {
             let Some(lines) = lines_of(&text, &(head..close + 1)) else {
                 continue;
             };
-            let block = Block {
+            let mut block = Block {
                 symbol: blocks[at].symbol.clone(),
                 carried: self.above(file, &text, lines.start, true)?..lines.end,
                 lines,
@@ -132,9 +133,55 @@ impl Lowerer<'_> {
                 group: None,
                 pinned: !moves || held.contains(&Some(open)),
             };
+            if let Some(owner) = &blocks[at].symbol.owner {
+                let name = owner.qualified().rsplit("::").next().unwrap_or_default();
+                self.carry_impls(&mut block, name, &listed)?;
+            }
             found.insert(at, block);
         }
         Ok(found)
+    }
+
+    /// Extends `block`, the declaration of the type `name` or a block of its
+    /// members, over each `impl` of it that follows right below and holds none
+    /// of the `listed`, such as `impl Marker for Row {}`: it then moves with
+    /// the type, and nothing is put between them.
+    pub(super) fn carry_impls(
+        &self,
+        block: &mut Block,
+        name: &str,
+        listed: &BTreeSet<&SymbolId>,
+    ) -> Result<(), String> {
+        let file = block.symbol.file.clone();
+        let text = self.sources.text(&file)?;
+        let containers = self.sources.containers(&file)?;
+        let starts = self.starts(&file)?;
+        let index = LineIndex::over(&text, &starts);
+        loop {
+            let head = code_after(&text, block.lines.end);
+            let Some((open, close)) = containers.body(&text, head) else {
+                break;
+            };
+            let holds = self.project.symbols_in(&file).any(|s| {
+                listed.contains(&s.id)
+                    && self
+                        .project
+                        .place(&s.id)
+                        .and_then(|place| index.range(place.span))
+                        .is_some_and(|r| head <= r.start && r.start < close)
+            });
+            let lines = lines_of(&text, &(head..close + 1));
+            let Some(lines) = lines.filter(|_| {
+                !holds
+                    && containers.at(head).open == block.container
+                    && implements(&text[head..open], name)
+            }) else {
+                break;
+            };
+            block.lines.end = lines.end;
+            block.carried.end = lines.end;
+        }
+        Ok(())
     }
 
     /// The grouped declaration `spec` is one of, in place of the spec, if it
@@ -188,4 +235,46 @@ fn is_impl(header: &str) -> bool {
     header
         .split(|c: char| !c.is_alphanumeric() && c != '_')
         .any(|word| word == "impl")
+}
+
+/// Where the code at or after `from` starts, past blank lines and comments.
+fn code_after(text: &str, mut from: usize) -> usize {
+    loop {
+        let rest = &text[from..];
+        let code = rest.trim_start();
+        from += rest.len() - code.len();
+        let comment = if code.starts_with("//") {
+            code.find('\n')
+        } else if code.starts_with("/*") {
+            code.find("*/").map(|end| end + 2)
+        } else {
+            None
+        };
+        match comment {
+            Some(length) => from += length,
+            None => return from,
+        }
+    }
+}
+
+/// Whether `header`, up to its `{`, is that of an `impl` of the type `name`.
+fn implements(header: &str, name: &str) -> bool {
+    let lines: Vec<&str> = header
+        .lines()
+        .map(str::trim)
+        .skip_while(|line| line.starts_with("#[") || line.starts_with("//"))
+        .collect();
+    let item = lines.join(" ");
+    let item = item.strip_prefix("unsafe ").unwrap_or(&item);
+    let Some(rest) = item
+        .strip_prefix("impl")
+        .filter(|rest| rest.starts_with(['<', ' ']))
+    else {
+        return false;
+    };
+    let rest = rest.split(" where ").next().unwrap_or_default();
+    let target = rest.rsplit(" for ").next().unwrap_or_default();
+    target
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .any(|word| word == name)
 }

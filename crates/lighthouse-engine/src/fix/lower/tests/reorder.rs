@@ -567,3 +567,41 @@ fn every_permutation_of_mixed_declarations_lowers_to_disjoint_edits_in_the_targe
         }
     }
 }
+
+const MARKED: &str = "struct Row;\n\n// Rows are marked.\nunsafe impl<T> Marker<T> for Row {}\n\nconst LIMIT: u8 = 1;\n";
+
+#[test]
+fn reorder_keeps_an_impl_without_listed_members_below_its_type() {
+    let sorted = reorder(MARKED, &[("Row", 1, 1), ("LIMIT", 6, 6)], &["LIMIT", "Row"]);
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1;\n\nstruct Row;\n\n// Rows are marked.\nunsafe impl<T> Marker<T> for Row {}\n"
+    );
+}
+
+#[test]
+fn reorder_keeps_an_empty_impl_after_the_block_of_members_it_follows() {
+    let text = "impl Row {\n    fn get() {}\n}\n\nimpl Marker for Row {}\n\nconst LIMIT: u8 = 1;\n";
+    let sorted = reorder(
+        text,
+        &[("Row.get", 2, 2), ("LIMIT", 7, 7)],
+        &["LIMIT", "Row.get"],
+    );
+
+    assert_eq!(
+        sorted,
+        "const LIMIT: u8 = 1;\n\nimpl Row {\n    fn get() {}\n}\n\nimpl Marker for Row {}\n"
+    );
+}
+
+#[test]
+fn reorder_does_not_take_a_function_that_names_the_type_after_impl() {
+    let text = "struct Row;\n\nfn take(r: impl Into<Row>) {\n}\n\nconst LIMIT: u8 = 1;\n";
+    let sorted = reorder(text, &[("Row", 1, 1), ("LIMIT", 6, 6)], &["LIMIT", "Row"]);
+
+    assert_eq!(
+        sorted,
+        "fn take(r: impl Into<Row>) {\n}\n\nconst LIMIT: u8 = 1;\n\nstruct Row;\n"
+    );
+}

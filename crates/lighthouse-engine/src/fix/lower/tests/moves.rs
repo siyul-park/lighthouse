@@ -205,3 +205,26 @@ fn a_move_that_cannot_be_made_says_why_and_the_others_are_made() {
     assert_eq!(left.len(), 1, "{left:?}");
     assert!(left[0].contains("parenthesized group"), "{left:?}");
 }
+
+#[test]
+fn a_type_takes_the_empty_impl_below_it_along() {
+    let text = "struct Row;\n\nimpl Marker for Row {}\n\nfn x() {}\n";
+    let symbols = [("Row", 1, 1), ("x", 5, 5)];
+    let case = case(text, &symbols, vec![]);
+
+    assert_eq!(
+        case.run(&[after("Row", "x")]).unwrap(),
+        "fn x() {}\n\nstruct Row;\n\nimpl Marker for Row {}\n"
+    );
+}
+
+#[test]
+fn nothing_is_moved_between_a_type_and_the_empty_impl_below_it() {
+    let text = "fn x() {}\n\nstruct Row;\n\nimpl Marker for Row {}\n";
+    let case = case(text, &[("x", 1, 1), ("Row", 3, 3)], vec![]);
+
+    assert_eq!(
+        case.run(&[after("x", "Row")]).unwrap(),
+        "struct Row;\n\nimpl Marker for Row {}\n\nfn x() {}\n"
+    );
+}
