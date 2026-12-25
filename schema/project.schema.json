@@ -1125,7 +1125,7 @@
           "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
         },
         "reads": {
-          "description": "The files of the project the program reads, as globs of\nproject-relative paths; what the language providers say they read is\nadded, with what a directory they read holds. Its author is trusted, as with `independent`: a clean answer is\nkept while these stay as they are. Only for a check.",
+          "description": "The files of the project the program reads, as globs of\nproject-relative paths; what the language providers say they read is\nadded, with what a directory they read holds. Its author is trusted, as\nwith `independent`: a clean answer is kept while these stay as they\nare. Only for a check.",
           "items": {
             "type": "string"
           },

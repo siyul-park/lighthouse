@@ -255,6 +255,25 @@ impl<'a> RegionMap<'a> {
         })
     }
 
+    /// Whether a line of the text is a line of the host and the reverse: every
+    /// segment holds the text of its source, and the host writes nothing but
+    /// indentation and marks between two. A host that folds lines or escapes
+    /// does not.
+    pub fn keeps_lines(&self) -> bool {
+        let host = |from: u32, to: u32| &self.host.text[from as usize..to as usize];
+        self.changed.iter().all(|&index| {
+            let TextMapSegment {
+                text_range: [from, to],
+                source_range: [start, end],
+            } = self.segments[index];
+            let text = &self.text.text[from as usize..to as usize];
+            text.replace('\r', "") == host(start, end).replace('\r', "")
+        }) && self
+            .segments
+            .windows(2)
+            .all(|pair| !host(pair[0].source_range[1], pair[1].source_range[0]).contains('\n'))
+    }
+
     /// The bytes of the host file of the bytes `start..end` of the text. An
     /// empty range stays empty, where it starts.
     pub fn range(&self, start: usize, end: usize) -> Result<[usize; 2], String> {

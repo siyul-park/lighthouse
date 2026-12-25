@@ -62,7 +62,7 @@ impl Proposer<'_> {
         let language = outcome
             .project
             .file(&finding.file)
-            .map_or("", |f| f.analysis_language());
+            .map_or("", |f| f.language.as_str());
         let block = self
             .block_of((&finding.rule_id, language), fix)
             .map_err(fail)?;

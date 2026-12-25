@@ -109,6 +109,16 @@ impl Containers {
         Some((self.frames[at].head, self.frames[at].close))
     }
 
+    /// The bracket of the body of the declaration that begins at `head`: where
+    /// it opens and closes.
+    pub(crate) fn body(&self, text: &str, head: usize) -> Option<(usize, usize)> {
+        let from = self.frames.partition_point(|f| f.open < head);
+        self.frames[from..]
+            .iter()
+            .find(|f| f.head == head && text[f.open..].starts_with('{'))
+            .map(|f| (f.open, f.close))
+    }
+
     /// The innermost pair that has `offset` strictly between its brackets.
     pub(crate) fn at(&self, offset: usize) -> Container {
         // The last pair opened before the offset is inside the innermost pair

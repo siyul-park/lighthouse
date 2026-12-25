@@ -229,8 +229,8 @@ pub struct Host {
     /// Its unit is a host unit: one that holds files regions are taken from.
     pub staged: bool,
     /// The languages its regions were routed to, in the order of the
-    /// providers, each with whether the regions are example code.
-    pub views: Vec<(String, bool)>,
+    /// providers.
+    pub views: Vec<Region>,
 }
 
 impl Host {
@@ -272,15 +272,9 @@ impl Host {
 
     /// The regions of the file, see `File::regions`.
     fn regions(&self) -> Vec<Region> {
-        let mut views: Vec<&(String, bool)> = self.views.iter().collect();
+        let mut views = self.views.clone();
         views.sort();
         views
-            .into_iter()
-            .map(|(language, example)| Region {
-                language: language.clone(),
-                example: *example,
-            })
-            .collect()
     }
 
     /// The language a file with no code model of its own is analyzed as: the
@@ -290,8 +284,8 @@ impl Host {
         let mut code = self
             .views
             .iter()
-            .filter(|(_, example)| !example)
-            .map(|(language, _)| language.as_str());
+            .filter(|view| !view.example)
+            .map(|view| view.language.as_str());
         let language = code.next()?;
         code.next().is_none().then_some(language)
     }
@@ -366,7 +360,12 @@ fn part(graph: &Graph, path: &String) -> Result<Vec<Fragment>, Error> {
     if host.staged {
         stamping.host(&mut parts);
     }
-    for (view, example) in &host.views {
+    for Region {
+        language: view,
+        example,
+        ..
+    } in &host.views
+    {
         for mut part in stamping.of(view, REGIONS_UNIT)? {
             stamping.restamp(&mut part)?;
             stamping.region(&mut part, view, *example);

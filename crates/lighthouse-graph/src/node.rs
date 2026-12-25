@@ -194,7 +194,7 @@ impl Node {
 }
 
 /// Locks that a panicking query does not poison: the data is plain state.
-pub(crate) trait Locked<T> {
+pub trait Locked<T> {
     fn locked(&self) -> MutexGuard<'_, T>;
 }
 

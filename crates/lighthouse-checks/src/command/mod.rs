@@ -105,7 +105,9 @@ impl CommandChecker {
             let Some((file, text)) = ctx.file else {
                 return Ok(Vec::new());
             };
-            let language = file.analysis_language();
+            // A program reads the file itself, so it is the one of the language
+            // the file is written in, whatever its regions are analyzed as.
+            let language = file.language.as_str();
             let Some(block) = self.arms.of(language) else {
                 return Ok(Vec::new());
             };
@@ -303,7 +305,7 @@ impl CommandChecker {
     fn assigned(&self, ctx: &Context) -> Vec<(Option<String>, &Program, Vec<PathBuf>)> {
         let mut by: BTreeMap<Option<&str>, Vec<PathBuf>> = BTreeMap::new();
         for file in ctx.model.files() {
-            let language = file.analysis_language();
+            let language = file.language.as_str();
             if self
                 .arms
                 .of(language)

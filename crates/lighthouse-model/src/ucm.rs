@@ -209,12 +209,15 @@ pub struct File {
     pub attributes: BTreeMap<String, serde_json::Value>,
 }
 
-/// A region of a host file the host routed to another provider.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// The regions of a host file the host routed to one other provider.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Region {
     pub language: String,
-    /// Whether the region is example code.
+    /// Whether the regions are example code.
     pub example: bool,
+    /// Whether the host folds or rewrites the lines of one of them, so that a
+    /// line of its code is no line of the file.
+    pub folded: bool,
 }
 
 /// The values of a file's attributes as JSON text, so that a format that does

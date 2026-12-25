@@ -29,6 +29,7 @@ use super::{
     scan::Containers,
 };
 
+mod host;
 mod imports;
 mod load_order;
 mod relocate;
@@ -227,10 +228,11 @@ impl<'a> Lowerer<'a> {
                 let range = LineIndex::new(&source)
                     .range(*span)
                     .ok_or_else(|| format!("{}: span is outside the file", file.display()))?;
+                let text = self.hosted(file, &source, &range, text)?.into_owned();
                 Ok(vec![TextEdit {
                     file: file.clone(),
                     range,
-                    text: text.clone(),
+                    text,
                     rank: 0,
                 }])
             }
@@ -313,10 +315,20 @@ impl<'a> Lowerer<'a> {
     /// longest run that is already in order. What stays keeps its place, with
     /// the comments and blank lines around it.
     fn reorder(&self, owner: &Owner, order: &[Node]) -> Result<Vec<TextEdit>, String> {
-        let blocks: Vec<Block> = order
+        let mut blocks: Vec<Block> = order
             .iter()
             .map(|n| self.block(n))
             .collect::<Result<_, _>>()?;
+        let listed = order.iter().filter_map(symbol_of).collect();
+        for block in &mut blocks {
+            let name = block.symbol.name.clone();
+            if self.carry_impls(block, &name, &listed)? {
+                let why = format!(
+                    "an `impl` below `{name}` holds a member whose finding is hidden, so they stay where they are"
+                );
+                self.left.borrow_mut().insert(block.symbol.id.clone(), why);
+            }
+        }
         let Some(first) = blocks.first() else {
             return Err("nothing to reorder".to_owned());
         };
@@ -363,7 +375,8 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The edits that put the blocks of each of `orders`, a container of
-    /// `file` each, in the order wanted, by moving the fewest of them.
+    /// `file` each, in the order wanted: the fewest of them are moved for a
+    /// reorder, and for moves every one that is not pinned.
     fn arrange(&self, file: &Path, orders: Vec<Order>) -> Result<Vec<TextEdit>, String> {
         let text = self.sources.text(file)?;
         let survey = self.survey(file)?;
@@ -634,6 +647,13 @@ fn op_name(op: &EditOp) -> &'static str {
         EditOp::Rename { .. } => "rename",
         EditOp::DeleteRange { .. } => "delete_range",
         EditOp::Replace { .. } => "replace",
+    }
+}
+
+fn symbol_of(node: &Node) -> Option<&SymbolId> {
+    match node {
+        Node::Symbol(id) => Some(id),
+        Node::Module(_) => None,
     }
 }
 

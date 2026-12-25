@@ -438,3 +438,43 @@ fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
         assert!(refused.contains(said), "{refused}");
     }
 }
+
+#[test]
+fn keeps_lines_tells_indented_lines_from_folded_and_escaped_ones() {
+    let kept = |host: &str, text: &str, segments: &[([u32; 2], [u32; 2])]| {
+        let segments: Vec<TextMapSegment> = segments
+            .iter()
+            .map(|&(text_range, source_range)| TextMapSegment {
+                text_range,
+                source_range,
+            })
+            .collect();
+        let range = [
+            segments[0].source_range[0],
+            u32::try_from(host.len()).unwrap(),
+        ];
+        let host = LineIndex::new(host);
+        RegionMap::new("/a", text, &host, range, Some(&segments))
+            .unwrap()
+            .keeps_lines()
+    };
+
+    // Indentation between the lines, and a CRLF read as a line feed.
+    assert!(kept(
+        "a\n  b",
+        "a\nb",
+        &[([0, 2], [0, 2]), ([2, 3], [4, 5])]
+    ));
+    assert!(kept(
+        "a\r\nb",
+        "a\nb",
+        &[([0, 1], [0, 1]), ([1, 2], [1, 3]), ([2, 3], [3, 4])]
+    ));
+    // A fold, and a line the host writes that the text has not.
+    assert!(!kept(
+        "a\nb",
+        "a b",
+        &[([0, 1], [0, 1]), ([1, 2], [1, 2]), ([2, 3], [2, 3])]
+    ));
+    assert!(!kept("a\n\nb", "ab", &[([0, 1], [0, 1]), ([1, 2], [3, 4])]));
+}

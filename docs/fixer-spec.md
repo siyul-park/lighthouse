@@ -47,11 +47,12 @@ fix:
   one run of an agent, are shown one preview, which says how many they are (`findings`); their
   `applied` entries have one `fix` number, counts of fixes count the change once, and the
   fingerprint of any of them applies it. A SARIF log carries it on the first of their results.
-- **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays.
+- **Text written into a region of a host** (a fence, a scalar) is written with what stands before the declaration of the region on every line: indentation and `>`. A fix of several lines is declined when that is anything else (the region starts inside a line, as in a quoted scalar or a TOML string), when the host folds or rewrites the lines of a region of that language (a quoted scalar over several lines, YAML's `>`), or when no declaration of the region holds the place. A `>` block of one line of code has no fold to see and is not told apart, and an indented outermost declaration passes its own indentation on.
+- **An `impl` moves with its type.** A Rust `impl` block that holds a listed member is one declaration of the file, placed where its first member is, with its comments and attributes, so a `reorder` never puts a type below it. One that holds a hidden member stays, and so does a type such an `impl` follows. An `impl` that holds no listed member, such as `impl Marker for Row {}`, moves with the type or block it follows right below, and nothing is put between them; one elsewhere in the file stays where it is.
 - **The moves of one fix are one change**, made over the file as it is: what goes after a
   declaration goes along with it, and what goes after several comes after the last of them. A
   declaration that cannot move stays, saying why, and the others are moved; so do those that go
-  after one another. A type with an `impl` beside it stays.
+  after one another. A type with members in an `impl` beside it stays.
 - **What is hidden is not moved.** A `move` or a `reorder` leaves in place a declaration about
   which a finding of the rule is hidden, by a directive or a judgment, in any file and for the rest
   of the run, also when the finding ends because its neighbours moved. A `reorder` keeps the specs
@@ -119,9 +120,11 @@ fix:
   where another would edit its file, so it carries the follow-ups of its own change. A finding no safe fix clears still counts against the change. A run that names its own
   `--fixer` settles nothing.
 - **The formatter is a rule.** `core/formatted` (severity `error`) has one program per language
-  under `languages.<id>`: it checks with the tool's list mode (`gofmt -l`, `rustfmt --check -l`) and
-  fixes with the tool as a filter (`stdin: file`, `output: stdout`, `safe`, `priority: -100`); the
-  Rust one runs with the edition of the crate that holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
+  under `languages.<id>`, chosen, as every program is, by the language the file is written in and
+  not by that of its regions, for the program reads the file itself. It checks with the tool's list
+  mode (`gofmt -l`, `rustfmt --check -l`) and fixes with the tool as a filter (`stdin: file`,
+  `output: stdout`, `safe`, `priority: -100`); the Rust one runs with the edition of the crate that
+  holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
   package's, in its manifest or in the workspace it inherits from, else Cargo's default, 2015;
   `cargo fmt` formats every target, not the files it is given, and needs a manifest at the root). They are in the recommended sets of
   the language packs. To use another formatter, switch the rule off and add a

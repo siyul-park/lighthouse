@@ -6,9 +6,10 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
 };
 
+use lighthouse_graph::Locked;
 use lighthouse_model::{ModelRef, Task, Usage};
 use lighthouse_plugin::{Model, ModelClient};
 use lighthouse_spec::{Models as BoundModels, Routing};
@@ -70,14 +71,14 @@ struct Spent {
 impl Tally {
     /// The requests that went to a model, and what they cost.
     pub(crate) fn usage(&self) -> Usage {
-        lock(&self.spent).usage
+        self.spent.locked().usage
     }
 
     /// What the user should know about the models, under `budget`: a failure
     /// never makes the run incomplete, but it is not silent.
     pub(crate) fn notices(&self, budget: usize) -> Vec<String> {
-        let mut notices: Vec<String> = lock(&self.notices).iter().cloned().collect();
-        let over = lock(&self.spent).over_budget.len();
+        let mut notices: Vec<String> = self.notices.locked().iter().cloned().collect();
+        let over = self.spent.locked().over_budget.len();
         if over > 0 {
             notices.push(format!(
                 "the model budget ({budget}) was spent: {over} subject(s) are left to review"
@@ -140,7 +141,7 @@ impl<'a> Pool<'a> {
     /// The model of `reference` (`<provider>/<model>`), built once per run.
     /// One that does not resolve, or cannot serve the task, is noted.
     pub(crate) fn model(&self, reference: &str) -> Option<Arc<dyn ModelClient + 'a>> {
-        let mut built = lock(&self.built);
+        let mut built = self.built.locked();
         if let Some(model) = built.get(reference) {
             return model.clone();
         }
@@ -183,7 +184,7 @@ impl<'a> Pool<'a> {
     ) -> impl Iterator<Item = &'m Arc<dyn ModelClient + 'a>> + use<'a, 'm> {
         let start = match self.binding.routing {
             Routing::RoundRobin if !models.is_empty() => {
-                let mut turns = lock(&self.tally.turns);
+                let mut turns = self.tally.turns.locked();
                 let turn = turns.entry(route.to_owned()).or_default();
                 *turn += 1;
                 (*turn - 1) % models.len()
@@ -225,7 +226,7 @@ impl<'a> Pool<'a> {
                 continue;
             }
             {
-                let usage = &mut lock(&self.tally.spent).usage;
+                let usage = &mut self.tally.spent.locked().usage;
                 usage.calls += 1;
                 usage.cost += manifest.cost;
             }
@@ -239,7 +240,7 @@ impl<'a> Pool<'a> {
 
     /// Takes one unit of the budget for a request to a model that costs.
     fn spend(&self) -> bool {
-        let mut spent = lock(&self.tally.spent);
+        let mut spent = self.tally.spent.locked();
         let left = spent.billed < self.binding.budget;
         spent.billed += usize::from(left);
         left
@@ -247,7 +248,7 @@ impl<'a> Pool<'a> {
 
     /// Why a model is skipped, when it failed [`MAX_FAILURES`] times.
     fn skipped(&self, model: &str) -> Option<String> {
-        let failures = lock(&self.tally.failures);
+        let failures = self.tally.failures.locked();
         let (count, last) = failures.get(model)?;
         (*count >= MAX_FAILURES).then(|| last.clone())
     }
@@ -260,7 +261,7 @@ impl<'a> Pool<'a> {
             Task::Agent => ", its fixes are declined",
         };
         self.note(format!("model {model} failed{consequence}: {reason}"));
-        let mut failures = lock(&self.tally.failures);
+        let mut failures = self.tally.failures.locked();
         let (count, last) = failures.entry(model.to_owned()).or_default();
         *count += 1;
         last.clone_from(&reason);
@@ -274,7 +275,9 @@ impl<'a> Pool<'a> {
 
     /// The answer kept for `key`, this run or an earlier one.
     pub(crate) fn kept<T: DeserializeOwned>(&self, key: &Digest) -> Option<T> {
-        lock(&self.tally.memo)
+        self.tally
+            .memo
+            .locked()
             .get(key)
             .and_then(|kept| serde_json::from_value(kept.clone()).ok())
             .or_else(|| self.cache.as_ref()?.get(key))
@@ -285,14 +288,16 @@ impl<'a> Pool<'a> {
             cache.put(key, answer);
         }
         if let Ok(value) = serde_json::to_value(answer) {
-            lock(&self.tally.memo).insert(key, value);
+            self.tally.memo.locked().insert(key, value);
         }
     }
 
     /// Counts the question of `rule` on `subject` as left to review for want
     /// of budget.
     pub(super) fn count_over_budget(&self, rule: &str, subject: &str) {
-        lock(&self.tally.spent)
+        self.tally
+            .spent
+            .locked()
             .over_budget
             .insert((rule.to_owned(), subject.to_owned()));
     }
@@ -303,7 +308,7 @@ impl<'a> Pool<'a> {
     }
 
     pub(super) fn note(&self, note: String) {
-        lock(&self.tally.notices).insert(note);
+        self.tally.notices.locked().insert(note);
     }
 
     /// Writes the answers the cache is to keep and returns what the user
@@ -332,17 +337,13 @@ impl<'a> Pool<'a> {
             binding,
             Task::Agent,
         );
-        lock(&pool.built).extend(
+        pool.built.locked().extend(
             clients
                 .into_iter()
                 .map(|(reference, client)| (reference.to_owned(), Some(client))),
         );
         pool
     }
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

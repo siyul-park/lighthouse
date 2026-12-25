@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use lighthouse_model::{LineIndex, ucm};
 use lighthouse_plugin::Region;
 
 /// The reserved context key of a injection that marks its regions as
@@ -18,21 +19,25 @@ const EXAMPLE: &str = "example";
 /// order the providers were asked: whether every one of them is example code.
 #[derive(Default)]
 pub(super) struct Views {
-    by_path: BTreeMap<PathBuf, Vec<(String, bool)>>,
+    by_path: BTreeMap<PathBuf, Vec<ucm::Region>>,
 }
 
 impl Views {
     /// Notes that `path` has `sources` routed to the provider of `language`.
-    pub(super) fn add(&mut self, path: &Path, language: &str, sources: &[Region]) {
-        let example = sources.iter().all(is_example);
-        self.by_path
-            .entry(path.to_owned())
-            .or_default()
-            .push((language.to_owned(), example));
+    pub(super) fn add(&mut self, path: &Path, text: &str, language: &str, sources: &[Region]) {
+        let lines = LineIndex::new(text);
+        let view = ucm::Region {
+            language: language.to_owned(),
+            example: sources.iter().all(is_example),
+            folded: sources
+                .iter()
+                .any(|source| !source.map(&lines).is_ok_and(|map| map.keeps_lines())),
+        };
+        self.by_path.entry(path.to_owned()).or_default().push(view);
     }
 
     /// The languages the regions of `path` were routed to.
-    pub(super) fn of(&self, path: &Path) -> Vec<(String, bool)> {
+    pub(super) fn of(&self, path: &Path) -> Vec<ucm::Region> {
         self.by_path.get(path).cloned().unwrap_or_default()
     }
 }

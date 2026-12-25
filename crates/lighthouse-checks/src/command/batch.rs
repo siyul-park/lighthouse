@@ -157,7 +157,7 @@ impl CommandChecker {
             let Some(file) = ctx.model.file(path) else {
                 continue;
             };
-            let language = file.analysis_language();
+            let language = file.language.as_str();
             if self.arms.of(language).is_some_and(|b| b.selects(path)) {
                 let key = self.arms.is_language(language).then_some(language);
                 by.entry(key).or_default().push(path.clone());
