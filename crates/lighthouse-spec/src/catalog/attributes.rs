@@ -222,27 +222,9 @@ pub(super) fn settle(
             settled.fix_capabilities =
                 capabilities_of(uses, &uses.fix_reads, &by_id, natives, attributes, None);
         } else {
-            settled.natives = settled
-                .blocks
-                .values()
-                .flat_map(|b| b.natives.iter().cloned())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect();
-            settled.capabilities = settled
-                .blocks
-                .values()
-                .flat_map(|b| b.capabilities.iter().copied())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect();
-            settled.fix_capabilities = settled
-                .blocks
-                .values()
-                .flat_map(|b| b.fix_capabilities.iter().copied())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect();
+            settled.natives = union(&settled.blocks, |b| &b.natives);
+            settled.capabilities = union(&settled.blocks, |b| &b.capabilities);
+            settled.fix_capabilities = union(&settled.blocks, |b| &b.fix_capabilities);
         }
         require_in(&mut settled, uses, context, natives);
         rule.set_attribute_use(settled);
@@ -401,7 +383,7 @@ fn names(read: &FieldRead, subject: Option<SubjectKind>, attribute: &Attribute) 
 fn fields(attributes: &[Attribute]) -> Result<(), Error> {
     for (at, a) in attributes.iter().enumerate() {
         for b in &attributes[at + 1..] {
-            if a.field == b.field && (a.subject.covers(b.subject) || b.subject.covers(a.subject)) {
+            if a.field == b.field && a.subject.overlaps(b.subject) {
                 return Err(Error::invalid(
                     b.id(),
                     format!(
@@ -465,7 +447,7 @@ fn cycles(linked: &BTreeMap<&str, Vec<&str>>) -> Result<(), Error> {
 fn clashes(attributes: &[Attribute], natives: &[crate::Native]) -> Result<(), Error> {
     for (at, a) in natives.iter().enumerate() {
         for b in &natives[at + 1..] {
-            if a.field == b.field && (a.subject.covers(b.subject) || b.subject.covers(a.subject)) {
+            if a.field == b.field && a.subject.overlaps(b.subject) {
                 return Err(Error::invalid(
                     &format!("{}.{}", b.subject.name(), b.field),
                     format!(
@@ -479,10 +461,10 @@ fn clashes(attributes: &[Attribute], natives: &[crate::Native]) -> Result<(), Er
         }
     }
     for attribute in attributes {
-        if let Some(native) = natives.iter().find(|n| {
-            n.field == attribute.field
-                && (n.subject.covers(attribute.subject) || attribute.subject.covers(n.subject))
-        }) {
+        if let Some(native) = natives
+            .iter()
+            .find(|n| n.field == attribute.field && n.subject.overlaps(attribute.subject))
+        {
             return Err(Error::invalid(
                 attribute.id(),
                 format!(
@@ -520,12 +502,7 @@ fn declared(
     let mut problems = BTreeSet::new();
     let mut check = |id: &str, reads: &[FieldRead], subject: Option<SubjectKind>| {
         for read in reads {
-            let Some(start) = (match read.anchor {
-                Anchor::Object => subject,
-                Anchor::RequestFile => Some(SubjectKind::File),
-                Anchor::RequestModule => Some(SubjectKind::Module),
-                Anchor::Other => None,
-            }) else {
+            let Some(start) = read.anchor.subject(subject) else {
                 continue;
             };
             let problem = match walk(start, &read.via, natives) {
@@ -629,12 +606,7 @@ fn read_natives<'a>(
     let mut found: Vec<&crate::Native> = Vec::new();
     let mut add = |reads: &[FieldRead], subject: Option<SubjectKind>| {
         for read in reads {
-            let start = match read.anchor {
-                Anchor::Object => subject,
-                Anchor::RequestFile => Some(SubjectKind::File),
-                Anchor::RequestModule => Some(SubjectKind::Module),
-                Anchor::Other => None,
-            };
+            let start = read.anchor.subject(subject);
             let Some(Shape::Node(subject)) = start.map(|s| walk(s, &read.via, natives)) else {
                 continue;
             };
@@ -683,6 +655,15 @@ fn capabilities_of(
         None => by_id[id].linked().into_iter().map(str::to_owned).collect(),
     });
     native_capabilities(&read_natives(&part, &reached, language, by_id, natives))
+}
+
+/// What `of` gives of any block, each once, in order.
+fn union<T: Ord + Clone>(
+    blocks: &BTreeMap<String, AttributeUse>,
+    of: fn(&AttributeUse) -> &[T],
+) -> Vec<T> {
+    let all = blocks.values().flat_map(of).cloned();
+    all.collect::<BTreeSet<_>>().into_iter().collect()
 }
 
 /// Sets what the provider of each language must be able to do for the natives
