@@ -436,9 +436,8 @@ impl Session {
 
 /// The project root as commands that need no plugins see it from `dir`: `dir`
 /// when `config` names the project file, else the directory of the
-/// `lighthouse.toml` found upward from it, else `dir`. Nothing
-/// of the project is loaded, so a broken rule or catalog cannot get in
-/// the way.
+/// `lighthouse.toml` found upward from it, else `dir`. Nothing of the project
+/// is loaded, so a broken rule or catalog cannot get in the way.
 pub fn project_root(dir: &Path, config: Option<&Path>) -> PathBuf {
     let found = dir.ancestors().find(|dir| Config::file_in(dir).is_some());
     found.filter(|_| config.is_none()).unwrap_or(dir).to_owned()

@@ -76,8 +76,8 @@ impl Warm {
     }
 
     /// The project that `dir` belongs to, as [`Session::load`] (when
-    /// `required`) or [`Session::load_or_default`] reads it, loaded again only when what
-    /// it is made of changed.
+    /// `required`) or [`Session::load_or_default`] reads it, loaded again
+    /// only when what it is made of changed.
     pub fn session(
         &mut self,
         (dir, config): (&Path, Option<&Path>),

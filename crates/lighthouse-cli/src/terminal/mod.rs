@@ -123,7 +123,7 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
                 },
         } => Ok(u8::try_from(lighthouse_process::bridge(socket, *port, command)?).unwrap_or(1)),
         Command::Mcp => {
-            lighthouse_cli::mcp::serve()?;
+            lighthouse_cli::mcp::serve(dir?)?;
             Ok(0)
         }
         Command::Serve { idle, command } => {
