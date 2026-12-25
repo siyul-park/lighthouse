@@ -573,18 +573,13 @@ fn cwd_file_is_a_check_of_a_file_scope_rule_which_runs_for_one_file() {
         cwd: Cwd::File,
         ..Program::of(vec!["gcassert".to_owned(), "./...".to_owned()])
     };
-    assert_eq!(program.problem_in(Point::Check, SubjectKind::File), None);
+    assert_eq!(program.problem_in(SubjectKind::File), None);
     assert!(
         program
-            .problem_in(Point::Check, SubjectKind::Project)
+            .problem_in(SubjectKind::Project)
             .unwrap()
             .contains("`cwd: file`")
     );
     // A fix has the file of its finding, not the scope of the rule.
-    assert!(
-        program
-            .problem_in(Point::Fix, SubjectKind::File)
-            .unwrap()
-            .contains("`cwd: file`")
-    );
+    assert!(program.problem(Point::Fix).unwrap().contains("`cwd: file`"));
 }

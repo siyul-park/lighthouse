@@ -17,7 +17,7 @@ use lighthouse_model::{
 use lighthouse_plugin::{Error as PluginError, FixRequest, FixerManifest, ValuesRequest};
 use lighthouse_spec::{CelFix, Fix, FixKind, Rule};
 
-use crate::{Composition, Error};
+use crate::{Composition, Error, check::ByLanguage};
 
 /// The reason a fix gives when its expression returns no edit.
 const NO_EDIT: &str = "the fix proposes no edit";
@@ -27,16 +27,11 @@ const NO_EDIT: &str = "the fix proposes no edit";
 pub(crate) struct Fixer {
     meta: FixerManifest,
     description: String,
-    arms: Arc<Arms>,
-}
-
-/// The `cel` fixes of a rule by the languages they serve: the rule's own, and
-/// the one of each language that gives a block of its own, or a check whose
-/// variables the rule's fix would then read. A language whose fix is of
-/// another type has none here.
-struct Arms {
-    default: Option<Arm>,
-    languages: BTreeMap<String, Option<Arm>>,
+    /// The `cel` fixes by the languages they serve: the rule's own, and the one of
+    /// each language that gives a block of its own, or a check whose variables
+    /// the rule's fix would then read. A language whose fix is of another type
+    /// has none here.
+    arms: Arc<ByLanguage<Arm>>,
 }
 
 /// One `cel` fix, with how far what it proposes can be relied on.
@@ -44,21 +39,6 @@ struct Arm {
     fix: cel::EditsFixer,
     safety: Safety,
     requires: Requirements,
-}
-
-impl Arms {
-    fn of(&self, language: &str) -> Option<&Arm> {
-        match self.languages.get(language) {
-            Some(own) => own.as_ref(),
-            None => self.default.as_ref(),
-        }
-    }
-
-    fn all(&self) -> impl Iterator<Item = &Arm> {
-        self.default
-            .iter()
-            .chain(self.languages.values().filter_map(Option::as_ref))
-    }
 }
 
 impl Fixer {
@@ -91,7 +71,7 @@ impl Fixer {
                 languages.insert(id.clone(), arm(rule.fix_in(id), Some(id))?);
             }
         }
-        let arms = Arms { default, languages };
+        let arms = ByLanguage { default, languages };
         if arms.all().next().is_none() {
             return Ok(None);
         }

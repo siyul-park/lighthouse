@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Block, CelCheck, CheckBlock, Env, Point, Program, SubjectKind, block::capabilities, glob_set,
+    Block, CelCheck, CheckBlock, Env, Program, SubjectKind, block::capabilities, glob_set,
 };
 
 /// An external program that checks files, by the process contract. Its
@@ -86,7 +86,7 @@ impl CheckBlock for CommandCheck {
     /// The first problem with the command, described.
     fn problem(&self, _cel: &Env, subject: SubjectKind) -> Option<String> {
         self.program
-            .problem_in(Point::Check, subject)
+            .problem_in(subject)
             .map(|why| format!("check: {why}"))
             .or_else(|| {
                 glob_set(&self.files)

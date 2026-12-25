@@ -281,11 +281,11 @@ impl Program {
         self.problem_for(point, false)
     }
 
-    /// The first problem with the program bound at `point`, described, for a
-    /// rule about `subject`: a check of a `file` rule is run for one
-    /// file, which `cwd: file` needs. A fix has the file of its finding.
-    pub fn problem_in(&self, point: Point, subject: SubjectKind) -> Option<String> {
-        self.problem_for(point, point == Point::Check && subject == SubjectKind::File)
+    /// The first problem with the program as the check of a rule about
+    /// `subject`, described: a check of a `file` rule is run for one file,
+    /// which `cwd: file` needs.
+    pub fn problem_in(&self, subject: SubjectKind) -> Option<String> {
+        self.problem_for(Point::Check, subject == SubjectKind::File)
     }
 
     fn problem_for(&self, point: Point, file_scope: bool) -> Option<String> {

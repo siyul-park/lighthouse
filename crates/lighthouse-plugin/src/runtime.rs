@@ -2,11 +2,11 @@
 
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
 
-use lighthouse_graph::{Error, Graph};
+use lighthouse_graph::{Error, Graph, Locked};
 
 use crate::{Read, Registry, Workspace};
 
@@ -84,32 +84,32 @@ impl Runtime {
     /// What the rules that did not finish, or that said their answer is not to
     /// be kept, said since [`Runtime::forget_asked`].
     pub fn answers(&self) -> Asked {
-        locked(&self.asked).clone()
+        self.asked.locked().clone()
     }
 
     /// Records what the findings node `node` said.
     pub(crate) fn asked(&self, node: Read, said: Said) {
-        locked(&self.asked).insert(node, said);
+        self.asked.locked().insert(node, said);
     }
 
     /// Forgets what was asked: a run starts from nothing.
     pub fn forget_asked(&self) {
-        locked(&self.asked).clear();
-        locked(&self.failed).clear();
+        self.asked.locked().clear();
+        self.failed.locked().clear();
     }
 
     /// Has each node that did not finish say so again, once, without running:
     /// for a run that has asked it already.
     pub fn repeat_failures(&self) {
-        let asked = locked(&self.asked);
+        let asked = self.asked.locked();
         let failures = asked
             .iter()
             .filter_map(|(node, said)| Some((node.clone(), said.clone().err()?)));
-        locked(&self.failed).extend(failures);
+        self.failed.locked().extend(failures);
     }
 
     pub(crate) fn take_failure(&self, node: &Read) -> Option<String> {
-        locked(&self.failed).remove(node)
+        self.failed.locked().remove(node)
     }
 
     /// The rules and fixers the graph runs.
@@ -160,7 +160,3 @@ type OverlaidOf = fn(&Graph, &str) -> Result<Option<String>, Error>;
 /// How the text of a file is read through the graph, recording the file's
 /// content as a dependency; `None` for a file that is no text.
 type TextOf = fn(&Graph, &str) -> Result<Arc<Option<String>>, Error>;
-
-fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}

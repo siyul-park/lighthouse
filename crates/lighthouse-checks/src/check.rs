@@ -39,13 +39,34 @@ pub(crate) struct RuleChecker {
 /// (or a model block, which stands on one) is routed by language here; the
 /// command blocks are routed by their own [`CommandChecker`].
 struct Kinds {
-    /// The rule's own CEL block.
-    default: Option<Arc<CelChecker>>,
-    /// The CEL block of each language that gives a block of its own, `None`
-    /// when that block is no CEL one (a command, or a model nothing runs): the
-    /// rule's own then does not judge the language.
-    languages: BTreeMap<String, Option<Arc<CelChecker>>>,
+    cels: ByLanguage<Arc<CelChecker>>,
     command: Option<Arc<CommandChecker>>,
+}
+
+/// The blocks of one kind of a rule, by the language they serve: the rule's
+/// own, and the one of each language that gives a block of its own, `None`
+/// when that block is of another kind (or a model nothing runs): the rule's
+/// own then does not serve the language.
+pub(crate) struct ByLanguage<T> {
+    pub(crate) default: Option<T>,
+    pub(crate) languages: BTreeMap<String, Option<T>>,
+}
+
+impl<T> ByLanguage<T> {
+    /// The block that serves `language`.
+    pub(crate) fn of(&self, language: &str) -> Option<&T> {
+        match self.languages.get(language) {
+            Some(own) => own.as_ref(),
+            None => self.default.as_ref(),
+        }
+    }
+
+    /// Every block.
+    pub(crate) fn all(&self) -> impl Iterator<Item = &T> {
+        self.default
+            .iter()
+            .chain(self.languages.values().filter_map(Option::as_ref))
+    }
 }
 
 impl RuleChecker {
@@ -88,7 +109,7 @@ impl RuleChecker {
             None => None,
         };
         let kinds = Kinds::of(default, languages, command);
-        if kinds.cels().next().is_none() && kinds.command.is_none() {
+        if kinds.cels.all().next().is_none() && kinds.command.is_none() {
             return Ok(None);
         }
         let mut meta = checker_manifest(rule)
@@ -101,7 +122,7 @@ impl RuleChecker {
             }
         }
         let mut libraries = BTreeMap::new();
-        for cel in kinds.cels() {
+        for cel in kinds.cels.all() {
             libraries.extend(cel.libraries().clone());
         }
         let mut macro_source = serde_json::to_string(&rule.check).unwrap_or_default();
@@ -126,7 +147,7 @@ impl RuleChecker {
         // are made again every run, and so are those of a command that keeps a
         // secret in its environment.
         meta.tools = kinds.command.as_ref().map_or_else(Vec::new, |c| c.tools());
-        let uncached = kinds.cels().any(|rule| rule.after_suppression())
+        let uncached = kinds.cels.all().any(|rule| rule.after_suppression())
             || kinds
                 .command
                 .as_ref()
@@ -147,7 +168,7 @@ impl RuleChecker {
         selected: impl Fn(SubjectKind) -> bool,
     ) -> Option<(SubjectKind, Reads)> {
         let mut found: Option<(SubjectKind, Reads)> = None;
-        for (kind, reads) in self.kinds.cels().map(|rule| rule.reads()) {
+        for (kind, reads) in self.kinds.cels.all().map(|rule| rule.reads()) {
             if !selected(kind) {
                 continue;
             }
@@ -170,7 +191,7 @@ impl RuleChecker {
     /// directives runs once they are known, and the others before.
     fn cel(&self, ctx: &Context, configured: &Params) -> Result<Vec<Diagnostic>, PluginError> {
         let Some((file, _)) = ctx.file.filter(|_| self.meta.scope == RunScope::File) else {
-            return match &self.kinds.default {
+            return match &self.kinds.cels.default {
                 Some(rule) => rule.check(&self.meta, ctx, &self.resolved(configured, ctx)?, None),
                 None => Ok(Vec::new()),
             };
@@ -180,7 +201,8 @@ impl RuleChecker {
         if languages.is_empty() {
             let Some(rule) = self
                 .kinds
-                .cel_in(file.analysis_language())
+                .cels
+                .of(file.analysis_language())
                 .filter(|rule| rule.after_suppression() == late)
             else {
                 return Ok(Vec::new());
@@ -191,7 +213,8 @@ impl RuleChecker {
         for language in &languages {
             let Some(rule) = self
                 .kinds
-                .cel_in(language)
+                .cels
+                .of(language)
                 .filter(|rule| rule.after_suppression() == late)
             else {
                 continue;
@@ -239,17 +262,17 @@ impl Checker for RuleChecker {
     }
 
     fn reviews(&self) -> bool {
-        self.kinds.cels().any(|rule| rule.reviews())
+        self.kinds.cels.all().any(|rule| rule.reviews())
     }
 
     fn after_suppression(&self) -> bool {
-        self.kinds.cels().any(|rule| rule.after_suppression())
+        self.kinds.cels.all().any(|rule| rule.after_suppression())
     }
 
     fn before_suppression(&self) -> bool {
         self.kinds.command.is_some()
-            || self.kinds.cels().next().is_none()
-            || self.kinds.cels().any(|rule| !rule.after_suppression())
+            || self.kinds.cels.all().next().is_none()
+            || self.kinds.cels.all().any(|rule| !rule.after_suppression())
     }
 
     fn requirements_in(&self, language: &str) -> Cow<'_, Requirements> {
@@ -287,7 +310,8 @@ impl Checker for RuleChecker {
     fn reads_documents(&self) -> Vec<String> {
         let mut documents: Vec<String> = self
             .kinds
-            .cels()
+            .cels
+            .all()
             .flat_map(|rule| rule.reads_documents())
             .collect();
         documents.sort();
@@ -322,7 +346,7 @@ impl Checker for RuleChecker {
             _ => Vec::new(),
         };
         // What the model is asked is read only by a rule that has CEL to run.
-        if self.kinds.cels().next().is_some() {
+        if self.kinds.cels.all().next().is_some() {
             found.extend(self.cel(ctx, params)?);
         }
         Ok(found)
@@ -353,28 +377,15 @@ impl Kinds {
         let class = all.as_ref().map(class_of);
         let shared = |block: CelChecker| Arc::new(block.classed(class.as_deref()));
         Self {
-            default: default.map(shared),
-            languages: languages
-                .into_iter()
-                .map(|(language, block)| (language, block.map(shared)))
-                .collect(),
+            cels: ByLanguage {
+                default: default.map(shared),
+                languages: languages
+                    .into_iter()
+                    .map(|(language, block)| (language, block.map(shared)))
+                    .collect(),
+            },
             command,
         }
-    }
-
-    /// The CEL block that judges the files of `language`.
-    fn cel_in(&self, language: &str) -> Option<&Arc<CelChecker>> {
-        match self.languages.get(language) {
-            Some(own) => own.as_ref(),
-            None => self.default.as_ref(),
-        }
-    }
-
-    /// Every CEL block.
-    fn cels(&self) -> impl Iterator<Item = &Arc<CelChecker>> {
-        self.default
-            .iter()
-            .chain(self.languages.values().filter_map(Option::as_ref))
     }
 }
 
