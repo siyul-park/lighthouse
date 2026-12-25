@@ -132,21 +132,6 @@ pub(crate) struct Disk(Mutex<HashMap<String, Seen>>);
 /// The stat of a path and, once it was needed, its hash.
 type Seen = (Option<(u64, i64)>, Option<String>);
 
-impl Disk {
-    fn stat(&self, path: &str) -> Option<(u64, i64)> {
-        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let entry = seen.entry(path.to_owned());
-        entry.or_insert_with(|| (stat_of(path), None)).0
-    }
-
-    fn hash(&self, path: &str) -> String {
-        self.stat(path);
-        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let entry = seen.entry(path.to_owned()).or_default();
-        entry.1.get_or_insert_with(|| hash_of(path)).clone()
-    }
-}
-
 impl Read {
     /// What the host sees of the file at `path`.
     pub(crate) fn of(path: &str, disk: &Disk) -> Self {
@@ -171,6 +156,21 @@ impl Read {
             None => self.stat.is_some(),
             Some(_) => disk.hash(&self.path) != self.hash,
         }
+    }
+}
+
+impl Disk {
+    fn hash(&self, path: &str) -> String {
+        self.stat(path);
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = seen.entry(path.to_owned()).or_default();
+        entry.1.get_or_insert_with(|| hash_of(path)).clone()
+    }
+
+    fn stat(&self, path: &str) -> Option<(u64, i64)> {
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = seen.entry(path.to_owned());
+        entry.or_insert_with(|| (stat_of(path), None)).0
     }
 }
 
