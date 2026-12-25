@@ -1,7 +1,7 @@
 //! What the judgments on a finding do to it now. The judgment that stands is
-//! picked from the records of the judgment log, and compared with the finding as the current run saw it, so a clone that holds
-//! only the log applies a committed judgment the same as the machine that
-//! recorded it.
+//! picked from the records of the judgment log, and compared with the finding
+//! as the current run saw it, so a clone that holds only the log applies a
+//! committed judgment the same as the machine that recorded it.
 
 use std::collections::BTreeMap;
 
