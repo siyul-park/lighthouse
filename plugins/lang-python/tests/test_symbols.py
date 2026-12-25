@@ -4,6 +4,7 @@ import unittest
 from lang_python.symbols import (
     FileDecls,
     Origin,
+    blocks,
     bound_names,
     dotted,
     executable,
@@ -94,6 +95,11 @@ class ExpressionTests(unittest.TestCase):
         self.assertTrue(has_decorator(node, "plain"))
         self.assertFalse(has_decorator(node, "b"))
         self.assertFalse(has_decorator(statement("def g(): ...\n"), "plain"))
+
+    def test_blocks(self):
+        node = ast.parse("try:\n    a\nexcept E:\n    b\nfinally:\n    c\n").body[0]
+        self.assertEqual([name for name, _ in blocks(node)], ["body", "orelse", "finalbody", "handlers"])
+        self.assertEqual(list(blocks(ast.parse("x = a if b else c").body[0])), [])
 
     def test_walk_flat(self):
         body = ast.parse(

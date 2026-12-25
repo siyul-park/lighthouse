@@ -4,52 +4,39 @@ import ast
 import copy
 import hashlib
 
-from lang_python.symbols import walk_flat
+from lang_python.symbols import FUNCTION_NODES, blocks, is_docstring, walk_flat
 
 
-class _Bare(ast.NodeTransformer):
-    """Empties the body of every function the module declares, and of every method but for the statements that set
-    a field (`self.name = value`): a field a method declares is a member of its class, and the value gives its type.
-    A function keeps its decorators, parameters and annotations."""
+def _bare(node: ast.AST, in_class: bool = False) -> ast.AST:
+    """The node as the interface has it: the body of every function emptied, and of every method but for the
+    statements that set a field (`self.name = value`), as a field a method declares is a member of its class and the
+    value gives its type. A function keeps its decorators, parameters and annotations. The node is a new one, which
+    shares with the tree what stays as it was."""
+    if isinstance(node, FUNCTION_NODES):
+        changed = {"body": _fields(node) if in_class else [ast.Pass()]}
+    else:
+        in_class = in_class or isinstance(node, ast.ClassDef)
+        changed = {name: [_bare(child, in_class) for child in block] for name, block in blocks(node)}
+        if isinstance(node, (ast.Module, ast.ClassDef)):
+            changed["body"] = _undocumented(changed["body"])
+        if not changed:
+            return node
+    bare = copy.copy(node)
+    for name, value in changed.items():
+        setattr(bare, name, value)
+    return bare
 
-    def __init__(self) -> None:
-        self._in_class = False
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
-        node.body = self._fields(node) if self._in_class else [ast.Pass()]
-        return node
-
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AST:
-        node.body = self._fields(node) if self._in_class else [ast.Pass()]
-        return node
-
-    def visit_Module(self, node: ast.Module) -> ast.AST:
-        node.body = _undocumented(node.body)
-        return self.generic_visit(node)
-
-    def visit_ClassDef(self, node: ast.ClassDef) -> ast.AST:
-        node.body = _undocumented(node.body)
-        outer, self._in_class = self._in_class, True
-        try:
-            return self.generic_visit(node)
-        finally:
-            self._in_class = outer
-
-    @staticmethod
-    def _fields(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.stmt]:
-        """The statements of a method that set an attribute of its first parameter, in order."""
-        first = node.args.args[0].arg if node.args.args else None
-        kept = [stmt for stmt in walk_flat(node.body) if first is not None and _sets(stmt, first)]
-        return kept or [ast.Pass()]
+def _fields(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.stmt]:
+    """The statements of a method that set an attribute of its first parameter, in order."""
+    first = node.args.args[0].arg if node.args.args else None
+    kept = [stmt for stmt in walk_flat(node.body) if first is not None and _sets(stmt, first)]
+    return kept or [ast.Pass()]
 
 
 def _undocumented(body: list[ast.stmt]) -> list[ast.stmt]:
     """The statements without the docstring that leads them: it is a fact of the fragment, not of the interface."""
-    first = body[0] if body else None
-    documented = (
-        isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
-    )
-    return body[1:] or [ast.Pass()] if documented else body
+    return body[1:] or [ast.Pass()] if body and is_docstring(body[0]) else body
 
 
 def _sets(stmt: ast.stmt, receiver: str) -> bool:
@@ -66,5 +53,5 @@ def digest(tree: ast.Module | None, text: str) -> str:
     if tree is None:
         data = text
     else:
-        data = ast.dump(_Bare().visit(copy.deepcopy(tree)), include_attributes=False)
+        data = ast.dump(_bare(tree), include_attributes=False)
     return hashlib.sha256(data.encode("utf-8", "surrogatepass")).hexdigest()
