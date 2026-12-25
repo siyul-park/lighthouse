@@ -27,7 +27,7 @@ pub(super) fn flags(
     rules: &[Decided<'_>],
     attributes: &AttributeParams,
 ) -> Result<BTreeMap<String, Vec<usize>>, String> {
-    let shapes = enumerate(language, alphabet, bound).map_err(|why| why.to_string())?;
+    let shapes = enumerate(language, alphabet, bound);
     let scratch = Scratch::render(language, alphabet, &shapes).map_err(|why| why.to_string())?;
     let rules: Vec<(&Rule, Option<&Map<String, Value>>)> = rules
         .iter()

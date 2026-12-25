@@ -110,7 +110,7 @@ impl<'a> Oracle<'a> {
         let params = resolved(language, &attributes)?;
         let alphabet = Alphabet::of(language, &pairs, &params)?;
         let registry = (self.registry)();
-        let shapes = enumerate(language, alphabet, bound)?;
+        let shapes = enumerate(language, alphabet, bound);
         let provenance = Provenance {
             renderer: Scratch::digest(language, alphabet, &shapes),
             provider: run::provider(&registry),

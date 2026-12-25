@@ -29,10 +29,6 @@ use nogood::{Assumption, Env, Label, hitting_sets, is_minimal_hitting};
 pub use oracle::{Cell, Oracle, Searched};
 pub(crate) use scratch::Scratch;
 
-/// The largest bound the enumeration offers. It grows with the factorial of
-/// the size, and the oracle's claim is only ever "no witness up to the bound".
-const MAX_BOUND: usize = 3;
-
 /// The prefix of the rules that read test files: the alphabet then holds
 /// tests that name a declaration.
 const TESTING_PREFIX: &str = "testing/";
@@ -153,8 +149,6 @@ pub enum Incomplete {
     },
     /// The params of the rule do not resolve.
     Params { rule: String, reason: String },
-    /// The bound is above [`MAX_BOUND`].
-    Bound(usize),
     /// The rule (by its key) flags no arrangement differently on any shape
     /// of up to `bound` declarations: the alphabet cannot show the order it
     /// asks.
@@ -190,7 +184,6 @@ impl Incomplete {
             Self::Params { rule, reason } => {
                 format!("the params of `{}` do not resolve: {reason}", name(rule))
             }
-            Self::Bound(bound) => format!("a bound of {bound} is above {MAX_BOUND}"),
             Self::Insensitive { rule, bound } => format!(
                 "`{}` flags no arrangement differently on any shape of up to {bound} \
                  declarations: the alphabet cannot show the order it asks",
@@ -444,15 +437,9 @@ impl Shape {
 
 /// Every shape of up to `bound` declarations (tests included) once up to
 /// renaming, smallest first: fewest declarations, then fewest edges, then in
-/// the order of the values.
-fn enumerate(
-    language: Language,
-    alphabet: Alphabet,
-    bound: usize,
-) -> Result<Vec<Shape>, Incomplete> {
-    if bound > MAX_BOUND {
-        return Err(Incomplete::Bound(bound));
-    }
+/// the order of the values. Their number grows with the factorial of `bound`,
+/// and the oracle's claim is only ever "no witness up to the bound".
+fn enumerate(language: Language, alphabet: Alphabet, bound: usize) -> Vec<Shape> {
     let mut multisets = Vec::new();
     collect_multisets(
         &alphabet.labels(language),
@@ -467,7 +454,7 @@ fn enumerate(
         .collect();
     let mut shapes: Vec<Shape> = shapes.into_iter().collect();
     shapes.sort_by_key(|shape| (shape.size(), shape.edges.len()));
-    Ok(shapes)
+    shapes
 }
 
 /// Every non-empty multiset of labels that fits `budget`, each as a sorted
