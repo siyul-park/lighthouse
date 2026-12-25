@@ -606,13 +606,12 @@ fn another_build_computes_the_units_and_their_apis_again() {
         };
         Graph::open(&dir.path().join("graph.db"), options).unwrap()
     };
-    let every = ("go".to_owned(), EVERY.to_owned());
-    let fragments = [spec("a", &["f"]).fragment("p0.go")];
+    let unit = ("rust".to_owned(), "p0.rs".to_owned());
+    let every = ("rust".to_owned(), EVERY.to_owned());
+    let fragments = [spec("a", &["f"]).fragment("p0.rs")];
     let ran = |graph: &mut Graph| {
         set_units(graph, &fragments).unwrap();
-        graph
-            .query(&UNIT, &("go".to_owned(), "p0.go".to_owned()))
-            .unwrap();
+        graph.query(&UNIT, &unit).unwrap();
         graph.query(&API, &every).unwrap();
         graph.commit().unwrap();
         graph.take_executed()
@@ -620,7 +619,14 @@ fn another_build_computes_the_units_and_their_apis_again() {
     ran(&mut open("one"));
     let again = ran(&mut open("two")).join("\n");
 
-    for kind in ["units(", "settings(", "unit(", "api("] {
-        assert!(again.contains(kind), "{kind} was kept: {again}");
+    let ran_again = [
+        "units(",
+        "settings(",
+        "unit(",
+        r#"api(("rust", "*"))"#,
+        r#"api(("rust", "p0.rs"))"#,
+    ];
+    for query in ran_again {
+        assert!(again.contains(query), "{query} was kept: {again}");
     }
 }
