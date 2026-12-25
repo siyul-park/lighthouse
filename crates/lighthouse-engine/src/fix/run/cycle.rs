@@ -118,16 +118,17 @@ impl Orchestrator<'_> {
         let mut rules: Vec<String> = self
             .applied
             .iter()
+            .map(|a| &a.report)
             .filter(|a| a.round > since && a.files.contains(file))
             .map(|a| a.rule_id.clone())
             .collect();
         rules.sort_unstable();
         rules.dedup();
         self.overlays.insert(file.clone(), text);
-        for fix in self.applied.iter_mut().filter(|a| a.round > kept) {
-            fix.files.retain(|f| f != file);
+        for a in self.applied.iter_mut().filter(|a| a.report.round > kept) {
+            a.report.files.retain(|f| f != file);
         }
-        self.applied.retain(|a| !a.files.is_empty());
+        self.applied.retain(|a| !a.report.files.is_empty());
         self.trail.frozen.insert(file.clone());
         self.notices.push(format!(
             "stopped: the fixes of {} undo each other in {}; kept its text of round {kept}, with the fewest errors",

@@ -19,7 +19,7 @@ use super::{
     super::preview::preview_of,
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, FixedBy},
-    Orchestrator, Previewable,
+    Applied, Orchestrator, Previewable,
     blame::Blame,
     displaced::{displaced, moved_files, unordered},
     settle::{Joined, fold},
@@ -275,17 +275,20 @@ impl Orchestrator<'_> {
                     .previewable
                     .get(&p.fingerprint)
                     .and_then(|standing| standing.shown.clone().ok().flatten());
-                self.applied.push(AppliedFix {
-                    fingerprint: p.fingerprint.clone(),
-                    fix: self.changes,
-                    rule_id: p.rule_id.clone(),
-                    fixer: p.fixer.clone(),
-                    description: p.description.clone(),
-                    safety: p.safety,
-                    files: files.clone(),
-                    round,
-                    preview,
-                    follow_up: false,
+                self.applied.push(Applied {
+                    report: AppliedFix {
+                        fingerprint: p.fingerprint.clone(),
+                        fix: self.changes,
+                        rule_id: p.rule_id.clone(),
+                        fixer: p.fixer.clone(),
+                        description: p.description.clone(),
+                        safety: p.safety,
+                        files: files.clone(),
+                        round,
+                        preview,
+                        follow_up: false,
+                    },
+                    proposal: p.clone(),
                 });
             }
         }

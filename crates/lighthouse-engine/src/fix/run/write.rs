@@ -18,7 +18,7 @@ use super::{
     super::model::{self, Class, Event},
     super::propose::Proposal,
     super::{AppliedFix, DeclinedFix, EditUsage, FileChange, FixReport, FixedBy},
-    Orchestrator,
+    Applied, Orchestrator,
 };
 use crate::{Error, Outcome};
 
@@ -101,10 +101,15 @@ impl Orchestrator<'_> {
             self.notices
                 .push(format!("{} was not written: {why}", path.display()));
         }
-        let (kept, undone): (Vec<AppliedFix>, Vec<AppliedFix>) = std::mem::take(&mut self.applied)
+        let (kept, undone): (Vec<Applied>, Vec<Applied>) = std::mem::take(&mut self.applied)
             .into_iter()
-            .partition(|a| !a.files.iter().any(|f| skipped.contains_key(f)));
-        for fix in undone.iter().filter(|a| a.fixer == FixedBy::Model) {
+            .partition(|a| !a.report.files.iter().any(|f| skipped.contains_key(f)));
+        let kept: Vec<AppliedFix> = kept.into_iter().map(|a| a.report).collect();
+        for fix in undone
+            .iter()
+            .map(|a| &a.report)
+            .filter(|a| a.fixer == FixedBy::Model)
+        {
             self.proposer
                 .note_model(&fix.rule_id, Event::Declined(Class::RolledBack));
         }
@@ -118,7 +123,11 @@ impl Orchestrator<'_> {
         self.declined
             .retain(|fingerprint, _| still.contains(fingerprint));
         // A follow-up is not for a finding of the user: nothing is left to decline.
-        for fix in undone.into_iter().filter(|a| !a.follow_up) {
+        for Applied {
+            report: fix,
+            proposal,
+        } in undone.into_iter().filter(|a| !a.report.follow_up)
+        {
             let why = fix
                 .files
                 .iter()
@@ -130,8 +139,8 @@ impl Orchestrator<'_> {
                 DeclinedFix {
                     fingerprint: fix.fingerprint,
                     rule_id: fix.rule_id,
-                    file: fix.files.first().cloned().unwrap_or_default(),
-                    line: 0,
+                    file: proposal.file,
+                    line: proposal.line,
                     reason: format!("not written: the file {why}"),
                 },
             );
@@ -210,7 +219,7 @@ impl Orchestrator<'_> {
     fn skip_whole_fixes(&self, skipped: &mut BTreeMap<PathBuf, String>) {
         loop {
             let mut grew = false;
-            for fix in &self.applied {
+            for fix in self.applied.iter().map(|a| &a.report) {
                 let Some(why) = fix.files.iter().find_map(|f| skipped.get(f)).cloned() else {
                     continue;
                 };

@@ -46,7 +46,7 @@ pub(super) struct Orchestrator<'e> {
     original: BTreeMap<PathBuf, (String, String)>,
     /// The texts each file passed through, to stop an oscillation.
     trail: Trail,
-    applied: Vec<AppliedFix>,
+    applied: Vec<Applied>,
     /// The changes numbered so far, the number of [`AppliedFix::fix`].
     changes: usize,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
@@ -65,6 +65,12 @@ pub(super) struct Orchestrator<'e> {
     timings: FixTimings,
     /// The round the checks being made belong to.
     round: usize,
+}
+
+/// The fix of one finding that stands applied in the texts of the run.
+struct Applied {
+    report: AppliedFix,
+    proposal: Proposal,
 }
 
 /// A fix that stands applied in the texts of the run.

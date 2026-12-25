@@ -101,13 +101,13 @@ impl Orchestrator<'_> {
         let since = &self.applied[trial.applied..];
         let standing: BTreeSet<&Fingerprint> = since
             .iter()
-            .filter(|a| !a.follow_up)
-            .map(|a| &a.fingerprint)
+            .filter(|a| !a.report.follow_up)
+            .map(|a| &a.report.fingerprint)
             .collect();
         let followed: BTreeSet<&PathBuf> = since
             .iter()
-            .filter(|a| a.follow_up)
-            .flat_map(|a| &a.files)
+            .filter(|a| a.report.follow_up)
+            .flat_map(|a| &a.report.files)
             .collect();
         group
             .iter()
@@ -124,6 +124,7 @@ impl Orchestrator<'_> {
     fn withdraw_previews(&mut self, trial: Trial, shown: &mut Vec<(Fingerprint, PreviewedFix)>) {
         let fingerprints: Vec<Fingerprint> = self.applied[trial.applied..]
             .iter()
+            .map(|a| &a.report)
             .filter(|a| !a.follow_up)
             .filter(|a| {
                 self.previewable
@@ -157,7 +158,7 @@ impl Orchestrator<'_> {
         since.len() == wanted.len()
             && since
                 .iter()
-                .all(|a| !a.follow_up && wanted.contains(&a.fingerprint))
+                .all(|a| !a.report.follow_up && wanted.contains(&a.report.fingerprint))
     }
 
     /// Puts the run back as it was at `trial`, as if the group was not tried.

@@ -18,7 +18,7 @@ use super::{
     super::model::{Class, Event},
     super::propose::Proposal,
     super::{DeclinedFix, FixedBy, PreviewedFix},
-    Orchestrator, Previewable,
+    Applied, Orchestrator, Previewable,
 };
 use crate::{Outcome, Overlays};
 
@@ -46,7 +46,9 @@ impl Orchestrator<'_> {
 
     /// Whether a fix by a model stands.
     pub(super) fn has_model_fix(&self) -> bool {
-        self.applied.iter().any(|a| a.fixer == FixedBy::Model)
+        self.applied
+            .iter()
+            .any(|a| a.report.fixer == FixedBy::Model)
     }
 
     /// The proposals of one link of the chain, less those made over texts that
@@ -108,8 +110,8 @@ impl Orchestrator<'_> {
         let newest = self
             .applied
             .iter()
-            .filter(|a| a.fixer == FixedBy::Model)
-            .filter_map(|a| links.get(&a.fingerprint))
+            .filter(|a| a.report.fixer == FixedBy::Model)
+            .filter_map(|a| links.get(&a.report.fingerprint))
             .max()
             .copied();
         let Some((newest, mark)) = newest.and_then(|n| Some((n, marks.get(&n)?))) else {
@@ -119,11 +121,14 @@ impl Orchestrator<'_> {
         self.original.clone_from(&mark.original);
         let (undone, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.applied)
             .into_iter()
-            .partition(|a| a.fixer == FixedBy::Model && links.get(&a.fingerprint) == Some(&newest));
+            .partition(|a| {
+                a.report.fixer == FixedBy::Model
+                    && links.get(&a.report.fingerprint) == Some(&newest)
+            });
         self.applied = rest;
         self.forget_follow_ups(mark.applied);
         let reason = format!("rolled back: {why}");
-        for fix in &undone {
+        for Applied { report: fix, .. } in &undone {
             self.previewable.remove(&fix.fingerprint);
             self.proposer
                 .note_model(&fix.rule_id, Event::Declined(Class::RolledBack));
@@ -146,7 +151,7 @@ impl Orchestrator<'_> {
         }
         let files: Vec<String> = undone
             .iter()
-            .flat_map(|fix| &fix.files)
+            .flat_map(|a| &a.report.files)
             .map(|f| f.display().to_string())
             .collect::<BTreeSet<_>>()
             .into_iter()
@@ -162,7 +167,7 @@ impl Orchestrator<'_> {
         let mut at = 0;
         self.applied.retain(|a| {
             at += 1;
-            at <= applied || !a.follow_up
+            at <= applied || !a.report.follow_up
         });
     }
 
@@ -177,11 +182,11 @@ impl Orchestrator<'_> {
         let withheld = self.applied.split_off(mark.applied);
         // The findings each change is for.
         let mut shared: BTreeMap<usize, Vec<Fingerprint>> = BTreeMap::new();
-        for fix in &withheld {
+        for Applied { report: fix, .. } in &withheld {
             let findings = shared.entry(fix.fix).or_default();
             findings.push(fix.fingerprint.clone());
         }
-        for fix in withheld {
+        for Applied { report: fix, .. } in withheld {
             let model = fix.fixer == FixedBy::Model;
             match self.previewable.remove(&fix.fingerprint) {
                 Some(Previewable {

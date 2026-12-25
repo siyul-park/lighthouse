@@ -32,7 +32,7 @@ use super::{
     super::preview::preview_of,
     super::propose::{Phase, Proposal, Taking},
     super::{AppliedFix, FixedBy},
-    Orchestrator,
+    Applied, Orchestrator,
     blame::Blame,
     rollback::{close_over, kept_proposals, worse},
 };
@@ -367,17 +367,20 @@ impl Orchestrator<'_> {
                 None
             };
             self.changes += 1;
-            self.applied.push(AppliedFix {
-                fix: self.changes,
-                fingerprint: p.fingerprint,
-                rule_id: p.rule_id,
-                fixer: p.fixer,
-                description: p.description,
-                safety: p.safety,
-                files,
-                round,
-                preview,
-                follow_up: true,
+            self.applied.push(Applied {
+                report: AppliedFix {
+                    fix: self.changes,
+                    fingerprint: p.fingerprint.clone(),
+                    rule_id: p.rule_id.clone(),
+                    fixer: p.fixer.clone(),
+                    description: p.description.clone(),
+                    safety: p.safety,
+                    files,
+                    round,
+                    preview,
+                    follow_up: true,
+                },
+                proposal: p,
             });
         }
     }
