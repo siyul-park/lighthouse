@@ -28,6 +28,15 @@ fn check(dir: &TempDir, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 
+/// The report of a check that records its findings: only those have a brief.
+fn recorded(dir: &TempDir) -> Value {
+    let out = lighthouse(dir.path())
+        .args(["check", "--format", "json"])
+        .output()
+        .unwrap();
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
 fn group(report: &Value, rule: &str) -> Value {
     report["groups"]
         .as_array()
@@ -100,15 +109,16 @@ fn an_unsafe_fix_is_marked_with_whether_it_is_written_and_a_brief() {
             .unwrap()
             .starts_with("lighthouse check --fix --rule ")
     );
-    assert_eq!(group["brief"], true, "an unsafe fix has a brief");
+    assert!(group.get("brief").is_none(), "nothing is recorded: {group}");
+    let kept = self::group(&recorded(&dir), "design/no-noise-comment");
+    assert_eq!(kept["brief"], true, "an unsafe fix has a brief");
     assert_eq!(instance(&group).as_array().unwrap().len(), 3, "{group}");
 }
 
 #[test]
 fn a_finding_without_a_fix_has_a_brief() {
     let dir = project(DOC);
-    let plain = report(&dir, &[]);
-    let undocumented = group(&plain, "design/exported-doc");
+    let undocumented = group(&recorded(&dir), "design/exported-doc");
     assert_eq!(instance(&undocumented).as_array().unwrap().len(), 3);
     assert!(undocumented.get("fix").is_none());
     assert_eq!(

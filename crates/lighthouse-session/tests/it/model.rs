@@ -332,6 +332,42 @@ fn attach() {
 }
 
 #[test]
+fn attach_a_model_this_project_cannot_load() {
+    // The labels come from another repository, so the model trained on them
+    // lies in that one's store and not in the project that would bind it.
+    let dir = declared();
+    labelled(dir.path());
+    let other = declared();
+    labelled(other.path());
+    let mut asked = request(dir.path(), None);
+    asked.labelling.repos = vec![Repo::parse(&format!("r={}", other.path().display())).unwrap()];
+    let trained = lighthouse_session::model::train(&TrainRequest {
+        rule: RULE.to_owned(),
+        model: Some("fake/m1".to_owned()),
+        from_model: None,
+        labelling: asked.labelling.clone(),
+    })
+    .unwrap();
+    asked.model = Some(format!(
+        "fake/m1@{}",
+        trained.result.unwrap().result_files[0]
+    ));
+
+    let done = lighthouse_session::model::attach(&asked, kim()).unwrap();
+
+    assert!(done.revision.is_none());
+    let [reason] = done.reasons.as_slice() else {
+        panic!("{:?}", done.reasons);
+    };
+    assert!(reason.contains("model rebuild"), "{reason}");
+    assert!(
+        lighthouse_session::model::bound_models(&session(dir.path()), &[])
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
 fn detach() {
     let dir = declared();
     labelled(dir.path());

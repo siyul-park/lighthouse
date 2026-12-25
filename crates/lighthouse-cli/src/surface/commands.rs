@@ -453,8 +453,10 @@ pub enum ModelCommand {
     /// `Revision` to the judgment log only when it meets the evaluation
     /// policy, loses no recall, newly fails none of the rule's examples
     /// that should pass, and decides a labelled subject the check leaves for
-    /// review. Otherwise it exits 1 with the reasons and writes nothing; there
-    /// is no way to force it. The next `check` asks the model first.
+    /// review, and this project can ask it: a model trained into another
+    /// repository's store is not there. Otherwise it exits 1 with the reasons
+    /// and writes nothing; there is no way to force it. The next `check` asks
+    /// the model first.
     #[command(after_long_help = ATTACH_EXAMPLES)]
     Attach {
         #[command(flatten)]
