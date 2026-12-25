@@ -21,6 +21,12 @@ impl Records {
         log::read(&Store::log_path_in(root))
     }
 
+    /// What the reader skipped: a last line cut short, a suppression that
+    /// goes with no judgment.
+    pub fn notices(&self) -> &[String] {
+        &self.notices
+    }
+
     /// The latest revision of `rule` (its uid, else its name), in log order.
     pub fn latest(&self, rule: &str) -> Option<&RevisionRecord> {
         self.revisions

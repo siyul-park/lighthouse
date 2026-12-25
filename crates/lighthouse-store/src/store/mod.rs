@@ -447,9 +447,16 @@ impl Log {
         lines: &[String],
     ) -> Result<(), Error> {
         log::append(&self.path, lines)?;
-        self.read.take();
-        // What the reader skipped may be gone now: the log is read again.
-        if records.notices.is_empty() {
+        let Some(before) = self.read.take() else {
+            return Ok(());
+        };
+        let added: usize = lines.iter().map(|line| line.len() + 1).sum();
+        let now = Stamp::of(&self.path);
+        // The log is read again if it grew by more or less than these lines,
+        // as after a `git pull` meanwhile, or if the reader skipped something
+        // that may be gone now.
+        if now.len() == before.stamp.len() + added as u64 && records.notices.is_empty() {
+            drop(before);
             let judgments = &mut Arc::make_mut(&mut records).judgments;
             if judgments.iter().all(|j| j.id != record.id) {
                 let at = judgments.partition_point(|j| {
@@ -459,7 +466,7 @@ impl Log {
                 judgments.insert(at, record.clone());
             }
             *self.read.borrow_mut() = Some(Read {
-                stamp: Stamp::of(&self.path),
+                stamp: now,
                 at: None,
                 records,
             });
@@ -482,6 +489,11 @@ impl Read {
 }
 
 impl Stamp {
+    /// The size of the log, nothing if there is none.
+    fn len(&self) -> u64 {
+        self.0.map_or(0, |(len, _)| len)
+    }
+
     fn of(log: &Path) -> Self {
         Self(
             fs::metadata(log)

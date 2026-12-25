@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_model::ModelRef;
 use lighthouse_spec::Catalog;
+use lighthouse_store::Records;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -101,16 +102,20 @@ pub fn remote_bound(session: &Session) -> bool {
 /// The model each rule is bound to by an approved revision, by rule
 /// id.
 pub(crate) fn attached(root: &Path, catalog: &Catalog) -> Result<BTreeMap<String, String>> {
-    let records = lighthouse_store::Records::read(root)?;
+    Ok(bound_ids(&Records::read(root)?, catalog))
+}
+
+/// [`attached`] of records already read.
+pub(crate) fn bound_ids(records: &Records, catalog: &Catalog) -> BTreeMap<String, String> {
     let named = |key: &str| {
         catalog
             .rules()
             .find(|d| d.is_key(key))
             .map(|d| d.id().to_owned())
     };
-    Ok(records
+    records
         .attached()
         .into_iter()
         .filter_map(|(rule, model)| Some((named(&rule)?, model)))
-        .collect())
+        .collect()
 }

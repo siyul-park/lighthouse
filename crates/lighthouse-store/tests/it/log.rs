@@ -746,6 +746,26 @@ fn a_store_holds_of_its_own_judgments_what_a_new_one_reads() {
 }
 
 #[test]
+fn a_line_that_lands_while_a_store_judges_is_not_lost_to_it() {
+    let findings = [
+        observed("f1", "design/a", "a.go"),
+        observed("f2", "design/a", "b.go"),
+    ];
+    let other = clone_with(&findings, &[("f2", Judgment::Pass)]);
+    let dir = clone_with(&findings, &[]);
+    let mut judging = Store::open(dir.path()).unwrap();
+    let pulled = log_of(other.path());
+    judging
+        .resolve(&review("f1", Judgment::Pass), |finding| {
+            // What a `git pull` does: it takes no lock of the store.
+            fs::write(Store::log_path_in(dir.path()), &pulled).unwrap();
+            stamp("sem1")(finding)
+        })
+        .unwrap();
+    assert_eq!(judging.history("f2").unwrap().len(), 1);
+}
+
+#[test]
 fn prune_keeps_a_finding_another_store_judged_meanwhile() {
     let findings = [observed("f1", "design/a", "a.go")];
     let dir = clone_with(&findings, &[]);

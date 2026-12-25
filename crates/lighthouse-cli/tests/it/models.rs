@@ -303,6 +303,19 @@ fn a_log_that_cannot_be_read_is_told_where_attached_models_are_looked_up() {
 }
 
 #[test]
+fn a_log_line_cut_short_is_told_by_a_check_that_keeps_nothing() {
+    let dir = project(&bound());
+    write(&dir, ".lighthouse/judgments.jsonl", "{\"apiVersion\":");
+    let checked = lighthouse(dir.path())
+        .env("HOME", dir.path())
+        .args(["check", "--no-store", "--no-cache", "--format", "json"])
+        .output()
+        .unwrap();
+    let told = String::from_utf8_lossy(&checked.stderr);
+    assert!(told.contains("is cut short"), "{told}");
+}
+
+#[test]
 fn recorded_model_labels_are_judgments_attributed_to_the_model() {
     let dir = project(&bound());
     lighthouse(dir.path())
