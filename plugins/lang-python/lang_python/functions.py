@@ -3,7 +3,7 @@
 import ast
 
 from lang_python.symbols import FUNCTION_NODES, Decl, dotted, has_decorator, is_docstring, is_dunder
-from lang_python.project import DeclVal, Model, ParsedFile, Resolver, Scope, has_name, resolver_of, unwrap_annotation
+from lang_python.project import DeclVal, Model, ParsedFile, Resolver, Scope, resolver_of, unwrap_annotation
 from lang_python.visibility import Reach
 from lang_python.flow import FlowWalker
 from lang_python.sdk.wire import FunctionSummary, Signature, TypeRef
@@ -234,7 +234,7 @@ class Functions:
             return decl.name in MODULE_HOOKS
         if decl.kind != "method" or decl.owner is None or decl.name in NO_OVERRIDE or node is None:
             return False
-        if is_dunder(decl.name) or has_name(node, "override"):
+        if is_dunder(decl.name) or has_decorator(node, "override"):
             return True
         return self._overrides(decl) or self._satisfies_protocol(decl)
 

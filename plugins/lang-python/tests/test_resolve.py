@@ -1,16 +1,17 @@
 import ast
 import unittest
+from unittest import mock
 
 from lang_python.project import (
     DeclVal,
     InstanceVal,
     ModuleVal,
     constants,
-    has_name,
     resolver_of,
     static_all,
     unwrap_annotation,
 )
+from lang_python.project import resolve
 from tests.support import index, model_of
 
 FILES = {
@@ -102,6 +103,10 @@ class ResolverTests(unittest.TestCase):
         self.assertEqual(world.resolver.module_attribute(package, "core").loc.module, "pkg/core")
         self.assertIsNone(world.resolver.module_attribute(package, "missing"))
         self.assertIsNone(world.resolver.module_attribute(ModuleVal("os", None), "path"))
+
+    def test_resolver_exported(self):
+        self.assertEqual(World("pkg/extra.py").resolver.exported, {"helper"})
+        self.assertIsNone(World("app.py").resolver.exported)
 
     def test_resolver_star_value(self):
         resolver = World("pkg/core.py").resolver
@@ -198,14 +203,21 @@ class ResolverTests(unittest.TestCase):
         self.assertEqual(result["incomplete"], [])
 
 
-class AnnotationTests(unittest.TestCase):
-    def test_has_name(self):
-        node = ast.parse("@a.b.cached\n@plain(1)\ndef f(): ...\n").body[0]
-        self.assertTrue(has_name(node, "cached"))
-        self.assertTrue(has_name(node, "plain"))
-        self.assertFalse(has_name(node, "a"))
-        self.assertFalse(has_name(ast.parse("x = 1").body[0], "plain"))
+class CostTests(unittest.TestCase):
+    def test_a_files_all_is_read_once_however_many_names_ask_a_star_import(self):
+        def reads(names: int) -> int:
+            files = {
+                "m.py": "__all__ = ['helper']\n\n\ndef helper(): ...\n",
+                "use.py": "from m import *\n" + "".join(f"missing{n}()\n" for n in range(names)),
+            }
+            with mock.patch.object(resolve, "static_all", wraps=resolve.static_all) as read:
+                index(files)
+            return read.call_count
 
+        self.assertEqual(reads(1), reads(50))
+
+
+class AnnotationTests(unittest.TestCase):
     def test_unwrap_annotation(self):
         def shown(text: str):
             found = unwrap_annotation(expr(text))
