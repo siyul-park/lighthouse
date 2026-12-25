@@ -161,7 +161,7 @@ def walk_flat(body: list[ast.stmt]) -> Iterator[ast.stmt]:
             yield from walk_flat(stmt.orelse)
         elif isinstance(stmt, (ast.With, ast.AsyncWith)):
             yield from walk_flat(stmt.body)
-        elif isinstance(stmt, ast.Try) or type(stmt).__name__ == "TryStar":
+        elif isinstance(stmt, (ast.Try, ast.TryStar)):
             yield from walk_flat(stmt.body)  # type: ignore[attr-defined]
             for handler in stmt.handlers:  # type: ignore[attr-defined]
                 yield from walk_flat(handler.body)
@@ -430,7 +430,7 @@ def _compound_parts(stmt: ast.stmt) -> tuple[list[ast.expr], list[ast.stmt]]:
         return [stmt.iter], [*stmt.body, *stmt.orelse]
     if isinstance(stmt, (ast.With, ast.AsyncWith)):
         return [item.context_expr for item in stmt.items], stmt.body
-    if isinstance(stmt, ast.Try) or type(stmt).__name__ == "TryStar":
+    if isinstance(stmt, (ast.Try, ast.TryStar)):
         inner = [*stmt.body, *stmt.orelse, *stmt.finalbody]  # type: ignore[attr-defined]
         return [], inner + [s for handler in stmt.handlers for s in handler.body]  # type: ignore[attr-defined]
     if isinstance(stmt, ast.Match):

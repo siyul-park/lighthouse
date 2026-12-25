@@ -10,7 +10,6 @@ SelfCall = Callable[[ast.Call], bool]
 """Whether a call calls the function being walked."""
 Target = Callable[[ast.expr], str | None]
 """The target of a callee or a raised value, spelled as a reference's; None when it is no name."""
-TRY_NODES = tuple(t for t in (ast.Try, getattr(ast, "TryStar", None)) if t is not None)
 LOOPS = (ast.For, ast.AsyncFor, ast.While)
 
 
@@ -45,7 +44,7 @@ class FlowWalker:
             self._loop(node)
         elif isinstance(node, ast.Match):
             self._match(node)
-        elif isinstance(node, TRY_NODES):
+        elif isinstance(node, (ast.Try, ast.TryStar)):
             self._try_statement(node)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for decorator in node.decorator_list:

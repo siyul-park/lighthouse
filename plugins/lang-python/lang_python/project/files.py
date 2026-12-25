@@ -83,19 +83,16 @@ class Project:
         except OSError:
             return None
 
-    def _exists(self, rel: str) -> bool:
-        return rel in self.files
-
     @functools.cached_property
     def modules(self) -> frozenset[str]:
         """The module paths of the project's source files (stubs are not modules of their own)."""
-        return frozenset(module_path(rel) for rel in self.files if not rel.endswith(".pyi"))
+        return frozenset(module_path(rel) for rel in self.files if not is_stub(rel))
 
     @functools.cached_property
     def sources(self) -> dict[str, set[str]]:
         """The modules that are no test, by their last segment: where a test finds what it mirrors."""
         found: dict[str, set[str]] = {}
-        for module in map(module_path, (rel for rel in self.files - self.tests if not rel.endswith(".pyi"))):
+        for module in map(module_path, (rel for rel in self.files - self.tests if not is_stub(rel))):
             found.setdefault(posixpath.basename(module), set()).add(module)
         return found
 
@@ -103,20 +100,15 @@ class Project:
         """The import roots: the project root, `src` where the layout says so, and declared package dirs."""
         roots = [""]
         extra = self._declared_roots()
-        if "src" in self.dirs and (self._exists("pyproject.toml") or "src/__init__.py" not in self.files):
-            if "src" not in extra and self._has_package("src"):
-                extra.append("src")
+        if "src/__init__.py" not in self.files:
+            extra.append("src")
         for root in extra:
             if root not in roots and root in self.dirs:
                 roots.append(root)
         return tuple(roots)
 
-    def _has_package(self, directory: str) -> bool:
-        prefix = directory + "/"
-        return any(rel.startswith(prefix) and rel.endswith(SOURCE_SUFFIXES) for rel in self.files)
-
     def _declared_roots(self) -> list[str]:
-        text = self.overlays.get("pyproject.toml") or self._disk_text("pyproject.toml")
+        text = self.read("pyproject.toml")
         if text is None:
             return []
         try:
@@ -124,16 +116,6 @@ class Project:
         except tomllib.TOMLDecodeError:
             return []
         return declared_roots(data)
-
-    def _disk_text(self, rel: str) -> str | None:
-        path = os.path.join(self.root, rel)
-        if not os.path.isfile(path):
-            return None
-        try:
-            with open(path, "rb") as handle:
-                return decode(handle.read())
-        except OSError:
-            return None
 
     def _implicit_root(self, rel: str) -> str:
         """The directory above the topmost package a file lives in: where a script run beside it would import from."""
@@ -160,9 +142,11 @@ class Project:
             found = self._regular(base)
             if found is not None:
                 return found
-            if namespace is None and base in self.dirs and self._has_package(base):
-                namespace = ModuleLoc(module_path(base + "/__init__.py"), None, True)
+            namespace = namespace or self._namespace(base)
         return namespace
+
+    def _namespace(self, base: str) -> ModuleLoc | None:
+        return ModuleLoc(base or ".", None, True) if base in self.dirs else None
 
     def _regular(self, base: str) -> ModuleLoc | None:
         for suffix in SOURCE_SUFFIXES:
@@ -176,20 +160,11 @@ class Project:
 
     def find_relative(self, from_rel: str, level: int, dotted: str | None) -> ModuleLoc | None:
         """The module a relative import names: `level` dots from the package of the importing file."""
-        package = posixpath.dirname(from_rel)
-        for _ in range(level - 1):
-            if package == "":
-                return None
-            package = posixpath.dirname(package)
-        base = posixpath.join(package, dotted.replace(".", "/")) if dotted else package
-        if base == "":
-            return ModuleLoc(".", None, True) if self._has_package("") else None
-        found = self._regular(base)
-        if found is not None:
-            return found
-        if base in self.dirs and self._has_package(base):
-            return ModuleLoc(module_path(base + "/__init__.py"), None, True)
-        return None
+        if level > from_rel.count("/") + 1:
+            return None
+        module = self.relative_path(from_rel, level, dotted)
+        base = "" if module == "." else module
+        return self._regular(base) or self._namespace(base)
 
     def relative_path(self, from_rel: str, level: int, dotted: str | None) -> str:
         """The module path a relative import names, whether or not it exists."""

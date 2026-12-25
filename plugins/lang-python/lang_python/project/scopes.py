@@ -130,7 +130,7 @@ def binding_scope(scope: Scope, name: str) -> Scope | None:
     if isinstance(scope.node, INNER):
         return scope
     symbol = scope.symbol(name)
-    if symbol is None or symbol.is_declared_global() or scope.kind == "module" or symbol.is_global():
+    if symbol is None or scope.kind == "module" or symbol.is_global():
         return None
     if symbol.is_local():
         return scope
@@ -143,7 +143,7 @@ def _enclosing_binder(scope: Scope, name: str) -> Scope | None:
     while outer is not None:
         if outer.kind == "function":
             found = outer.symbol(name)
-            if found is not None and found.is_local() and not found.is_declared_global():
+            if found is not None and found.is_local():
                 return outer
         outer = outer.parent
     return None

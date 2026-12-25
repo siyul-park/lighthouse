@@ -5,7 +5,7 @@ import builtins
 import contextlib
 from typing import Any, Callable, Iterator, Literal, NamedTuple, Protocol
 
-from lang_python.symbols import FUNCTION_NODES, Decl, bound_names
+from lang_python.symbols import FUNCTION_NODES, MODULE_BODY, Decl, bound_names
 from lang_python.project import Model, ParsedFile
 from lang_python.extent import Lines, span, span_of
 from lang_python.project import STDLIB, ModuleLoc
@@ -542,7 +542,7 @@ class Uses:
     def _by_name(self, name: str, site: Span, owner: Node, how: Use, members: bool) -> bool:
         """A use of a name the file cannot resolve: each project declaration that bears it, when few do. Whether
         a guess stands for the call: then no `unresolved` call of the same place is added."""
-        candidates = [d for d in self.model.named(name) if (d.owner is not None) == members and d.name != "<module>"]
+        candidates = [d for d in self.model.named(name) if (d.owner is not None) == members and d.name != MODULE_BODY]
         if members:
             candidates = [d for d in candidates if d.kind != "test"]
         if not candidates or len(candidates) > MAX_CANDIDATES:
