@@ -33,28 +33,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "type": "object"
   },
   "name": "model_detach",
-  "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/model-detach.schema.json",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The revision that detached a model: the `ModelDetach` kind.",
-    "properties": {
-      "model": {
-        "type": "string"
-      },
-      "revision": {
-        "type": "string"
-      },
-      "rule": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "revision",
-      "rule",
-      "model"
-    ],
-    "title": "ModelDetach",
-    "type": "object"
-  },
+  "outputSchema": "ModelDetach",
   "title": "Remove the model a revision attached to a rule"
 }

@@ -1,6 +1,6 @@
-//! The surface through the binary: the help of every command is golden, the
-//! output schemas are the ones `schema` prints, and each exit code has a
-//! case.
+//! The surface through the binary: the output schemas are the ones `schema`
+//! prints, and each exit code has a case. The help of every command is
+//! `docs/cli.md`, which `lighthouse docs check --reference` holds.
 
 use crate::support::{lighthouse, write};
 use std::path::Path;
@@ -24,44 +24,6 @@ fn printed(dir: &Path, args: &[&str]) -> String {
         .unwrap();
     assert!(out.status.success(), "{args:?}: {out:?}");
     String::from_utf8(out.stdout).unwrap()
-}
-
-/// The subcommands a help page lists, without `help`.
-fn subcommands(help: &str) -> Vec<String> {
-    help.lines()
-        .skip_while(|line| *line != "Commands:")
-        .skip(1)
-        .take_while(|line| line.starts_with("  "))
-        .filter_map(|line| line.split_whitespace().next())
-        .filter(|name| *name != "help")
-        .map(str::to_owned)
-        .collect()
-}
-
-/// Every command path of the tree, parents before children.
-fn paths(dir: &Path, prefix: &[String], found: &mut Vec<Vec<String>>) {
-    let mut args: Vec<&str> = prefix.iter().map(String::as_str).collect();
-    args.push("--help");
-    for name in subcommands(&printed(dir, &args)) {
-        let mut path = prefix.to_vec();
-        path.push(name);
-        found.push(path.clone());
-        paths(dir, &path, found);
-    }
-}
-
-#[test]
-fn the_help_of_every_command_is_golden() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut found = vec![Vec::new()];
-    paths(dir.path(), &[], &mut found);
-    assert!(found.len() > 25, "{found:?}");
-    for path in found {
-        let mut args: Vec<&str> = path.iter().map(String::as_str).collect();
-        args.push("--help");
-        let name = format!("help-{}", path.join("-"));
-        insta::assert_snapshot!(name, printed(dir.path(), &args));
-    }
 }
 
 #[test]

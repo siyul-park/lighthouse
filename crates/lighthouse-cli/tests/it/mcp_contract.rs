@@ -55,7 +55,10 @@ fn the_tool_list_is_golden() {
     let mut tools = listed(&mut client);
     tools.sort_by_key(|t| t["name"].as_str().unwrap().to_owned());
     assert_eq!(tools.len(), 22);
-    for tool in tools {
+    for mut tool in tools {
+        // The golden names the kind: `surface` holds the schema to what
+        // `lighthouse schema` prints for it.
+        tool["outputSchema"] = tool["outputSchema"]["title"].take();
         let name = format!("tool-{}", tool["name"].as_str().unwrap());
         insta::assert_snapshot!(name, serde_json::to_string_pretty(&tool).unwrap());
     }
