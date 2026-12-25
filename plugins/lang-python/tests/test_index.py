@@ -7,12 +7,18 @@ from lang_python.visibility import Reach
 from tests.support import model_of
 
 
-def unit() -> Unit:
-    model = model_of({"pkg/shape.py": ""})
+def unit(source: str = "") -> Unit:
+    model = model_of({"pkg/shape.py": source})
     return Unit(model, Reach(model), Types(Reach(model)), model.file("pkg/shape.py"))
 
 
 class UnitTests(unittest.TestCase):
+    def test_unit_index(self):
+        source = "from .gone import x\n\n\nclass Shape:\n    def area(self): ...\n\n\ndef probe(s):\n    s.area()\n"
+        found = unit(source).index()
+        self.assertEqual([s["name"] for s in found.fragment["symbols"]], ["Shape", "area", "probe"])
+        self.assertEqual((found.unresolved, found.guessed), (1, True))
+
     def test_unit_edge(self):
         found = unit()
         source = {"symbol": "m::a#function"}
