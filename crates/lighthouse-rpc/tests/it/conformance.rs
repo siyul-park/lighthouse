@@ -671,3 +671,76 @@ fn walk(dir: &Path) -> Vec<PathBuf> {
         })
         .collect()
 }
+
+/// A file of a language that gives syntax trees, with strings a provider can get
+/// wrong: an escape, line ends of two bytes, a part of a string no source
+/// fixes and a broken expression behind an escape. `texts` are the values of
+/// the strings of its tree, in order.
+struct Strings {
+    language: &'static str,
+    file: (&'static str, &'static str),
+    source: &'static str,
+    texts: &'static [&'static str],
+}
+
+const STRINGS: [Strings; 1] = [Strings {
+    language: "go",
+    file: ("go.mod", "module example.com/p\n\ngo 1.26\n"),
+    source: "package p\r\n\r\nvar escaped = \"a\\\"b\\u96ea\"\r\n\r\nvar lines = `one\r\ntwo`\r\n\r\nvar joined = \"x\" + name\r\n\r\nvar broken = \"\\\"a\\\" + )\"\r\n\r\nvar name = \"n\"\r\n",
+    texts: &["a\"b\u{96ea}", "one\ntwo", "x", "\"a\" + )", "n"],
+}];
+
+/// The `text` of every node of `tree` that is no comment, in order.
+fn strings_of<'a>(tree: &'a Value, found: &mut Vec<&'a str>) {
+    if tree["kind"] != "Comment"
+        && let Some(text) = tree["text"].as_str()
+    {
+        found.push(text);
+    }
+    for key in ["children", "arguments"] {
+        for child in tree[key].as_array().into_iter().flatten() {
+            strings_of(child, found);
+        }
+    }
+}
+
+#[test]
+fn the_strings_of_a_syntax_tree_are_their_values_at_their_places() {
+    for lang in LANGS {
+        if !lang.capabilities.contains(&"source-ast") {
+            continue;
+        }
+        let case = STRINGS
+            .iter()
+            .find(|case| case.language == lang.id)
+            .unwrap_or_else(|| panic!("{} gives trees and has no strings to check", lang.id));
+        let file = format!("strings{}", lang.exts[0]);
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::write(root.join(case.file.0), case.file.1).unwrap();
+        fs::write(root.join(&file), case.source).unwrap();
+
+        let mut plugin = Plugin::start(&(lang.plugin)(), &root);
+        plugin.initialize(&root);
+        let mut unit = unit_of(std::slice::from_ref(&file), "strings");
+        unit.files[0].source_ast = true;
+        let params = IndexParams {
+            project: wire::ProjectRef {
+                root: root.to_string_lossy().into_owned(),
+            },
+            units: vec![unit],
+            files: vec![file.clone()],
+            tests: Vec::new(),
+            context: wire::Context::default(),
+        };
+        let result = together(plugin.call::<Value>(wire::INDEX, params));
+        assert_eq!(plugin.finish(), Some(0));
+
+        let source: wire::Source<Value> =
+            serde_json::from_value(result["sources"][0].clone()).unwrap();
+        source.validate(case.source).unwrap();
+        let mut found = Vec::new();
+        strings_of(&source.ast, &mut found);
+        assert_eq!(found, case.texts, "{}", lang.id);
+    }
+}

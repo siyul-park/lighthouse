@@ -73,3 +73,59 @@ fn a_tree_above_the_bound_costs_only_the_injections_of_its_file() {
     assert_eq!(gaps[0].0, json!("deep.md"));
     assert!(gaps[0].1.contains("nests deeper"), "{gaps:?}");
 }
+
+/// What `check` says of a Go file whose strings `select` picks as CEL.
+fn checked_go(select: &str, source: &str) -> (Vec<Value>, Vec<(Value, String)>) {
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.go\"], select = \"{select}\", language = \"cel\" }}]\n",
+        entry(&lang_go()),
+    );
+    let dir = project(&config, &[("q.go", source)]);
+    write(&dir, "go.mod", "module example.com/d\n\ngo 1.26\n");
+    said(&checked(&dir))
+}
+
+const PACKAGE: &str = "// Package d is one.\npackage d\n\nfunc check(string) {}\n\n";
+
+#[test]
+fn broken_cel_in_a_go_string_is_told_where_it_is() {
+    let source = format!("{PACKAGE}func init() {{ check(\"\\\"a\\\" + )\") }}\n");
+
+    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert_eq!(gaps[0].0, json!("q.go"));
+    assert!(gaps[0].1.contains("at 6:22 does not parse"), "{gaps:?}");
+    assert!(gaps[0].1.contains("<input>:1:7"), "{gaps:?}");
+}
+
+#[test]
+fn an_interpolated_string_costs_no_other_of_its_file() {
+    let source = format!(
+        "{PACKAGE}func init() {{\n\tcheck(\"a\" + name)\n\tcheck(\"1 +\")\n}}\n\nvar name = \"b\"\n"
+    );
+
+    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps.iter()
+            .any(|gap| gap.1.contains("line 7: selected node")),
+        "{gaps:?}"
+    );
+    assert!(
+        gaps.iter()
+            .any(|gap| gap.1.contains("at 8:9 does not parse")),
+        "{gaps:?}"
+    );
+}
+
+#[test]
+fn a_string_over_crlf_lines_is_read() {
+    let source = format!("{PACKAGE}func init() {{ check(`1 +\n2 +`) }}\n").replace('\n', "\r\n");
+
+    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].1.contains("<input>:2:4"), "{gaps:?}");
+}

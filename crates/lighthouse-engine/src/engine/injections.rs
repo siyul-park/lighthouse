@@ -350,12 +350,12 @@ fn accepted(
     let mut seen = BTreeSet::new();
     let mut duplicates = BTreeSet::new();
 
-    let checked: Vec<(PathBuf, Option<Result<Source<Value>, String>>)> = sources
+    let checked: Vec<_> = sources
         .into_par_iter()
         .map(|source_ast| {
             let path = PathBuf::from(&source_ast.path);
             let input = files.get(path.as_path()).filter(|_| unit.contains(&path));
-            let checked = input.map(|input| {
+            let checked = input.map(|input| -> Result<Source<Value>, String> {
                 let source_ast = decoded(source_ast)?;
                 source_ast.validate(&input.text).map(|()| source_ast)
             });
