@@ -6,7 +6,7 @@
 
 *Direct edits disappear on regeneration and create two competing sources of truth. The code model holds the file, not the edit, so only a model that sees the change can judge it.*
 
-Generated files MUST be changed through their generator or source definition, not by editing generated output directly.
+A generated file MUST be changed through its generator, not edited.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 

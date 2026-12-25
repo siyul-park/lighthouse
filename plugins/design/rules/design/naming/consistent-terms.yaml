@@ -5,11 +5,12 @@ metadata:
   name: design/consistent-terms
   uid: a3ada4a1-fc51-4b67-9081-0cfeb7ea23f8
 spec:
-  title: One concept has one term
-  context: Consistent vocabulary makes cross-package APIs easier to discover. Same-named
-    types are appropriate only when they represent the same concept. The check
-    suspects homonyms only, a name several modules export; it cannot see two names
-    for one concept, so the synonym half of the requirement is left to review.
+  title: A shared name means one concept
+  context: >-
+    Consistent vocabulary makes cross-package APIs easier to discover.
+    Same-named types are appropriate only when they represent the same concept.
+    The check finds a name that several modules export and a model judges it;
+    two names for one concept are left to review.
   scope:
     subject: symbol
   languages:
@@ -17,8 +18,8 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: One term SHOULD represent one concept across packages, and one concept
-    SHOULD have one term; unrelated exported types SHOULD NOT share a name.
+  requirement: >-
+    Public types that share a name across modules SHOULD be the same concept.
   severity: warn
   check:
     type: cel

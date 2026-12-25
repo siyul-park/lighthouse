@@ -6,7 +6,7 @@
 
 *A condition runs until it holds. An assertion inside it fails the test on the first transient observation.*
 
-The condition passed to a polling function MUST NOT call an assertion; the test asserts after the condition holds.
+A polling condition SHOULD NOT assert; the test asserts after it holds.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence; testify, assert.Eventually and require.Eventually (a condition polled until it returns true); ESLint testing-library, no-wait-for-side-effects and no-wait-for-multiple-assertions
 

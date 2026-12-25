@@ -6,7 +6,7 @@
 
 *Lower-level tests localize failures and run faster; choosing a higher layer is justified only when the contract itself crosses that boundary.*
 
-The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries.
+A contract SHOULD be tested at the lowest layer that can prove it; contracts across components need integration tests.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 

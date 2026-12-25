@@ -6,7 +6,7 @@
 
 *Errors often cross package or process boundaries and are logged; they should carry only the context needed to classify and diagnose failure.*
 
-An error SHOULD expose the failed operation and cause, not secrets, mutable internal objects, or private implementation state.
+An error SHOULD carry the failed operation and cause, not secrets or private or mutable state.
 
 Derived from: Lighthouse, docs/principles/design.md#errors
 

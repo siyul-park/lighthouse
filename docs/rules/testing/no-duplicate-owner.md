@@ -6,7 +6,7 @@
 
 *Several semantic owner tests split one public contract across places and let those specifications contradict. Keep one top-level owner test; make the rest cases of it. The naming convention is the language's, not a policy: its provider declares it (`conventions.test_naming`) and a project replaces parts of it in `[languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`, `ancestors`). Go: A function or type is owned by `TestName`, a method by `TestType_Method`. `TestGet` and `TestGet_Missing` both own `Get`: with variants enabled, the latter is a second owner and should instead be a case of the first, written with `t.Run`. A name matches the longest symbol it starts with, so `TestStore_Get_Missing` belongs to `Get`, not `Store`. Rust: A function or type is owned by the test with its snake-case name (`get`, `store`), a method by `type_method`. Names that merely extend a symbol name are not owners; two tests with exactly the same owner name in different test crates, or inline and in `tests/`, are duplicate owners. A test in a file the build context excludes (`foo_arm64_test.go` on amd64) is read from its source alone and is never counted: such files usually exclude one another, so `TestResume` in both is no duplicate.*
 
-A public symbol MUST NOT have multiple semantic owner test functions.
+A public symbol MUST NOT have more than one owner test.
 
 Derived from: Martin, Clean Code (2008), T3 Don't Skip Trivial Tests
 

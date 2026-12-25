@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Assertions that belong to a scenario SHOULD be inside that scenario’s
-    test case; setup outside cases SHOULD only establish shared preconditions.
+  requirement: >-
+    The assertions of a case SHOULD be inside it; setup outside cases SHOULD
+    only prepare shared preconditions.
   severity: warn
   check:
     type: model

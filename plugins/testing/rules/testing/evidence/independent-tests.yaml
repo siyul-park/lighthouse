@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Each test SHOULD produce the same result regardless of execution order
-    and SHOULD NOT depend on mutable state left by another test.
+  requirement: >-
+    A test SHOULD give the same result in any order and SHOULD NOT depend on
+    state another test left.
   severity: warn
   check:
     type: model

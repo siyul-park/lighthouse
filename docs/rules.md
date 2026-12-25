@@ -13,94 +13,94 @@ Language-neutral rules for structure, naming, APIs, ownership, errors and commen
 
 Design minimizes conceptual surface while keeping responsibility and ownership boundaries explicit. [Why](principles/design.md#principles)
 
-- A symbol SHOULD have one coherent responsibility and a narrow contract; a symbol with too many public methods SHOULD be reviewed for multiple reasons to change. ([`design/single-responsibility`](rules/design/single-responsibility.md))
+- A type SHOULD have one responsibility: at most `max_members` public methods, and methods that form one connected group. ([`design/single-responsibility`](rules/design/single-responsibility.md), `max_members` = 10)
+- Semantically equivalent behavior SHOULD have one implementation and one owner. ([`design/no-duplication`](rules/design/no-duplication.md), *unchecked*)
 - A module SHOULD be separate from its users only if it has its own responsibility, invariant, lifecycle or reusable abstraction. ([`design/meaningful-separation`](rules/design/meaningful-separation.md), *unchecked*)
 - A module SHOULD NOT be split from its parent when the two share private implementation and call each other. ([`design/no-conjoined-modules`](rules/design/no-conjoined-modules.md))
-- Semantically equivalent behavior SHOULD have one implementation and one owner. ([`design/no-duplication`](rules/design/no-duplication.md), *unchecked*)
 
 ### Dependency Direction
 
 Dependency direction keeps stable, general code independent from specific policy and context. [Why](principles/design.md#dependency-direction)
 
 - A module MUST NOT import a module of a higher layer, a peer of its own layer (`independent`) or a `forbidden` module. ([`design/layers`](rules/design/layers.md))
-- An interface SHOULD be defined at the point that consumes behavior, and SHOULD exist only when callers need to supply an implementation. ([`design/consumer-interfaces`](rules/design/consumer-interfaces.md), *unchecked*)
 - Reusable code SHOULD NOT depend on a caller's policy, types, lifecycle or semantics. ([`design/no-caller-dependency`](rules/design/no-caller-dependency.md), *unchecked*)
+- An interface SHOULD be defined where it is consumed, and only when callers need to supply an implementation. ([`design/consumer-interfaces`](rules/design/consumer-interfaces.md), *unchecked*)
 
 ### Functions
 
 Function structure should make meaningful behavior reusable and readable, not merely make functions smaller. Structural metrics are review signals, not proof of a design violation. [Why](principles/design.md#functions)
 
-- A function SHOULD stay within the limits for its role (`limits`) on lines, statements, decision paths, cognitive complexity and nesting, counting its single-use helpers in all but nesting. ([`design/complexity`](rules/design/complexity.md))
-- A function or method declaration MUST NOT put a non-empty body on the line of its opening brace and closing brace; the statements go on their own indented lines. ([`design/no-single-line-bodies`](rules/design/no-single-line-bodies.md))
-- A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`). ([`design/coupling`](rules/design/coupling.md))
 - A function SHOULD stay at one level of abstraction: its steps express either intent or mechanics, not both. ([`design/abstraction-level`](rules/design/abstraction-level.md), *unchecked*)
+- A function SHOULD stay within the limits for its role (`limits`) on lines, statements, decision paths, cognitive complexity and nesting, counting its single-use helpers in all but nesting. ([`design/complexity`](rules/design/complexity.md))
 - A function SHOULD NOT have more parameters or results than the limit for its role (`limits`). ([`design/signature-size`](rules/design/signature-size.md))
-- An exported function or a method of an exported type SHOULD NOT expose an unexported type in its parameters or results. ([`design/no-private-types`](rules/design/no-private-types.md))
-- Public inputs SHOULD use the narrowest reusable abstraction that fully expresses the contract; outputs SHOULD use the most concrete public type unless polymorphism is part of the contract. ([`design/narrow-inputs`](rules/design/narrow-inputs.md), *unchecked*)
+- A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`). ([`design/coupling`](rules/design/coupling.md))
+- A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed. ([`design/no-redundant-symbol`](rules/design/no-redundant-symbol.md))
+- An unused private symbol of a checked kind (`symbols`) MUST be removed, unless it is a fixture, an entry point or implemented elsewhere. ([`design/no-unused-symbol`](rules/design/no-unused-symbol.md))
+- A symbol SHOULD NOT expose generic options, extension points, aliases, or parallel mechanisms without a distinct contract and a current use that needs them. ([`design/no-speculative-generality`](rules/design/no-speculative-generality.md), *unchecked*)
+- A public function SHOULD take the narrowest reusable abstraction its contract needs and return the most concrete public type, unless polymorphism is part of the contract. ([`design/narrow-inputs`](rules/design/narrow-inputs.md), *unchecked*)
+- A public function, or a public method of a public type, SHOULD NOT have a private type in its parameters or results. ([`design/no-private-types`](rules/design/no-private-types.md))
 - A private function that takes or uses a type and is called only by its methods SHOULD be a method of that type. ([`design/prefer-method`](rules/design/prefer-method.md))
 - A function SHOULD live with the type whose behavior it mainly uses. ([`design/feature-envy`](rules/design/feature-envy.md))
-- A function SHOULD live in the module whose symbols it principally uses; it SHOULD NOT stay in a module it uses nothing of merely by historical accident. ([`design/module-placement`](rules/design/module-placement.md), *unchecked*)
-- An unused private symbol of a checked kind (`symbols`) MUST be removed, unless it is a fixture, an entry point or implemented elsewhere. ([`design/no-unused-symbol`](rules/design/no-unused-symbol.md))
-- A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed. ([`design/no-redundant-symbol`](rules/design/no-redundant-symbol.md))
-- A symbol SHOULD NOT expose generic options, extension points, aliases, or parallel mechanisms without a distinct contract and a current use that needs them. ([`design/no-speculative-generality`](rules/design/no-speculative-generality.md), *unchecked*)
+- A function SHOULD live in the module whose symbols it mainly uses. ([`design/module-placement`](rules/design/module-placement.md), *unchecked*)
+- A function or method declaration MUST NOT put a non-empty body on the line of its braces. ([`design/no-single-line-bodies`](rules/design/no-single-line-bodies.md))
 
 ### Naming
 
 Names should expose role, contract, or ownership with the smallest vocabulary that preserves the required distinction. [Why](principles/design.md#naming)
 
+- Public types that share a name across modules SHOULD be the same concept. ([`design/consistent-terms`](rules/design/consistent-terms.md))
+- A name SHOULD have at most `max_words` words. ([`design/max-name-words`](rules/design/max-name-words.md), `max_words` = 4)
 - A name SHOULD NOT repeat its package, module or owner, except the concept the package is named for. ([`design/no-redundant-qualifier`](rules/design/no-redundant-qualifier.md))
-- A name SHOULD have at most `max_words` words. ([`design/max-name-words`](rules/design/max-name-words.md))
 - A name SHOULD NOT encode its type, scope, or interface status in a prefix when the declaration already supplies that information. ([`design/no-type-encoding`](rules/design/no-type-encoding.md))
-- Names for collections and stores SHOULD be plural; names for a single capability or value SHOULD be singular. ([`design/plural-collections`](rules/design/plural-collections.md), *unchecked*)
-- Predicate names SHOULD use HasX for containment, IsX for a state, MatchX for comparison or validation, AtX for position or time, and bare X for a direct boolean value. ([`design/predicate-names`](rules/design/predicate-names.md), *unchecked*)
-- A function name that starts with an action verb (`verbs`) SHOULD name an action or state change, not a query. ([`design/reserved-verbs`](rules/design/reserved-verbs.md))
-- One-letter names SHOULD be limited to conventional receivers, indices, and genuinely tiny scopes. ([`design/short-names`](rules/design/short-names.md))
 - An initialism in a name SHOULD be spelled as the language does (`style`): `UserID` in Go and Python, `UserId` in TypeScript, `user_id` in CEL. ([`design/abbreviations`](rules/design/abbreviations.md))
-- One term SHOULD represent one concept across packages, and one concept SHOULD have one term; unrelated exported types SHOULD NOT share a name. ([`design/consistent-terms`](rules/design/consistent-terms.md))
+- One-letter names SHOULD be limited to conventional receivers, indices, and genuinely tiny scopes. ([`design/short-names`](rules/design/short-names.md))
+- A collection or store SHOULD have a plural name, and a single value or capability a singular one. ([`design/plural-collections`](rules/design/plural-collections.md), *unchecked*)
+- A predicate SHOULD be named HasX (containment), IsX (state), MatchX (comparison or validation), AtX (position or time) or bare X (boolean value). ([`design/predicate-names`](rules/design/predicate-names.md), *unchecked*)
+- A function name that starts with an action verb (`verbs`) SHOULD name an action or state change, not a query. ([`design/reserved-verbs`](rules/design/reserved-verbs.md))
 
 ### Types and APIs
 
 Public APIs are stable contracts: expose the minimum caller-facing abstraction and keep implementation state, and the ownership of mutable state and resources, behind its owner. [Why](principles/design.md#types-and-apis)
 
-- A constructor SHOULD reject invalid required inputs and establish the invariants that all constructed values rely on. ([`design/constructor-validation`](rules/design/constructor-validation.md), *unchecked*)
-- Required constructor values SHOULD be explicit arguments; optional configuration SHOULD be grouped into a named options value or functional options. ([`design/optional-options`](rules/design/optional-options.md), *unchecked*)
 - Application state SHOULD NOT live in a mutable global; an instance owns it and synchronizes its use. ([`design/no-mutable-globals`](rules/design/no-mutable-globals.md))
 - A package variable SHOULD NOT be assigned after the package is initialized. ([`design/no-reassigned-globals`](rules/design/no-reassigned-globals.md))
 - Each mutable state value SHOULD have one owner and one explicit synchronization strategy. ([`design/state-owner`](rules/design/state-owner.md), *unchecked*)
-- Private mutable state SHOULD be accessed through the owning type’s contract rather than by unrelated callers. ([`design/encapsulated-state`](rules/design/encapsulated-state.md), *unchecked*)
-- A type SHOULD NOT mix behavior-bearing object responsibilities with unrelated data-transfer structure. ([`design/no-hybrid-type`](rules/design/no-hybrid-type.md), *unchecked*)
+- Private mutable state SHOULD be accessed through its owner's contract, not by unrelated callers. ([`design/encapsulated-state`](rules/design/encapsulated-state.md), *unchecked*)
 - A resource SHOULD have one owner that releases it exactly once on every exit path. ([`design/resource-owner`](rules/design/resource-owner.md), *unchecked*)
 - A borrowed value SHOULD NOT escape the lifetime or ownership boundary that makes its referent valid. ([`design/scoped-borrows`](rules/design/scoped-borrows.md), *unchecked*)
-- Generated files MUST be changed through their generator or source definition, not by editing generated output directly. ([`design/no-generated-edits`](rules/design/no-generated-edits.md), *unchecked*)
-- Platform-specific behavior SHOULD be isolated behind a narrow interface or implementation boundary. ([`design/encapsulated-platform`](rules/design/encapsulated-platform.md), *unchecked*)
+- A constructor SHOULD reject invalid required inputs and establish the type's invariants. ([`design/constructor-validation`](rules/design/constructor-validation.md), *unchecked*)
+- A constructor SHOULD take required values as arguments and optional ones as a named options value or functional options. ([`design/optional-options`](rules/design/optional-options.md), *unchecked*)
+- A type SHOULD NOT mix behavior-bearing object responsibilities with unrelated data-transfer structure. ([`design/no-hybrid-type`](rules/design/no-hybrid-type.md), *unchecked*)
+- Platform-specific behavior SHOULD be isolated behind a narrow boundary. ([`design/encapsulated-platform`](rules/design/encapsulated-platform.md), *unchecked*)
+- A generated file MUST be changed through its generator, not edited. ([`design/no-generated-edits`](rules/design/no-generated-edits.md), *unchecked*)
 
 ### Concurrency
 
 Concurrency rules prevent races and leaks by making shared state and shutdown ownership explicit. [Why](principles/design.md#concurrency)
 
+- A background task SHOULD have a cancellation signal, and its owner SHOULD be able to wait for it to end before release. ([`design/task-shutdown`](rules/design/task-shutdown.md), *unchecked*)
 - A Go function that takes `context.Context` SHOULD take it as its first parameter; only types in `allow_types_before` may come before it. ([`design/context-first`](rules/design/context-first.md))
 - A type SHOULD NOT store `context.Context` in a field; pass the context to the operation that uses it. ([`design/no-stored-context`](rules/design/no-stored-context.md))
-- A background task SHOULD have a defined cancellation signal and a way to wait for termination before its owner is released. ([`design/task-shutdown`](rules/design/task-shutdown.md), *unchecked*)
 
 ### Errors
 
 Errors are contracts: callers should be able to classify failures, preserve causes, and avoid leaking implementation state. [Why](principles/design.md#errors)
 
-- Error checks SHOULD preserve and compare semantic identity: use errors.Is/errors.As and wrap causes with `%w` instead of string formatting. ([`design/error-identity`](rules/design/error-identity.md))
-- Production code SHOULD return errors instead of panicking or unwrapping; tests, entry points and `Must` functions (`allow_prefixes`) are exempt. ([`design/no-panic`](rules/design/no-panic.md), *unchecked*)
 - Failures that callers must distinguish SHOULD use named error values or types rather than repeated ad hoc strings. ([`design/error-categories`](rules/design/error-categories.md), *unchecked*)
-- A layer SHOULD add its own operation context when propagating an error and SHOULD NOT translate errors repeatedly in layers that do not own the boundary. ([`design/error-translation`](rules/design/error-translation.md), *unchecked*)
-- An error SHOULD expose the failed operation and cause, not secrets, mutable internal objects, or private implementation state. ([`design/no-state-in-errors`](rules/design/no-state-in-errors.md), *unchecked*)
+- Go errors SHOULD be matched with `errors.Is` or `errors.As` and wrapped with `%w`. ([`design/error-identity`](rules/design/error-identity.md))
+- A layer SHOULD add its own operation context to an error, and SHOULD NOT translate it again if it does not own the boundary. ([`design/error-translation`](rules/design/error-translation.md), *unchecked*)
+- An error SHOULD carry the failed operation and cause, not secrets or private or mutable state. ([`design/no-state-in-errors`](rules/design/no-state-in-errors.md), *unchecked*)
+- Production code SHOULD return errors instead of panicking or unwrapping; tests, entry points and `Must` functions (`allow_prefixes`) are exempt. ([`design/no-panic`](rules/design/no-panic.md), *unchecked*)
 
 ### File Order
 
 Declaration order should let a reader follow ownership and behavior from public concepts to implementation mechanics. [Why](principles/design.md#file-order)
 
+- Top-level declarations MUST follow the group order (`design/layout`), and a type's constructors MUST precede its other methods. ([`design/declaration-groups`](rules/design/declaration-groups.md))
 - Where the group order leaves it open, a private function SHOULD come after its first caller, and a type after the first type in its file that holds it. ([`design/top-down-order`](rules/design/top-down-order.md))
-- Related functions and methods SHOULD be physically close, and direct collaborators and symmetric siblings SHOULD be adjacent when practical. ([`design/vertical-distance`](rules/design/vertical-distance.md))
+- The methods of a type SHOULD be declared together; only the group order (`design/layout`) may separate them. ([`design/vertical-distance`](rules/design/vertical-distance.md))
 - A method SHOULD be declared in its type's file, unless its file holds a separate concern of the type. ([`design/owner-file`](rules/design/owner-file.md))
-- Top-level declarations in a file MUST follow the language's ownership-group order, from public contract to private mechanics. Initializers MUST stay together and MUST precede non-initializer functions and methods. An option builder MUST precede the constructors of its type; a constructor MUST precede the other methods of its type; where methods are grouped by owner, exported methods MUST precede unexported ones. ([`design/declaration-groups`](rules/design/declaration-groups.md))
-- Top-level `const` and `var` declarations that share a type MUST be declared in one block of their keyword (`const ( ... )`, `var ( ... )`). ([`design/declaration-blocks`](rules/design/declaration-blocks.md))
+- Go constants of one named type and visibility, and variables of one named type, SHOULD each be declared in one `const` or `var` block. ([`design/declaration-blocks`](rules/design/declaration-blocks.md))
 
 ### Comments
 
@@ -120,17 +120,17 @@ Tests are the executable specification of a feature. They define the contracts, 
 Test structure should provide one obvious owner for each public contract and keep case structure shallow, direct and readable. [Why](principles/testing.md#organization)
 
 - A public symbol that no test uses SHOULD get a top-level owner test. ([`testing/no-missing-owner`](rules/testing/no-missing-owner.md))
-- A public symbol MUST NOT have multiple semantic owner test functions. ([`testing/no-duplicate-owner`](rules/testing/no-duplicate-owner.md))
-- A test SHOULD assert with the assertion library its module uses (`libraries`), not compare and fail by hand. ([`testing/standard-assertions`](rules/testing/standard-assertions.md))
+- A public symbol MUST NOT have more than one owner test. ([`testing/no-duplicate-owner`](rules/testing/no-duplicate-owner.md))
+- A source file's owner tests MUST be in its test file, and a test file MUST be named after a source file (except `allow`). ([`testing/owner-file`](rules/testing/owner-file.md))
 - Each distinct behavior SHOULD have its own named test case. ([`testing/behavior-cases`](rules/testing/behavior-cases.md), *unchecked*)
-- Assertions that belong to a scenario SHOULD be inside that scenario’s test case; setup outside cases SHOULD only establish shared preconditions. ([`testing/case-assertions`](rules/testing/case-assertions.md), *unchecked*)
-- A test level SHOULD use either data-driven table cases or individually named scenario cases, not a mixture for the same behavior. ([`testing/consistent-case-style`](rules/testing/consistent-case-style.md))
-- Nested test cases SHOULD be limited to two levels: a test function and its direct cases. ([`testing/max-case-depth`](rules/testing/max-case-depth.md))
+- The assertions of a case SHOULD be inside it; setup outside cases SHOULD only prepare shared preconditions. ([`testing/case-assertions`](rules/testing/case-assertions.md), *unchecked*)
 - Tests of the same behavior with different inputs SHOULD use a named table of inputs and expected outputs. ([`testing/prefer-table`](rules/testing/prefer-table.md), *unchecked*)
-- Test table data SHOULD be literal and easy to inspect; complex generation and builders SHOULD NOT hide the input/output specification. ([`testing/simple-tables`](rules/testing/simple-tables.md), *unchecked*)
-- A test SHOULD make the production call and its asserted result visible; helpers SHOULD NOT hide the target call, result, or expected value. ([`testing/no-hidden-target`](rules/testing/no-hidden-target.md))
-- A test file MUST declare its fixtures (test types, constants, variables and the functions that build them without the test framework's handle) above its tests, and its test helpers (functions that take the test framework's handle and are called from tests) below the tests that use them. Fixtures keep the declaration-group order among themselves and sit next to the fixtures they compose. Its owner tests SHOULD follow the declaration order of their targets in the source file. ([`testing/file-layout`](rules/testing/file-layout.md))
-- The tests of a source file's symbols MUST live in that file's test file, and a test file MUST be named after a source file of its package. ([`testing/owner-file`](rules/testing/owner-file.md))
+- A test level SHOULD use either data-driven table cases or individually named scenario cases, not a mixture for the same behavior. ([`testing/consistent-case-style`](rules/testing/consistent-case-style.md))
+- Table data SHOULD be literal; generators and builders SHOULD NOT hide inputs or expected outputs. ([`testing/simple-tables`](rules/testing/simple-tables.md), *unchecked*)
+- Nested test cases SHOULD be limited to two levels: a test function and its direct cases. ([`testing/max-case-depth`](rules/testing/max-case-depth.md))
+- A test SHOULD show the production call and its asserted result; helpers SHOULD NOT hide them or the expected value. ([`testing/no-hidden-target`](rules/testing/no-hidden-target.md))
+- A test SHOULD assert with the assertion library its module uses (`libraries`), not compare and fail by hand. ([`testing/standard-assertions`](rules/testing/standard-assertions.md))
+- A test file MUST declare its fixtures (test types, constants, variables and the functions that build them without the test framework's handle) above its tests, and its test helpers (functions that take the handle) below the tests that use them. Owner tests MUST follow the declaration order of their targets in the source file. ([`testing/file-layout`](rules/testing/file-layout.md))
 
 ### Public Boundary
 
@@ -142,17 +142,17 @@ Contract tests should prove behavior through the same public boundary available 
 
 Tests are reliable evidence, different test layers prove different facts, and validation starts with the smallest useful falsification and expands only as far as the affected contract requires. [Why](principles/testing.md#evidence)
 
-- Each test SHOULD produce the same result regardless of execution order and SHOULD NOT depend on mutable state left by another test. ([`testing/independent-tests`](rules/testing/independent-tests.md), *unchecked*)
-- A test SHOULD fail or pass from assertions over observable outcomes and SHOULD NOT require a person to inspect output manually. ([`testing/self-validating`](rules/testing/self-validating.md), *unchecked*)
-- A polling assertion SHOULD finish before the resource it observes is torn down, and teardown SHOULD NOT race with a still-running poll. ([`testing/no-polling-after-teardown`](rules/testing/no-polling-after-teardown.md), *unchecked*)
-- A polling predicate SHOULD observe state without mutating it or consuming a one-shot result. ([`testing/pure-polling`](rules/testing/pure-polling.md), *unchecked*)
-- The condition passed to a polling function MUST NOT call an assertion; the test asserts after the condition holds. ([`testing/no-assertion-in-poll`](rules/testing/no-assertion-in-poll.md))
-- A test SHOULD NOT pass a failure message to an assertion call. ([`testing/no-assertion-message`](rules/testing/no-assertion-message.md), *unchecked*)
 - Tests SHOULD cover each public contract's success, failure, boundaries, ownership, lifecycle and compatibility, where they apply. ([`testing/contract-coverage`](rules/testing/contract-coverage.md), *unchecked*)
-- The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries. ([`testing/lowest-layer`](rules/testing/lowest-layer.md), *unchecked*)
 - Execution paths that implement one public contract SHOULD be tested for parity. ([`testing/path-parity`](rules/testing/path-parity.md), *unchecked*)
-- Golden tests SHOULD define expected low-level output independently of the implementation that produced it. ([`testing/independent-golden`](rules/testing/independent-golden.md), *unchecked*)
-- Tests SHOULD NOT be added solely to exercise implementation structure when they cannot establish an externally meaningful contract. ([`testing/no-structure-tests`](rules/testing/no-structure-tests.md), *unchecked*)
+- A contract SHOULD be tested at the lowest layer that can prove it; contracts across components need integration tests. ([`testing/lowest-layer`](rules/testing/lowest-layer.md), *unchecked*)
+- A test SHOULD NOT exist only to exercise structure that carries no external contract. ([`testing/no-structure-tests`](rules/testing/no-structure-tests.md), *unchecked*)
+- A golden test SHOULD state its expected output independently of the code under test. ([`testing/independent-golden`](rules/testing/independent-golden.md), *unchecked*)
+- A test SHOULD give the same result in any order and SHOULD NOT depend on state another test left. ([`testing/independent-tests`](rules/testing/independent-tests.md), *unchecked*)
+- A test SHOULD pass or fail by its own assertions and SHOULD NOT need manual inspection. ([`testing/self-validating`](rules/testing/self-validating.md), *unchecked*)
+- A polling predicate SHOULD observe state without mutating it or consuming a one-shot result. ([`testing/pure-polling`](rules/testing/pure-polling.md), *unchecked*)
+- A polling condition SHOULD NOT assert; the test asserts after it holds. ([`testing/no-assertion-in-poll`](rules/testing/no-assertion-in-poll.md))
+- A poll SHOULD finish before what it observes is torn down. ([`testing/no-polling-after-teardown`](rules/testing/no-polling-after-teardown.md), *unchecked*)
+- A test SHOULD NOT pass a failure message to an assertion call. ([`testing/no-assertion-message`](rules/testing/no-assertion-message.md), *unchecked*)
 
 ## Go Rules
 
@@ -174,7 +174,7 @@ The module files say what the code imports.
 
 Code builds on every platform the project supports.
 
-- Packages and their tests MUST compile for every platform the project lists. ([`go/cross-build`](rules/go/cross-build.md))
+- Packages and their tests MUST compile for every platform in `platforms`. ([`go/cross-build`](rules/go/cross-build.md))
 
 ## Markdown Rules
 
@@ -184,13 +184,13 @@ Documentation is read where it is rendered, so it is checked against the format 
 
 A Markdown file is valid GitHub Flavored Markdown.
 
-- A Markdown file MUST pass markdownlint-cli2. ([`markdown/gfm`](rules/markdown/gfm.md))
+- A Markdown file SHOULD pass markdownlint-cli2. ([`markdown/gfm`](rules/markdown/gfm.md))
 
 ### Links
 
 A link in a document leads somewhere that exists.
 
-- A relative link, and the heading it points to, MUST exist. ([`markdown/links`](rules/markdown/links.md))
+- A relative link, and the heading it points to, SHOULD exist. ([`markdown/links`](rules/markdown/links.md))
 
 ## Core Rules
 
@@ -200,7 +200,7 @@ Language-independent checks that need nothing beyond file contents.
 
 Size limits that keep files reviewable.
 
-- A file SHOULD stay at or below `max` lines. ([`core/max-lines`](rules/core/max-lines.md))
+- A file SHOULD stay at or below `max` lines. ([`core/max-lines`](rules/core/max-lines.md), `max` = 1000)
 
 ### Source directives
 
@@ -213,14 +213,14 @@ A finding that is right to leave in place can be allowed where it happens, in a 
 
 A name is read in findings, configuration and directives for as long as the rule lives; the first rule over documents rather than code keeps rule names consistent.
 
-- A rule name SHOULD be kebab-case with at most three words, not counting a `no-`, `max-` or `prefer-` prefix; SHOULD contain none of the words `is`, `are`, `be`, `should`, `must`, `when` or `not`; and SHOULD NOT repeat the name of its pack in a word. `no-<thing>` names a prohibition, `max-<thing>` a limit and `prefer-<thing>` a preference; any other name is a noun phrase naming what is required. ([`core/rule-naming`](rules/core/rule-naming.md))
+- A rule name SHOULD be kebab-case with at most three words besides a `no-`, `max-` or `prefer-` prefix, and SHOULD NOT contain `is`, `are`, `be`, `should`, `must`, `when`, `not` or its pack's name. ([`core/rule-naming`](rules/core/rule-naming.md))
 
 ### Consistency
 
 Rules that are each reasonable can still be impossible to satisfy together; the engine looks for the smallest code that shows it.
 
 - Order rules in force together MUST be satisfiable: every set of up to two declarations has an order none of them flags. ([`core/no-contradictory-rules`](rules/core/no-contradictory-rules.md))
-- A rule SHOULD NOT be known to conflict with another rule that does not supersede it: a conflict declared by an example is settled by superseding one rule or by changing one of the two. ([`core/no-conflicting-rules`](rules/core/no-conflicting-rules.md))
+- A rule SHOULD NOT have a declared conflict with another rule unless one supersedes the other. ([`core/no-conflicting-rules`](rules/core/no-conflicting-rules.md))
 
 ### Formatting
 

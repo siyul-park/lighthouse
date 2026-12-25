@@ -6,7 +6,7 @@
 
 *A long positional list hides which values are required and makes optional settings hard to evolve. Required arguments define the contract; optional settings are named.*
 
-Required constructor values SHOULD be explicit arguments; optional configuration SHOULD be grouped into a named options value or functional options.
+A constructor SHOULD take required values as arguments and optional ones as a named options value or functional options.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 11 Dependency injection; Martin, Clean Code (2008), ch. 11 Separate construction from use
 

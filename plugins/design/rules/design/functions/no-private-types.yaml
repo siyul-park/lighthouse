@@ -16,8 +16,9 @@ spec:
   languages:
     go: {}
     typescript: {}
-  requirement: An exported function or a method of an exported type SHOULD NOT expose
-    an unexported type in its parameters or results.
+  requirement: >-
+    A public function, or a public method of a public type, SHOULD NOT have a
+    private type in its parameters or results.
   severity: warn
   check:
     type: cel

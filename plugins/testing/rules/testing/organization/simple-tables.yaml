@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Test table data SHOULD be literal and easy to inspect; complex generation
-    and builders SHOULD NOT hide the input/output specification.
+  requirement: >-
+    Table data SHOULD be literal; generators and builders SHOULD NOT hide inputs
+    or expected outputs.
   severity: warn
   check:
     type: model

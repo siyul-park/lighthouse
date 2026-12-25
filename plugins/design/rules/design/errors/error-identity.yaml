@@ -12,8 +12,9 @@ spec:
     subject: symbol
   languages:
     go: {}
-  requirement: 'Error checks SHOULD preserve and compare semantic identity: use errors.Is/errors.As
-    and wrap causes with `%w` instead of string formatting.'
+  requirement: >-
+    Go errors SHOULD be matched with `errors.Is` or `errors.As` and wrapped with
+    `%w`.
   severity: warn
   params:
     properties:

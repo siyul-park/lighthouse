@@ -134,6 +134,25 @@ fn rule_reports_lines_beyond_the_limit() {
 }
 
 #[test]
+fn a_requirement_uses_the_word_of_its_severity() {
+    let mut wrong = Vec::new();
+    for rule in lighthouse_test_support::bundled().rules() {
+        let Some(severity) = rule.severity else {
+            continue;
+        };
+        let (word, other) = match severity {
+            Severity::Error => ("MUST", "SHOULD"),
+            Severity::Warn | Severity::Info => ("SHOULD", "MUST"),
+        };
+        let text = &rule.requirement;
+        if !text.contains(word) || text.contains(other) || text.contains("(option") {
+            wrong.push(rule.id());
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
 fn rule_validates_params() {
     let registry = lighthouse_test_support::registry();
     let rule = registry.checker("core/max-lines").unwrap();

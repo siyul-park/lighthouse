@@ -5,7 +5,7 @@ metadata:
   name: design/single-responsibility
   uid: fe4e9489-782b-4118-87f3-88c1140bef17
 spec:
-  title: Symbols have one responsibility
+  title: Types have one responsibility
   context: A type that owns unrelated behaviors is difficult to name, test and change.
     Two signals, reported once per module at its first type that matches (the first
     is members). Members counts the public methods of a type (Sonar S1448). Cohesion
@@ -20,9 +20,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A symbol SHOULD have one coherent responsibility and a narrow contract;
-    a symbol with too many public methods SHOULD be reviewed for multiple reasons
-    to change.
+  requirement: >-
+    A type SHOULD have one responsibility: at most `max_members` public methods,
+    and methods that form one connected group.
   severity: info
   params:
     properties:

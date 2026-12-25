@@ -34,7 +34,7 @@ spec:
     subject: test
     examples: exclude
   requirement: >-
-    A public symbol MUST NOT have multiple semantic owner test functions.
+    A public symbol MUST NOT have more than one owner test.
   severity: error
   params:
     properties:

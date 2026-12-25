@@ -16,8 +16,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Required constructor values SHOULD be explicit arguments; optional configuration
-    SHOULD be grouped into a named options value or functional options.
+  requirement: >-
+    A constructor SHOULD take required values as arguments and optional ones as
+    a named options value or functional options.
   severity: warn
   check:
     type: model

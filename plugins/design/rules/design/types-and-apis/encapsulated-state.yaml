@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Private mutable state SHOULD be accessed through the owning type’s
-    contract rather than by unrelated callers.
+  requirement: >-
+    Private mutable state SHOULD be accessed through its owner's contract, not
+    by unrelated callers.
   severity: warn
   check:
     type: model

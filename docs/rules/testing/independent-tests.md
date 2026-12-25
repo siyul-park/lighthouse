@@ -6,7 +6,7 @@
 
 *Shared mutable state and order dependence make tests flaky and conceal missing setup.*
 
-Each test SHOULD produce the same result regardless of execution order and SHOULD NOT depend on mutable state left by another test.
+A test SHOULD give the same result in any order and SHOULD NOT depend on state another test left.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
 

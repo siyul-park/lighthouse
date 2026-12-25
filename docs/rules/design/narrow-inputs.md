@@ -6,7 +6,7 @@
 
 *A broad project object passed only so a callee can use one capability exposes unrelated dependencies and makes the caller contract harder to substitute. Inputs and outputs are one property of one signature, the abstraction level it asks of callers and promises them (the Go proverb "accept interfaces, return structs"), so they are one rule.*
 
-Public inputs SHOULD use the narrowest reusable abstraction that fully expresses the contract; outputs SHOULD use the most concrete public type unless polymorphism is part of the contract.
+A public function SHOULD take the narrowest reusable abstraction its contract needs and return the most concrete public type, unless polymorphism is part of the contract.
 
 Derived from: Lighthouse, docs/principles/design.md#functions; Go proverb: accept interfaces, return structs; Postel, RFC 761: be conservative in what you send, liberal in what you accept
 

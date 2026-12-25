@@ -6,7 +6,7 @@
 
 *Callers need to classify errors through wrapping boundaries. Direct equality, type assertions and formatting with `%v` discard or bypass that identity.*
 
-Error checks SHOULD preserve and compare semantic identity: use errors.Is/errors.As and wrap causes with `%w` instead of string formatting.
+Go errors SHOULD be matched with `errors.Is` or `errors.As` and wrapped with `%w`.
 
 Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyfloyd/go-errorlint#readme; golangci-lint errorlint: https://golangci-lint.run/usage/linters/#errorlint; errorlint: https://github.com/polyfloyd/go-errorlint; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented; Martin, Clean Code (2008), G26 Be Precise; Martin, Clean Code (2008), ch. 7 Provide context with exceptions; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs
 

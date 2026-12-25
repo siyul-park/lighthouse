@@ -42,8 +42,8 @@ spec:
         - vitest::expect::poll
         assertions:
         - '^vitest::(expect|assert)(::|$)'
-  requirement: The condition passed to a polling function MUST NOT call an assertion;
-    the test asserts after the condition holds.
+  requirement: >-
+    A polling condition SHOULD NOT assert; the test asserts after it holds.
   severity: warn
   params:
     properties:

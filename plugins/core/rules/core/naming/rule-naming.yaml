@@ -11,21 +11,18 @@ spec:
     directives and the log. Its identity is the uid, so a name costs nothing to
     get right later, and the convention is the one ESLint rules follow.
 
-
-    The semantic part, which a reviewer judges, is that the name is a noun
-    phrase naming what the rule requires, and a standard smell or
-    refactoring name where one exists (complexity, feature-envy). The check
-    covers what can be counted. Names are cohesive: one word where it stays
-    unambiguous within its pack.
+    The semantic part, which a reviewer judges: `no-<thing>` names a
+    prohibition, `max-<thing>` a limit and `prefer-<thing>` a preference; any
+    other name is a noun phrase naming what the rule requires, and a standard
+    smell or refactoring name where one exists (complexity, feature-envy). The
+    check covers what can be counted. Names are cohesive: one word where it
+    stays unambiguous within its pack.
   scope:
     subject: rule
   requirement: >-
-    A rule name SHOULD be kebab-case with at most three words, not counting
-    a `no-`, `max-` or `prefer-` prefix; SHOULD contain none of the words `is`,
-    `are`, `be`, `should`, `must`, `when` or `not`; and SHOULD NOT repeat the
-    name of its pack in a word. `no-<thing>` names a prohibition, `max-<thing>`
-    a limit and `prefer-<thing>` a preference; any other name is a noun phrase
-    naming what is required.
+    A rule name SHOULD be kebab-case with at most three words besides a `no-`,
+    `max-` or `prefer-` prefix, and SHOULD NOT contain `is`, `are`, `be`,
+    `should`, `must`, `when`, `not` or its pack's name.
   severity: warn
   check:
     type: cel

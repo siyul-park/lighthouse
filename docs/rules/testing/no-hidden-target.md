@@ -6,7 +6,7 @@
 
 *The test body should read like a specification. Helpers may remove repetition, but a reviewer must still see what production behavior is being tested.*
 
-A test SHOULD make the production call and its asserted result visible; helpers SHOULD NOT hide the target call, result, or expected value.
+A test SHOULD show the production call and its asserted result; helpers SHOULD NOT hide them or the expected value.
 
 Derived from: Lighthouse, docs/principles/testing.md#organization; Meszaros, xUnit Test Patterns, Obscure Test
 

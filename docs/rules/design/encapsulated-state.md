@@ -6,7 +6,7 @@
 
 *An owner centralizes invariant preservation and lets callers use a stable API without knowing storage details.*
 
-Private mutable state SHOULD be accessed through the owning type’s contract rather than by unrelated callers.
+Private mutable state SHOULD be accessed through its owner's contract, not by unrelated callers.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 

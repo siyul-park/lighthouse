@@ -38,8 +38,8 @@ spec:
   languages:
     go: {}
   requirement: >-
-    Top-level `const` and `var` declarations that share a type MUST be declared
-    in one block of their keyword (`const ( ... )`, `var ( ... )`).
+    Go constants of one named type and visibility, and variables of one named
+    type, SHOULD each be declared in one `const` or `var` block.
   severity: warn
   check:
     type: cel

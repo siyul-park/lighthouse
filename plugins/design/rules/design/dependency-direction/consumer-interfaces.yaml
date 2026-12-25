@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: An interface SHOULD be defined at the point that consumes behavior,
-    and SHOULD exist only when callers need to supply an implementation.
+  requirement: >-
+    An interface SHOULD be defined where it is consumed, and only when callers
+    need to supply an implementation.
   severity: warn
   check:
     type: model
