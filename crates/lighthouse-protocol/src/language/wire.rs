@@ -229,15 +229,6 @@ impl Comments {
         }
     }
 
-    /// The same syntax, with the text that is written before a directive.
-    #[must_use]
-    pub fn with_directive(self, directive: &str) -> Self {
-        Self {
-            directive: Some(directive.to_owned()),
-            ..self
-        }
-    }
-
     /// The comment that holds `directive` (text that starts with
     /// `lighthouse:`) as the host writes it: the declared prefix, or the line
     /// token and a space, or else a block comment around it. `None` when the

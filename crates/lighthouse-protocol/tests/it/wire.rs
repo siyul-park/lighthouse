@@ -45,12 +45,18 @@ fn is_use_holds_for_a_read_a_write_and_a_type_alone() {
     assert_eq!(uses, ["read", "write", "type"]);
 }
 
+/// `comments`, with `directive` as the text written before a directive.
+fn written(directive: &str, comments: Comments) -> Comments {
+    Comments {
+        directive: Some(directive.to_owned()),
+        ..comments
+    }
+}
+
 #[test]
 fn comments_are_left_out_of_a_manifest_that_declares_none() {
     let plain = serde_json::to_value(Comments::default()).unwrap();
-    let go = Comments::line("//")
-        .with_block("/*", "*/")
-        .with_directive("//");
+    let go = written("//", Comments::line("//").with_block("/*", "*/"));
 
     assert_eq!(plain, serde_json::json!({}));
     assert_eq!(
@@ -76,11 +82,11 @@ fn problem_names_an_empty_token_and_a_directive_without_a_token() {
         Some("`blockComment` has an empty token")
     );
     assert_eq!(
-        Comments::line("#").with_directive("").problem(),
+        written("", Comments::line("#")).problem(),
         Some("`directive` is empty")
     );
     assert_eq!(
-        Comments::default().with_directive("# ").problem(),
+        written("# ", Comments::default()).problem(),
         Some("`directive` needs a comment token")
     );
 }
@@ -92,7 +98,7 @@ fn comment_of() {
         spaced.comment_of("lighthouse:disable x -- why").as_deref(),
         Some("# lighthouse:disable x -- why")
     );
-    let tight = Comments::line("//").with_directive("//");
+    let tight = written("//", Comments::line("//"));
     assert_eq!(
         tight.comment_of("lighthouse:disable x -- why").as_deref(),
         Some("//lighthouse:disable x -- why")
