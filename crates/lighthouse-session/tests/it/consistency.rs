@@ -198,6 +198,20 @@ fn a_rule_a_model_decides_part_of_says_which_part() {
 }
 
 #[test]
+fn a_rule_without_a_check_is_said_to_have_none() {
+    let dir = project("warn");
+    let mut written = longer_than("written", 9);
+    for key in ["check", "severity"] {
+        written["spec"].as_object_mut().unwrap().remove(key);
+    }
+
+    let check = checked(dir.path(), Target::Document(written));
+
+    assert_eq!(check.verdict, CheckVerdict::Undecided, "{check:?}");
+    assert_eq!(check.reason.as_deref(), Some("it has no check"));
+}
+
+#[test]
 fn a_command_that_reports_nothing_leaves_the_rule_undecided() {
     let dir = project_with("warn", UNSANDBOXED);
     let mut quiet = again();

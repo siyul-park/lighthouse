@@ -505,9 +505,10 @@ pub fn held_to(session: &Session, rule: &Rule, languages: &[&str]) -> Vec<String
 
 /// Why a rule that reports nowhere and was searched against nothing is so.
 fn why_undecided(rule: &Rule) -> &'static str {
-    let only_a_model = rule.has_check() && rule.checks().all(|c| c.kind.block().model_only());
     let partly = rule.model_decides();
-    if only_a_model {
+    if !rule.has_check() {
+        "it has no check"
+    } else if rule.checks().all(|c| c.kind.block().model_only()) {
         "only a model decides it"
     } else if partly && !rule.automated() {
         "a model decides part of it, and such a rule is not compared"
