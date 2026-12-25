@@ -13,6 +13,7 @@ from lang_python.regions import RegionUnit, plan_regions
 from lang_python.functions import Types
 from lang_python import api
 from lang_python.index import Indexed, Unit
+from lang_python.tree import tree_of
 from lang_python.visibility import Reach
 from lang_python.sdk.wire import (
     Fragment,
@@ -20,6 +21,7 @@ from lang_python.sdk.wire import (
     IndexParams,
     IndexResult,
     LanguageManifest,
+    Source,
 )
 
 LANGUAGE = "python"
@@ -30,7 +32,7 @@ SETTINGS = ["pyproject.toml"]
 ALIASES = ["python", "py", "py3", "python3", "rusthon"]
 SOURCE_GLOB = "**/*.{py,pyi}"
 TEST_GLOBS = ["**/test_*.py", "**/*_test.py", "**/conftest.py", "**/tests/**", "**/test/**"]
-CAPABILITIES = ["semantic-references", "calls", "extent", "overlays"]
+CAPABILITIES = ["semantic-references", "calls", "extent", "overlays", "source-ast"]
 
 
 def language() -> LanguageManifest:
@@ -121,6 +123,7 @@ class _Indexing:
         self.incomplete = []
         found = [self._file(file["path"]) for file in files]
         fragments = [fragment for fragment in found if fragment is not None]
+        sources = self._sources(files, fragments)
         fragments.extend(region_fragments[file["path"]] for file in regions)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
@@ -144,7 +147,27 @@ class _Indexing:
             "notices": notices,
             "incomplete": [*self.incomplete, *gaps] if regions else self.incomplete,
         }
+        if sources:
+            result["sources"] = sources
         return result
+
+    def _sources(self, files: list[FileRef], fragments: list[Fragment]) -> list[Source]:
+        """The syntax tree of each file asked for one: of one that parses, as another is incomplete already."""
+        calls = {fragment["file"]["path"]: fragment for fragment in fragments}
+        found: list[Source] = []
+        for file in files:
+            rel = file["path"]
+            if not file.get("sourceAst"):
+                continue
+            parsed, host = self.model.file(rel), self.project.host(rel)
+            if parsed is None or parsed.tree is None or host is None:
+                continue
+            try:
+                found.append(tree_of(rel, host, parsed.tree, calls[rel]))
+            except (ValueError, RecursionError) as error:
+                reason = "the file is nested too deeply" if isinstance(error, RecursionError) else str(error)
+                self.incomplete.append({"path": rel, "reason": "cannot expose Python syntax tree: " + reason})
+        return found
 
     def _api(self, files: list[FileRef]) -> str:
         parts = []

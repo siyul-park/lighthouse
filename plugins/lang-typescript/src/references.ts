@@ -1,7 +1,7 @@
 import { builtinModules } from "node:module";
 import ts from "typescript";
 import { type Decl, type FileDecls, isScript } from "./symbols.ts";
-import { assignmentTarget } from "./commonjs.ts";
+import { assignmentTarget, unwrap } from "./commonjs.ts";
 import type { Lines } from "./extent/lines.ts";
 import type { Model } from "./model.ts";
 import { modulePath, relative, slashed } from "./project/paths.ts";
@@ -265,7 +265,7 @@ export class Uses {
   }
 
   private call(node: ts.CallExpression, from: Node): void {
-    const callee = strip(node.expression);
+    const callee = unwrap(node.expression);
     if (callee.kind === ts.SyntaxKind.ImportKeyword || isRequire(node)) {
       const [argument] = node.arguments;
       if (argument !== undefined && ts.isStringLiteralLike(argument)) this.importReference(argument, node);
@@ -291,7 +291,7 @@ export class Uses {
   private argumentsOf(call: ts.CallExpression | ts.NewExpression, bound: boolean): Argument[] {
     const parameters = bound ? parametersOf(this.model.checker, call) : [];
     return (call.arguments ?? []).map((argument, at) => {
-      const value = strip(argument);
+      const value = unwrap(argument);
       const stated: Argument = {};
       const parameter = parameters[at];
       if (parameter !== undefined) stated.parameter = parameter;
@@ -309,7 +309,7 @@ export class Uses {
   }
 
   private construct(node: ts.NewExpression, from: Node): void {
-    const callee = strip(node.expression);
+    const callee = unwrap(node.expression);
     const name = ts.isIdentifier(callee) ? callee : ts.isPropertyAccessExpression(callee) ? callee.name : undefined;
     if (name === undefined) this.visit(callee, from);
     else {
@@ -335,13 +335,13 @@ export class Uses {
   private tagged(node: ts.TaggedTemplateExpression, from: Node): void {
     this.args = this.joined;
     this.joined = [];
-    this.callee(strip(node.tag), from);
+    this.callee(unwrap(node.tag), from);
     this.args = [];
     this.visit(node.template, from);
   }
 
   private decorator(node: ts.Decorator, from: Node): void {
-    const expression = strip(node.expression);
+    const expression = unwrap(node.expression);
     if (ts.isCallExpression(expression)) this.call(expression, from);
     else this.callee(expression, from);
   }
@@ -465,7 +465,7 @@ export class Uses {
     let at: ts.Node = callee;
     while (ts.isPropertyAccessExpression(at) && ts.isIdentifier(at.name)) {
       names.unshift(at.name.text);
-      at = strip(at.expression);
+      at = unwrap(at.expression);
     }
     if (!ts.isIdentifier(at)) return undefined;
     const symbol = this.model.checker.getSymbolAtLocation(at);
@@ -624,20 +624,6 @@ function importedFromProject(alias: ts.Symbol): boolean {
   return specifier !== undefined && ts.isStringLiteralLike(specifier) && specifier.text.startsWith(".");
 }
 
-function strip(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isTypeAssertionExpression(current) ||
-    ts.isSatisfiesExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
 function nameOf(expression: ts.Expression): ts.Identifier | undefined {
   if (ts.isIdentifier(expression)) return expression;
   return ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.name) ? expression.name : undefined;
@@ -681,7 +667,7 @@ function requireOf(declaration: ts.Declaration): ts.StringLiteralLike | undefine
     : ts.isVariableDeclaration(declaration)
       ? declaration
       : undefined;
-  const init = variable?.initializer === undefined ? undefined : strip(variable.initializer);
+  const init = variable?.initializer === undefined ? undefined : unwrap(variable.initializer);
   if (init === undefined || !ts.isCallExpression(init) || !isRequire(init)) return undefined;
   const [argument] = init.arguments;
   return argument !== undefined && ts.isStringLiteralLike(argument) ? argument : undefined;

@@ -79,7 +79,7 @@ describe("the protocol loop", () => {
     assert.equal(result.serverInfo.name, "lang-typescript");
     assert.equal(language?.id, "typescript");
     assert.deepEqual(language?.aliases, ["typescript", "ts", "tsx", "typescriptreact", "javascript", "js", "node"]);
-    assert.deepEqual(language?.capabilities, ["semantic-references", "calls", "extent", "overlays"]);
+    assert.deepEqual(language?.capabilities, ["semantic-references", "calls", "extent", "overlays", "source-ast"]);
     assert.equal(language?.orderedDeclarations, true);
     assert.deepEqual(language?.comments, { lineComment: "//", blockComment: ["/*", "*/"] });
   });

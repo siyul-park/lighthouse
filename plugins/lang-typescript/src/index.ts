@@ -1,3 +1,5 @@
+import { isUtf8 } from "node:buffer";
+import fs from "node:fs";
 import path from "node:path";
 import type ts from "typescript";
 import { Model } from "./model.ts";
@@ -7,15 +9,18 @@ import { syntaxProblem } from "./index/diagnostics.ts";
 import { type RegionUnit } from "./regions.ts";
 import { Types } from "./functions/signature.ts";
 import { type Services, Unit } from "./index/unit.ts";
+import { treeOf } from "./tree.ts";
 import { Reach } from "./visibility.ts";
 import { Shapes, type Shape } from "./api.ts";
-import type { Fragment, Incomplete } from "./sdk/wire.ts";
+import type { Fragment, Incomplete, Source } from "./sdk/wire.ts";
 
 /** What the analysis of a request found: fragments, shapes and gaps, notices of the fences. */
 export interface Found {
   fragments: Fragment[];
   notices: string[];
   incomplete: Incomplete[];
+  /** The syntax trees asked for. */
+  sources: Source[];
   /** Of each analysed file: what importers see of it and what it imports. */
   shapes: Map<string, Shape & { notices: string[] }>;
 }
@@ -30,6 +35,8 @@ export interface Request {
   listed: readonly string[];
   /** Those of the listed files and fences that are tests, as the host decided. */
   tests: ReadonlySet<string>;
+  /** Those of the requested files whose syntax tree is asked for. */
+  trees: ReadonlySet<string>;
   regions: readonly RegionUnit[];
   result: Found;
 }
@@ -137,6 +144,16 @@ class Analysis {
     if (indexed.unresolved > 0) own.push(unresolvedNotice(indexed.unresolved));
     result.shapes.set(rel, { ...shape, notices: own });
     result.fragments.push(indexed.fragment);
+    // A file with a syntax problem has no tree: it is incomplete already.
+    if (problem === undefined && this.request.trees.has(rel)) this.expose(unit.file, indexed.fragment);
+  }
+
+  /** Adds the syntax tree of a file of the project. */
+  private expose(file: ts.SourceFile, fragment: Fragment): void {
+    const rel = fragment.file.path;
+    const abs = this.absolute(rel);
+    const { result, overlays } = this.request;
+    addSource(result, rel, () => treeOf(overlays.get(abs) ?? read(abs), file, fragment));
   }
 
   private indexRegion(program: ts.Program, unit: Unit | undefined, region: RegionUnit): void {
@@ -173,6 +190,24 @@ class Analysis {
  */
 export function index(request: Request): Map<RegionUnit, Fragment> {
   return new Analysis(request).index();
+}
+
+/** The text of a file on disk as the host holds it, its byte order mark with it. */
+export function read(file: string): string {
+  const bytes = fs.readFileSync(file);
+  if (!isUtf8(bytes)) throw new Error("the file is not UTF-8 text");
+  return bytes.toString("utf8");
+}
+
+/** Adds the tree `made` gives; a failure to make it is an incomplete entry of the file. */
+export function addSource(result: Found, rel: string, made: () => Source): void {
+  try {
+    result.sources.push(made());
+  } catch (error) {
+    const reason =
+      error instanceof RangeError ? "the file is nested too deeply" : error instanceof Error ? error.message : error;
+    result.incomplete.push({ path: rel, reason: `cannot expose TypeScript syntax tree: ${String(reason)}` });
+  }
 }
 
 function unresolvedNotice(count: number): string {

@@ -7,6 +7,7 @@ export class Lines {
   readonly text: string;
   readonly starts: number[];
   private readonly ascii: boolean;
+  private bytes: Uint32Array | undefined;
 
   constructor(text: string) {
     this.text = text;
@@ -32,6 +33,23 @@ export class Lines {
     const start = this.starts[low] ?? 0;
     const col = this.ascii ? at - start : Buffer.byteLength(this.text.slice(start, at));
     return { line: low + 1, col: col + 1 };
+  }
+
+  /** The byte a UTF-16 offset is at, from the start of the text; the table is made once. */
+  offset(at: number): number {
+    if (this.ascii) return at;
+    if (this.bytes === undefined) {
+      this.bytes = new Uint32Array(this.text.length + 1);
+      let byte = 0;
+      for (let i = 0; i < this.text.length; i++) {
+        this.bytes[i] = byte;
+        const code = this.text.charCodeAt(i);
+        // Each half of a surrogate pair counts two of the four bytes of its character.
+        byte += code < 0x80 ? 1 : code < 0x800 || (code >= 0xd800 && code < 0xe000) ? 2 : 3;
+      }
+      this.bytes[this.text.length] = byte;
+    }
+    return this.bytes[at] ?? 0;
   }
 
   span(start: number, end: number): Span {

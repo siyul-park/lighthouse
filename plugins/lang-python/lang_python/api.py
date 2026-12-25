@@ -1,6 +1,7 @@
 """What a file shows the others: its declarations without the bodies of its functions and methods."""
 
 import ast
+import contextlib
 import copy
 import hashlib
 
@@ -50,8 +51,9 @@ def _sets(stmt: ast.stmt, receiver: str) -> bool:
 
 def digest(tree: ast.Module | None, text: str) -> str:
     """The hash of what a file shows the others: its tree without function bodies, else its text."""
-    if tree is None:
-        data = text
-    else:
-        data = ast.dump(_bare(tree), include_attributes=False)
+    data = text
+    if tree is not None:
+        # A tree too deep to write out keeps the text, which every edit of the file changes.
+        with contextlib.suppress(RecursionError):
+            data = ast.dump(_bare(tree), include_attributes=False)
     return hashlib.sha256(data.encode("utf-8", "surrogatepass")).hexdigest()
