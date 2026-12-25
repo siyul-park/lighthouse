@@ -18,7 +18,9 @@ use super::injections::Injecting;
 use super::*;
 use crate::{
     Error as EngineError,
-    graph::{API, CLAIMED, Disk, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS},
+    graph::{
+        API, CLAIMED, Disk, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS, every,
+    },
 };
 use lighthouse_model::ucm::{ORDERED_BY, PAYLOAD, Payload, REGIONS_UNIT};
 
@@ -251,7 +253,7 @@ impl Engine {
         let mut hasher = Hasher::new();
         for lane in lanes {
             hasher.update(&lane.id);
-            for id in lane.ids() {
+            for (id, _) in lane.units() {
                 let unit = lane.at(id);
                 let held = lighthouse_graph::holds(graph, &PAYLOAD, &unit).unwrap_or(false);
                 let stored = graph.input(&FRAGMENT, &unit).ok().flatten();
@@ -319,7 +321,7 @@ impl Engine {
             .iter()
             .map(|lane| Ok(graph.input(&CLAIMED, &lane.id)?.unwrap_or_default()))
             .collect::<Result<_, EngineError>>()?;
-        let rounds = 1 + 2 * lanes.iter().map(|lane| lane.ids().count()).sum::<usize>();
+        let rounds = 1 + 2 * lanes.iter().map(|lane| lane.units().count()).sum::<usize>();
         for _ in 0..rounds {
             let mut asked: Vec<(usize, Vec<Pending<'_>>)> = Vec::new();
             let mut recalled = false;
@@ -381,7 +383,7 @@ impl Engine {
         settled: &BTreeSet<(String, String)>,
     ) -> Result<(Vec<Pending<'a>>, bool), EngineError> {
         let (mut pending, mut recalled) = (Vec::new(), false);
-        for id in lane.ids() {
+        for (id, call) in lane.units() {
             let unit = lane.at(id);
             if settled.contains(&unit) {
                 continue;
@@ -403,7 +405,7 @@ impl Engine {
             pending.push(Pending {
                 id: id.to_owned(),
                 key,
-                sources: self.sources_of(lane, id),
+                sources: self.sources_of(lane, call),
             });
         }
         Ok((pending, recalled))
@@ -459,8 +461,12 @@ impl Engine {
 
     /// What the provider is given of a unit: its files, or the host files of
     /// its regions.
-    fn sources_of<'a>(&self, lane: &'a Lane<'_>, id: &str) -> Vec<Source<'a>> {
-        if id == REGIONS_UNIT {
+    fn sources_of<'a>(
+        &self,
+        lane: &'a Lane<'_>,
+        unit: Option<&'a UnitCall<'_>>,
+    ) -> Vec<Source<'a>> {
+        let Some(unit) = unit else {
             return lane
                 .call
                 .regions
@@ -471,13 +477,9 @@ impl Engine {
                     regions: &file.regions,
                 })
                 .collect();
-        }
-        lane.call
-            .units
+        };
+        unit.files
             .iter()
-            .find(|unit| unit.id == id)
-            .into_iter()
-            .flat_map(|unit| &unit.files)
             .map(|input| Source {
                 file: &input.file,
                 text: &input.text,
@@ -582,7 +584,7 @@ impl Engine {
         run: &mut Run,
     ) -> Taken {
         let mut taken = Taken::default();
-        for id in lane.ids() {
+        for (id, unit) in lane.units() {
             let Ok(key) = self.key_of(graph, lane, id) else {
                 continue;
             };
@@ -604,8 +606,7 @@ impl Engine {
             if !stored.sources {
                 continue;
             }
-            let files = lane.call.units.iter().find(|unit| unit.id == id);
-            match (injecting.as_deref_mut(), files) {
+            match (injecting.as_deref_mut(), unit) {
                 (Some(injecting), Some(unit)) => {
                     injecting.unit(graph, (&lane.at(id), &stored, &unit.files), run);
                 }
@@ -620,7 +621,7 @@ impl Engine {
     /// out of the model, of the units that were not asked too.
     fn drop_stale(&self, graph: &mut Graph, lanes: &[Lane<'_>]) -> Result<(), EngineError> {
         for lane in lanes {
-            for id in lane.ids() {
+            for (id, _) in lane.units() {
                 let key = self.key_of(graph, lane, id)?;
                 let unit = lane.at(id);
                 if graph
@@ -638,12 +639,12 @@ impl Engine {
 
 impl Lane<'_> {
     /// The ids of the units of the call, the unit of regions last.
-    fn ids(&self) -> impl Iterator<Item = &str> {
-        self.call
-            .units
-            .iter()
-            .map(|unit| unit.id.as_str())
-            .chain(self.regions.iter().map(|_| REGIONS_UNIT))
+    /// The units of the lane by id, each with its call; the unit of regions
+    /// last, which has none.
+    fn units(&self) -> impl Iterator<Item = (&str, Option<&UnitCall<'_>>)> {
+        let own = self.call.units.iter();
+        own.map(|unit| (unit.id.as_str(), Some(unit)))
+            .chain(self.regions.iter().map(|_| (REGIONS_UNIT, None)))
     }
 
     fn at(&self, id: &str) -> (String, String) {
@@ -693,15 +694,7 @@ fn api_now(graph: &Graph, lane: &Lane<'_>, round: &BTreeMap<&str, &str>, import:
     if import != EVERY {
         return unit(import);
     }
-    let mut hasher = blake3::Hasher::new();
-    let units = graph.query(&UNITS, &lane.id);
-    for listed in units.iter().flat_map(|units| units.iter()) {
-        for part in [listed.id.clone(), unit(&listed.id)] {
-            hasher.update(&(part.len() as u64).to_le_bytes());
-            hasher.update(part.as_bytes());
-        }
-    }
-    hasher.finalize().to_hex().to_string()
+    every(graph, &lane.id, |id| Ok(unit(id))).unwrap_or_default()
 }
 
 /// A unit as stored: the answer with the key it was asked under, as what

@@ -100,14 +100,7 @@ pub(crate) fn identities(
     }
     let selectors = selectors(root, files);
     let mut hasher = Hasher::new();
-    for (name, value) in SELECTING_VARIABLES.map(|name| (name, env::var_os(name))) {
-        hasher.update(name);
-        hasher.update(
-            value
-                .map(|v| v.as_encoded_bytes().to_vec())
-                .unwrap_or_default(),
-        );
-    }
+    feed_variables(&mut hasher);
     hasher.update(&selectors);
     let shared = hasher.hex();
     let located: Vec<Located> = tools
@@ -163,10 +156,7 @@ pub(crate) fn identities(
 /// project that configure them are the project's own.
 pub(crate) fn state(root: &Path, tools: &[String]) -> String {
     let mut hasher = Hasher::new();
-    for name in SELECTING_VARIABLES {
-        hasher.update(name);
-        hasher.update(env::var_os(name).unwrap_or_default().as_encoded_bytes());
-    }
+    feed_variables(&mut hasher);
     if let Some(home) = env::var_os("HOME").map(PathBuf::from) {
         for name in GLOBAL_SELECTORS {
             hasher.update(name);
@@ -221,14 +211,19 @@ fn locate(tool: &str, root: &Path, selectors: &str) -> Located {
     let mut hasher = Hasher::new();
     hasher.update(&file);
     hasher.update(selectors);
-    for variable in SELECTING_VARIABLES {
-        hasher.update(variable);
-        hasher.update(env::var_os(variable).unwrap_or_default().as_encoded_bytes());
-    }
+    feed_variables(&mut hasher);
     Located::Found {
         path,
         file,
         key: hasher.hex(),
+    }
+}
+
+/// Feeds the variables that choose a version.
+fn feed_variables(hasher: &mut Hasher) {
+    for name in SELECTING_VARIABLES {
+        hasher.update(name);
+        hasher.update(env::var_os(name).unwrap_or_default().as_encoded_bytes());
     }
 }
 

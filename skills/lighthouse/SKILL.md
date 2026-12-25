@@ -88,7 +88,7 @@ Do not memorize rule text; ask for it when a finding names a rule.
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.
 
-## Active rules (55)
+## Active rules (54)
 
 A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.
 
@@ -140,7 +140,6 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 ### go
 
-- `go/compiler-assertions` (error) Compiler assertions in comments hold
 - `go/mod-tidy` (error, fixable: unsafe) go.mod and go.sum are tidy
 - `go/cross-build` (error) Packages and tests compile on every listed platform
 

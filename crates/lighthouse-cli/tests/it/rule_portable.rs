@@ -41,6 +41,20 @@ fn rule_test(dir: &TempDir, args: &[&str]) -> Assert {
         .assert()
 }
 
+#[test]
+fn compiler_assertions_are_checked_where_a_project_turns_them_on() {
+    let go = lighthouse_test_support::lang_go();
+    // A project with no `go.mod` gives the rule nothing to run gcassert on.
+    let selected = |extra: &str| {
+        let dir = project(&[("lang-go", go.clone())], &["go/recommended"], extra);
+        let args = ["check", ".", "--rule", "go/compiler-assertions"];
+        lighthouse(dir.path()).args(args).assert()
+    };
+
+    selected("").code(2);
+    selected("[rules]\n\"go/compiler-assertions\" = \"error\"\n").success();
+}
+
 /// What `rule test` says in a project that lists only `lang-go`, and whether
 /// it succeeds. It runs every example of the catalog, so the tests of that
 /// run share one.

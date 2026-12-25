@@ -367,7 +367,7 @@ impl Engine {
             return Ok(found);
         };
         let overlays = super::Overlays::new();
-        let detected = self.detect(&overlays, |rel| self.claimed(rel))?;
+        let detected = self.detect(&overlays, |rel| self.claimant(rel).is_some())?;
         let mut run = Run::default();
         let inputs = self.read(&detected, &overlays, &mut run);
         found.notices.extend(run.notices);

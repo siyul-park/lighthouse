@@ -31,6 +31,7 @@ use lighthouse_spec::{
     RuleConfig, SubjectKind,
 };
 use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod client;
@@ -95,9 +96,12 @@ impl std::ops::DerefMut for Outcome {
 }
 
 /// The result of a run: findings, notices and the parts that were not analyzed.
-#[derive(Debug, Clone, Default)]
+/// It is serialized as the report the graph keeps: the skipped fields are not
+/// part of one.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Run {
     /// Sorted by file, line, column, rule; limited to the requested paths.
+    #[serde(with = "lighthouse_model::kept")]
     pub diagnostics: Vec<Diagnostic>,
     /// Facts the user should know that leave the analysis complete: rules
     /// skipped for a missing provider capability, build-variant duplicates,
@@ -113,6 +117,7 @@ pub struct Run {
     /// The incomplete parts of `incomplete` that the key of the run decides: those of the
     /// startup and those a clean answer of a unit gave. Any other incomplete part (a crash,
     /// a timeout, a file the model does not state) is not a function of the key.
+    #[serde(skip)]
     pub keyed: Vec<Incomplete>,
     /// The report scope: project-relative paths (a file, or a directory
     /// prefix) whose findings `diagnostics` holds. The empty path is the
@@ -136,27 +141,34 @@ pub struct Run {
     /// The subjects no check decided, within the report scope: a model
     /// abstained, was unsure, failed, was over budget, or none is bound.
     /// They are not findings and never change the exit code.
+    #[serde(with = "lighthouse_model::kept")]
     pub reviews: Vec<Diagnostic>,
     /// With [`ModelOptions::collect`], the questions rules put to models, by
     /// fingerprint: the same payload a model is asked about or trained on.
+    #[serde(skip)]
     pub questions: BTreeMap<String, lighthouse_plugin::Subject>,
     /// The probability of failing that models gave each subject this run,
     /// by fingerprint, whether or not it reached the band.
+    #[serde(skip)]
     pub probabilities: BTreeMap<String, (f64, String)>,
     /// Requests put to models this run (answers from the cache are not
     /// counted), and what they cost.
+    #[serde(skip)]
     pub usage: lighthouse_model::Usage,
     /// Findings that source directives suppress, within the report scope.
     /// They are not in `diagnostics` and never fail the run.
     pub suppressed: Vec<Suppressed>,
     /// The SHA-256 of the text the run read of each file of the project, by
     /// path: what a fix compares the file with before it writes.
+    #[serde(skip)]
     pub read: BTreeMap<PathBuf, String>,
     /// Where the time of the run went.
+    #[serde(skip)]
     pub timings: Timings,
     /// The revision the graph was at when the project of the run was read: a
     /// node that changed after an earlier run's and by this one's moved
     /// between the two.
+    #[serde(skip)]
     pub revision: Revision,
 }
 
@@ -336,6 +348,8 @@ pub struct Engine {
     /// compiled patterns show what they matched when printed, so it is taken
     /// once, before any run.
     setup: String,
+    /// See [`Engine::setting`], hashed at the first use.
+    setting: std::sync::OnceLock<String>,
     /// The projects `extends` can name.
     projects: Projects,
     /// The models the configuration binds to its rules.
@@ -488,6 +502,7 @@ impl Engine {
         Ok(Self {
             registry,
             setup: setup.hex(),
+            setting: Default::default(),
             config,
             projects,
             binding,
@@ -653,6 +668,12 @@ impl Engine {
             (&Overlays::new(), true, Arc::default()),
         ))
     }
+}
+
+/// The inputs of a run by the path of each.
+pub(crate) fn by_path(inputs: &[Input]) -> BTreeMap<&Path, &Input> {
+    let paths = inputs.iter().map(|i| (i.file.path.as_path(), i));
+    paths.collect()
 }
 
 /// The `ignores` that apply to the project: those of the listed plugins in the
