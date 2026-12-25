@@ -7,7 +7,7 @@ fn tree_of(text: &str) -> HostTree {
     provider::parse(text).expect("the document parses")
 }
 
-fn source(text: &str) -> Source {
+fn source(text: &str) -> Source<Value> {
     let tree = tree_of(text);
     let source = Source {
         path: "doc.md".to_owned(),
@@ -19,7 +19,7 @@ fn source(text: &str) -> Source {
 }
 
 /// The code blocks of the tree, in document order, as their pointers.
-fn blocks(source: &Source) -> Vec<String> {
+fn blocks(source: &Source<Value>) -> Vec<String> {
     let mut found = Vec::new();
     collect(&source.ast, "", &mut found);
     found
@@ -40,7 +40,7 @@ fn collect(value: &Value, pointer: &str, found: &mut Vec<String>) {
 }
 
 /// The host bytes a block's text maps to, each text segment in turn.
-fn mapped(source: &Source, text: &str, block: &str) -> Vec<(String, String)> {
+fn mapped(source: &Source<Value>, text: &str, block: &str) -> Vec<(String, String)> {
     let body = format!("{block}/text");
     let entry = &source.mapping[&body];
     let code = pointer_value(&source.ast, &body)

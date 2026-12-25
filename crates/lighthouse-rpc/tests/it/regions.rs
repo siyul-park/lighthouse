@@ -16,7 +16,7 @@ use crate::support::{
 };
 use lighthouse_model::ucm::File;
 use lighthouse_plugin::{LanguageProvider, Region, Source, Workspace};
-use lighthouse_protocol::{self as wire, hash};
+use lighthouse_protocol::{self as wire, hash, pointer_value};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -62,8 +62,9 @@ fn hosted(root: &Path, pages: &[Page], provider: &dyn LanguageProvider) -> Vec<H
             };
             let indexed = index(&*markdown, &workspace, &page.path, &[source], &[]);
             let tree = &indexed.units[0].sources[0];
+            let ast: Value = serde_json::from_str(tree.ast.get()).unwrap();
             let mut pointers = Vec::new();
-            fences(&tree.ast, String::new(), &mut pointers);
+            fences(&ast, String::new(), &mut pointers);
             let regions = pointers
                 .into_iter()
                 .filter(|(_, lang, _)| *lang == manifest.id || manifest.aliases.contains(lang))
@@ -80,7 +81,11 @@ fn hosted(root: &Path, pages: &[Page], provider: &dyn LanguageProvider) -> Vec<H
                         provider: manifest.id.clone(),
                         syntax: None,
                         context: context.into(),
-                        text: tree.value_at(&scalar).unwrap().as_str().unwrap().to_owned(),
+                        text: pointer_value(&ast, &scalar)
+                            .unwrap()
+                            .as_str()
+                            .unwrap()
+                            .to_owned(),
                         source_range: at.range.unwrap(),
                         text_map: at.text_map.clone(),
                     }

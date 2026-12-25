@@ -1,7 +1,7 @@
 use std::io::{self, BufRead, Write};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde_json::{Value, value::RawValue};
 use thiserror::Error;
 
 const JSONRPC: &str = "2.0";
@@ -32,7 +32,7 @@ pub enum FrameError {
 
 /// One JSON-RPC 2.0 message: a request or notification (`method`), or a
 /// response (`result` or `error`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Message {
     pub jsonrpc: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -41,8 +41,10 @@ pub struct Message {
     pub method: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<Value>,
+    /// Kept as written: a result can nest deeper than one decoder reads, and
+    /// its reader decides how deep it follows each part.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<Value>,
+    pub result: Option<Box<RawValue>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorObject>,
 }
@@ -74,7 +76,7 @@ impl Message {
     pub fn response(id: Id, result: impl Serialize) -> Result<Self, serde_json::Error> {
         Ok(Self {
             id: Some(id),
-            result: Some(serde_json::to_value(result)?),
+            result: Some(serde_json::value::to_raw_value(&result)?),
             ..Self::empty()
         })
     }
@@ -96,7 +98,7 @@ impl Message {
         if let Some(error) = self.error {
             return Ok(Err(error));
         }
-        serde_json::from_value(self.result.unwrap_or(Value::Null)).map(Ok)
+        serde_json::from_str(self.result.as_deref().map_or("null", RawValue::get)).map(Ok)
     }
 
     /// The result of this request when `run` answers it, given its params.
@@ -105,11 +107,11 @@ impl Message {
     pub fn handle<P: DeserializeOwned, R: Serialize>(
         self,
         run: impl FnOnce(P) -> Result<R, ErrorObject>,
-    ) -> Result<Value, ErrorObject> {
+    ) -> Result<Box<RawValue>, ErrorObject> {
         let params = self
             .into_params()
             .map_err(|e| ErrorObject::invalid_params(e.to_string()))?;
-        serde_json::to_value(run(params)?).map_err(|e| ErrorObject::internal(e.to_string()))
+        written(run(params)?)
     }
 
     /// Deserializes `params`; absent params read as JSON `null`.
@@ -201,6 +203,12 @@ impl From<&str> for ErrorObject {
 pub enum Id {
     Number(i64),
     Text(String),
+}
+
+/// `value` as the result of a response: written once, and never read back, so
+/// that what it holds may nest as deep as it does.
+pub fn written(value: impl Serialize) -> Result<Box<RawValue>, ErrorObject> {
+    serde_json::value::to_raw_value(&value).map_err(|e| ErrorObject::internal(e.to_string()))
 }
 
 /// Reads one `Content-Length` framed message; `None` at a clean end of input.

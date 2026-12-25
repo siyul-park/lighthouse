@@ -15,7 +15,7 @@ pub mod stats;
 pub use canonical::canonical;
 pub use language::{
     LineIndex, RegionMap, TextOffsets, coalesce_text_map,
-    frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
+    frame::{ErrorObject, FrameError, Id, Message, read_message, write_message, written},
     server::{Handler, ServeError, respond, serve},
     wire::{
         Argument, Call, Comments, Condition, Context, Conventions, Event, EventKind, FileInfo,
@@ -45,7 +45,7 @@ pub use route::{FINE_TUNING_JOBS, Http, ROUTES, Route, SYSTEM_ONE};
 pub use vocabulary::UnknownTerm;
 
 /// Protocol version spoken by this crate. Peers must agree on it exactly.
-pub const VERSION: &str = "0.24";
+pub const VERSION: &str = "0.25";
 
 /// Request: handshake; the first message of a session.
 pub const INITIALIZE: &str = "initialize";

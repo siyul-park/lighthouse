@@ -11,32 +11,19 @@ fn sibling_source_fields_share_their_logical_document_identity() {
     let context = json!({
         "identity": {"kind": "Rule", "name": "design/no-unused-symbol"}
     });
-    let path = PathBuf::from("rules/design/no-unused-symbol.yaml");
-    let document = "Rule:design/no-unused-symbol";
     assert_eq!(
-        source_document(&context, &path, "/spec/check/where"),
-        document
+        named_document(&context).as_deref(),
+        Some("Rule:design/no-unused-symbol")
     );
     assert_eq!(
-        source_document(&context, &path, "/spec/check/message"),
-        document
+        named_document(&json!({"identity": {"tenant": "test", "name": "example"}})).as_deref(),
+        Some(r#"{"name":"example","tenant":"test"}"#)
     );
     assert_eq!(
-        source_document(
-            &json!({"identity": {"tenant": "test", "name": "example"}}),
-            &path,
-            "/where"
-        ),
-        r#"{"name":"example","tenant":"test"}"#
+        named_document(&json!({"document": "explicit"})).as_deref(),
+        Some("explicit")
     );
-    assert_eq!(
-        source_document(&json!({"document": "explicit"}), &path, "/where"),
-        "explicit"
-    );
-    assert_eq!(
-        source_document(&json!({}), &path, "/where"),
-        "rules/design/no-unused-symbol.yaml:/where"
-    );
+    assert_eq!(named_document(&json!({})), None);
 }
 
 #[test]
@@ -877,4 +864,80 @@ fn the_expressions_of_a_template_share_the_map_of_its_region() {
         panic!("a template of two expressions");
     };
     assert!(std::ptr::eq(&*first.source.map, &*second.source.map));
+}
+
+/// The ids of the symbols of a host file whose CEL strings `values` lie at the
+/// pointers of the statements from `first` on.
+fn ids(first: usize, values: &[&str], context: serde_json::Value) -> Vec<String> {
+    let host = values.join("\n");
+    let regions = values
+        .iter()
+        .enumerate()
+        .map(|(n, value)| {
+            let pointer = format!("/children/{}/children/0", first + n);
+            let start = host.find(value).unwrap();
+            Region {
+                id: format!("3:cel:4:a.go:{pointer}"),
+                node_pointer: pointer,
+                provider: "cel".to_owned(),
+                syntax: None,
+                context: context.clone(),
+                text: (*value).to_owned(),
+                source_range: [start as u32, (start + value.len()) as u32],
+                text_map: None,
+            }
+        })
+        .collect();
+    let file = HostFile {
+        file: File {
+            path: PathBuf::from("a.go"),
+            language: "go".to_owned(),
+            ..Default::default()
+        },
+        text: host,
+        regions,
+    };
+    let indexed = run(Source {
+        file: &file.file,
+        text: &file.text,
+        regions: &file.regions,
+    });
+    assert!(indexed.incomplete.is_empty(), "{:?}", indexed.incomplete);
+    let mut ids: Vec<_> = indexed
+        .fragments
+        .iter()
+        .flat_map(|fragment| &fragment.symbols)
+        .map(|symbol| format!("{:?}", symbol.id))
+        .filter(|id| !id.contains("cel/stdlib"))
+        .collect();
+    ids.sort();
+    ids
+}
+
+#[test]
+fn a_region_of_no_named_document_is_named_by_its_count_among_those_of_its_file() {
+    let values = ["1 + 1", "2 + 2"];
+
+    let context = json!({"variable": {"name": "limit"}});
+
+    let before = ids(0, &values, context.clone());
+    let after = ids(5, &values, context);
+
+    assert_eq!(before, after, "a statement above moves no name");
+    assert_eq!(before.len(), 2);
+    assert_ne!(before[0], before[1]);
+}
+
+#[test]
+fn a_region_of_a_named_document_keeps_the_name_of_its_place() {
+    let found = ids(
+        0,
+        &["1 + 1"],
+        json!({"identity": {"kind": "Rule", "name": "a/b"}, "variable": {"name": "limit"}}),
+    );
+
+    assert!(
+        found[0].contains("3:cel:4:a.go:/children/0/children/0"),
+        "{found:?}"
+    );
 }

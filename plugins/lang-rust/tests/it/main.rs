@@ -2,4 +2,3 @@
 
 mod index;
 mod regions;
-mod symbols;

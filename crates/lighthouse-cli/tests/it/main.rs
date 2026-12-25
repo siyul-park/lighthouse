@@ -40,6 +40,7 @@ mod help;
 mod hook_sandbox;
 mod hook_session;
 mod hook_signals;
+mod host_trees;
 mod internal;
 mod judgments;
 mod layers;

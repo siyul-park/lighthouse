@@ -4,14 +4,14 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
-use serde_json::Value;
+use serde_json::value::RawValue;
 use thiserror::Error;
 
 use crate::{
     CLASSIFY, CreateFineTuningJobRequest, EDIT, EXIT, EditParams, EditResult, ErrorObject,
     FineTuningJob, FrameError, INDEX, INITIALIZE, IndexParams, IndexResult, InitializeParams,
     InitializeResult, Message, SHUTDOWN, SystemOneRequest, SystemOneResponse, TRAIN, VERSION,
-    read_message, write_message,
+    read_message, write_message, written,
 };
 
 /// The methods of a plugin. An `Err` becomes a failed-request response; the
@@ -77,7 +77,7 @@ pub fn serve(
         CLASSIFY => request.handle(|p| handler.classify(p)),
         TRAIN => request.handle(|p| handler.train(p)),
         EDIT => request.handle(|p| handler.edit(p)),
-        SHUTDOWN => Ok(Value::Null),
+        SHUTDOWN => written(()),
         other => Err(ErrorObject::method_not_found(format!(
             "unknown method {other}"
         ))),
@@ -95,7 +95,7 @@ pub fn serve(
 pub fn respond(
     mut reader: impl BufRead,
     mut writer: impl Write,
-    mut answer: impl FnMut(&str, Message) -> Result<Value, ErrorObject>,
+    mut answer: impl FnMut(&str, Message) -> Result<Box<RawValue>, ErrorObject>,
 ) -> Result<(), ServeError> {
     let mut shutdown = false;
     loop {

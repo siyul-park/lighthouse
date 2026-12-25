@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.24"
+PROTOCOL_VERSION = "0.25"
 
 
 Implementation = TypedDict(

@@ -85,7 +85,7 @@ impl Walk<'_> {
                     Mapping {
                         range: Some(body.range.map(|at| at as u32)),
                         text_pointer: None,
-                        text_map: body.map,
+                        text_map: Some(body.map),
                     },
                 );
                 // The block covers its text: a fence left open runs to the end

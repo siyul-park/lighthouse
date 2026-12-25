@@ -74,9 +74,7 @@ impl language::LanguageProvider for Provider {
                 },
             },
             comments: Comments::line("//").with_block("/*", "*/"),
-            capabilities: ["calls", "extent", "overlays", "source-ast"]
-                .map(str::to_owned)
-                .to_vec(),
+            capabilities: ["calls", "extent", "overlays"].map(str::to_owned).to_vec(),
             ordered_declarations: false,
             units: Units {
                 by: UnitsBy::Manifest,
@@ -251,27 +249,6 @@ impl Analysis<'_> {
         out.notices.extend(tree.included(&files));
         out.notices.extend(macros.notice());
         out.notices.extend(shared(tree, &files));
-        let wanted: BTreeSet<&str> = unit
-            .files
-            .iter()
-            .filter(|file| file.source_ast)
-            .map(|file| file.path.as_str())
-            .collect();
-        let mut seen_trees = BTreeSet::new();
-        for file in &tree.files {
-            if !wanted.contains(file.rel.as_str()) || !seen_trees.insert(file.rel.clone()) {
-                continue;
-            }
-            match crate::symbols::from_file(file) {
-                Ok(source_ast) => out.sources.push(source_ast),
-                Err(reason) => {
-                    incomplete.insert((
-                        Some(file.rel.clone()),
-                        format!("cannot expose source: {reason}"),
-                    ));
-                }
-            }
-        }
         out.incomplete = incomplete
             .into_iter()
             .map(|(path, reason)| Incomplete { path, reason })
