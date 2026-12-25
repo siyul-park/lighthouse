@@ -134,7 +134,8 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     // Nothing is recorded, so no judgment is offered.
     assert!(fired["findings"][0].get("resolve").is_none(), "{fired}");
     assert_eq!(answer["cleared"]["status"], "clean");
-    assert_eq!(answer["premises"][0]["rule"], "core/max-lines");
+    // The findings of each side name their rules, once.
+    assert!(answer.get("premises").is_none(), "{answer}");
     // `big.txt` fails before and after, but is not what the edit touches.
     assert_eq!(answer["unchanged"], 0);
     // Nothing is written, nothing is remembered.

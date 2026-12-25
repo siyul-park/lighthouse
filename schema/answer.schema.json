@@ -559,53 +559,6 @@
       ],
       "description": "Findings the edit would add to the files it edits and to `paths`, as\n`check` reports them."
     },
-    "premises": {
-      "items": {
-        "description": "A rule that bears on the answer.",
-        "properties": {
-          "requirement": {
-            "description": "The first line of its requirement.",
-            "type": "string"
-          },
-          "rule": {
-            "type": "string"
-          },
-          "severity": {
-            "description": "The severity it fires at here.",
-            "oneOf": [
-              {
-                "const": "error",
-                "description": "Fails the run.",
-                "type": "string"
-              },
-              {
-                "const": "warn",
-                "description": "Fails the run only under `--strict` or past `--max-warnings`.",
-                "type": "string"
-              },
-              {
-                "const": "info",
-                "description": "Reported, never fails the run.",
-                "type": "string"
-              }
-            ]
-          },
-          "uid": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "rule",
-          "requirement",
-          "severity"
-        ],
-        "type": "object"
-      },
-      "type": "array"
-    },
     "unchanged": {
       "description": "How many findings there are both ways.",
       "format": "uint",
@@ -642,7 +595,6 @@
   },
   "required": [
     "verdict",
-    "premises",
     "fired",
     "cleared",
     "unchanged",

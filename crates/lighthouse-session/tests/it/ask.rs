@@ -73,12 +73,3 @@ fn code() {
     assert_eq!(asked("error", LENGTHEN).code(), 1);
     assert_eq!(asked("error", REWORD).code(), 0);
 }
-
-#[test]
-fn premise() {
-    let answer = asked("error", LENGTHEN);
-
-    assert_eq!(answer.premises.len(), 1);
-    assert_eq!(answer.premises[0].rule, "local/short");
-    assert_eq!(answer.premises[0].severity.to_string(), "error");
-}
