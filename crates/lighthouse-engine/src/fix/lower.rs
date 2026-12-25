@@ -7,7 +7,6 @@ use lighthouse_model::ucm::CodeModel;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
-    fs,
     ops::Range,
     path::{Component, Path, PathBuf},
     rc::Rc,
@@ -26,6 +25,7 @@ use crate::Overlays;
 use self::load_order::Placed;
 use super::{
     edits::{TextEdit, apply, whole_lines, with_blank},
+    rewrite::standing_text,
     scan::Containers,
 };
 
@@ -37,6 +37,8 @@ mod rename;
 mod spacing;
 mod survey;
 mod units;
+
+pub(super) use load_order::load_break;
 
 impl<'a> Sources<'a> {
     /// The texts of a round: the overlays, else the disk.
@@ -101,12 +103,9 @@ impl<'a> Sources<'a> {
     fn read(&self, file: &Path) -> Result<String, String> {
         let shown = file.display();
         match &self.reading {
-            Reading::Round(overlays) => match overlays.get(file) {
-                Some(text) => Ok(text.clone()),
-                None => {
-                    fs::read_to_string(self.root.join(file)).map_err(|e| format!("{shown}: {e}"))
-                }
-            },
+            Reading::Round(overlays) => {
+                standing_text(overlays, &self.root, file).map_err(|e| format!("{shown}: {e}"))
+            }
             Reading::Graph(graph) => {
                 let runtime = Runtime::of(graph).map_err(|e| format!("{shown}: {e}"))?;
                 let text = runtime

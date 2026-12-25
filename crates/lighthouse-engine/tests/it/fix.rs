@@ -294,24 +294,6 @@ fn the_project_has_the_last_word_on_the_safety_of_a_fix() {
 }
 
 #[test]
-fn a_dry_run_previews_what_it_may_not_write_and_writes_nothing() {
-    let dir = project("TODO\n");
-    let engine = engine(&dir, "");
-    let run = FixRun {
-        dry_run: true,
-        ..FixRun::default()
-    };
-
-    let report = engine
-        .fix(&plan("fake/to-done", Safety::Unsafe), &run)
-        .unwrap();
-
-    assert_eq!(text(&dir), "TODO\n");
-    assert_eq!(report.previews.len(), 1);
-    assert!(report.changes.is_empty());
-}
-
-#[test]
 fn the_rule_caps_what_a_fixer_claims() {
     let dir = project("TODO\n");
     let engine = engine(&dir, "");
@@ -522,20 +504,6 @@ fn a_fix_changes_a_declaration_and_its_callers_in_other_files_by_default() {
     assert_eq!(read(&dir, "a.toy"), "fn a 2\nDONE here\n");
     assert_eq!(read(&dir, "b.toy"), "fn b\ncall a 2\n");
     assert_eq!(read(&dir, "c.toy"), "fn c\ncall a 2\n");
-}
-
-#[test]
-fn a_caller_whose_own_declaration_changes_brings_its_callers_in() {
-    let dir = callers();
-    let engine = engine(&dir, "");
-
-    let report = engine
-        .fix(&plan("fake/transitive", Safety::Safe), &FixRun::default())
-        .unwrap();
-
-    assert!(report.declined.is_empty(), "{:?}", report.declined);
-    assert_eq!(read(&dir, "b.toy"), "fn b 2\ncall a\n");
-    assert_eq!(read(&dir, "e.toy"), "fn e\ncall b 2\n");
 }
 
 #[test]

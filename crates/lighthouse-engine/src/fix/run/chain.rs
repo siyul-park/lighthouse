@@ -6,19 +6,18 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
     path::PathBuf,
     time::Instant,
 };
 
 use lighthouse_model::Fingerprint;
-use lighthouse_protocol::hash;
 
 use super::{
+    super::edits::moved,
     super::model::{Class, Event},
-    super::propose::Proposal,
-    super::{DeclinedFix, FixedBy, PreviewedFix},
-    Orchestrator, Previewable,
+    super::propose::{Proposal, declining},
+    super::{FixedBy, PreviewedFix},
+    Applied, Orchestrator,
 };
 use crate::{Outcome, Overlays};
 
@@ -26,9 +25,9 @@ use crate::{Outcome, Overlays};
 /// changed, its rounds and how many fixes it had applied.
 pub(super) struct Mark {
     pub(super) overlays: Overlays,
-    pub(super) original: BTreeMap<PathBuf, (String, String)>,
+    pub(super) original: BTreeMap<PathBuf, String>,
     pub(super) rounds: usize,
-    applied: usize,
+    pub(super) applied: usize,
 }
 
 /// The fixes of a pass by the link of the chain that made them.
@@ -46,7 +45,9 @@ impl Orchestrator<'_> {
 
     /// Whether a fix by a model stands.
     pub(super) fn has_model_fix(&self) -> bool {
-        self.applied.iter().any(|a| a.fixer == FixedBy::Model)
+        self.applied
+            .iter()
+            .any(|a| a.report.fixer == FixedBy::Model)
     }
 
     /// The proposals of one link of the chain, less those made over texts that
@@ -71,15 +72,8 @@ impl Orchestrator<'_> {
 
     /// The first file `p` was made over that has another text now.
     fn stale_file(&self, p: &Proposal) -> Option<String> {
-        let root = &self.proposer.engine.ws.root;
         p.bases.iter().find_map(|(file, base)| {
-            let now = self
-                .overlays
-                .get(file)
-                .cloned()
-                .or_else(|| fs::read_to_string(root.join(file)).ok());
-            now.is_none_or(|text| hash::sha256(&text) != *base)
-                .then(|| file.display().to_string())
+            moved(base, self.standing_text(file).as_deref()).then(|| file.display().to_string())
         })
     }
 
@@ -108,8 +102,8 @@ impl Orchestrator<'_> {
         let newest = self
             .applied
             .iter()
-            .filter(|a| a.fixer == FixedBy::Model)
-            .filter_map(|a| links.get(&a.fingerprint))
+            .filter(|a| a.report.fixer == FixedBy::Model)
+            .filter_map(|a| links.get(&a.report.fingerprint))
             .max()
             .copied();
         let Some((newest, mark)) = newest.and_then(|n| Some((n, marks.get(&n)?))) else {
@@ -119,12 +113,14 @@ impl Orchestrator<'_> {
         self.original.clone_from(&mark.original);
         let (undone, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.applied)
             .into_iter()
-            .partition(|a| a.fixer == FixedBy::Model && links.get(&a.fingerprint) == Some(&newest));
+            .partition(|a| {
+                a.report.fixer == FixedBy::Model
+                    && links.get(&a.report.fingerprint) == Some(&newest)
+            });
         self.applied = rest;
         self.forget_follow_ups(mark.applied);
         let reason = format!("rolled back: {why}");
-        for fix in &undone {
-            self.previewable.remove(&fix.fingerprint);
+        for Applied { report: fix, .. } in &undone {
             self.proposer
                 .note_model(&fix.rule_id, Event::Declined(Class::RolledBack));
             if let Some(finding) = outcome
@@ -132,21 +128,13 @@ impl Orchestrator<'_> {
                 .iter()
                 .find(|d| d.fingerprint == fix.fingerprint)
             {
-                self.declined.insert(
-                    fix.fingerprint.clone(),
-                    DeclinedFix {
-                        fingerprint: fix.fingerprint.clone(),
-                        rule_id: fix.rule_id.clone(),
-                        file: finding.file.clone(),
-                        line: finding.span.start.line,
-                        reason: reason.clone(),
-                    },
-                );
+                self.declined
+                    .insert(fix.fingerprint.clone(), declining(finding, reason.clone()));
             }
         }
         let files: Vec<String> = undone
             .iter()
-            .flat_map(|fix| &fix.files)
+            .flat_map(|a| &a.report.files)
             .map(|f| f.display().to_string())
             .collect::<BTreeSet<_>>()
             .into_iter()
@@ -162,8 +150,15 @@ impl Orchestrator<'_> {
         let mut at = 0;
         self.applied.retain(|a| {
             at += 1;
-            at <= applied || !a.follow_up
+            at <= applied || !a.report.follow_up
         });
+    }
+
+    /// Puts the texts and the applied fixes of the run back as they were at
+    /// `mark`; the fixes applied since.
+    pub(super) fn restore(&mut self, mark: Mark) -> Vec<Applied> {
+        (self.overlays, self.original, self.rounds) = (mark.overlays, mark.original, mark.rounds);
+        self.applied.split_off(mark.applied)
     }
 
     /// Puts the run back as it was at `mark`, before the fixes the run may not
@@ -172,58 +167,48 @@ impl Orchestrator<'_> {
     /// be made is declined: a fix that was verified is applied, previewed or
     /// declined, never lost, and never applied over texts that are not there.
     pub(super) fn withdraw(&mut self, mark: Mark) {
-        self.forget_follow_ups(mark.applied);
-        (self.overlays, self.original, self.rounds) = (mark.overlays, mark.original, mark.rounds);
-        let withheld = self.applied.split_off(mark.applied);
-        // The findings each change is for.
+        let mut withheld = self.restore(mark);
+        withheld.retain(|a| !a.report.follow_up);
+        // The findings each change is for, and the changes with a preview.
         let mut shared: BTreeMap<usize, Vec<Fingerprint>> = BTreeMap::new();
-        for fix in &withheld {
-            let findings = shared.entry(fix.fix).or_default();
-            findings.push(fix.fingerprint.clone());
-        }
-        for fix in withheld {
-            let model = fix.fixer == FixedBy::Model;
-            match self.previewable.remove(&fix.fingerprint) {
-                Some(Previewable {
-                    proposal,
-                    shown: Ok(preview),
-                }) => {
-                    if model {
-                        self.proposer.note_model(&fix.rule_id, Event::Previewed);
-                    }
-                    self.proposer.keep(&proposal);
-                    let Some(preview) = preview else { continue };
-                    self.previews.push(PreviewedFix {
-                        rule_id: fix.rule_id,
-                        fixer: fix.fixer,
-                        preview,
-                        bases: proposal.bases,
-                        batch: shared[&fix.fix].clone(),
-                    });
-                }
-                Some(Previewable {
-                    shown: Err(declined),
-                    ..
-                }) => {
-                    if model {
-                        self.proposer
-                            .note_model(&declined.rule_id, Event::Declined(Class::RolledBack));
-                    }
-                    self.declined.insert(declined.fingerprint.clone(), declined);
-                }
-                None => {
-                    self.declined.insert(
-                        fix.fingerprint.clone(),
-                        DeclinedFix {
-                            fingerprint: fix.fingerprint,
-                            rule_id: fix.rule_id,
-                            file: fix.files.first().cloned().unwrap_or_default(),
-                            line: 0,
-                            reason: "left for review: the run does not write it".to_owned(),
-                        },
-                    );
-                }
+        let mut shown = BTreeSet::new();
+        for Applied { report, .. } in &withheld {
+            let findings = shared.entry(report.fix).or_default();
+            findings.push(report.fingerprint.clone());
+            if report.preview.is_some() {
+                shown.insert(report.fix);
             }
+        }
+        for Applied { report, proposal } in withheld {
+            let model = report.fixer == FixedBy::Model;
+            if !shown.contains(&report.fix) {
+                if model {
+                    self.proposer
+                        .note_model(&report.rule_id, Event::Declined(Class::RolledBack));
+                }
+                self.decline_proposal(
+                    &proposal,
+                    "left for review: its change could not be shown as a preview".to_owned(),
+                );
+                continue;
+            }
+            if model {
+                self.proposer.note_model(&report.rule_id, Event::Previewed);
+            }
+            self.proposer.keep(&proposal);
+            let Some(preview) = report.preview else {
+                continue;
+            };
+            self.previews.insert(
+                (proposal.file, proposal.line, report.fingerprint),
+                PreviewedFix {
+                    rule_id: report.rule_id,
+                    fixer: report.fixer,
+                    preview,
+                    bases: proposal.bases,
+                    batch: shared[&report.fix].clone(),
+                },
+            );
         }
     }
 }

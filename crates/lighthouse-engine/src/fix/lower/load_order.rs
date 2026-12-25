@@ -50,29 +50,10 @@ impl Lowerer<'_> {
             let kept = binding < user;
             let still = Rank::of(binding, placed) < Rank::of(user, placed);
             if kept && !still {
-                return Err(self.breaks(&need, text, user));
+                return Err(load_break(self.project, &need, "move"));
             }
         }
         Ok(())
-    }
-
-    fn breaks(&self, need: &LoadNeed, text: &str, user: usize) -> String {
-        let name = |id: &SymbolId| {
-            self.project
-                .symbol(id)
-                .map_or_else(|| id.as_str().to_owned(), |s| s.name.clone())
-        };
-        let who = match &need.user {
-            LoadPoint::Declaration(id) => format!("`{}`", name(id)),
-            LoadPoint::Site(_) => format!(
-                "the code of the file on line {}",
-                text[..user].matches('\n').count() + 1
-            ),
-        };
-        format!(
-            "the move would break the load order of the file: {who} needs `{}` bound above it as the file loads",
-            name(&need.binding)
-        )
     }
 
     /// The order, as indices into `wanted`, that moves the declarations the
@@ -140,6 +121,24 @@ impl Rank {
             },
         }
     }
+}
+
+/// Why a `change` is not made: it would leave the code of `need` above the
+/// binding it needs as the file loads.
+pub(in crate::fix) fn load_break(project: &dyn CodeModel, need: &LoadNeed, change: &str) -> String {
+    let name = |id: &SymbolId| {
+        project
+            .symbol(id)
+            .map_or_else(|| id.as_str().to_owned(), |s| s.name.clone())
+    };
+    let who = match &need.user {
+        LoadPoint::Declaration(id) => format!("`{}`", name(id)),
+        LoadPoint::Site(site) => format!("the code of the file on line {}", site.start.line),
+    };
+    format!(
+        "the {change} would break the load order of the file: {who} needs `{}` bound above it as the file loads",
+        name(&need.binding)
+    )
 }
 
 /// Whether none of the bindings `id` needs is still waiting in `left`.

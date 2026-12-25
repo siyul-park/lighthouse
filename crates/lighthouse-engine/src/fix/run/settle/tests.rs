@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use lighthouse_model::{Fingerprint, Safety};
 
 use super::*;
-use crate::fix::propose::Aim;
 
 fn proposal(file: &str, edits: Vec<TextEdit>) -> Proposal {
     Proposal {
@@ -17,7 +16,6 @@ fn proposal(file: &str, edits: Vec<TextEdit>) -> Proposal {
         priority: 0,
         edits: edits.into(),
         files: vec![file.into()],
-        aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
         moves_only: false,
@@ -37,12 +35,10 @@ fn replace(file: &str, range: std::ops::Range<usize>, text: &str) -> TextEdit {
 fn a_follow_up_with_nothing_to_report_in_a_shared_file_is_not_applied() {
     // Both `a.txt` and `b.txt` are edited by two fixes; `c.txt` by one.
     let edits = |file: &str| proposal(file, vec![replace(file, 0..1, "x")]);
-    let fixes = [
-        edits("a.txt"),
-        edits("a.txt"),
-        edits("b.txt"),
-        edits("b.txt"),
-    ];
+    let fixes = ["a.txt", "a.txt", "b.txt", "b.txt"].map(|file| Change {
+        proposal: edits(file),
+        others: Vec::new(),
+    });
     let standing = |_: &Path| Some("one\n".to_owned());
     let safe = vec![
         // Changes a shared file.

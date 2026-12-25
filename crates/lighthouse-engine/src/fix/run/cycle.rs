@@ -13,7 +13,10 @@ use std::{
 use lighthouse_model::Severity;
 use lighthouse_protocol::hash;
 
-use super::{super::propose::Proposal, DeclinedFix, Orchestrator};
+use super::{
+    super::propose::{Proposal, declining},
+    Orchestrator,
+};
 use crate::{Error, Outcome};
 
 /// The texts the files of a run passed through.
@@ -74,7 +77,7 @@ impl Orchestrator<'_> {
             if self.trail.frozen.contains(file) {
                 continue;
             }
-            let Some((first, _)) = self.original.get(file) else {
+            let Some(first) = self.original.get(file) else {
                 continue;
             };
             let baseline = self.trail.errors.get(file).copied().unwrap_or(0);
@@ -118,16 +121,17 @@ impl Orchestrator<'_> {
         let mut rules: Vec<String> = self
             .applied
             .iter()
+            .map(|a| &a.report)
             .filter(|a| a.round > since && a.files.contains(file))
             .map(|a| a.rule_id.clone())
             .collect();
         rules.sort_unstable();
         rules.dedup();
         self.overlays.insert(file.clone(), text);
-        for fix in self.applied.iter_mut().filter(|a| a.round > kept) {
-            fix.files.retain(|f| f != file);
+        for a in self.applied.iter_mut().filter(|a| a.report.round > kept) {
+            a.report.files.retain(|f| f != file);
         }
-        self.applied.retain(|a| !a.files.is_empty());
+        self.applied.retain(|a| !a.report.files.is_empty());
         self.trail.frozen.insert(file.clone());
         self.notices.push(format!(
             "stopped: the fixes of {} undo each other in {}; kept its text of round {kept}, with the fewest errors",
@@ -145,16 +149,8 @@ impl Orchestrator<'_> {
             .iter()
             .filter(|d| d.file == *file && rules.contains(&d.rule_id))
         {
-            self.declined.insert(
-                d.fingerprint.clone(),
-                DeclinedFix {
-                    fingerprint: d.fingerprint.clone(),
-                    rule_id: d.rule_id.clone(),
-                    file: d.file.clone(),
-                    line: d.span.start.line,
-                    reason: reason.clone(),
-                },
-            );
+            self.declined
+                .insert(d.fingerprint.clone(), declining(d, reason.clone()));
         }
     }
 

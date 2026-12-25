@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use lighthouse_model::{Fingerprint, Safety};
 
 use super::*;
-use crate::fix::propose::Aim;
 
 const TEXT: &str = "fn a() {}\n\nfn b() {}\n\nfn c() {}\n";
 
@@ -19,11 +18,19 @@ fn moving(key: &str, edits: Vec<TextEdit>) -> Proposal {
         priority: 0,
         edits: edits.into(),
         files: vec!["f.rs".into()],
-        aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
         moves_only: true,
     }
+}
+
+/// The changes of `proposals`, one each.
+fn changes(proposals: impl IntoIterator<Item = Proposal>) -> Vec<Change> {
+    let alone = |proposal| Change {
+        proposal,
+        others: Vec::new(),
+    };
+    proposals.into_iter().map(alone).collect()
 }
 
 /// `c` taken out, and `c` put before `a`: a move that is valid on its own.
@@ -48,8 +55,8 @@ fn proposals_that_each_keep_the_declarations_and_together_repeat_one_are_found()
         )],
     );
     let text = |_: &Path| Some(TEXT.to_owned());
-    assert!(scattering(std::slice::from_ref(&first), text).is_empty());
-    let found = scattering(&[first, second], text);
+    assert!(scattering(&changes([first.clone()]), text).is_empty());
+    let found = scattering(&changes([first, second]), text);
     assert_eq!(
         found[Path::new("f.rs")],
         "the reorder would not keep the file's declarations: it repeats `fn c() {}` 1 time(s)"
@@ -68,5 +75,5 @@ fn a_file_another_kind_of_fix_edits_is_not_judged() {
         )],
     );
     other.moves_only = false;
-    assert!(scattering(&[first, other], |_| Some(TEXT.to_owned())).is_empty());
+    assert!(scattering(&changes([first, other]), |_| Some(TEXT.to_owned())).is_empty());
 }

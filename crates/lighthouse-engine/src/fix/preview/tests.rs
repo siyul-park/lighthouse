@@ -3,11 +3,7 @@ use std::collections::BTreeMap;
 use lighthouse_model::{Fingerprint, Safety};
 
 use super::*;
-use crate::fix::{
-    FixedBy,
-    edits::TextEdit,
-    propose::{Aim, Proposal},
-};
+use crate::fix::{FixedBy, edits::TextEdit, propose::Proposal};
 
 fn proposal(edits: Vec<TextEdit>) -> Proposal {
     Proposal {
@@ -21,7 +17,6 @@ fn proposal(edits: Vec<TextEdit>) -> Proposal {
         priority: 0,
         edits: edits.into(),
         files: vec!["a.txt".into()],
-        aim: Aim::Finding,
         chain: 0,
         bases: BTreeMap::new(),
         moves_only: false,

@@ -27,7 +27,7 @@ use super::{
     edits::TextEdit,
     lower::Sources,
     model::{Class, Event, MAX_FINDINGS, ModelFixer, choose_extent},
-    propose::{Aim, Proposal, Proposer},
+    propose::{Proposal, Proposer},
     rewrite::World,
 };
 use crate::{Error, Outcome, Overlays};
@@ -218,7 +218,6 @@ fn run_proposals(plan: &FixPlan, number: usize, run: &Accepted<'_>) -> Vec<Propo
             priority: plan.priority(&finding.rule_id),
             edits: edits.clone(),
             files: files.clone(),
-            aim: Aim::File,
             chain: number,
             bases: bases.clone(),
             moves_only: false,

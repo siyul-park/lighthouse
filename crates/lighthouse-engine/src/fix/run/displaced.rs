@@ -11,9 +11,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::ucm::{LoadPoint, Project, SymbolId, Visibility};
+use lighthouse_model::ucm::{Project, SymbolId, Visibility};
 
 use super::super::propose::Proposal;
+use crate::fix::lower::load_break;
 
 /// A symbol as far as moving it may not change it. Its id is not part of it:
 /// some providers put the line of a symbol in its id (a Go `init`).
@@ -27,7 +28,9 @@ struct Shape {
 
 /// The files whose edits in `kept` are all of fixes that only move
 /// declarations.
-pub(super) fn moved_files(kept: &[Proposal]) -> BTreeSet<&PathBuf> {
+pub(super) fn moved_files<'a>(
+    kept: impl IntoIterator<Item = &'a Proposal>,
+) -> BTreeSet<&'a PathBuf> {
     let mut only: BTreeMap<&PathBuf, bool> = BTreeMap::new();
     for p in kept {
         for edit in p.edits.iter() {
@@ -71,18 +74,7 @@ pub(super) fn unordered(
                 .load_breaks(file)
                 .into_iter()
                 .find(|need| !was.iter().any(|w| w.key() == need.key()))?;
-            let name = |id: &SymbolId| after.symbol(id).map_or_else(|| id.as_str().to_owned(), |s| s.name.clone());
-            let who = match &broken.user {
-                LoadPoint::Declaration(id) => format!("`{}`", name(id)),
-                LoadPoint::Site(site) => format!("the code of the file on line {}", site.start.line),
-            };
-            Some((
-                file.clone(),
-                format!(
-                    "the fix would break the load order of the file: {who} needs `{}` bound above it as the file loads",
-                    name(&broken.binding)
-                ),
-            ))
+            Some((file.clone(), load_break(after, &broken, "fix")))
         })
         .collect()
 }

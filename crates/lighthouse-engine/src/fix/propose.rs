@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     DeclinedFix, FixBinding, FixPlan, FixRun, FixedBy,
-    edits::TextEdit,
+    edits::{TextEdit, moved},
     lower::Sources,
     model::{Class, Event, ModelFixer},
     node::{Ask, FIX, FIXING, Fixed, Fixing, Made, NO_CHANGE, Subject},
@@ -109,7 +109,6 @@ pub(super) struct Proposal {
     pub(super) edits: Arc<Vec<TextEdit>>,
     /// The files the edits are in, sorted.
     pub(super) files: Vec<PathBuf>,
-    pub(super) aim: Aim,
     /// For a fix by a model, the place of its group in the chain of the
     /// pass: the later the group, the later it ran.
     pub(super) chain: usize,
@@ -121,14 +120,33 @@ pub(super) struct Proposal {
     pub(super) moves_only: bool,
 }
 
-/// What a fix by a model must have achieved for the checks to keep it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub(super) enum Aim {
-    /// The finding the proposal is for is gone.
-    Finding,
-    /// Of the findings of the file that one edit is for, at least one is gone;
-    /// those still there are declined, and the edit stands.
-    File,
+impl Proposal {
+    /// Its finding, left without the fix.
+    pub(super) fn declined(&self, reason: String) -> DeclinedFix {
+        DeclinedFix {
+            fingerprint: self.fingerprint.clone(),
+            rule_id: self.rule_id.clone(),
+            file: self.file.clone(),
+            line: self.line,
+            reason,
+        }
+    }
+}
+
+/// The proposals that have the same edits: one change, for the findings of
+/// them all.
+#[derive(Debug, Clone)]
+pub(super) struct Change {
+    /// The first of them, which the change is shown and judged by.
+    pub(super) proposal: Proposal,
+    pub(super) others: Vec<Proposal>,
+}
+
+impl Change {
+    /// Every proposal of the change, the first first.
+    pub(super) fn all(&self) -> impl Iterator<Item = &Proposal> {
+        std::iter::once(&self.proposal).chain(&self.others)
+    }
 }
 
 impl<'e> Proposer<'e> {
@@ -521,7 +539,7 @@ impl<'e> Proposer<'e> {
         asks: &[Ask],
     ) -> Result<Vec<Result<Arc<Fixed>, String>>, Error> {
         let mut guard = self.engine.lock_graph();
-        let graph = guard.as_mut().ok_or_else(not_open)?;
+        let graph = guard.as_mut().ok_or_else(Error::not_open)?;
         // The nodes read the texts of the graph: they are those of the round.
         self.engine
             .held
@@ -630,7 +648,6 @@ impl<'e> Proposer<'e> {
             priority: self.plan.priority(&finding.rule_id),
             edits: made.edits.clone(),
             files: made.bases.keys().cloned().collect(),
-            aim: Aim::Finding,
             chain: 0,
             bases: made.bases.clone(),
             moves_only: made.moves_only,
@@ -768,9 +785,8 @@ impl Proposer<'_> {
             return Ok(None);
         };
         let stale = proposal.bases.iter().find(|(file, base)| {
-            !sources
-                .text(file)
-                .is_ok_and(|text| hash::sha256(text.as_str()) == **base)
+            let text = sources.text(file).ok();
+            moved(base, text.as_ref().map(|text| text.as_str()))
         });
         match stale {
             Some((file, _)) => Err(format!(
@@ -837,7 +853,7 @@ pub(super) fn gate_languages(file: Option<&lighthouse_model::ucm::File>) -> (&st
 }
 
 /// The finding left without a fix, and why.
-fn declining(finding: &Diagnostic, reason: String) -> DeclinedFix {
+pub(super) fn declining(finding: &Diagnostic, reason: String) -> DeclinedFix {
     DeclinedFix {
         fingerprint: finding.fingerprint.clone(),
         rule_id: finding.rule_id.clone(),
@@ -845,12 +861,6 @@ fn declining(finding: &Diagnostic, reason: String) -> DeclinedFix {
         line: finding.span.start.line,
         reason,
     }
-}
-
-fn not_open() -> Error {
-    Error::Graph(lighthouse_graph::Error::Encode(
-        "the graph is not open".to_owned(),
-    ))
 }
 
 #[cfg(test)]

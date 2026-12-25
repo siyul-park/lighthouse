@@ -1,7 +1,11 @@
 //! The orchestrator's guarantees: verification in memory, a write at the end only,
 //! trust, eligibility, containment and the stop conditions.
 
-use std::fs;
+use std::{
+    fs,
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use lighthouse_engine::{FixBinding, FixPlan, FixRun};
 use lighthouse_model::ucm::{Requirement, Requirements};
@@ -91,6 +95,62 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
         "{:?}",
         report.declined
     );
+}
+
+#[test]
+fn a_fix_not_written_for_a_change_to_its_file_is_declined_at_its_finding() {
+    let dir = project("\nTODO\n");
+    fs::write(dir.path().join("b.toy"), "TODO\n").unwrap();
+    let path = dir.path().join("a.toy");
+    // Edits `a.toy` behind the run's back once its fix stands in the texts of
+    // the run: while the second round proposes, for the finding of `b.toy`
+    // that the first round left.
+    struct Late(FixerManifest, std::path::PathBuf, AtomicUsize);
+    impl Fixer for Late {
+        fn manifest(&self) -> &FixerManifest {
+            &self.0
+        }
+        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+            let other = request.file != Path::new("a.toy");
+            if other && self.2.fetch_add(1, Ordering::SeqCst) > 0 {
+                fs::write(&self.1, "\nTODO\n// edited elsewhere\n").unwrap();
+                return Ok(FixOutcome::declined("enough"));
+            }
+            Ok(FixOutcome::Proposed {
+                description: "late".to_owned(),
+                ops: vec![EditOp::Replace {
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
+                    text: if other { "x TODO" } else { "DONE" }.to_owned(),
+                }],
+                safety: Safety::Safe,
+            })
+        }
+    }
+    let engine = engine_of(
+        &dir,
+        &[Double::new(
+            "late",
+            vec![Box::new(Word::new("late/todo", "TODO"))],
+            vec![Box::new(Late(
+                fixer("late/late"),
+                path.clone(),
+                AtomicUsize::new(0),
+            ))],
+        )],
+        r#""late/todo" = "error""#,
+    );
+    let plan = plan_of("late/todo", "late/late", Safety::Safe);
+
+    let report = engine.fix(&plan, &FixRun::default()).unwrap();
+
+    let declined = report
+        .declined
+        .iter()
+        .find(|d| d.file == Path::new("a.toy"))
+        .expect("the fix of a.toy is declined");
+    assert!(declined.reason.contains("not written"), "{declined:?}");
+    assert_eq!(declined.line, 2, "at its finding");
 }
 
 #[test]
