@@ -16,6 +16,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 - `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution.
 - `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs` and `functions/signature.rs`.
 - `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs`: the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
+- `tree.rs`: the syntax tree of a file.
 
 ## Attributes and capabilities
 
@@ -28,7 +29,9 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | the span of every comment (the host reads the `@generated` header) |
 
-Capabilities: `calls`, `extent`, `overlays`.
+Capabilities: `calls`, `extent`, `overlays`, `source-ast`.
+
+- `source-ast` is the tree of the file as `syn::visit` walks it, with the strings of the tokens it does not ([the envelope](../../docs/plugin-protocol.md#the-syntax-tree-of-a-code-host)). A string that is not where the parser says makes the file incomplete.
 
 ## Project model
 

@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use crate::support::{json, lighthouse, project, write};
-use lighthouse_test_support::{entry, lang_go, lang_markdown};
+use lighthouse_test_support::{entry, lang_go, lang_markdown, lang_rust};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -102,23 +102,75 @@ const PACKAGE: &str = "// Package d is one.\npackage d\n\nfunc check(string) {}\
 /// host, and the place in what it holds.
 struct BrokenCel {
     plugin: fn() -> PathBuf,
-    files: &'static [(&'static str, &'static str)],
+    /// The manifest and the source, `q` in its name.
+    files: [(&'static str, &'static str); 2],
     select: &'static str,
     told: [&'static str; 2],
 }
 
-const BROKEN: [BrokenCel; 1] = [BrokenCel {
-    plugin: lang_go,
-    files: &[
-        ("go.mod", "module example.com/d\n\ngo 1.26\n"),
-        (
-            "q.go",
-            "// Package d is one.\npackage d\n\nfunc check(string) {}\n\nfunc init() { check(\"\\\"a\\\" + )\") }\n",
-        ),
-    ],
-    select: PASSED,
-    told: ["at 6:22 does not parse", "<input>:1:7"],
-}];
+/// The first argument of every call of `check` of the crate `d`.
+const RUST_PASSED: &str = "$..?(@.to == 'd::check#function').arguments[0]";
+
+const CRATE: &str =
+    "[package]\nname = \"d\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"q.rs\"\n";
+
+const fn rust_broken(
+    source: &'static str,
+    select: &'static str,
+    told: [&'static str; 2],
+) -> BrokenCel {
+    BrokenCel {
+        plugin: lang_rust,
+        files: [("Cargo.toml", CRATE), ("q.rs", source)],
+        select,
+        told,
+    }
+}
+
+const BROKEN: [BrokenCel; 6] = [
+    BrokenCel {
+        plugin: lang_go,
+        files: [
+            ("go.mod", "module example.com/d\n\ngo 1.26\n"),
+            (
+                "q.go",
+                "// Package d is one.\npackage d\n\nfunc check(string) {}\n\nfunc init() { check(\"\\\"a\\\" + )\") }\n",
+            ),
+        ],
+        select: PASSED,
+        told: ["at 6:22 does not parse", "<input>:1:7"],
+    },
+    // Behind an escape.
+    rust_broken(
+        "pub fn init() { check(\"\\\"a\\\" + )\"); }\nfn check(_: &str) {}\n",
+        RUST_PASSED,
+        ["at 1:24 does not parse", "<input>:1:7"],
+    ),
+    // A raw string.
+    rust_broken(
+        "pub fn init() { check(r#\"\"a\" + )\"#); }\nfn check(_: &str) {}\n",
+        RUST_PASSED,
+        ["at 1:26 does not parse", "<input>:1:7"],
+    ),
+    // A string in a macro no reference names.
+    rust_broken(
+        "pub fn init() { sqlx::query!(\"\\\"a\\\" + )\"); }\n",
+        "$..?(@.kind == 'Macro' && @.children[0].children[1].children[0].name == 'query').arguments[0]",
+        ["at 1:31 does not parse", "<input>:1:7"],
+    ),
+    // Behind a byte order mark, which is no column.
+    rust_broken(
+        "\u{feff}pub fn init() { check(\"\\\"a\\\" + )\"); }\nfn check(_: &str) {}\n",
+        RUST_PASSED,
+        ["at 1:24 does not parse", "<input>:1:7"],
+    ),
+    // Over two lines that end in CRLF.
+    rust_broken(
+        "pub fn init() { check(\"1 +\r\n2 +\"); }\r\nfn check(_: &str) {}\r\n",
+        RUST_PASSED,
+        ["at 1:24 does not parse", "<input>:2:4"],
+    ),
+];
 
 #[test]
 fn broken_cel_in_a_string_of_a_code_host_is_told_where_it_is() {
@@ -128,7 +180,7 @@ fn broken_cel_in_a_string_of_a_code_host_is_told_where_it_is() {
             entry(&(case.plugin)()),
             case.select,
         );
-        let dir = project(&config, case.files);
+        let dir = project(&config, &case.files);
 
         let (_, gaps) = said(&checked(&dir));
 
@@ -175,7 +227,11 @@ fn a_string_over_crlf_lines_is_read() {
 fn fingerprints_below(above: &str) -> Vec<String> {
     let source = format!("{PACKAGE}func init() {{\n{above}\tcheck(\"[1].map(x, x + 1)\")\n}}\n");
     let context = ", context = { variable = { value = \"$.text\" } }";
-    let dir = go_project(PASSED, context, &source);
+    fingerprints(&go_project(PASSED, context, &source))
+}
+
+/// The fingerprint of each finding of the rule of unread values at `dir`.
+fn fingerprints(dir: &TempDir) -> Vec<String> {
     let out = lighthouse(dir.path())
         .args(["check", "--no-store", "--rule", "design/no-unused-symbol"])
         .args(["--format", "json", "--detail", "full"])
@@ -196,4 +252,62 @@ fn a_statement_above_a_cel_string_keeps_the_fingerprints_of_its_findings() {
 
     assert!(!before.is_empty());
     assert_eq!(before, after);
+}
+
+/// The same of a Rust crate: the value a CEL string below `above` declares.
+fn rust_fingerprints_below(above: &str) -> Vec<String> {
+    let source = format!(
+        "fn check(_: &str) {{}}\n\npub fn init() {{\n{above}    check(\"[1].map(x, x + 1)\");\n}}\n"
+    );
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.rs\"], select = \"{RUST_PASSED}\", language = \"cel\", context = {{ variable = {{ value = \"$.text\" }} }} }}]\n",
+        entry(&lang_rust()),
+    );
+    let dir = project(&config, &[("Cargo.toml", CRATE), ("q.rs", &source)]);
+    fingerprints(&dir)
+}
+
+#[test]
+fn a_statement_above_a_cel_string_of_a_crate_keeps_its_fingerprints() {
+    let before = rust_fingerprints_below("");
+    let after = rust_fingerprints_below("    println!(\"above\");\n");
+
+    assert!(!before.is_empty());
+    assert_eq!(before, after);
+}
+
+#[test]
+fn a_rust_file_above_the_bound_costs_only_its_own_injections() {
+    let config = format!(
+        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.rs\"], select = \"$..?(@.kind == 'LitStr')\", language = \"cel\" }}]\n",
+        entry(&lang_rust()),
+    );
+    // Each parenthesis is a node: two levels of JSON.
+    let deep = format!(
+        "pub const DEEP: u8 = {}1{};\n",
+        "(".repeat(300),
+        ")".repeat(300)
+    );
+    let dir = project(
+        &config,
+        &[
+            ("Cargo.toml", CRATE),
+            ("q.rs", "mod deep;\npub const BROKEN: &str = \"1 +\";\n"),
+            ("deep.rs", &deep),
+        ],
+    );
+
+    let (_, gaps) = said(&checked(&dir));
+
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(
+        gaps.iter()
+            .any(|gap| gap.0 == json!("deep.rs") && gap.1.contains("nests deeper")),
+        "{gaps:?}"
+    );
+    assert!(
+        gaps.iter()
+            .any(|gap| gap.0 == json!("q.rs") && gap.1.contains("does not parse")),
+        "{gaps:?}"
+    );
 }

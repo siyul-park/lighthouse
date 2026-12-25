@@ -76,7 +76,7 @@ const RUST: Lang = Lang {
     manifest_id: "lang-rust",
     globs: &["**/*.rs"],
     test_globs: &["**/tests/**/*.rs", "**/tests.rs", "**/benches/**/*.rs"],
-    capabilities: &["calls", "extent", "overlays"],
+    capabilities: &["calls", "extent", "overlays", "source-ast"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
 
@@ -687,19 +687,41 @@ struct Strings {
     unfixed: &'static str,
 }
 
-const STRINGS: [Strings; 1] = [Strings {
-    language: "go",
-    file: ("go.mod", "module example.com/p\n\ngo 1.26\n"),
-    source: "package p\r\n\r\nvar escaped = \"a\\\"b\\u96ea\"\r\n\r\nvar lines = `one\r\ntwo`\r\n\r\nvar joined = \"x\" + name\r\n\r\nvar broken = \"\\\"a\\\" + )\"\r\n\r\nvar name = \"n\"\r\n",
-    texts: &[
-        ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u96ea"]),
-        ("one\ntwo", &["one", "\r\n", "two"]),
-        ("x", &[]),
-        ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
-        ("n", &[]),
-    ],
-    unfixed: "\"x\" + name",
-}];
+const STRINGS: [Strings; 2] = [
+    Strings {
+        language: "go",
+        file: ("go.mod", "module example.com/p\n\ngo 1.26\n"),
+        source: "package p\r\n\r\nvar escaped = \"a\\\"b\\u96ea\"\r\n\r\nvar lines = `one\r\ntwo`\r\n\r\nvar joined = \"x\" + name\r\n\r\nvar broken = \"\\\"a\\\" + )\"\r\n\r\nvar name = \"n\"\r\n",
+        texts: &[
+            ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u96ea"]),
+            ("one\ntwo", &["one", "\r\n", "two"]),
+            ("x", &[]),
+            ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
+            ("n", &[]),
+        ],
+        unfixed: "\"x\" + name",
+    },
+    Strings {
+        language: "rust",
+        file: (
+            "Cargo.toml",
+            "[package]\nname = \"p\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"strings.rs\"\n",
+        ),
+        source: "\u{feff}/// A \"doc\".\r\npub const ESCAPED: &str = \"a\\\"b\\u{96ea}\";\r\n#[cfg(feature = \"m\")]\r\npub const LINES: &str = \"one\r\ntwo\";\r\npub const JOINED: &str = \"x\\\r\n    y\";\r\npub const RAW: &str = r#\"a\\n\r\nb\"#;\r\npub fn run() {\r\n    check!(\"\\\"a\\\" + )\");\r\n    other!(=> \"in tokens\");\r\n}\r\npub const BYTES: &[u8] = b\"\\xff\";\r\npub const NAME: &[u8] = b\"n\\x6d\";\r\n",
+        texts: &[
+            (" A \"doc\".", &[]),
+            ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u{96ea}"]),
+            ("m", &[]),
+            ("one\ntwo", &["one", "\r\n", "two"]),
+            ("xy", &["x", "y"]),
+            ("a\\n\nb", &["a\\n", "\r\n", "b"]),
+            ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
+            ("in tokens", &[]),
+            ("nm", &["n", "\\x6d"]),
+        ],
+        unfixed: "b\"\\xff\"",
+    },
+];
 
 /// The `text` of every node of `tree` that is no comment, in order, with the
 /// pointer of the node.
@@ -739,6 +761,7 @@ fn tree_of(lang: &Lang, case: &Strings) -> wire::Source<Value> {
     };
     let result = together(plugin.call::<Value>(wire::INDEX, params));
     assert_eq!(plugin.finish(), Some(0));
+    eprintln!("{} {}", result["incomplete"], result["notices"]);
     serde_json::from_value(result["sources"][0].clone()).unwrap()
 }
 

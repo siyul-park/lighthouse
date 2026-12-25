@@ -13,6 +13,7 @@ mod project;
 mod provider;
 mod regions;
 mod syntax;
+mod tree;
 mod visibility;
 
 use std::{
