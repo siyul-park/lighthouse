@@ -118,7 +118,7 @@ fn a_file_asked_for_its_tree_has_one_and_a_fragment() {
     let (sources, fragments) = flat(&result);
     assert_eq!(sources.len(), 1, "a file not asked for has no tree");
     assert_eq!(sources[0].path, "a.lines");
-    assert_eq!(sources[0].ast, json!({"text": "x=1"}));
+    assert_eq!(sources[0].ast.get(), r#"{"text":"x=1"}"#);
     assert_eq!(fragments.len(), 2, "every host file is a file subject");
     assert_eq!(fragments[0].file.path, "a.lines");
     assert_eq!(fragments[1].file.path, "b.lines");

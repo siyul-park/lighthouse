@@ -425,7 +425,7 @@ fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
     let held = || at(Some([0, 1]), None);
     let to = |target: &str| at(None, Some(target));
 
-    assert_eq!(source(to("/anchor"), held()).validate("x *a"), Ok(()));
+    assert_eq!(source(to("/anchor"), held()).validate("x *y"), Ok(()));
     for (alias, anchor, said) in [
         (at(None, None), held(), "has no mapping metadata"),
         (to("/gone"), held(), "does not resolve to a string"),
@@ -434,7 +434,7 @@ fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
         (to("/anchor"), to("/other"), "has no source range"),
         (to("/alias"), held(), "has no source range"),
     ] {
-        let refused = source(alias, anchor).validate("x *a").unwrap_err();
+        let refused = source(alias, anchor).validate("x *y").unwrap_err();
         assert!(refused.contains(said), "{refused}");
     }
 }
@@ -477,4 +477,36 @@ fn keeps_lines_tells_indented_lines_from_folded_and_escaped_ones() {
         &[([0, 1], [0, 1]), ([1, 2], [1, 2]), ([2, 3], [2, 3])]
     ));
     assert!(!kept("a\n\nb", "ab", &[([0, 1], [0, 1]), ([1, 2], [3, 4])]));
+}
+
+#[test]
+fn a_text_without_a_text_map_is_the_bytes_of_its_range() {
+    let source = |text: &str| Source {
+        path: "a.go".to_owned(),
+        ast: serde_json::json!({"text": text}),
+        mapping: BTreeMap::from([
+            (
+                String::new(),
+                Mapping {
+                    range: Some([0, 3]),
+                    text_pointer: Some("/text".to_owned()),
+                    text_map: None,
+                },
+            ),
+            (
+                "/text".to_owned(),
+                Mapping {
+                    range: Some([1, 2]),
+                    ..Mapping::default()
+                },
+            ),
+        ]),
+    };
+    assert_eq!(source("a").validate("\"a\""), Ok(()));
+    assert_eq!(
+        source("b").validate("\"a\""),
+        Err(
+            "the text at /text is not what the host writes there, and it has no textMap".to_owned()
+        )
+    );
 }

@@ -14,9 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_protocol::{ErrorObject, INITIALIZE, SHUTDOWN, respond};
+use lighthouse_protocol::{ErrorObject, INITIALIZE, SHUTDOWN, respond, written};
 use serde::de::IgnoredAny;
-use serde_json::Value;
 
 use crate::serve::{
     peer::{self, permits},
@@ -142,7 +141,7 @@ where
                 // Nothing more is read, so the connection ends once this is
                 // answered, whether or not the client closes it.
                 let _ = input.shutdown(Shutdown::Read);
-                Ok(Value::Null)
+                written(())
             }
             _ => Err(ErrorObject::method_not_found("no such method")),
         },

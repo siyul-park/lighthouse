@@ -151,14 +151,17 @@ impl<P: HostParser> HostProvider<P> {
             reason,
         };
         match self.parser.parse(text) {
-            Ok(tree) => Ok((
-                Source {
-                    path: path.to_owned(),
-                    ast: tree.ast,
-                    mapping: tree.mapping,
-                },
-                tree.comments,
-            )),
+            Ok(tree) => match serde_json::value::to_raw_value(&tree.ast) {
+                Ok(ast) => Ok((
+                    Source {
+                        path: path.to_owned(),
+                        ast,
+                        mapping: tree.mapping,
+                    },
+                    tree.comments,
+                )),
+                Err(reason) => Err(gap(format!("cannot expose {name} syntax tree: {reason}"))),
+            },
             Err(HostError::Syntax(error)) => Err(gap(format!("invalid {name}: {error}"))),
             Err(HostError::Tree(reason)) => {
                 Err(gap(format!("cannot expose {name} syntax tree: {reason}")))

@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
 use lighthouse_protocol::{ErrorObject, FrameError, Id, Message, read_message, write_message};
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn roundtrip(message: &Message) -> Message {
     let mut bytes = Vec::new();
@@ -9,14 +9,19 @@ fn roundtrip(message: &Message) -> Message {
     read_message(&mut Cursor::new(bytes)).unwrap().unwrap()
 }
 
+/// What `message` says, to compare two.
+fn said(message: &Message) -> Value {
+    serde_json::to_value(message).unwrap()
+}
+
 #[test]
 fn messages_roundtrip_through_content_length_framing() {
     let request = Message::request(7, "index", json!({ "files": [] })).unwrap();
-    assert_eq!(roundtrip(&request), request);
+    assert_eq!(said(&roundtrip(&request)), said(&request));
     let response = Message::response(Id::Number(7), json!({ "ok": true })).unwrap();
-    assert_eq!(roundtrip(&response), response);
+    assert_eq!(said(&roundtrip(&response)), said(&response));
     let note = Message::notification("exit");
-    assert_eq!(roundtrip(&note), note);
+    assert_eq!(said(&roundtrip(&note)), said(&note));
 }
 
 #[test]
@@ -27,7 +32,7 @@ fn frames_carry_a_byte_length_and_survive_multibyte_text() {
     let text = String::from_utf8(bytes.clone()).unwrap();
     let (header, body) = text.split_once("\r\n\r\n").unwrap();
     assert_eq!(header, format!("Content-Length: {}", body.len()));
-    assert_eq!(roundtrip(&message), message);
+    assert_eq!(said(&roundtrip(&message)), said(&message));
 }
 
 #[test]
@@ -127,7 +132,7 @@ fn handle_gives_the_params_and_refuses_those_of_another_shape() {
         .unwrap()
         .handle(|n: i64| Ok(n * 2));
 
-    assert_eq!(doubled.unwrap(), 42);
+    assert_eq!(doubled.unwrap().get(), "42");
     assert_eq!(refused.unwrap_err().code, -32602);
 }
 
@@ -139,4 +144,19 @@ fn method_not_found_is_the_json_rpc_error_of_an_unknown_method() {
         (error.code, error.message.as_str()),
         (-32601, "no such method")
     );
+}
+
+#[test]
+fn a_result_that_nests_deeper_than_a_decoder_reads_is_still_read() {
+    let depth = 100_000;
+    let body = format!(
+        r#"{{"jsonrpc":"2.0","id":1,"result":{}{}}}"#,
+        "[".repeat(depth),
+        "]".repeat(depth)
+    );
+    let framed = format!("Content-Length: {}\r\n\r\n{body}", body.len());
+
+    let message = read_message(&mut Cursor::new(framed)).unwrap().unwrap();
+
+    assert_eq!(message.id, Some(Id::Number(1)));
 }
