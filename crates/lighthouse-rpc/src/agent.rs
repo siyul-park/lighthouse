@@ -167,7 +167,7 @@ impl Agent {
         }
         let Some(edited) = edited else {
             let why = if cut {
-                "its output passed the cap before it answered `lighthouse/edit`"
+                "its output was cut (the cap, or a failed read) before it answered `lighthouse/edit`"
             } else {
                 "it did not answer `lighthouse/edit`"
             };
@@ -216,7 +216,7 @@ fn read_sent(sent: Sent, cut: bool, dir: &Path, environment: &Environment) -> Ed
         ));
     }
     if cut {
-        notes.push("its output passed the cap".to_owned());
+        notes.push("its output was cut: the cap, or a failed read".to_owned());
     }
     let said = match sent.said {
         Value::String(text) => environment.scrub(text.trim()),

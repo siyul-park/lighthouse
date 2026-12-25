@@ -450,7 +450,7 @@ impl Launch<'_> {
         };
         if ran.truncated {
             return Err(incomplete(
-                "printed more than the output cap, so its findings are not all here".to_owned(),
+                "printed more than the output cap, or a read of it failed, so its findings are not all here".to_owned(),
             ));
         }
         Ok(Printed {
