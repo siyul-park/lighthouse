@@ -28,8 +28,7 @@ spec:
     go: {}
   requirement: >-
     A function or method declaration MUST NOT put a non-empty body on the line
-    of its opening brace and closing brace; the statements go on their own
-    indented lines.
+    of its braces.
   severity: error
   check:
     type: cel

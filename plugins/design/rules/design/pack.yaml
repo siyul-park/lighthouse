@@ -15,51 +15,51 @@ spec:
       intro: >-
         Design minimizes conceptual surface while keeping responsibility and
         ownership boundaries explicit.
-      rules: [single-responsibility, meaningful-separation, no-conjoined-modules, no-duplication]
+      rules: [single-responsibility, no-duplication, meaningful-separation, no-conjoined-modules]
     - name: dependency-direction
       title: Dependency Direction
       intro: >-
         Dependency direction keeps stable, general code independent from
         specific policy and context.
-      rules: [layers, consumer-interfaces, no-caller-dependency]
+      rules: [layers, no-caller-dependency, consumer-interfaces]
     - name: functions
       title: Functions
       intro: >-
         Function structure should make meaningful behavior reusable and
         readable, not merely make functions smaller. Structural metrics are
         review signals, not proof of a design violation.
-      rules: [complexity, no-single-line-bodies, coupling, abstraction-level, signature-size, no-private-types, narrow-inputs, prefer-method, feature-envy, module-placement, no-unused-symbol, no-redundant-symbol, no-speculative-generality]
+      rules: [abstraction-level, complexity, signature-size, coupling, no-redundant-symbol, no-unused-symbol, no-speculative-generality, narrow-inputs, no-private-types, prefer-method, feature-envy, module-placement, no-single-line-bodies]
     - name: naming
       title: Naming
       intro: >-
         Names should expose role, contract, or ownership with the smallest
         vocabulary that preserves the required distinction.
-      rules: [no-redundant-qualifier, max-name-words, no-type-encoding, plural-collections, predicate-names, reserved-verbs, short-names, abbreviations, consistent-terms]
+      rules: [consistent-terms, max-name-words, no-redundant-qualifier, no-type-encoding, abbreviations, short-names, plural-collections, predicate-names, reserved-verbs]
     - name: types-and-apis
       title: Types and APIs
       intro: >-
         Public APIs are stable contracts: expose the minimum caller-facing
         abstraction and keep implementation state, and the ownership of mutable
         state and resources, behind its owner.
-      rules: [constructor-validation, optional-options, no-mutable-globals, no-reassigned-globals, state-owner, encapsulated-state, no-hybrid-type, resource-owner, scoped-borrows, no-generated-edits, encapsulated-platform]
+      rules: [no-mutable-globals, no-reassigned-globals, state-owner, encapsulated-state, resource-owner, scoped-borrows, constructor-validation, optional-options, no-hybrid-type, encapsulated-platform, no-generated-edits]
     - name: concurrency
       title: Concurrency
       intro: >-
         Concurrency rules prevent races and leaks by making shared state and
         shutdown ownership explicit.
-      rules: [context-first, no-stored-context, task-shutdown]
+      rules: [task-shutdown, context-first, no-stored-context]
     - name: errors
       title: Errors
       intro: >-
         Errors are contracts: callers should be able to classify failures,
         preserve causes, and avoid leaking implementation state.
-      rules: [error-identity, no-panic, error-categories, error-translation, no-state-in-errors]
+      rules: [error-categories, error-identity, error-translation, no-state-in-errors, no-panic]
     - name: file-order
       title: File Order
       intro: >-
         Declaration order should let a reader follow ownership and behavior from
         public concepts to implementation mechanics.
-      rules: [top-down-order, vertical-distance, owner-file, declaration-groups, declaration-blocks]
+      rules: [declaration-groups, top-down-order, vertical-distance, owner-file, declaration-blocks]
     - name: comments
       title: Comments
       intro: >-

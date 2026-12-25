@@ -104,34 +104,34 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 ### design
 
-- `design/single-responsibility` (info) Symbols have one responsibility
+- `design/single-responsibility` (info) Types have one responsibility
 - `design/no-conjoined-modules` (info) Modules do not share private implementation
 - `design/layers` (error) Dependencies point down the layers
 - `design/complexity` (info) Functions stay within their complexity limits
-- `design/no-single-line-bodies` (error, fixable: safe) A function body goes on its own lines
-- `design/coupling` (warn) Functions are not dependency hubs
 - `design/signature-size` (warn, fixable: unsafe) Signatures stay within their size limits
+- `design/coupling` (warn) Functions are not dependency hubs
+- `design/no-redundant-symbol` (warn, fixable: unsafe) Redundant symbols are removed or consolidated
+- `design/no-unused-symbol` (error) Unused private symbols are removed
 - `design/no-private-types` (warn) Public signatures expose public types
 - `design/prefer-method` (warn, fixable: unsafe) Behavior lives with its owner
 - `design/feature-envy` (info, fixable: unsafe) Functions belong with the behavior they use
-- `design/no-unused-symbol` (error) Unused private symbols are removed
-- `design/no-redundant-symbol` (warn, fixable: unsafe) Redundant symbols are removed or consolidated
-- `design/no-redundant-qualifier` (warn, fixable: unsafe) Names do not repeat their owner or module
+- `design/no-single-line-bodies` (error, fixable: safe) A function body goes on its own lines
+- `design/consistent-terms` (warn) A shared name means one concept
 - `design/max-name-words` (warn) Names stay within the word limit
+- `design/no-redundant-qualifier` (warn, fixable: unsafe) Names do not repeat their owner or module
 - `design/no-type-encoding` (warn) Names do not encode representation
-- `design/reserved-verbs` (warn) Action verbs name actions
-- `design/short-names` (warn) Names are long enough for their scope
 - `design/abbreviations` (warn) Initialisms keep the spelling of the language
-- `design/consistent-terms` (warn) One concept has one term
+- `design/short-names` (warn) Names are long enough for their scope
+- `design/reserved-verbs` (warn) Action verbs name actions
 - `design/no-mutable-globals` (warn) Mutable state does not live in globals
 - `design/no-reassigned-globals` (info) Package variables are not reassigned
 - `design/context-first` (warn) Context is the first parameter
 - `design/no-stored-context` (warn) Types do not store request contexts
 - `design/error-identity` (warn) Error identity survives wrapping
-- `design/top-down-order` (warn, fixable: unsafe) Users precede what they use
-- `design/vertical-distance` (warn, fixable: unsafe) Related declarations stay close
-- `design/owner-file` (info) Methods live in the file of their type
 - `design/declaration-groups` (error, fixable: safe) Declarations follow ownership groups
+- `design/top-down-order` (warn, fixable: unsafe) Users precede what they use
+- `design/vertical-distance` (warn, fixable: unsafe) The methods of a type stay together
+- `design/owner-file` (info) Methods live in the file of their type
 - `design/declaration-blocks` (warn) Related constants and variables share a block
 - `design/exported-doc` (warn, fixable: unsafe) Public symbols are documented
 - `design/no-noise-comment` (warn, fixable: unsafe) Comments add no noise
@@ -151,11 +151,11 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 - `testing/no-missing-owner` (warn) Public symbols are tested
 - `testing/no-duplicate-owner` (error) A public symbol has at most one owner test
-- `testing/standard-assertions` (warn, fixable: unsafe) Tests use standard assertions
+- `testing/owner-file` (error) The tests of a source file live in its test file
 - `testing/consistent-case-style` (warn) A test level uses one case style
 - `testing/max-case-depth` (warn) Test cases have at most two levels
 - `testing/no-hidden-target` (warn) Tests expose the behavior they exercise
+- `testing/standard-assertions` (warn, fixable: unsafe) Tests use standard assertions
 - `testing/file-layout` (error, fixable: safe) A test file reads fixtures, tests, helpers
-- `testing/owner-file` (error) The tests of a source file live in its test file
 - `testing/public-boundary` (error) Tests use the public boundary
 - `testing/no-assertion-in-poll` (warn) A polling condition does not assert

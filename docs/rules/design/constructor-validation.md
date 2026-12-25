@@ -6,7 +6,7 @@
 
 *Validation is simplest at the boundary where values enter the owning type; invalid objects should not escape and depend on every caller to validate them.*
 
-A constructor SHOULD reject invalid required inputs and establish the invariants that all constructed values rely on.
+A constructor SHOULD reject invalid required inputs and establish the type's invariants.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 11 Separate construction from use
 

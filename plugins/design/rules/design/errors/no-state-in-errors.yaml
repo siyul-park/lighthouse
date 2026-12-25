@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: An error SHOULD expose the failed operation and cause, not secrets,
-    mutable internal objects, or private implementation state.
+  requirement: >-
+    An error SHOULD carry the failed operation and cause, not secrets or private
+    or mutable state.
   severity: warn
   check:
     type: model

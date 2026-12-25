@@ -20,7 +20,7 @@ spec:
     (`-vet=off`) because its findings are those of the checks of the project,
     not of the platform. `-trimpath` lets a second copy of a tree use the
     build cache of the first. A package without tests is compiled too. The platforms are
-    the option `platforms`; with none the rule has nothing to run and is
+    the param `platforms`; with none the rule has nothing to run and is
     clean.
   scope:
     subject: file
@@ -28,7 +28,7 @@ spec:
     tests: include
     examples: exclude
   requirement: >-
-    Packages and their tests MUST compile for every platform the project lists.
+    Packages and their tests MUST compile for every platform in `platforms`.
   consequences: >-
     Each module is compiled once for each platform. A finding
     starts with the platform (`GOARCH=arm64 GOOS=linux: `). Without Go on

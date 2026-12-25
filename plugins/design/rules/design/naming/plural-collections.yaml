@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Names for collections and stores SHOULD be plural; names for a single
-    capability or value SHOULD be singular.
+  requirement: >-
+    A collection or store SHOULD have a plural name, and a single value or
+    capability a singular one.
   severity: warn
   check:
     type: model

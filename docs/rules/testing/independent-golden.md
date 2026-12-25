@@ -6,7 +6,7 @@
 
 *Generating expected output with the same code under test can reproduce the same defect in both actual and expected values.*
 
-Golden tests SHOULD define expected low-level output independently of the implementation that produced it.
+A golden test SHOULD state its expected output independently of the code under test.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 

@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A test SHOULD make the production call and its asserted result visible;
-    helpers SHOULD NOT hide the target call, result, or expected value.
+  requirement: >-
+    A test SHOULD show the production call and its asserted result; helpers
+    SHOULD NOT hide them or the expected value.
   severity: warn
   check:
     type: cel

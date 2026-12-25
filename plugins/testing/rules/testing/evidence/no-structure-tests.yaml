@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Tests SHOULD NOT be added solely to exercise implementation structure
-    when they cannot establish an externally meaningful contract.
+  requirement: >-
+    A test SHOULD NOT exist only to exercise structure that carries no external
+    contract.
   severity: info
   check:
     type: model

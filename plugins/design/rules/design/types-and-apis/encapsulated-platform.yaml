@@ -15,8 +15,8 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Platform-specific behavior SHOULD be isolated behind a narrow interface
-    or implementation boundary.
+  requirement: >-
+    Platform-specific behavior SHOULD be isolated behind a narrow boundary.
   severity: warn
   check:
     type: model

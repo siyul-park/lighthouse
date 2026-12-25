@@ -6,7 +6,7 @@
 
 *Defining an interface before a consumer needs substitution creates an unnecessary abstraction; the consumer should own the narrow contract.*
 
-An interface SHOULD be defined at the point that consumes behavior, and SHOULD exist only when callers need to supply an implementation.
+An interface SHOULD be defined where it is consumed, and only when callers need to supply an implementation.
 
 Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 

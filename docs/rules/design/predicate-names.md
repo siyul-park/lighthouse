@@ -6,7 +6,7 @@
 
 *Boolean names state a proposition rather than an action. The form should tell the caller which fact the function asks.*
 
-Predicate names SHOULD use HasX for containment, IsX for a state, MatchX for comparison or validation, AtX for position or time, and bare X for a direct boolean value.
+A predicate SHOULD be named HasX (containment), IsX (state), MatchX (comparison or validation), AtX (position or time) or bare X (boolean value).
 
 Derived from: Lighthouse, docs/principles/design.md#naming; Martin, Clean Code (2008), G20 Function Names Should Say What They Do
 

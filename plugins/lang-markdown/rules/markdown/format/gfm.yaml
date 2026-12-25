@@ -27,7 +27,7 @@ spec:
     tests: include
     examples: exclude
   requirement: >-
-    A Markdown file MUST pass markdownlint-cli2.
+    A Markdown file SHOULD pass markdownlint-cli2.
   severity: warn
   languages:
     markdown:

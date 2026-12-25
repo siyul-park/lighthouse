@@ -5,18 +5,22 @@ metadata:
   name: design/vertical-distance
   uid: 574c530b-8980-4438-b573-9b701f24e8d1
 spec:
-  title: Related declarations stay close
-  context: Vertical distance increases the effort required to compare related behavior.
-    A declaration that interrupts its owner’s method block should move back beside
-    its peers.
+  title: The methods of a type stay together
+  context: >-
+    Vertical distance increases the effort required to compare related behavior.
+    A declaration that interrupts its owner's method block should move back
+    beside its peers. A helper's place after its first caller is
+    `design/top-down-order`'s; keeping symmetric siblings (`encode`, `decode`)
+    side by side is left to review.
   scope:
     subject: symbol
     examples: exclude
   languages:
     go: {}
     rust: {}
-  requirement: Related functions and methods SHOULD be physically close, and direct
-    collaborators and symmetric siblings SHOULD be adjacent when practical.
+  requirement: >-
+    The methods of a type SHOULD be declared together; only the group order
+    (`design/layout`) may separate them.
   severity: warn
   check:
     type: cel

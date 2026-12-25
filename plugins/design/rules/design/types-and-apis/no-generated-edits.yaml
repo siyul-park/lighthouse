@@ -17,8 +17,8 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Generated files MUST be changed through their generator or source definition,
-    not by editing generated output directly.
+  requirement: >-
+    A generated file MUST be changed through its generator, not edited.
   severity: error
   check:
     type: model

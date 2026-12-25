@@ -6,7 +6,7 @@
 
 *A rule whose example shows another rule reporting on it, or whose fix introduces a finding of another, is in conflict with that rule: following one breaks the other. The example that shows it declares the conflict (`conflicts`), which keeps it from failing the rule's own test, and what is declared is a candidate: an example showed it, nothing proved it. This rule keeps the candidates in sight in the project that holds them, as a warning, until somebody settles each by superseding one of the two rules or by changing one of them. A candidate that the search for contradictions proves (an order that no arrangement of the code satisfies, see `core/no-contradictory-rules`) is reported there, as an error, and no longer here: one rule, one severity. A candidate that one of the two rules settles by superseding the other is not reported. The bundled catalog declares none. The rule reads the rules of the project (its own rule documents), so a project that writes no rule never pays for anything here; it is on by default.*
 
-A rule SHOULD NOT be known to conflict with another rule that does not supersede it: a conflict declared by an example is settled by superseding one rule or by changing one of the two.
+A rule SHOULD NOT have a declared conflict with another rule unless one supersedes the other.
 
 Derived from: Vasconcelos, Kollingbaum and Norman, Normative conflict resolution in multi-agent systems, Autonomous Agents and Multi-Agent Systems 19(2) (2009); van Lamsweerde, Darimont and Letier, Managing conflicts in goal-driven requirements engineering, IEEE Transactions on Software Engineering 24(11) (1998)
 

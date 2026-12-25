@@ -6,7 +6,7 @@
 
 *External callers cannot name a private type even when the function or receiver is exported. Go is checked deterministically; Rust already has a compiler lint for this contract. TypeScript allows it unless the project emits declarations (the `declaration` option, error TS4058 and its siblings), so the check also covers projects that do not.*
 
-An exported function or a method of an exported type SHOULD NOT expose an unexported type in its parameters or results.
+A public function, or a public method of a public type, SHOULD NOT have a private type in its parameters or results.
 
 Derived from: Lighthouse, docs/principles/design.md#functions
 

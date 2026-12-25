@@ -30,7 +30,7 @@ spec:
     declaration; `export_test.go`, `main_test.go`, example files and benchmark
     files (`example_test.go`, `example_*_test.go`, `*_example_test.go`,
     `bench_test.go`, `*_bench_test.go`) are Go conventions that need no source
-    file (option `allow`, globs of the base name), and a directory with
+    file (`allow`, globs of the base name), and a directory with
     no source file at all (`examples/`, a conformance suite) has nothing to be
     named after. `misplaced`: an owner test (see `testing/no-missing-owner`) of
     a symbol declared in `y.go` that sits in a test file other than
@@ -58,8 +58,8 @@ spec:
   languages:
     go: {}
   requirement: >-
-    The tests of a source file's symbols MUST live in that file's test file, and
-    a test file MUST be named after a source file of its package.
+    A source file's owner tests MUST be in its test file, and a test file MUST
+    be named after a source file (except `allow`).
   severity: error
   params:
     properties:

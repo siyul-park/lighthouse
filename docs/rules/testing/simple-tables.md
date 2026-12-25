@@ -6,7 +6,7 @@
 
 *The table is the test specification. A reader should be able to understand each case without tracing fixture generation.*
 
-Test table data SHOULD be literal and easy to inspect; complex generation and builders SHOULD NOT hide the input/output specification.
+Table data SHOULD be literal; generators and builders SHOULD NOT hide inputs or expected outputs.
 
 Derived from: Lighthouse, docs/principles/testing.md#organization
 

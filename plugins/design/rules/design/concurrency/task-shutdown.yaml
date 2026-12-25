@@ -12,8 +12,9 @@ spec:
     subject: symbol
   languages:
     go: {}
-  requirement: A background task SHOULD have a defined cancellation signal and a way
-    to wait for termination before its owner is released.
+  requirement: >-
+    A background task SHOULD have a cancellation signal, and its owner SHOULD be
+    able to wait for it to end before release.
   severity: warn
   check:
     type: model

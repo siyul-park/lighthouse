@@ -6,7 +6,7 @@
 
 *Polling past teardown can observe closed resources, leak goroutines, or make test results timing-dependent.*
 
-A polling assertion SHOULD finish before the resource it observes is torn down, and teardown SHOULD NOT race with a still-running poll.
+A poll SHOULD finish before what it observes is torn down.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 

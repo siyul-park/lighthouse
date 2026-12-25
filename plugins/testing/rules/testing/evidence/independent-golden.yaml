@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Golden tests SHOULD define expected low-level output independently
-    of the implementation that produced it.
+  requirement: >-
+    A golden test SHOULD state its expected output independently of the code
+    under test.
   severity: info
   check:
     type: model

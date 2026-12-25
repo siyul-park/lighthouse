@@ -6,7 +6,7 @@
 
 *A document is read rendered, and a construct the renderer reads differently from the author (a heading without its space, a list that restarts, a fence that never closes) is a defect the author does not see. markdownlint-cli2 owns these rules (MD001 to MD059) and fixes the ones it marks fixable, so the rule runs it and does not restate them. It reads the repository's own `.markdownlint-cli2.*` configuration, which is where a project turns a rule off. What it finds in a file depends on that file and that configuration alone, so a file's finding is kept for as long as the file, the program and the configuration are as they were. The program is not bundled. A project without markdownlint-cli2 on its `PATH` has an incomplete analysis for its Markdown files, and a finding is never invented in its place. The finding of a file that fails is the end of what the tool printed, which names each rule and line.*
 
-A Markdown file MUST pass markdownlint-cli2.
+A Markdown file SHOULD pass markdownlint-cli2.
 
 Derived from: GitHub Flavored Markdown spec: https://github.github.com/gfm/; markdownlint-cli2: https://github.com/DavidAnson/markdownlint-cli2 (examples verified with v0.24.0, markdownlint v0.42.0); markdownlint rules: https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md
 

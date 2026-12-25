@@ -37,7 +37,7 @@ spec:
     tests: include
     examples: exclude
   requirement: >-
-    A relative link, and the heading it points to, MUST exist.
+    A relative link, and the heading it points to, SHOULD exist.
   severity: warn
   languages:
     markdown:

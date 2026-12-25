@@ -23,7 +23,7 @@ A rule marked *unchecked* is not checked automatically here; reviewers apply it.
 
 
 {% for rule in section.rules | rejectattr("state", "eq", "off") %}
-- {{ rule.requirement | squash }} ({{ "[`" ~ rule.id ~ "`](rules/" ~ rule.id ~ ".md)" if rule.help_url else "`" ~ rule.id ~ "`" }}{{ ", *unchecked*" if rule.state == "unchecked" }})
+- {{ rule.requirement | squash }} ({{ "[`" ~ rule.id ~ "`](rules/" ~ rule.id ~ ".md)" if rule.help_url else "`" ~ rule.id ~ "`" }}{{ ", *unchecked*" if rule.state == "unchecked" }}{% for param in rule.params if param.value is integer and param.value is not boolean and "`" ~ param.name ~ "`" in rule.requirement %}, `{{ param.name }}` = {{ param.value }}{% endfor %})
 {% endfor %}
 
 {% endfor %}

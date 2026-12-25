@@ -6,7 +6,7 @@
 
 *Plural names help callers distinguish one value from a collection without inspecting the type or return expression.*
 
-Names for collections and stores SHOULD be plural; names for a single capability or value SHOULD be singular.
+A collection or store SHOULD have a plural name, and a single value or capability a singular one.
 
 Derived from: Lighthouse, docs/principles/design.md#naming
 

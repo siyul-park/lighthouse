@@ -6,7 +6,7 @@
 
 *Starting a goroutine or task without an owner-controlled shutdown path creates leaks and races during teardown.*
 
-A background task SHOULD have a defined cancellation signal and a way to wait for termination before its owner is released.
+A background task SHOULD have a cancellation signal, and its owner SHOULD be able to wait for it to end before release.
 
 Derived from: Lighthouse, docs/principles/design.md#concurrency; Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
 

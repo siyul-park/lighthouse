@@ -30,9 +30,8 @@ spec:
   scope:
     subject: rule
   requirement: >-
-    A rule SHOULD NOT be known to conflict with another rule that does
-    not supersede it: a conflict declared by an example is settled by
-    superseding one rule or by changing one of the two.
+    A rule SHOULD NOT have a declared conflict with another rule unless one
+    supersedes the other.
   severity: warn
   check:
     type: cel

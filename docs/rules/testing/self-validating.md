@@ -6,7 +6,7 @@
 
 *Automated assertions make the suite reliable evidence in CI and remove the ambiguity of a manual review step.*
 
-A test SHOULD fail or pass from assertions over observable outcomes and SHOULD NOT require a person to inspect output manually.
+A test SHOULD pass or fail by its own assertions and SHOULD NOT need manual inspection.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
 

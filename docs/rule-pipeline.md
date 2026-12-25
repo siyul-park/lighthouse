@@ -41,7 +41,7 @@ A rule is a `Rule` resource committed with the catalog (see
 
 | Group | Fields |
 | --- | --- |
-| Meaning (hashed into the meaning version) | `requirement` (RFC 2119 wording, exceptions included), `scope`, `severity`, `params`, `languages.<id>.params` |
+| Meaning (hashed into the meaning version) | `requirement` (RFC 2119 wording; an exception is in it when the sentence is wrong without it), `scope`, `severity`, `params`, `languages.<id>.params` |
 | Record (ADR) | `title`, `context` (why), `consequences`, `status`, `supersedes` |
 | Enforcement | `check` (optional; none = documentation), `fix` (optional) |
 | Examples | `examples`: authored judgments (`valid`, `invalid`, `fixed`); an invalid example names the lines it fires on (`expect`, at least one; a `path` names the file when the example has several). With no model asked, `rule test` asserts the subjects a model would judge as selected and counts them in `review`, neither a pass nor a failure; `rule eval` measures their verdicts |
@@ -52,7 +52,8 @@ A rule is a `Rule` resource committed with the catalog (see
 - Grouping (pack, section) is the pack's `sections`, not spec fields. Preset membership is derived: `<pack>/recommended` holds each enforced rule whose check runs as a program, so not a model check, at its authored severity, unless the rule says `recommended: false` (a rule that reports nothing until a project turns it on), and `<pack>/strict` holds those too.
 
 Severity belongs to the meaning. An authored `error` is *definitive*: it needs no judgment,
-and only a suppression waives it.
+and only a suppression waives it. The word of the requirement follows the severity: `MUST` at
+`error`, `SHOULD` at `warn` and `info`.
 
 ## Check
 

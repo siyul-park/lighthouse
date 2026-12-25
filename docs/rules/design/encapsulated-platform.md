@@ -6,7 +6,7 @@
 
 *Scattered platform branches make common behavior harder to test and platform constraints harder to audit.*
 
-Platform-specific behavior SHOULD be isolated behind a narrow interface or implementation boundary.
+Platform-specific behavior SHOULD be isolated behind a narrow boundary.
 
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 

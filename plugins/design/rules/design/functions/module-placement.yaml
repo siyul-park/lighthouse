@@ -39,9 +39,8 @@ spec:
   languages:
     go: {}
     rust: {}
-  requirement: A function SHOULD live in the module whose symbols it principally
-    uses; it SHOULD NOT stay in a module it uses nothing of merely by historical
-    accident.
+  requirement: >-
+    A function SHOULD live in the module whose symbols it mainly uses.
   severity: info
   check:
     type: model

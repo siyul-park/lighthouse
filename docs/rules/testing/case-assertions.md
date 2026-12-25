@@ -6,7 +6,7 @@
 
 *Assertions outside a subtest may fail without naming which scenario failed, and their result can depend on case order.*
 
-Assertions that belong to a scenario SHOULD be inside that scenario’s test case; setup outside cases SHOULD only establish shared preconditions.
+The assertions of a case SHOULD be inside it; setup outside cases SHOULD only prepare shared preconditions.
 
 Derived from: Lighthouse, docs/principles/testing.md#organization; Martin, Clean Code (2008), ch. 9 One assert per test; Martin, Clean Code (2008), ch. 9 One assert per test
 

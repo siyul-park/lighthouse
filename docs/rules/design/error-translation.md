@@ -6,7 +6,7 @@
 
 *The owning boundary adds useful context once while preserving the underlying cause for classification and diagnosis.*
 
-A layer SHOULD add its own operation context when propagating an error and SHOULD NOT translate errors repeatedly in layers that do not own the boundary.
+A layer SHOULD add its own operation context to an error, and SHOULD NOT translate it again if it does not own the boundary.
 
 Derived from: Lighthouse, docs/principles/design.md#errors; Martin, Clean Code (2008), ch. 7 Provide context with exceptions
 

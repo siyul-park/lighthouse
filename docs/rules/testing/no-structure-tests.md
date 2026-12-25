@@ -6,7 +6,7 @@
 
 *Coverage proves reachability, not quality. Tests should fail for a contract violation rather than an arbitrary refactor.*
 
-Tests SHOULD NOT be added solely to exercise implementation structure when they cannot establish an externally meaningful contract.
+A test SHOULD NOT exist only to exercise structure that carries no external contract.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 
