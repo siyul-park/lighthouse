@@ -27,8 +27,8 @@ pub struct Fix {
     /// Caps what the fixer may claim: a `safe` proposal under an `unsafe`
     /// rule is downgraded. `safe` is reserved for rules that author `error`.
     pub safety: Safety,
-    /// Provider capabilities the fix needs, besides those its edits imply
-    /// ([`Fix::needs`]); without them it is declined.
+    /// Provider capabilities the fix needs, besides those its edits
+    /// imply; without them it is declined.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<Capability>,
     /// Which fix wins when several of one round overlap: higher first.
@@ -119,15 +119,15 @@ pub enum FixKind {
     Command(Box<CommandFix>),
     /// An agent that edits fixes the finding, and the checks accept the
     /// result or not. The project lists the rules this applies to
-    /// (`[fix] rules`); a listed rule without a fix of its own has
+    /// (`[spec.fix] rules`); a listed rule without a fix of its own has
     /// this one with the defaults.
     Model(ModelFix),
 }
 
 /// One CEL expression that returns a list of edits, built with `remove`,
-/// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
-/// `node` (the finding's symbol), `file`, `params` and the check's
-/// `variables`. An empty list proposes no edit.
+/// `add`, `replace`, `move`, `rename` and `reorder`. It sees
+/// `request.finding`, `object` (what the check selected), `request.file`,
+/// `params` and the `variables` of the check. An empty list proposes no edit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct CelFix {
     pub edits: String,
@@ -144,7 +144,7 @@ pub struct ModelFix {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     /// How far the agent's change may go. Undeclared, the rule limits
-    /// nothing and the project's `[fix] scope` decides; declared, it
+    /// nothing and the project's `[spec.fix] scope` decides; declared, it
     /// narrows that scope and the project never widens it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<FixScope>,

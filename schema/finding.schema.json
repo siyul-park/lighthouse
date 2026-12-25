@@ -151,7 +151,7 @@
           ]
         },
         "written": {
-          "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[fix] unsafe`) or previewed. Absent for a `safe` fix.",
+          "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[spec.fix] unsafe`) or previewed. Absent for a `safe` fix.",
           "type": [
             "boolean",
             "null"
@@ -298,7 +298,7 @@
               },
               {
                 "const": "override",
-                "description": "An `[[overrides]]` entry the file matched.",
+                "description": "An `[[spec.overrides]]` entry the file matched.",
                 "type": "string"
               }
             ]

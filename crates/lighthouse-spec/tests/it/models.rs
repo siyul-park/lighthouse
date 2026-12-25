@@ -431,7 +431,7 @@ fn the_rules_a_model_may_fix_and_the_programs_that_verify_them_are_read_and_chec
         ),
         (
             "[fix]\nverify = [[\"make\", \"{{ request.file.path }}\"]]\n",
-            "`{{ request.file.path }}` is not a placeholder of a `[fix] verify` program",
+            "`{{ request.file.path }}` is not a placeholder of a `[spec.fix] verify` program",
         ),
         (
             "[fix]\nverify = [{ command = [\"make\"], output = \"sarif\" }]\n",

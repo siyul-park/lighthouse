@@ -163,7 +163,7 @@ const ORDERS: &str = "## Orders\n\n\
      edits: \"[reorder(variables.ordered)]\"\n\
      ```\n\n\
      A project tunes the attribute once, for every rule that reads it: \
-     `[attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
+     `[spec.attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
      indexes of the fewest elements of a list of ints that, moved, put it in order.\n\n";
 
 /// One edit constructor.

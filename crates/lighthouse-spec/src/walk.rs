@@ -83,7 +83,7 @@ pub struct Stat {
 impl Stat {
     /// Whether a change after this `lstat` may not show in it: the file
     /// system's clock may be as coarse as two seconds (FAT), so one written
-    /// within [`RACY_NS`] of the walk that started at `started` (nanoseconds
+    /// within `RACY_NS` of the walk that started at `started` (nanoseconds
     /// since the epoch) is not trusted yet. Git's racy rule.
     pub fn racy(&self, started: i64) -> bool {
         self.mtime_ns >= started.saturating_sub(RACY_NS)

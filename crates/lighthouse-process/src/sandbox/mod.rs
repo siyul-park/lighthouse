@@ -62,7 +62,7 @@ pub const DENIED: [&str; 21] = [
 ];
 
 /// How a program runs: under the OS sandbox with a profile, or, when the
-/// project says `[sandbox] enabled = false`, with the user's full access.
+/// project says `[spec.sandbox] enabled = false`, with the user's full access.
 #[derive(Debug, Clone, Copy)]
 pub enum Sandbox<'a> {
     On(&'a Profile),
@@ -83,7 +83,7 @@ pub struct Profile {
     pub deny: Vec<PathBuf>,
 }
 
-/// The `[sandbox]` table of a project, as it resolves.
+/// The `[spec.sandbox]` table of a project, as it resolves.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Policy {
     /// Whether programs run sandboxed.
@@ -204,7 +204,7 @@ impl Started {
         }
         probe::available().map_err(|reason| {
             format!(
-                "sandbox unavailable: {reason}; {}, or set [sandbox] enabled = false",
+                "sandbox unavailable: {reason}; {}, or set [spec.sandbox] enabled = false",
                 backend::HINT
             )
         })?;

@@ -160,15 +160,15 @@ pub enum RuleCommand {
     /// rules contradict that did not (as `rule check` finds them, without the runs
     /// behind `impliedBy`; a contradiction a rule settles by
     /// superseding is not one): exit 1 and the witness, or with `--format json`
-    /// the `RuleCheck` in place of `Authored`; the tool answers `isError`
+    /// the `RuleCheck` in place of the `RuleReport`; the tool answers `isError`
     /// with the text. A rejection leaves the project untouched. There is no
     /// flag to write it anyway. A
     /// document without `spec.status` is written as `proposed`: it produces no
     /// findings until a person accepts it. Rules that may repeat it are named
     /// in the reply ("possible duplicate"), and the signals named in
-    /// `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The
-    /// rule also needs the `local` plugin in lighthouse.toml to run in
-    /// `check`.
+    /// `provenance.wasDerivedFrom` as `signal:<id>` become recorded. An
+    /// accepted rule runs when `local/recommended` is in the `extends` of
+    /// lighthouse.toml, or its `rules` name it.
     Create {
         #[command(flatten)]
         args: DocumentArgs,
@@ -181,7 +181,7 @@ pub enum RuleCommand {
     /// it fails; only a contradiction the old version did not have open refuses
     /// an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom`
     /// become linked. A bundled rule is not changed in place: its level and
-    /// params are the `rules` of lighthouse.toml, and different wording or
+    /// params are the `rules` of the `spec` in lighthouse.toml, and different wording or
     /// examples are a local rule.
     Update {
         #[command(flatten)]
@@ -199,7 +199,7 @@ pub enum RuleCommand {
     /// abstention and by status, and the measures of the loop are the share of
     /// signals recorded or linked, of proposals named a possible duplicate and of
     /// proposals a person accepted, each with a Wilson 95% interval. Retention
-    /// and whether the agent is told are `[signals]` in lighthouse.toml.
+    /// and whether the agent is told are `[spec.signals]` in lighthouse.toml.
     #[command(after_long_help = SIGNALS_EXAMPLES)]
     Signals {
         #[command(flatten)]
@@ -346,7 +346,7 @@ pub enum ReviewCommand {
     ///
     /// With --detail full, also why it is as it is: how its severity was
     /// reached layer by layer (the rule's own, the projects it extends,
-    /// the project's `rules`, the `[[overrides]]` that matched), the judgment
+    /// the project's `rules`, the `[[spec.overrides]]` that matched), the judgment
     /// that hides it or does not, and the judgments on other findings of its
     /// rule. A finding an in-source directive allows is shown with the
     /// directive's file, line and reason.
@@ -359,7 +359,9 @@ pub enum ReviewCommand {
     /// Record a judgment on a finding.
     ///
     /// `fail` means the finding is right; add --suppress with a justification
-    /// to leave it in place on purpose (a SARIF `external` suppression).
+    /// to leave it in place on purpose: a person's goes into the code as a
+    /// directive where the file can hold one, else into the log; an agent's is
+    /// a proposal until another reviewer accepts it.
     /// `pass` means the code conforms (a false positive); `notApplicable`
     /// means the rule does not apply here, a hint to narrow it. A
     /// judgment that is not `fail`, or a `fail` with a suppression, keeps the
@@ -385,7 +387,7 @@ pub enum ReviewCommand {
     /// suppression where the finding is (a directive in the code when the
     /// target holds one, else an external suppression). The proposer cannot
     /// accept its own proposal, and an agent must name itself with
-    /// --attributed-to agent:<id>.
+    /// `--attributed-to agent:<id>`.
     #[command(after_long_help = ACCEPT_EXAMPLES)]
     Accept {
         #[command(flatten)]

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::Error;
 
 /// The `sandbox` table of a project: every program Lighthouse runs for it
-/// (command checks, fixers, formatters, `[fix] verify`, agents and command
+/// (command checks, fixers, formatters, `[spec.fix] verify`, agents and command
 /// providers) runs under the OS sandbox. It reads everything but the secrets
 /// of the user and the project, writes only its scratch place, and reaches no
 /// network but the hosts listed here and in its provider.
@@ -19,12 +19,12 @@ pub struct SandboxSpec {
     /// programs with your full access, and every run says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) enabled: Option<bool>,
-    /// The hosts that command checks and `[fix] verify` commands may reach,
+    /// The hosts that command checks and `[spec.fix] verify` commands may reach,
     /// through the proxy of the run: a name, or `*.suffix` for every host
     /// below it, either with `:port`. A provider lists its own. Default: none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Vec<String>>,
-    /// The places besides their own that command checks and `[fix] verify`
+    /// The places besides their own that command checks and `[spec.fix] verify`
     /// commands may write: paths below the project, or below the home
     /// directory with `~/` in front, such as `target` or `~/.cargo/registry`.
     /// Never a secret. Default: none.

@@ -1,6 +1,6 @@
 //! The program: how Lighthouse runs any external tool, whatever it is run
 //! for. One shape is read at every binding point (a rule's `check` and
-//! `fix` of type `command`, the programs of `[fix] verify`, and the `command`
+//! `fix` of type `command`, the programs of `[spec.fix] verify`, and the `command`
 //! of a model provider), and what its `output` says it prints decides what
 //! the result is. The contract the program runs under is in
 //! [`lighthouse_process`]; the binding point decides which placeholders it
@@ -73,7 +73,7 @@ pub enum Point {
     Check,
     /// A rule's `fix`: changes, per finding.
     Fix,
-    /// `[fix] verify`: findings, once per fix run.
+    /// `[spec.fix] verify`: findings, once per fix run.
     Verify,
     /// The `command` of a model provider that answers (`protocol`).
     Provider,
@@ -128,7 +128,7 @@ pub struct Program {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub matrix: Option<String>,
     /// How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for
-    /// an agent and for a `[fix] verify` program.
+    /// an agent and for a `[spec.fix] verify` program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout: Option<Duration>,
     /// What it reads on stdin: nothing, or the text of `{{ request.file.path }}`.
@@ -144,7 +144,7 @@ pub struct Program {
     #[serde(default, skip_serializing_if = "Cwd::is_root")]
     pub cwd: Cwd,
     /// What it prints, which decides the result. Default: `lines` for a
-    /// check, `files` for a fix, `status` for a `[fix] verify` program.
+    /// check, `files` for a fix, `status` for a `[spec.fix] verify` program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<Output>,
     /// The stream that holds what the program found: `stdout`, or `stderr`,
@@ -191,7 +191,7 @@ pub struct Program {
     /// How a SARIF log is read; only with `output: sarif`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sarif: Option<Sarif>,
-    /// What it may reach besides the project's `[sandbox]`.
+    /// What it may reach besides the project's `[spec.sandbox]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox: Option<Sandbox>,
 }
@@ -622,7 +622,7 @@ pub enum SarifColumns {
     Bytes,
 }
 
-/// What a program may reach besides what the project's `[sandbox]` lets every
+/// What a program may reach besides what the project's `[spec.sandbox]` lets every
 /// program reach: its lists are added to the project's.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -668,7 +668,7 @@ impl fmt::Display for Point {
         f.write_str(match self {
             Self::Check => "check",
             Self::Fix => "fix",
-            Self::Verify => "`[fix] verify` program",
+            Self::Verify => "`[spec.fix] verify` program",
             Self::Provider => "provider",
             Self::Agent => "agent",
         })
@@ -677,7 +677,7 @@ impl fmt::Display for Point {
 
 /// A program as a list of arguments (a program with only a `command`) or as
 /// a table: the form where either is accepted, such as the programs of
-/// `[fix] verify`.
+/// `[spec.fix] verify`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ProgramSpec {

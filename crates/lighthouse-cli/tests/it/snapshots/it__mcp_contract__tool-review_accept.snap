@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Accept the suppression an agent proposed for a finding.\n\nAn agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with --attributed-to agent:<id>.\n\nExamples:\n  lighthouse review list --status proposed\n  lighthouse review accept 3fa9c1e --reason 'tracked in #214'\n  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review",
+  "description": "Accept the suppression an agent proposed for a finding.\n\nAn agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with `--attributed-to agent:<id>`.\n\nExamples:\n  lighthouse review list --status proposed\n  lighthouse review accept 3fa9c1e --reason 'tracked in #214'\n  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`review accept`.",

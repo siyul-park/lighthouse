@@ -9,7 +9,7 @@ use serde_json::Value;
 /// What the suppression directives (`lighthouse:disable ...`) of each file say
 /// once every other rule has run: for each rule a directive names, the rule,
 /// the reason, and whether it suppressed a finding. The engine puts them in
-/// the run's [`Memo`](crate::Memo) before it runs the rules that read them
+/// the run's memo before it runs the rules that read them
 /// (a rule for which [`Checker::after_suppression`](crate::Checker::after_suppression)
 /// is true).
 #[derive(Default)]

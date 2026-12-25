@@ -151,7 +151,7 @@ impl Spec for PluginSpec {
 
 impl PluginSpec {
     /// The natives the plugin declares, as the registry holds them, for the
-    /// languages the plugin provides; see [`NativeSpec::native`].
+    /// languages the plugin provides.
     pub fn natives(&self, plugin: &str) -> Result<Vec<Native>, String> {
         NativeSpec::natives(&self.attributes, plugin, &self.provides.languages)
     }

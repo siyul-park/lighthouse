@@ -1,7 +1,8 @@
 # Claude Code as an agent. A configuration layer: copy it into
-# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`, or
-# paste the table into `lighthouse.toml`; then bind it with
-# `[models] agent = "claude-code/<model>"`.
+# `$XDG_CONFIG_HOME/lighthouse/config.toml` or `.lighthouse/local.toml`; for
+# `lighthouse.toml`, put `spec.` before the name of each table. Then bind it with
+# `[models] agent = "claude-code/<model>"`
+# and add `env` and `sandbox` for its login (docs/models.md).
 #
 # Sources (checked 2026-10-22):
 # - `claude --help`, Claude Code 2.1.304: `-p/--print` (prompt from stdin), `--output-format stream-json`

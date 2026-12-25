@@ -46,7 +46,7 @@ pub enum CommandProtocol {
 }
 
 /// A provider of models as the project writes it, under
-/// `[models.providers.<name>]`. A model is named `<provider>/<model>`.
+/// `models.providers.<name>`. A model is named `<provider>/<model>`.
 ///
 /// A provider is reached by exactly one of `url` (HTTP), `command` (a stdio
 /// process) and `plugin` (an rpc plugin); the only exception is a `protocol`
@@ -101,7 +101,7 @@ pub struct ProviderSpec {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) env: BTreeMap<String, String>,
     /// `command` only: what the program may reach besides the project's
-    /// `[sandbox]`. A provider whose `sandbox.network` lists a host is remote.
+    /// `[spec.sandbox]`. A provider whose `sandbox.network` lists a host is remote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) sandbox: Option<Sandbox>,
     /// `command` with `protocol = "typesafe"` only: RFC 6901 JSON Pointer to

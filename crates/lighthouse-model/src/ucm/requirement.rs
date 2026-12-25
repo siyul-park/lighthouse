@@ -24,7 +24,7 @@ pub enum Requirement {
     /// A model route bound to the rule serves this task.
     Model(Task),
     /// A program runs under the process contract (sandboxed when `[sandbox]
-    /// enabled`). Holds argv[0].
+    /// enabled`). Holds the name of the program.
     Program(String),
     /// The language provider of the file offers this capability.
     Capability(Capability),

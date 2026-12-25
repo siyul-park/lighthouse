@@ -58,7 +58,7 @@ pub struct FixSpec {
     /// The rules a model may fix, as ids or globs over them (`*` within
     /// one segment of an id): `["design/exported-doc", "testing/*"]`. Only a
     /// rule with a check and no fix of its own (`cel`, `command`) is
-    /// fixed, and only by the agent `[models] agent` binds; binding a model
+    /// fixed, and only by the agent `[spec.models] agent` binds; binding a model
     /// enables nothing by itself. Default: none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<String>,

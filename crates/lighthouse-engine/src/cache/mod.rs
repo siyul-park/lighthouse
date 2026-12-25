@@ -2,7 +2,7 @@
 //! of everything they depend on. The findings of the rules and the fixes are
 //! nodes of the graph, not rows here. The cache is local and derived:
 //! it is never committed, a run can bypass it, `clean` deletes it, and its size
-//! is kept under one size limit, see [`fit`]. Any doubt is a miss.
+//! is kept under one size limit, see `fit`. Any doubt is a miss.
 
 use std::{
     fs, io,

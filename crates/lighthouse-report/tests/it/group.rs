@@ -322,7 +322,7 @@ fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
     let allowed = fix_of("command", Safety::Unsafe, None, Some(true));
     let text = described(descriptor(Some(allowed), true), false);
     assert!(
-        text.contains("fix: unsafe (command, written under `[fix] unsafe`)"),
+        text.contains("fix: unsafe (command, written under `[spec.fix] unsafe`)"),
         "{text}"
     );
 }

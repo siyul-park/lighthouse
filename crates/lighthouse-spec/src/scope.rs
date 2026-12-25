@@ -80,8 +80,8 @@ pub enum SubjectKind {
     /// A place where code names a declaration: a call, a read, a write, a
     /// type or an import.
     Reference,
-    /// A body event of a function (a panic, an `unwrap`, an error compared
-    /// with `==`, ...): one finding per event, at the event. The event has
+    /// A body event of a function (an error compared with `==`,
+    /// asserted or formatted): one finding per event, at the event. The event has
     /// its `kind`, `detail`, `span` and the function it is in (`function`).
     Event,
     /// A rule document of the project: its name, pack, labels and kind,

@@ -70,7 +70,7 @@ Result: [CheckReport](../schema/check-report.schema.json).
 
 Fix findings with the fixers their rules name.
 
-Fix findings with the fixers the rules name (`fix` in `rule_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `rule`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[fix] unsafe` is true; `unsafeFixes: false` only previews. One fix may be for several findings, such as a reorder of a file: it is previewed once, with the number of them in `findings`, the `applied` entries that share it have one `fix` number, and the fingerprint of any of them applies it. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone, and `incomplete`, what the checks of the fix could not analyze (one that changed nothing leaves out the parts of rules it was not asked about); recheck with `check` afterwards. A finding that a judgment or a directive hides is never fixed, and a reorder leaves its declaration where it is.
+Fix findings with the fixers the rules name (`fix` in `rule_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `rule`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[spec.fix] unsafe` is true; `unsafeFixes: false` only previews. One fix may be for several findings, such as a reorder of a file: it is previewed once, with the number of them in `findings`, the `applied` entries that share it have one `fix` number, and the fingerprint of any of them applies it. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone, and `incomplete`, what the checks of the fix could not analyze (one that changed nothing leaves out the parts of rules it was not asked about); recheck with `check` afterwards. A finding that a judgment or a directive hides is never fixed, and a reorder leaves its declaration where it is.
 
 Result: [FixReport](../schema/fix-report.schema.json).
 
@@ -82,7 +82,7 @@ Result: [FixReport](../schema/fix-report.schema.json).
 | `noModels` | boolean | `false` | Ask no model: what they would fix is left to review. |
 | `paths` | string[] | `[]` | Fix findings under these paths. |
 | `rule` | string[] | `[]` | Fix the findings of these rules: ids or globs. |
-| `unsafeFixes` | boolean \| null | `null` | Write `unsafe` fixes, which are judgment calls, whatever makes them (`true`), or only preview them (`false`); unset, `[fix] unsafe` decides. A preview is applied by naming its finding. |
+| `unsafeFixes` | boolean \| null | `null` | Write `unsafe` fixes, which are judgment calls, whatever makes them (`true`), or only preview them (`false`); unset, `[spec.fix] unsafe` decides. A preview is applied by naming its finding. |
 
 ## rule_list
 
@@ -109,7 +109,7 @@ Result: [RuleShow](../schema/rule-show.schema.json).
 
 Add a project-local rule from a Rule document.
 
-The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine or is listed for review (a model decides it: the reply lists it and the rule is written) and it makes no order rules contradict that did not (as `rule check` finds them, without the runs behind `impliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The rule also needs the `local` plugin in lighthouse.toml to run in `check`.
+The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine or is listed for review (a model decides it: the reply lists it and the rule is written) and it makes no order rules contradict that did not (as `rule check` finds them, without the runs behind `impliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of the `RuleReport`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. An accepted rule runs when `local/recommended` is in the `extends` of lighthouse.toml, or its `rules` name it.
 
 Result: [RuleReport](../schema/rule-report.schema.json).
 
@@ -121,7 +121,7 @@ Result: [RuleReport](../schema/rule-report.schema.json).
 
 Replace a project-local rule with a Rule document.
 
-The same gate as `rule create` applies, and nothing is written when it fails; only a contradiction the old version did not have open refuses an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom` become linked. A bundled rule is not changed in place: its level and params are the `rules` of lighthouse.toml, and different wording or examples are a local rule.
+The same gate as `rule create` applies, and nothing is written when it fails; only a contradiction the old version did not have open refuses an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom` become linked. A bundled rule is not changed in place: its level and params are the `rules` of the `spec` in lighthouse.toml, and different wording or examples are a local rule.
 
 Result: [RuleReport](../schema/rule-report.schema.json).
 
@@ -148,7 +148,7 @@ Result: [RuleCheck](../schema/rule-check.schema.json).
 
 List the session signals: what the hooks heard of design decisions.
 
-The hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a rule are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[signals]` in lighthouse.toml.
+The hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a rule are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[spec.signals]` in lighthouse.toml.
 
 Examples:
   lighthouse rule signals
@@ -256,7 +256,7 @@ Result: [ReviewList](../schema/review-list.schema.json).
 
 Show one finding: where it is, its evidence and its latest review.
 
-With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.
+With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[spec.overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.
 
 Result: [Finding](../schema/finding.schema.json).
 
@@ -269,7 +269,7 @@ Result: [Finding](../schema/finding.schema.json).
 
 Record a judgment on a finding.
 
-`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the rule does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its rule and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/judgments.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
+`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose: a person's goes into the code as a directive where the file can hold one, else into the log; an agent's is a proposal until another reviewer accepts it. `pass` means the code conforms (a false positive); `notApplicable` means the rule does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its rule and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/judgments.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
 
 --seen is the `last seen` time of the finding as you read it; the judgment is refused if the finding has been seen again since.
 
@@ -293,7 +293,7 @@ Result: [ReviewResolve](../schema/review-resolve.schema.json).
 
 Accept the suppression an agent proposed for a finding.
 
-An agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with --attributed-to agent:<id>.
+An agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with `--attributed-to agent:<id>`.
 
 Examples:
   lighthouse review list --status proposed

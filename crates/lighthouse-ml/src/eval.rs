@@ -1,4 +1,4 @@
-//! `lighthouse eval`: how a rule's check does on the labels recorded for
+//! `lighthouse rule eval`: how a rule's check does on the labels recorded for
 //! it, and how a candidate check does beside it.
 //!
 //! The labelled subjects are found again by running the checks on the

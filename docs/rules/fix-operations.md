@@ -120,7 +120,7 @@ fix:
   edits: "[reorder(variables.ordered)]"
 ```
 
-A project tunes the attribute once, for every rule that reads it: `[attributes."design/layout"] params = { ... }`. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
+A project tunes the attribute once, for every rule that reads it: `[spec.attributes."design/layout"] params = { ... }`. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
 
 
 ## Commands

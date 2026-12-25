@@ -20,7 +20,7 @@ const VERSION: &str = match option_env!("LIGHTHOUSE_VERSION") {
 };
 
 #[derive(Debug, Parser)]
-#[command(name = "lighthouse", version = VERSION, about = "Design-quality linter")]
+#[command(name = "lighthouse", version = VERSION, about = "Check code against the design decisions of its project")]
 pub(crate) struct Cli {
     /// The project file; the project root is then the current directory.
     #[arg(
