@@ -6,7 +6,7 @@
 
 mod authoring;
 mod check;
-mod cofiring;
+mod compare;
 mod contradictions;
 mod convert;
 mod descriptor;
@@ -38,7 +38,7 @@ pub mod signal;
 
 pub use authoring::{Authored, create_rule, replace_rule};
 pub use check::{CheckReport, CheckRequest, Checked, check};
-pub use cofiring::{Cofire, MIN_SHARE, MIN_SUBJECTS, cofiring, likely_implied_by};
+pub use compare::{Changed, Implied};
 pub use convert::{Conversion, convert};
 pub use descriptor::Fixing;
 pub use docs::{configured_docs, contained};

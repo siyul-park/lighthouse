@@ -403,12 +403,14 @@ fn checked_text(checked: &RuleCheck) -> String {
             let _ = writeln!(out, "  {} <- {}", arrangement["order"], arrangement["by"]);
         }
     }
-    for likely in &checked.likely_implied_by {
-        let _ = writeln!(
-            out,
-            "likely implied by {} [{}]: {}% of {} subjects",
-            likely.by, likely.language, likely.cofire, likely.subjects
-        );
+    if let Some(reason) = &checked.reason {
+        let _ = writeln!(out, "{reason}");
+    }
+    for implied in &checked.implied_by {
+        let _ = writeln!(out, "{}", implied.implied_line(&checked.rule));
+    }
+    for changed in &checked.changed {
+        let _ = writeln!(out, "{}", changed.changed_line());
     }
     for i in &checked.conflicts {
         let how = if i.found.introduced {
@@ -442,7 +444,7 @@ fn checked_text(checked: &RuleCheck) -> String {
     for rule in &checked.undecided {
         let _ = writeln!(
             out,
-            "undecided: {rule} bears on it and only a model decides it"
+            "undecided: {rule} bears on it and a model decides part of it"
         );
     }
     out

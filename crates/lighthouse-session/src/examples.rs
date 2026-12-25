@@ -58,51 +58,64 @@ pub(crate) fn run(
     rules: &[&Rule],
     jobs: usize,
 ) -> Result<Found> {
+    testing(session, catalog, plugins, |tester, registry| {
+        let testers: Vec<(&String, RuleTester<'_>)> = languages
+            .iter()
+            .map(|language| (language, tester().language(language)))
+            .collect();
+        let units: Vec<(&String, &RuleTester<'_>, &Rule)> = testers
+            .iter()
+            .flat_map(|(language, tester)| {
+                rules
+                    .iter()
+                    .copied()
+                    .filter(|rule| tester.applies(rule))
+                    .map(move |rule| (*language, tester, rule))
+            })
+            .collect();
+        let done: Vec<Unit> = if jobs <= 1 {
+            units.iter().map(|(l, t, d)| unit(l, t, d)).collect()
+        } else {
+            let pool = lighthouse_graph::worker_pool()
+                .num_threads(jobs)
+                .thread_name(|n| format!("lighthouse-example-{n}"))
+                .build()
+                .map_err(|e| format!("cannot start the workers: {e}"))?;
+            pool.install(|| units.par_iter().map(|(l, t, d)| unit(l, t, d)).collect())
+        };
+        let mut found = merge(done);
+        contradictions::in_catalog(session, catalog, registry(), (languages, rules))
+            .report(&mut found);
+        Ok(found)
+    })
+}
+
+/// Runs `work` with what makes testers of the examples of `catalog`, and the
+/// registries they run on, over the processes `plugins` started. An example
+/// whose registry could not be built runs on the in-process rules, and the
+/// work is then an error.
+pub(crate) fn testing<T>(
+    session: &Session,
+    catalog: &Catalog,
+    plugins: &[Started],
+    work: impl for<'a> FnOnce(&dyn Fn() -> RuleTester<'a>, &dyn Fn() -> Registry) -> Result<T>,
+) -> Result<T> {
     let failed = Mutex::new(None);
     let version_files = session.version_files()?;
     // Planted rules are shown without the project's own local rules.
     let bare = session.with_local(None)?;
     let fresh = || registry(session, plugins, &failed);
-    let testers: Vec<(&String, RuleTester<'_>)> = languages
-        .iter()
-        .map(|language| {
-            let tester = RuleTester::new(fresh, catalog)
-                .planting(plant(&bare, catalog, (plugins, &failed)), session.orders());
-            (
-                language,
-                tester
-                    .language(language)
-                    .plugin_env(session.config.sandbox().plugin_env.clone())
-                    .version_files(version_files.clone()),
-            )
-        })
-        .collect();
-    let units: Vec<(&String, &RuleTester<'_>, &Rule)> = testers
-        .iter()
-        .flat_map(|(language, tester)| {
-            rules
-                .iter()
-                .copied()
-                .filter(|rule| tester.applies(rule))
-                .map(move |rule| (*language, tester, rule))
-        })
-        .collect();
-    let done: Vec<Unit> = if jobs <= 1 {
-        units.iter().map(|(l, t, d)| unit(l, t, d)).collect()
-    } else {
-        let pool = lighthouse_graph::worker_pool()
-            .num_threads(jobs)
-            .thread_name(|n| format!("lighthouse-example-{n}"))
-            .build()
-            .map_err(|e| format!("cannot start the workers: {e}"))?;
-        pool.install(|| units.par_iter().map(|(l, t, d)| unit(l, t, d)).collect())
+    let tester = || {
+        RuleTester::new(fresh, catalog)
+            .planting(plant(&bare, catalog, (plugins, &failed)), session.orders())
+            .plugin_env(session.config.sandbox().plugin_env.clone())
+            .version_files(version_files.clone())
     };
+    let done = work(&tester, &fresh)?;
     if let Some(e) = failed.lock().map_err(|e| e.to_string())?.take() {
         return Err(format!("plugins could not be started for every example: {e}").into());
     }
-    let mut found = merge(done);
-    contradictions::in_catalog(session, catalog, fresh(), (languages, rules)).report(&mut found);
-    Ok(found)
+    Ok(done)
 }
 
 /// The examples of `rule` in `language`.

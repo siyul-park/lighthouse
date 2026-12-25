@@ -235,6 +235,26 @@ impl<'a> RuleTester<'a> {
             .map(|_| format!("`{program}` is not installed"))
     }
 
+    /// What `rule` at `params` reports on the files of `example`: what a
+    /// comparison of rules reads. `None` when the registry lacks a plugin the
+    /// example needs.
+    pub fn reported(
+        &self,
+        rule: &Rule,
+        params: Option<&Map<String, Value>>,
+        example: &Example,
+    ) -> Result<Option<Run>, String> {
+        let (registry, own) = self.built(example)?;
+        if !self.lacking(&registry, example).is_empty() {
+            return Ok(None);
+        }
+        let judged = (rule, params, [].as_slice());
+        let config = self.configuration(&registry, own.as_ref(), judged, example)?;
+        self.prepared(registry, own.as_ref(), config)
+            .run_rules(&[rule.id().to_owned()], example)
+            .map(|(run, ..)| Some(run))
+    }
+
     /// Whether the rule applies to the language under test, always when
     /// there is none.
     pub fn applies(&self, rule: &Rule) -> bool {
@@ -307,26 +327,18 @@ impl<'a> RuleTester<'a> {
         };
         let started = Instant::now();
         let (registry, own) = self.built(example)?;
-        let catalog = own.as_ref().unwrap_or(self.catalog);
         let shared: &[&Rule] = if fixing { &[] } else { &others };
-        let config = self.configuration(&registry, own.as_ref(), (rule, shared), example)?;
+        let judged = (rule, Some(&example.params), shared);
+        let config = self.configuration(&registry, own.as_ref(), judged, example)?;
         // A valid example is checked once for its own rule and the others,
         // and the findings are told apart by their rule.
         let mut rules = vec![rule.id().to_owned()];
         if example.kind == ExampleKind::Valid {
             rules.extend(others.iter().map(|d| d.id().to_owned()));
         }
-        let (mut together, engine, dir) = ExampleRun {
-            registry,
-            config: config.with_plugin_env(self.plugin_env.clone()),
-            catalog,
-            models: ModelOptions::candidates_only(),
-            version_files: self.version_files.clone(),
-            search: self.planting.as_ref().zip(own.as_ref()).map(|(p, own)| {
-                ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&p.orders))
-            }),
-        }
-        .run_rules(&rules, example)?;
+        let (mut together, engine, dir) = self
+            .prepared(registry, own.as_ref(), config)
+            .run_rules(&rules, example)?;
         let spent = &mut tested.spent;
         let absent = together.notices.iter().filter_map(|notice| {
             let rest = notice.strip_prefix(rule.id())?;
@@ -414,17 +426,16 @@ impl<'a> RuleTester<'a> {
         judge(example, &introduced(example, dir, &before, after))
     }
 
-    /// The configuration an example runs under: the rule with the params the
-    /// example sets, the rules that share its engine, and the rules it plants.
+    /// The configuration an example runs under: the rule at `params`, the
+    /// rules that share its engine, and the rules it plants.
     fn configuration(
         &self,
         registry: &Registry,
         own: Option<&Catalog>,
-        (rule, shared): (&Rule, &[&Rule]),
+        (rule, params, shared): (&Rule, Option<&Map<String, Value>>, &[&Rule]),
         example: &Example,
     ) -> Result<Config, String> {
-        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
-            vec![(rule, Some(&example.params))];
+        let mut configured = vec![(rule, params)];
         configured.extend(shared.iter().map(|other| (*other, None)));
         configured.extend(
             own.iter()
@@ -438,6 +449,25 @@ impl<'a> RuleTester<'a> {
             &self.extends(&example.language),
             &example.attributes,
         )
+    }
+
+    /// What an example runs with, over the registry and catalog it has.
+    fn prepared<'r>(
+        &'r self,
+        registry: Registry,
+        own: Option<&'r Catalog>,
+        config: Config,
+    ) -> ExampleRun<'r> {
+        ExampleRun {
+            registry,
+            config: config.with_plugin_env(self.plugin_env.clone()),
+            catalog: own.unwrap_or(self.catalog),
+            models: ModelOptions::candidates_only(),
+            version_files: self.version_files.clone(),
+            search: self.planting.as_ref().zip(own).map(|(planting, own)| {
+                ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&planting.orders))
+            }),
+        }
     }
 
     /// The registry an example runs with, and the catalog it plants when it

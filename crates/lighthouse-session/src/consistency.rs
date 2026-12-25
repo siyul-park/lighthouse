@@ -1,14 +1,13 @@
 //! Whether a rule holds together with the rules in force: the
 //! contradictions among the order rules (proven on every shape of up to
-//! two declarations), the conflicts its examples declare, and the rules
-//! whose findings its own cover (co-firing, empirical). Nothing is written and
+//! two declarations), the conflicts its examples declare, the rules that
+//! report everything it does and, for a changed rule, where it reports
+//! otherwise than before (both found by running them). Nothing is written and
 //! nothing is remembered: a document is laid over the project's rules in
 //! memory. Whether its examples pass is `rule test`'s question: a
 //! rule whose examples fail is checked all the same.
 
-use std::path::Path;
-
-use lighthouse_engine::{Bounded, Contradicted, Overlays};
+use lighthouse_engine::{Bounded, Contradicted};
 use lighthouse_model::{Severity, exit};
 use lighthouse_report::Detail;
 use lighthouse_spec::{Catalog, Rule, RuleStatus};
@@ -17,11 +16,10 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    CheckRequest, Result, Session, active_rules,
+    Result, Session, active_rules,
     authoring::{complete, layer, local_name},
-    check::check_owning,
-    cofiring::{Cofire, likely_implied_by, share_a_kind},
-    rules::{RuleTest, test_catalog},
+    compare::{self, Changed, Implied, ProjectRun, share_a_kind},
+    rules::{RuleTest, left_to_models, test_catalog},
 };
 
 /// What `rule check` checks.
@@ -94,31 +92,40 @@ impl std::error::Error for Refused {}
 pub struct RuleCheck {
     pub rule: String,
     /// The worst of what was found, in this order: `contradicts`,
-    /// `incomplete`, `conflicts`, `independent`.
+    /// `incomplete`, `conflicts`, `undecided`, `independent`.
     pub verdict: CheckVerdict,
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
-    /// The rules that report on most of the subjects this one reports on,
-    /// over the findings of the project's run with this rule enabled. A
-    /// lead for a person, never a finding.
-    pub likely_implied_by: Vec<LikelyImplied>,
+    /// The rules in force that report every subject this one reports on the
+    /// project, when it reports at least 5. Empirical: none reported
+    /// otherwise among the subjects counted.
+    pub implied_by: Vec<Implied>,
+    /// Where the rule reports otherwise than the version the project has, in
+    /// each language; only for a document whose id the project has.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<Changed>,
+    /// Why the rule could not be held to the other rules, when the verdict is
+    /// `undecided`; `changed` still tells how it differs from the version the
+    /// project has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
     /// The conflicts the examples of the rule declare and still have with
     /// other rules.
     pub conflicts: Vec<Conflict>,
     /// The order rules it was held to, in each language searched in full,
     /// that it does not contradict.
     pub independent_of: Vec<String>,
-    /// The enabled rules on the same subject and a shared language that
-    /// only a model decides: they may bear on this one.
+    /// The enabled rules on the same subject and a shared language that a
+    /// model decides some part of: they may bear on this one.
     pub undecided: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bounded: Vec<Bound>,
     /// Why an analysis involving this rule could not be done in full.
-    /// A line about the run of the project behind `likelyImpliedBy` is told
-    /// here too, and does not change the verdict or the exit code.
+    /// A line about a comparison that did not finish is told here too, and
+    /// does not change the verdict or the exit code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<String>,
 }
@@ -133,6 +140,9 @@ pub enum CheckVerdict {
     Incomplete,
     /// Its examples declare conflicts with other rules.
     Conflicts,
+    /// The rule could not be held to the other rules: it was compared and
+    /// searched against none.
+    Undecided,
     /// Nothing was found.
     #[default]
     Independent,
@@ -171,19 +181,6 @@ impl Contradiction {
             self.with.join(", ")
         )
     }
-}
-
-/// A rule that reports on most of the subjects of this one.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct LikelyImplied {
-    pub by: String,
-    pub language: String,
-    /// The share of this rule's subjects the other reports on too, in
-    /// percent.
-    pub cofire: f64,
-    /// How many subjects this rule reports on in the language.
-    pub subjects: usize,
 }
 
 /// A conflict with another rule that an example of the rule declares
@@ -297,8 +294,18 @@ impl RuleCheck {
                 .iter()
                 .map(|line| format!("not searched: {line}")),
         );
+        told.extend(self.changed.iter().map(Changed::changed_line));
         (!told.is_empty())
             .then(|| format!("checked against the rules in force: {}", told.join("; ")))
+    }
+
+    /// Tells why analyses did not run in full, each line once.
+    fn unfinished(&mut self, lines: impl IntoIterator<Item = String>) {
+        for line in lines {
+            if !self.incomplete.contains(&line) {
+                self.incomplete.push(line);
+            }
+        }
     }
 
     /// The worst of what was found: a contradiction no rule settles,
@@ -310,6 +317,8 @@ impl RuleCheck {
             CheckVerdict::Incomplete
         } else if !self.conflicts.is_empty() {
             CheckVerdict::Conflicts
+        } else if self.reason.is_some() {
+            CheckVerdict::Undecided
         } else {
             CheckVerdict::Independent
         }
@@ -319,31 +328,69 @@ impl RuleCheck {
 /// What the rules in force say of `target`, over the project of
 /// `session`.
 pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<RuleCheck> {
+    let document = matches!(target, Target::Document(_));
     let (candidate, id) = overlay(session, target)?;
-    examine(&candidate, &id, detail, true).map(|(check, _)| check)
+    let (mut check, _, ran) = examine(&candidate, &id, detail, true)?;
+    if document && session.catalog.rule(&id).is_some() {
+        compare_versions(&mut check, session, &candidate, ran)?;
+    }
+    Ok(check)
+}
+
+/// Tells in `check` where the rule of `candidate` reports otherwise than the
+/// version `session` has, or why the two could not be compared: a project
+/// that cannot be checked still takes a rule.
+pub(crate) fn compare_versions(
+    check: &mut RuleCheck,
+    session: &Session,
+    candidate: &Session,
+    ran: Option<ProjectRun>,
+) -> Result<()> {
+    // What only a model decides is not compared, and two versions that judge
+    // alike report alike: the params are the project's for both.
+    let (old, new) = (session.rule(&check.rule)?, candidate.rule(&check.rule)?);
+    let alike = (&old.check, &old.languages, &old.scope, &old.params)
+        == (&new.check, &new.languages, &new.scope, &new.params);
+    if alike || !(old.automated() && new.automated()) {
+        return Ok(());
+    }
+    // The version the project has is compared as it would be once accepted.
+    let old = Catalog::rule_text(session.rule(&check.rule)?);
+    let old = serde_norway::from_str::<Value>(&old)?;
+    let (before, _) = overlay(session, Target::Document(old))?;
+    match compare::changed(&before, candidate, &check.rule, ran) {
+        Ok((changed, unfinished)) => {
+            check.changed = changed;
+            check.unfinished(unfinished);
+        }
+        Err(why) => {
+            check.unfinished([format!("the version in force could not be compared: {why}")]);
+        }
+    }
+    Ok(())
 }
 
 /// The check of the rule `id` of `candidate`, with the test of its
-/// examples that it rests on. `cofire` runs the project to find the
-/// rules that likely imply it, which costs one check of the project;
-/// without it only the examples and the search run. What a search covered is told
-/// only when it found nothing and finished.
+/// examples that it rests on. `compared` runs the rules to find those that
+/// imply it, which costs one check of the project; without it only the
+/// examples and the search run, and no verdict of `undecided` is given. What
+/// a search covered is told only when it found nothing and finished.
 pub(crate) fn examine(
     candidate: &Session,
     id: &str,
     detail: Detail,
-    cofire: bool,
-) -> Result<(RuleCheck, RuleTest)> {
-    let rule = candidate
-        .catalog
-        .rule(id)
-        .ok_or_else(|| format!("unknown rule `{id}`"))?;
+    compared: bool,
+) -> Result<(RuleCheck, RuleTest, Option<ProjectRun>)> {
+    let rule = candidate.rule(id)?;
     let mut check = RuleCheck {
         rule: id.to_owned(),
         ..RuleCheck::default()
     };
+    check.undecided = undecided(candidate, rule)?;
     if !rule.automated() {
-        return Ok((check, RuleTest::default()));
+        check.reason = Some(why_undecided(rule).to_owned());
+        check.verdict = check.worst_verdict();
+        return Ok((check, RuleTest::default(), None));
     }
     let (mut test, analysis) =
         test_catalog(candidate, &candidate.catalog, &[id.to_owned()], None, None)?;
@@ -382,15 +429,20 @@ pub(crate) fn examine(
     check
         .independent_of
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
-    check.undecided = undecided(candidate, rule)?;
-    let (likely, unfinished) = match cofire {
-        true => likely_implied(candidate, id)?,
-        false => (Vec::new(), None),
-    };
-    check.likely_implied_by = likely;
+    let searched =
+        !check.bounded.is_empty() || !check.contradicts.is_empty() || !check.conflicts.is_empty();
+    let mut ran = None;
+    if compared {
+        let (implied, found) = compare::implied_by(candidate, id)?;
+        if !found.reports(id) && !searched {
+            check.reason = Some(why_undecided(rule).to_owned());
+        }
+        check.implied_by = implied;
+        ran = Some(found);
+    }
     check.verdict = check.worst_verdict();
-    check.incomplete.extend(unfinished);
-    Ok((check, test))
+    check.unfinished(ran.iter().flat_map(|ran| ran.unfinished.clone()));
+    Ok((check, test, ran))
 }
 
 /// The session with `target` in it, in memory, enabled at the severity it
@@ -398,9 +450,7 @@ pub(crate) fn examine(
 pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     let (mut candidate, id) = match target {
         Target::Id(id) => {
-            if session.catalog.rule(&id).is_none() {
-                return Err(format!("unknown rule `{id}`").into());
-            }
+            session.rule(&id)?;
             (session.clone(), id)
         }
         Target::Document(mut document) => {
@@ -428,20 +478,10 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     Ok((candidate, id))
 }
 
-/// The enabled rules that only a model decides and that select what `rule`
-/// selects, in a language both apply to: as co-firing compares rules.
+/// The enabled rules that a model decides some part of and that select what
+/// `rule` selects, in a language both apply to.
 pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
-    let active = active_rules(session)?;
-    let mut ids: Vec<String> = session
-        .catalog
-        .rules()
-        .filter(|d| d.id() != rule.id() && active.contains(d.id()))
-        .filter(|d| share_a_kind(rule, d))
-        .filter(|d| d.asks_model())
-        .map(|d| d.id().to_owned())
-        .collect();
-    ids.sort_unstable();
-    Ok(ids)
+    left_to_models(session, |d| d.id() != rule.id() && share_a_kind(rule, d))
 }
 
 /// The order rules, other than `rule`, that apply to one of
@@ -463,25 +503,15 @@ pub fn held_to(session: &Session, rule: &Rule, languages: &[&str]) -> Vec<String
     ids
 }
 
-/// The rules whose findings cover most of those of `id` over a run of the
-/// project with `id` enabled, and a line when that run did not finish: what
-/// co-firing counts is then less than the project has.
-pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>, Option<String>)> {
-    let request = CheckRequest::unremembered(&session.root, Overlays::new());
-    let (checked, engine) = check_owning(session, &request)?;
-    let language = |file: &Path| engine.language_of(file).map(str::to_owned);
-    let likely = likely_implied_by(&session.catalog, &checked.run.diagnostics, &language, id)
-        .iter()
-        .map(implier)
-        .collect();
-    let unfinished = checked.run.incomplete.first().map(|part| {
-        format!(
-            "the run of the project behind `likelyImpliedBy` did not finish ({} part(s) not analyzed, e.g. {})",
-            checked.run.incomplete.len(),
-            part.message()
-        )
-    });
-    Ok((likely, unfinished))
+/// Why a rule that reports nowhere and was searched against nothing is so.
+fn why_undecided(rule: &Rule) -> &'static str {
+    if rule.model_decides() {
+        "only a model decides it"
+    } else if rule.checks().any(|check| check.kind.name() == "command") {
+        "a command decides it"
+    } else {
+        "it reports nothing in the project at the project's params"
+    }
 }
 
 /// Whether the contradiction fails the check: no rule settles it.
@@ -503,14 +533,5 @@ fn contradiction(c: &Contradicted, id: &str, detail: Detail) -> Contradiction {
         with,
         witness,
         resolved_by: c.resolved_by.clone(),
-    }
-}
-
-fn implier(c: &Cofire) -> LikelyImplied {
-    LikelyImplied {
-        by: c.by.clone(),
-        language: c.language.clone(),
-        cofire: (c.percent() * 10.0).round() / 10.0,
-        subjects: c.subjects,
     }
 }
