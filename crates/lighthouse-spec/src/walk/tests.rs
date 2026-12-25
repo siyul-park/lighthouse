@@ -6,8 +6,60 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use ignore::WalkBuilder;
 use lighthouse_graph::{Graph, Options};
-use lighthouse_spec::{Held, ProjectFiles};
+
+use crate::{GitAttributes, Held, Listing, ProjectFiles};
+
+/// Every file of the project, sorted, by the `ignore` crate's own walker: the
+/// reference that [`ProjectFiles::walk`], which a run uses, is held to.
+fn walker_list(project: &ProjectFiles) -> Listing {
+    let this = project.clone();
+    let root = project.root().to_owned();
+    let walk = WalkBuilder::new(project.root())
+        .require_git(false)
+        .hidden(false)
+        .parents(false)
+        .git_global(false)
+        .ignore(false)
+        .filter_entry(move |entry| {
+            let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
+            entry
+                .path()
+                .strip_prefix(&root)
+                .is_ok_and(|rel| this.enters(rel, is_dir))
+        })
+        .build();
+    let mut listing = Listing::default();
+    for entry in walk {
+        match entry {
+            Ok(entry) if entry.file_type().is_some_and(|t| t.is_file()) => {
+                if let Ok(rel) = entry.path().strip_prefix(project.root()) {
+                    listing.files.push(rel.to_owned());
+                }
+            }
+            Ok(_) => {}
+            Err(e) => listing.errors.push(e.to_string()),
+        }
+    }
+    listing.files.sort();
+    let texts = listing
+        .files
+        .iter()
+        .filter(|f| GitAttributes::is_file(f))
+        .map(|f| {
+            (
+                f.clone(),
+                std::fs::read_to_string(project.root().join(f)).ok(),
+            )
+        })
+        .collect();
+    let (attributes, notices) = GitAttributes::from_texts(texts);
+    listing.notices = notices;
+    listing.files.retain(|f| !attributes.is_vendored(f));
+    listing.attributes = attributes;
+    listing
+}
 
 /// A seeded generator: the sequences are the same on every run.
 struct Rng(u64);
@@ -122,7 +174,7 @@ fn the_walk_equals_the_reference_walker_over_random_edits() {
             let walked = project
                 .walk(&mut graph, &mut Held::default(), &Default::default())
                 .unwrap();
-            let reference = project.walker_list();
+            let reference = walker_list(&project);
             assert_eq!(
                 walked.listing.files, reference.files,
                 "seed {seed} step {step}"
@@ -141,18 +193,18 @@ fn the_walk_equals_the_reference_walker_over_random_edits() {
 
 #[test]
 fn a_stat_is_racy_within_the_clock_tick_of_the_walk() {
-    let stat = |mtime_ns| lighthouse_spec::Stat {
+    let stat = |mtime_ns| crate::Stat {
         mtime_ns,
         ctime_ns: 0,
         size: 0,
         inode: 0,
         mode: 0,
     };
-    let started = 10 * lighthouse_spec::RACY_NS;
+    let started = 10 * crate::RACY_NS;
 
     assert!(stat(started).racy(started));
-    assert!(stat(started - lighthouse_spec::RACY_NS).racy(started));
-    assert!(!stat(started - lighthouse_spec::RACY_NS - 1).racy(started));
+    assert!(stat(started - crate::RACY_NS).racy(started));
+    assert!(!stat(started - crate::RACY_NS - 1).racy(started));
 }
 
 #[test]
@@ -160,7 +212,7 @@ fn stat_tells_a_file_that_was_rewritten_from_one_that_was_not() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("f");
     fs::write(&file, "one").unwrap();
-    let stat = |path: &Path| lighthouse_spec::Stat::of(&fs::symlink_metadata(path).unwrap());
+    let stat = |path: &Path| crate::Stat::of(&fs::symlink_metadata(path).unwrap());
     let before = stat(&file);
     assert_eq!(before, stat(&file));
 
@@ -177,16 +229,16 @@ fn read_entries() {
     fs::write(dir.path().join("b.txt"), "x").unwrap();
     fs::write(dir.path().join("a.txt"), "x").unwrap();
 
-    let entries = lighthouse_spec::read_entries(dir.path());
+    let entries = crate::read_entries(dir.path());
     let names: Vec<_> = entries
         .raw
         .iter()
         .map(|raw| raw.name.to_str().unwrap())
         .collect();
-    let missing = lighthouse_spec::read_entries(&dir.path().join("none"));
+    let missing = crate::read_entries(&dir.path().join("none"));
 
     assert_eq!(names, ["a.txt", "b.txt", "sub"], "sorted by name");
-    assert_eq!(entries.raw[2].kind, lighthouse_spec::Kind::Dir);
+    assert_eq!(entries.raw[2].kind, crate::Kind::Dir);
     assert!(entries.errors.is_empty());
     assert!(missing.raw.is_empty() && !missing.errors.is_empty());
 }

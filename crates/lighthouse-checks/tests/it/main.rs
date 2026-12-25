@@ -28,7 +28,6 @@ mod go;
 mod holding_attributes;
 mod implied_owner_attributes;
 mod ir_subjects;
-mod layout;
 mod layout_values;
 mod library;
 mod meaning_versions;

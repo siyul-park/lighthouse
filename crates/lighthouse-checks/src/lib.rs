@@ -34,7 +34,7 @@ mod views;
 mod attribute;
 
 pub mod command;
-pub mod layout;
+mod layout;
 pub mod metrics;
 #[doc(hidden)]
 pub mod probe;

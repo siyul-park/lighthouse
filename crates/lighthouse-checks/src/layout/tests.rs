@@ -1,11 +1,17 @@
 //! The vocabulary the ordering checks share.
 
-use lighthouse_checks::layout::{declarations_in, is_declaration, owner_key};
-use lighthouse_model::ucm::{
-    File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility,
+use lighthouse_model::{
+    Position, Span,
+    ucm::{File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility},
 };
 
-use crate::support::at;
+use super::{declarations_in, is_declaration, owner_key};
+
+/// The first column of `line`.
+fn at(line: u32) -> Span {
+    let p = Position { line, col: 1 };
+    Span { start: p, end: p }
+}
 
 /// The symbols and their places, each declared on the line given.
 fn placed(declared: &[(&Symbol, u32)]) -> (Vec<Symbol>, Vec<Place>) {

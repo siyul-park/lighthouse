@@ -594,16 +594,12 @@ impl ExampleRun<'_> {
     /// Checks the files of `example` in a directory of their own, with the
     /// rule `rule` only.
     pub fn run(self, rule: &str, example: &Example) -> Result<Run, String> {
-        self.run_in(rule, example).map(|(run, ..)| run)
-    }
-
-    /// Like [`run`](Self::run), keeping the engine and the directory, for a
-    /// caller that goes on to fix the files.
-    fn run_in(self, rule: &str, example: &Example) -> Result<(Run, Engine, TempDir), String> {
         self.run_rules(&[rule.to_owned()], example)
+            .map(|(run, ..)| run)
     }
 
-    /// Like [`run_in`](Self::run_in), with several rules.
+    /// Like [`run`](Self::run) with several rules, keeping the engine and the
+    /// directory, for a caller that goes on to fix the files.
     fn run_rules(
         self,
         rules: &[String],
