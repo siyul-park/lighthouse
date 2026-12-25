@@ -141,8 +141,11 @@ fn a_question_to_a_server_changes_nothing_and_the_next_check_is_a_command_line_r
     let answer = client
         .tool("rule_ask", json!({ "edit": edit, "detail": "full" }))
         .unwrap();
-    assert_eq!(answer["cleared"][0]["rule"], "design/no-panic", "{answer}");
-    assert_eq!(answer["fired"], json!([]));
+    assert_eq!(
+        answer["cleared"]["findings"][0]["rule"], "design/no-panic",
+        "{answer}"
+    );
+    assert_eq!(answer["fired"]["findings"], json!([]));
     assert!(
         !dir.path().join(".lighthouse/lighthouse.db").exists(),
         "a question remembers nothing"

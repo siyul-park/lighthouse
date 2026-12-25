@@ -291,8 +291,9 @@ pub enum RuleCommand {
     /// when none does (or only at `info`), and `unknown` when the analysis was
     /// incomplete; it is open-world: `permitted` means no enabled rule
     /// fires within what ran, and `undecided` lists the enabled rules a model
-    /// decides, which this answer cannot cover. Each fired
-    /// finding carries the fix its rule declares. Exits 0 permitted, 1
+    /// decides, which this answer cannot cover. `fired` and `cleared` are
+    /// each the report `check` gives of those findings; grouped by rule, a
+    /// group says how the fix of its rule runs. Exits 0 permitted, 1
     /// forbidden, 3 unknown.
     #[command(after_long_help = ASK_EXAMPLES)]
     Ask {

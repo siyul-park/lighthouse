@@ -8,18 +8,17 @@ use std::{
 };
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Fingerprint, Severity, exit, slashed, under};
-use lighthouse_report::{Detail, FixInfo, Incomplete};
+use lighthouse_model::{Diagnostic, Fingerprint, Severity, exit, under};
+use lighthouse_report::{Briefing, Detail, Format, Incomplete, Report, render, report};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
-use serde_json::Value;
 
 mod verdict;
 
 pub use verdict::AskVerdict;
 
-use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findings, patch};
+use crate::{CheckRequest, Checked, Result, Session, active_rules, findings, patch};
 
 /// The `Answer` kind: what the rules say of an edit.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -27,10 +26,11 @@ use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findin
 pub struct Answer {
     pub verdict: AskVerdict,
     pub premises: Vec<Premise>,
-    /// Findings the edit would add to the files it edits and to `paths`.
-    pub fired: Delta,
-    /// Findings there now that the edit would remove.
-    pub cleared: Delta,
+    /// Findings the edit would add to the files it edits and to `paths`, as
+    /// `check` reports them.
+    pub fired: Report,
+    /// Findings there now that the edit would remove, as `check` reports them.
+    pub cleared: Report,
     /// How many findings there are both ways.
     pub unchanged: usize,
     /// The enabled rules that only a model decides: the answer does not
@@ -38,6 +38,10 @@ pub struct Answer {
     pub undecided: Vec<String>,
     /// Parts of the project not analyzed, as `check` reports them.
     pub incomplete: Vec<Incomplete>,
+    /// `fired` and `cleared` as `check` prints them, each under its name; a
+    /// side with nothing to say is left out.
+    #[serde(skip)]
+    pub text: String,
 }
 
 impl Answer {
@@ -80,7 +84,7 @@ impl Premise {
     /// The rules behind `found`, once each, with the severity they fire at.
     pub(crate) fn all<'a>(
         catalog: &Catalog,
-        found: impl Iterator<Item = &'a &'a Diagnostic>,
+        found: impl Iterator<Item = &'a Diagnostic>,
     ) -> Vec<Premise> {
         let mut out: BTreeMap<&str, Premise> = BTreeMap::new();
         for d in found {
@@ -99,97 +103,6 @@ impl Premise {
         }
         out.into_values().collect()
     }
-}
-
-/// Findings that appear or disappear.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(untagged)]
-pub enum Delta {
-    /// Grouped by rule, as `check` groups them.
-    Compact(Vec<Group>),
-    /// One record per finding.
-    Full(Vec<Item>),
-}
-
-impl Delta {
-    /// `found` as the records of `detail`.
-    pub(crate) fn of(
-        found: &[&Diagnostic],
-        detail: Detail,
-        fix: &dyn Fn(&Diagnostic) -> Option<FixInfo>,
-    ) -> Delta {
-        match detail {
-            Detail::Full => Delta::Full(
-                found
-                    .iter()
-                    .map(|d| Item {
-                        rule: d.rule_id.clone(),
-                        severity: d.severity,
-                        path: slashed(&d.file),
-                        line: d.span.start.line,
-                        col: d.span.start.col,
-                        message: d.message.clone(),
-                        symbol: d.symbol.clone(),
-                        evidence: d.evidence.clone(),
-                        fingerprint: d.fingerprint.as_str().to_owned(),
-                        fix: fix(d),
-                    })
-                    .collect(),
-            ),
-            Detail::Compact => {
-                let mut groups: BTreeMap<(&str, Severity), Group> = BTreeMap::new();
-                for d in found {
-                    let group = groups
-                        .entry((d.rule_id.as_str(), d.severity))
-                        .or_insert_with(|| Group {
-                            rule: d.rule_id.clone(),
-                            severity: d.severity,
-                            fix: fix(d),
-                            files: BTreeMap::new(),
-                        });
-                    group.files.entry(slashed(&d.file)).or_default().push((
-                        d.span.start.line,
-                        d.span.start.col,
-                        d.message.clone(),
-                        Fingerprint::prefix(d.fingerprint.as_str()).to_owned(),
-                    ));
-                }
-                Delta::Compact(groups.into_values().collect())
-            }
-        }
-    }
-}
-
-/// The findings of one rule at one severity.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Group {
-    pub(crate) rule: String,
-    pub(crate) severity: Severity,
-    /// The fix the rule declares, for the findings in it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) fix: Option<FixInfo>,
-    /// By file, each `[line, col, message, fingerprint prefix]`.
-    pub(crate) files: BTreeMap<String, Vec<(u32, u32, String, String)>>,
-}
-
-/// One finding.
-#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Item {
-    pub rule: String,
-    pub severity: Severity,
-    pub path: String,
-    pub line: u32,
-    pub col: u32,
-    pub message: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) symbol: Option<String>,
-    pub(crate) evidence: Value,
-    pub(crate) fingerprint: String,
-    /// The fix the rule declares.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fix: Option<FixInfo>,
 }
 
 /// The question: the edit as a unified diff, and the report scope besides the
@@ -218,16 +131,16 @@ pub fn what_if(
     for checked in [&mut before, &mut after] {
         findings::apply_judgments(&session.root, &checked.catalog, &mut checked.run)?;
     }
-    let seen = |checked: &Checked| -> BTreeMap<String, Diagnostic> {
+    let in_scope = |checked: &Checked| -> Vec<Diagnostic> {
         checked
             .run
             .diagnostics
             .iter()
             .filter(|d| scope.iter().any(|s| d.file.starts_with(s)))
-            .map(|d| (d.fingerprint.as_str().to_owned(), d.clone()))
+            .cloned()
             .collect()
     };
-    let (was, is) = (seen(&before), seen(&after));
+    let (was, is) = (in_scope(&before), in_scope(&after));
     let (appear, vanish) = (only(&is, &was), only(&was, &is));
     let parts: BTreeSet<&lighthouse_model::Incomplete> = before
         .run
@@ -240,29 +153,50 @@ pub fn what_if(
         (&before.run.incomplete, &after.run.incomplete),
         (&session.root, &scope),
     );
-    let fixes = Fixing::of(session)?.all(
-        &session.catalog,
-        appear.iter().chain(&vanish).map(|d| d.rule_id.as_str()),
-    );
-    let fix_of = |d: &Diagnostic| fixes.get(&d.rule_id).and_then(|d| d.fix.clone());
+    let (fired, mut text) = told(("fired", &appear), &after, question.detail);
+    let (cleared, gone) = told(("cleared", &vanish), &before, question.detail);
+    text += &gone;
     Ok(Answer {
         verdict,
         premises: Premise::all(&session.catalog, appear.iter().chain(&vanish)),
-        fired: Delta::of(&appear, question.detail, &fix_of),
-        cleared: Delta::of(&vanish, question.detail, &fix_of),
-        unchanged: was.keys().filter(|k| is.contains_key(*k)).count(),
+        fired,
+        cleared,
+        unchanged: is.len() - appear.len(),
         undecided: Answer::undecided(session)?,
         incomplete: parts.into_iter().map(Incomplete::from).collect(),
+        text,
     })
 }
 
+/// The findings of one side of the answer, of the run that found them: their
+/// report, and their text under `name`. The counts of what the whole run kept
+/// out are not of this side.
+fn told(
+    (name, found): (&str, &[Diagnostic]),
+    checked: &Checked,
+    detail: Detail,
+) -> (Report, String) {
+    let briefing = Briefing {
+        detail,
+        suppressed: 0,
+        allowed: 0,
+        ..checked.briefing(None)
+    };
+    let incomplete = &checked.run.incomplete;
+    let lines = render(Format::Text, found, incomplete, &briefing);
+    let text = if lines.is_empty() {
+        lines
+    } else {
+        format!("{name}:\n{lines}")
+    };
+    (report(found, incomplete, &briefing), text)
+}
+
 /// The findings of `some` that `other` does not have, by fingerprint.
-fn only<'a>(
-    some: &'a BTreeMap<String, Diagnostic>,
-    other: &BTreeMap<String, Diagnostic>,
-) -> Vec<&'a Diagnostic> {
+fn only(some: &[Diagnostic], other: &[Diagnostic]) -> Vec<Diagnostic> {
+    let had: BTreeSet<&Fingerprint> = other.iter().map(|d| &d.fingerprint).collect();
     some.iter()
-        .filter(|(k, _)| !other.contains_key(*k))
-        .map(|(_, d)| d)
+        .filter(|d| !had.contains(&d.fingerprint))
+        .cloned()
         .collect()
 }
