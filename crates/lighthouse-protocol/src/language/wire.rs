@@ -891,8 +891,6 @@ pub struct FunctionSummary {
     pub params: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub returns: u32,
-    /// Leaf tokens of the body.
-    pub tokens: u32,
     /// Control-flow constructs in source order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flow: Vec<Flow>,

@@ -95,7 +95,6 @@ impl<'a> FindingAttributes<'a> {
                     "params": summary.params,
                     "returns": summary.returns,
                     "max_nesting": summary.max_nesting,
-                    "tokens": summary.tokens,
                 }),
             );
         }

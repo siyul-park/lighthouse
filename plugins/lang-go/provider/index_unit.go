@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"go/ast"
 	"go/parser"
-	"go/scanner"
 	"go/token"
 	"go/types"
 	"path"
@@ -301,7 +300,6 @@ func (u *unit) summarize(d *ast.FuncDecl, id string) {
 		TopLevel:       statementCount(d.Body.List),
 		Params:         params,
 		Returns:        returns,
-		Tokens:         u.tokens(d.Body),
 		Flow:           f.events,
 		ForwardsTo:     forwardTarget(d, u.info(), u.res),
 		Signature:      u.signature(d),
@@ -354,31 +352,6 @@ func (u *unit) arguments(args []ast.Expr, params []string) []sdk.Argument {
 		}
 	}
 	return out
-}
-
-// tokens counts the leaf tokens of a body, comments and the semicolons the
-// scanner inserts excluded.
-func (u *unit) tokens(body *ast.BlockStmt) int {
-	start, opened := u.offset(body.Lbrace)
-	end, closed := u.offset(body.Rbrace)
-	if !opened || !closed || end >= len(u.src) || start > end {
-		return 0
-	}
-	text := u.src[start : end+1]
-	fset := token.NewFileSet()
-	var s scanner.Scanner
-	s.Init(fset.AddFile("", fset.Base(), len(text)), text, nil, 0)
-	n := 0
-	for {
-		_, tok, lit := s.Scan()
-		if tok == token.EOF {
-			return n
-		}
-		if tok == token.SEMICOLON && lit == "\n" {
-			continue
-		}
-		n++
-	}
 }
 
 // receiverType names the type a method belongs to: the declared type behind

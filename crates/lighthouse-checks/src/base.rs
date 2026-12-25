@@ -125,7 +125,6 @@ pub(crate) fn function(
         "statements": summary.statements,
         "top_level_statements": summary.top_level,
         "max_nesting": summary.max_nesting,
-        "tokens": summary.tokens,
         }),
     );
     // A list for each body and a place, so each is made only for who reads it.

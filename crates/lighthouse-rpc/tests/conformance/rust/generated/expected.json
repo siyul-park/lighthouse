@@ -45,7 +45,6 @@
           },
           "statements": 4,
           "symbol": "generated/gen::table#function",
-          "tokens": 18,
           "topLevel": 1
         }
       ],
@@ -163,7 +162,6 @@
           },
           "statements": 1,
           "symbol": "generated/plain::plain#function",
-          "tokens": 10,
           "topLevel": 1
         }
       ],

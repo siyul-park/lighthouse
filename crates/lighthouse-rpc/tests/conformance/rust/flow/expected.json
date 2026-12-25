@@ -38,7 +38,6 @@
           },
           "statements": 4,
           "symbol": "flow::branches#function",
-          "tokens": 21,
           "topLevel": 1
         },
         {
@@ -66,7 +65,6 @@
           },
           "statements": 4,
           "symbol": "flow::guarded#function",
-          "tokens": 30,
           "topLevel": 1
         },
         {
@@ -94,7 +92,6 @@
           },
           "statements": 4,
           "symbol": "flow::dispatcher#function",
-          "tokens": 18,
           "topLevel": 1
         },
         {
@@ -122,7 +119,6 @@
           },
           "statements": 3,
           "symbol": "flow::explicit_returns#function",
-          "tokens": 16,
           "topLevel": 1
         },
         {
@@ -144,13 +140,11 @@
           },
           "statements": 3,
           "symbol": "flow::side_effects#function",
-          "tokens": 18,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "flow::touch#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -177,7 +171,6 @@
           },
           "statements": 5,
           "symbol": "flow::statements_in_arms#function",
-          "tokens": 19,
           "topLevel": 1
         },
         {
@@ -204,7 +197,6 @@
           },
           "statements": 3,
           "symbol": "flow::let_else#function",
-          "tokens": 17,
           "topLevel": 2
         },
         {
@@ -234,7 +226,6 @@
           },
           "statements": 3,
           "symbol": "flow::if_let#function",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -279,7 +270,6 @@
           },
           "statements": 11,
           "symbol": "flow::loops#function",
-          "tokens": 56,
           "topLevel": 5
         },
         {
@@ -310,7 +300,6 @@
           },
           "statements": 4,
           "symbol": "flow::closures#function",
-          "tokens": 33,
           "topLevel": 1
         },
         {
@@ -330,7 +319,6 @@
           },
           "statements": 2,
           "symbol": "flow::question#function",
-          "tokens": 20,
           "topLevel": 2
         },
         {
@@ -366,7 +354,6 @@
           },
           "statements": 1,
           "symbol": "flow::logic#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -399,7 +386,6 @@
           },
           "statements": 3,
           "symbol": "flow::factorial#function",
-          "tokens": 20,
           "topLevel": 1
         },
         {
@@ -426,7 +412,6 @@
           },
           "statements": 2,
           "symbol": "flow::Walker::walk#method",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -441,7 +426,6 @@
           },
           "statements": 1,
           "symbol": "flow::outer#function",
-          "tokens": 14,
           "topLevel": 1
         },
         {
@@ -456,7 +440,6 @@
           },
           "statements": 1,
           "symbol": "flow::outer::inner#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -483,7 +466,6 @@
           },
           "statements": 5,
           "symbol": "flow::asyncs#function",
-          "tokens": 21,
           "topLevel": 2
         },
         {
@@ -554,7 +536,6 @@
           },
           "statements": 15,
           "symbol": "flow::branch#function",
-          "tokens": 84,
           "topLevel": 2
         }
       ],

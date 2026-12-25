@@ -24,7 +24,6 @@
           },
           "statements": 3,
           "symbol": "classes::traced#function",
-          "tokens": 22,
           "topLevel": 2
         },
         {
@@ -39,7 +38,6 @@
           },
           "statements": 1,
           "symbol": "classes::Outer::Inner::read#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -55,7 +53,6 @@
           },
           "statements": 2,
           "symbol": "classes::Outer::__init__#method",
-          "tokens": 11,
           "topLevel": 2
         },
         {
@@ -70,7 +67,6 @@
           },
           "statements": 1,
           "symbol": "classes::Outer::title#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -85,7 +81,6 @@
           },
           "statements": 1,
           "symbol": "classes::Outer::make#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -105,7 +100,6 @@
           },
           "statements": 1,
           "symbol": "classes::Outer::build#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -120,7 +114,6 @@
           },
           "statements": 2,
           "symbol": "classes::Outer::show#method",
-          "tokens": 17,
           "topLevel": 2
         },
         {
@@ -142,7 +135,6 @@
           },
           "statements": 1,
           "symbol": "classes::Outer::other#method",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -158,20 +150,17 @@
           },
           "statements": 1,
           "symbol": "classes::Child::show#method",
-          "tokens": 12,
           "topLevel": 1
         },
         {
           "constructs": true,
           "statements": 1,
           "symbol": "classes::Counter::__init__#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
           "statements": 2,
           "symbol": "classes::Counter::reset#method",
-          "tokens": 10,
           "topLevel": 2
         }
       ],

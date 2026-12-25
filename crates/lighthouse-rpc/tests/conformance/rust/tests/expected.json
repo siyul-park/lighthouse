@@ -50,7 +50,6 @@
           },
           "statements": 1,
           "symbol": "tests::add#function",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -73,7 +72,6 @@
           },
           "statements": 1,
           "symbol": "tests::sub#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -163,7 +161,6 @@
         {
           "statements": 1,
           "symbol": "tests/tests::adds_two_numbers#test",
-          "tokens": 15,
           "topLevel": 1
         }
       ],
@@ -291,7 +288,6 @@
         {
           "statements": 1,
           "symbol": "tests[test:it]::subtracts_two_numbers#test",
-          "tokens": 17,
           "topLevel": 1
         }
       ],

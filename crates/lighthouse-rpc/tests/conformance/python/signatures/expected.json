@@ -21,7 +21,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::__init__#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -53,7 +52,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::fetch#method",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -84,7 +82,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::load#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -109,7 +106,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::create#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -135,7 +131,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::pure#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -156,7 +151,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::wrapped#method",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -176,7 +170,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Service::untyped#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -200,7 +193,6 @@
           },
           "statements": 1,
           "symbol": "signatures::make#function",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -224,7 +216,6 @@
           },
           "statements": 1,
           "symbol": "signatures::forward#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -245,7 +236,6 @@
           },
           "statements": 1,
           "symbol": "signatures::passthrough#function",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -263,7 +253,6 @@
           },
           "statements": 1,
           "symbol": "signatures::thing#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

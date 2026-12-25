@@ -23,7 +23,6 @@
           },
           "statements": 1,
           "symbol": "lib::helper#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -38,7 +37,6 @@
           },
           "statements": 1,
           "symbol": "lib::Widget#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -53,7 +51,6 @@
           },
           "statements": 1,
           "symbol": "lib::Widget::render#method",
-          "tokens": 12,
           "topLevel": 1
         },
         {
@@ -73,7 +70,6 @@
           },
           "statements": 1,
           "symbol": "lib::Widget::create#method",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -93,7 +89,6 @@
           },
           "statements": 1,
           "symbol": "lib::twice#function",
-          "tokens": 11,
           "topLevel": 1
         }
       ],
@@ -441,7 +436,6 @@
           },
           "statements": 1,
           "symbol": "main::run#function",
-          "tokens": 15,
           "topLevel": 1
         }
       ],

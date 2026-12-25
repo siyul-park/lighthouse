@@ -49,7 +49,6 @@
           },
           "statements": 1,
           "symbol": ".::Build#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -70,7 +69,6 @@
           },
           "statements": 1,
           "symbol": ".::Split#function",
-          "tokens": 8,
           "topLevel": 1
         }
       ],

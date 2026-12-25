@@ -13,7 +13,6 @@
           "forwardsTo": "bins::api#function",
           "statements": 1,
           "symbol": "bins[bin:tool]::main#function",
-          "tokens": 6,
           "topLevel": 1
         }
       ],
@@ -115,7 +114,6 @@
         {
           "statements": 1,
           "symbol": "bins[bin:bins]/cli::run#function",
-          "tokens": 11,
           "topLevel": 1
         }
       ],
@@ -215,7 +213,6 @@
           },
           "statements": 1,
           "symbol": "bins::api#function",
-          "tokens": 3,
           "topLevel": 1
         }
       ],
@@ -273,7 +270,6 @@
         {
           "statements": 2,
           "symbol": "bins[bin:bins]::main#function",
-          "tokens": 20,
           "topLevel": 2
         }
       ],

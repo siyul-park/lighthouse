@@ -55,7 +55,6 @@ function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}
 function.top_level_statements v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}
-function.tokens v1 {"type":"integer"}
 function.flow v2 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"condition":{"enum":["","comparison","value"],"type":"string"},"kind":{"enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"],"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"enum":["","return","break","continue","goto","throw","call"],"type":"string"},"to":{"additionalProperties":false,"properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}},"type":"object"},"type":"array"}
 function.body v1 {"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":["object","null"]}
 symbol.calls v2 {"items":{"type":"object"},"type":"array"}

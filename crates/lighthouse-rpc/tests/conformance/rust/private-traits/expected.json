@@ -22,7 +22,6 @@
           },
           "statements": 1,
           "symbol": "private_traits::English::Greet::hello#method",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -38,7 +37,6 @@
           },
           "statements": 1,
           "symbol": "private_traits::English::Greet::bye#method",
-          "tokens": 7,
           "topLevel": 1
         }
       ],

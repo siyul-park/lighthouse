@@ -893,12 +893,6 @@
         "symbol": {
           "type": "string"
         },
-        "tokens": {
-          "description": "Leaf tokens of the body.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
         "topLevel": {
           "description": "Statements directly in the body, not in nested blocks.",
           "format": "uint32",
@@ -909,8 +903,7 @@
       "required": [
         "symbol",
         "statements",
-        "topLevel",
-        "tokens"
+        "topLevel"
       ],
       "type": "object"
     },
@@ -2299,5 +2292,5 @@
   ],
   "title": "Methods",
   "type": "object",
-  "version": "0.23"
+  "version": "0.24"
 }

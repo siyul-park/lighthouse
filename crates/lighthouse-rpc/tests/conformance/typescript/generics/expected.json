@@ -30,7 +30,6 @@
           },
           "statements": 1,
           "symbol": "src/box::Box::constructor#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -52,7 +51,6 @@
           },
           "statements": 1,
           "symbol": "src/box::Box::map#method",
-          "tokens": 16,
           "topLevel": 1
         },
         {
@@ -72,7 +70,6 @@
           },
           "statements": 1,
           "symbol": "src/box::first#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -101,7 +98,6 @@
           },
           "statements": 1,
           "symbol": "src/box::describe#function",
-          "tokens": 15,
           "topLevel": 1
         },
         {
@@ -121,7 +117,6 @@
           },
           "statements": 1,
           "symbol": "src/box::identity#function",
-          "tokens": 1,
           "topLevel": 1
         }
       ],
@@ -731,7 +726,6 @@
           },
           "statements": 4,
           "symbol": "src/use::run#function",
-          "tokens": 48,
           "topLevel": 3
         }
       ],

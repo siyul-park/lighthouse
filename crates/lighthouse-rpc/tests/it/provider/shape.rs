@@ -70,7 +70,6 @@ func f(a, b int, xs ...string) (int, error) {
     let s = summary(&fragment, "::f#");
     assert_eq!((s.max_nesting, s.statements, s.top_level), (2, 4, 2));
     assert_eq!((s.params, s.returns), (3, 2));
-    assert!(s.tokens > 20);
     assert!(s.forwards_to.is_none());
 }
 

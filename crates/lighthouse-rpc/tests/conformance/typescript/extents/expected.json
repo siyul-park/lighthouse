@@ -109,7 +109,6 @@
           },
           "statements": 1,
           "symbol": "src/index::Thing::method#method",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -124,7 +123,6 @@
           },
           "statements": 1,
           "symbol": "src/index::sealed#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],

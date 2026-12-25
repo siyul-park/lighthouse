@@ -8,7 +8,8 @@ from lang_python.modules import module_path
 from lang_python.extent import Lines
 from lang_python.project.files import Project, is_stub
 from lang_python.project.scopes import ScopeTree
-from lang_python.comments import Tokens
+from lang_python.sdk.wire import Span
+from lang_python.comments import comments_of
 
 
 @dataclass(eq=False)
@@ -22,16 +23,16 @@ class ParsedFile:
     error: str | None
     module: str
     decls: FileDecls | None = None
-    _tokens: Tokens | None = None
+    _comments: list[Span] | None = None
     _scopes: ScopeTree | None = None
     cache: dict = field(default_factory=dict)
 
     @property
-    def tokens(self) -> Tokens:
-        """The comments and significant tokens of the file, read on first use."""
-        if self._tokens is None:
-            self._tokens = Tokens(self.text, self.lines)
-        return self._tokens
+    def comments(self) -> list[Span]:
+        """The comments of the file, read on first use."""
+        if self._comments is None:
+            self._comments = comments_of(self.text, self.lines)
+        return self._comments
 
     def scopes(self) -> ScopeTree:
         """The `symtable` scopes of the file, read on first use."""

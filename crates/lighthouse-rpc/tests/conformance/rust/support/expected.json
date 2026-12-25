@@ -26,13 +26,11 @@
           },
           "statements": 1,
           "symbol": "app::run#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "app/tests::adds#test",
-          "tokens": 19,
           "topLevel": 1
         }
       ],
@@ -215,7 +213,6 @@
           },
           "statements": 1,
           "symbol": "fixtures::sample#function",
-          "tokens": 10,
           "topLevel": 1
         }
       ],
@@ -305,7 +302,6 @@
           },
           "statements": 1,
           "symbol": "shared::shared#function",
-          "tokens": 3,
           "topLevel": 1
         }
       ],

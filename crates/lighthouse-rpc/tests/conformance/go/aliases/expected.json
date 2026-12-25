@@ -70,7 +70,6 @@
           },
           "statements": 1,
           "symbol": ".::Store::Read#method",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -90,7 +89,6 @@
           },
           "statements": 1,
           "symbol": ".::use#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -112,7 +110,6 @@
           },
           "statements": 1,
           "symbol": ".::count#function",
-          "tokens": 8,
           "topLevel": 1
         }
       ],

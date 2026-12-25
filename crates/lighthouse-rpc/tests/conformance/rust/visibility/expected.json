@@ -12,19 +12,16 @@
         {
           "statements": 0,
           "symbol": "visibility::open#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility::crate_wide#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility::private#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -39,7 +36,6 @@
           },
           "statements": 1,
           "symbol": "visibility::Open::get#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -54,7 +50,6 @@
           },
           "statements": 1,
           "symbol": "visibility::Open::soft#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -69,69 +64,58 @@
           },
           "statements": 1,
           "symbol": "visibility::Open::hide#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
           "implementation": true,
           "statements": 0,
           "symbol": "visibility::Open::Tr::m#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::exposed_internal#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::scoped#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::reexported#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/inner::up#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::deep#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::parent#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/outer::own#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "visibility/tests::helper#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "forwardsTo": "visibility/tests::helper#function",
           "statements": 1,
           "symbol": "visibility/tests::t#test",
-          "tokens": 6,
           "topLevel": 1
         }
       ],

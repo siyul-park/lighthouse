@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.23"
+PROTOCOL_VERSION = "0.24"
 
 
 Implementation = TypedDict(
@@ -387,7 +387,6 @@ FunctionSummary = TypedDict(
         "signature": Signature,
         "statements": Required[int],
         "symbol": Required[str],
-        "tokens": Required[int],
         "topLevel": Required[int],
     },
     total=False,

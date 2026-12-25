@@ -19,7 +19,7 @@ use crate::{
         Generics, Index, ModId, Ns, Res, Sym, TyCx, ViaTrait, generics_of, is_test_fn, symbol_id,
     },
     project::{SourceFile, vis},
-    syntax::{built_type, constructs, count_tokens, doc_of, signature_counts},
+    syntax::{built_type, constructs, doc_of, signature_counts},
 };
 
 mod types;
@@ -266,7 +266,6 @@ impl Extractor<'_> {
             top_level: u32::try_from(top_level).unwrap_or(u32::MAX),
             params,
             returns,
-            tokens: count_tokens(block.to_token_stream()),
             flow: measures.flow,
             forwards_to: measures.forwards_to,
             signature,

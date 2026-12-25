@@ -151,7 +151,6 @@
           },
           "statements": 1,
           "symbol": "impl::File::Close#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -163,7 +162,6 @@
           },
           "statements": 0,
           "symbol": "impl::File::Flush#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -187,7 +185,6 @@
           },
           "statements": 1,
           "symbol": "impl::source::Read#method",
-          "tokens": 12,
           "topLevel": 1
         },
         {
@@ -199,7 +196,6 @@
           },
           "statements": 0,
           "symbol": "impl::source::Other#method",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

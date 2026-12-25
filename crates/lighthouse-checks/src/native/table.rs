@@ -477,14 +477,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         SubjectKind::Function,
-        "tokens",
-        r#"{"type":"integer"}"#,
-        "the number of leaf tokens of the body",
-        "The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar)",
-        NativeKind::Measure,
-    ),
-    row(
-        SubjectKind::Function,
         "flow",
         r#"{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["if","else-if","else","switch","loop","catch","jump","logic","recursion","assert"]},"nesting":{"type":"integer"},"arms":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"then":{"type":"string","enum":["","return","break","continue","goto","throw","call"]},"to":{"type":"object","properties":{"name":{"type":"string"},"qualified_name":{"type":"string"}},"additionalProperties":false},"condition":{"type":"string","enum":["","comparison","value"]}},"additionalProperties":false}}"#,
         "the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, and whether every arm of a switch is a single return (`returning`). For an `if` or `else-if` without `else` whose body is one statement, `then` is that statement when it is a `return`, `break`, `continue`, `goto`, `throw` (what raises: `throw`, `raise`, the `panic` of Go and Rust) or `call`, else empty, and `to` (`name`, `qualified_name`) what a `call` calls or a `throw` throws or constructs, both empty when it is no name. `condition` of an `if` or `else-if` is `comparison` when every operand of its `and` and `or` compares or negates and `value` when one is a value tested as it stands, empty for other constructs. `returning` and `condition` are Lighthouse's additions to the cited sources",

@@ -29,7 +29,6 @@
           },
           "statements": 1,
           "symbol": ".::Fine#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -136,7 +135,6 @@
           },
           "statements": 1,
           "symbol": ".::broken#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],

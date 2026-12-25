@@ -68,7 +68,6 @@
           },
           "statements": 16,
           "symbol": "flow::classify#function",
-          "tokens": 86,
           "topLevel": 4
         },
         {
@@ -101,7 +100,6 @@
           },
           "statements": 3,
           "symbol": "flow::walk#function",
-          "tokens": 23,
           "topLevel": 2
         },
         {
@@ -129,7 +127,6 @@
           },
           "statements": 7,
           "symbol": "flow::dispatch#function",
-          "tokens": 18,
           "topLevel": 1
         },
         {
@@ -159,7 +156,6 @@
           },
           "statements": 5,
           "symbol": "flow::mixed#function",
-          "tokens": 15,
           "topLevel": 1
         },
         {
@@ -183,7 +179,6 @@
           },
           "statements": 4,
           "symbol": "flow::nest#function",
-          "tokens": 12,
           "topLevel": 2
         },
         {
@@ -275,7 +270,6 @@
           },
           "statements": 20,
           "symbol": "flow::branches#function",
-          "tokens": 91,
           "topLevel": 3
         },
         {
@@ -295,7 +289,6 @@
           },
           "statements": 1,
           "symbol": "flow::lazy#function",
-          "tokens": 1,
           "topLevel": 1
         }
       ],

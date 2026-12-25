@@ -19,7 +19,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Base::describe#method",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -35,7 +34,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Dog::speak#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -51,7 +49,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Dog::describe#method",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -72,7 +69,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Dog::forward#method",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -92,7 +88,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Dog::wrap#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -110,7 +105,6 @@
           },
           "statements": 1,
           "symbol": "src/h::Dog::make#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -128,7 +122,6 @@
           },
           "statements": 1,
           "symbol": "src/h::build#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -152,7 +145,6 @@
           },
           "statements": 1,
           "symbol": "src/h::forwarded#function",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -175,7 +167,6 @@
           },
           "statements": 1,
           "symbol": "src/h::add#function",
-          "tokens": 7,
           "topLevel": 1
         }
       ],

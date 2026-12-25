@@ -29,7 +29,6 @@
           },
           "statements": 1,
           "symbol": "late::real#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],
@@ -102,7 +101,6 @@
           },
           "statements": 1,
           "symbol": "marked::made#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],
@@ -227,7 +225,6 @@
           },
           "statements": 1,
           "symbol": "plain::plain#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

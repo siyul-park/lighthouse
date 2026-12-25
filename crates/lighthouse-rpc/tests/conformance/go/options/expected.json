@@ -75,7 +75,6 @@
           },
           "statements": 2,
           "symbol": ".::WithName#function",
-          "tokens": 16,
           "topLevel": 1
         },
         {
@@ -99,7 +98,6 @@
           },
           "statements": 2,
           "symbol": ".::WithAlias#function",
-          "tokens": 16,
           "topLevel": 1
         },
         {
@@ -126,7 +124,6 @@
           },
           "statements": 2,
           "symbol": ".::Apply#function",
-          "tokens": 8,
           "topLevel": 2
         }
       ],

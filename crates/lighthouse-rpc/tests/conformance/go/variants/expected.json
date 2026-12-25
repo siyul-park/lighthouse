@@ -51,7 +51,6 @@
           },
           "statements": 1,
           "symbol": ".::Enter#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -123,7 +122,6 @@
           },
           "statements": 2,
           "symbol": ".::TestEnter#test",
-          "tokens": 16,
           "topLevel": 1
         }
       ],
@@ -265,7 +263,6 @@
           },
           "statements": 1,
           "symbol": ".::Extra#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],

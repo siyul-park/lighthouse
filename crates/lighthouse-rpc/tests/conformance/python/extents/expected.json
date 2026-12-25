@@ -79,7 +79,6 @@
           },
           "statements": 1,
           "symbol": "extents::lead#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -94,7 +93,6 @@
           },
           "statements": 1,
           "symbol": "extents::detached#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -114,7 +112,6 @@
           },
           "statements": 1,
           "symbol": "extents::decorated#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -129,7 +126,6 @@
           },
           "statements": 1,
           "symbol": "extents::Box::method#method",
-          "tokens": 4,
           "topLevel": 1
         }
       ],

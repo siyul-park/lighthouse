@@ -77,7 +77,6 @@
           },
           "statements": 1,
           "symbol": "src/shapes::move#function",
-          "tokens": 19,
           "topLevel": 1
         },
         {
@@ -93,7 +92,6 @@
           },
           "statements": 2,
           "symbol": "src/shapes::Grid::constructor#method",
-          "tokens": 15,
           "topLevel": 2
         },
         {
@@ -108,7 +106,6 @@
           },
           "statements": 1,
           "symbol": "src/shapes::Grid::count#method",
-          "tokens": 9,
           "topLevel": 1
         }
       ],
@@ -453,7 +450,6 @@
           },
           "statements": 2,
           "symbol": "src/use::run#function",
-          "tokens": 28,
           "topLevel": 2
         }
       ],

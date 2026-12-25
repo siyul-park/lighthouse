@@ -116,7 +116,7 @@ class Unit:
             "symbols": symbols,
             "references": self.references,
             "functions": functions,
-            "comments": self.parsed.tokens.comments,
+            "comments": self.parsed.comments,
         }
         return Indexed(fragment, self.uses.unresolved_imports, self.uses.guessed)
 

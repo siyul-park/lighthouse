@@ -27,7 +27,6 @@
           },
           "statements": 1,
           "symbol": "annotations::Node::link#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -54,7 +53,6 @@
           },
           "statements": 1,
           "symbol": "annotations::build#function",
-          "tokens": 6,
           "topLevel": 1
         }
       ],

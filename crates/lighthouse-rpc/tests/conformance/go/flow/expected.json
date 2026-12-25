@@ -49,7 +49,6 @@
           },
           "statements": 4,
           "symbol": ".::chain#function",
-          "tokens": 24,
           "topLevel": 1
         },
         {
@@ -88,7 +87,6 @@
           },
           "statements": 7,
           "symbol": ".::labeled#function",
-          "tokens": 48,
           "topLevel": 3
         },
         {
@@ -121,7 +119,6 @@
           },
           "statements": 9,
           "symbol": ".::selects#function",
-          "tokens": 32,
           "topLevel": 1
         },
         {
@@ -151,7 +148,6 @@
           },
           "statements": 3,
           "symbol": ".::fact#function",
-          "tokens": 19,
           "topLevel": 2
         },
         {
@@ -185,7 +181,6 @@
           },
           "statements": 3,
           "symbol": ".::Tree::Sum#method",
-          "tokens": 30,
           "topLevel": 2
         },
         {
@@ -213,7 +208,6 @@
           },
           "statements": 7,
           "symbol": ".::name#function",
-          "tokens": 22,
           "topLevel": 1
         },
         {
@@ -240,7 +234,6 @@
           },
           "statements": 6,
           "symbol": ".::mixed#function",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -293,7 +286,6 @@
           },
           "statements": 3,
           "symbol": ".::logic#function",
-          "tokens": 23,
           "topLevel": 2
         },
         {
@@ -324,7 +316,6 @@
           },
           "statements": 6,
           "symbol": ".::closures#function",
-          "tokens": 31,
           "topLevel": 1
         },
         {
@@ -355,7 +346,6 @@
           },
           "statements": 4,
           "symbol": ".::jump#function",
-          "tokens": 16,
           "topLevel": 3
         },
         {
@@ -383,7 +373,6 @@
           },
           "statements": 6,
           "symbol": ".::typed#function",
-          "tokens": 22,
           "topLevel": 2
         },
         {
@@ -407,7 +396,6 @@
           },
           "statements": 1,
           "symbol": ".::wrap#function",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -430,7 +418,6 @@
           },
           "statements": 1,
           "symbol": ".::reorder#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -453,7 +440,6 @@
           },
           "statements": 1,
           "symbol": ".::inner#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -477,7 +463,6 @@
           },
           "statements": 1,
           "symbol": ".::Tree::left0#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -500,7 +485,6 @@
           },
           "statements": 1,
           "symbol": ".::Tree::child#method",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -580,7 +564,6 @@
           },
           "statements": 16,
           "symbol": ".::branches#function",
-          "tokens": 87,
           "topLevel": 1
         },
         {
@@ -595,13 +578,11 @@
           },
           "statements": 1,
           "symbol": ".::oneLine#function",
-          "tokens": 4,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::external#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

@@ -69,7 +69,6 @@
           },
           "statements": 1,
           "symbol": "comments::a#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -84,7 +83,6 @@
           },
           "statements": 1,
           "symbol": "comments::b#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

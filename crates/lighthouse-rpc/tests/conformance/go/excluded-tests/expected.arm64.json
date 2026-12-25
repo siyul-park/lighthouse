@@ -39,7 +39,6 @@
           },
           "statements": 1,
           "symbol": ".::Foo#function",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -54,7 +53,6 @@
           },
           "statements": 1,
           "symbol": ".::Bar#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -159,7 +157,6 @@
           },
           "statements": 2,
           "symbol": ".::TestFoo#test",
-          "tokens": 16,
           "topLevel": 1
         }
       ],

@@ -218,7 +218,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
 | `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
-| `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
 | `top_level_statements` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
 - `body`: the range of the body of a function, method or test, delimiters included, as the parser states it, the end exclusive; a body without delimiters is the range of its statements or expression. Null without a body
@@ -227,7 +226,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
-- `tokens`: the number of leaf tokens of the body
 - `top_level_statements`: the statements at the top level of the body
 
 ## comment

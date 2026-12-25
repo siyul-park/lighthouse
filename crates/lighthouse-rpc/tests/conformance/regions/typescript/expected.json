@@ -106,7 +106,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/crlf.md.2/snippet::shown#function",
-          "tokens": 5,
           "top_level": 1
         }
       ],
@@ -285,7 +284,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.5/snippet::shown#function",
-          "tokens": 5,
           "top_level": 1
         },
         {
@@ -308,7 +306,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.6/snippet::shown#function",
-          "tokens": 5,
           "top_level": 1
         },
         {
@@ -325,7 +322,6 @@
           },
           "statements": 0,
           "symbol": "docs/.lighthouse-snippets/guide.md.8/snippet::A::m#method",
-          "tokens": 2,
           "top_level": 0
         }
       ],
@@ -934,7 +930,6 @@
           },
           "statements": 1,
           "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::greets#test",
-          "tokens": 7,
           "top_level": 1
         }
       ],

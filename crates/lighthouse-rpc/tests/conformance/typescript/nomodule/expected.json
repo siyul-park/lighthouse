@@ -18,7 +18,6 @@
           },
           "statements": 1,
           "symbol": "a::a#function",
-          "tokens": 9,
           "topLevel": 1
         }
       ],
@@ -125,7 +124,6 @@
           },
           "statements": 1,
           "symbol": "b::b#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -187,7 +185,6 @@
           },
           "statements": 1,
           "symbol": "c::C#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],

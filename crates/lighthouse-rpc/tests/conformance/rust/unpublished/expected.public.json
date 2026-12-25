@@ -21,7 +21,6 @@
           },
           "statements": 1,
           "symbol": "closed::Handle::id#method",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -176,7 +175,6 @@
           },
           "statements": 1,
           "symbol": "consumer::identify#function",
-          "tokens": 7,
           "topLevel": 1
         }
       ],
@@ -287,7 +285,6 @@
           },
           "statements": 1,
           "symbol": "open::Handle::id#method",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -435,7 +432,6 @@
           },
           "statements": 1,
           "symbol": "shared::Handle::id#method",
-          "tokens": 5,
           "topLevel": 1
         }
       ],

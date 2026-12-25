@@ -13,8 +13,8 @@ FILES = {
 class ParsedFileTests(unittest.TestCase):
     def test_parsed_file_tokens(self):
         parsed = model_of(FILES).file("pkg/a.py")
-        self.assertEqual(parsed.tokens.comments[0]["start"]["col"], 1)
-        self.assertIs(parsed.tokens, parsed.tokens)
+        self.assertEqual(parsed.comments[0]["start"]["col"], 1)
+        self.assertIs(parsed.comments, parsed.comments)
 
     def test_parsed_file_scopes(self):
         parsed = model_of(FILES).file("pkg/a.py")

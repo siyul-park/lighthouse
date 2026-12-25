@@ -26,7 +26,6 @@
           },
           "statements": 2,
           "symbol": "pkg::TestHelper#test",
-          "tokens": 16,
           "topLevel": 1
         }
       ],
@@ -169,7 +168,6 @@
           },
           "statements": 1,
           "symbol": "pkg::Run#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -184,7 +182,6 @@
           },
           "statements": 1,
           "symbol": "pkg::helper#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -310,7 +307,6 @@
           },
           "statements": 2,
           "symbol": "pkg[test]::TestRun#test",
-          "tokens": 18,
           "topLevel": 1
         }
       ],

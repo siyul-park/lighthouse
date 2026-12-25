@@ -85,7 +85,6 @@
           },
           "statements": 1,
           "symbol": ".::Stack::Push#method",
-          "tokens": 14,
           "topLevel": 1
         },
         {
@@ -106,7 +105,6 @@
           },
           "statements": 1,
           "symbol": ".::Stack::Len#method",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -135,7 +133,6 @@
           },
           "statements": 4,
           "symbol": ".::Map#function",
-          "tokens": 39,
           "topLevel": 3
         },
         {
@@ -161,7 +158,6 @@
           },
           "statements": 4,
           "symbol": ".::Sum#function",
-          "tokens": 19,
           "topLevel": 3
         },
         {
@@ -182,7 +178,6 @@
           },
           "statements": 2,
           "symbol": ".::lengths#function",
-          "tokens": 26,
           "topLevel": 1
         },
         {
@@ -197,7 +192,6 @@
           },
           "statements": 1,
           "symbol": ".::total#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -212,7 +206,6 @@
           },
           "statements": 3,
           "symbol": ".::fill#function",
-          "tokens": 23,
           "topLevel": 3
         }
       ],

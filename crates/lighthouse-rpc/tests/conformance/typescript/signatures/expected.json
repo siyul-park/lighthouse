@@ -21,7 +21,6 @@
           },
           "statements": 0,
           "symbol": "src/sig::Service::constructor#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -43,13 +42,11 @@
           },
           "statements": 1,
           "symbol": "src/sig::Service::load#method",
-          "tokens": 14,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "src/sig::Service::touch#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -76,7 +73,6 @@
           },
           "statements": 3,
           "symbol": "src/sig::Service::find#method",
-          "tokens": 11,
           "topLevel": 3
         },
         {
@@ -101,7 +97,6 @@
           },
           "statements": 1,
           "symbol": "src/sig::Service::create#method",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -126,13 +121,11 @@
           },
           "statements": 1,
           "symbol": "src/sig::build#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "src/sig::fail#function",
-          "tokens": 9,
           "topLevel": 1
         }
       ],

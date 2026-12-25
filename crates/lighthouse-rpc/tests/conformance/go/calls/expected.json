@@ -58,7 +58,6 @@
         {
           "statements": 0,
           "symbol": ".::local#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -85,7 +84,6 @@
           },
           "statements": 8,
           "symbol": ".::Run#function",
-          "tokens": 64,
           "topLevel": 7
         }
       ],

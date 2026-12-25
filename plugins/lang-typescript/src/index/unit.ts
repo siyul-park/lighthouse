@@ -2,7 +2,7 @@ import ts from "typescript";
 import { commentsOf } from "../comments.ts";
 import type { Decl } from "../symbols.ts";
 import { docOf, extentOf } from "../extent.ts";
-import { FlowWalker, countTokens, statementCount } from "../flow.ts";
+import { FlowWalker, statementCount } from "../flow.ts";
 import { forwardTarget } from "../references/forward.ts";
 import type { Model } from "../model.ts";
 import { subjectFiles, testedModule } from "../project/paths.ts";
@@ -179,7 +179,6 @@ export class Unit implements ReferenceSink {
       symbol: decl.id,
       statements: walker.count,
       topLevel: ts.isBlock(body) ? statementCount(body.statements) : 1,
-      tokens: countTokens(body, this.file),
     };
     if (walker.deepest > 0) summary.maxNesting = walker.deepest;
     if (params > 0) summary.params = params;

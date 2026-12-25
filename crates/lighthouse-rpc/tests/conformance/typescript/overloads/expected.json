@@ -40,7 +40,6 @@
           },
           "statements": 1,
           "symbol": "src/over::parse#function",
-          "tokens": 18,
           "topLevel": 1
         },
         {
@@ -56,7 +55,6 @@
           },
           "statements": 0,
           "symbol": "src/over::Writer::constructor#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -71,13 +69,11 @@
           },
           "statements": 1,
           "symbol": "src/over::Writer::write#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
           "statements": 2,
           "symbol": "src/over::use#function",
-          "tokens": 18,
           "topLevel": 2
         }
       ],

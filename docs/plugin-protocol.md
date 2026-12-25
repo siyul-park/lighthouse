@@ -1,4 +1,4 @@
-# Plugin protocol 0.23
+# Plugin protocol 0.24
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.23"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.24"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
@@ -75,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.23",
+{ "protocolVersion": "0.24",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -85,7 +85,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.23",
+{ "protocolVersion": "0.24",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -553,8 +553,7 @@ states the end only where it does not.
 `returns` and `flow` are left out when 0 or empty:
 `maxNesting` (deepest nesting level, a flat body is 0), `statements` (all
 statements in the body, case clauses counting as statements), `topLevel`
-(statements directly in the body), `params`, `returns`, `tokens` (leaf tokens of
-the body) and `forwardsTo` (set when the body is one call that passes the
+(statements directly in the body), `params`, `returns` and `forwardsTo` (set when the body is one call that passes the
 receiver and every parameter on, in order, naming the callee).
 
 `params` counts the declared parameters, receiver excluded; `returns` counts the
@@ -1126,7 +1125,7 @@ settle are `semantic`.
 - Flow follows the model's mapping: `if`/`elif`/`else`, conditional expressions (an `if`), `for`/`while` (`loop`),
   `match` (`switch`, `arms` excluding the wildcard or capture arm), `except` (`catch`), runs of `and`/`or`, a call of the
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`
-  and no `events`. `tokens` counts a string with replacement fields as one token, whatever the interpreter version.
+  and no `events`.
 - Tests: pytest `test_*` functions of test files and `test_*` methods of `Test*` classes without `__init__`;
   `unittest.TestCase` methods starting with `test`. The symbol is kind `test`.
   `conventions.testNaming` is `test_` in snake case.

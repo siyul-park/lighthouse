@@ -31,7 +31,6 @@
           },
           "statements": 1,
           "symbol": "signatures::build#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -46,7 +45,6 @@
           },
           "statements": 1,
           "symbol": "signatures::split#function",
-          "tokens": 19,
           "topLevel": 1
         },
         {
@@ -64,7 +62,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Server::new#method",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -83,7 +80,6 @@
           },
           "statements": 1,
           "symbol": "signatures::Server::Default::default#method",
-          "tokens": 3,
           "topLevel": 1
         }
       ],

@@ -23,7 +23,6 @@
           },
           "statements": 2,
           "symbol": "asyncs::fetch#function",
-          "tokens": 9,
           "topLevel": 2
         },
         {
@@ -49,7 +48,6 @@
           },
           "statements": 6,
           "symbol": "asyncs::gather#function",
-          "tokens": 39,
           "topLevel": 4
         },
         {
@@ -64,13 +62,11 @@
           },
           "statements": 1,
           "symbol": "asyncs::stream#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "asyncs::lock#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

@@ -5,7 +5,7 @@ package sdk
 import "encoding/json"
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.23"
+const ProtocolVersion = "0.24"
 
 // Implementation: Name and version of a peer: `clientInfo` of the host, `serverInfo` of the
 // plugin. For diagnostics, except that the plugin's name is its id.
@@ -426,8 +426,6 @@ type FunctionSummary struct {
 	Signature  *Signature `json:"signature,omitempty"`
 	Statements int        `json:"statements"`
 	Symbol     string     `json:"symbol"`
-	// Leaf tokens of the body.
-	Tokens int `json:"tokens"`
 	// Statements directly in the body, not in nested blocks.
 	TopLevel int `json:"topLevel"`
 }

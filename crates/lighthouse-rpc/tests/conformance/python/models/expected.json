@@ -18,7 +18,6 @@
           },
           "statements": 1,
           "symbol": "models::Color::describe#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -33,13 +32,11 @@
           },
           "statements": 1,
           "symbol": "models::Shape::area#method",
-          "tokens": 1,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "models::Base::run#method",
-          "tokens": 1,
           "topLevel": 1
         },
         {
@@ -54,14 +51,12 @@
           },
           "statements": 1,
           "symbol": "models::Base::helper#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
           "implementation": true,
           "statements": 1,
           "symbol": "models::Square::run#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -77,7 +72,6 @@
           },
           "statements": 1,
           "symbol": "models::Square::helper#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -93,7 +87,6 @@
           },
           "statements": 1,
           "symbol": "models::Square::area#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -109,7 +102,6 @@
           },
           "statements": 1,
           "symbol": "models::Circle::area#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -125,7 +117,6 @@
           },
           "statements": 1,
           "symbol": "models::Circle::other#method",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -145,7 +136,6 @@
           },
           "statements": 1,
           "symbol": "models::parse#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

@@ -18,7 +18,6 @@
           },
           "statements": 1,
           "symbol": "private-app/lib::fromApp#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -80,7 +79,6 @@
           },
           "statements": 1,
           "symbol": "published/lib::fromLibrary#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -149,7 +147,6 @@
           },
           "statements": 1,
           "symbol": "src/owner::Owner::constructor#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -164,7 +161,6 @@
           },
           "statements": 1,
           "symbol": "src/owner::Owner::help#method",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -179,7 +175,6 @@
           },
           "statements": 1,
           "symbol": "src/owner::Owner::inherit#method",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -195,7 +190,6 @@
           },
           "statements": 1,
           "symbol": "src/owner::Owner::total#method",
-          "tokens": 9,
           "topLevel": 1
         }
       ],
