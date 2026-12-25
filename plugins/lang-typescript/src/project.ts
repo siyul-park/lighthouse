@@ -5,6 +5,12 @@ import { selfReference } from "./project/selfref.ts";
 
 const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 
+/**
+ * The deepest a syntax tree may nest. The compiler recurses once or more over each level; the thread of the plugin
+ * follows several times this.
+ */
+const MAX_DEPTH = 4000;
+
 /** The options of the program a file in no project gets: JavaScript allowed, not checked, ESNext, bundler resolution. */
 const DEFAULT_OPTIONS: ts.CompilerOptions = {
   target: ts.ScriptTarget.ESNext,
@@ -33,6 +39,8 @@ export interface Built {
   config: string | undefined;
   program: ts.Program;
   host: ts.CompilerHost;
+  /** The files that nest too deeply to analyze, which the program holds empty. */
+  deep: ReadonlySet<string>;
   /** Notices about the configuration. */
   notices: string[];
 }
@@ -100,12 +108,13 @@ export class Workspace {
       // The protocol owns stdout: a project's tracing options must not print to it.
       traceResolution: false,
     };
-    const host = this.host(options);
+    const deep = new Set<string>();
+    const host = this.host(options, deep);
     const program = ts.createProgram({ rootNames: roots, options, host, projectReferences: references });
-    return { config: governing === undefined ? undefined : config, program, host, notices };
+    return { config: governing === undefined ? undefined : config, program, host, deep, notices };
   }
 
-  private host(options: ts.CompilerOptions): ts.CompilerHost {
+  private host(options: ts.CompilerOptions, deep: Set<string>): ts.CompilerHost {
     const host = ts.createCompilerHost(options, true);
     const { readFile, fileExists, getSourceFile } = host;
     const overlays = this.overlays;
@@ -115,9 +124,18 @@ export class Workspace {
     host.fileExists = (file) => overlays.has(file) || fileExists.call(host, file);
     host.getSourceFile = (file, languageVersionOrOptions, onError, shouldCreate) => {
       const text = overlays.get(file);
-      return text === undefined
-        ? getSourceFile.call(host, file, languageVersionOrOptions, onError, shouldCreate)
-        : ts.createSourceFile(file, text, languageVersionOrOptions, true);
+      try {
+        const source =
+          text === undefined
+            ? getSourceFile.call(host, file, languageVersionOrOptions, onError, shouldCreate)
+            : ts.createSourceFile(file, text, languageVersionOrOptions, true);
+        if (source === undefined || !nestsDeeper(source, MAX_DEPTH)) return source;
+      } catch (error) {
+        // The parser recurses too.
+        if (!(error instanceof RangeError)) throw error;
+      }
+      deep.add(file);
+      return ts.createSourceFile(file, "", languageVersionOrOptions, true);
     };
     (
       host as ts.CompilerHost & { useSourceOfProjectReferenceRedirect?(): boolean }
@@ -192,4 +210,9 @@ export class Workspace {
   private display(file: string): string {
     return path.relative(this.root, file).split(path.sep).join("/");
   }
+}
+
+/** Whether a tree has more than `levels` levels; it recurses no further than that. */
+function nestsDeeper(node: ts.Node, levels: number): boolean {
+  return levels === 0 || ts.forEachChild(node, (child) => nestsDeeper(child, levels - 1) || undefined) === true;
 }

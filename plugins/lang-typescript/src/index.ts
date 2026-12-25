@@ -14,6 +14,8 @@ import { Reach } from "./visibility.ts";
 import { Shapes, type Shape } from "./api.ts";
 import type { Fragment, Incomplete, Source } from "./sdk/wire.ts";
 
+const TOO_DEEP = "the file is nested too deeply to analyze";
+
 /** What the analysis of a request found: fragments, shapes and gaps, notices of the fences. */
 export interface Found {
   fragments: Fragment[];
@@ -119,7 +121,7 @@ class Analysis {
     }
     for (const region of members.regions) {
       const unit = this.unitOf(services, this.absolute(region.rel), region.rel);
-      this.indexRegion(built.program, unit, region);
+      this.indexRegion(built, unit, region);
     }
   }
 
@@ -132,6 +134,10 @@ class Analysis {
 
   private indexFile(built: Built, unit: Unit | undefined, rel: string): void {
     const { result } = this.request;
+    if (built.deep.has(this.absolute(rel))) {
+      result.incomplete.push({ path: rel, reason: TOO_DEEP });
+      return;
+    }
     if (unit === undefined) {
       result.incomplete.push({ path: rel, reason: "the program does not contain the file" });
       return;
@@ -156,8 +162,12 @@ class Analysis {
     addSource(result, rel, () => treeOf(overlays.get(abs) ?? read(abs), file, fragment));
   }
 
-  private indexRegion(program: ts.Program, unit: Unit | undefined, region: RegionUnit): void {
+  private indexRegion({ program, deep }: Built, unit: Unit | undefined, region: RegionUnit): void {
     if (unit === undefined) return;
+    if (deep.has(this.absolute(region.rel))) {
+      this.request.result.notices.push(`${region.label}: ${TOO_DEEP}`);
+      return;
+    }
     if (syntaxProblem(program, unit.file) !== undefined) {
       this.request.result.notices.push(
         `${region.label}: the ${language(region)} fence is not valid ${language(region)} and is not analysed`,
@@ -204,8 +214,7 @@ export function addSource(result: Found, rel: string, made: () => Source): void 
   try {
     result.sources.push(made());
   } catch (error) {
-    const reason =
-      error instanceof RangeError ? "the file is nested too deeply" : error instanceof Error ? error.message : error;
+    const reason = error instanceof RangeError ? TOO_DEEP : error instanceof Error ? error.message : error;
     result.incomplete.push({ path: rel, reason: `cannot expose TypeScript syntax tree: ${String(reason)}` });
   }
 }
