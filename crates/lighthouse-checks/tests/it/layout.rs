@@ -29,7 +29,8 @@ fn told(world: &World) -> Vec<String> {
 #[test]
 fn a_declaration_is_followed_by_the_next_of_its_module_in_source_order() {
     let mut w = World::default();
-    w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    w.member(&store, "id", SymbolKind::Field, "m/a.ucm");
     w.func("m/inner", "Nested", "m/a.ucm");
     w.func("m", "Open", "m/a.ucm");
     w.func("m", "Get", "m/a.ucm");
@@ -41,6 +42,7 @@ fn a_declaration_is_followed_by_the_next_of_its_module_in_source_order() {
             "Nested true [] ",
             "Open true [] Get",
             "Store true [] Open",
+            "id false [m::Store#type] ",
         ]
     );
 }
