@@ -8,12 +8,11 @@ use std::sync::{
 
 use lighthouse_engine::{Engine, FixPlan, FixReport, FixRun, cache};
 use lighthouse_model::{
-    Diagnostic, Fingerprint, LineIndex, Params, Position, Safety, Span,
+    Fingerprint, LineIndex, Params, Position, Safety, Span,
     ucm::{EditOp, FixOutcome, Node, Owner, SymbolId, SymbolKind},
 };
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Comments, Context, Error as PluginError, FixRequest, Fixer,
-    FixerManifest,
+    Checker, Comments, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
 };
 use lighthouse_spec::FixScope;
 use tempfile::TempDir;
@@ -226,29 +225,22 @@ fn a_fix_held_to_the_symbol_is_asked_for_each_finding() {
 }
 
 /// [`Word`] on `TODO`, each finding naming the function of its line.
-struct OfFunction(Word);
-
-impl Checker for OfFunction {
-    fn manifest(&self) -> &CheckerManifest {
-        self.0.manifest()
-    }
-
-    fn validate(&self, params: &Params) -> Result<(), PluginError> {
-        self.0.validate(params)
-    }
-
-    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
-        let text = ctx.file.map_or("", |(_, text)| text.get());
-        let mut found = self.0.check(ctx, params)?;
-        for d in &mut found {
-            let line = text.lines().nth(d.span.start.line as usize - 1);
-            d.symbol = line
-                .and_then(|l| l.strip_prefix("fn "))
-                .and_then(|l| l.split_whitespace().next())
-                .map(|name| function(name).as_str().to_owned());
-        }
-        Ok(found)
-    }
+fn of_function(word: Word) -> Checks {
+    Checks::new(
+        word.manifest().clone(),
+        move |ctx: &Context, params: &Params| {
+            let text = ctx.file.map_or("", |(_, text)| text.get());
+            let mut found = word.check(ctx, params)?;
+            for d in &mut found {
+                let line = text.lines().nth(d.span.start.line as usize - 1);
+                d.symbol = line
+                    .and_then(|l| l.strip_prefix("fn "))
+                    .and_then(|l| l.split_whitespace().next())
+                    .map(|name| function(name).as_str().to_owned());
+            }
+            Ok(found)
+        },
+    )
 }
 
 fn function(name: &str) -> SymbolId {
@@ -257,14 +249,8 @@ fn function(name: &str) -> SymbolId {
 
 /// Settles the finding, and puts the functions of `b.toy` in the order of
 /// their names.
-struct Elsewhere(FixerManifest);
-
-impl Fixer for Elsewhere {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn elsewhere(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         Ok(FixOutcome::Proposed {
             description: "settle and order".to_owned(),
             ops: vec![
@@ -282,7 +268,7 @@ impl Fixer for Elsewhere {
             ],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 #[test]
@@ -296,8 +282,8 @@ fn reorders_around_the_hidden_one(scope: FixScope) {
     let dir = project("fn t TODO\n");
     std::fs::write(dir.path().join("b.toy"), "fn c TODO\nfn b\nfn a\ncall t\n").unwrap();
     let checkers: Vec<Box<dyn Checker>> =
-        vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
-    let fixers: Vec<Box<dyn Fixer>> = vec![Box::new(Elsewhere(fixer("fake/elsewhere")))];
+        vec![Box::new(of_function(Word::new("fake/todo", "TODO")))];
+    let fixers: Vec<Box<dyn Fixer>> = vec![Box::new(elsewhere("fake/elsewhere"))];
     let engine = engine_of(
         &dir,
         &[Double::new("fake", checkers, fixers)],
@@ -337,17 +323,8 @@ fn reorders_around_the_hidden_one(scope: FixScope) {
 /// Settles the finding it is asked for. While the hidden finding on `line` of
 /// `b.toy` is there it ends it in passing, and afterwards it puts that file in
 /// the order of its names.
-struct InPassing {
-    manifest: FixerManifest,
-    line: u32,
-}
-
-impl Fixer for InPassing {
-    fn manifest(&self) -> &FixerManifest {
-        &self.manifest
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn in_passing(line: u32) -> Fixes {
+    Fixes::new(fixer("fake/passing"), move |request: &FixRequest| {
         let mut ops = vec![EditOp::Replace {
             file: request.file.to_owned(),
             span: request.finding.unwrap().span,
@@ -357,7 +334,7 @@ impl Fixer for InPassing {
         ops.push(if request.text.matches("TODO").count() > 1 {
             EditOp::Replace {
                 file: "b.toy".into(),
-                span: span_on(self.line, "fn c ", "TODO"),
+                span: span_on(line, "fn c ", "TODO"),
                 text: "gone".to_owned(),
             }
         } else {
@@ -373,7 +350,7 @@ impl Fixer for InPassing {
             ops,
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 fn span_on(line: u32, before: &str, word: &str) -> Span {
@@ -395,11 +372,8 @@ fn ordered_after_the_hidden_finding_ended(b: &str, line: u32) -> String {
     let dir = project("fn x TODO\nfn y TODO\n");
     std::fs::write(dir.path().join("b.toy"), b).unwrap();
     let checkers: Vec<Box<dyn Checker>> =
-        vec![Box::new(OfFunction(Word::new("fake/todo", "TODO")))];
-    let in_passing = InPassing {
-        manifest: fixer("fake/passing"),
-        line,
-    };
+        vec![Box::new(of_function(Word::new("fake/todo", "TODO")))];
+    let in_passing = in_passing(line);
     let commented = toy().with_comments(Comments::line("//"));
     let double = Double::new("fake", checkers, vec![Box::new(in_passing)])
         .with_languages(vec![Box::new(Toy(commented))]);

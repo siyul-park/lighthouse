@@ -154,12 +154,25 @@ impl Orchestrator<'_> {
         }
     }
 
-    /// The `proposals` that leave the frozen files alone.
-    pub(super) fn unfrozen(&self, proposals: Vec<Proposal>) -> Vec<Proposal> {
-        proposals
-            .into_iter()
-            .filter(|p| !p.files.iter().any(|f| self.trail.frozen.contains(f)))
-            .collect()
+    /// The `proposals` that leave the frozen files alone; the findings of the
+    /// others are declined.
+    pub(super) fn unfrozen(&mut self, proposals: Vec<Proposal>) -> Vec<Proposal> {
+        let mut free = Vec::new();
+        for p in proposals {
+            let Some(file) = p.files.iter().find(|f| self.trail.frozen.contains(*f)) else {
+                free.push(p);
+                continue;
+            };
+            let reason = format!(
+                "the file {} is held: the fixes of it undid each other",
+                file.display()
+            );
+            // A finding of the cycle keeps the reason that names its rules.
+            self.declined
+                .entry(p.fingerprint.clone())
+                .or_insert_with(|| p.declined(reason));
+        }
+        free
     }
 }
 

@@ -10,8 +10,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, FixRule, Fixer,
-    FixerManifest,
+    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, FixRule,
 };
 
 use crate::support::*;
@@ -42,33 +41,12 @@ impl Reads {
 
 /// Reports an error in `ghost.toy` for as long as `fn z` is declared: a finding
 /// that appears in a file nobody edited, at the `BOO` it holds if it does.
-struct Ghost {
-    manifest: CheckerManifest,
-    reads: Reads,
-}
-
-impl Ghost {
-    fn new(reads: Reads) -> Self {
-        let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
-        manifest.digest = Some("0".to_owned());
-        Self { manifest, reads }
-    }
-}
-
-impl Checker for Ghost {
-    fn manifest(&self) -> &CheckerManifest {
-        &self.manifest
-    }
-
-    fn validate(&self, _: &Params) -> Result<(), PluginError> {
-        Ok(())
-    }
-
-    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+fn ghost(manifest: CheckerManifest, reads: Reads) -> Checks {
+    Checks::new(manifest, move |ctx: &Context, _: &Params| {
         let (file, text) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;
-        let declared = self.reads.declared(ctx);
+        let declared = reads.declared(ctx);
         if file.path != Path::new("ghost.toy") || !declared || !text.get().contains("BOO") {
             return Ok(Vec::new());
         }
@@ -86,47 +64,28 @@ impl Checker for Ghost {
             },
             Fingerprint::new("fake/ghost", "ghost.toy", ""),
         )])
-    }
+    })
 }
 
 /// Cannot judge `ghost.toy` for as long as `fn z` is declared: an incomplete part that
 /// appears in a file nobody edited.
-struct Murk {
-    manifest: CheckerManifest,
-    reads: Reads,
-}
-
-impl Checker for Murk {
-    fn manifest(&self) -> &CheckerManifest {
-        &self.manifest
-    }
-
-    fn validate(&self, _: &Params) -> Result<(), PluginError> {
-        Ok(())
-    }
-
-    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+fn murk(manifest: CheckerManifest, reads: Reads) -> Checks {
+    Checks::new(manifest, move |ctx: &Context, _: &Params| {
         let (file, _) = ctx
             .file
             .ok_or_else(|| PluginError::Failed("no file".into()))?;
-        let declared = self.reads.declared(ctx);
+        let declared = reads.declared(ctx);
         if file.path == Path::new("ghost.toy") && declared {
             return Err(PluginError::Incomplete("the file is murky".to_owned()));
         }
         Ok(Vec::new())
-    }
+    })
 }
 
 /// Declares `z` in `a.toy` and `y` in the other files, so that what a file
 /// declares is its own.
-struct Declaring(FixerManifest);
-
-impl Fixer for Declaring {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn declaring(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let declared = if request.file == Path::new("a.toy") {
             "fn z"
         } else {
@@ -141,19 +100,16 @@ impl Fixer for Declaring {
             }],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 /// The toy plugin with the rule above, and a fix that declares `z`; with `murky`,
 /// the rule leaves an incomplete part in `ghost.toy` instead of a finding.
 fn ghost_plugin(murky: bool, reads: Reads) -> Double {
-    let ghost: Box<dyn Checker> = if murky {
-        let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
-        manifest.digest = Some("0".to_owned());
-        Box::new(Murk { manifest, reads })
-    } else {
-        Box::new(Ghost::new(reads))
-    };
+    let mut manifest = Word::new("fake/ghost", "GHOST").manifest().clone();
+    manifest.digest = Some("0".to_owned());
+    let judge = if murky { murk } else { ghost };
+    let ghost: Box<dyn Checker> = Box::new(judge(manifest, reads));
     let mut rules = words();
     rules.push(ghost);
     Double::new(
@@ -163,7 +119,7 @@ fn ghost_plugin(murky: bool, reads: Reads) -> Double {
             Box::new(rewrite("fake/declare", "fn z", Safety::Safe, &[])),
             Box::new(rewrite("fake/declare-bad", "fn z BAD", Safety::Safe, &[])),
             Box::new(rewrite("fake/exorcise", "", Safety::Safe, &[])),
-            Box::new(Declaring(fixer("fake/declare-own"))),
+            Box::new(declaring("fake/declare-own")),
         ],
     )
 }
@@ -305,14 +261,8 @@ fn a_finding_the_nearest_file_did_not_cause_is_charged_to_the_rest_next() {
 
 /// Replaces the `TODO` with a declaration of `z` that `fake/bad` reports, and
 /// declines where the model holds a `z` the text does not.
-struct Indexed(FixerManifest);
-
-impl Fixer for Indexed {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn indexed(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let stale = request.project.symbols().any(|symbol| symbol.name == "z");
         if stale && !request.text.contains("fn z") {
             return Ok(FixOutcome::Declined {
@@ -328,17 +278,13 @@ impl Fixer for Indexed {
             }],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 #[test]
 fn a_round_undone_whole_leaves_the_reason_it_was_undone_for() {
     let dir = project("fn a\nTODO\n");
-    let plugin = Double::new(
-        "fake",
-        words(),
-        vec![Box::new(Indexed(fixer("fake/indexed")))],
-    );
+    let plugin = Double::new("fake", words(), vec![Box::new(indexed("fake/indexed"))]);
     let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
     let engine = engine_of(&dir, &[plugin], levels);
 
@@ -389,28 +335,6 @@ fn the_repair_of_a_dependent_is_undone_with_the_change_that_called_for_it() {
     assert_eq!(checks_per_round(&report), [(1, 4)]);
 }
 
-/// Replaces the `TODO` with `DONE`, but with `BAD` in `b.toy`.
-struct Selective(FixerManifest);
-
-impl Fixer for Selective {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let broken = request.file == Path::new("b.toy");
-        Ok(FixOutcome::Proposed {
-            description: "replace".to_owned(),
-            ops: vec![EditOp::Replace {
-                file: request.file.to_owned(),
-                span: request.finding.unwrap().span,
-                text: if broken { "BAD" } else { "DONE" }.to_owned(),
-            }],
-            safety: Safety::Safe,
-        })
-    }
-}
-
 #[test]
 fn of_unrelated_sources_only_the_one_whose_fix_broke_its_own_file_is_rolled_back() {
     let dir = project("fn a\nTODO\n");
@@ -420,7 +344,7 @@ fn of_unrelated_sources_only_the_one_whose_fix_broke_its_own_file_is_rolled_back
     let unrelated = Double::new(
         "fake",
         words(),
-        vec![Box::new(Selective(fixer("fake/selective")))],
+        vec![Box::new(bad_in_b("fake/selective", Safety::Safe))],
     );
     let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
     let engine = engine_of(&dir, &[unrelated], levels);

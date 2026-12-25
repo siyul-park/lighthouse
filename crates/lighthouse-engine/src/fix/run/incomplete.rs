@@ -85,6 +85,6 @@ fn covers(engine: &Engine, outcome: &Outcome, part: &Incomplete, file: &Path) ->
     outcome
         .project
         .file(file)
-        .and_then(|f| engine.language(&f.language))
-        .is_some_and(|language| language.manifest().id == *provider)
+        .and_then(|f| engine.registry.language(&f.language))
+        .is_some_and(|language| language.provider.manifest().id == *provider)
 }

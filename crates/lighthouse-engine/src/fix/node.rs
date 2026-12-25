@@ -35,7 +35,7 @@ use super::{
     edits::{TextEdit, apply, keeps_declarations, self_overlap},
     lower::{Lowerer, Sources},
     model::choose_extent,
-    program::{self, Launch, NO_ATTRIBUTES},
+    program::{command_fix, filter},
     rewrite::{Base, Bounds, Change, Changes, accept},
 };
 
@@ -340,38 +340,12 @@ fn commanded(
         return Err("the fix has no program".to_owned());
     };
     let text = sources.text(&finding.file)?;
-    let launch = Launch {
-        program,
-        finding,
-        text: text.as_str(),
-        params: &ask.params,
-        attributes: view
-            .file(&finding.file)
-            .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
-    };
-    let changes = program::filter(&launch, runtime.workspace()).map_err(|(_, why)| why)?;
-    let extents = if fixing.scope == FixScope::Symbol {
-        vec![choose_extent(view, finding, text.as_str())?]
-    } else {
-        Vec::new()
-    };
-    let bounds = Bounds {
-        who: "the command",
-        scope: fixing.scope,
-        file: &finding.file,
-        extents: &extents,
-    };
-    let base = NodeBase { view, sources };
-    let after = accept(changes, &bounds, &base).map_err(|(_, why)| why)?;
-    let (edits, bases) = program::edits_of(&after, &base).map_err(|(_, why)| why)?;
-    Ok(Made {
-        description: fixing.description.clone(),
-        safety: Safety::Safe,
-        edits: edits.into(),
-        bases,
-        moves_only: false,
-        left: BTreeMap::new(),
-    })
+    command_fix(
+        (program, finding, text.as_str(), &ask.params),
+        (fixing.scope, &fixing.description),
+        &NodeBase { view, sources },
+        |launch| filter(launch, runtime.workspace()),
+    )
 }
 
 /// Whether the edits of a fix stay within its scope, else why they do not:
@@ -418,7 +392,11 @@ fn lowered(
     view: &dyn CodeModel,
     sources: &Sources,
 ) -> Result<Lowered, String> {
-    let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);
+    let complete = |language: &str| {
+        runtime
+            .registry()
+            .provides(language, Capability::CompleteReferences)
+    };
     let lowerer = Lowerer::new(view, sources, &complete).holding(held);
     let edits = lowerer.lower(ops)?;
     let left = lowerer.into_left();
@@ -444,17 +422,6 @@ fn lowered(
         }
     }
     Ok(Lowered { edits, bases, left })
-}
-
-/// Whether the provider of `language` declares `capability`.
-fn provides(runtime: &Runtime, language: &str, capability: Capability) -> bool {
-    runtime
-        .registry()
-        .languages()
-        .iter()
-        .map(|l| l.provider.as_ref())
-        .find(|provider| provider.manifest().id == language)
-        .is_some_and(|provider| provider.manifest().capabilities.contains(&capability))
 }
 
 /// Whether `ops` only move declarations.

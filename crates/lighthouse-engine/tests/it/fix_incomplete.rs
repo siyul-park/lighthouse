@@ -4,8 +4,8 @@
 use std::{fs, path::Path};
 
 use lighthouse_engine::{FixReport, FixRun};
-use lighthouse_model::Safety;
-use lighthouse_plugin::{Checker, CheckerManifest};
+use lighthouse_model::{Params, Safety};
+use lighthouse_plugin::{Checker, CheckerManifest, Context};
 use tempfile::TempDir;
 
 use crate::support::*;
@@ -26,29 +26,15 @@ fn reading(reads: Reads) -> Double {
     manifest.digest = Some("0".to_owned());
     Double::new(
         "fake",
-        vec![Box::new(Declared(manifest, reads))],
+        vec![Box::new(declared(manifest, reads))],
         shared_fixers(),
     )
 }
 
 /// `Word` with a manifest of its own, which reads what `Reads` says.
-struct Declared(CheckerManifest, Reads);
-
-impl Checker for Declared {
-    fn manifest(&self) -> &CheckerManifest {
-        &self.0
-    }
-
-    fn validate(&self, params: &lighthouse_model::Params) -> Result<(), lighthouse_plugin::Error> {
-        Word::new("fake/todo", "TODO").validate(params)
-    }
-
-    fn check(
-        &self,
-        ctx: &lighthouse_plugin::Context,
-        params: &lighthouse_model::Params,
-    ) -> Result<Vec<lighthouse_model::Diagnostic>, lighthouse_plugin::Error> {
-        match self.1 {
+fn declared(manifest: CheckerManifest, reads: Reads) -> Checks {
+    Checks::new(manifest, move |ctx: &Context, params: &Params| {
+        match reads {
             Reads::Nothing => {}
             Reads::File(path) => {
                 ctx.model.symbols_in(Path::new(path)).for_each(drop);
@@ -56,7 +42,7 @@ impl Checker for Declared {
             Reads::Project => ctx.model.symbols().for_each(drop),
         }
         Word::new("fake/todo", "TODO").check(ctx, params)
-    }
+    })
 }
 
 fn fixed(reads: Reads, files: &[(&str, &str)]) -> (TempDir, FixReport) {

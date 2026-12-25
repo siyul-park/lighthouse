@@ -1,34 +1,36 @@
-//! One run of the program of a fix by a command: what it is given, the text
-//! it prints and the edits that make. It is the part of the fix by a command
-//! that needs neither the run nor the graph, so a node of the graph (see
-//! [`super::node`]) and the fix run both call it.
+//! The fix a run of the program of a fix by a command makes: what it is
+//! given, the text it prints and the edits that make. It is the part of the
+//! fix by a command that needs neither the run nor the graph, so a node of the
+//! graph (see [`super::node`]) and the fix run both call it.
 
-use std::{collections::BTreeMap, env, path::Path};
+use std::{
+    collections::BTreeMap,
+    env,
+    path::{Path, PathBuf},
+};
 
-use lighthouse_model::{Diagnostic, slashed};
+use lighthouse_model::{Diagnostic, Safety, slashed};
 use lighthouse_plugin::Workspace;
 use lighthouse_process::{Environment, Home, Job, Ran, context, expand};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{
-    Cwd, Output, Point, Program, Stdin, file_attribute,
+    Cwd, FixScope, Output, Point, Program, Stdin, file_attribute,
     request::{FILE, LINE, RULE, SYMBOL},
 };
 use serde_json::json;
 
 use super::{
-    edits::replace_changed,
-    model::Class,
-    rewrite::{Base, Change, Changes},
+    edits::{TextEdit, replace_changed},
+    model::choose_extent,
+    node::Made,
+    rewrite::{Base, Bounds, Change, Changes, accept},
 };
 
 /// How many characters of what a program said a reason carries.
 const SAID_SHOWN: usize = 400;
 
 /// What a file with no provider attributes has.
-pub(super) static NO_ATTRIBUTES: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-
-/// Why a finding gets no fix by a command, and how that is counted.
-pub(super) type Failure = (Class, String);
+static NO_ATTRIBUTES: BTreeMap<String, serde_json::Value> = BTreeMap::new();
 
 /// What a run of the program is given.
 pub(super) struct Launch<'a> {
@@ -43,6 +45,52 @@ pub(super) struct Launch<'a> {
     pub(super) attributes: &'a BTreeMap<String, serde_json::Value>,
 }
 
+/// The fix a command makes for `finding`: what `change` says the program
+/// changed, held to `scope`, as the edits of the files of `base`.
+pub(super) fn command_fix(
+    (program, finding, text, params): (
+        &Program,
+        &Diagnostic,
+        &str,
+        &serde_json::Map<String, serde_json::Value>,
+    ),
+    (scope, description): (FixScope, &str),
+    base: &dyn Base,
+    change: impl FnOnce(&Launch<'_>) -> Result<Changes, String>,
+) -> Result<Made, String> {
+    let project = base.project();
+    let changes = change(&Launch {
+        program,
+        finding,
+        text,
+        params,
+        attributes: project
+            .file(&finding.file)
+            .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
+    })?;
+    let extents = if scope == FixScope::Symbol {
+        vec![choose_extent(project, finding, text)?]
+    } else {
+        Vec::new()
+    };
+    let bounds = Bounds {
+        who: "the command",
+        scope,
+        file: &finding.file,
+        extents: &extents,
+    };
+    let after = accept(changes, &bounds, base).map_err(|(_, why)| why)?;
+    let (edits, bases) = edits_of(&after, base)?;
+    Ok(Made {
+        description: description.to_owned(),
+        safety: Safety::Safe,
+        edits: edits.into(),
+        bases,
+        moves_only: false,
+        left: BTreeMap::new(),
+    })
+}
+
 /// Whether the program reads the file on stdin and prints its new text.
 pub(super) fn is_filter(program: &Program) -> bool {
     program.stdin == Stdin::File && program.output(Point::Fix) == Output::Stdout
@@ -50,39 +98,9 @@ pub(super) fn is_filter(program: &Program) -> bool {
 
 /// The change of a filter: the program is given the file on stdin, in the
 /// project, and prints its new text.
-pub(super) fn filter(launch: &Launch<'_>, workspace: &Workspace) -> Result<Changes, Failure> {
+pub(super) fn filter(launch: &Launch<'_>, workspace: &Workspace) -> Result<Changes, String> {
     let ran = run(launch, workspace, &workspace.root, None)?;
     filtered(launch, ran)
-}
-
-/// The text edits that turn each file of `after` from what stands into the
-/// program's version, and the digest of each as it stands.
-pub(super) fn edits_of(
-    after: &BTreeMap<std::path::PathBuf, String>,
-    world: &dyn Base,
-) -> Result<
-    (
-        Vec<super::edits::TextEdit>,
-        BTreeMap<std::path::PathBuf, String>,
-    ),
-    Failure,
-> {
-    let mut edits = Vec::new();
-    let mut bases = BTreeMap::new();
-    for (path, new) in after {
-        let old = world.text(path).ok_or_else(|| {
-            (
-                Class::Conflict,
-                format!("`{}` cannot be read", path.display()),
-            )
-        })?;
-        bases.insert(path.clone(), hash::sha256(&old));
-        edits.extend(replace_changed(path, &old, new));
-    }
-    if edits.is_empty() {
-        return Err((Class::Unchanged, "the command changed nothing".to_owned()));
-    }
-    Ok((edits, bases))
 }
 
 /// One run of the program in `dir`, where it may write only `writable`.
@@ -91,8 +109,7 @@ pub(super) fn run(
     workspace: &Workspace,
     dir: &Path,
     writable: Option<&Path>,
-) -> Result<Ran, Failure> {
-    let fail = |reason: String| (Class::Unanswered, reason);
+) -> Result<Ran, String> {
     let (program, finding) = (launch.program, launch.finding);
     let shown = program.shown();
     if let Some(attribute) = program
@@ -101,10 +118,10 @@ pub(super) fn run(
         .filter_map(|arg| file_attribute(arg))
         .find(|attribute| !launch.attributes.contains_key(*attribute))
     {
-        return Err(fail(format!(
+        return Err(format!(
             "`{}` has no `{attribute}` attribute: the provider of its language states none",
             finding.file.display()
-        )));
+        ));
     }
     let command = expand(&program.command, dir, |arg| match arg {
         FILE if program.cwd == Cwd::File => Some(vec![
@@ -124,8 +141,7 @@ pub(super) fn run(
                 .get(attribute)
                 .map(|v| vec![lighthouse_model::ucm::text_of(v)])
         }),
-    })
-    .map_err(fail)?;
+    })?;
     let rule = json!({
         "rule": finding.rule_id,
         "message": finding.message,
@@ -144,8 +160,7 @@ pub(super) fn run(
         ),
         Home::User,
         |name| env::var(name).ok(),
-    )
-    .map_err(fail)?;
+    )?;
     let policy = program.policy(&workspace.sandbox);
     // A fix that builds (`go mod tidy`) keeps what it builds where a check does.
     let mut profile = policy.profile(&workspace.root, dir).caching();
@@ -174,25 +189,22 @@ pub(super) fn run(
     } else {
         job.run()
     }
-    .map_err(|reason| fail(format!("`{shown}`: {reason}")))?;
+    .map_err(|reason| format!("`{shown}`: {reason}"))?;
     ran.exit(&program.success(Point::Fix))
-        .map_err(|reason| fail(format!("`{shown}` {reason}")))?;
+        .map_err(|reason| format!("`{shown}` {reason}"))?;
     Ok(ran)
 }
 
 /// The change of a program whose stdout is the new text of the finding's
 /// file.
-pub(super) fn filtered(launch: &Launch<'_>, ran: Ran) -> Result<Changes, Failure> {
-    let new = std::str::from_utf8(&ran.stdout)
-        .map_err(|_| (Class::Unanswered, "stdout is not valid UTF-8".to_owned()))?;
+pub(super) fn filtered(launch: &Launch<'_>, ran: Ran) -> Result<Changes, String> {
+    let new =
+        std::str::from_utf8(&ran.stdout).map_err(|_| "stdout is not valid UTF-8".to_owned())?;
     if new == launch.text {
         return Err(unchanged(&ran));
     }
     if new.is_empty() {
-        return Err((
-            Class::Unchanged,
-            "the command printed no text, so it changed nothing".to_owned(),
-        ));
+        return Err("the command printed no text, so it changed nothing".to_owned());
     }
     Ok(Changes::from([(
         launch.finding.file.clone(),
@@ -201,13 +213,33 @@ pub(super) fn filtered(launch: &Launch<'_>, ran: Ran) -> Result<Changes, Failure
 }
 
 /// A run that changed nothing, with what the program said as the reason.
-pub(super) fn unchanged(ran: &Ran) -> Failure {
+pub(super) fn unchanged(ran: &Ran) -> String {
     let said = String::from_utf8_lossy(&ran.stderr);
     let said: String = said.trim().chars().take(SAID_SHOWN).collect();
-    let reason = if said.is_empty() {
+    if said.is_empty() {
         "the command changed no file".to_owned()
     } else {
         format!("the command changed no file: {said}")
-    };
-    (Class::Unchanged, reason)
+    }
+}
+
+/// The text edits that turn each file of `after` from what stands into the
+/// program's version, and the digest of each as it stands.
+fn edits_of(
+    after: &BTreeMap<PathBuf, String>,
+    base: &dyn Base,
+) -> Result<(Vec<TextEdit>, BTreeMap<PathBuf, String>), String> {
+    let mut edits = Vec::new();
+    let mut bases = BTreeMap::new();
+    for (path, new) in after {
+        let old = base
+            .text(path)
+            .ok_or_else(|| format!("`{}` cannot be read", path.display()))?;
+        bases.insert(path.clone(), hash::sha256(&old));
+        edits.extend(replace_changed(path, &old, new));
+    }
+    if edits.is_empty() {
+        return Err("the command changed nothing".to_owned());
+    }
+    Ok((edits, bases))
 }

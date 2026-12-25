@@ -53,9 +53,9 @@ impl Orchestrator<'_> {
         proposals.sort_by_key(|p| Reverse(p.priority));
         let (kept, dropped) = kept_proposals(proposals);
         self.decline_dropped(&dropped);
-        let (mut kept, scattered) = self.keeping_declarations(kept);
-        for (change, why) in scattered {
-            self.decline_proposal(&change.proposal, why);
+        let (mut kept, scattered) = keeping_declarations(kept, |file| self.standing_text(file));
+        for (proposal, why) in scattered {
+            self.decline_proposal(&proposal, why);
         }
         let mut candidates = self.round(&kept, before);
         let mut failed = std::mem::take(&mut candidates.failed);
@@ -173,21 +173,6 @@ impl Orchestrator<'_> {
                 return Ok((rolled, Some(after)));
             }
         }
-    }
-
-    /// `kept` without the changes that move declarations in a file whose
-    /// edits of the round together would not keep its declarations, with why.
-    fn keeping_declarations(&self, kept: Vec<Change>) -> (Vec<Change>, Vec<(Change, String)>) {
-        let broken = scattering(&kept, |file| self.standing_text(file));
-        let mut gone = Vec::new();
-        let mut standing = Vec::new();
-        for change in kept {
-            match change.proposal.files.iter().find_map(|f| broken.get(f)) {
-                Some(why) => gone.push((change, why.clone())),
-                None => standing.push(change),
-            }
-        }
-        (standing, gone)
     }
 
     /// Says why `file` was rolled back and after the fixes of which rules: those
@@ -490,6 +475,25 @@ pub(super) fn close_over(
             return failed;
         }
     }
+}
+
+/// `kept` without the changes that move declarations in a file whose edits of
+/// the round together would not keep its declarations, and the proposals of
+/// those, with why.
+fn keeping_declarations(
+    kept: Vec<Change>,
+    text: impl Fn(&Path) -> Option<String>,
+) -> (Vec<Change>, Vec<(Proposal, String)>) {
+    let broken = scattering(&kept, text);
+    let mut gone = Vec::new();
+    let mut standing = Vec::new();
+    for change in kept {
+        match change.proposal.files.iter().find_map(|f| broken.get(f)) {
+            Some(why) => gone.extend(change.all().map(|p| (p.clone(), why.clone()))),
+            None => standing.push(change),
+        }
+    }
+    (standing, gone)
 }
 
 #[cfg(test)]

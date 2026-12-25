@@ -7,21 +7,15 @@ use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
+use lighthouse_plugin::FixRequest;
 use lighthouse_spec::FixScope;
 
 use crate::support::*;
 
 /// A fixer that rewrites TODO in `a.toy` and also appends a line to `b.toy`:
 /// one fix over two files.
-struct Both(FixerManifest);
-
-impl Fixer for Both {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn both(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let end = |text: &str| {
             let lines = u32::try_from(text.lines().count()).unwrap() + 1;
             let at = lighthouse_model::Position {
@@ -55,14 +49,14 @@ impl Fixer for Both {
             ],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 fn pair(dir: &tempfile::TempDir, extra: &str) -> (Engine, FixPlan) {
     let plugin = Double::new(
         "pair",
         vec![Box::new(Word::new("pair/todo", "TODO"))],
-        vec![Box::new(Both(fixer("pair/both")))],
+        vec![Box::new(both("pair/both"))],
     );
     let engine = engine_of(
         dir,
@@ -140,35 +134,29 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
         fs::set_permissions(dir.path().join("sub"), fs::Permissions::from_mode(0o755)).unwrap();
         return;
     }
-    struct Sub(FixerManifest);
-    impl Fixer for Sub {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let at = lighthouse_model::Position { line: 2, col: 1 };
-            Ok(FixOutcome::Proposed {
-                description: "sub".to_owned(),
-                ops: vec![
-                    EditOp::Replace {
-                        file: request.file.to_owned(),
-                        span: request.finding.unwrap().span,
-                        text: "DONE".to_owned(),
-                    },
-                    EditOp::Replace {
-                        file: "sub/b.toy".into(),
-                        span: lighthouse_model::Span { start: at, end: at },
-                        text: "// x\n".to_owned(),
-                    },
-                ],
-                safety: Safety::Safe,
-            })
-        }
-    }
+    let sub = Fixes::new(fixer("nested/todo"), move |request: &FixRequest| {
+        let at = lighthouse_model::Position { line: 2, col: 1 };
+        Ok(FixOutcome::Proposed {
+            description: "sub".to_owned(),
+            ops: vec![
+                EditOp::Replace {
+                    file: request.file.to_owned(),
+                    span: request.finding.unwrap().span,
+                    text: "DONE".to_owned(),
+                },
+                EditOp::Replace {
+                    file: "sub/b.toy".into(),
+                    span: lighthouse_model::Span { start: at, end: at },
+                    text: "// x\n".to_owned(),
+                },
+            ],
+            safety: Safety::Safe,
+        })
+    });
     let plugin = Double::new(
         "nested",
         vec![Box::new(Word::new("nested/todo", "TODO"))],
-        vec![Box::new(Sub(fixer("nested/todo")))],
+        vec![Box::new(sub)],
     );
     let engine = engine_of(&dir, &[plugin], r#""nested/todo" = "error""#);
     let plan = plan_of("nested/todo", "nested/todo", Safety::Safe);
@@ -201,7 +189,7 @@ fn a_file_whose_provider_does_not_analyze_overlays_is_not_fixed() {
     let plugin = Double::new(
         "plain",
         vec![Box::new(Word::new("plain/todo", "TODO"))],
-        vec![Box::new(Both(fixer("plain/todo")))],
+        vec![Box::new(both("plain/todo"))],
     )
     .with_languages(vec![Box::new(Toy(
         lighthouse_plugin::LanguageManifest::new("toy", vec!["**/*.toy".to_owned()]),

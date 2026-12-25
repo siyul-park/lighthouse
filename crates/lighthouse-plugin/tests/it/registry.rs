@@ -1,3 +1,4 @@
+use lighthouse_model::ucm::Capability;
 use lighthouse_model::{Diagnostic, Params, RunScope};
 use lighthouse_plugin::{
     Checker, CheckerManifest, Context, Error, Indexed, LanguageManifest, LanguageProvider, Plugin,
@@ -168,6 +169,47 @@ fn higher_priority_providers_come_first_and_ties_keep_registration_order() {
         .map(|l| l.provider.manifest().id.clone())
         .collect();
     assert_eq!(ids, ["high", "tie", "tie2", "low"]);
+}
+
+#[test]
+fn registry_language() {
+    let mut registry = Registry::default();
+    registry
+        .register(&Langs::new("a", &[("go", false, 0)]))
+        .unwrap();
+    assert_eq!(
+        registry.language("go").map(|l| l.plugin.as_str()),
+        Some("a")
+    );
+    assert!(registry.language("py").is_none());
+}
+
+/// The plugin `a` of the language `go`, whose provider analyzes overlays.
+struct Overlaying(PluginManifest);
+
+impl Plugin for Overlaying {
+    fn manifest(&self) -> &PluginManifest {
+        &self.0
+    }
+    fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
+        vec![Box::new(Lang(LanguageManifest {
+            capabilities: vec![Capability::Overlays],
+            ..LanguageManifest::new("go", Vec::new())
+        }))]
+    }
+}
+
+#[test]
+fn registry_provides() {
+    let mut registry = Registry::default();
+    let manifest = PluginManifest {
+        id: "a".to_owned(),
+        version: "0".to_owned(),
+    };
+    registry.register(&Overlaying(manifest)).unwrap();
+    assert!(registry.provides("go", Capability::Overlays));
+    assert!(!registry.provides("go", Capability::Extent));
+    assert!(!registry.provides("py", Capability::Overlays));
 }
 
 #[test]

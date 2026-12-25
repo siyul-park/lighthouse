@@ -2,37 +2,30 @@
 //! a rule in a file, wherever in the file they are.
 
 use lighthouse_engine::{Engine, FixRun};
-use lighthouse_model::{Diagnostic, Params, Safety};
-use lighthouse_plugin::{Checker, CheckerManifest, Context, Error as PluginError};
+use lighthouse_model::{Params, Safety};
+use lighthouse_plugin::{Checker, Context, Error as PluginError};
 
 use crate::support::*;
 
 /// Flags `WARN`, each as a finding of the symbol (`fn` line) it follows.
-struct Owned(Word);
-
-impl Checker for Owned {
-    fn manifest(&self) -> &CheckerManifest {
-        self.0.manifest()
-    }
-
-    fn validate(&self, params: &Params) -> Result<(), PluginError> {
-        self.0.validate(params)
-    }
-
-    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
-        let (_, text) = ctx
-            .file
-            .ok_or_else(|| PluginError::Failed("no file".into()))?;
-        let mut found = self.0.check(ctx, params)?;
-        for d in &mut found {
-            let before = text.get().lines().take(d.span.start.line as usize);
-            d.symbol = before
-                .filter_map(|line| line.strip_prefix("fn "))
-                .last()
-                .map(str::to_owned);
-        }
-        Ok(found)
-    }
+fn owned(word: Word) -> Checks {
+    Checks::new(
+        word.manifest().clone(),
+        move |ctx: &Context, params: &Params| {
+            let (_, text) = ctx
+                .file
+                .ok_or_else(|| PluginError::Failed("no file".into()))?;
+            let mut found = word.check(ctx, params)?;
+            for d in &mut found {
+                let before = text.get().lines().take(d.span.start.line as usize);
+                d.symbol = before
+                    .filter_map(|line| line.strip_prefix("fn "))
+                    .last()
+                    .map(str::to_owned);
+            }
+            Ok(found)
+        },
+    )
 }
 
 /// `judged/move` puts the `TODO` it fixes where a new symbol starts, so the
@@ -41,7 +34,7 @@ fn judged(text: &str) -> (tempfile::TempDir, Engine) {
     let dir = project(text);
     let judged = Double::new(
         "judged",
-        vec![Box::new(Owned(Word::new("judged/warn", "WARN")))],
+        vec![Box::new(owned(Word::new("judged/warn", "WARN")))],
         vec![
             Box::new(rewrite("judged/move", "fn b\n", Safety::Safe, &[])),
             Box::new(rewrite("judged/grow", "WARN", Safety::Safe, &[])),

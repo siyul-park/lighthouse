@@ -9,6 +9,7 @@
 
 use lighthouse_model::ucm::CodeModel;
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
@@ -150,32 +151,19 @@ impl Change {
 }
 
 impl<'e> Proposer<'e> {
-    /// A proposer that asks no model.
+    /// A proposer that asks the agents the project binds, and keeps the
+    /// fixes the run withholds in the graph when the engine has a cache.
     pub(super) fn new(engine: &'e Engine, plan: &'e FixPlan, run: &'e FixRun) -> Self {
         Self {
             engine,
             plan,
             run,
-            models: None,
-            keeping: false,
+            models: ModelFixer::new(engine, plan),
+            keeping: engine.cache.is_some(),
             pending: RefCell::default(),
             hidden: RefCell::default(),
             command_time: Cell::new(Duration::ZERO),
         }
-    }
-
-    /// The same, keeping the fixes the run withholds in the graph.
-    #[must_use]
-    pub(super) fn keeping(mut self, keeping: bool) -> Self {
-        self.keeping = keeping;
-        self
-    }
-
-    /// The same, asking the agents the project binds.
-    #[must_use]
-    pub(super) fn asking_models(mut self) -> Self {
-        self.models = ModelFixer::new(self.engine, &self.plan.models);
-        self
     }
 
     /// Counts `event` for the fix by a model of `rule`.
@@ -357,9 +345,9 @@ impl<'e> Proposer<'e> {
         }
     }
 
-    fn binding(&self, rule: &str) -> Option<FixBinding> {
+    fn binding(&self, rule: &str) -> Option<Cow<'e, FixBinding>> {
         match &self.run.fixer {
-            Some(fixer) => Some(FixBinding {
+            Some(fixer) => Some(Cow::Owned(FixBinding {
                 fixer: FixedBy::Fixer(fixer.clone()),
                 cap: Safety::Unsafe,
                 languages: Vec::new(),
@@ -375,8 +363,8 @@ impl<'e> Proposer<'e> {
                     requirement: String::new(),
                     context: String::new(),
                 },
-            }),
-            None => self.plan.get(rule).cloned(),
+            })),
+            None => self.plan.get(rule).map(Cow::Borrowed),
         }
     }
 
@@ -399,7 +387,10 @@ impl<'e> Proposer<'e> {
     /// Why an edit of a file in `language` cannot be verified before it is
     /// written, if it cannot.
     pub(super) fn overlay_gap(&self, language: &str) -> Option<String> {
-        (!self.engine.provides(language, Capability::Overlays)).then(|| {
+        (!self
+            .engine
+            .registry
+            .provides(language, Capability::Overlays)).then(|| {
             format!(
                 "the provider of `{language}` does not analyze overlays, so an edit cannot be verified before it is written"
             )
@@ -433,10 +424,12 @@ impl<'e> Proposer<'e> {
                 asks.push(ask);
                 Slot::Asked(asks.len() - 1)
             }
-            (Ok(None), Some(command)) => Slot::Done(Box::new(
-                self.propose_command(outcome, finding, (binding, command), (sources, overlays))
-                    .map_err(|(_, reason)| reason),
-            )),
+            (Ok(None), Some(command)) => Slot::Done(Box::new(self.propose_command(
+                outcome,
+                finding,
+                (binding, command),
+                (sources, overlays),
+            ))),
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
             (Err(reason), _) => Slot::Done(Box::new(Err(reason))),
         }

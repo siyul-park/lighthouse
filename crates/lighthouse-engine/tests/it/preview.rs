@@ -1,14 +1,10 @@
 //! Fix previews over the toy language: what a fix run leaves for a hand.
 
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{collections::BTreeSet, fs};
 
 use lighthouse_engine::{FixPlan, FixRun};
+use lighthouse_model::Safety;
 use lighthouse_model::ucm::Requirements;
-use lighthouse_model::{
-    Safety,
-    ucm::{EditOp, FixOutcome},
-};
-use lighthouse_plugin::{Error as PluginError, FixRequest, Fixer, FixerManifest};
 
 use crate::support::*;
 
@@ -61,29 +57,6 @@ fn fix_plan_needs_a_program_only_for_fixers_that_run_one() {
     assert_eq!(needs("nope/nope"), None);
 }
 
-/// Replaces the `TODO` with `DONE`, but with `BAD` in `b.toy`: an unsafe fix
-/// that the checks find worse.
-struct Spoiling(FixerManifest);
-
-impl Fixer for Spoiling {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-        let broken = request.file == Path::new("b.toy");
-        Ok(FixOutcome::Proposed {
-            description: "replace".to_owned(),
-            ops: vec![EditOp::Replace {
-                file: request.file.to_owned(),
-                span: request.finding.unwrap().span,
-                text: if broken { "BAD" } else { "DONE" }.to_owned(),
-            }],
-            safety: Safety::Unsafe,
-        })
-    }
-}
-
 #[test]
 fn one_fix_that_the_checks_find_worse_among_many_costs_few_checks() {
     const FILES: usize = 32;
@@ -99,7 +72,7 @@ fn one_fix_that_the_checks_find_worse_among_many_costs_few_checks() {
     let spoiler = Double::new(
         "fake",
         words(),
-        vec![Box::new(Spoiling(fixer("fake/spoiling")))],
+        vec![Box::new(bad_in_b("fake/spoiling", Safety::Unsafe))],
     );
     let levels = "\"fake/todo\" = \"error\"\n\"fake/bad\" = \"error\"";
     let engine = engine_of(&dir, &[spoiler], levels);

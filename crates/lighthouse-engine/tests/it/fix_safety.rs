@@ -10,12 +10,10 @@ use std::{
 use lighthouse_engine::{FixBinding, FixPlan, FixRun};
 use lighthouse_model::ucm::{Requirement, Requirements};
 use lighthouse_model::{
-    Diagnostic, Params, Safety,
+    Params, Safety,
     ucm::{EditOp, FixOutcome},
 };
-use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error as PluginError, FixRequest, Fixer, FixerManifest,
-};
+use lighthouse_plugin::{Checker, Context, FixRequest};
 
 use crate::support::*;
 
@@ -52,30 +50,25 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
     let path = dir.path().join("a.toy");
     // A fixer that edits the file behind the orchestrator's back while it
     // proposes, as an editor saving would.
-    struct Meddle(FixerManifest, std::path::PathBuf);
-    impl Fixer for Meddle {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            fs::write(&self.1, "TODO\n// edited elsewhere\n").unwrap();
-            Ok(FixOutcome::Proposed {
-                description: "meddle".to_owned(),
-                ops: vec![EditOp::Replace {
-                    file: request.file.to_owned(),
-                    span: request.finding.unwrap().span,
-                    text: "DONE".to_owned(),
-                }],
-                safety: Safety::Safe,
-            })
-        }
-    }
+    let target = path.clone();
+    let meddle = Fixes::new(fixer("meddle/meddle"), move |request: &FixRequest| {
+        fs::write(&target, "TODO\n// edited elsewhere\n").unwrap();
+        Ok(FixOutcome::Proposed {
+            description: "meddle".to_owned(),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: "DONE".to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    });
     let engine = engine_of(
         &dir,
         &[Double::new(
             "meddle",
             vec![Box::new(Word::new("meddle/todo", "TODO"))],
-            vec![Box::new(Meddle(fixer("meddle/meddle"), path.clone()))],
+            vec![Box::new(meddle)],
         )],
         r#""meddle/todo" = "error""#,
     );
@@ -105,38 +98,30 @@ fn a_fix_not_written_for_a_change_to_its_file_is_declined_at_its_finding() {
     // Edits `a.toy` behind the run's back once its fix stands in the texts of
     // the run: while the second round proposes, for the finding of `b.toy`
     // that the first round left.
-    struct Late(FixerManifest, std::path::PathBuf, AtomicUsize);
-    impl Fixer for Late {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
+    let target = path.clone();
+    let asked = AtomicUsize::new(0);
+    let late = Fixes::new(fixer("late/late"), move |request: &FixRequest| {
+        let other = request.file != Path::new("a.toy");
+        if other && asked.fetch_add(1, Ordering::SeqCst) > 0 {
+            fs::write(&target, "\nTODO\n// edited elsewhere\n").unwrap();
+            return Ok(FixOutcome::declined("enough"));
         }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let other = request.file != Path::new("a.toy");
-            if other && self.2.fetch_add(1, Ordering::SeqCst) > 0 {
-                fs::write(&self.1, "\nTODO\n// edited elsewhere\n").unwrap();
-                return Ok(FixOutcome::declined("enough"));
-            }
-            Ok(FixOutcome::Proposed {
-                description: "late".to_owned(),
-                ops: vec![EditOp::Replace {
-                    file: request.file.to_owned(),
-                    span: request.finding.unwrap().span,
-                    text: if other { "x TODO" } else { "DONE" }.to_owned(),
-                }],
-                safety: Safety::Safe,
-            })
-        }
-    }
+        Ok(FixOutcome::Proposed {
+            description: "late".to_owned(),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: if other { "x TODO" } else { "DONE" }.to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    });
     let engine = engine_of(
         &dir,
         &[Double::new(
             "late",
             vec![Box::new(Word::new("late/todo", "TODO"))],
-            vec![Box::new(Late(
-                fixer("late/late"),
-                path.clone(),
-                AtomicUsize::new(0),
-            ))],
+            vec![Box::new(late)],
         )],
         r#""late/todo" = "error""#,
     );
@@ -176,23 +161,17 @@ fn a_named_fixer_needs_the_rules_or_fingerprints_it_is_for() {
 fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static ASKED: AtomicUsize = AtomicUsize::new(0);
-    struct Counting(FixerManifest);
-    impl Fixer for Counting {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, _: &FixRequest) -> Result<FixOutcome, PluginError> {
-            ASKED.fetch_add(1, Ordering::SeqCst);
-            Ok(FixOutcome::declined("asked"))
-        }
-    }
+    let counting = Fixes::new(fixer("count/count"), move |_: &FixRequest| {
+        ASKED.fetch_add(1, Ordering::SeqCst);
+        Ok(FixOutcome::declined("asked"))
+    });
     let dir = project("TODO\n");
     let engine = engine_of(
         &dir,
         &[Double::new(
             "count",
             vec![Box::new(Word::new("count/todo", "TODO"))],
-            vec![Box::new(Counting(fixer("count/count")))],
+            vec![Box::new(counting)],
         )],
         r#""count/todo" = "error""#,
     );
@@ -221,16 +200,10 @@ fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
 fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_for_none() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static ASKED: AtomicUsize = AtomicUsize::new(0);
-    struct Counting(FixerManifest);
-    impl Fixer for Counting {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            ASKED.fetch_add(1, Ordering::SeqCst);
-            Ok(FixOutcome::declined(request.text.len().to_string()))
-        }
-    }
+    let counting = Fixes::new(fixer("count/count"), move |request: &FixRequest| {
+        ASKED.fetch_add(1, Ordering::SeqCst);
+        Ok(FixOutcome::declined(request.text.len().to_string()))
+    });
     let dir = project("TODO\n");
     let other = dir.path().join("b.toy");
     fs::write(&other, "TODO\n").unwrap();
@@ -239,7 +212,7 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
         &[Double::new(
             "count",
             vec![Box::new(Word::new("count/todo", "TODO"))],
-            vec![Box::new(Counting(fixer("count/count")))],
+            vec![Box::new(counting)],
         )],
         r#""count/todo" = "error""#,
     );
@@ -264,31 +237,25 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
 
 #[test]
 fn a_proposal_whose_edits_overlap_each_other_is_declined() {
-    struct Twice(FixerManifest);
-    impl Fixer for Twice {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let edit = |text: &str| EditOp::Replace {
-                file: request.file.to_owned(),
-                span: request.finding.unwrap().span,
-                text: text.to_owned(),
-            };
-            Ok(FixOutcome::Proposed {
-                description: "twice".to_owned(),
-                ops: vec![edit("A"), edit("B")],
-                safety: Safety::Safe,
-            })
-        }
-    }
+    let twice = Fixes::new(fixer("twin/twin"), move |request: &FixRequest| {
+        let edit = |text: &str| EditOp::Replace {
+            file: request.file.to_owned(),
+            span: request.finding.unwrap().span,
+            text: text.to_owned(),
+        };
+        Ok(FixOutcome::Proposed {
+            description: "twice".to_owned(),
+            ops: vec![edit("A"), edit("B")],
+            safety: Safety::Safe,
+        })
+    });
     let dir = project("TODO\n");
     let engine = engine_of(
         &dir,
         &[Double::new(
             "twin",
             vec![Box::new(Word::new("twin/todo", "TODO"))],
-            vec![Box::new(Twice(fixer("twin/twin")))],
+            vec![Box::new(twice)],
         )],
         r#""twin/todo" = "error""#,
     );
@@ -308,51 +275,37 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
 fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
     // One rule flags TODO and BAD alike and its fixer turns each into the
     // other: no round makes anything worse, and the texts repeat.
-    struct Either(CheckerManifest);
-    impl Checker for Either {
-        fn manifest(&self) -> &CheckerManifest {
-            &self.0
-        }
-        fn validate(&self, _: &Params) -> Result<(), PluginError> {
-            Ok(())
-        }
-        fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+    let either = Checks::new(
+        Word::new("flip/any", "TODO").manifest().clone(),
+        move |ctx: &Context, params: &Params| {
             let mut found = Word::new("flip/any", "TODO").check(ctx, params)?;
             found.extend(Word::new("flip/any", "BAD").check(ctx, params)?);
             Ok(found)
-        }
-    }
-    struct Flip(FixerManifest);
-    impl Fixer for Flip {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            let to = if request.text.contains("TODO") {
-                "BAD"
-            } else {
-                "TODO"
-            };
-            Ok(FixOutcome::Proposed {
-                description: format!("flip to {to}"),
-                ops: vec![EditOp::Replace {
-                    file: request.file.to_owned(),
-                    span: request.finding.unwrap().span,
-                    text: to.to_owned(),
-                }],
-                safety: Safety::Safe,
-            })
-        }
-    }
+        },
+    );
+    let flip = Fixes::new(fixer("flip/any"), move |request: &FixRequest| {
+        let to = if request.text.contains("TODO") {
+            "BAD"
+        } else {
+            "TODO"
+        };
+        Ok(FixOutcome::Proposed {
+            description: format!("flip to {to}"),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: to.to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    });
     let dir = project("TODO\n");
     let engine = engine_of(
         &dir,
         &[Double::new(
             "flip",
-            vec![Box::new(Either(
-                Word::new("flip/any", "TODO").manifest().clone(),
-            ))],
-            vec![Box::new(Flip(fixer("flip/any")))],
+            vec![Box::new(either)],
+            vec![Box::new(flip)],
         )],
         r#""flip/any" = "warn""#,
     );
@@ -371,6 +324,61 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
         .find(|n| n.contains("undo each other"))
         .expect("a note");
     assert!(note.contains("flip/any"), "{note}");
+}
+
+#[test]
+fn a_fix_of_a_file_held_for_fixes_that_undo_each_other_is_declined() {
+    // As above, with a finding of a third rule in the file, whose unsafe fix
+    // is left to be previewed until the file is held.
+    let either = Checks::new(
+        Word::new("flip/any", "TODO").manifest().clone(),
+        move |ctx: &Context, params: &Params| {
+            let mut found = Word::new("flip/any", "TODO").check(ctx, params)?;
+            found.extend(Word::new("flip/any", "BAD").check(ctx, params)?);
+            Ok(found)
+        },
+    );
+    let flip = Fixes::new(fixer("flip/any"), move |request: &FixRequest| {
+        let to = if request.text.contains("TODO") {
+            "BAD"
+        } else {
+            "TODO"
+        };
+        Ok(FixOutcome::Proposed {
+            description: format!("flip to {to}"),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: to.to_owned(),
+            }],
+            safety: Safety::Safe,
+        })
+    });
+    let dir = project("TODO\nWARN\n");
+    let engine = engine_of(
+        &dir,
+        &[Double::new(
+            "flip",
+            vec![Box::new(either), Box::new(Word::new("flip/warn", "WARN"))],
+            vec![
+                Box::new(flip),
+                Box::new(rewrite("flip/warn", "DONE", Safety::Unsafe, &[])),
+            ],
+        )],
+        "\"flip/any\" = \"warn\"\n\"flip/warn\" = \"warn\"",
+    );
+    let mut plan = plan_of("flip/any", "flip/any", Safety::Safe);
+    let warned = plan_of("flip/warn", "flip/warn", Safety::Unsafe);
+    plan.insert("flip/warn", warned.get("flip/warn").unwrap().clone());
+
+    let report = engine.fix(&plan, &FixRun::default()).unwrap();
+
+    let declined = report
+        .declined
+        .iter()
+        .find(|d| d.rule_id == "flip/warn")
+        .expect("the fix of the held file is declined");
+    assert!(declined.reason.contains("undid each other"), "{declined:?}");
 }
 
 #[test]
@@ -423,23 +431,6 @@ fn a_written_file_keeps_its_mode() {
 
 #[test]
 fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
-    struct Reach(FixerManifest, &'static str);
-    impl Fixer for Reach {
-        fn manifest(&self) -> &FixerManifest {
-            &self.0
-        }
-        fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
-            Ok(FixOutcome::Proposed {
-                description: "reach".to_owned(),
-                ops: vec![EditOp::Replace {
-                    file: self.1.into(),
-                    span: request.finding.unwrap().span,
-                    text: "pwned".to_owned(),
-                }],
-                safety: Safety::Safe,
-            })
-        }
-    }
     let outside = tempfile::tempdir().unwrap();
     fs::write(outside.path().join("victim.toy"), "TODO\n").unwrap();
     let dir = project("TODO\n");
@@ -452,11 +443,22 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
         #[cfg(unix)]
         ("out/victim.toy", "not a file of the project"),
     ];
-    for (target, why) in targets {
+    for &(target, why) in targets {
+        let reach = Fixes::new(fixer("reach/reach"), move |request: &FixRequest| {
+            Ok(FixOutcome::Proposed {
+                description: "reach".to_owned(),
+                ops: vec![EditOp::Replace {
+                    file: target.into(),
+                    span: request.finding.unwrap().span,
+                    text: "pwned".to_owned(),
+                }],
+                safety: Safety::Safe,
+            })
+        });
         let plugin = Double::new(
             "reach",
             vec![Box::new(Word::new("reach/todo", "TODO"))],
-            vec![Box::new(Reach(fixer("reach/reach"), target))],
+            vec![Box::new(reach)],
         );
         let engine = engine_of(&dir, &[plugin], r#""reach/todo" = "error""#);
         let plan = plan_of("reach/todo", "reach/reach", Safety::Safe);

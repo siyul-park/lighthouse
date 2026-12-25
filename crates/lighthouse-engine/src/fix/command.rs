@@ -8,22 +8,17 @@
 //! the proposal; a run that changed nothing declines the finding, with what
 //! the program said as the reason.
 
-use lighthouse_model::ucm::CodeModel;
-use std::{collections::BTreeMap, time::Instant};
+use std::time::Instant;
 
-use lighthouse_model::{Diagnostic, Safety};
-use lighthouse_spec::{FixScope, Output, Point};
+use lighthouse_model::{Diagnostic, ucm::CodeModel};
+use lighthouse_spec::{Output, Point};
 
 use super::{
     CommandBlock, CommandRun, FixBinding,
     lower::Sources,
-    model::{Class, choose_extent},
-    node::Made,
-    program::{
-        Failure, Launch, NO_ATTRIBUTES, edits_of, filter, filtered, is_filter, run, unchanged,
-    },
+    program::{Launch, command_fix, filtered, run, unchanged},
     propose::{Proposal, Proposer},
-    rewrite::{Bounds, Changes, Scratch, World, accept, collect},
+    rewrite::{Changes, Scratch, World, collect},
 };
 use crate::{Outcome, Overlays};
 
@@ -56,95 +51,51 @@ impl Proposer<'_> {
         finding: &Diagnostic,
         (binding, fix): (&FixBinding, &CommandRun),
         (sources, overlays): (&Sources, &Overlays),
-    ) -> Result<Proposal, Failure> {
-        let fail = |reason: String| (Class::Unanswered, reason);
-        let engine = self.engine;
+    ) -> Result<Proposal, String> {
         let language = outcome
             .project
             .file(&finding.file)
             .map_or("", |f| f.language.as_str());
-        let block = self
-            .block_of((&finding.rule_id, language), fix)
-            .map_err(fail)?;
-        let program = &block.program;
-        let text = sources.text(&finding.file).map_err(fail)?;
+        let block = self.block_of((&finding.rule_id, language), fix)?;
+        let text = sources.text(&finding.file)?;
         let params = outcome
             .params
             .get(&finding.fingerprint)
             .cloned()
             .unwrap_or_default();
-        let world = World::new(&engine.files, outcome, overlays);
-        let launch = Launch {
-            program,
-            finding,
-            text: text.as_str(),
-            params: &params,
-            attributes: outcome
-                .project
-                .file(&finding.file)
-                .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
-        };
-        let changes = self.rewrite(&launch, &world)?;
-        let extents = if fix.scope == FixScope::Symbol {
-            vec![
-                choose_extent(&outcome.project, finding, text.as_str())
-                    .map_err(|r| (Class::NoExtent, r))?,
-            ]
-        } else {
-            Vec::new()
-        };
-        let bounds = Bounds {
-            who: "the command",
-            scope: fix.scope,
-            file: &finding.file,
-            extents: &extents,
-        };
-        let after = accept(changes, &bounds, &world)?;
-        let (edits, bases) = edits_of(&after, &world)?;
-        let made = Made {
-            description: fix.description.clone(),
-            safety: Safety::Safe,
-            edits: edits.into(),
-            bases,
-            moves_only: false,
-            left: BTreeMap::new(),
-        };
+        let world = World::new(&self.engine.files, outcome, overlays);
+        let made = command_fix(
+            (&block.program, finding, text.as_str(), &params),
+            (fix.scope, &fix.description),
+            &world,
+            |launch| {
+                let started = Instant::now();
+                let changes = self.run_program(launch, &world);
+                self.command_time
+                    .set(self.command_time.get() + started.elapsed());
+                changes
+            },
+        )?;
         self.assembled(finding, binding, &made)
-            .map_err(|reason| (Class::Unanswered, reason))
     }
 
-    /// Runs the program for the finding and gathers what it changed.
-    fn rewrite(&self, launch: &Launch<'_>, world: &World<'_>) -> Result<Changes, Failure> {
-        let started = Instant::now();
-        let changes = self.run_program(launch, world);
-        self.command_time
-            .set(self.command_time.get() + started.elapsed());
-        changes
-    }
-
-    fn run_program(&self, launch: &Launch<'_>, world: &World<'_>) -> Result<Changes, Failure> {
+    /// Runs the program in a scratch copy of the project and gathers what it
+    /// changed there.
+    fn run_program(&self, launch: &Launch<'_>, world: &World<'_>) -> Result<Changes, String> {
         let program = launch.program;
         let workspace = &self.engine.ws;
-        if is_filter(program) {
-            return filter(launch, workspace);
-        }
-        let scratch = Scratch::new(&self.engine.files, world.overlays).map_err(|e| {
-            (
-                Class::Unanswered,
-                format!("the scratch copy of the project failed: {e}"),
-            )
-        })?;
+        let scratch = Scratch::new(&self.engine.files, world.overlays)
+            .map_err(|e| format!("the scratch copy of the project failed: {e}"))?;
         let ran = run(launch, workspace, scratch.path(), Some(scratch.path()))?;
-        let changes = match program.output(Point::Fix) {
-            Output::Stdout => filtered(launch, ran)?,
+        match program.output(Point::Fix) {
+            Output::Stdout => filtered(launch, ran),
             _ => {
-                let (changes, _) = collect(&scratch, world).map_err(|r| (Class::Unanswered, r))?;
+                let (changes, _) = collect(&scratch, world)?;
                 if changes.is_empty() {
                     return Err(unchanged(&ran));
                 }
-                changes
+                Ok(changes)
             }
-        };
-        Ok(changes)
+        }
     }
 }

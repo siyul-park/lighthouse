@@ -14,14 +14,13 @@ mod trace;
 mod verify;
 
 use std::{
-    collections::BTreeMap,
     sync::{Mutex, PoisonError},
     time::Duration,
 };
 
 use lighthouse_spec::{Example, Fix, FixScope};
 
-use super::brief;
+use super::{FixPlan, brief};
 use crate::{Engine, engine::Pool};
 pub use account::ModelCounts;
 pub(super) use account::{Account, Class, Event};
@@ -39,7 +38,7 @@ pub(super) struct ModelFixer<'e> {
     agents: Pool<'e>,
     /// The time the agents took to answer.
     took: Mutex<Duration>,
-    fixes: &'e BTreeMap<String, AgentBrief>,
+    plan: &'e FixPlan,
     pub(super) account: Account,
     /// What the agents said, for the notices of the run.
     said: Mutex<Vec<String>>,
@@ -50,16 +49,16 @@ pub(super) struct ModelFixer<'e> {
 }
 
 impl<'e> ModelFixer<'e> {
-    /// The fixer of the model fixes of `fixes`; `None` when the run has none
-    /// or no agent to ask.
-    pub(super) fn new(engine: &'e Engine, fixes: &'e BTreeMap<String, AgentBrief>) -> Option<Self> {
-        if fixes.is_empty() {
+    /// The fixer of the model fixes of `plan`; `None` when it has none or
+    /// there is no agent to ask.
+    pub(super) fn new(engine: &'e Engine, plan: &'e FixPlan) -> Option<Self> {
+        if plan.rules.values().all(|planned| planned.model.is_none()) {
             return None;
         }
         Some(Self {
             agents: engine.agents()?,
             took: Mutex::default(),
-            fixes,
+            plan,
             account: Account::default(),
             said: Mutex::default(),
             traces: Mutex::default(),
@@ -73,10 +72,14 @@ impl<'e> ModelFixer<'e> {
         self.agents.binding.agent_for(rule)
     }
 
+    /// What the fix of `rule` adds to the brief, if it is by a model.
+    pub(super) fn brief_of(&self, rule: &str) -> Option<&'e AgentBrief> {
+        self.plan.rules.get(rule)?.model.as_ref()
+    }
+
     /// How far the fix of `rule` may go.
     pub(super) fn scope_of(&self, rule: &str) -> FixScope {
-        self.fixes
-            .get(rule)
+        self.brief_of(rule)
             .map_or_else(FixScope::default, |fix| fix.scope)
     }
 

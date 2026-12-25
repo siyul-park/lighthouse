@@ -5,45 +5,35 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Params, Position, RunScope, Severity, Span, Suppression,
     SuppressionKind, ucm::Applicability,
 };
-use lighthouse_plugin::{Checker, CheckerManifest, Context, Error as PluginError};
+use lighthouse_plugin::{CheckerManifest, Context};
 
-use crate::support::{Double, engine_of, project};
+use crate::support::{Checks, Double, engine_of, project};
 
 /// Reports one finding the tool suppressed itself and one it did not, and
 /// says what it left out.
-struct Wrapped(CheckerManifest);
-
-impl Checker for Wrapped {
-    fn manifest(&self) -> &CheckerManifest {
-        &self.0
-    }
-
-    fn validate(&self, _: &Params) -> Result<(), PluginError> {
-        Ok(())
-    }
-
-    fn check(&self, ctx: &Context, _: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+fn wrapped(manifest: CheckerManifest) -> Checks {
+    Checks::new(manifest.clone(), move |ctx: &Context, _: &Params| {
         let (file, _) = ctx.file.expect("a file rule");
         ctx.notices.push("tool: 2 result(s) were dropped");
         let at = Position { line: 1, col: 1 };
         let finding = |message: &str, n: usize| {
             Diagnostic::new(
-                &self.0.id,
+                &manifest.id,
                 Severity::Error,
                 message,
                 &file.path,
                 Span { start: at, end: at },
-                Fingerprint::new(&self.0.id, "f", message).occurrence(n),
+                Fingerprint::new(&manifest.id, "f", message).occurrence(n),
             )
         };
         let mut waived = finding("waived by the tool", 0);
         waived.suppression = Some(Suppression::in_source("known"));
         Ok(vec![waived, finding("open", 1)])
-    }
+    })
 }
 
 fn tool() -> Double {
-    let wrapped = Wrapped(CheckerManifest {
+    let wrapped = wrapped(CheckerManifest {
         id: "tool/wrapped".to_owned(),
         uid: None,
         severity: Severity::Error,

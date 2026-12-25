@@ -50,11 +50,7 @@ pub(super) fn validate_config(
         }
     }
     for (id, _) in config.test_naming() {
-        if !registry
-            .languages()
-            .iter()
-            .any(|language| language.provider.manifest().id == id)
-        {
+        if registry.language(id).is_none() {
             return Err(Error::UnknownLanguage(id.to_owned()));
         }
     }
@@ -64,9 +60,7 @@ pub(super) fn validate_config(
             continue;
         };
         let language = registry
-            .languages()
-            .iter()
-            .find(|language| language.provider.manifest().id == provider)
+            .language(provider)
             .ok_or_else(|| Error::UnknownInjectionLanguage(provider.to_owned()))?;
         if !config.lists(&language.plugin) {
             return Err(Error::PluginNotListed(language.plugin.clone()));

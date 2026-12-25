@@ -15,7 +15,7 @@ use lighthouse_plugin::{
 use lighthouse_spec::{self as spec, Catalog};
 use serde_json::{Map, Value};
 
-use crate::support::{Double, registry_of};
+use crate::support::{Checks, Double, registry_of};
 
 /// Claims the Rust files and reads nothing of them; or fails when it must.
 struct Provider {
@@ -66,26 +66,13 @@ enum Judge {
     Stray,
 }
 
-struct Toy {
-    manifest: CheckerManifest,
-    judge: Judge,
-}
-
-impl Checker for Toy {
-    fn manifest(&self) -> &CheckerManifest {
-        &self.manifest
-    }
-
-    fn validate(&self, _: &RuleOptions) -> Result<(), Error> {
-        Ok(())
-    }
-
-    fn check(&self, ctx: &Context, _: &RuleOptions) -> Result<Vec<Diagnostic>, Error> {
+fn toy(manifest: CheckerManifest, judge: Judge) -> Checks {
+    Checks::new(manifest.clone(), move |ctx: &Context, _: &RuleOptions| {
         let (file, text) = ctx
             .file
             .ok_or_else(|| Error::Failed("no file".to_owned()))?;
         let at = |prefix: &str| text.get().lines().position(|line| line.starts_with(prefix));
-        let flagged = match self.judge {
+        let flagged = match judge {
             Judge::Always => file.path.to_string_lossy().contains("/p"),
             Judge::Stray => file.path.ends_with("lib.rs"),
             Judge::Never => false,
@@ -97,20 +84,20 @@ impl Checker for Toy {
         Ok(flagged
             .then(|| {
                 Diagnostic::new(
-                    &self.manifest.id,
-                    self.manifest.severity,
+                    &manifest.id,
+                    manifest.severity,
                     "out of order".to_owned(),
                     &file.path,
                     Span {
                         start: position,
                         end: position,
                     },
-                    Fingerprint::new(&self.manifest.id, &file.path.to_string_lossy(), ""),
+                    Fingerprint::new(&manifest.id, &file.path.to_string_lossy(), ""),
                 )
             })
             .into_iter()
             .collect())
-    }
+    })
 }
 
 /// The toy rules: id, and how it judges.
@@ -128,8 +115,8 @@ fn checkers() -> Vec<Box<dyn Checker>> {
     RULES
         .iter()
         .map(|(id, judge)| -> Box<dyn Checker> {
-            Box::new(Toy {
-                manifest: CheckerManifest {
+            Box::new(toy(
+                CheckerManifest {
                     id: (*id).to_owned(),
                     uid: None,
                     severity: Severity::Error,
@@ -141,8 +128,8 @@ fn checkers() -> Vec<Box<dyn Checker>> {
                     digest: None,
                     tools: Vec::new(),
                 },
-                judge: *judge,
-            })
+                *judge,
+            ))
         })
         .collect()
 }

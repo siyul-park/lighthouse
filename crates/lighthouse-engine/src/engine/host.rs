@@ -40,8 +40,9 @@ impl Engine {
     /// What this engine can run.
     pub fn host(&self) -> Host<'_> {
         Host::new(self.ws.sandbox.enabled, &self.binding, |language| {
-            self.language(language)
-                .map(|provider| provider.manifest().capabilities.as_slice())
+            self.registry
+                .language(language)
+                .map(|l| l.provider.manifest().capabilities.as_slice())
         })
     }
 }
