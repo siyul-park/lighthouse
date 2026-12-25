@@ -76,7 +76,7 @@ const RUST: Lang = Lang {
     manifest_id: "lang-rust",
     globs: &["**/*.rs"],
     test_globs: &["**/tests/**/*.rs", "**/tests.rs", "**/benches/**/*.rs"],
-    capabilities: &["calls", "extent", "overlays", "source-ast"],
+    capabilities: &["calls", "extent", "overlays"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
 
