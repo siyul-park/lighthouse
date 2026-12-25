@@ -247,9 +247,8 @@ export class Uses {
     const file =
       symbol?.declarations?.find(ts.isSourceFile)?.fileName ?? this.model.resolveFile(specifier.text, this.decls.file);
     if (file !== undefined) {
-      const rel = relative(this.model.root, file);
-      const inside = rel !== undefined && this.model.isSubject(rel) && SOURCE_FILE.test(file);
-      return [inside ? modulePath(rel) : specifier.text, "semantic", !inside];
+      const rel = this.projectPath(file);
+      return [rel === undefined ? specifier.text : modulePath(rel), "semantic", rel === undefined];
     }
     if (symbol !== undefined || isBuiltin(specifier.text)) return [specifier.text, "semantic", true];
     if (specifier.text.startsWith(".")) return [this.relativeTarget(specifier.text), "syntactic", false];
@@ -476,14 +475,15 @@ export class Uses {
       return [[module, ...imported.names, ...names].join("::"), external ? "syntactic" : "unresolved", external];
     }
     const declared = symbol?.declarations ?? [];
-    if (declared.some((d) => this.inProject(d.getSourceFile()))) return names.length === 0 ? "value" : undefined;
+    if (declared.some((d) => this.projectPath(d.getSourceFile().fileName) !== undefined))
+      return names.length === 0 ? "value" : undefined;
     return [[at.text, ...names].join("::"), declared.length > 0 ? "semantic" : "unresolved", declared.length > 0];
   }
 
-  /** Whether a source file is code of the project, as an import of it is. */
-  private inProject(file: ts.SourceFile): boolean {
-    const rel = relative(this.model.root, file.fileName);
-    return rel !== undefined && this.model.isSubject(rel) && SOURCE_FILE.test(file.fileName);
+  /** The project path of a file that is code of the project. */
+  private projectPath(file: string): string | undefined {
+    const rel = relative(this.model.root, file);
+    return rel !== undefined && this.model.isSubject(rel) && SOURCE_FILE.test(file) ? rel : undefined;
   }
 
   /**

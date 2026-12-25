@@ -44,6 +44,8 @@ type run struct {
 	// loads counts the batches the run had the go command load, and packages
 	// the packages, test variants included, that the batches gave.
 	loads, packages int
+	// mods are the go.mod files read, by directory.
+	mods map[string]*modfile.File
 	// chain is where the go command keeps its libraries, once read.
 	chain *toolchain
 	// regionFiles are the units of the regions, by the file that stands for
@@ -103,6 +105,7 @@ func newRun(params sdk.IndexParams, opts options) *run {
 		unloaded:        map[string]sdk.Incomplete{},
 		excludedClaimed: map[string]bool{},
 		regionFiles:     map[string]*regionUnit{},
+		mods:            map[string]*modfile.File{},
 		result:          answer{},
 		times:           &timings{},
 	}

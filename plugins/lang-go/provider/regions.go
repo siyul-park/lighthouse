@@ -36,8 +36,10 @@ type regionUnit struct {
 	head int
 	// wrapper is the function put around a region of statements.
 	wrapper string
-	// note says why the region is not analysed, when it is not.
-	note string
+	// note says why the region is not analysed, when it is not; missing says
+	// that the run is incomplete for it.
+	note    string
+	missing bool
 	// form is the text of the region under the imports it lacks, uses are
 	// what it selects from packages it does not import (`name.Selected`),
 	// and dir is the module they are looked up in.
@@ -124,11 +126,12 @@ func (r *run) regionUnit(ref *sdk.FileRef, modules map[string]string) *regionUni
 		// Fences of many hosts share the package: the file and the wrapper
 		// are named by the whole path.
 		id := digest(ref.Path)[:16]
-		pkg, wrapper = r.packageName(into), "snippet_"+id
+		pkg, wrapper = packageClause(filepath.Join(r.root, filepath.FromSlash(into))), "snippet_"+id
 		region.rel = path.Join(into, "zz_lighthouse_"+id+".go")
 		region.module, region.shared = "", true
 		if pkg == "" {
 			region.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
+			region.missing = true
 			return region
 		}
 	}
@@ -172,26 +175,6 @@ func (r *run) compile(region *regionUnit, pkg, wrapper, moduleDir string) {
 	}
 }
 
-// packageName is the name of the Go package in the directory, "" when it holds
-// none.
-func (r *run) packageName(dir string) string {
-	entries, err := os.ReadDir(filepath.Join(r.root, filepath.FromSlash(dir)))
-	if err != nil {
-		return ""
-	}
-	for _, entry := range entries {
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(r.root, filepath.FromSlash(dir), name), nil, parser.PackageClauseOnly)
-		if err == nil {
-			return file.Name.Name
-		}
-	}
-	return ""
-}
-
 // complete gives each fence the imports it lacks. What goimports settles
 // depends on the names and the module only, and each call scans the module, so
 // the names of all the fences of a module are asked at once.
@@ -226,7 +209,7 @@ func (r *run) regionResult(regions []*regionUnit) answer {
 		file := sdk.FileInfo{Path: region.ref.Path}
 		fragment := emptyFragment(file)
 		switch {
-		case strings.HasPrefix(region.note, "names "):
+		case region.missing:
 			result.Incomplete = append(result.Incomplete, sdk.Incomplete{Path: region.ref.Path, Reason: region.note})
 		case region.note != "":
 			result.Notices = append(result.Notices, fmt.Sprintf("%s: the Go fence %s and is not analysed", region.ref.Region.Label, region.note))
@@ -271,8 +254,8 @@ func (r *run) importDeclarations(dir string, fences []*regionUnit) map[string]st
 			names[packageOf(use)] = true
 		}
 	}
-	byName, pending, pendingNames := r.fromTables(dir, union, names)
-	asked, ok := ask(dir, pending, pendingNames)
+	byName, pending := r.fromTables(dir, union, names)
+	asked, ok := ask(dir, pending)
 	for name, spec := range asked {
 		byName[name] = spec
 	}
@@ -297,32 +280,31 @@ func (r *run) importDeclarations(dir string, fences []*regionUnit) map[string]st
 }
 
 // fromTables settles the names that the standard library, the module or a
-// requirement's root package has once, and returns the uses and names that
-// only goimports can settle.
-func (r *run) fromTables(dir string, union, names map[string]bool) (byName map[string]importSpec, pending, pendingNames map[string]bool) {
+// requirement's root package has once, and returns the uses that only
+// goimports can settle.
+func (r *run) fromTables(dir string, union, names map[string]bool) (byName map[string]importSpec, pending map[string]bool) {
 	byName = map[string]importSpec{}
-	pending = map[string]bool{}
-	pendingNames = map[string]bool{}
 	held := r.knownPackages(dir)
 	for name := range names {
 		if candidates := held[name]; len(candidates) == 1 {
 			byName[name] = candidates[0]
 		}
 	}
+	pending, unsettled := map[string]bool{}, map[string]bool{}
 	for use := range union {
 		if _, settled := byName[packageOf(use)]; !settled {
 			pending[use] = true
-			pendingNames[packageOf(use)] = true
+			unsettled[packageOf(use)] = true
 		}
 	}
 	if len(pending) == 0 {
-		return byName, pending, pendingNames
+		return byName, pending
 	}
-	settled, plausible := r.required(dir, pendingNames)
+	settled, plausible := r.required(dir, unsettled)
 	for name, spec := range settled {
 		byName[name] = spec
 	}
-	for name := range pendingNames {
+	for name := range unsettled {
 		if len(held[name]) > 1 {
 			plausible[name] = true
 		}
@@ -332,12 +314,7 @@ func (r *run) fromTables(dir string, union, names map[string]bool) (byName map[s
 			delete(pending, use)
 		}
 	}
-	for name := range pendingNames {
-		if !plausible[name] {
-			delete(pendingNames, name)
-		}
-	}
-	return byName, pending, pendingNames
+	return byName, pending
 }
 
 // knownPackages are the packages of the standard library and of the module in
@@ -428,7 +405,7 @@ func (r *run) cached(mod module.Version) string {
 // module in dir or a requirement of it holds the package; else the name the
 // path shows.
 func (r *run) importedName(dir, importPath string) string {
-	if file := goMod(dir); file != nil && file.Module != nil {
+	if file := r.goMod(dir); file != nil && file.Module != nil {
 		roots := []module.Version{{Path: file.Module.Mod.Path}}
 		for _, req := range file.Require {
 			roots = append(roots, req.Mod)
@@ -451,6 +428,16 @@ func (r *run) importedName(dir, importPath string) string {
 		}
 	}
 	return importName(importPath)
+}
+
+// goMod is goMod read once for the run: the fences ask for it import by import.
+func (r *run) goMod(dir string) *modfile.File {
+	file, read := r.mods[dir]
+	if !read {
+		file = goMod(dir)
+		r.mods[dir] = file
+	}
+	return file
 }
 
 // unwrap gives f without the function the plugin put around the statements of a
@@ -503,11 +490,15 @@ func goMod(dir string) *modfile.File {
 
 // ask has goimports settle the uses in one file; false when the names of its
 // answer are not the ones the uses make.
-func ask(dir string, pending, pendingNames map[string]bool) (map[string]importSpec, bool) {
+func ask(dir string, pending map[string]bool) (map[string]importSpec, bool) {
 	if len(pending) == 0 {
 		return nil, true
 	}
-	return importsByName(goimports(dir, probe(pending)), pendingNames)
+	names := map[string]bool{}
+	for use := range pending {
+		names[packageOf(use)] = true
+	}
+	return importsByName(goimports(dir, probe(pending)), names)
 }
 
 // packageOf is the package name of a use, `name.Selected`.
