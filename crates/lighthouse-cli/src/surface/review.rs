@@ -4,7 +4,7 @@
 use std::fmt::Write;
 
 use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
-use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
+use lighthouse_report::{Briefing, Entry, Grouped, Groups};
 use lighthouse_session::{
     Conversion, Fixing, catalog_at, head,
     review::{self, FindingRecord, JudgmentRecord, Query, Recorded, Shown, Standing, Step},
@@ -101,16 +101,16 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
                         };
                         (catalog_at(&root, &ctx.user).ok(), descriptors)
                     };
-                    let options = GroupOptions {
+                    let briefing = Briefing {
                         catalog: catalog.as_ref(),
                         limit: Some(limit),
                         tool_form: true,
                         descriptors: descriptors.as_ref(),
-                        unrecorded: false,
+                        ..Briefing::default()
                     };
                     let entries = tasks.findings.iter().map(entry).collect();
                     ReviewList::Compact {
-                        groups: Grouped::of(entries, &options).data(),
+                        groups: Grouped::of(entries, &briefing).data(),
                         notices,
                         note,
                     }

@@ -12,7 +12,7 @@ mod text;
 pub mod docs;
 
 pub use descriptor::{Aim, Apply, CheckInfo, Descriptor, FixInfo};
-pub use group::{Entry, GroupOptions, Grouped, Groups};
+pub use group::{Entry, Grouped, Groups};
 use std::fmt::Write;
 
 use lighthouse_model::{Diagnostic, Severity};

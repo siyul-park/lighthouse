@@ -718,16 +718,3 @@ fn compact_output_is_at_most_forty_percent_of_the_full_output() {
 fn detail_is_compact_by_default() {
     assert_eq!(Detail::default(), Detail::Compact);
 }
-
-#[test]
-fn briefing_group_options_carry_the_limit_and_the_catalog() {
-    let briefing = Briefing {
-        catalog: Some(lighthouse_test_support::bundled()),
-        limit: Some(4),
-        tool_form: true,
-        ..Briefing::default()
-    };
-    let options = briefing.group_options();
-    assert_eq!(options.limit, Some(4));
-    assert!(options.catalog.is_some() && options.tool_form);
-}
