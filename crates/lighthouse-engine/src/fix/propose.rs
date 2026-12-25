@@ -387,7 +387,10 @@ impl<'e> Proposer<'e> {
     /// Why an edit of a file in `language` cannot be verified before it is
     /// written, if it cannot.
     pub(super) fn overlay_gap(&self, language: &str) -> Option<String> {
-        (!self.engine.provides(language, Capability::Overlays)).then(|| {
+        (!self
+            .engine
+            .registry
+            .provides(language, Capability::Overlays)).then(|| {
             format!(
                 "the provider of `{language}` does not analyze overlays, so an edit cannot be verified before it is written"
             )

@@ -392,7 +392,11 @@ fn lowered(
     view: &dyn CodeModel,
     sources: &Sources,
 ) -> Result<Lowered, String> {
-    let complete = |language: &str| provides(runtime, language, Capability::CompleteReferences);
+    let complete = |language: &str| {
+        runtime
+            .registry()
+            .provides(language, Capability::CompleteReferences)
+    };
     let lowerer = Lowerer::new(view, sources, &complete).holding(held);
     let edits = lowerer.lower(ops)?;
     let left = lowerer.into_left();
@@ -418,17 +422,6 @@ fn lowered(
         }
     }
     Ok(Lowered { edits, bases, left })
-}
-
-/// Whether the provider of `language` declares `capability`.
-fn provides(runtime: &Runtime, language: &str, capability: Capability) -> bool {
-    runtime
-        .registry()
-        .languages()
-        .iter()
-        .map(|l| l.provider.as_ref())
-        .find(|provider| provider.manifest().id == language)
-        .is_some_and(|provider| provider.manifest().capabilities.contains(&capability))
 }
 
 /// Whether `ops` only move declarations.

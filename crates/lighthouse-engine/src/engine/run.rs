@@ -287,7 +287,11 @@ impl Engine {
     ) -> Result<Vec<Diagnostic>, Error> {
         let inputs = by_path(scene.inputs);
         let text = |path: &Path| inputs.get(path).map(|input| input.text.as_str());
-        let syntax = |language: &str| self.language(language).map(|p| &p.manifest().comments);
+        let syntax = |language: &str| {
+            self.registry
+                .language(language)
+                .map(|l| &l.provider.manifest().comments)
+        };
         let gate = directives::Gate {
             active: &self.active,
             selected: ran,

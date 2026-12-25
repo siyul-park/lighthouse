@@ -141,26 +141,13 @@ impl Engine {
 
     /// The comment syntax the language `id` declares, if it is registered.
     pub fn comments(&self, id: &str) -> Option<&Comments> {
-        self.language(id).map(|p| &p.manifest().comments)
+        self.registry
+            .language(id)
+            .map(|l| &l.provider.manifest().comments)
     }
 
     pub(super) fn provider(&self, language: usize) -> &dyn LanguageProvider {
         self.registry.languages()[language].provider.as_ref()
-    }
-
-    /// The provider of the language `id`, if one is registered.
-    pub(crate) fn language(&self, id: &str) -> Option<&dyn LanguageProvider> {
-        self.registry
-            .languages()
-            .iter()
-            .map(|l| l.provider.as_ref())
-            .find(|provider| provider.manifest().id == id)
-    }
-
-    /// Whether the provider of `language` declares `capability`.
-    pub(crate) fn provides(&self, language: &str, capability: Capability) -> bool {
-        self.language(language)
-            .is_some_and(|provider| provider.manifest().capabilities.contains(&capability))
     }
 
     /// Has each provider index its files in one call, the providers side by

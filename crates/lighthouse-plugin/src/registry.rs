@@ -4,7 +4,7 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_model::GeneratedSpec;
+use lighthouse_model::{GeneratedSpec, ucm::Capability};
 
 use crate::{
     AttributeSource, CelCatalog, CelLibrary, Checker, Error, Fixer, LanguageManifest,
@@ -265,6 +265,19 @@ impl Registry {
     /// wins.
     pub fn languages(&self) -> &[Language] {
         &self.languages
+    }
+
+    /// The language `id`, if one is registered.
+    pub fn language(&self, id: &str) -> Option<&Language> {
+        self.languages
+            .iter()
+            .find(|language| language.provider.manifest().id == id)
+    }
+
+    /// Whether the provider of the language `id` declares `capability`.
+    pub fn provides(&self, id: &str, capability: Capability) -> bool {
+        self.language(id)
+            .is_some_and(|l| l.provider.manifest().capabilities.contains(&capability))
     }
 
     /// The rule with this qualified id.
