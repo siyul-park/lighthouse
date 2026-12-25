@@ -1894,7 +1894,6 @@ version = "0.1.0"
 dependencies = [
  "blake3",
  "cel",
- "globset",
  "insta",
  "jsonschema",
  "lighthouse-engine",
@@ -1909,7 +1908,6 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_norway",
  "tempfile",
  "thiserror",
  "toml",
