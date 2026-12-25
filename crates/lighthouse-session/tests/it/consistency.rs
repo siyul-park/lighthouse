@@ -1,5 +1,6 @@
 //! A rule checked against the rules in force: nothing is written, the
-//! rules that report everything it does are told as implying it,
+//! rules that report everything it does are told as implying it, a changed
+//! rule where it reports otherwise,
 //! and what proof there is of an order contradiction is a CLI matter.
 
 use std::path::Path;
@@ -226,6 +227,51 @@ fn a_finding_a_directive_allows_still_counts() {
 
     assert_eq!(check.implied_by.len(), 1, "{check:?}");
     assert_eq!(check.implied_by[0].subjects, 2);
+}
+
+#[test]
+fn a_changed_operator_names_the_place() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    write_rule(dir.path(), "longer", &longer_than("longer", 2));
+    let mut looser = longer_than("longer", 2);
+    looser["spec"]["check"]["where"] = json!("object.path.endsWith(\".txt\") && object.lines >= 2");
+
+    let check = checked(dir.path(), Target::Document(looser));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        ["changed [text]: 1 of 3 subject(s) differ: example short a.txt:1 only now"]
+    );
+}
+
+#[test]
+fn an_equal_rewrite_says_how_many_it_looked_at() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    write_rule(dir.path(), "longer", &longer_than("longer", 2));
+    let mut same = longer_than("longer", 2);
+    same["spec"]["check"]["where"] = json!("object.lines >= 3 && object.path.endsWith(\".txt\")");
+
+    let check = checked(dir.path(), Target::Document(same));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        ["changed [text]: no witness of a change in 2 subject(s); too few to tell"]
+    );
+}
+
+#[test]
+fn a_change_with_no_subject_says_so() {
+    let dir = project_with("warn", "\"local/quiet\" = \"warn\"\n");
+    let mut quiet = longer_than("quiet", 9);
+    quiet["spec"]["examples"][0]["files"][0]["body"] = json!("a\n");
+    write_rule(dir.path(), "quiet", &quiet);
+
+    let check = checked(dir.path(), Target::Document(quiet));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(lines, ["changed [text]: no subject to compare"]);
 }
 
 #[test]

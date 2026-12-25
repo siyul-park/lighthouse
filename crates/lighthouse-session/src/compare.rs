@@ -39,10 +39,11 @@ pub(crate) struct Comparison {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Compared {
-    /// The other rule.
+    /// The other rule, or the rule itself for the version in force.
     pub with: String,
     pub language: String,
-    /// How many subjects were compared: those this rule reports on.
+    /// How many subjects were compared: those this rule reports on, or for
+    /// a changed rule those either version does.
     pub subjects: usize,
     /// How many of `subjects` only one of the two reports; none where the
     /// other rule reports them all.
@@ -63,6 +64,30 @@ impl Compared {
             self.language,
             self.floor()
         )
+    }
+
+    /// The line that says how the rule differs from the version in force.
+    pub fn changed_line(&self) -> String {
+        let (n, language) = (self.subjects, &self.language);
+        let witnesses: Vec<String> = [
+            (&self.only_here, "only now"),
+            (&self.only_there, "no longer"),
+        ]
+        .into_iter()
+        .flat_map(|(places, how)| places.iter().map(move |place| format!("{place} {how}")))
+        .collect();
+        match (n, witnesses.is_empty()) {
+            (0, _) => format!("changed [{language}]: no subject to compare"),
+            (_, true) => format!(
+                "changed [{language}]: no witness of a change in {n} subject(s){}",
+                self.floor()
+            ),
+            (_, false) => format!(
+                "changed [{language}]: {} of {n} subject(s) differ: {}",
+                self.differing,
+                witnesses.join(", ")
+            ),
+        }
     }
 
     fn floor(&self) -> &'static str {
@@ -165,6 +190,61 @@ pub(crate) fn implied_by(session: &Session, id: &str) -> Result<Comparison> {
     comparison
         .compared
         .sort_by(|a, b| (&a.language, &a.with).cmp(&(&b.language, &b.with)));
+    Ok(comparison)
+}
+
+/// How what the rule `id` reports differs between `before`, the version the
+/// project has, and `after`, in each language either has an example or a
+/// finding in.
+pub(crate) fn changed(before: &Session, after: &Session, id: &str) -> Result<Comparison> {
+    let versions = [known(before, id)?, known(after, id)?];
+    let mut seen = BTreeSet::new();
+    let examples: Vec<&Example> = versions
+        .iter()
+        .rev()
+        .flat_map(|rule| &rule.examples)
+        .filter(|e| {
+            let files: Vec<(&str, &str)> = e
+                .files
+                .iter()
+                .map(|f| (f.path.as_str(), f.text()))
+                .collect();
+            seen.insert((e.language.clone(), format!("{files:?}")))
+        })
+        .collect();
+    // Two versions may name their subjects differently: the places are what
+    // is compared.
+    let key: Key = |d| format!("{}:{}", d.file.display(), d.span.start.line);
+    let ids = [id.to_owned()];
+    let was = reported(before, &ids, &examples, key)?;
+    let is = reported(after, &ids, &examples, key)?;
+    let mut comparison = Comparison::default();
+    let languages: BTreeSet<&str> = examples
+        .iter()
+        .map(|e| e.language.as_str())
+        .chain(
+            was.found
+                .keys()
+                .chain(is.found.keys())
+                .map(|(language, _)| language.as_str()),
+        )
+        .collect();
+    for language in languages {
+        let (old, new) = (was.places(language, id), is.places(language, id));
+        let subjects = old.keys().chain(new.keys()).collect::<BTreeSet<_>>().len();
+        let both = old.keys().filter(|k| new.contains_key(*k)).count();
+        comparison.reports |= subjects > 0;
+        comparison.compared.push(Compared {
+            with: id.to_owned(),
+            language: language.to_owned(),
+            subjects,
+            differing: subjects - both,
+            only_here: witnesses(&new, &old),
+            only_there: witnesses(&old, &new),
+        });
+    }
+    comparison.unfinished = was.unfinished.into_iter().chain(is.unfinished).collect();
+    comparison.unfinished.dedup();
     Ok(comparison)
 }
 

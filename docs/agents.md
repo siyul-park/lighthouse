@@ -209,10 +209,13 @@ Rules are also compared by running them: over a run of the project with the rule
 and over the examples, each rule at the params of the project, and on findings before
 suppression. `impliedBy` lists the rules in force that report every subject this one does,
 with the `subjects` looked at and, in `onlyThere`, where only the other one reports.
-It is the absence of a witness among N subjects, never a proof or a finding, and under 5
+`changed`, for a document whose id the project has, tells by language where the rule
+reports otherwise than that version (`onlyHere` now only, `onlyThere` no longer). Both are
+witnesses or their absence among N subjects, never a proof or a finding, and under 5
 subjects the text says it is too few to tell. What a model decides is not compared.
 
-The check costs a check of the whole project and the examples; a comparison that did not finish is told in `incomplete`
+The check costs a check of the whole project and the examples; a changed rule adds a
+check of the project for that rule alone, and its examples, once for each version; a comparison that did not finish is told in `incomplete`
 and does not change the verdict or the exit code. The tool takes a document only: for a
 rule of the catalog, pass its document (`rule_show` has it). The verdict is the worst of
 `contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was compared or searched,
@@ -226,10 +229,11 @@ update, that the old version did not have (the same rules in the same language i
 same contradiction, however its witness reads). The tool answers `isError: true` with the
 witness, the command exits 1 and prints it (with `--format json` the `RuleCheck` in
 place of `Authored`), and nothing is written, recorded or changed;
-there is no flag to write it anyway. They do not look for `impliedBy`, so
-the cost of authoring stays that of the examples; what the check says besides (a settled
-contradiction, conflicts the examples declare, what could not be searched) is added to the
-reply's `note`.
+there is no flag to write it anyway. They do not look for `impliedBy`; `rule_update` compares
+with the version in force, which checks the project twice for that rule alone, once for
+each version, and adds the
+`changed` lines to the reply's `note` with what else the check says (a settled
+contradiction, conflicts the examples declare, what could not be searched).
 
 ### Resources
 

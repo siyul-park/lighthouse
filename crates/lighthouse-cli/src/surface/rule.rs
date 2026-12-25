@@ -409,6 +409,9 @@ fn checked_text(checked: &RuleCheck) -> String {
     for implied in &checked.implied_by {
         let _ = writeln!(out, "{}", implied.implied_line(&checked.rule));
     }
+    for changed in &checked.changed {
+        let _ = writeln!(out, "{}", changed.changed_line());
+    }
     for i in &checked.conflicts {
         let how = if i.found.introduced {
             "its fix introduces"

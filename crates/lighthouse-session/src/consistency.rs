@@ -1,7 +1,8 @@
 //! Whether a rule holds together with the rules in force: the
 //! contradictions among the order rules (proven on every shape of up to
 //! two declarations), the conflicts its examples declare, the rules that
-//! report everything it does (found by running them). Nothing is written and
+//! report everything it does and, for a changed rule, where it reports
+//! otherwise than before (both found by running them). Nothing is written and
 //! nothing is remembered: a document is laid over the project's rules in
 //! memory. Whether its examples pass is `rule test`'s question: a
 //! rule whose examples fail is checked all the same.
@@ -100,6 +101,10 @@ pub struct RuleCheck {
     /// the project and the examples of this rule. Empirical: none reported
     /// otherwise among the subjects counted.
     pub implied_by: Vec<Compared>,
+    /// Where the rule reports otherwise than the version the project has, in
+    /// each language; only for a document whose id the project has.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<Compared>,
     /// Why nothing was compared or searched, when the verdict is
     /// `undecided`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -288,6 +293,7 @@ impl RuleCheck {
                 .iter()
                 .map(|line| format!("not searched: {line}")),
         );
+        told.extend(self.changed.iter().map(Compared::changed_line));
         (!told.is_empty())
             .then(|| format!("checked against the rules in force: {}", told.join("; ")))
     }
@@ -312,8 +318,40 @@ impl RuleCheck {
 /// What the rules in force say of `target`, over the project of
 /// `session`.
 pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<RuleCheck> {
+    let document = matches!(target, Target::Document(_));
     let (candidate, id) = overlay(session, target)?;
-    examine(&candidate, &id, detail, true).map(|(check, _)| check)
+    let (mut check, _) = examine(&candidate, &id, detail, true)?;
+    if document && session.catalog.rule(&id).is_some() {
+        compare_versions(&mut check, session, &candidate)?;
+    }
+    Ok(check)
+}
+
+/// Tells in `check` where the rule of `candidate` reports otherwise than the
+/// version `session` has, or why the two could not be compared: a project
+/// that cannot be checked still takes a rule.
+pub(crate) fn compare_versions(
+    check: &mut RuleCheck,
+    session: &Session,
+    candidate: &Session,
+) -> Result<()> {
+    // The version the project has is compared as it would be once accepted.
+    let old = session
+        .catalog
+        .rule(&check.rule)
+        .map(|rule| serde_norway::from_str::<Value>(&Catalog::rule_text(rule)))
+        .ok_or_else(|| format!("unknown rule `{}`", check.rule))??;
+    let (before, _) = overlay(session, Target::Document(old))?;
+    match compare::changed(&before, candidate, &check.rule) {
+        Ok(found) => {
+            check.changed = found.compared;
+            check.incomplete.extend(found.unfinished);
+        }
+        Err(why) => check
+            .incomplete
+            .push(format!("the version in force could not be compared: {why}")),
+    }
+    Ok(())
 }
 
 /// The check of the rule `id` of `candidate`, with the test of its
