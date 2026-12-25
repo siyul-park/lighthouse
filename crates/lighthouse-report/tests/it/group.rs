@@ -404,7 +404,7 @@ fn a_descriptor_line_for_a_rule_without_a_fix_names_the_brief_of_the_finding() {
     let none = descriptor(None, true);
 
     assert_eq!(
-        none.line("a1b2c3d", false),
+        none.line(Some("a1b2c3d"), false),
         "fix: none \u{2014} lighthouse review show a1b2c3d for a brief"
     );
 }
@@ -418,4 +418,32 @@ fn part() {
     assert_eq!(part.kind, "incomplete");
     assert_eq!(part.path, item.path);
     assert_eq!(part.reason, item.reason);
+}
+
+#[test]
+fn a_run_that_records_nothing_offers_no_brief() {
+    let descriptors = BTreeMap::from([("acme/a".to_owned(), descriptor(None, true))]);
+    let entries = vec![entry("acme/a", Severity::Warn, "x.go", 1, &spread(1))];
+    let grouped = Grouped::of(
+        entries,
+        &Briefing {
+            descriptors: Some(&descriptors),
+            unrecorded: true,
+            ..Briefing::default()
+        },
+    );
+
+    // `review show` finds no finding of a run the store holds nothing of.
+    assert!(
+        !grouped.text().contains("review show"),
+        "{}",
+        grouped.text()
+    );
+    assert!(
+        grouped.text().contains("  fix: none\n"),
+        "{}",
+        grouped.text()
+    );
+    let data = json_of(&grouped.data());
+    assert!(data["groups"][0].get("brief").is_none(), "{data}");
 }

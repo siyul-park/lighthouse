@@ -160,7 +160,7 @@ pub(crate) fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result
             } else {
                 "does not run here"
             },
-            descriptor.line("<fingerprint>", false)
+            descriptor.line(Some("<fingerprint>"), false)
         );
     }
     let support = match session.catalog.rule(&args.id) {

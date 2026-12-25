@@ -199,6 +199,8 @@ fn compact_groups_the_findings_by_rule() {
     assert_eq!(code, 1);
     assert!(answer["fired"].get("resolve").is_none(), "{answer}");
     let group = &answer["fired"]["groups"][0];
+    // Nothing is recorded, so `review show` could give no brief.
+    assert!(group.get("brief").is_none(), "{answer}");
     assert_eq!(group["rule"], "core/max-lines");
     assert_eq!(group["severity"], "error");
     let rows = group["files"].as_object().unwrap();

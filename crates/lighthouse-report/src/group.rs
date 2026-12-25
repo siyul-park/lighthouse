@@ -106,8 +106,9 @@ struct Group {
     /// The expected structure by language, once for all findings of it.
     expected: Vec<(Option<String>, String)>,
     /// How the check and the fix of the rule run, and the fingerprint of
-    /// its first finding, which the text offers to brief.
-    descriptor: Option<(Descriptor, String)>,
+    /// its first finding, which the text offers to brief: none, and no brief,
+    /// when the store holds nothing of the run.
+    descriptor: Option<(Descriptor, Option<String>)>,
     tool_form: bool,
     /// The evidence every finding of the group agrees on.
     evidence: Map<String, Value>,
@@ -259,7 +260,12 @@ impl Group {
             descriptor: briefing
                 .descriptors
                 .and_then(|all| all.get(&first.rule))
-                .map(|descriptor| (descriptor.clone(), first.fingerprint.clone())),
+                .map(|descriptor| {
+                    let recorded = (!briefing.unrecorded).then(|| first.fingerprint.clone());
+                    let mut descriptor = descriptor.clone();
+                    descriptor.brief &= recorded.is_some();
+                    (descriptor, recorded)
+                }),
             tool_form: briefing.tool_form,
             evidence: shared,
             files,
@@ -345,7 +351,11 @@ impl Group {
             }
         }
         if let Some((descriptor, fingerprint)) = &self.descriptor {
-            let _ = writeln!(out, "  {}", descriptor.line(fingerprint, self.tool_form));
+            let _ = writeln!(
+                out,
+                "  {}",
+                descriptor.line(fingerprint.as_deref(), self.tool_form)
+            );
         }
         if let Some(shared) = pairs(&self.evidence) {
             let _ = writeln!(out, "  evidence: {shared}");
