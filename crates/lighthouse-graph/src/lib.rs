@@ -41,7 +41,7 @@ mod store;
 
 pub use blob::{checkpoint, trim};
 pub use error::Error;
-pub use graph::{Graph, Options, VERSION, holds};
+pub use graph::{BUILD, Graph, Options, VERSION, holds};
 pub use node::{Digest, Locked, RETAINED};
 pub use pool::{WORKER_STACK, configure_pool, worker_pool};
 pub use query::{Input, Query, digest};

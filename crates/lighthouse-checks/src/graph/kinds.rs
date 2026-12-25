@@ -14,7 +14,7 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use lighthouse_model::ucm::{CodeModel, Held, SymbolId, View};
 use lighthouse_plugin::{AttributeSource, Checker, Queries, Reads, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
@@ -277,7 +277,6 @@ pub(crate) fn native(
     graph: &Graph,
     (kind, class, file): &(SubjectKind, String, String),
 ) -> Result<Natives, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let reads = graph
         .input(&READS, class)?
         .map(|reads| reads.as_ref().clone())
@@ -324,7 +323,6 @@ pub(crate) fn native(
 }
 
 fn measured(graph: &Graph, file: &String) -> Result<BTreeMap<SymbolId, Measures>, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let found = measures(&view, Path::new(file));
@@ -332,7 +330,6 @@ fn measured(graph: &Graph, file: &String) -> Result<BTreeMap<SymbolId, Measures>
 }
 
 fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let model: &dyn CodeModel = &view;
@@ -348,7 +345,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
 }
 
 fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     if name == CREDITED {
         let held = Held::default();
         let view = View::new(graph, &held)?;

@@ -201,7 +201,7 @@ impl<K, V> Query<K, V> {
     }
 
     /// Makes the first `deps` dependencies of the query, in the order it reads
-    /// them, the whole of what decides that its value is current: when they
+    /// them after the build, the whole of what decides that its value is current: when they
     /// have not moved, the rest are not validated. A query declares this when
     /// what it reads first states what the rest are in (a digest of the state
     /// of the inputs), and the rest only say it again; they stay recorded, so
