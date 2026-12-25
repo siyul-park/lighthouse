@@ -93,7 +93,7 @@ fn run_here(
         .try_get_matches_from(&run.argv)
         .map_err(|e| e.to_string())?;
     let cli = Cli::from_arg_matches(&matches).map_err(|e| e.to_string())?;
-    if !runs_here(&cli.command) {
+    if !servable(&cli.command) {
         return Err("the server does not run this command".to_owned());
     }
     if let Some(name) = run.differs(&Run::decisive()) {
@@ -135,8 +135,8 @@ pub(crate) fn forward(cli: &Cli, args: &[OsString], stdin: Option<&str>) -> Opti
     Some(output.exit)
 }
 
-/// Whether `command` is one the client forwards, and `--no-serve` does not
-/// keep it here.
+/// Whether `command` is one the client forwards and a server runs: `check`
+/// and the hooks, unless `--no-serve` keeps it here.
 fn servable(command: &Command) -> bool {
     match command {
         Command::Surface(Action::Check(check)) => !check.process.no_serve,
@@ -154,11 +154,7 @@ pub(crate) fn keep_warm(event: Event, payload: &str) {
     let Some(root) = serde_json::from_str::<Value>(payload)
         .ok()
         .and_then(|payload| hook::hook_dir(&payload).ok())
-        .and_then(|dir| {
-            dir.ancestors()
-                .find(|d| config_file(d).is_some())
-                .map(Path::to_owned)
-        })
+        .and_then(|dir| project_of(&dir))
     else {
         return;
     };
@@ -167,23 +163,11 @@ pub(crate) fn keep_warm(event: Event, payload: &str) {
     }
 }
 
-/// The commands a server runs: `check`, the hooks, and the reads of reviews
-/// and rules.
-fn runs_here(command: &Command) -> bool {
-    use lighthouse_cli::surface::commands::{ReviewCommand, RuleCommand};
-    match command {
-        Command::Surface(Action::Check(_)) | Command::Hook { .. } => true,
-        Command::Surface(Action::Review { command }) => {
-            matches!(
-                command,
-                ReviewCommand::List { .. } | ReviewCommand::Show { .. }
-            )
-        }
-        Command::Surface(Action::Rule { command }) => {
-            matches!(command, RuleCommand::List { .. } | RuleCommand::Show { .. })
-        }
-        _ => false,
-    }
+/// The nearest directory, `dir` or one above it, that has a config.
+fn project_of(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors()
+        .find(|d| config_file(d).is_some())
+        .map(Path::to_owned)
 }
 
 /// The project root the command is about: that of its payload for a hook.
@@ -197,9 +181,6 @@ fn root_of(cli: &Cli, stdin: Option<&str>) -> Option<PathBuf> {
     };
     match cli.config {
         Some(_) => Some(here),
-        None => here
-            .ancestors()
-            .find(|dir| config_file(dir).is_some())
-            .map(Path::to_owned),
+        None => project_of(&here),
     }
 }

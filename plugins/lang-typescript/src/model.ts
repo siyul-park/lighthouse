@@ -105,7 +105,9 @@ export class Model {
       this.names = new Map();
       for (const file of this.program.getSourceFiles()) {
         for (const decl of this.declsOf(file)?.list ?? []) {
-          this.names.set(decl.name, [...(this.names.get(decl.name) ?? []), decl]);
+          const named = this.names.get(decl.name);
+          if (named === undefined) this.names.set(decl.name, [decl]);
+          else named.push(decl);
         }
       }
     }

@@ -20,6 +20,7 @@ use cel::{
 use lighthouse_model::graph::Graph;
 use lighthouse_plugin::{Overload, Precedence};
 
+use super::ints;
 use crate::{Library, function, take_args};
 
 /// The library of the three functions.
@@ -181,28 +182,6 @@ fn indexes<'b, 'v>(values: impl IntoIterator<Item = i64>) -> CowVal<'b, 'v> {
         .map(|i| Box::new(CelInt::from(i)) as Box<dyn Val>)
         .collect();
     CowVal::owned(CelList::from(list))
-}
-
-/// The ints of a list value; anything else in it is an error of `function`.
-fn ints(list: &dyn Val, function: &str) -> Result<Vec<i64>, ExecutionError> {
-    let list = list
-        .as_iterable()
-        .ok_or_else(|| ExecutionError::UnexpectedType {
-            got: list.get_type().name().to_owned(),
-            want: "list".to_owned(),
-        })?;
-    let mut items = list.iter();
-    let mut keys = Vec::new();
-    while let Some(item) = items.next() {
-        let Some(int) = item.downcast_ref::<CelInt>() else {
-            return Err(ExecutionError::function_error(
-                function,
-                format!("the list holds ints, not {}", item.get_type().name()),
-            ));
-        };
-        keys.push(*int.inner());
-    }
-    Ok(keys)
 }
 
 /// The lists of non-negative ints a list value holds; anything else is an error of `function`.

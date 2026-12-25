@@ -22,6 +22,7 @@ use cel::{
 use lighthouse_model::graph::Graph;
 use lighthouse_plugin::{Overload, Precedence};
 
+use super::ints;
 use crate::{Library, function};
 
 const REACH: &str = "graph.reach";
@@ -151,7 +152,7 @@ fn reach(
         ));
     }
     let uses = rows(REACH, uses)?;
-    let starts = ints(REACH, starts)?;
+    let starts = ints(starts, REACH)?;
     let mut steps: Vec<Option<i64>> = vec![None; uses.len()];
     let mut queue = VecDeque::new();
     for start in starts {
@@ -246,26 +247,7 @@ fn rows(function: &str, list: &CelList<'_>) -> Result<Vec<Vec<i64>>, ExecutionEr
         .iter();
     let mut rows = Vec::new();
     while let Some(item) = items.next() {
-        rows.push(ints(function, item)?);
+        rows.push(ints(item, function)?);
     }
     Ok(rows)
-}
-
-/// The ints of a list value; anything else in it is an error.
-fn ints(function: &str, list: &dyn Val) -> Result<Vec<i64>, ExecutionError> {
-    let list = list
-        .as_iterable()
-        .ok_or_else(|| ExecutionError::function_error(function, "the argument is not a list"))?;
-    let mut items = list.iter();
-    let mut found = Vec::new();
-    while let Some(item) = items.next() {
-        let Some(int) = item.downcast_ref::<CelInt>() else {
-            return Err(ExecutionError::function_error(
-                function,
-                format!("the list holds ints, not {}", item.get_type().name()),
-            ));
-        };
-        found.push(*int.inner());
-    }
-    Ok(found)
 }
