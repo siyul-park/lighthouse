@@ -12,6 +12,7 @@
 
 use lighthouse_model::ucm::CodeModel;
 use std::{
+    borrow::Cow,
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Arc,
@@ -33,7 +34,7 @@ use super::{
 use crate::{Error, Outcome, Overlays};
 
 /// A finding given to a model, and the fix that is asked of it.
-type Asked<'o> = (&'o Diagnostic, FixBinding);
+type Asked<'o> = (&'o Diagnostic, Cow<'o, FixBinding>);
 
 /// The findings a run declines, and why.
 type Failed<'o> = (Vec<&'o Diagnostic>, String);

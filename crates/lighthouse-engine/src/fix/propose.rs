@@ -9,6 +9,7 @@
 
 use lighthouse_model::ucm::CodeModel;
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
@@ -174,7 +175,7 @@ impl<'e> Proposer<'e> {
     /// The same, asking the agents the project binds.
     #[must_use]
     pub(super) fn asking_models(mut self) -> Self {
-        self.models = ModelFixer::new(self.engine, &self.plan.models);
+        self.models = ModelFixer::new(self.engine, self.plan);
         self
     }
 
@@ -357,9 +358,9 @@ impl<'e> Proposer<'e> {
         }
     }
 
-    fn binding(&self, rule: &str) -> Option<FixBinding> {
+    fn binding(&self, rule: &str) -> Option<Cow<'e, FixBinding>> {
         match &self.run.fixer {
-            Some(fixer) => Some(FixBinding {
+            Some(fixer) => Some(Cow::Owned(FixBinding {
                 fixer: FixedBy::Fixer(fixer.clone()),
                 cap: Safety::Unsafe,
                 languages: Vec::new(),
@@ -375,8 +376,8 @@ impl<'e> Proposer<'e> {
                     requirement: String::new(),
                     context: String::new(),
                 },
-            }),
-            None => self.plan.get(rule).cloned(),
+            })),
+            None => self.plan.get(rule).map(Cow::Borrowed),
         }
     }
 

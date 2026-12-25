@@ -91,7 +91,7 @@ impl ModelFixer<'_> {
         let targets = findings
             .iter()
             .map(|&(finding, rule, _)| {
-                let fix = self.fixes.get(&rule.id);
+                let fix = self.brief_of(&rule.id);
                 Target {
                     rule,
                     instruction: fix.and_then(|f| f.instruction.as_deref()),

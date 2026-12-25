@@ -24,6 +24,7 @@ use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, Models};
 
 use super::{FILE, change, finding, run, symbol};
+use crate::fix::FixPlan;
 use crate::fix::model::{Account, ModelFixer, edit::conflict, reach::reach, verify::judge};
 use crate::{
     Outcome, Overlays, Run,
@@ -316,14 +317,14 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
     fs::write(root.path().join(FILE), "disk\n").unwrap();
     let outcome = indexed();
     let overlays = Overlays::new();
-    let fixes = BTreeMap::new();
+    let plan = FixPlan::default();
     let mut bound = Models::default();
     bound.agent.push("agent/m".to_owned());
     let registry = Registry::default();
     let fixer = ModelFixer {
         agents: Pool::over(&bound, &registry, vec![("agent/m", Arc::new(agent()))]),
         took: Mutex::default(),
-        fixes: &fixes,
+        plan: &plan,
         account: Account::default(),
         said: Mutex::default(),
         traces: Mutex::default(),

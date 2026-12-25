@@ -51,22 +51,27 @@ pub const MAX_ROUNDS: usize = 50;
 /// the engine knows no rules.
 #[derive(Debug, Clone, Default)]
 pub struct FixPlan {
-    bindings: BTreeMap<String, FixBinding>,
-    /// What the rules whose fix is by a model add to the brief, and how far
-    /// they may go.
-    models: BTreeMap<String, AgentBrief>,
-    /// The rules whose fix is a command the run runs itself.
-    commands: BTreeMap<String, CommandRun>,
+    rules: BTreeMap<String, RuleFix>,
     /// How far the edits of the fixes by CEL may go, by rule.
     scopes: BTreeMap<String, FixScope>,
-    /// The priority of the fix of the rules that set one: the higher goes
-    /// first when proposals of a round overlap.
-    priorities: BTreeMap<String, i32>,
-    /// The safety the project gives the fixes of a rule, whoever makes them.
-    configured: BTreeMap<String, Safety>,
-    /// What the fix of each rule is made of, hashed: the rule as the
-    /// catalog has it. The fix of a finding is run again when it moves.
-    revisions: BTreeMap<String, String>,
+}
+
+/// What the plan holds of the fix of one rule.
+#[derive(Debug, Clone, Default)]
+struct RuleFix {
+    /// How its findings are fixed, if they are.
+    binding: Option<FixBinding>,
+    /// What a fix by a model adds to the brief, and how far it may go.
+    model: Option<AgentBrief>,
+    /// The command the run itself runs, if the fix is one.
+    command: Option<CommandRun>,
+    /// The higher goes first when proposals of a round overlap.
+    priority: i32,
+    /// The safety the project gives the fix, whoever makes it.
+    safety: Option<Safety>,
+    /// What the fix is made of, hashed: the rule as the catalog has it. The
+    /// fix of a finding is run again when it moves.
+    revision: String,
 }
 
 impl FixPlan {
@@ -83,25 +88,19 @@ impl FixPlan {
             if !fix.deterministic() {
                 continue;
             }
-            plan.insert(
-                rule.id(),
-                FixBinding {
-                    fixer: FixedBy::Fixer(rule.id().to_owned()),
-                    cap: rule.fix_safety(),
-                    languages: languages_of(rule),
-                    by: fix.kind.name(),
-                    requirements: rule.fix_requirements(None, None),
-                    rule: rule_of(rule),
-                },
-            );
-            plan.prioritize(rule.id(), fix.priority);
-            plan.revisions.insert(
-                rule.id().to_owned(),
-                hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
-            );
+            let planned = plan.rules.entry(rule.id().to_owned()).or_default();
+            planned.binding = Some(FixBinding {
+                fixer: FixedBy::Fixer(rule.id().to_owned()),
+                cap: rule.fix_safety(),
+                languages: languages_of(rule),
+                by: fix.kind.name(),
+                requirements: rule.fix_requirements(None, None),
+                rule: rule_of(rule),
+            });
+            planned.priority = fix.priority;
+            planned.revision = hash::sha256(serde_json::to_string(rule).unwrap_or_default());
             if fix.kind.program().is_some() {
-                plan.commands
-                    .insert(rule.id().to_owned(), CommandRun::of(rule, fix));
+                planned.command = Some(CommandRun::of(rule, fix));
             } else {
                 plan.scopes
                     .insert(rule.id().to_owned(), fix.scope(FixScope::Files));
@@ -126,28 +125,23 @@ impl FixPlan {
             if !rule.has_check() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
-            self.insert(
-                rule.id(),
-                FixBinding {
-                    fixer: FixedBy::Model,
-                    cap: rule.fix_safety(),
-                    languages: Vec::new(),
-                    by: "model",
-                    requirements: rule
-                        .primary_fix()
-                        .map_or_else(
-                            || rule.fix_by_model().requirements(None),
-                            |fix| fix.requirements(None),
-                        )
-                        .without_capabilities(),
-                    rule: rule_of(rule),
-                },
-            );
-            self.models.insert(
-                rule.id().to_owned(),
-                AgentBrief::of(rule.fix.as_ref(), &rule.examples, cap),
-            );
-            self.prioritize(rule.id(), rule.fix.as_ref().map_or(0, |f| f.priority));
+            let planned = self.rules.entry(rule.id().to_owned()).or_default();
+            planned.binding = Some(FixBinding {
+                fixer: FixedBy::Model,
+                cap: rule.fix_safety(),
+                languages: Vec::new(),
+                by: "model",
+                requirements: rule
+                    .primary_fix()
+                    .map_or_else(
+                        || rule.fix_by_model().requirements(None),
+                        |fix| fix.requirements(None),
+                    )
+                    .without_capabilities(),
+                rule: rule_of(rule),
+            });
+            planned.model = Some(AgentBrief::of(rule.fix.as_ref(), &rule.examples, cap));
+            planned.priority = rule.fix.as_ref().map_or(0, |f| f.priority);
         }
         self
     }
@@ -165,32 +159,27 @@ impl FixPlan {
     #[must_use]
     pub fn with_safety(mut self, safety: impl IntoIterator<Item = (String, Safety)>) -> Self {
         for (rule, safe) in safety {
-            if let Some(binding) = self.bindings.get_mut(&rule) {
+            let planned = self.rules.entry(rule).or_default();
+            planned.safety = Some(safe);
+            if let Some(binding) = &mut planned.binding {
                 binding.cap = safe;
             }
-            self.configured.insert(rule, safe);
         }
         self
     }
 
-    fn prioritize(&mut self, rule: &str, priority: i32) {
-        if priority != 0 {
-            self.priorities.insert(rule.to_owned(), priority);
-        }
-    }
-
     /// The priority of the fix of `rule`: the higher goes first.
     pub(super) fn priority(&self, rule: &str) -> i32 {
-        self.priorities.get(rule).copied().unwrap_or_default()
+        self.rules.get(rule).map_or(0, |planned| planned.priority)
     }
 
     /// The safety of a fix of `rule` that its fixer says is `claimed`, under
     /// the `cap` of its rule: the project's word if it gave one, else the
     /// less safe of the two.
     pub(super) fn safety(&self, rule: &str, claimed: Safety, cap: Safety) -> Safety {
-        self.configured
+        self.rules
             .get(rule)
-            .copied()
+            .and_then(|planned| planned.safety)
             .unwrap_or_else(|| claimed.max(cap))
     }
 
@@ -202,27 +191,31 @@ impl FixPlan {
 
     /// What the fix of `rule` is made of, hashed.
     pub(super) fn revision(&self, rule: &str) -> &str {
-        self.revisions.get(rule).map_or("", String::as_str)
+        self.rules
+            .get(rule)
+            .map_or("", |planned| planned.revision.as_str())
     }
 
     /// The command the run itself runs to fix `rule`, if its fix is one.
     pub(super) fn command(&self, rule: &str) -> Option<&CommandRun> {
-        self.commands.get(rule)
+        self.rules.get(rule)?.command.as_ref()
     }
 
     /// Names `binding` as the fix of `rule`.
     pub fn insert(&mut self, rule: impl Into<String>, binding: FixBinding) {
-        self.bindings.insert(rule.into(), binding);
+        self.rules.entry(rule.into()).or_default().binding = Some(binding);
     }
 
     /// The rules with a fix, and how each is fixed, in the order of their ids.
     pub fn bindings(&self) -> impl Iterator<Item = (&str, &FixBinding)> {
-        self.bindings.iter().map(|(rule, b)| (rule.as_str(), b))
+        self.rules
+            .iter()
+            .filter_map(|(rule, planned)| Some((rule.as_str(), planned.binding.as_ref()?)))
     }
 
     /// How the findings of `rule` are fixed, if they are.
     pub fn get(&self, rule: &str) -> Option<&FixBinding> {
-        self.bindings.get(rule)
+        self.rules.get(rule)?.binding.as_ref()
     }
 }
 
