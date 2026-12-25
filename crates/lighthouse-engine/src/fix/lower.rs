@@ -29,6 +29,7 @@ use super::{
     scan::Containers,
 };
 
+mod host;
 mod imports;
 mod load_order;
 mod relocate;
@@ -227,10 +228,11 @@ impl<'a> Lowerer<'a> {
                 let range = LineIndex::new(&source)
                     .range(*span)
                     .ok_or_else(|| format!("{}: span is outside the file", file.display()))?;
+                let text = self.hosted(file, &source, &range, text)?.into_owned();
                 Ok(vec![TextEdit {
                     file: file.clone(),
                     range,
-                    text: text.clone(),
+                    text,
                     rank: 0,
                 }])
             }
