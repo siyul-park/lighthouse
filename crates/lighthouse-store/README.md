@@ -1,26 +1,10 @@
 # lighthouse-store
 
-The SQLite store: findings, judgments, signals and records. Layer L3. Never: engine.
+Remembers: the judgments in a log that is committed, and in a local SQLite database what checks saw and what sessions said. It does not know the engine.
 
-The quality store: findings with their history in a local SQLite cache, and the judgments, suppressions and revisions on them in a committed, append-only judgment log.
+- `Store` opens both, records a run and answers queries.
+- `.lighthouse/judgments.jsonl` is the only record of a judgment. Lines are only added, only by `Store`, under its lock.
+- `.lighthouse/lighthouse.db` can be deleted. A database with another schema version is emptied; there are no migrations.
+- `Standing` says whether a judgment holds for a finding ([What a judgment does](../../docs/judgments.md#what-a-judgment-does)).
 
-**Depends on:** `lighthouse-model`, `lighthouse-protocol`.
-
-## Entry points
-
-- `Store`: open, record a run, query findings.
-- `FindingRecord`, `Standing`, `StatusFilter`: a finding and whether a judgment stands on it.
-- `NewJudgment`, `JudgmentRecord`, `SuppressionRecord`: what is recorded.
-- `Records`: what the log (`.lighthouse/judgments.jsonl`) holds.
-- `descriptors()`: schemas of the log records.
-
-## Invariants
-
-- The log is the only record of a judgment; the database (`.lighthouse/lighthouse.db`) holds what runs saw, not the judgments. One schema, no migrations: a database of another version is emptied, and what runs saw is gathered again.
-- The log is append-only and committed with `merge=union`, so branches merge cleanly. Only `Store` writes it, under its write lock; `git` takes no lock.
-- A judgment stands only under the meaning version it was given under; errors are never hidden by a judgment.
-- Labels for learning: `fail` is positive, `pass` and `notApplicable` are negative, a `fail` kept by a suppression is its own target, an unjudged finding has none.
-
-## Tests
-
-`crates/lighthouse-store/tests/it`; `cargo test -p lighthouse-store`. Memory model in [docs/architecture.md](../../docs/architecture.md#memory-findings-judgments-and-the-feedback-loop).
+Tests: `cargo test -p lighthouse-store`.

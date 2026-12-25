@@ -1,16 +1,12 @@
 # testing
 
-The bundled declarative plugin of the testing rules: the public boundary, test organization and evidence. Its pack `testing` is in `rules/testing`, with the source map of its rules (`sources.yaml`) and the labels the local models learn from (`labels/`); the code that runs its checks is in `lighthouse-checks`.
+The pack `testing`: what a test goes through, how tests are organized, and what they prove. It is compiled into the binary and has no code of its own; the checks run in
+[lighthouse-checks](../../crates/lighthouse-checks/README.md). The rules are listed in [Rules](../../docs/rules.md).
 
-**Layer.** Bundled: it has no process, the binary embeds `rules/` and compiles the checks in.
+- `rules/testing/pack.yaml` lists the sections and their rules.
+- `rules/testing/sources.yaml` says for each sentence the rules came from which rule covers it and which section of the [principles](../../docs/principles) gives the reason.
+- `labels/<rule>.tsv` holds reviewed findings, by which `lighthouse rule eval` measures the rule.
 
-## Entry points
+A `uid` never changes: findings and judgments hang on it.
 
-- `lighthouse-plugin.toml`: the manifest; `catalog = "rules"` names the catalog.
-- `rules/testing/pack.yaml`: the pack and its sections.
-- `rules/testing/sources.yaml`: the sentences the rules came from, each with its rules and the principles section that gives the reason, or why it has none.
-- `labels/<name>.tsv`: reviewed findings per rule.
-
-## Invariants
-
-- Rule ids (`testing/<name>`) and uids never change.
+Tests: `lighthouse rule test 'testing/*'`.

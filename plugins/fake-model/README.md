@@ -1,21 +1,12 @@
 # fake-model
 
-A deterministic, offline model for tests and examples: a real plugin by manifest, and a `command` provider.
+A model for tests that needs no network and always answers alike: code that names `maybe_bad` breaks the rule, code that names `maybe_good` does not, anything else is unsure. The tests of models rest on this.
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. Built by `lighthouse-test-support` for the tests; not part of `make plugins`.
+| Started as | Is |
+| --- | --- |
+| `fake-model` | a plugin that classifies and trains |
+| `fake-model command` | a program that reads one System One request; each run adds a mark to the file `calls` |
+| `fake-model weak` | a program that always answers 0.5, as fenced text in a JSON envelope |
+| `fake-model fail` | a program that fails |
 
-## Entry points
-
-- No arguments: a plugin speaking the protocol (`classify`, `train`, which keeps what it was given in the directory it is told).
-- `command`: reads a System One body on stdin, prints the answer, and appends a mark to the file `calls` per run.
-- `weak`: answers 0.5 in an envelope, as fenced text.
-- `fail`: exits with an error.
-
-## Invariants
-
-- The answer follows the source of the subject: `maybe_bad` is surely a violation, `maybe_good` surely not, anything else unsure. Tests rely on this; changing it breaks the model, eval and train tests.
-- It stays a plugin with a manifest, not a test-support shortcut, so tests go through discovery, the handshake and the same protocol as a real model.
-
-## Tests
-
-No tests of its own; used by `crates/lighthouse-cli/tests/it/models.rs` and `models_plugin.rs`; `cargo test -p lighthouse-cli`.
+It is a real plugin with a manifest, so that tests take the same way as with a real model. `lighthouse-test-support` builds it; `make plugins` does not.

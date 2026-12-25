@@ -62,14 +62,6 @@ simplify the affected design until its scope reaches a fixed point
 5. **Restart.** After a structural change to ownership, control flow, interfaces, abstractions or
    package boundaries, go back to Top Down.
 
-```text
-Top Down → Bottom Up → Simplify
-    ↑                     │
-    └── structural change ┘
-          │
-          └── no change → Validate
-```
-
 Stop when a complete pass finds no further safe structural improvement within the scope. In
 repository-wide work, review the file, package and module levels, and record the contract or
 evidence that blocks each meaningful candidate.
@@ -80,15 +72,14 @@ evidence that blocks each meaningful candidate.
 2. Inspect the final diff as a reviewer and search for obsolete symbols and documents.
 3. Run the smallest check that can falsify the change, then `make fast`. Run `make ci` before a
    merge.
-4. Run the package, race, coverage and architecture checks that apply. A generated document that is
-   stale is a failure of `make docs`, not of a test.
+4. Run the package, race, coverage and architecture checks that apply.
 5. Measure when structure can change a measured cost.
 6. Skip a check only when it does not apply, and report the reason.
 
 ## Change a rule
 
 Edit the rule's YAML, run `lighthouse rule test <id>`, then `lighthouse docs generate --reference`. A change of
-requirement, severity, scope or params starts a new [meaning version](architecture.md#meaning-version).
+requirement, severity, scope or params expires the judgments of the rule: it has a new [meaning](rule-pipeline.md#what-a-rule-means).
 
 ## Report
 

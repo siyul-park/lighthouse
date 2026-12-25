@@ -1,27 +1,9 @@
 # lighthouse-plugin
 
-The plugin SPI (traits, manifests) and the Registry. Layer L1. Never: spec and config.
+The traits a plugin implements, `Plugin`, `LanguageProvider`, `Checker`, `Fixer` and `CelLibrary`, and the `Registry` that holds them. It knows neither rules nor configuration.
 
-The in-process plugin SPI: the traits and the registry through which rules, fixers, language providers and models enter the host.
+- The bundled packs implement the traits directly, plugin processes through [rpc](../lighthouse-rpc/README.md). Nobody behind the registry can tell them apart.
+- An id starts with the name of its plugin and is registered once.
+- `Models` is how a check asks a model. `FAIL_AT` is the one place that says from which probability on a subject fails.
 
-**Depends on:** `lighthouse-model`, `lighthouse-process`, `lighthouse-protocol`.
-
-## Entry points
-
-- `Plugin`, `Checker`, `LanguageProvider`: the traits a plugin implements (bundled code in checks, processes through rpc).
-- `Fixer`: fix proposals.
-- `Registry`, `plugin_of`: registration and lookup.
-- `Memo`: values the rules of one run share.
-- `Notices`: what a rule tells the user besides its findings.
-- `ModelClient`, `Models`, `Ask`, `Settle`, `decide`: asking models and settling their answers.
-
-## Invariants
-
-- Every id is prefixed `<plugin>/` and registered once.
-- It re-exports only the model API types (`SystemOneRequest`, `Question`, `RuleRef`, ...), never the language wire; wire to model conversion belongs to rpc.
-- `fails` and `FAIL_AT` (0.9) are the one policy that turns a model's probability of failing into a judgment (at or above the bound it fails the subject, else it abstains); checks, engine and ml all call them.
-- A plugin is a contract boundary, not a process boundary: see [docs/architecture.md](../../docs/architecture.md#plugin-kinds-and-manifests).
-
-## Tests
-
-`crates/lighthouse-plugin/tests/it`; `cargo test -p lighthouse-plugin`.
+Tests: `cargo test -p lighthouse-plugin`.
