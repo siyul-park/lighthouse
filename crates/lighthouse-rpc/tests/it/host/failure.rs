@@ -242,6 +242,19 @@ fn a_plugin_that_dies_during_initialize_is_incomplete_not_a_config_error() {
 }
 
 #[test]
+fn a_plugin_whose_program_cannot_start_is_refused_at_start() {
+    let fake = Fake::new("ok");
+    std::fs::remove_file(fake.path().join("plugin.sh")).unwrap();
+
+    let error = fake.connect(T).err().unwrap();
+
+    assert!(
+        matches!(&error, lighthouse_rpc::Error::Plugin { reason, .. } if reason.contains("cannot start")),
+        "{error}"
+    );
+}
+
+#[test]
 fn rpc_plugin_revive() {
     let fake = Fake::new("crash");
     let plugin = fake.connect(T).unwrap();

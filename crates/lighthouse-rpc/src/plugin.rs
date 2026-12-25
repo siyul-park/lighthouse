@@ -75,19 +75,21 @@ impl RpcPlugin {
             .map(|(base, identity)| Kept::of(base, id, identity));
         // A provider that cannot be identified is one no other start is.
         let digest = identity.unwrap_or_else(unique);
+        let mut client = Client::new(found, root, timeout, env, params.clone());
         if let Some(result) = kept.as_ref().and_then(Kept::read) {
-            let client = Client::lazy(found, root, timeout, env, params, result.clone());
+            client.expect(result.clone());
             return Self::from_result(found, (root, digest), timeout, client, result);
         }
-        let mut client = Client::spawn(found, root, timeout, env).map_err(failed)?;
-        let result: wire::InitializeResult = client
-            .call(wire::INITIALIZE, params.clone())
-            .map_err(|reason| crate::Error::Unavailable {
-                id: id.to_owned(),
-                reason,
-                notices: client.drain_stderr(),
-            })?;
-        client.restartable(found, root, env, (params, result.clone()));
+        client.start().map_err(failed)?;
+        let result: wire::InitializeResult =
+            client
+                .call(wire::INITIALIZE, params)
+                .map_err(|reason| crate::Error::Unavailable {
+                    id: id.to_owned(),
+                    reason,
+                    notices: client.drain_stderr(),
+                })?;
+        client.expect(result.clone());
         let plugin = Self::from_result(found, (root, digest), timeout, client, result.clone())?;
         if let Some(kept) = &kept {
             kept.write(&result);

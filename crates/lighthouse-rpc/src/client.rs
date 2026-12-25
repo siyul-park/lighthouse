@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
-        Arc, Condvar, Mutex,
+        Arc, Condvar, Mutex, OnceLock,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
     thread,
@@ -48,108 +48,72 @@ struct Stderr {
 /// A plugin process spoken to over stdio. Calls are serialized; once the
 /// process crashes, times out or sends something malformed its whole process
 /// group is killed and every later call fails with the original reason. The
-/// process of a client made by [`lazy`](Self::lazy) starts at its first call.
+/// process starts at the first call, unless [`start`](Self::start) started it
+/// before.
 pub(crate) struct Client {
     plugin: String,
     timeout: Duration,
     session: Mutex<Slot>,
     stderr: Arc<Captured>,
-    /// What starts the process again, once the host holds its answer to
-    /// `initialize`.
-    restart: Option<Idle>,
+    found: Found,
+    cwd: PathBuf,
+    env: Vec<(String, String)>,
+    params: wire::InitializeParams,
+    /// The answer to `initialize` the host holds: every process started at a
+    /// call has to give it.
+    expected: OnceLock<wire::InitializeResult>,
 }
 
 /// Where the process of a client stands.
 enum Slot {
-    /// Not started yet: what starting it needs.
-    Idle(Box<Idle>),
+    /// Not started yet.
+    Idle,
     Up(Session),
     /// Gone, or never came up, and why.
     Down(String),
 }
 
-/// What starts a process that was put off, and what it must answer.
-#[derive(Clone)]
-struct Idle {
-    found: Found,
-    cwd: PathBuf,
-    env: Vec<(String, String)>,
-    params: wire::InitializeParams,
-    /// The answer the host already holds, from an earlier start.
-    expected: wire::InitializeResult,
-}
-
 impl Client {
-    pub(crate) fn spawn(
-        found: &Found,
-        cwd: &Path,
-        timeout: Duration,
-        env: &[(String, String)],
-    ) -> Result<Self, String> {
-        let stderr = Arc::new(Captured::default());
-        let session = launch(found, cwd, env, &stderr)?;
-        Ok(Self {
-            plugin: found.id().to_owned(),
-            timeout,
-            session: Mutex::new(Slot::Up(session)),
-            stderr,
-            restart: None,
-        })
-    }
-
-    /// The client that can start its process again as `params` and `expected`
-    /// say: what [`revive`](Self::revive) needs of a client that started at
-    /// once.
-    pub(crate) fn restartable(
-        &mut self,
-        found: &Found,
-        cwd: &Path,
-        env: &[(String, String)],
-        (params, expected): (wire::InitializeParams, wire::InitializeResult),
-    ) {
-        self.restart = Some(Idle {
-            found: found.clone(),
-            cwd: cwd.to_owned(),
-            env: env.to_vec(),
-            params,
-            expected,
-        });
-    }
-
-    /// Makes a plugin that is gone start again at its next call. One that is
-    /// up, or waiting for its first call, is left as it is.
-    pub(crate) fn revive(&self) {
-        let Some(restart) = &self.restart else { return };
-        if let Ok(mut slot) = self.session.lock()
-            && matches!(*slot, Slot::Down(_))
-        {
-            *slot = Slot::Idle(Box::new(restart.clone()));
-        }
-    }
-
-    /// A client whose process starts at the first call, and answers
-    /// `initialize` as `expected` says it did when the host last asked.
-    pub(crate) fn lazy(
+    pub(crate) fn new(
         found: &Found,
         cwd: &Path,
         timeout: Duration,
         env: &[(String, String)],
         params: wire::InitializeParams,
-        expected: wire::InitializeResult,
     ) -> Self {
-        let idle = Idle {
+        Self {
+            plugin: found.id().to_owned(),
+            timeout,
+            session: Mutex::new(Slot::Idle),
+            stderr: Arc::new(Captured::default()),
             found: found.clone(),
             cwd: cwd.to_owned(),
             env: env.to_vec(),
             params,
-            expected,
-        };
-        Self {
-            plugin: found.id().to_owned(),
-            timeout,
-            session: Mutex::new(Slot::Idle(Box::new(idle.clone()))),
-            stderr: Arc::new(Captured::default()),
-            restart: Some(idle),
+            expected: OnceLock::new(),
+        }
+    }
+
+    /// Starts the process now and leaves `initialize` to the caller: what a
+    /// host that holds no answer yet does.
+    pub(crate) fn start(&mut self) -> Result<(), String> {
+        let session = self.launch()?;
+        self.session = Mutex::new(Slot::Up(session));
+        Ok(())
+    }
+
+    /// Holds every process started from now on to `answer`.
+    pub(crate) fn expect(&self, answer: wire::InitializeResult) {
+        let _ = self.expected.set(answer);
+    }
+
+    /// Makes a plugin that is gone start again at its next call. One that is
+    /// up, or waiting for its first call, is left as it is.
+    pub(crate) fn revive(&self) {
+        if let Ok(mut slot) = self.session.lock()
+            && matches!(*slot, Slot::Down(_))
+        {
+            *slot = Slot::Idle;
         }
     }
 
@@ -169,10 +133,8 @@ impl Client {
             .session
             .lock()
             .map_err(|_| "client poisoned".to_owned())?;
-        if matches!(*guard, Slot::Idle(_))
-            && let Slot::Idle(idle) = std::mem::replace(&mut *guard, Slot::Down(String::new()))
-        {
-            *guard = match self.bring_up(&idle) {
+        if matches!(*guard, Slot::Idle) {
+            *guard = match self.bring_up() {
                 Ok(session) => Slot::Up(session),
                 Err(reason) => Slot::Down(reason),
             };
@@ -180,7 +142,7 @@ impl Client {
         let session = match &mut *guard {
             Slot::Up(session) => session,
             Slot::Down(reason) => return Err(reason.clone()),
-            Slot::Idle(_) => return Err(self.say("did not start")),
+            Slot::Idle => return Err(self.say("did not start")),
         };
         match self.exchange(session, method, params) {
             Ok(result) => Ok(result),
@@ -199,16 +161,20 @@ impl Client {
         }
     }
 
+    fn launch(&self) -> Result<Session, String> {
+        launch(&self.found, &self.cwd, &self.env, &self.stderr)
+    }
+
     /// Starts the process of an idle client and has it answer `initialize`.
-    fn bring_up(&self, idle: &Idle) -> Result<Session, String> {
-        let mut session = launch(&idle.found, &idle.cwd, &idle.env, &self.stderr)?;
+    fn bring_up(&self) -> Result<Session, String> {
+        let mut session = self.launch()?;
         let answered = self.exchange::<_, wire::InitializeResult>(
             &mut session,
             wire::INITIALIZE,
-            idle.params.clone(),
+            self.params.clone(),
         );
         let reason = match answered {
-            Ok(answer) if answer == idle.expected => return Ok(session),
+            Ok(answer) if Some(&answer) == self.expected.get() => return Ok(session),
             Ok(_) => self.say(
                 "answers `initialize` differently than when it was cached; delete the cache \
                  directory and run again",
