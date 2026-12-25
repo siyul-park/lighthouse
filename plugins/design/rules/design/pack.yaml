@@ -15,7 +15,7 @@ spec:
       intro: >-
         Design minimizes conceptual surface while keeping responsibility and
         ownership boundaries explicit.
-      rules: [single-responsibility, meaningful-separation, no-conjoined-modules, no-duplication, prefer-reuse, general-extraction, module-layout]
+      rules: [single-responsibility, meaningful-separation, no-conjoined-modules, no-duplication]
     - name: dependency-direction
       title: Dependency Direction
       intro: >-
@@ -28,7 +28,7 @@ spec:
         Function structure should make meaningful behavior reusable and
         readable, not merely make functions smaller. Structural metrics are
         review signals, not proof of a design violation.
-      rules: [complexity, no-single-line-bodies, coupling, abstraction-level, signature-size, no-private-types, narrow-inputs, prefer-method, feature-envy, module-placement, file-placement, no-unused-symbol, no-redundant-symbol, no-speculative-generality]
+      rules: [complexity, no-single-line-bodies, coupling, abstraction-level, signature-size, no-private-types, narrow-inputs, prefer-method, feature-envy, module-placement, no-unused-symbol, no-redundant-symbol, no-speculative-generality]
     - name: naming
       title: Naming
       intro: >-
@@ -41,7 +41,7 @@ spec:
         Public APIs are stable contracts: expose the minimum caller-facing
         abstraction and keep implementation state, and the ownership of mutable
         state and resources, behind its owner.
-      rules: [constructor-validation, optional-options, no-mutable-globals, no-reassigned-globals, state-owner, encapsulated-state, no-hybrid-type, resource-owner, scoped-borrows, stateless-layout, no-generated-edits, encapsulated-platform]
+      rules: [constructor-validation, optional-options, no-mutable-globals, no-reassigned-globals, state-owner, encapsulated-state, no-hybrid-type, resource-owner, scoped-borrows, no-generated-edits, encapsulated-platform]
     - name: concurrency
       title: Concurrency
       intro: >-

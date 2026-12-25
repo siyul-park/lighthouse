@@ -6,8 +6,11 @@ metadata:
   uid: dfc1cc9d-9c52-4716-8556-fdd16e4d5c0a
 spec:
   title: Reusable code does not depend on caller policy
-  context: General code must remain independent of its callers. A dependency on caller
-    policy or a specific lifecycle pulls unstable semantics into a reusable layer.
+  context: >-
+    General code must remain independent of its callers. A dependency on caller
+    policy or a specific lifecycle pulls unstable semantics into a reusable
+    layer. Code extracted for reuse states its own contract; moved as it is, it
+    takes the caller's policy with it.
   scope:
     subject: symbol
   languages:
@@ -15,9 +18,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Lower-level or reusable symbols SHOULD express their responsibility
-    in the most general form that fits it and SHOULD NOT depend on caller-specific
-    policy, types, lifecycle, or semantics.
+  requirement: >-
+    Reusable code SHOULD NOT depend on a caller's policy, types, lifecycle or
+    semantics.
   severity: warn
   check:
     type: model

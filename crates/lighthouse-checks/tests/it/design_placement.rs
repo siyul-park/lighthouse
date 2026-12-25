@@ -1,7 +1,7 @@
 //! The rules about where functions live: feature envy (a review candidate,
 //! so these tests read the `abstain` of the check) and the placement model of
-//! `design/module-placement`, `design/prefer-method` and
-//! `design/file-placement`, one answer per function.
+//! `design/module-placement` and `design/prefer-method`, one answer per
+//! function.
 
 use std::collections::BTreeMap;
 
@@ -268,17 +268,11 @@ fn feature_envy_skips_entry_points_and_wiring() {
 }
 
 const MODULE: &str = "design/module-placement";
-const FILE: &str = "design/file-placement";
 const METHOD: &str = "design/prefer-method";
 
 /// The functions `design/module-placement` puts to a model.
 fn moves(w: &World) -> Vec<String> {
     selected(w, MODULE, "symbol")
-}
-
-/// The functions `design/file-placement` puts to a model.
-fn misfiled(w: &World) -> Vec<String> {
-    selected(w, FILE, "symbol")
 }
 
 /// Gives `f` parameters of the types in `modules` (`module::Name`).
@@ -317,8 +311,6 @@ fn cloner(names: &[&str]) -> (World, Symbol) {
 fn placement_moves_a_function_that_uses_only_one_other_module() {
     let (w, _) = cloner(&["array", "map", "struct"]);
     assert_eq!(moves(&w), ["clone"]);
-    // One finding for the symbol: every finer rule is silent.
-    assert!(misfiled(&w).is_empty());
     assert!(w.check(METHOD, json!({})).is_empty());
     assert!(w.check("design/top-down-order", json!({})).is_empty());
 }
@@ -443,43 +435,4 @@ fn placement_keeps_a_function_whose_signature_names_its_own_type() {
     w.edge(ReferenceKind::Call, &total, &clone);
     takes(&mut w, &clone, &["interp::Store", "types::Value"]);
     assert!(moves(&w).is_empty());
-}
-
-#[test]
-fn placement_selects_a_misfiled_helper_by_file_only() {
-    let mut w = World::default();
-    let total = w.func("m", "total", "m/a.ucm");
-    w.summarize(&total, 4, &[]);
-    w.private(&total);
-    for name in ["first", "second", "third"] {
-        let used = w.func("m", name, "m/b.ucm");
-        w.edge(ReferenceKind::Call, &total, &used);
-    }
-    let run = w.func("m", "run", "m/c.ucm");
-    w.edge(ReferenceKind::Call, &run, &total);
-    assert_eq!(misfiled(&w), ["total"]);
-    assert!(moves(&w).is_empty());
-    // A wrong file is no level: the order of the function is still judged.
-    assert!(w.check("design/top-down-order", json!({})).is_empty());
-
-    // Every caller sits beside it: it lives with what it serves.
-    w.symbols.iter_mut().find(|s| s.id == run.id).unwrap().file = "m/a.ucm".into();
-    assert!(misfiled(&w).is_empty());
-}
-
-#[test]
-fn placement_selects_a_helper_that_uses_the_members_of_one_type_of_another_file() {
-    let mut w = World::default();
-    let store = w.symbol("m", "Store", SymbolKind::Type, "m/b.ucm");
-    let total = w.func("m", "total", "m/a.ucm");
-    w.summarize(&total, 4, &[]);
-    w.private(&total);
-    for name in ["first", "second", "third"] {
-        let field = w.member(&store, name, SymbolKind::Field, "m/b.ucm");
-        w.edge(ReferenceKind::Read, &total, &field);
-    }
-    let run = w.func("m", "run", "m/c.ucm");
-    w.edge(ReferenceKind::Call, &run, &total);
-
-    assert_eq!(misfiled(&w), ["total"]);
 }

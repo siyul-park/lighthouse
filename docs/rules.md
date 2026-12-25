@@ -14,12 +14,9 @@ Language-neutral rules for structure, naming, APIs, ownership, errors and commen
 Design minimizes conceptual surface while keeping responsibility and ownership boundaries explicit. [Why](principles/design.md#principles)
 
 - A symbol SHOULD have one coherent responsibility and a narrow contract; a symbol with too many public methods SHOULD be reviewed for multiple reasons to change. ([`design/single-responsibility`](rules/design/single-responsibility.md))
-- A module SHOULD be separate from its users only when it provides an independent responsibility, invariant, lifecycle, or reusable abstraction. ([`design/meaningful-separation`](rules/design/meaningful-separation.md), *unchecked*)
+- A module SHOULD be separate from its users only if it has its own responsibility, invariant, lifecycle or reusable abstraction. ([`design/meaningful-separation`](rules/design/meaningful-separation.md), *unchecked*)
 - A module SHOULD NOT be split from its parent when the two share private implementation and call each other. ([`design/no-conjoined-modules`](rules/design/no-conjoined-modules.md))
 - Semantically equivalent behavior SHOULD have one implementation and one owner. ([`design/no-duplication`](rules/design/no-duplication.md), *unchecked*)
-- Existing symbols and composition SHOULD be preferred over new layers, extension points, policy knobs, aliases, and parallel mechanisms unless a distinct contract requires them. ([`design/prefer-reuse`](rules/design/prefer-reuse.md), *unchecked*)
-- An extracted symbol SHOULD express a reusable responsibility in the most general form that fully fits it, without caller-specific policy or lifecycle. ([`design/general-extraction`](rules/design/general-extraction.md), *unchecked*)
-- A module's direct implementation files and its child modules SHOULD form one coherent abstraction level. ([`design/module-layout`](rules/design/module-layout.md))
 
 ### Dependency Direction
 
@@ -27,7 +24,7 @@ Dependency direction keeps stable, general code independent from specific policy
 
 - A module MUST NOT import a module of a higher layer, a peer of its own layer (`independent`) or a `forbidden` module. ([`design/layers`](rules/design/layers.md))
 - An interface SHOULD be defined at the point that consumes behavior, and SHOULD exist only when callers need to supply an implementation. ([`design/consumer-interfaces`](rules/design/consumer-interfaces.md), *unchecked*)
-- Lower-level or reusable symbols SHOULD express their responsibility in the most general form that fits it and SHOULD NOT depend on caller-specific policy, types, lifecycle, or semantics. ([`design/no-caller-dependency`](rules/design/no-caller-dependency.md), *unchecked*)
+- Reusable code SHOULD NOT depend on a caller's policy, types, lifecycle or semantics. ([`design/no-caller-dependency`](rules/design/no-caller-dependency.md), *unchecked*)
 
 ### Functions
 
@@ -43,7 +40,6 @@ Function structure should make meaningful behavior reusable and readable, not me
 - A private function that takes or uses a type and is called only by its methods SHOULD be a method of that type. ([`design/prefer-method`](rules/design/prefer-method.md))
 - A function SHOULD live with the type whose behavior it mainly uses. ([`design/feature-envy`](rules/design/feature-envy.md))
 - A function SHOULD live in the module whose symbols it principally uses; it SHOULD NOT stay in a module it uses nothing of merely by historical accident. ([`design/module-placement`](rules/design/module-placement.md), *unchecked*)
-- A function SHOULD live in the file of the declarations it principally uses. ([`design/file-placement`](rules/design/file-placement.md), *unchecked*)
 - An unused private symbol of a checked kind (`symbols`) MUST be removed, unless it is a fixture, an entry point or implemented elsewhere. ([`design/no-unused-symbol`](rules/design/no-unused-symbol.md))
 - A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed. ([`design/no-redundant-symbol`](rules/design/no-redundant-symbol.md))
 - A symbol SHOULD NOT expose generic options, extension points, aliases, or parallel mechanisms without a distinct contract and a current use that needs them. ([`design/no-speculative-generality`](rules/design/no-speculative-generality.md), *unchecked*)
@@ -75,7 +71,6 @@ Public APIs are stable contracts: expose the minimum caller-facing abstraction a
 - A type SHOULD NOT mix behavior-bearing object responsibilities with unrelated data-transfer structure. ([`design/no-hybrid-type`](rules/design/no-hybrid-type.md), *unchecked*)
 - A resource SHOULD have one owner that releases it exactly once on every exit path. ([`design/resource-owner`](rules/design/resource-owner.md), *unchecked*)
 - A borrowed value SHOULD NOT escape the lifetime or ownership boundary that makes its referent valid. ([`design/scoped-borrows`](rules/design/scoped-borrows.md), *unchecked*)
-- A layout or presentation declaration SHOULD NOT own mutable application state that belongs to its model or controller. ([`design/stateless-layout`](rules/design/stateless-layout.md), *unchecked*)
 - Generated files MUST be changed through their generator or source definition, not by editing generated output directly. ([`design/no-generated-edits`](rules/design/no-generated-edits.md), *unchecked*)
 - Platform-specific behavior SHOULD be isolated behind a narrow interface or implementation boundary. ([`design/encapsulated-platform`](rules/design/encapsulated-platform.md), *unchecked*)
 
@@ -127,12 +122,11 @@ Test structure should provide one obvious owner for each public contract and kee
 - A public symbol that no test uses SHOULD get a top-level owner test. ([`testing/no-missing-owner`](rules/testing/no-missing-owner.md))
 - A public symbol MUST NOT have multiple semantic owner test functions. ([`testing/no-duplicate-owner`](rules/testing/no-duplicate-owner.md))
 - A test SHOULD assert with the assertion library its module uses (`libraries`), not compare and fail by hand. ([`testing/standard-assertions`](rules/testing/standard-assertions.md))
-- A test case SHOULD specify one behavior and contain the actions and assertions that establish that behavior. ([`testing/behavior-cases`](rules/testing/behavior-cases.md), *unchecked*)
+- Each distinct behavior SHOULD have its own named test case. ([`testing/behavior-cases`](rules/testing/behavior-cases.md), *unchecked*)
 - Assertions that belong to a scenario SHOULD be inside that scenario’s test case; setup outside cases SHOULD only establish shared preconditions. ([`testing/case-assertions`](rules/testing/case-assertions.md), *unchecked*)
 - A test level SHOULD use either data-driven table cases or individually named scenario cases, not a mixture for the same behavior. ([`testing/consistent-case-style`](rules/testing/consistent-case-style.md))
 - Nested test cases SHOULD be limited to two levels: a test function and its direct cases. ([`testing/max-case-depth`](rules/testing/max-case-depth.md))
 - Tests of the same behavior with different inputs SHOULD use a named table of inputs and expected outputs. ([`testing/prefer-table`](rules/testing/prefer-table.md), *unchecked*)
-- Each behaviorally distinct scenario SHOULD have its own named case rather than being hidden inside a long test body. ([`testing/scenario-cases`](rules/testing/scenario-cases.md), *unchecked*)
 - Test table data SHOULD be literal and easy to inspect; complex generation and builders SHOULD NOT hide the input/output specification. ([`testing/simple-tables`](rules/testing/simple-tables.md), *unchecked*)
 - A test SHOULD make the production call and its asserted result visible; helpers SHOULD NOT hide the target call, result, or expected value. ([`testing/no-hidden-target`](rules/testing/no-hidden-target.md))
 - A test file MUST declare its fixtures (test types, constants, variables and the functions that build them without the test framework's handle) above its tests, and its test helpers (functions that take the test framework's handle and are called from tests) below the tests that use them. Fixtures keep the declaration-group order among themselves and sit next to the fixtures they compose. Its owner tests SHOULD follow the declaration order of their targets in the source file. ([`testing/file-layout`](rules/testing/file-layout.md))
@@ -154,9 +148,8 @@ Tests are reliable evidence, different test layers prove different facts, and va
 - A polling predicate SHOULD observe state without mutating it or consuming a one-shot result. ([`testing/pure-polling`](rules/testing/pure-polling.md), *unchecked*)
 - The condition passed to a polling function MUST NOT call an assertion; the test asserts after the condition holds. ([`testing/no-assertion-in-poll`](rules/testing/no-assertion-in-poll.md))
 - A test SHOULD NOT pass a failure message to an assertion call. ([`testing/no-assertion-message`](rules/testing/no-assertion-message.md), *unchecked*)
-- Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle, and compatibility dimensions of each public contract. ([`testing/contract-coverage`](rules/testing/contract-coverage.md), *unchecked*)
+- Tests SHOULD cover each public contract's success, failure, boundaries, ownership, lifecycle and compatibility, where they apply. ([`testing/contract-coverage`](rules/testing/contract-coverage.md), *unchecked*)
 - The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries. ([`testing/lowest-layer`](rules/testing/lowest-layer.md), *unchecked*)
-- Architecture-specific contracts SHOULD have evidence that exercises the relevant architecture boundary rather than only a generic success path. ([`testing/specific-evidence`](rules/testing/specific-evidence.md), *unchecked*)
 - Execution paths that implement one public contract SHOULD be tested for parity. ([`testing/path-parity`](rules/testing/path-parity.md), *unchecked*)
 - Golden tests SHOULD define expected low-level output independently of the implementation that produced it. ([`testing/independent-golden`](rules/testing/independent-golden.md), *unchecked*)
 - Tests SHOULD NOT be added solely to exercise implementation structure when they cannot establish an externally meaningful contract. ([`testing/no-structure-tests`](rules/testing/no-structure-tests.md), *unchecked*)

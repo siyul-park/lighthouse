@@ -724,9 +724,9 @@ fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them()
         shared,
         before.injections().len()
     );
-    // What it adds is the `where` and the four variables of the two model checks
-    // of the repository.
-    assert_eq!(is.len(), was.len() + 6);
+    // What it adds is the `where` and the variables of the one model check of
+    // the repository.
+    assert_eq!(is.len(), was.len() + 3);
     assert!(
         was.iter().all(|region| is.contains(region)),
         "a region the repository had is lost"

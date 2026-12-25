@@ -89,7 +89,7 @@ spec:
   - ref: principles/testing#organization
     text: "Different scenarios | Use one case per scenario, named for the behavior it states."
     rules:
-    - testing/scenario-cases
+    - testing/behavior-cases
   - ref: principles/testing#organization
     text: "Similar cases | Merge cases that specify the same behavior into one case or one table."
     rules:
@@ -203,7 +203,7 @@ spec:
   - ref: principles/testing#evidence
     text: "Architecture-specific contracts MUST have architecture-specific evidence."
     rules:
-    - testing/specific-evidence
+    - testing/contract-coverage
   - ref: workflow#validate
     text: "Generated output and documentation freshness are repository gates, not test-completeness rules."
     omitted: "a step of the workflow, not a property of code"

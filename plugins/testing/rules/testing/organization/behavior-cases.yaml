@@ -5,9 +5,11 @@ metadata:
   name: testing/behavior-cases
   uid: c8fa02e4-f183-45a5-9f89-557291b9c540
 spec:
-  title: Each test case specifies one behavior
-  context: A test that mixes unrelated behaviors is hard to interpret when it fails.
-    Fixtures and setup may be shared, but a case should state one outcome.
+  title: Each behavior has its own test case
+  context: >-
+    A test that mixes unrelated behaviors is hard to interpret when it fails; a
+    named case says which part of the contract failed. Fixtures and setup may be
+    shared, but a case should state one outcome.
   scope:
     subject: test
     tests: only
@@ -17,8 +19,8 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A test case SHOULD specify one behavior and contain the actions and
-    assertions that establish that behavior.
+  requirement: >-
+    Each distinct behavior SHOULD have its own named test case.
   severity: warn
   check:
     type: model
@@ -299,3 +301,45 @@ spec:
           store.close();
           expect(store.opened).toBe(false);
         });
+  - name: python-unrelated-scenarios-in-one-table
+    language: python
+    kind: invalid
+    files:
+    - path: test_sample.py
+      body: |
+        import pytest
+
+        from sample import get
+
+
+        @pytest.mark.parametrize(
+            ("text", "want"),
+            [("", 0), ("a", 1), ("dir/", "error"), ("é", 1)],
+        )
+        def test_get(text: str, want: object) -> None:
+            if want == "error":
+                with pytest.raises(ValueError):
+                    get(text)
+            else:
+                assert get(text) == want
+    expect:
+    - line: 6
+  - name: python-named-scenarios
+    language: python
+    kind: valid
+    files:
+    - path: test_sample.py
+      body: |
+        import pytest
+
+        from sample import get
+
+
+        @pytest.mark.parametrize(("text", "want"), [("", 0), ("a", 1)])
+        def test_get_counts_characters(text: str, want: int) -> None:
+            assert get(text) == want
+
+
+        def test_get_rejects_a_path() -> None:
+            with pytest.raises(ValueError):
+                get("dir/")
