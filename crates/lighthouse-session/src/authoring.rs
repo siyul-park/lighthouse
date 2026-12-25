@@ -111,6 +111,10 @@ pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) ->
     let text = files
         .get(&file_name(name))
         .ok_or_else(|| format!("`{id}` is not a local rule of this project"))?;
+    // The version replaced is the one on disk now, which another writer may
+    // have put there while this one waited for the lock.
+    let local = Catalog::from_local(files.clone(), session.comp.cel())?;
+    let session = &session.with_local(Some(local))?;
     let uid = parse(text)?
         .pointer("/metadata/uid")
         .cloned()

@@ -172,6 +172,32 @@ fn a_model_rule_is_undecided_and_implies_nothing() {
 }
 
 #[test]
+fn a_rule_a_model_decides_part_of_says_which_part() {
+    let dir = project("warn");
+    let mut abstaining = longer_than("quiet", 9);
+    abstaining["spec"]["check"]["abstain"] = json!("object.lines == 2");
+    let mut mixed = longer_than("mixed", 9);
+    mixed["spec"]["languages"] = json!({
+        "text": {},
+        "yaml": { "check": { "type": "model", "select": "file" } }
+    });
+
+    let abstaining = checked(dir.path(), Target::Document(abstaining));
+    let mixed = checked(dir.path(), Target::Document(mixed));
+
+    assert_eq!(
+        abstaining.reason.as_deref(),
+        Some(
+            "it reports nothing in the project at the project's params, and a model decides what its check leaves"
+        )
+    );
+    assert_eq!(
+        mixed.reason.as_deref(),
+        Some("a model decides part of it, and such a rule is not compared")
+    );
+}
+
+#[test]
 fn a_command_that_reports_nothing_leaves_the_rule_undecided() {
     let dir = project_with("warn", UNSANDBOXED);
     let mut quiet = again();

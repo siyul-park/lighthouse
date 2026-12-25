@@ -264,10 +264,12 @@ fn a_rule_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
         bound: 2,
         tests: false,
         hook: Some("Drop".to_owned()),
-        renderer: String::new(),
-        provider: String::new(),
-        tool: String::new(),
-        injected: String::new(),
+        provenance: Provenance {
+            renderer: String::new(),
+            provider: String::new(),
+            tool: String::new(),
+            injected: String::new(),
+        },
     };
     let shapes = enumerate(Language::Rust, RUST, 2);
     let mut base = 0;

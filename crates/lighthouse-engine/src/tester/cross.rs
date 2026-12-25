@@ -19,7 +19,7 @@ use lighthouse_spec::{Example, Rule};
 use serde_json::{Map, Value};
 use similar::TextDiff;
 
-use super::{RuleTester, rules_config};
+use super::{RuleTester, extends, rules_config};
 use crate::{Engine, ModelOptions, Run};
 
 /// A finding of a rule other than the one the example is of.
@@ -68,7 +68,7 @@ impl RuleTester<'_> {
         let config = rules_config(
             &registry,
             &rules,
-            &self.extends(&example.language),
+            &extends(self.catalog, &example.language),
             &example.attributes,
         )?;
         Ok(Engine::new(registry, config, self.catalog, dir)

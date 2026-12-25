@@ -5,7 +5,7 @@ use lighthouse_session::{Extended, Session, ensure_extends};
 use serde_json::{Value, json};
 
 use crate::fixture::kim;
-use crate::fixture::{canonical, project, read, session};
+use crate::fixture::{canonical, project, read, session, write};
 
 /// A rule that fails files with a `.log` name; `suffix` is what its
 /// invalid example is called, which is what the tests change.
@@ -150,6 +150,50 @@ fn replace_rule() {
             .unwrap()
             .to_string()
             .contains("not a local rule")
+    );
+}
+
+#[test]
+fn replace_rule_tells_how_it_differs_from_the_version_on_disk() {
+    let dir = project("error");
+    // A project with rules of its own reads them as YAML, to compare them.
+    let plugins: Vec<String> = [
+        lighthouse_test_support::lang_yaml(),
+        lighthouse_test_support::lang_toml(),
+    ]
+    .iter()
+    .map(|plugin| lighthouse_test_support::entry(plugin))
+    .collect();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(&format!(
+            "plugins = [{}]\nextends = [\"core/authoring\"]\n",
+            plugins.join(", ")
+        )),
+    );
+    let made = document("no-logs", "A log MUST NOT be committed.");
+    lighthouse_session::create_rule(&opened(dir.path()), made.clone(), &kim()).unwrap();
+    // Loaded before another writer's version, as a command that waits for
+    // the lock is.
+    let waiting = opened(dir.path());
+    let mut other = made.clone();
+    other["spec"]["check"]["where"] =
+        json!("object.path.endsWith(\".log\") || object.path.endsWith(\".txt\")");
+    other["spec"]["examples"] = json!([
+        { "name": "log", "language": "text", "kind": "invalid",
+          "files": [{ "path": "x.log", "body": "x" }], "expect": [{ "line": 1 }] },
+        { "name": "other", "language": "text", "kind": "valid",
+          "files": [{ "path": "x.md", "body": "x" }] }
+    ]);
+    lighthouse_session::replace_rule(&opened(dir.path()), other, &kim()).unwrap();
+
+    let replaced = lighthouse_session::replace_rule(&waiting, made, &kim()).unwrap();
+
+    assert!(
+        replaced.note.contains("no longer"),
+        "the version replaced reports more: {}",
+        replaced.note
     );
 }
 
