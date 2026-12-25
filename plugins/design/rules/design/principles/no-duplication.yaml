@@ -6,8 +6,10 @@ metadata:
   uid: 19652758-426a-448b-94f9-1450168c8faa
 spec:
   title: Behavior has one implementation
-  context: Duplicated behavior diverges as fixes accumulate. Prefer one implementation
-    when meaning and contract are the same; keep distinct behavior separate. Syntax
+  context: >-
+    Duplicated behavior diverges as fixes accumulate. Prefer one implementation
+    when meaning and contract are the same, whether it is a symbol of the
+    project or a function of a library; keep distinct behavior separate. Syntax
     similarity alone is not enough to require abstraction.
   scope:
     subject: symbol
@@ -282,3 +284,31 @@ spec:
         }
 
         function save(_name: string): void {}
+  - name: python-reimplements-stdlib
+    language: python
+    kind: invalid
+    files:
+    - path: text/words.py
+      body: |-
+        def count_words(text: str) -> int:
+            """Count the words in the text."""
+            n = 0
+            in_word = False
+            for ch in text:
+                if ch.isspace():
+                    in_word = False
+                elif not in_word:
+                    in_word = True
+                    n += 1
+            return n
+    expect:
+    - line: 1
+  - name: python-reuses-stdlib
+    language: python
+    kind: valid
+    files:
+    - path: text/words.py
+      body: |-
+        def count_words(text: str) -> int:
+            """Count the words in the text."""
+            return len(text.split())

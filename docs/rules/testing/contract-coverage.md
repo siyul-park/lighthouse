@@ -4,9 +4,9 @@
 
 `testing/contract-coverage` · test · info · model · go, python, rust, typescript
 
-*An untested boundary is unspecified behavior. Each applicable contract dimension needs evidence; the goal is completeness, not maximizing a percentage.*
+*An untested boundary is unspecified behavior. Each applicable contract dimension needs evidence, and a contract that a module, platform or backend boundary defines needs it across that boundary; the goal is completeness, not maximizing a percentage.*
 
-Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle, and compatibility dimensions of each public contract.
+Tests SHOULD cover each public contract's success, failure, boundaries, ownership, lifecycle and compatibility, where they apply.
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions
 

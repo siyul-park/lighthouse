@@ -6,8 +6,11 @@ metadata:
   uid: 4d83bc11-62c0-458e-a2e7-e2fc5297da81
 spec:
   title: Tests cover contract dimensions
-  context: An untested boundary is unspecified behavior. Each applicable contract
-    dimension needs evidence; the goal is completeness, not maximizing a percentage.
+  context: >-
+    An untested boundary is unspecified behavior. Each applicable contract
+    dimension needs evidence, and a contract that a module, platform or backend
+    boundary defines needs it across that boundary; the goal is completeness,
+    not maximizing a percentage.
   scope:
     subject: test
     tests: only
@@ -17,8 +20,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Tests SHOULD cover applicable success, failure, boundaries, ownership,
-    lifecycle, and compatibility dimensions of each public contract.
+  requirement: >-
+    Tests SHOULD cover each public contract's success, failure, boundaries,
+    ownership, lifecycle and compatibility, where they apply.
   severity: info
   check:
     type: model

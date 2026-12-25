@@ -4,7 +4,7 @@
 
 `design/no-duplication` · symbol · info · model · cel, go, python, rust, typescript
 
-*Duplicated behavior diverges as fixes accumulate. Prefer one implementation when meaning and contract are the same; keep distinct behavior separate. Syntax similarity alone is not enough to require abstraction.*
+*Duplicated behavior diverges as fixes accumulate. Prefer one implementation when meaning and contract are the same, whether it is a symbol of the project or a function of a library; keep distinct behavior separate. Syntax similarity alone is not enough to require abstraction.*
 
 Semantically equivalent behavior SHOULD have one implementation and one owner.
 

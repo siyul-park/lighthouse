@@ -46,7 +46,7 @@ spec:
   - ref: principles/design#principles
     text: "Shared functionality MUST be generalized when extracted; it MUST NOT be moved downward merely to relocate complexity."
     rules:
-    - design/general-extraction
+    - design/no-caller-dependency
   - ref: principles/design#file-order
     text: "Symbols with one owner and cohesive responsibility MUST share a file."
     rules:
@@ -81,7 +81,7 @@ spec:
   - ref: principles/design#principles
     text: "**Extend before adding.** A new symbol MUST NOT duplicate the role of an existing one: when an existing symbol owns the same or an overlapping responsibility, extend or generalize it instead. Prefer existing symbols and composition before adding layers, extension points, policy knobs, or parallel mechanisms."
     rules:
-    - design/prefer-reuse
+    - design/no-duplication
     - design/no-redundant-symbol
   - ref: principles/design#functions
     text: "Consider cyclomatic complexity with statement count and nesting depth."
@@ -110,7 +110,7 @@ spec:
     text: "A helper MUST be extracted only to remove semantic duplication, name reusable behavior or policy, isolate an abstraction level, or serve as a function value."
     rules:
     - design/no-redundant-symbol
-    - design/general-extraction
+    - design/no-caller-dependency
   - ref: principles/design#functions
     text: "A private helper SHOULD have at least two callers."
     rules:
@@ -135,7 +135,7 @@ spec:
   - ref: principles/design#principles
     text: "Direct implementation files and child modules SHOULD form one coherent abstraction level."
     rules:
-    - design/module-layout
+    - design/meaningful-separation
   - ref: principles/design#file-order
     text: "Declarations MUST be ordered for reading: callers before callees, related symbols adjacent, and cohesive implementations together."
     rules:
@@ -242,8 +242,7 @@ spec:
     - design/resource-owner
   - ref: principles/design#types-and-apis
     text: "Layout-only declarations MAY name private members but MUST NOT access runtime state."
-    rules:
-    - design/stateless-layout
+    omitted: "about the layout of a program in memory; no rule checks it"
   - ref: principles/design#types-and-apis
     text: "Shared mutable state MUST have one owner and one synchronization strategy."
     rules:

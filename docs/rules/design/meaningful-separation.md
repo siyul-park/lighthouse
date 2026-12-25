@@ -6,6 +6,6 @@
 
 *A small module with one user may be a real abstraction or merely that user’s implementation detail. Evaluate the contract and dependencies, not size alone.*
 
-A module SHOULD be separate from its users only when it provides an independent responsibility, invariant, lifecycle, or reusable abstraction.
+A module SHOULD be separate from its users only if it has its own responsibility, invariant, lifecycle or reusable abstraction.
 
 Derived from: Lighthouse, docs/principles/design.md#principles; Martin, Clean Code (2008), ch. 10 Single responsibility and cohesion

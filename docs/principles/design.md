@@ -89,10 +89,9 @@ resource is released exactly once; with two owners neither is responsible. An ow
 state behind its contract so that one place preserves the invariants and callers do not learn how
 the state is stored, and a type that both owns behavior and exposes unrelated data couples its
 callers to how it is built. A borrowed value that outlives the boundary that makes its referent
-valid points at state nobody owns, and a layout declaration that owns application state makes
-rendering order and reuse change behavior. Generated and platform code sit behind the mechanism that
-owns them because an edit elsewhere is lost at the next generation, and platform mechanics outside
-their owner leak into code that should run anywhere.
+valid points at state nobody owns. Generated and platform code sit behind the mechanism that owns
+them because an edit elsewhere is lost at the next generation, and platform mechanics outside their
+owner leak into code that should run anywhere.
 
 Rules: [Types and APIs](../rules.md#types-and-apis).
 

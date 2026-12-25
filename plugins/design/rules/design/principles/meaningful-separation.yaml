@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A module SHOULD be separate from its users only when it provides an
-    independent responsibility, invariant, lifecycle, or reusable abstraction.
+  requirement: >-
+    A module SHOULD be separate from its users only if it has its own
+    responsibility, invariant, lifecycle or reusable abstraction.
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/design.md#principles'

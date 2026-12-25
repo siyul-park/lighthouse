@@ -4,9 +4,9 @@
 
 `design/no-caller-dependency` · symbol · warn · model · go, python, rust, typescript
 
-*General code must remain independent of its callers. A dependency on caller policy or a specific lifecycle pulls unstable semantics into a reusable layer.*
+*General code must remain independent of its callers. A dependency on caller policy or a specific lifecycle pulls unstable semantics into a reusable layer. Code extracted for reuse states its own contract; moved as it is, it takes the caller's policy with it.*
 
-Lower-level or reusable symbols SHOULD express their responsibility in the most general form that fits it and SHOULD NOT depend on caller-specific policy, types, lifecycle, or semantics.
+Reusable code SHOULD NOT depend on a caller's policy, types, lifecycle or semantics.
 
 Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 
