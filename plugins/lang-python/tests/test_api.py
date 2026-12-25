@@ -33,6 +33,22 @@ class ApiTests(unittest.TestCase):
         )
         self.assertNotEqual(api.digest(None, "def f(:\n"), api.digest(None, "def g(:\n"))
 
+    def test_digest_empties_every_function_a_module_or_class_holds_and_leaves_the_tree(self):
+        nested = (
+            "if x:\n    def f():\n        BODY\nelse:\n    async def g():\n        BODY\n"
+            "try:\n    class C:\n        if y:\n            async def m(self):\n                BODY\n"
+            "except E:\n    def h():\n        BODY\nfinally:\n    pass\n"
+            "match z:\n    case 1:\n        def i():\n            BODY\n"
+            "class D:\n    class E:\n        def n(self):\n            BODY\n"
+        )
+        tree = ast.parse(nested.replace("BODY", "return 1"))
+        before = ast.dump(tree, include_attributes=True)
+
+        digest = api.digest(tree, "")
+
+        self.assertEqual(digest, api.digest(ast.parse(nested.replace("BODY", "pass")), ""))
+        self.assertEqual(before, ast.dump(tree, include_attributes=True))
+
     def test_comments_whitespace_and_docstrings_are_not_the_interface(self):
         def of(text):
             return api.digest(ast.parse(text), text)

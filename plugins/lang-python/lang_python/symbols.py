@@ -70,7 +70,7 @@ class FileDecls:
         self._ids: dict[str, Decl] = {}
         self.by_node: dict[int, Decl] = {}
         self.module_body: Decl | None = None
-        self.following = _docstrings_after(tree)
+        self.following = _docstrings_after(tree, {})
         _Collector(self).run()
 
     def member(self, owner: Decl, name: str) -> Decl | None:
@@ -142,6 +142,14 @@ def _decorator_names(node: ast.AST) -> list[str]:
 def has_decorator(node: ast.AST, last: str) -> bool:
     """Whether a def or class has a decorator whose last dotted name is `last`."""
     return any(name.rsplit(".", 1)[-1] == last for name in _decorator_names(node))
+
+
+def blocks(node: ast.AST) -> Iterator[tuple[str, list]]:
+    """The fields of a node that hold statements, or the handlers and cases that hold them, each with its list."""
+    for name in ("body", "orelse", "finalbody", "handlers", "cases"):
+        block = getattr(node, name, None)
+        if isinstance(block, list):
+            yield name, block
 
 
 def walk_flat(body: list[ast.stmt]) -> Iterator[ast.stmt]:
@@ -385,17 +393,16 @@ def _module_variable_kind(name: str, annotation: ast.expr | None) -> SymbolKind:
     return "var"
 
 
-def _docstrings_after(tree: ast.Module) -> dict[int, ast.stmt]:
-    """For each statement, the string statement right after it in its body: PEP 257's attribute docstring."""
-    found: dict[int, ast.stmt] = {}
-    for container in ast.walk(tree):
-        for name in ("body", "orelse", "finalbody"):
-            body = getattr(container, name, None)
-            if not isinstance(body, list):
-                continue
-            for before, after in zip(body, body[1:]):
-                if isinstance(before, ast.stmt) and isinstance(after, ast.stmt) and is_docstring(after):
-                    found[id(before)] = after
+def _docstrings_after(node: ast.AST, found: dict[int, ast.stmt]) -> dict[int, ast.stmt]:
+    """For each statement outside functions, the string statement right after it in its body: PEP 257's attribute
+    docstring. What a function body binds is no declaration, so its statements are not asked for."""
+    for _, block in blocks(node):
+        for before, after in zip(block, block[1:]):
+            if isinstance(after, ast.stmt) and is_docstring(after):
+                found[id(before)] = after
+        for child in block:
+            if not isinstance(child, FUNCTION_NODES):
+                _docstrings_after(child, found)
     return found
 
 
