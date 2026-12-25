@@ -605,3 +605,24 @@ fn reorder_does_not_take_a_function_that_names_the_type_after_impl() {
         "fn take(r: impl Into<Row>) {\n}\n\nconst LIMIT: u8 = 1;\n\nstruct Row;\n"
     );
 }
+
+#[test]
+fn reorder_keeps_a_type_with_the_impl_below_it_that_holds_a_hidden_member() {
+    let text =
+        "struct Row;\n\nimpl Row {\n    fn get() {}\n}\n\nconst B: u8 = 1;\n\nconst A: u8 = 2;\n";
+
+    let symbols = [("Row", 1, 1), ("Row.get", 4, 4), ("B", 7, 7), ("A", 9, 9)];
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("A"), id("B"), id("Row")],
+    };
+    let (sorted, left) = case(text, &symbols, vec![])
+        .holding(&[op], &["Row.get"])
+        .unwrap();
+
+    assert_eq!(
+        sorted,
+        "struct Row;\n\nimpl Row {\n    fn get() {}\n}\n\nconst A: u8 = 2;\n\nconst B: u8 = 1;\n"
+    );
+    assert!(left.concat().contains("hidden"), "{left:?}");
+}

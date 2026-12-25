@@ -94,6 +94,14 @@ fn a_fix_of_several_lines_in_a_quoted_yaml_scalar_is_refused() {
     refused(&yaml(text), "code.yaml", text, "starts inside a line");
 }
 
+/// A host that folds lines would join the statements a fix writes apart.
+#[test]
+fn a_fix_of_several_lines_in_a_folding_quoted_yaml_scalar_is_refused() {
+    let text = "code: \"package p\n\n  func Plain(a int) int { a++; return a }\"\n";
+
+    refused(&yaml(text), "code.yaml", text, "folds the lines");
+}
+
 #[test]
 fn a_fix_of_several_lines_in_a_toml_string_is_refused() {
     let text = "code = \"package p; func Plain() int { return 1 }\"\n";
@@ -286,4 +294,24 @@ fn a_program_of_a_host_file_is_the_one_of_the_language_the_file_is_in() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+/// A folded comment would swallow the declaration below it.
+#[test]
+fn lines_added_into_a_folded_yaml_block_are_refused() {
+    let text = "code: >\n  package p\n\n  func Plain() {}\n";
+    let enabled = "rules = { \"local/noted\" = \"error\" }\n";
+    let select = "select = \"$.documents[0]['code']\", language = \"go\"";
+    let yaml = lighthouse_test_support::lang_yaml();
+    let dir = configured(enabled, yaml, "code.yaml", select, text);
+    noted(&dir, "before(object)");
+
+    let out = lighthouse(dir.path())
+        .args(["check", "--no-store", "--fix", "--rule", "local/noted"])
+        .output()
+        .unwrap();
+
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(said.contains("folds the lines"), "{said}");
+    assert_eq!(read(&dir, "code.yaml"), text);
 }

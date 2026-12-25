@@ -309,6 +309,7 @@ fn with_example() -> (Project, Symbol, Symbol) {
                 regions: vec![Region {
                     language: "go".to_owned(),
                     example: true,
+                    folded: false,
                 }],
                 ..file("doc.md", false, false)
             },
@@ -430,10 +431,12 @@ fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_
             Region {
                 language: "rust".to_owned(),
                 example: false,
+                folded: false,
             },
             Region {
                 language: "python".to_owned(),
                 example: true,
+                folded: false,
             },
         ],
         ..file("doc.md", false, false)

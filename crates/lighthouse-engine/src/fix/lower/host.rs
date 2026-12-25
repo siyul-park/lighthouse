@@ -33,19 +33,30 @@ impl Lowerer<'_> {
         let declaration = self
             .project
             .symbols_in(file)
-            .filter(|s| self.project.language_of(s) != Some(host.language.as_str()))
-            .filter_map(|s| index.range(self.project.place(&s.id)?.extent?))
-            .filter(|d| {
-                line_of(d.start) <= range.start && range.end <= line_end_after(source, d.end)
+            .filter_map(|s| Some((s, self.project.language_of(s)?)))
+            .filter(|(_, language)| *language != host.language)
+            .filter_map(|(s, language)| {
+                let extent = index.range(self.project.place(&s.id)?.extent?)?;
+                let holds = line_of(extent.start) <= range.start
+                    && range.end <= line_end_after(source, extent.end);
+                holds.then_some((extent.start, language))
             })
-            .map(|d| d.start)
             .min();
         let shown = file.display();
-        let Some(at) = declaration else {
+        let Some((at, language)) = declaration else {
             return Err(format!(
                 "{shown}: no declaration of a region holds the place, so what the host writes before each line is not known"
             ));
         };
+        if host
+            .regions
+            .iter()
+            .any(|r| r.folded && r.language == language)
+        {
+            return Err(format!(
+                "{shown}: the host folds the lines of a region or writes them otherwise, so text of several lines cannot be written into it"
+            ));
+        }
         let prefix = &source[line_of(at)..at];
         if !prefix.chars().all(|c| c == '>' || c.is_whitespace()) {
             return Err(format!(

@@ -122,9 +122,9 @@ impl Engine {
                 .entry(input.file.language.clone())
                 .or_default()
                 .insert(unit.clone());
-            for (view, _) in &host.views {
+            for view in &host.views {
                 members
-                    .entry(view.clone())
+                    .entry(view.language.clone())
                     .or_default()
                     .insert(REGIONS_UNIT.to_owned());
             }

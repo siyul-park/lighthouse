@@ -322,7 +322,12 @@ impl<'a> Lowerer<'a> {
         let listed = order.iter().filter_map(symbol_of).collect();
         for block in &mut blocks {
             let name = block.symbol.name.clone();
-            self.carry_impls(block, &name, &listed)?;
+            if self.carry_impls(block, &name, &listed)? {
+                let why = format!(
+                    "an `impl` below `{name}` holds a member whose finding is hidden, so they stay where they are"
+                );
+                self.left.borrow_mut().insert(block.symbol.id.clone(), why);
+            }
         }
         let Some(first) = blocks.first() else {
             return Err("nothing to reorder".to_owned());

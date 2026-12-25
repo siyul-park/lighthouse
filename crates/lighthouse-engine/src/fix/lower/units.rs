@@ -135,7 +135,7 @@ impl Lowerer<'_> {
             };
             if let Some(owner) = &blocks[at].symbol.owner {
                 let name = owner.qualified().rsplit("::").next().unwrap_or_default();
-                self.carry_impls(&mut block, name, &listed)?;
+                block.pinned |= self.carry_impls(&mut block, name, &listed)?;
             }
             found.insert(at, block);
         }
@@ -145,13 +145,14 @@ impl Lowerer<'_> {
     /// Extends `block`, the declaration of the type `name` or a block of its
     /// members, over each `impl` of it that follows right below and holds none
     /// of the `listed`, such as `impl Marker for Row {}`: it then moves with
-    /// the type, and nothing is put between them.
+    /// the type, and nothing is put between them. Says whether it stopped at
+    /// one that holds a member whose finding is hidden, which stays.
     pub(super) fn carry_impls(
         &self,
         block: &mut Block,
         name: &str,
         listed: &BTreeSet<&SymbolId>,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let file = block.symbol.file.clone();
         let text = self.sources.text(&file)?;
         let containers = self.sources.containers(&file)?;
@@ -162,26 +163,33 @@ impl Lowerer<'_> {
             let Some((open, close)) = containers.body(&text, head) else {
                 break;
             };
-            let holds = self.project.symbols_in(&file).any(|s| {
-                listed.contains(&s.id)
-                    && self
-                        .project
+            if containers.at(head).open != block.container || !implements(&text[head..open], name) {
+                break;
+            }
+            let within: Vec<&SymbolId> = self
+                .project
+                .symbols_in(&file)
+                .filter(|s| {
+                    self.project
                         .place(&s.id)
                         .and_then(|place| index.range(place.span))
                         .is_some_and(|r| head <= r.start && r.start < close)
-            });
-            let lines = lines_of(&text, &(head..close + 1));
-            let Some(lines) = lines.filter(|_| {
-                !holds
-                    && containers.at(head).open == block.container
-                    && implements(&text[head..open], name)
-            }) else {
+                })
+                .map(|s| &s.id)
+                .collect();
+            if within.iter().any(|id| listed.contains(id)) {
+                break;
+            }
+            if within.iter().any(|id| self.held.contains(id)) {
+                return Ok(true);
+            }
+            let Some(lines) = lines_of(&text, &(head..close + 1)) else {
                 break;
             };
             block.lines.end = lines.end;
             block.carried.end = lines.end;
         }
-        Ok(())
+        Ok(false)
     }
 
     /// The grouped declaration `spec` is one of, in place of the spec, if it

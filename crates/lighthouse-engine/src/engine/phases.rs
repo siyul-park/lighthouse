@@ -359,7 +359,7 @@ impl Engine {
         for (target, files) in target_files {
             let language = self.provider(*target).manifest().id.clone();
             for (path, file) in files {
-                views.add(path, &language, &file.regions);
+                views.add(path, &file.text, &language, &file.regions);
             }
         }
         views

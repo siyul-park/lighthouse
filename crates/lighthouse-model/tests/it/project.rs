@@ -793,6 +793,7 @@ fn regions_of(text: &str) -> Vec<Region> {
         .map(|(language, kind)| Region {
             language: language.to_owned(),
             example: kind == "example",
+            folded: false,
         })
         .collect()
 }
