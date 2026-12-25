@@ -474,13 +474,12 @@ fn record_row(record: &JudgmentRecord, id: &str) -> String {
         format!("{}:{}", s.spec.kind, s.spec.justification)
     });
     format!(
-        "{}\t{}\t{}\t{}\t{}:{}\t{}\t{}",
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}",
         id,
         record.spec.generated_at_time,
         record.spec.judgment,
         suppression,
-        record.spec.was_attributed_to.kind,
-        record.spec.was_attributed_to.id.as_deref().unwrap_or("-"),
+        record.spec.was_attributed_to,
         record.label(),
         record.spec.reason.as_deref().unwrap_or("")
     )
