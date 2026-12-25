@@ -1,31 +1,11 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
-import { Provider } from "../src/provider.ts";
-import type { Fragment, Visibility } from "../src/sdk/wire.ts";
-
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
+import { describe, it } from "node:test";
+import type { Visibility } from "../src/sdk/wire.ts";
+import { fragmentOf } from "./support.ts";
 
 /** The visibility of every symbol of one file of a project made of the given files. */
 function visibilities(files: Record<string, string>, target: string, tests: string[] = []): Record<string, Visibility> {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-exports-")));
-  roots.push(root);
-  fs.writeFileSync(path.join(root, "package.json"), '{ "name": "demo" }\n');
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
-  const result = new Provider("lang-typescript", "0").index({
-    project: { root },
-    units: [{ id: target, files: [{ path: target, digest: "x" }] }],
-    files: [target],
-    tests,
-    context: { options: {} },
-  });
-  const fragment: Fragment = result.units[0]!.fragments[0]!;
+  const fragment = fragmentOf(files, target, tests);
   return Object.fromEntries((fragment.symbols ?? []).map((symbol) => [symbol.name, symbol.visibility]));
 }
 

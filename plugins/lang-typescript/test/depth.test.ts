@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PROTOCOL_VERSION, type IndexResult } from "../src/sdk/wire.ts";
-
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-")));
-
-after(() => fs.rmSync(root, { recursive: true, force: true }));
+import { project } from "./support.ts";
 
 /** What the plugin, started as a host starts it, answers for the files at once. */
 async function indexed(files: Record<string, string>): Promise<IndexResult> {
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
+  const root = project(files);
   const paths = Object.keys(files);
   const main = fileURLToPath(new URL("../src/main.js", import.meta.url));
   const plugin = spawn(process.execPath, [main], { stdio: ["pipe", "pipe", "inherit"] });

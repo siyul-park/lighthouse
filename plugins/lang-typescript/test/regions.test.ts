@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { after, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
 import { placed } from "./placed.ts";
 import type { FileRef, Fragment, IndexResult, UnitRef } from "../src/sdk/wire.ts";
+import { project } from "./support.ts";
 
 const GREET = "src/index::greet#function";
 const MANIFEST = '{ "name": "demo", "private": false }\n';
@@ -13,20 +12,8 @@ const LIBRARY = "export function greet(name: string): string {\n  return name;\n
 const TSCONFIG =
   '{ "compilerOptions": { "strict": true, "module": "ESNext", "moduleResolution": "Bundler" }, "include": ["src"] }\n';
 
-const roots: string[] = [];
-
-after(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
-});
-
-function project(): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-")));
-  roots.push(root);
-  fs.mkdirSync(path.join(root, "src"));
-  fs.writeFileSync(path.join(root, "package.json"), MANIFEST);
-  fs.writeFileSync(path.join(root, "tsconfig.json"), TSCONFIG);
-  fs.writeFileSync(path.join(root, "src/index.ts"), LIBRARY);
-  return root;
+function library(): string {
+  return project({ "package.json": MANIFEST, "tsconfig.json": TSCONFIG, "src/index.ts": LIBRARY });
 }
 
 /** The regions of a Markdown file whose fences are the given bodies. */
@@ -79,7 +66,7 @@ function fragmentOf(result: IndexResult): Fragment {
 
 describe("fences of a host file", () => {
   it("use the package around the file as a consumer would", () => {
-    const root = project();
+    const root = library();
     const host = markdown([{ body: 'import { greet } from "demo";\n\ngreet("x");\n' }]);
 
     const result = index(root, host);
@@ -98,7 +85,7 @@ describe("fences of a host file", () => {
   });
 
   it("place a function argument of a call where the region writes it", () => {
-    const root = project();
+    const root = library();
     const host = markdown([{ body: 'import { greet } from "demo";\n\n[1].map(() => {\n  greet("x");\n});\n' }]);
 
     const fragment = fragmentOf(index(root, host));
@@ -109,7 +96,7 @@ describe("fences of a host file", () => {
   });
 
   it("are modules of their own that declare nothing of what is added around them", () => {
-    const root = project();
+    const root = library();
     const host = markdown([{ body: 'greet("x");\n' }, { body: "export function shown(): number {\n  return 1;\n}\n" }]);
 
     const fragment = fragmentOf(index(root, host));
@@ -125,7 +112,7 @@ describe("fences of a host file", () => {
   });
 
   it("keep identical fences apart", () => {
-    const root = project();
+    const root = library();
     const same = "export const same = 1;\n";
 
     const fragment = fragmentOf(index(root, markdown([{ body: same }, { body: same }])));
@@ -138,7 +125,7 @@ describe("fences of a host file", () => {
   });
 
   it("degrade to syntactic references for names the prose defines, with a notice and no gap", () => {
-    const root = project();
+    const root = library();
 
     const result = index(root, markdown([{ body: 'greet("x");\nundefinedThing();\n' }]));
 
@@ -154,7 +141,7 @@ describe("fences of a host file", () => {
   });
 
   it("that are not valid code are a notice, not a gap", () => {
-    const root = project();
+    const root = library();
 
     const result = index(root, markdown([{ body: "this is { not code\n" }]));
 
@@ -169,7 +156,7 @@ describe("fences of a host file", () => {
   });
 
   it("take their language from the info string", () => {
-    const root = project();
+    const root = library();
 
     const result = index(
       root,
