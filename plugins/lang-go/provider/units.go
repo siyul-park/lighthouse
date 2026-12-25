@@ -213,7 +213,9 @@ func (pl *planner) link(u *directory) {
 	for _, path := range u.imports {
 		dir, ok := pl.importDir(path)
 		if !ok {
-			pl.linkVendored(u, path)
+			if !pl.linkVendored(u, path) {
+				pl.awaited(u, path)
+			}
 			continue
 		}
 		switch dep := pl.unit(dir); {

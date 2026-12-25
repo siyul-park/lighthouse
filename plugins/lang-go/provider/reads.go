@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 )
 
 // outside adds the modules the project builds with that live outside it (the
@@ -133,7 +135,7 @@ func (pl *planner) vendor(dir string, add func(string)) {
 // linkVendored links u to the vendored package of an import path, from the
 // nearest vendor directory above it that lists the package; one that is listed
 // and not there is a read, since it may appear.
-func (pl *planner) linkVendored(u *directory, path string) {
+func (pl *planner) linkVendored(u *directory, path string) bool {
 	for root := u.abs; ; root = filepath.Dir(root) {
 		if pl.vendors[root][path] {
 			dir := filepath.Join(root, "vendor", filepath.FromSlash(path))
@@ -144,11 +146,24 @@ func (pl *planner) linkVendored(u *directory, path string) {
 				dep.vendored = true
 				u.deps = append(u.deps, dep)
 			}
-			return
+			return true
 		}
 		if root == filepath.Dir(root) {
-			return
+			return false
 		}
+	}
+}
+
+// awaited states the module in the module cache that path, an import of u,
+// belongs to when it is not there: the answer of u changes when it arrives.
+func (pl *planner) awaited(u *directory, path string) {
+	mod := requirement(u.abs, path)
+	cached := pl.r.cached(mod)
+	if cached == "" {
+		return
+	}
+	if _, err := os.Stat(cached); errors.Is(err, fs.ErrNotExist) {
+		u.reads = append(u.reads, cached)
 	}
 }
 
@@ -172,6 +187,35 @@ func (pl *planner) unitReads(d *directory) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
+}
+
+// requirement is the module version that the go.mod above dir takes the
+// package of an import path from; zero where it requires none that holds it.
+func requirement(dir, path string) module.Version {
+	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	for errors.Is(err, fs.ErrNotExist) && dir != filepath.Dir(dir) {
+		dir = filepath.Dir(dir)
+		data, err = os.ReadFile(filepath.Join(dir, "go.mod"))
+	}
+	if err != nil {
+		return module.Version{}
+	}
+	file, err := modfile.Parse("go.mod", data, nil)
+	if err != nil {
+		return module.Version{}
+	}
+	var mod module.Version
+	for _, req := range file.Require {
+		if strings.HasPrefix(path+"/", req.Mod.Path+"/") && len(req.Mod.Path) > len(mod.Path) {
+			mod = req.Mod
+		}
+	}
+	for _, rep := range file.Replace {
+		if rep.Old.Path == mod.Path && (rep.Old.Version == "" || rep.Old.Version == mod.Version) {
+			mod = rep.New
+		}
+	}
+	return mod
 }
 
 // moduleAt is the module path the go.mod in dir declares.

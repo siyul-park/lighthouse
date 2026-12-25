@@ -33,6 +33,7 @@ mod fx;
 mod fx_apply;
 mod fx_describe;
 mod fx_sarif;
+mod go_missing_module;
 mod help;
 mod hook_sandbox;
 mod hook_session;
