@@ -103,7 +103,7 @@ impl language::LanguageProvider for Provider {
                     return Ok(IndexResult {
                         incomplete: vec![Incomplete {
                             path: None,
-                            reason: format!("[languages.{LANGUAGE}]: {error}"),
+                            reason: format!("[spec.languages.{LANGUAGE}]: {error}"),
                         }],
                         ..IndexResult::default()
                     });
@@ -151,7 +151,7 @@ impl language::LanguageProvider for Provider {
     }
 }
 
-/// `[languages.rust]`; unknown keys are rejected.
+/// `[spec.languages.rust]`; unknown keys are rejected.
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Options {

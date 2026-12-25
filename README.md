@@ -29,7 +29,6 @@ takes some minutes, and put it on your `PATH`:
 ```sh
 git clone https://github.com/siyul-park/lighthouse && cd lighthouse
 make plugins cli
-ln -s ../plugins target/release/plugins
 export PATH="$PWD/target/release:$PATH"
 ```
 
@@ -69,6 +68,7 @@ Fix the code, or say why it is right. `review list` shows the fingerprint of eac
 ```console
 $ lighthouse review resolve 74e4e58 --judgment pass --reason "the name says it all"
 recorded pass for 74e4e58 design/exported-doc
+later checks keep this finding out of the report while its rule and evidence stay as they are; `lighthouse review list --status suppressed` lists it
 ```
 
 The next check no longer reports it. Commit `.lighthouse/judgments.jsonl` and your team and CI

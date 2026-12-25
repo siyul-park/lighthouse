@@ -69,7 +69,7 @@ type Conventions struct {
 	// Globs of test files.
 	TestGlobs []string `json:"testGlobs"`
 	// How tests are named after the symbols they own. The project may
-	// replace each part in `[languages.<id>] testNaming`.
+	// replace each part in `[spec.languages.<id>] testNaming`.
 	TestNaming TestNaming `json:"testNaming"`
 }
 
@@ -204,7 +204,7 @@ type Overlay struct {
 
 // Context: Host-side settings that accompany an index request.
 type Context struct {
-	// Per-language options from `[languages.<id>]`, keyed by language id.
+	// Per-language options from `[spec.languages.<id>]`, keyed by language id.
 	Options map[string]json.RawMessage `json:"options"`
 	// Texts that replace requested files, see [`Overlay`]; absent when there
 	// are none.

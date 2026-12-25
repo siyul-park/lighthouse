@@ -43,6 +43,7 @@ mod hook_signals;
 mod host_trees;
 mod internal;
 mod judgments;
+mod language_options;
 mod layers;
 mod markdown_cache;
 mod mcp;

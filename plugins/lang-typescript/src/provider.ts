@@ -175,7 +175,7 @@ function emptyFragment(rel: string): Fragment {
 /** The reason the provider's options are refused, if they are: it has none yet, so any key is unknown. */
 function unknownOption(options: unknown): string | undefined {
   if (options === undefined || options === null) return undefined;
-  if (typeof options !== "object" || Array.isArray(options)) return `[languages.${LANGUAGE}] must be a table`;
+  if (typeof options !== "object" || Array.isArray(options)) return `[spec.languages.${LANGUAGE}] must be a table`;
   const [key] = Object.keys(options);
-  return key === undefined ? undefined : `unknown key \`${key}\` in [languages.${LANGUAGE}]`;
+  return key === undefined ? undefined : `unknown key \`${key}\` in [spec.languages.${LANGUAGE}]`;
 }

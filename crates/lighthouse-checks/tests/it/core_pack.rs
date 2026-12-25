@@ -280,9 +280,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
     let plugins: Vec<_> = full.manifests().iter().map(|p| p.id.as_str()).collect();
     assert_eq!(
         plugins,
-        [
-            "lang-cel", "core", "design", "go", "markdown", "rust", "testing"
-        ]
+        ["lang-cel", "core", "design", "go", "markdown", "testing"]
     );
     let languages: Vec<_> = registry
         .languages()

@@ -14,7 +14,7 @@ plugins = [
   { id = "lang-toml", path = "target/plugins/lang-toml" },
   { id = "lang-markdown", path = "target/plugins/lang-markdown" },
 ]
-extends = ["core/authoring", "core/recommended", "design/recommended", "testing/recommended", "go/recommended", "rust/recommended", "markdown/recommended"]
+extends = ["core/authoring", "core/recommended", "design/recommended", "testing/recommended", "go/recommended", "markdown/recommended"]
 injections = [
   { id = "markdown-code", files = ["**/*.md"], select = "$..?(@.kind == \"code_block\" && @.attributes[*] != \"ignore\" && @.attributes[*] != \"compile_fail\" && @.attributes[*] != \"invalid\")", languageFrom = "$.lang", context = { example = true, info = { select = "$.info" } } },
 ]

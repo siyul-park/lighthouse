@@ -314,7 +314,7 @@ pub struct Conventions {
     #[serde(default)]
     pub test_globs: Vec<String>,
     /// How tests are named after the symbols they own. The project may
-    /// replace each part in `[languages.<id>] testNaming`.
+    /// replace each part in `[spec.languages.<id>] testNaming`.
     #[serde(default)]
     pub test_naming: TestNaming,
 }
@@ -402,7 +402,7 @@ pub struct FileRef {
 /// Host-side settings that accompany an index request.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Context {
-    /// Per-language options from `[languages.<id>]`, keyed by language id.
+    /// Per-language options from `[spec.languages.<id>]`, keyed by language id.
     #[serde(default)]
     pub options: BTreeMap<String, Value>,
     /// Texts that replace requested files, see [`Overlay`]; absent when there

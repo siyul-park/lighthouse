@@ -337,7 +337,7 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 	}
 	if excluded > 0 {
 		res.Notices = append(res.Notices, fmt.Sprintf(
-			"%d file(s) excluded by build constraints, e.g. %s; select another context with [languages.go] tags or env",
+			"%d file(s) excluded by build constraints, e.g. %s; select another context with [spec.languages.go] tags or env",
 			excluded, example))
 	}
 	res.Api = digest(hashes...)

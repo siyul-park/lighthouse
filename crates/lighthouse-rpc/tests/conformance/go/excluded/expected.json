@@ -77,7 +77,7 @@
   ],
   "incomplete": [],
   "notices": [
-    "1 file(s) excluded by build constraints, e.g. os_windows.go; select another context with [languages.go] tags or env"
+    "1 file(s) excluded by build constraints, e.g. os_windows.go; select another context with [spec.languages.go] tags or env"
   ],
   "sources": []
 }

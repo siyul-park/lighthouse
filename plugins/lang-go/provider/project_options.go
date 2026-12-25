@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// options are the `[languages.go]` settings of lighthouse.toml.
+// options are the `[spec.languages.go]` settings of lighthouse.toml.
 type options struct {
 	// Tags are build tags, as in `go build -tags`.
 	Tags []string `json:"tags"`
@@ -39,7 +39,7 @@ func newOptions(raw map[string]json.RawMessage) (options, error) {
 		dec := json.NewDecoder(bytes.NewReader(data))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&o); err != nil {
-			return options{}, fmt.Errorf("invalid [languages.%s] options: %w", language, err)
+			return options{}, fmt.Errorf("invalid [spec.languages.%s] options: %w", language, err)
 		}
 	}
 	name := o.Go

@@ -8,4 +8,4 @@ name = "lighthouse-strict"
 plugins = [
   { id = "lang-go", path = "@PLUGINS@/lang-go" },
   { id = "lang-rust", path = "@PLUGINS@/lang-rust" }]
-extends = ["core/recommended","design/strict","testing/recommended","go/recommended","rust/recommended"]
+extends = ["core/recommended","design/strict","testing/recommended","go/recommended"]
