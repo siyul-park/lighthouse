@@ -2,12 +2,11 @@
 
 import ast
 
-from lang_python.symbols import FUNCTION_NODES, Decl, dotted, has_decorator, is_dunder
+from lang_python.symbols import FUNCTION_NODES, Decl, dotted, has_decorator, is_docstring, is_dunder
 from lang_python.project import DeclVal, Model, ParsedFile, Resolver, Scope, has_name, resolver_of, unwrap_annotation
 from lang_python.visibility import Reach
 from lang_python.flow import FlowWalker
 from lang_python.sdk.wire import FunctionSummary, Signature, TypeRef
-from lang_python.tests import body_statements
 
 NO_OVERRIDE = frozenset({"__init__", "__new__", "__init_subclass__", "__class_getitem__"})
 MODULE_HOOKS = frozenset({"__getattr__", "__dir__"})
@@ -164,6 +163,12 @@ def _yields_value(body: list[ast.stmt]) -> bool:
             continue
         stack.extend(ast.iter_child_nodes(node))
     return False
+
+
+def body_statements(node: ast.AST) -> list[ast.stmt]:
+    """The statements of a def's body without its docstring."""
+    body = node.body  # type: ignore[attr-defined]
+    return body[1:] if body and is_docstring(body[0]) else body
 
 
 class Functions:

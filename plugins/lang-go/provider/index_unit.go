@@ -19,8 +19,8 @@ import (
 // unit is one requested file together with the package that type-checked it
 // and the fragment being built from it.
 type unit struct {
-	// snippet is the region the file is compiled for, if any.
-	snippet *snippet
+	// region is the region the file is compiled for, if any.
+	region *regionUnit
 	// small says that an interface of one method is stated too.
 	small bool
 	rel   string
@@ -98,8 +98,8 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 
 // place makes the unit that of a region: it declares in the region's module,
 // and positions are those of the region's text.
-func (u *unit) place(s *snippet) {
-	u.snippet = s
+func (u *unit) place(s *regionUnit) {
+	u.region = s
 	if s.module != "" {
 		u.module = s.module
 		u.frag.Modules[0].Path = s.module
@@ -144,7 +144,7 @@ func (u *unit) sourceEnds() map[token.Pos]sdk.Position {
 // directives, which lead back to src; a region by the line of its text, after
 // the head of the plugin's own.
 func (u *unit) position(pos token.Pos) sdk.Position {
-	if s := u.snippet; s != nil {
+	if s := u.region; s != nil {
 		p := u.fset.PositionFor(pos, false)
 		return sdk.Position{Line: p.Line - bytes.Count(s.text[:s.head], []byte("\n")), Col: p.Column}
 	}
@@ -189,7 +189,7 @@ func (u *unit) fragment() *sdk.Fragment {
 		}
 	}
 	u.publishBlocks()
-	if u.snippet != nil {
+	if u.region != nil {
 		u.unresolved()
 	}
 	u.comments()
@@ -210,7 +210,7 @@ func (u *unit) imports() {
 			pkgPath = imported.PkgPath
 		}
 		at := u.span(spec.Pos(), spec.End())
-		if s := u.snippet; s != nil {
+		if s := u.region; s != nil {
 			// A region in a package of the project has no imports of its own,
 			// and one the plugin added for it stands at its start.
 			if s.shared {

@@ -24,7 +24,7 @@ use crate::{
     index,
     names::Index,
     project::cargo::{Manifests, Package, TargetKind},
-    project::{Root, SNIPPETS_DIR, Tree},
+    project::{REGIONS_DIR, Root, Tree},
     provider::{Found, Governor, Options, governor, normalize, overlays, roots},
 };
 
@@ -34,8 +34,8 @@ const CRATE: &str = "crate";
 /// The context key that hands on the info string of a fence.
 const INFO: &str = "info";
 
-struct Snippet<'a> {
-    region: &'a Region,
+struct RegionUnit<'a> {
+    source: &'a Region,
     /// The text the compiler reads: the region's, with what is hidden unhidden.
     text: String,
     /// The lines the page hides.
@@ -55,23 +55,23 @@ struct Snippet<'a> {
 pub(crate) fn index(params: &IndexParams, files: &[FileRef], options: &Options) -> Found {
     let root = normalize(Path::new(&params.project.root));
     let mut result = Found::default();
-    let mut snippets = snippets(&root, files);
+    let mut regions = region_units(&root, files);
     let mut tree = Tree::new(&root);
     tree.overlays = overlays(params, &root);
-    let packages = packages(&root, &mut snippets, options, &mut tree, &mut result);
-    for snippet in &snippets {
+    let packages = packages(&root, &mut regions, options, &mut tree, &mut result);
+    for region in &regions {
         tree.overlays
-            .insert(snippet.file.clone(), snippet.text.clone());
+            .insert(region.file.clone(), region.text.clone());
     }
-    for snippet in &snippets {
-        add(&mut tree, snippet, packages.len() - 1, &mut result);
+    for region in &regions {
+        add(&mut tree, region, packages.len() - 1, &mut result);
     }
     let index = Index::build(&tree, &packages);
     let mut crates = Manifests::default();
     let mut unresolved = Vec::new();
-    for snippet in &snippets {
+    for region in &regions {
         let mut fragment = Fragment::default();
-        if let Some(file) = tree.file_of(&snippet.file) {
+        if let Some(file) = tree.file_of(&region.file) {
             let source = &tree.files[file];
             // A `mod name;` the fence shows has no file to find; only a fence
             // that does not parse is not analysed.
@@ -80,7 +80,7 @@ pub(crate) fn index(params: &IndexParams, files: &[FileRef], options: &Options) 
             }) {
                 Some((_, reason)) => result.notices.push(format!(
                     "{}: the Rust fence is not valid Rust and is not analysed: {}",
-                    snippet.region.label,
+                    region.source.label,
                     reason
                         .split_once(": ")
                         .map_or(reason.as_str(), |(_, why)| why)
@@ -88,17 +88,17 @@ pub(crate) fn index(params: &IndexParams, files: &[FileRef], options: &Options) 
                 None => {
                     fragment = index::fragment(&index, file).0;
                     if imports_unknown(&fragment, &tree) {
-                        unresolved.push(snippet.region.label.as_str());
+                        unresolved.push(region.source.label.as_str());
                     }
-                    fragment = shown(fragment, snippet);
+                    fragment = shown(fragment, region);
                 }
             }
         }
         // The edition the fence asks for, or the one of the crate around it.
-        let edition = edition_of(snippet.region)
-            .or_else(|| crates.edition(&root, &root.join(snippet.path)).ok());
+        let edition = edition_of(region.source)
+            .or_else(|| crates.edition(&root, &root.join(region.path)).ok());
         fragment.file = FileInfo {
-            path: snippet.path.to_owned(),
+            path: region.path.to_owned(),
             ..FileInfo::default()
         };
         if let Some(edition) = edition {
@@ -125,10 +125,10 @@ pub(crate) fn index(params: &IndexParams, files: &[FileRef], options: &Options) 
 /// wrapper of statements and every symbol that starts on a hidden line. What
 /// they declared or called is the module's, and a comment on a hidden line goes.
 /// A reference on a hidden line stays: it is written there.
-fn shown(mut fragment: Fragment, snippet: &Snippet) -> Fragment {
-    let hidden = |line: u32| snippet.hidden.contains(&line);
+fn shown(mut fragment: Fragment, region: &RegionUnit) -> Fragment {
+    let hidden = |line: u32| region.hidden.contains(&line);
     let wrapper = |name: &str, owner: &Option<String>, kind| {
-        snippet.wrapped && name == "main" && owner.is_none() && kind == SymbolKind::Function
+        region.wrapped && name == "main" && owner.is_none() && kind == SymbolKind::Function
     };
     let dropped: BTreeSet<String> = fragment
         .symbols
@@ -138,7 +138,7 @@ fn shown(mut fragment: Fragment, snippet: &Snippet) -> Fragment {
         .collect();
     let module = fragment.modules.first().map(|m| m.path.clone());
     fragment.symbols.retain_mut(|symbol| {
-        symbol.file = snippet.path.to_owned();
+        symbol.file = region.path.to_owned();
         if symbol.owner.as_ref().is_some_and(|o| dropped.contains(o)) {
             symbol.owner = None;
         }
@@ -164,14 +164,14 @@ fn shown(mut fragment: Fragment, snippet: &Snippet) -> Fragment {
 }
 
 /// The units of the regions, in the order of the request.
-fn snippets<'a>(root: &Path, files: &'a [FileRef]) -> Vec<Snippet<'a>> {
+fn region_units<'a>(root: &Path, files: &'a [FileRef]) -> Vec<RegionUnit<'a>> {
     files
         .iter()
         .filter_map(|file| {
             let region = file.region.as_ref()?;
             let (text, hidden) = unhidden(&region.text);
-            Some(Snippet {
-                region,
+            Some(RegionUnit {
+                source: region,
                 wrapped: syn::parse_file(&text).is_err(),
                 text,
                 hidden,
@@ -226,7 +226,7 @@ fn edition_of(region: &Region) -> Option<String> {
 /// a package a unit is code of for every target.
 fn packages(
     root: &Path,
-    snippets: &mut [Snippet],
+    regions: &mut [RegionUnit],
     options: &Options,
     tree: &mut Tree,
     result: &mut Found,
@@ -234,27 +234,27 @@ fn packages(
     let mut by_dir = BTreeMap::new();
     let mut homes: Vec<Option<PathBuf>> = Vec::new();
     let mut whole = BTreeSet::new();
-    for snippet in snippets.iter() {
-        let governed = match &snippet.into {
+    for region in regions.iter() {
+        let governed = match &region.into {
             Some(file) => file
                 .strip_prefix(root)
                 .unwrap_or(file)
                 .to_string_lossy()
                 .into_owned(),
-            None => snippet.path.to_owned(),
+            None => region.path.to_owned(),
         };
         let home = match governor(root, &governed, &mut by_dir) {
             Governor::Manifest(dir) => Some(dir),
             Governor::Failed(reason) => {
                 result.incomplete.push(Incomplete {
-                    path: Some(snippet.path.to_owned()),
+                    path: Some(region.path.to_owned()),
                     reason,
                 });
                 None
             }
             Governor::Nobody => None,
         };
-        if let (Some(dir), Some(_)) = (&home, &snippet.into) {
+        if let (Some(dir), Some(_)) = (&home, &region.into) {
             whole.insert(dir.clone());
         }
         homes.push(home);
@@ -270,8 +270,8 @@ fn packages(
             list.push(package);
         }
     }
-    for (snippet, home) in snippets.iter_mut().zip(&homes) {
-        snippet.package = home.as_ref().and_then(|dir| at.get(dir).copied());
+    for (region, home) in regions.iter_mut().zip(&homes) {
+        region.package = home.as_ref().and_then(|dir| at.get(dir).copied());
     }
     let whole: BTreeSet<usize> = whole
         .iter()
@@ -297,13 +297,13 @@ fn packages(
 
 /// Adds the unit to the tree: a crate of its own, or a module of the one it is
 /// code of.
-fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
-    let Some(file) = &snippet.into else {
+fn add(tree: &mut Tree, region: &RegionUnit, none: usize, result: &mut Found) {
+    let Some(file) = &region.into else {
         tree.add_crate(Root {
-            label: snippet.path.to_owned(),
-            package: snippet.package.unwrap_or(none),
+            label: region.path.to_owned(),
+            package: region.package.unwrap_or(none),
             kind: TargetKind::Example,
-            file: snippet.file.clone(),
+            file: region.file.clone(),
             exported: false,
             test_of: None,
         });
@@ -316,7 +316,7 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
     });
     let Some(parent) = module else {
         result.incomplete.push(Incomplete {
-            path: Some(snippet.path.to_owned()),
+            path: Some(region.path.to_owned()),
             reason: format!(
                 "`context.{CRATE}` names {}, which is no module file of a package of the project",
                 file.display()
@@ -324,13 +324,13 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
         });
         return;
     };
-    let name: String = snippet
+    let name: String = region
         .path
-        .replace(&format!("{SNIPPETS_DIR}/"), "")
+        .replace(&format!("{REGIONS_DIR}/"), "")
         .chars()
         .map(|c| if c.is_alphanumeric() { c } else { '_' })
         .collect();
-    tree.add_snippet(parent, &format!("__{name}"), &snippet.file);
+    tree.add_region(parent, &format!("__{name}"), &region.file);
 }
 
 /// Whether the fence imports what the project holds no module for, the
