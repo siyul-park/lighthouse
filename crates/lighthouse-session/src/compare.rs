@@ -40,7 +40,7 @@ pub struct Implied {
 
 impl Implied {
     /// The line that says `with` reports every subject of `rule`.
-    pub fn implied_line(&self, rule: &str) -> String {
+    pub fn line(&self, rule: &str) -> String {
         let n = self.subjects;
         format!(
             "implied by {} [{}]: it reports all {n} subject(s) of {rule}; no witness in {n} subject(s)",
@@ -66,7 +66,7 @@ pub struct Changed {
 
 impl Changed {
     /// The line that says how the rule differs from the version in force.
-    pub fn changed_line(&self) -> String {
+    pub fn line(&self) -> String {
         let (n, language) = (self.subjects, &self.language);
         let witnesses: Vec<String> = [
             (&self.only_here, "only now"),
