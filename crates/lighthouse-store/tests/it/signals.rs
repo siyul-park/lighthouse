@@ -22,16 +22,11 @@ fn new(id: &str, class: SignalClass) -> NewSignal {
 #[test]
 fn a_signal_is_recorded_once_and_read_back_with_its_status() {
     let mut store = Store::open_in_memory().unwrap();
-    assert!(
+    for _ in 0..2 {
         store
             .add_signal(&new("aaaaaaaaaaaa", SignalClass::Directive), WEEK)
-            .unwrap()
-    );
-    assert!(
-        !store
-            .add_signal(&new("aaaaaaaaaaaa", SignalClass::Directive), WEEK)
-            .unwrap()
-    );
+            .unwrap();
+    }
     let found = store.signals(&SignalFilter::default()).unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].status, SignalStatus::Open);

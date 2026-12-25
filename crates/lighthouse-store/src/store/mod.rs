@@ -17,8 +17,7 @@ use rusqlite::{
 
 use crate::{
     Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Records, Resolved, Route,
-    Ruling, Run, RunSummary, SuppressionRecord, Unchecked, Versions, log, schema,
-    standings::Standings,
+    Ruling, Run, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -132,13 +131,11 @@ impl Store {
     /// reported paths and rules and are not seen now are resolved, except
     /// where the run could not check; findings of rules the configuration
     /// no longer enables become inactive.
-    pub fn record(&mut self, run: &Run) -> Result<RunSummary, Error> {
+    pub fn record(&mut self, run: &Run) -> Result<(), Error> {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let now = lighthouse_model::now();
-        let mut summary = RunSummary::default();
-        let (mut unchanged, mut written) = (BTreeSet::new(), BTreeSet::new());
         let digests: Vec<String> = run
             .observed
             .par_iter()
@@ -149,34 +146,22 @@ impl Store {
         if last.digest.as_deref() == Some(digest.as_str()) {
             last.see_again(&tx, run, &now)?;
             tx.commit()?;
-            return Ok(summary);
+            return Ok(());
         }
         let open = open_observations(&tx)?;
         for (observed, digest) in run.observed.iter().zip(digests) {
             if open.get(&observed.fingerprint) == Some(&digest) {
-                unchanged.insert(observed.fingerprint.as_str());
-                continue;
-            }
-            let seen = upsert(&tx, (observed, &digest), run, &now)?;
-            // A finding the run lists twice is opened or reopened once.
-            if !written.insert(observed.fingerprint.as_str()) {
-                continue;
-            }
-            match seen {
-                Seen::New => summary.opened += 1,
-                Seen::Reopened => summary.reopened += 1,
-                Seen::Open => {}
+                sight(&tx, &observed.fingerprint, run, &now)?;
+            } else {
+                upsert(&tx, (observed, &digest), run, &now)?;
             }
         }
-        for fingerprint in &unchanged {
-            sight(&tx, fingerprint, run, &now)?;
-        }
-        summary.resolved = resolve_absent(&tx, run, &now)?;
+        resolve_absent(&tx, run, &now)?;
         reconcile_suppressions(&tx, run)?;
-        summary.deactivated = reconcile_inactive(&tx, run, &now)?;
+        reconcile_inactive(&tx, run, &now)?;
         LastRun::write(&tx, &digest, &now)?;
         tx.commit()?;
-        Ok(summary)
+        Ok(())
     }
 
     /// What the judgment that stands does to each of `findings`, the findings a
@@ -471,13 +456,6 @@ impl Stamp {
     }
 }
 
-/// What the store knew of a finding before a run saw it again.
-enum Seen {
-    New,
-    Reopened,
-    Open,
-}
-
 fn retry_busy<T>(mut attempt: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
     let mut tries = 0;
     loop {
@@ -585,21 +563,18 @@ fn upsert(
     (observed, digest): (&Observed, &str),
     run: &Run,
     now: &str,
-) -> Result<Seen, Error> {
-    let was_resolved: Option<bool> = tx
-        .prepare_cached("SELECT resolved_at IS NOT NULL FROM findings WHERE fingerprint = ?1")?
-        .query_row(params![observed.fingerprint], |row| row.get(0))
-        .optional()?;
-    let seen = match was_resolved {
-        None => Seen::New,
-        Some(true) => Seen::Reopened,
-        // A run that could not ask leaves what one that could saw.
-        Some(false) if observed.route == Route::Refused => {
-            sight(tx, &observed.fingerprint, run, now)?;
-            return Ok(Seen::Open);
+) -> Result<(), Error> {
+    // A run that could not ask leaves what one that could saw of an open
+    // finding.
+    if observed.route == Route::Refused {
+        let open: Option<bool> = tx
+            .prepare_cached("SELECT resolved_at IS NULL FROM findings WHERE fingerprint = ?1")?
+            .query_row(params![observed.fingerprint], |row| row.get(0))
+            .optional()?;
+        if open == Some(true) {
+            return sight(tx, &observed.fingerprint, run, now);
         }
-        Some(false) => Seen::Open,
-    };
+    }
     tx.prepare_cached(
         "INSERT INTO findings (fingerprint, rule, rule_uid, severity, authored_severity, path, locator, symbol, \
              first_seen, last_message, last_evidence, last_attributes, last_params, \
@@ -649,13 +624,12 @@ fn upsert(
             ":by_model": observed.route != Route::Check,
         },
     )?;
-    sight(tx, &observed.fingerprint, run, now)?;
-    Ok(seen)
+    sight(tx, &observed.fingerprint, run, now)
 }
 
-fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error> {
+fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<(), Error> {
     if run.unchecked == Unchecked::Everything {
-        return Ok(0);
+        return Ok(());
     }
     let seen: BTreeSet<&str> = run
         .observed
@@ -690,7 +664,7 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
             params![fingerprint, now],
         )?;
     }
-    Ok(gone.len())
+    Ok(())
 }
 
 /// Writes that `suppression` allows the finding `fingerprint`.
@@ -734,7 +708,7 @@ fn reconcile_suppressions(tx: &Transaction, run: &Run) -> Result<(), Error> {
 
 /// Marks open findings of rules the configuration no longer enables as
 /// inactive, and clears the mark of those whose rule is enabled again.
-fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error> {
+fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<(), Error> {
     let mut stmt = tx.prepare(
         "SELECT fingerprint, rule, inactive_at IS NOT NULL FROM findings \
          WHERE resolved_at IS NULL OR inactive_at IS NOT NULL",
@@ -746,7 +720,6 @@ fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<usize, E
             row.get::<_, bool>(2)?,
         ))
     })?;
-    let mut deactivated = 0;
     for entry in candidates {
         let (fingerprint, rule, inactive) = entry?;
         let active = run.active.contains(&rule);
@@ -756,8 +729,7 @@ fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<usize, E
                 "UPDATE findings SET inactive_at = ?2 WHERE fingerprint = ?1",
                 params![fingerprint, value],
             )?;
-            deactivated += usize::from(!active);
         }
     }
-    Ok(deactivated)
+    Ok(())
 }
