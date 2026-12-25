@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
     fs,
     ops::{Add, AddAssign},
@@ -235,6 +235,53 @@ impl<'a> RuleTester<'a> {
             .map(|_| format!("`{program}` is not installed"))
     }
 
+    /// What `rules`, each at the params given with it, report on the files of
+    /// `example`: what a comparison of rules reads. The first is the rule
+    /// compared; each other runs only where it may judge the example. `None`
+    /// when the registry lacks a plugin the example needs.
+    pub fn reported(
+        &self,
+        rules: &[(&Rule, Option<&Map<String, Value>>)],
+        example: &Example,
+    ) -> Result<Option<Run>, String> {
+        let (registry, own) = self.built(example)?;
+        if !self.lacking(&registry, example).is_empty() {
+            return Ok(None);
+        }
+        let planted = own.iter().flat_map(Catalog::rules);
+        let mut configured = rules.to_vec();
+        if let Some((compared, _)) = rules.first() {
+            let may: BTreeSet<&str> = self
+                .others(compared, example)
+                .iter()
+                .map(|d| d.id())
+                .collect();
+            configured.retain(|(d, _)| d.id() == compared.id() || may.contains(d.id()));
+        }
+        let ids: Vec<String> = configured.iter().map(|(d, _)| d.id().to_owned()).collect();
+        configured.extend(
+            planted
+                .filter(|d| d.id().starts_with(PLANTED))
+                .map(|d| (d, None)),
+        );
+        let config = rules_config(
+            &registry,
+            &configured,
+            &self.extends(&example.language),
+            &example.attributes,
+        )?;
+        ExampleRun {
+            registry,
+            config: config.with_plugin_env(self.plugin_env.clone()),
+            catalog: own.as_ref().unwrap_or(self.catalog),
+            models: ModelOptions::candidates_only(),
+            version_files: self.version_files.clone(),
+            search: self.search(own.as_ref()),
+        }
+        .run_rules(&ids, example)
+        .map(|(run, ..)| Some(run))
+    }
+
     /// Whether the rule applies to the language under test, always when
     /// there is none.
     pub fn applies(&self, rule: &Rule) -> bool {
@@ -322,9 +369,7 @@ impl<'a> RuleTester<'a> {
             catalog,
             models: ModelOptions::candidates_only(),
             version_files: self.version_files.clone(),
-            search: self.planting.as_ref().zip(own.as_ref()).map(|(p, own)| {
-                ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&p.orders))
-            }),
+            search: self.search(own.as_ref()),
         }
         .run_rules(&rules, example)?;
         let spent = &mut tested.spent;
@@ -438,6 +483,13 @@ impl<'a> RuleTester<'a> {
             &self.extends(&example.language),
             &example.attributes,
         )
+    }
+
+    /// The search for contradictions among the rules `own` plants.
+    fn search(&self, own: Option<&Catalog>) -> Option<ContradictionSearch> {
+        self.planting.as_ref().zip(own).map(|(planting, own)| {
+            ContradictionSearch::new(Arc::new(own.clone()), Arc::clone(&planting.orders))
+        })
     }
 
     /// The registry an example runs with, and the catalog it plants when it

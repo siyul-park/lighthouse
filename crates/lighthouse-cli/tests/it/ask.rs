@@ -545,7 +545,7 @@ fn a_question_leaves_the_next_check_as_a_plain_check_would_find_it() {
 }
 
 #[test]
-fn gaps_name_the_enabled_rules_only_a_model_decides() {
+fn gaps_name_the_enabled_rules_a_model_decides_part_of() {
     let dir = rust_project(&[("src/lib.rs", DOCUMENTED)]);
     let plugin = lighthouse_test_support::lang_rust();
     write(
@@ -560,7 +560,16 @@ fn gaps_name_the_enabled_rules_only_a_model_decides() {
     let (answer, _) = answered(dir.path(), &patch, &[]);
     assert_eq!(
         answer["undecided"],
-        serde_json::json!(["design/predicate-names"]),
-        "{answer}"
+        serde_json::json!([
+            "design/consistent-terms",
+            "design/feature-envy",
+            "design/no-mutable-globals",
+            "design/no-noise-comment",
+            "design/no-redundant-symbol",
+            "design/predicate-names",
+            "design/reserved-verbs",
+            "design/short-names"
+        ]),
+        "a model's rule and those that leave subjects to one: {answer}"
     );
 }

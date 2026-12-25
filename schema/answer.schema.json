@@ -566,7 +566,7 @@
       "type": "integer"
     },
     "undecided": {
-      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
+      "description": "The enabled rules a model decides some part of: the answer does not\ncover that part.",
       "items": {
         "type": "string"
       },

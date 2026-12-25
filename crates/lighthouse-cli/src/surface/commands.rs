@@ -157,8 +157,8 @@ pub enum RuleCommand {
     /// written unless the candidate validates, compiles, every example
     /// passes the whole engine or is listed for review (a model decides it:
     /// the reply lists it and the rule is written) and it makes no order
-    /// rules contradict that did not (as `rule check` finds them, without the run of the
-    /// project behind `likelyImpliedBy`; a contradiction a rule settles by
+    /// rules contradict that did not (as `rule check` finds them, without the runs
+    /// behind `impliedBy`; a contradiction a rule settles by
     /// superseding is not one): exit 1 and the witness, or with `--format json`
     /// the `RuleCheck` in place of `Authored`; the tool answers `isError`
     /// with the text. A rejection leaves the project untouched. There is no
@@ -222,17 +222,20 @@ pub enum RuleCommand {
     /// to two declarations: a contradiction is shown with the code that
     /// proves it (`contradicts`); where the search finds none
     /// it says what it covered (`bounded`), never that the rules are
-    /// consistent. `likelyImpliedBy` lists the rules that report on at
-    /// least 90% of the subjects this one reports on, when it has at least 20,
-    /// over a run of the project with it enabled: a lead, not a proof and not
-    /// a finding. The verdict is `contradicts`, `incomplete`, `conflicts` or
-    /// `independent`. Exits 0 independent
-    /// or conflicts, 1 a contradiction no rule settles, 2 a usage
-    /// error, 3 an analysis involving this rule that did not finish.
+    /// consistent. Rules are also compared by running them, over the project
+    /// and the rule's examples, at the params of the project and before
+    /// suppression: `impliedBy` lists the rules in force that report every
+    /// subject this one does. It says how many subjects it looked at, and
+    /// under 5 that this is too few to tell; it is not a proof or a
+    /// finding. The verdict is
+    /// `contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was
+    /// compared or searched, and `reason` says why) or `independent`. Exits 0
+    /// independent, undecided or conflicts, 1 a contradiction no rule
+    /// settles, 2 a usage error, 3 an analysis involving this rule that did
+    /// not finish.
     ///
-    /// It costs one check of the whole project (the run behind
-    /// `likelyImpliedBy`, kept in the cache) and the rule's examples; a
-    /// run of the project that did not finish is told in `incomplete` and
+    /// It costs a check of the whole project (kept in the cache) and the
+    /// examples; a comparison that did not finish is told in `incomplete` and
     /// does not change the exit code. The tool takes a document only: for a
     /// rule of the catalog, pass its document (`rule_show` has it).
     Check {
@@ -290,7 +293,7 @@ pub enum RuleCommand {
     /// when none does (or only at `info`), and `unknown` when the analysis was
     /// incomplete; it is open-world: `permitted` means no enabled rule
     /// fires within what ran, and `undecided` lists the enabled rules a model
-    /// decides, which this answer cannot cover. `fired` and `cleared` are
+    /// decides some part of, which this answer cannot cover. `fired` and `cleared` are
     /// each the report `check` gives of those findings; grouped by rule, a
     /// group says how the fix of its rule runs. Exits 0 permitted, 1
     /// forbidden, 3 unknown.

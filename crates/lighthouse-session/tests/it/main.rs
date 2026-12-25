@@ -4,7 +4,6 @@ mod ask;
 mod authoring;
 mod baseline;
 mod check;
-mod cofiring;
 mod consistency;
 mod convert;
 mod descriptor;

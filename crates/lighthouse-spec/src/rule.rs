@@ -606,6 +606,16 @@ impl RuleSpec {
                 .any(|p| calls(p.expression(), &moves_to_a_file_edge))
     }
 
+    /// Whether a model decides some of what the rule finds: a check of it
+    /// is a model's, or leaves subjects to one (`abstain`).
+    pub fn model_decides(&self) -> bool {
+        self.asks_model()
+            || self.checks().any(|check| {
+                let cel = check.kind.block().as_cel(self.scope.subject);
+                cel.is_some_and(|cel| cel.abstain.is_some())
+            })
+    }
+
     /// Whether the rule is enforced: accepted, and it has a check.
     pub fn enforced(&self) -> bool {
         self.status.enforced() && self.has_check()

@@ -180,8 +180,8 @@ are the ones the edit adds, `cleared` the ones it removes, and `unchanged` count
 The verdict is `forbidden` when a rule at `error` or `warn` fires (exit 1), `permitted`
 when none does, or only at `info` (exit 0), and `unknown` when the analysis was incomplete
 and nothing certain fired (exit 3). It is open-world: `permitted` means that no enabled
-rule fires within what ran, and `undecided` lists the enabled rules only a model decides,
-which the answer does not cover. `fired` and `cleared` are each the report `check` gives
+rule fires within what ran, and `undecided` lists the enabled rules a model decides some
+part of, which the answer does not cover. `fired` and `cleared` are each the report `check` gives
 of those findings (`status`, `counts`, then `groups`, or `findings` at `detail: "full"`,
 and the `incomplete` of the run it comes from); a group says how the fix of its rule runs
 (`fix`: who makes it, `safe` or `unsafe`, whether it runs). No judgment is offered, since
@@ -200,18 +200,24 @@ rules that no arrangement of some declarations satisfies, each with the smallest
 that shows it (`detail: "full"` adds every arrangement and who flags it);
 one a rule settles by superseding another is listed with `resolvedBy` and does not fail
 the check. Where the search finds none, `bounded` says what it covered (shapes of up to two
-declarations): never that the rules are consistent. `likelyImpliedBy` lists rules
-that report on at least 90% of the subjects this one reports on, when it has at least 20,
-over a run of the project with the rule enabled: a lead for a person, not a proof and
-never a finding. `conflicts` holds the conflicts the rule's examples
-declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
-`undecided` the enabled rules on the same subject and language that only a model
-decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
-and the rule's examples; a run that did not finish is told in `incomplete` and does not
-change the verdict or the exit code. The tool takes a document only: for a rule of the
-catalog, pass its document (`rule_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `conflicts` and
-`independent` (exit 1, 3, 0, 0). A document that does
-not load or whose examples fail is a usage error (exit 2).
+declarations): never that the rules are consistent. `conflicts` holds the conflicts the
+rule's examples declare, each as a record (`with`, `example`, `introduced`, `places`),
+`independentOf` the order rules it was held to and does not contradict, and `undecided`
+the enabled rules on the same subject and language that a model decides some part of.
+
+Rules are also compared by running them: over a run of the project with the rule enabled
+and over the examples, each rule at the params of the project, and on findings before
+suppression. `impliedBy` lists the rules in force that report every subject this one does,
+with the `subjects` looked at and, in `onlyThere`, where only the other one reports.
+It is the absence of a witness among N subjects, never a proof or a finding, and under 5
+subjects the text says it is too few to tell. What a model decides is not compared.
+
+The check costs a check of the whole project and the examples; a comparison that did not finish is told in `incomplete`
+and does not change the verdict or the exit code. The tool takes a document only: for a
+rule of the catalog, pass its document (`rule_show` has it). The verdict is the worst of
+`contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was compared or searched,
+`reason` says why) and `independent` (exit 1, 3, 0, 0, 0). A document that does not load
+or whose examples fail is a usage error (exit 2).
 
 `rule_create` and `rule_update` run the same check on the document, after their own
 validation and tests, and refuse it when it makes order rules contradict that did not: a
@@ -220,7 +226,7 @@ update, that the old version did not have (the same rules in the same language i
 same contradiction, however its witness reads). The tool answers `isError: true` with the
 witness, the command exits 1 and prints it (with `--format json` the `RuleCheck` in
 place of `Authored`), and nothing is written, recorded or changed;
-there is no flag to write it anyway. They do not run the project behind `likelyImpliedBy`, so
+there is no flag to write it anyway. They do not look for `impliedBy`, so
 the cost of authoring stays that of the examples; what the check says besides (a settled
 contradiction, conflicts the examples declare, what could not be searched) is added to the
 reply's `note`.

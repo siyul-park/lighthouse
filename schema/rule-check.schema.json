@@ -136,8 +136,59 @@
       },
       "type": "array"
     },
+    "impliedBy": {
+      "description": "The rules in force that report every subject this one reports, on\nthe project and the examples of this rule. Empirical: none reported\notherwise among the subjects counted.",
+      "items": {
+        "description": "Two sets of findings on the same subjects, in one language.",
+        "properties": {
+          "differing": {
+            "description": "How many of them only one of the two reports.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "onlyHere": {
+            "description": "Where only this rule reports, the first few.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "onlyThere": {
+            "description": "Where only the other one does, the first few.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "description": "How many subjects were compared: those this rule reports on.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "with": {
+            "description": "The other rule.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "with",
+          "language",
+          "subjects",
+          "differing",
+          "onlyHere",
+          "onlyThere"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "incomplete": {
-      "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
+      "description": "Why an analysis involving this rule could not be done in full.\nA line about a comparison that did not finish is told here too, and\ndoes not change the verdict or the exit code.",
       "items": {
         "type": "string"
       },
@@ -150,51 +201,25 @@
       },
       "type": "array"
     },
-    "likelyImpliedBy": {
-      "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
-      "items": {
-        "description": "A rule that reports on most of the subjects of this one.",
-        "properties": {
-          "by": {
-            "type": "string"
-          },
-          "cofire": {
-            "description": "The share of this rule's subjects the other reports on too, in\npercent.",
-            "format": "double",
-            "type": "number"
-          },
-          "language": {
-            "type": "string"
-          },
-          "subjects": {
-            "description": "How many subjects this rule reports on in the language.",
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "by",
-          "language",
-          "cofire",
-          "subjects"
-        ],
-        "type": "object"
-      },
-      "type": "array"
+    "reason": {
+      "description": "Why nothing was compared or searched, when the verdict is\n`undecided`.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "rule": {
       "type": "string"
     },
     "undecided": {
-      "description": "The enabled rules on the same subject and a shared language that\nonly a model decides: they may bear on this one.",
+      "description": "The enabled rules on the same subject and a shared language that a\nmodel decides some part of: they may bear on this one.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "verdict": {
-      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `conflicts`, `independent`.",
+      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `conflicts`, `undecided`, `independent`.",
       "oneOf": [
         {
           "const": "contradicts",
@@ -212,6 +237,11 @@
           "type": "string"
         },
         {
+          "const": "undecided",
+          "description": "Nothing decides it here: it was compared and searched against\nnothing.",
+          "type": "string"
+        },
+        {
           "const": "independent",
           "description": "Nothing was found.",
           "type": "string"
@@ -223,7 +253,7 @@
     "rule",
     "verdict",
     "contradicts",
-    "likelyImpliedBy",
+    "impliedBy",
     "conflicts",
     "independentOf",
     "undecided"

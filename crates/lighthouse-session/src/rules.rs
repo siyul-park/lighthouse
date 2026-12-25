@@ -201,6 +201,23 @@ pub fn active_rules(session: &Session) -> Result<BTreeSet<String>> {
     )?)
 }
 
+/// The enabled rules a model decides some part of, among those `wanted`
+/// accepts, by id: what an answer about the rules in force does not cover.
+pub(crate) fn left_to_models(
+    session: &Session,
+    wanted: impl Fn(&Rule) -> bool,
+) -> Result<Vec<String>> {
+    let active = active_rules(session)?;
+    let mut ids: Vec<String> = session
+        .catalog
+        .rules()
+        .filter(|d| active.contains(d.id()) && d.model_decides() && wanted(d))
+        .map(|d| d.id().to_owned())
+        .collect();
+    ids.sort_unstable();
+    Ok(ids)
+}
+
 /// The effective configuration of the project: its root, the plugins and
 /// projects it names, the rules in force and the text of its file.
 pub fn config_summary(session: &Session) -> Result<Value> {
@@ -367,7 +384,7 @@ pub(crate) fn test_catalog(
 /// that an example is judged the same on any machine: modules are read as the
 /// example's `go.mod` says, and nothing is fetched. The build cache is the
 /// user's own, which is shared by every example and keyed by content.
-fn hermetic_go() -> Vec<(String, String)> {
+pub(crate) fn hermetic_go() -> Vec<(String, String)> {
     vec![
         ("GOFLAGS".to_owned(), "-mod=mod".to_owned()),
         ("GOPROXY".to_owned(), "off".to_owned()),

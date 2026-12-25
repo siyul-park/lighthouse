@@ -356,6 +356,21 @@ fn rule_tester_tested() {
 }
 
 #[test]
+fn rule_tester_reported() {
+    let catalog = catalog(HOLDING);
+    let rule = catalog.rule("fake/marker").unwrap();
+    let flagged = &rule.examples[0];
+
+    let run = RuleTester::new(registry, &catalog)
+        .reported(&[(rule, None)], flagged)
+        .unwrap()
+        .expect("nothing the example needs is missing");
+
+    assert!(run.diagnostics.iter().all(|d| d.rule_id == "fake/marker"));
+    assert!(!run.diagnostics.is_empty());
+}
+
+#[test]
 fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants() {
     let planting = "  - name: planted
     language: notices

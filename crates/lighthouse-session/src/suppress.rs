@@ -22,7 +22,7 @@ use lighthouse_store::{FindingRecord, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Result, Session, cofiring, findings::suppression};
+use crate::{Result, Session, compare, findings::suppression};
 
 /// Where a suppression went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -124,7 +124,7 @@ impl Target {
             && session
                 .catalog
                 .rule(&finding.rule)
-                .and_then(|rule| cofiring::selected(rule, Some(language)))
+                .and_then(|rule| compare::selected(rule, Some(language)))
                 == Some(SubjectKind::File);
         let verb = if file_form {
             "disable"

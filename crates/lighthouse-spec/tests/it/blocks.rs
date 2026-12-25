@@ -308,3 +308,22 @@ fn rule_spec_orders() {
         assert!(!ruled(blocks).orders(&env), "{case}");
     }
 }
+
+#[test]
+fn rule_spec_model_decides() {
+    let checking = |check: Value| ruled(json!({ "check": check })).model_decides();
+    let cel = |abstain: Option<&str>| {
+        let mut check = json!({ "type": "cel", "where": "object.n > 1", "message": "m" });
+        if let Some(abstain) = abstain {
+            check["abstain"] = json!(abstain);
+        }
+        check
+    };
+
+    assert!(checking(json!({ "type": "model" })));
+    assert!(checking(cel(Some("object.n == 1"))));
+    assert!(!checking(cel(None)));
+    assert!(!checking(
+        json!({ "type": "command", "command": ["gofmt"] })
+    ));
+}

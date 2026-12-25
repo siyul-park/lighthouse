@@ -14,7 +14,7 @@ mod verdict;
 
 pub use verdict::AskVerdict;
 
-use crate::{CheckRequest, Checked, Result, Session, active_rules, findings, patch};
+use crate::{CheckRequest, Checked, Result, Session, findings, patch, rules::left_to_models};
 
 /// The `Answer` kind: what the rules say of an edit. What was not analyzed is
 /// in the `incomplete` of each side: `fired` for the run with the edit,
@@ -30,8 +30,8 @@ pub struct Answer {
     pub cleared: Report,
     /// How many findings there are both ways.
     pub unchanged: usize,
-    /// The enabled rules that only a model decides: the answer does not
-    /// cover them.
+    /// The enabled rules a model decides some part of: the answer does not
+    /// cover that part.
     pub undecided: Vec<String>,
     /// `fired` and `cleared` as `check` prints them, each under its name; a
     /// side with nothing to say is left out.
@@ -40,18 +40,6 @@ pub struct Answer {
 }
 
 impl Answer {
-    /// The enabled rules whose check is a model's.
-    fn undecided(session: &Session) -> Result<Vec<String>> {
-        let active = active_rules(session)?;
-        Ok(session
-            .catalog
-            .rules()
-            .filter(|d| active.contains(d.id()))
-            .filter(|d| d.asks_model())
-            .map(|d| d.id().to_owned())
-            .collect())
-    }
-
     /// The exit code: 0 permitted, 1 forbidden, 3 unknown.
     pub fn code(&self) -> u8 {
         match self.verdict {
@@ -112,7 +100,7 @@ pub fn what_if(
         fired,
         cleared,
         unchanged: is.len() - appear.len(),
-        undecided: Answer::undecided(session)?,
+        undecided: left_to_models(session, |_| true)?,
         text,
     })
 }
