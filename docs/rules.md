@@ -206,8 +206,8 @@ Size limits that keep files reviewable.
 
 A finding that is right to leave in place can be allowed where it happens, in a comment that a reviewer sees in the diff.
 
-- An allow directive MUST give a reason after `--`; a directive without one is ignored and reported. ([`core/allow-reason`](rules/core/allow-reason.md))
-- An allow directive SHOULD suppress a finding; one whose rule no longer fires there, or is not enabled, SHOULD be removed. ([`core/no-unused-allow`](rules/core/no-unused-allow.md))
+- A `lighthouse:disable` directive of any form MUST give a reason after `--`; one without a reason is ignored. ([`core/directive-reason`](rules/core/directive-reason.md))
+- A `lighthouse:` directive that suppresses or closes nothing, or names no known rule, SHOULD be removed. ([`core/no-unused-directive`](rules/core/no-unused-directive.md))
 
 ### Rule Names
 

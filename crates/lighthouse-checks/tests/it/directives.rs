@@ -53,7 +53,7 @@ fn disable_line_covers_its_own_line_only() {
 
     assert_eq!(lines_of(&outcome, "design/exported-doc"), [2]);
     assert_eq!(outcome.suppressed.len(), 1);
-    assert!(!rules_of(&outcome).contains(&"core/no-unused-allow"));
+    assert!(!rules_of(&outcome).contains(&"core/no-unused-directive"));
 }
 
 #[test]
@@ -124,9 +124,10 @@ fn an_enable_that_closes_nothing_is_reported() {
         DOC_RULE,
     );
 
-    assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&outcome), ["core/no-unused-directive"]);
     assert!(
-        message_of(&outcome, "core/no-unused-allow").contains("no matching `lighthouse:disable`"),
+        message_of(&outcome, "core/no-unused-directive")
+            .contains("no matching `lighthouse:disable`"),
         "{:?}",
         outcome.diagnostics
     );
@@ -141,10 +142,10 @@ fn a_range_that_suppresses_nothing_is_reported_as_unused() {
 
     assert_eq!(
         rules_of(&outcome),
-        ["design/exported-doc", "core/no-unused-allow"]
+        ["design/exported-doc", "core/no-unused-directive"]
     );
     assert!(
-        message_of(&outcome, "core/no-unused-allow").contains("in its range"),
+        message_of(&outcome, "core/no-unused-directive").contains("in its range"),
         "{:?}",
         outcome.diagnostics
     );
@@ -158,7 +159,7 @@ fn a_second_disable_inside_an_open_range_is_unused() {
         DOC_RULE,
     );
 
-    assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&outcome), ["core/no-unused-directive"]);
     assert_eq!(outcome.diagnostics[0].span.start.line, 2, "the second one");
     assert_eq!(outcome.suppressed.len(), 1);
 }
@@ -177,12 +178,12 @@ fn every_disable_form_needs_a_reason() {
 
         assert_eq!(
             rules_of(&outcome),
-            ["core/allow-reason", "design/exported-doc"],
+            ["core/directive-reason", "design/exported-doc"],
             "{form}"
         );
         assert!(outcome.suppressed.is_empty(), "{form}");
         assert!(
-            message_of(&outcome, "core/allow-reason").contains(form),
+            message_of(&outcome, "core/directive-reason").contains(form),
             "{form}"
         );
     }
@@ -197,9 +198,9 @@ fn there_is_no_form_without_ids() {
 
     assert_eq!(
         rules_of(&outcome),
-        ["core/no-unused-allow", "design/exported-doc"]
+        ["core/no-unused-directive", "design/exported-doc"]
     );
-    assert!(message_of(&outcome, "core/no-unused-allow").contains("names no rule"));
+    assert!(message_of(&outcome, "core/no-unused-directive").contains("names no rule"));
 }
 
 #[test]
@@ -213,8 +214,8 @@ fn two_directives_in_one_comment_each_count_and_only_the_last_reaches_the_symbol
     assert_eq!(
         rules_of(&outcome),
         [
-            "core/no-unused-allow",
-            "core/no-unused-allow",
+            "core/no-unused-directive",
+            "core/no-unused-directive",
             "design/exported-doc"
         ]
     );
@@ -250,7 +251,7 @@ fn a_file_without_symbols_has_no_special_top() {
         DOC_RULE,
     );
 
-    assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&outcome), ["core/no-unused-directive"]);
 }
 
 #[test]
@@ -261,7 +262,7 @@ fn a_documentation_comment_holds_no_directive() {
     );
 
     assert!(
-        !rules_of(&outcome).contains(&"core/allow-reason"),
+        !rules_of(&outcome).contains(&"core/directive-reason"),
         "{:?}",
         outcome.diagnostics
     );
@@ -277,7 +278,7 @@ fn next_line_is_counted_from_its_own_line_not_from_the_end_of_the_comment() {
 
     assert_eq!(
         rules_of(&outcome),
-        ["core/no-unused-allow", "design/exported-doc"]
+        ["core/no-unused-directive", "design/exported-doc"]
     );
     assert!(outcome.suppressed.is_empty());
 }
@@ -289,13 +290,13 @@ fn an_id_the_catalog_does_not_know_is_reported_apart_and_has_no_fix() {
         DOC_RULE,
     );
 
-    let said = message_of(&outcome, "core/no-unused-allow");
+    let said = message_of(&outcome, "core/no-unused-directive");
     assert!(said.contains("names no rule of the catalog"), "{said}");
     assert!(!said.contains("suppresses nothing"), "{said}");
     let found = outcome
         .diagnostics
         .iter()
-        .find(|d| d.rule_id == "core/no-unused-allow")
+        .find(|d| d.rule_id == "core/no-unused-directive")
         .unwrap();
     assert_eq!(
         found.evidence["known"], false,
@@ -310,7 +311,7 @@ fn an_id_the_catalog_knows_is_unused_when_it_suppresses_nothing() {
         DOC_RULE,
     );
 
-    let said = message_of(&outcome, "core/no-unused-allow");
+    let said = message_of(&outcome, "core/no-unused-directive");
     assert!(said.contains("suppresses nothing"), "{said}");
 }
 
@@ -363,7 +364,7 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
         }
     }
     let config = Config::parse_inline(&format!(
-        "plugins = [{}]\n[rules]\n\"design/no-todo\" = \"warn\"\n\"core/no-unused-allow\" = \"warn\"\n",
+        "plugins = [{}]\n[rules]\n\"design/no-todo\" = \"warn\"\n\"core/no-unused-directive\" = \"warn\"\n",
         plugins.join(", ")
     ))
     .unwrap();

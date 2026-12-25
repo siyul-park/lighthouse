@@ -26,7 +26,7 @@ fn check(dir: &TempDir) -> Value {
     Client::start(dir.path())
         .tool(
             "check",
-            json!({"rule": ["design/exported-doc", "core/no-unused-allow"], "detail": "full"}),
+            json!({"rule": ["design/exported-doc", "core/no-unused-directive"], "detail": "full"}),
         )
         .unwrap()
 }
@@ -94,7 +94,7 @@ fn a_rule_of_the_pack_of_a_listed_plugin_is_a_rule_of_the_catalog() {
         "package main\n\n// lighthouse:disable-next-line go/cross-build -- builds elsewhere\nfunc main() {}\n\n// lighthouse:disable-next-line go/no-such-rule -- a typo\nfunc other() {}\n",
     )]);
 
-    let said = messages(&check(&dir), "core/no-unused-allow");
+    let said = messages(&check(&dir), "core/no-unused-directive");
 
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(
@@ -163,8 +163,8 @@ fn a_directive_of_a_document_without_a_reason_or_with_nothing_to_suppress_is_rep
     let found = check_rules(
         &dir,
         &[
-            "core/allow-reason",
-            "core/no-unused-allow",
+            "core/directive-reason",
+            "core/no-unused-directive",
             "core/max-lines",
         ],
     );
@@ -175,7 +175,7 @@ fn a_directive_of_a_document_without_a_reason_or_with_nothing_to_suppress_is_rep
     rules.sort_unstable();
     assert_eq!(
         rules,
-        ["core/allow-reason", "core/no-unused-allow"],
+        ["core/directive-reason", "core/no-unused-directive"],
         "{found}"
     );
 }
@@ -186,7 +186,7 @@ fn an_id_the_catalog_does_not_know_is_not_removed_by_a_fix_and_a_known_one_is() 
     let stale = "# lighthouse:disable-next-line core/max-lines -- stale\nkey: value\n";
     let dir = documents(&[("typo.yaml", typo), ("stale.yaml", stale)]);
 
-    let found = check_rules(&dir, &["core/no-unused-allow", "core/max-lines"]);
+    let found = check_rules(&dir, &["core/no-unused-directive", "core/max-lines"]);
     let known: Vec<(&str, &Value)> = found["findings"]
         .as_array()
         .unwrap()
@@ -207,7 +207,7 @@ fn an_id_the_catalog_does_not_know_is_not_removed_by_a_fix_and_a_known_one_is() 
             "--fix",
             "--unsafe-fixes",
             "--rule",
-            "core/no-unused-allow",
+            "core/no-unused-directive",
             "--rule",
             "core/max-lines",
         ])
@@ -239,7 +239,7 @@ fn a_directive_in_a_fence_that_suppresses_nothing_is_reported_like_any_other() {
         "# Doc\n\n```go\npackage sample\n\n// lighthouse:disable-next-line design/exported-doc -- shown\n\nfunc Open() {}\n```\n",
     )]);
 
-    let said = messages(&check(&dir), "core/no-unused-allow");
+    let said = messages(&check(&dir), "core/no-unused-directive");
 
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(

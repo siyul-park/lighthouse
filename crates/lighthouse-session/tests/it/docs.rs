@@ -28,7 +28,7 @@ fn render(dir: &Path) -> Result<String, String> {
 #[test]
 fn configured_docs() {
     // `local/short` is set; `core/max-lines` is turned off; `core/max-len` is
-    // off but for the files an override names; `core/allow-reason` is not
+    // off but for the files an override names; `core/directive-reason` is not
     // mentioned.
     let dir = documented(
         "\"core/max-lines\" = \"off\"\n\"core/max-len\" = \"off\"\n[[overrides]]\nfiles = [\"a.*\"]\nrules = { \"core/max-len\" = \"warn\" }\n",
@@ -41,7 +41,7 @@ fn configured_docs() {
         "local/short checked",
         "core/max-lines off",
         "core/max-len checked",
-        "core/allow-reason unchecked",
+        "core/directive-reason unchecked",
     ] {
         assert!(text.lines().any(|l| l == line), "{line}: {text}");
     }

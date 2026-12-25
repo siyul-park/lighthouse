@@ -2,10 +2,10 @@
 apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
-  name: core/no-unused-allow
+  name: core/no-unused-directive
   uid: e4844ffb-3e36-43c0-96fd-1c75662969bb
 spec:
-  title: Allow directives suppress something
+  title: Directives suppress something
   context: >-
     An exception that no longer applies is noise that hides the next real
     one. A `lighthouse:disable` range that covers no finding is as stale as a
@@ -28,8 +28,8 @@ spec:
     typescript: {}
     yaml: {}
   requirement: >-
-    An allow directive SHOULD suppress a finding; one whose rule no longer
-    fires there, or is not enabled, SHOULD be removed.
+    A `lighthouse:` directive that suppresses or closes nothing, or names no
+    known rule, SHOULD be removed.
   severity: warn
   check:
     type: cel

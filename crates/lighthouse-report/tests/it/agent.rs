@@ -602,12 +602,12 @@ fn needs_review_follows_the_authored_severity_of_the_rule_and_the_judgments_that
     heuristic.severity = Severity::Error;
     assert!(briefing.needs_review(&heuristic), "a warn rule at error");
     let mechanical = Diagnostic::new(
-        "core/allow-reason",
+        "core/directive-reason",
         Severity::Warn,
         "needs a reason",
         "src/lib.rs",
         span(1),
-        Fingerprint::new("core/allow-reason", "m", ""),
+        Fingerprint::new("core/directive-reason", "m", ""),
     );
     assert!(!briefing.needs_review(&mechanical), "an error rule at warn");
 }
