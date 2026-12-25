@@ -200,11 +200,11 @@ fn a_stat_is_racy_within_the_clock_tick_of_the_walk() {
         inode: 0,
         mode: 0,
     };
-    let started = 10 * crate::RACY_NS;
+    let started = 10 * super::RACY_NS;
 
     assert!(stat(started).racy(started));
-    assert!(stat(started - crate::RACY_NS).racy(started));
-    assert!(!stat(started - crate::RACY_NS - 1).racy(started));
+    assert!(stat(started - super::RACY_NS).racy(started));
+    assert!(!stat(started - super::RACY_NS - 1).racy(started));
 }
 
 #[test]

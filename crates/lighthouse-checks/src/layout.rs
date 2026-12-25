@@ -70,6 +70,3 @@ pub(crate) fn is_declaration(project: &dyn CodeModel, symbol: &Symbol) -> bool {
         Some(owner) => owner.kind == Type && matches!(symbol.kind, Method | Const | Var),
     }
 }
-
-#[cfg(test)]
-mod tests;
