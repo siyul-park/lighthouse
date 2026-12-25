@@ -231,7 +231,7 @@ impl Engine {
         (reporting, run): (Option<&report::Reporting>, &mut Run),
     ) -> Result<Option<Loaded>, Error> {
         let started = Instant::now();
-        let detected = self.detect(overlays, |rel| self.claimed(rel))?;
+        let detected = self.detect(overlays, |rel| self.claimant(rel).is_some())?;
         run.notices.extend(detected.listing.notices.iter().cloned());
         run.notices.extend(detected.notices.iter().cloned());
         let listing = &detected.listing;
@@ -287,12 +287,8 @@ impl Engine {
         scopes: &Scopes,
         run: &mut Run,
     ) -> Result<Vec<Diagnostic>, Error> {
-        let texts: BTreeMap<&Path, &str> = scene
-            .inputs
-            .iter()
-            .map(|i| (i.file.path.as_path(), i.text.as_str()))
-            .collect();
-        let text = |path: &Path| texts.get(path).copied();
+        let inputs = by_path(scene.inputs);
+        let text = |path: &Path| inputs.get(path).map(|input| input.text.as_str());
         let syntax = |language: &str| self.language(language).map(|p| &p.manifest().comments);
         let gate = directives::Gate {
             active: &self.active,

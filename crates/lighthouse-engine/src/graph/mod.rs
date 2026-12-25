@@ -11,7 +11,7 @@ pub(crate) use detect::Detected;
 #[cfg(test)]
 pub(crate) use units::set_units;
 pub(crate) use units::{
-    API, CLAIMED, Disk, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS,
+    API, CLAIMED, Disk, EVERY, FRAGMENT, PROVIDER, Provider, Read, Stored, UNIT, UNITS, every,
 };
 
 /// A digest of the graph as text: lowercase hex.

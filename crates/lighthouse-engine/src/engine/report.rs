@@ -3,10 +3,7 @@
 //! to it after the rules have run. A run that no input has moved since is the
 //! report the graph holds; one that something moved runs as it always did.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
-};
+use std::collections::BTreeSet;
 
 use lighthouse_plugin::{Asked, Read, Said, quiet_report, set_run, state_report};
 use lighthouse_protocol::hash::Hasher;
@@ -15,22 +12,11 @@ use serde::{Deserialize, Serialize};
 use super::*;
 use crate::{cache, tools};
 
-/// What a run reports, as it is kept.
+/// What a run reports, as it is kept: the run, without what only the run that
+/// made it knows.
 #[derive(Serialize, Deserialize)]
-pub(super) struct Body {
-    #[serde(with = "lighthouse_model::kept")]
-    diagnostics: Vec<Diagnostic>,
-    notices: BTreeSet<String>,
-    incomplete: Vec<Incomplete>,
-    reported: Vec<PathBuf>,
-    ran: Vec<String>,
-    unjudged: Vec<String>,
-    attributes: Vec<(Fingerprint, Value)>,
-    params: Vec<(Fingerprint, Params)>,
-    active: Vec<String>,
-    #[serde(with = "lighthouse_model::kept")]
-    reviews: Vec<Diagnostic>,
-    suppressed: Vec<Suppressed>,
+pub(super) struct Body<R = Run> {
+    run: R,
     /// The findings nodes whose answer may not be kept, with what each said:
     /// the report is that of the project while each says the same.
     asked: Vec<(Read, Said)>,
@@ -44,17 +30,10 @@ impl Body {
 
     /// Puts the report in `run`.
     pub(super) fn report(self, run: &mut Run) {
-        run.diagnostics = self.diagnostics;
-        run.notices = self.notices;
-        run.incomplete = self.incomplete;
-        run.reported = self.reported;
-        run.ran = self.ran;
-        run.unjudged = self.unjudged;
-        run.attributes = self.attributes.into_iter().collect::<BTreeMap<_, _>>();
-        run.params = self.params.into_iter().collect::<BTreeMap<_, _>>();
-        run.active = self.active;
-        run.reviews = self.reviews;
-        run.suppressed = self.suppressed;
+        let now = std::mem::replace(run, self.run);
+        run.keyed = now.keyed;
+        run.timings = now.timings;
+        run.revision = now.revision;
     }
 }
 
@@ -126,17 +105,7 @@ impl Engine {
         run: &Run,
     ) {
         let body = Body {
-            diagnostics: run.diagnostics.clone(),
-            notices: run.notices.clone(),
-            incomplete: run.incomplete.clone(),
-            reported: run.reported.clone(),
-            ran: run.ran.clone(),
-            unjudged: run.unjudged.clone(),
-            attributes: run.attributes.clone().into_iter().collect(),
-            params: run.params.clone().into_iter().collect(),
-            active: run.active.clone(),
-            reviews: run.reviews.clone(),
-            suppressed: run.suppressed.clone(),
+            run,
             asked: asked.into_iter().collect(),
         };
         let Ok(text) = serde_json::to_string(&body) else {

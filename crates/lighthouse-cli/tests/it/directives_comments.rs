@@ -58,6 +58,23 @@ fn a_directive_in_a_fence_is_read_with_the_syntax_of_the_fence() {
     );
 }
 
+/// `*` of an injection's `files` crosses `/`, unlike that of an override.
+#[test]
+fn an_injection_pattern_without_a_slash_selects_a_host_file_in_a_directory() {
+    let dir = project(&[(
+        "docs/a.md",
+        "# Doc\n\n```go\npackage sample\n\nfunc Open() {}\n```\n",
+    )]);
+    let config = dir.path().join("lighthouse.toml");
+    let text = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(&config, text.replace("**/*.md", "*.md")).unwrap();
+
+    let found = check(&dir);
+
+    assert_eq!(found["status"], "findings", "{found}");
+    assert_eq!(rules(&found), ["design/exported-doc"], "{found}");
+}
+
 fn messages(found: &Value, rule: &str) -> Vec<String> {
     found["findings"]
         .as_array()
