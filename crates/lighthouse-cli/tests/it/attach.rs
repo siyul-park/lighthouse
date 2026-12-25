@@ -5,7 +5,7 @@
 use crate::support::{json, output, write};
 use std::path::Path;
 
-use lighthouse_store::{Change, Records};
+use lighthouse_store::Records;
 use serde_json::Value;
 
 use crate::{
@@ -84,7 +84,6 @@ fn a_model_that_passes_the_gate_is_attached_by_a_revision_and_checks_ask_it_firs
     let spec = &revision.spec;
     assert_eq!(spec.rule, RULE);
     assert_eq!(spec.parent, None);
-    assert_eq!(spec.change, Change::Minor);
     assert_eq!(spec.model.as_deref(), Some(MODEL));
     assert_eq!(spec.approval.id.as_deref(), Some("kim"));
     for field in ["labelled", "crossFitted", "trainingFile"] {
@@ -178,7 +177,6 @@ fn detaching_unbinds_the_model_by_a_revision_that_follows_the_attaching_one() {
     let spec = &records.revisions[1].spec;
     assert_eq!(reply["revision"], records.revisions[1].id.as_str());
     assert_eq!(spec.parent.as_deref(), Some(attached.as_str()));
-    assert_eq!(spec.change, Change::Minor);
     assert_eq!(spec.model, None);
     assert_eq!(spec.evaluation, serde_json::json!({ "detached": MODEL }));
     assert_eq!(spec.approval.id.as_deref(), Some("lee"));

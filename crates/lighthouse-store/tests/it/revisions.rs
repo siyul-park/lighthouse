@@ -1,5 +1,8 @@
+use std::fs;
+
 use lighthouse_model::{AgentKind, Attribution};
-use lighthouse_store::{Change, Records, RevisionSpec, Store, append_revision};
+use lighthouse_protocol::{canonical, hash};
+use lighthouse_store::{Records, RevisionSpec, Store, append_revision};
 use serde_json::json;
 
 fn revision(rule: &str, model: Option<&str>) -> RevisionSpec {
@@ -8,7 +11,6 @@ fn revision(rule: &str, model: Option<&str>) -> RevisionSpec {
         parent: None,
         meaning_version: Some("m1".to_owned()),
         check_revision: Some("c1".to_owned()),
-        change: Change::Minor,
         evaluation: json!({ "precision": 0.95, "n": 40 }),
         approval: Attribution::new(AgentKind::Person, Some("kim".to_owned())),
         model: model.map(str::to_owned),
@@ -65,4 +67,34 @@ fn the_latest_revision_of_a_rule_is_the_last_one_logged_for_it() {
     let next = append_revision(dir.path(), revision("uid-a", None)).unwrap();
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.latest("uid-a").unwrap().id, next);
+}
+
+#[test]
+fn a_revision_written_with_a_change_is_still_read_under_its_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let spec = serde_json::json!({
+        "rule": "uid-a",
+        "change": "minor",
+        "approval": {"type": "Person", "id": "ana"},
+        "model": "openai/gpt",
+        "generatedAtTime": "2026-01-01T00:00:00.000Z",
+    });
+    let id = hash::short_digest(&spec, 16);
+    let line = serde_json::json!({
+        "apiVersion": "lighthouse/v1alpha1",
+        "kind": "Revision",
+        "metadata": {"name": id},
+        "spec": spec,
+    });
+    fs::create_dir_all(dir.path().join(".lighthouse")).unwrap();
+    fs::write(
+        Store::log_path_in(dir.path()),
+        format!("{}\n", canonical(&line)),
+    )
+    .unwrap();
+
+    let records = Records::read(dir.path()).unwrap();
+
+    assert_eq!(records.latest("uid-a").unwrap().id, id);
+    assert_eq!(records.attached()["uid-a"], "openai/gpt");
 }
