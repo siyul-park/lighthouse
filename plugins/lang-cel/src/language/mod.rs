@@ -151,8 +151,16 @@ fn drafts<'a>(
         };
         let mut draft = FileDraft::empty(&source, host);
         let mut indexed = false;
+        let mut ordered: Vec<_> = file
+            .regions
+            .iter()
+            .map(|region| (region.source_range, &region.id))
+            .collect();
+        ordered.sort_unstable();
         for embedded in &file.regions {
-            match add_source(&mut draft, file, embedded) {
+            // Its count among the regions of the file, in the order they stand.
+            let count = ordered.partition_point(|at| *at < (embedded.source_range, &embedded.id));
+            match add_source(&mut draft, file, embedded, count) {
                 Ok(()) => indexed = true,
                 Err(reason) => output.incomplete.push(Incomplete::new(
                     file.file.path.clone(),
@@ -171,6 +179,7 @@ fn add_source<'a>(
     draft: &mut FileDraft<'a>,
     file: &HostFile,
     source: &'a Region,
+    count: usize,
 ) -> Result<(), String> {
     let template = match source.syntax.as_deref() {
         None => None,
@@ -179,14 +188,14 @@ fn add_source<'a>(
     };
     let context = &source.context;
     if let Some(declaration) = context.get("declaration") {
-        return declare_name(draft, file, source, declaration);
+        return declare_name(draft, file, source, count, declaration);
     }
     let variable = context.get("variable");
     let name = variable
         .and_then(|value| metadata_string_opt(value, "name"))
         .or_else(|| metadata_string_opt(context, "name"))
         .unwrap_or_else(|| source_name(source));
-    let document = source_document(context, &file.file.path, &source.node_pointer);
+    let (document, key) = names(source, &file.file.path, count);
     let scope = block_scope(&source.node_pointer);
     let is_variable = variable.is_some();
     let declared = metadata_bool(context, "declared") && !is_variable;
@@ -202,13 +211,13 @@ fn add_source<'a>(
     } else {
         lighthouse_model::ucm::SymbolKind::Function
     };
-    let id = SymbolId::new(&draft.module, &[&document, &source.id], "expression", kind);
+    let id = SymbolId::new(&draft.module, &[&document, &key], "expression", kind);
     variable_decl(draft, source, (&document, &scope), &name, &id);
     if let Some(template) = template {
         for (index, (start, end)) in template.into_iter().enumerate() {
             let id = SymbolId::new(
                 &draft.module,
-                &[&document, &source.id, &index.to_string()],
+                &[&document, &key, &index.to_string()],
                 "expression",
                 lighthouse_model::ucm::SymbolKind::Function,
             );
@@ -278,6 +287,7 @@ fn declare_name(
     draft: &mut FileDraft,
     file: &HostFile,
     source: &Region,
+    count: usize,
     declaration: &serde_json::Value,
 ) -> Result<(), String> {
     let kind = match declaration.get("kind").and_then(serde_json::Value::as_str) {
@@ -304,8 +314,8 @@ fn declare_name(
         // extent.
         _ => key_before(&file.text, extent_start, &name).unwrap_or((extent_start, extent_start)),
     };
-    let document = source_document(&source.context, &file.file.path, &source.node_pointer);
-    let id = SymbolId::new(&draft.module, &[&document, &source.id], &name, kind);
+    let (document, key) = names(source, &file.file.path, count);
+    let id = SymbolId::new(&draft.module, &[&document, &key], &name, kind);
     draft.variables.push(VariableDecl {
         doc_id: document,
         scope: String::new(),
@@ -343,14 +353,20 @@ fn block_scope(pointer: &str) -> String {
     String::new()
 }
 
-fn source_document(context: &serde_json::Value, path: &std::path::Path, pointer: &str) -> String {
-    if let Some(document) = metadata_string_opt(context, "document") {
-        return document;
+/// The document of a region and its key in it, which name its symbols. A
+/// region whose context names no document is named by its `count`, which
+/// stays when what the file has around it changes.
+fn names(source: &Region, path: &std::path::Path, count: usize) -> (String, String) {
+    match named_document(&source.context) {
+        Some(document) => (document, source.id.clone()),
+        None => (format!("{}:{count}", path.display()), count.to_string()),
     }
-    if let Some(identity) = context.get("identity") {
-        return identity_document(identity);
-    }
-    format!("{}:{pointer}", path.display())
+}
+
+/// The document a context names, itself or by its identity.
+fn named_document(context: &serde_json::Value) -> Option<String> {
+    metadata_string_opt(context, "document")
+        .or_else(|| context.get("identity").map(identity_document))
 }
 
 /// The document of an identity: `Kind:name` when it has both, which is how

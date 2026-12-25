@@ -218,10 +218,11 @@ func (r *run) analyze(b *batch, l loaded) {
 	}
 	r.packages += len(pkgs)
 	defer r.times.measure(phaseAnalyse)()
-	r.collectSources(pkgs)
 	res := newResolver(r.root, pkgs, r.localModule(b))
 	r.collectIgnored(pkgs)
 	r.claim(pkgs, res)
+	// After claim: a tree names what a call calls as the references do.
+	r.collectSources(pkgs)
 	r.packageErrors(pkgs)
 }
 

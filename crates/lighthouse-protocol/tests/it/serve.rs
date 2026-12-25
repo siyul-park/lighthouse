@@ -3,6 +3,7 @@ use std::io::Cursor;
 use lighthouse_protocol::{
     EXIT, ErrorObject, Handler, INDEX, INITIALIZE, IndexParams, IndexResult, InitializeParams,
     InitializeResult, Message, SHUTDOWN, ServeError, read_message, respond, serve, write_message,
+    written,
 };
 use serde_json::{Value, json};
 
@@ -189,14 +190,14 @@ fn respond_answers_the_methods_of_any_side_until_shutdown_then_exit() {
         &mut output,
         |method, request| match method {
             "side/double" => request.handle(|n: i64| Ok(n * 2)),
-            SHUTDOWN => Ok(Value::Null),
+            SHUTDOWN => written(()),
             _ => Err(ErrorObject::method_not_found("no such method")),
         },
     )
     .unwrap();
 
     let replies = replies(output);
-    assert_eq!(replies[0].result, Some(json!(42)));
+    assert_eq!(replies[0].result.as_ref().map(|r| r.get()), Some("42"));
     let codes: Vec<i64> = replies[1..3]
         .iter()
         .map(|reply| reply.error.as_ref().unwrap().code)

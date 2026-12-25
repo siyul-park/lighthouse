@@ -13,7 +13,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 - `main.rs`: the entry; `provider.rs`: the `Provider` (manifest, `index`) and the packages of a request.
 - `index.rs` (with `index/types.rs`): the fragment of one file; `cache.rs`: the fragment cache.
 - `project.rs`, `project/cargo.rs`: the module tree of every crate target of the packages a request asks for and of those they depend on, and the packages from `Cargo.toml`.
-- `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution; `symbols.rs`, `symbols/`: the syntax tree handed to the host (`source-ast`).
+- `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution.
 - `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs` and `functions/signature.rs`.
 - `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs`: the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
 
@@ -28,7 +28,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | the span of every comment (the host reads the `@generated` header) |
 
-Capabilities: `calls`, `extent`, `overlays`, `source-ast`.
+Capabilities: `calls`, `extent`, `overlays`.
 
 ## Project model
 

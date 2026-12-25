@@ -12,7 +12,6 @@ mod names;
 mod project;
 mod provider;
 mod regions;
-mod symbols;
 mod syntax;
 mod visibility;
 

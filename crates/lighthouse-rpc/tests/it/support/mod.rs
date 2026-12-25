@@ -91,7 +91,7 @@ impl Plugin {
         let reply = read_message(&mut self.stdout).unwrap()?;
         let asked = self.asked.take();
         if let (Some(method), Some(result)) = (asked, &reply.result) {
-            let outside = outside_schema(&method, result);
+            let outside = outside_schema(&method, &serde_json::from_str(result.get()).unwrap());
             assert!(
                 outside.is_none(),
                 "{method} answered outside the protocol schema:\n{}",

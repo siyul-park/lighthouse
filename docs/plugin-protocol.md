@@ -1,4 +1,4 @@
-# Plugin protocol 0.24
+# Plugin protocol 0.25
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
@@ -28,7 +28,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.24"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.25"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Every key of a message is lowerCamelCase, as in LSP (`protocolVersion`,
@@ -51,7 +51,7 @@ The protocol indexes by unit. A request carries `units`: each is the files of on
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
-The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
+The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. A file whose tree cannot be given is `incomplete` for the injections; the rest of what its unit answers is kept. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
 
 ## Methods
 
@@ -75,7 +75,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.24",
+{ "protocolVersion": "0.25",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -85,7 +85,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.24",
+{ "protocolVersion": "0.25",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -165,6 +165,30 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   order-free package scope). The host then never moves a declaration above a binding that
   code needs as the file loads (see `when` of a reference), and rejects a fix that does.
 
+### The syntax tree of a code host
+
+A programming language gives the tree of its own parser, walked by that parser's generic
+visitor, with every node in one envelope:
+
+| Field | On | Meaning |
+| --- | --- | --- |
+| `kind` | every node | the parser's own name, as `CallExpr` |
+| `children` | a node that has some | in source order |
+| `name` | an identifier | as written |
+| `text` | a string or a comment | its value, what the program reads, never its token; absent when the source does not fix it |
+| `to` | a call | what it calls, spelled as the `to` of its reference; absent without one |
+| `arguments` | a call that has some | its arguments in order; they are not among `children` |
+
+A node has no field names, operators or number values: the tree says which nodes there are and in
+what order. YAML and TOML stay the plain values of their documents, and Markdown keeps its nodes.
+
+Only strings and comments have places in `mapping`. A node with `text` has an entry with its
+`range` and a `textPointer` to `<node>/text`, whose entry has the `range` of the content, without
+quotes or comment marks, and, when those bytes are not the value, a `textMap` with one segment for
+each escape or line end the host writes otherwise. A string that the source does not fix, as a
+concatenation, has an entry with its `range` alone, so that a message can name its line: selecting
+it is an error of that candidate, and no other. Line ends of two bytes are one `\n` of a value.
+
 ### Common source selection
 
 A provider that advertises `source-ast` supports the shared AST contract. For each
@@ -176,7 +200,8 @@ source metadata. Each entry may contain a half-open UTF-8 byte `range`, a
 `textPointer` targeting a string scalar, and an optional `textMap` of extracted-text
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
-by searching for equal source strings.
+by searching for equal source strings. A string with a `range` and no `textMap` (nor `textPointer`)
+MUST be the bytes of its `range`.
 
 A `textPointer` names a string inside the node's subtree, except on a string that has no
 text of its own in the file, as a YAML alias. Its entry has no `range` and no `textMap`, and
@@ -878,7 +903,7 @@ so a host does not rename through them; an import stands at its `use` item.
 
 Reads sources with `syn` and `proc-macro2`; it resolves names itself and never
 runs cargo, a build script or the compiler, so analysis needs no network, no lock
-file and no toolchain. Its capability list is empty: every reference has
+file and no toolchain. It does not advertise `semantic-references`: every reference has
 `resolution: "syntactic"`, and rules that require `semantic-references` are skipped for
 Rust with a notice.
 
