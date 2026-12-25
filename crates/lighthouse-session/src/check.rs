@@ -311,7 +311,7 @@ pub(crate) fn check_with(
             Ok(records) => {
                 // A run that keeps its findings is told this by its store.
                 if !request.store {
-                    notices.extend_from_slice(records.notices());
+                    notices.extend_from_slice(&records.notices);
                 }
                 bound_ids(&records, &catalog)
             }

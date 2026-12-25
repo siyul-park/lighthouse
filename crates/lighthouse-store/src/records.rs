@@ -12,19 +12,13 @@ pub struct Records {
     pub judgments: Vec<JudgmentRecord>,
     pub revisions: Vec<RevisionRecord>,
     /// What the reader skipped.
-    pub(crate) notices: Vec<String>,
+    pub notices: Vec<String>,
 }
 
 impl Records {
     /// The records of the project at `root`; none when it has no log.
     pub fn read(root: &Path) -> Result<Self, Error> {
         log::read(&Store::log_path_in(root))
-    }
-
-    /// What the reader skipped: a last line cut short, a suppression that
-    /// goes with no judgment.
-    pub fn notices(&self) -> &[String] {
-        &self.notices
     }
 
     /// The latest revision of `rule` (its uid, else its name), in log order.
