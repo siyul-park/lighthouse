@@ -398,7 +398,7 @@ fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "{}: {:?}", checked.rule, checked.verdict);
     for c in &checked.contradicts {
-        let _ = writeln!(out, "{}", c.told());
+        let _ = writeln!(out, "{}", c.line());
         for arrangement in c.witness["arrangements"].as_array().into_iter().flatten() {
             let _ = writeln!(out, "  {} <- {}", arrangement["order"], arrangement["by"]);
         }
@@ -407,10 +407,10 @@ fn checked_text(checked: &RuleCheck) -> String {
         let _ = writeln!(out, "{reason}");
     }
     for implied in &checked.implied_by {
-        let _ = writeln!(out, "{}", implied.implied_line(&checked.rule));
+        let _ = writeln!(out, "{}", implied.line(&checked.rule));
     }
     for changed in &checked.changed {
-        let _ = writeln!(out, "{}", changed.changed_line());
+        let _ = writeln!(out, "{}", changed.line());
     }
     for i in &checked.conflicts {
         let how = if i.found.introduced {

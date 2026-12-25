@@ -6,15 +6,15 @@ use lighthouse_model::{
     ucm::{Fragment, Module, Place, Symbol, SymbolId},
 };
 use lighthouse_plugin::{
-    CelLibraryManifest, Error, Fragments, HostFile, Indexed, LanguageManifest, LanguageProvider,
-    Region, Source, Unit, Workspace,
+    CelLibraryManifest, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Region,
+    Source, Unit, Workspace,
 };
 
 mod analysis;
 mod source;
 
 use analysis::{Analysis, external_module, function_catalog};
-use source::{FileDraft, Part, RegionExpression, VariableDecl, host_span};
+use source::{FileDraft, MODULE, Part, RegionExpression, VariableDecl, host_span};
 
 pub(crate) struct Language {
     manifest: LanguageManifest,
@@ -58,19 +58,9 @@ impl LanguageProvider for Language {
     fn index(&self, workspace: &Workspace, units: &[Unit], _: &[String]) -> Result<Indexed, Error> {
         let mut indexed = Indexed::default();
         for unit in units {
-            let embedded: Vec<HostFile> = unit
-                .files
-                .iter()
-                .filter(|source| !source.regions.is_empty())
-                .map(|source| HostFile {
-                    file: source.file.clone(),
-                    text: source.text.to_owned(),
-                    regions: source.regions.to_vec(),
-                })
-                .collect();
             let mut output = Output::default();
-            if !embedded.is_empty() {
-                index_embedded_sources(&workspace.cel_libraries, &embedded, &mut output);
+            if unit.files.iter().any(|source| !source.regions.is_empty()) {
+                index_embedded_sources(&workspace.cel_libraries, unit.files, &mut output);
             }
             let mut fragments = Fragments::new(unit.id, output.fragments);
             fragments.incomplete = output.incomplete;
@@ -80,16 +70,9 @@ impl LanguageProvider for Language {
     }
 }
 
-fn index_embedded_sources(
-    libraries: &[CelLibraryManifest],
-    files: &[HostFile],
-    output: &mut Output,
-) {
+fn index_embedded_sources(libraries: &[CelLibraryManifest], files: &[Source], output: &mut Output) {
     let env = Env::stdlib();
-    let hosts: Vec<LineIndex> = files
-        .iter()
-        .map(|file| LineIndex::new(&file.text))
-        .collect();
+    let hosts: Vec<LineIndex> = files.iter().map(|file| LineIndex::new(file.text)).collect();
     let drafts = drafts(files, &hosts, output);
     let mut external = function_catalog(libraries);
     for draft in &drafts {
@@ -105,7 +88,7 @@ fn index_embedded_sources(
                     .map(|variable| variable.scope.clone()),
             )
             .collect();
-        let mut analysis = Analysis::new(&draft.variables, libraries, &mut external).blocks(blocks);
+        let mut analysis = Analysis::new(&draft.variables, libraries, blocks, &mut external);
         declare_variables(&mut fragment, draft);
         index_expressions(&env, &mut analysis, &mut fragment, draft, output);
         output.fragments.push(fragment);
@@ -138,18 +121,13 @@ fn index_embedded_sources(
 }
 
 fn drafts<'a>(
-    files: &'a [HostFile],
+    files: &'a [Source<'a>],
     hosts: &'a [LineIndex<'a>],
     output: &mut Output,
 ) -> Vec<FileDraft<'a>> {
     let mut drafts = Vec::new();
     for (file, host) in files.iter().zip(hosts) {
-        let source = Source {
-            file: &file.file,
-            text: &file.text,
-            regions: &[],
-        };
-        let mut draft = FileDraft::empty(&source, host);
+        let mut draft = FileDraft::empty(file, host);
         let mut indexed = false;
         let mut ordered: Vec<_> = file
             .regions
@@ -157,7 +135,7 @@ fn drafts<'a>(
             .map(|region| (region.source_range, &region.id))
             .collect();
         ordered.sort_unstable();
-        for embedded in &file.regions {
+        for embedded in file.regions {
             // Its count among the regions of the file, in the order they stand.
             let count = ordered.partition_point(|at| *at < (embedded.source_range, &embedded.id));
             match add_source(&mut draft, file, embedded, count) {
@@ -177,7 +155,7 @@ fn drafts<'a>(
 
 fn add_source<'a>(
     draft: &mut FileDraft<'a>,
-    file: &HostFile,
+    file: &Source,
     source: &'a Region,
     count: usize,
 ) -> Result<(), String> {
@@ -211,12 +189,12 @@ fn add_source<'a>(
     } else {
         lighthouse_model::ucm::SymbolKind::Function
     };
-    let id = SymbolId::new(&draft.module, &[&document, &key], "expression", kind);
+    let id = SymbolId::new(MODULE, &[&document, &key], "expression", kind);
     variable_decl(draft, source, (&document, &scope), &name, &id);
     if let Some(template) = template {
         for (index, (start, end)) in template.into_iter().enumerate() {
             let id = SymbolId::new(
-                &draft.module,
+                MODULE,
                 &[&document, &key, &index.to_string()],
                 "expression",
                 lighthouse_model::ucm::SymbolKind::Function,
@@ -285,7 +263,7 @@ fn variable_decl(
 /// resolve to the first.
 fn declare_name(
     draft: &mut FileDraft,
-    file: &HostFile,
+    file: &Source,
     source: &Region,
     count: usize,
     declaration: &serde_json::Value,
@@ -312,10 +290,10 @@ fn declare_name(
         // flow mapping), the span is zero-width at the extent start: the
         // symbol still exists, only its name span is not narrower than its
         // extent.
-        _ => key_before(&file.text, extent_start, &name).unwrap_or((extent_start, extent_start)),
+        _ => key_before(file.text, extent_start, &name).unwrap_or((extent_start, extent_start)),
     };
     let (document, key) = names(source, &file.file.path, count);
-    let id = SymbolId::new(&draft.module, &[&document, &key], &name, kind);
+    let id = SymbolId::new(MODULE, &[&document, &key], &name, kind);
     draft.variables.push(VariableDecl {
         doc_id: document,
         scope: String::new(),

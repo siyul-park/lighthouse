@@ -287,6 +287,16 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(references(result, "m.py", "import"), [("import", "m", "ghost", "syntactic")])
         self.assertTrue(any("relative import" in n for n in result["notices"]))
 
+    def test_a_relative_import_from_the_project_root_resolves(self):
+        files = {"util.py": "def g():\n    pass\n", "a.py": "from . import util\n\n\ndef f():\n    util.g()\n"}
+        for name, extra in {"namespace": {}, "package": {"__init__.py": ""}}.items():
+            with self.subTest(name):
+                result = index({**files, **extra})
+                self.assertEqual(
+                    references(result, "a.py", "call"), [("call", "a::f#function", "util::g#function", "semantic")]
+                )
+                self.assertEqual(result["notices"], [])
+
     def test_an_import_is_external_unless_the_project_holds_the_module(self):
         result = index({"errors/__init__.py": "", "m.py": "import os\nimport requests\nimport errors\n"})
         found = {r["to"]: r.get("external", False) for r in placed(fragment(result, "m.py")) if r["kind"] == "import"}

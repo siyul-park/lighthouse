@@ -11,7 +11,6 @@ pub(super) const MODULE: &str = "cel";
 #[derive(Clone)]
 pub(super) struct FileDraft<'a> {
     pub(super) file: File,
-    pub(super) module: String,
     pub(super) fragment: Fragment,
     /// The lines of the host file, which every expression of the file shares.
     pub(super) host: &'a LineIndex<'a>,
@@ -21,14 +20,12 @@ pub(super) struct FileDraft<'a> {
 
 impl<'a> FileDraft<'a> {
     pub(super) fn empty(source: &Source, host: &'a LineIndex<'a>) -> Self {
-        let module = MODULE.to_owned();
         Self {
             file: source.file.clone(),
-            module: module.clone(),
             fragment: Fragment {
                 files: vec![source.file.clone()],
                 modules: vec![Module {
-                    path: module.clone(),
+                    path: MODULE.to_owned(),
                     name: Some(MODULE.to_owned()),
                     test_of: None,
                     language: None,

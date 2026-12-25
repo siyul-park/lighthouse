@@ -23,7 +23,7 @@ fn references_of(text: &str) -> Vec<Reference> {
         text,
         start: 0,
     };
-    let (_, references) = Analysis::new(&[], &[], &mut external)
+    let (_, references) = Analysis::new(&[], &[], BTreeSet::new(), &mut external)
         .run(&program, &part, &from, ("doc", ""))
         .unwrap();
     references

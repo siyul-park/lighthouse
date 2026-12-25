@@ -13,19 +13,13 @@ const BOOLEAN_OPERATORS: [&str; 10] = [
 ];
 
 #[derive(Default)]
-pub(super) struct Metrics {
+struct Metrics {
     nodes: u32,
     max_nesting: u32,
     flow: Vec<Flow>,
 }
 
 impl Metrics {
-    pub(super) fn of(expr: &IdedExpr) -> Self {
-        let mut out = Self::default();
-        out.walk(expr, 0, None);
-        out
-    }
-
     fn walk(&mut self, expr: &IdedExpr, nesting: u32, parent_logic: Option<&str>) {
         self.nodes += 1;
         self.max_nesting = self.max_nesting.max(nesting);
@@ -109,34 +103,41 @@ impl Metrics {
         self.walk(&comp.loop_step, nesting, None);
         self.walk(&comp.result, nesting, None);
     }
+}
 
-    pub(super) fn summary(self, symbol: SymbolId, forwards_to: Option<Target>) -> FunctionSummary {
-        FunctionSummary {
-            symbol,
-            max_nesting: self.max_nesting,
-            statements: self.nodes,
-            top_level: 1,
-            params: 0,
-            returns: 1,
-            flow: self.flow,
-            forwards_to,
-            signature: Signature {
-                params: Vec::new(),
-                results: vec![TypeRef {
-                    text: "dyn".to_owned(),
-                    symbol: None,
-                    exported: None,
-                }],
-            },
-            events: Vec::new(),
-            constructs: false,
-        }
+/// The summary of the expression that `symbol` holds.
+pub(super) fn summary(
+    expr: &IdedExpr,
+    symbol: SymbolId,
+    forwards_to: Option<Target>,
+) -> FunctionSummary {
+    let mut found = Metrics::default();
+    found.walk(expr, 0, None);
+    FunctionSummary {
+        symbol,
+        max_nesting: found.max_nesting,
+        statements: found.nodes,
+        top_level: 1,
+        params: 0,
+        returns: 1,
+        flow: found.flow,
+        forwards_to,
+        signature: Signature {
+            params: Vec::new(),
+            results: vec![TypeRef {
+                text: result_type(expr).to_owned(),
+                symbol: None,
+                exported: None,
+            }],
+        },
+        events: Vec::new(),
+        constructs: false,
     }
 }
 
 /// The type of an expression where its form fixes it, else `dyn`: a boolean
 /// literal, or a comparison or logical operator at the root.
-pub(super) fn result_type(expr: &IdedExpr) -> &'static str {
+fn result_type(expr: &IdedExpr) -> &'static str {
     let boolean = is_boolean_literal(expr)
         || matches!(&expr.expr, Expr::Call(call) if BOOLEAN_OPERATORS.contains(&call.func_name.as_str()));
     if boolean { "bool" } else { "dyn" }

@@ -2,7 +2,7 @@
 
 import posixpath
 
-from lang_python.symbols import Decl, is_dunder
+from lang_python.symbols import MODULE_BODY, Decl, is_dunder
 from lang_python.project import Model
 from lang_python.modules import is_private_module, module_path
 from lang_python.project import REGIONS_DIR, DeclVal, Resolver, resolver_of
@@ -42,7 +42,7 @@ class Reach:
         return _least(outer, mine)
 
     def _top_level(self, decl: Decl, rel: str) -> Visibility:
-        if decl.name == "<module>":
+        if decl.name == MODULE_BODY:
             return "private"
         parsed = self.model.file(rel)
         names = None if parsed is None else resolver_of(self.model, parsed).exported

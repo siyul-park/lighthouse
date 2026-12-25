@@ -104,11 +104,7 @@ export class Unit implements ReferenceSink {
       const implemented = this.implemented.get(symbol.id);
       if (implemented !== undefined) symbol.implements = implemented;
     }
-    const functions: FunctionSummary[] = [];
-    for (const decl of decls.list) {
-      if (decl.body === undefined) continue;
-      functions.push(this.summary(decl));
-    }
+    const functions = decls.list.filter((decl) => decl.body !== undefined).map((decl) => this.summary(decl));
     const fragment: Fragment = {
       file: { path: this.rel },
       modules: [this.moduleRecord(decls.module)],
@@ -164,11 +160,9 @@ export class Unit implements ReferenceSink {
   private summary(decl: Decl): FunctionSummary {
     const fn = decl.body!;
     const body = fn.body!;
-    const selves = new Set<ts.Symbol>();
-    const own = this.model.symbolOfDecl(decl);
-    if (own !== undefined) selves.add(own);
+    const self = this.model.symbolOfDecl(decl);
     const walker = new FlowWalker({
-      calls: (call) => this.callsSelf(call, selves),
+      calls: (call) => self !== undefined && this.callsSelf(call, self),
       target: (expression) => this.target(expression),
     });
     walker.run(body);
@@ -208,13 +202,12 @@ export class Unit implements ReferenceSink {
     return decl?.id ?? parts.join("::");
   }
 
-  private callsSelf(call: ts.CallExpression, selves: Set<ts.Symbol>): boolean {
-    if (selves.size === 0) return false;
+  private callsSelf(call: ts.CallExpression, self: ts.Symbol): boolean {
     const callee = call.expression;
     const name = ts.isIdentifier(callee) ? callee : ts.isPropertyAccessExpression(callee) ? callee.name : undefined;
     if (name === undefined) return false;
     const symbol = this.model.checker.getSymbolAtLocation(name);
-    return symbol !== undefined && selves.has(this.model.resolve(symbol));
+    return symbol !== undefined && this.model.resolve(symbol) === self;
   }
 
   /** Whether a method of a class implements a member its base class or an interface it names declares. */

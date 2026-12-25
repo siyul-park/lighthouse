@@ -72,7 +72,7 @@ impl std::fmt::Display for Refused {
         )?;
         self.found
             .iter()
-            .try_for_each(|c| write!(f, "\n{}", c.told()))?;
+            .try_for_each(|c| write!(f, "\n{}", c.line()))?;
         match self.old_incomplete.is_empty() {
             true => Ok(()),
             false => write!(
@@ -168,7 +168,7 @@ pub struct Contradiction {
 
 impl Contradiction {
     /// The contradiction in a line: the shape of code that shows it.
-    pub fn told(&self) -> String {
+    pub fn line(&self) -> String {
         let shape = self.witness["shape"]
             .as_str()
             .unwrap_or("some declarations");
@@ -282,7 +282,7 @@ impl RuleCheck {
             self.contradicts
                 .iter()
                 .filter(|c| !is_open(c))
-                .map(Contradiction::told),
+                .map(Contradiction::line),
         );
         told.extend(
             self.conflicts
@@ -294,7 +294,7 @@ impl RuleCheck {
                 .iter()
                 .map(|line| format!("not searched: {line}")),
         );
-        told.extend(self.changed.iter().map(Changed::changed_line));
+        told.extend(self.changed.iter().map(Changed::line));
         (!told.is_empty())
             .then(|| format!("checked against the rules in force: {}", told.join("; ")))
     }

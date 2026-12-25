@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 
@@ -27,11 +28,24 @@ class ProjectTests(unittest.TestCase):
         self.assertIsNone(found.host("missing.py"))
         self.assertEqual(Project("/nowhere", {"a.py": "x\r\n"}).host("a.py"), b"x\r\n")
 
+    def test_project_host_opens_regular_files_only(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.mkfifo(os.path.join(root, "pyproject.toml"))
+            self.assertIsNone(Project(root, {}).host("pyproject.toml"))
+
     def test_project_read_prefers_overlays_and_reads_regions(self):
         with tempfile.TemporaryDirectory() as root:
             found = Project(root, {"a.py": "overlay\n"}, {"snip/snippet.py": "fence\n"})
             self.assertEqual(found.read("snip/snippet.py"), "fence\n")
             self.assertEqual(found.read("a.py"), "overlay\n")
+
+    def test_an_emptied_overlay_of_pyproject_declares_no_roots(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "pyproject.toml"), "w", encoding="utf-8") as handle:
+                handle.write('[tool.setuptools]\npackage-dir = {"" = "lib"}\n')
+            files = {"lib/pkg/__init__.py": ""}
+            self.assertIsNotNone(Project(root, files).find("pkg"))
+            self.assertIsNone(Project(root, {**files, "pyproject.toml": ""}).find("pkg"))
 
     def test_project_modules(self):
         found = project({"pkg/__init__.py": "", "pkg/a.py": "", "pkg/a.pyi": "", "b.py": ""})

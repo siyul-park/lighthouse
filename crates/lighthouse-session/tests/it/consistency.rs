@@ -74,11 +74,7 @@ fn checked(dir: &Path, target: Target) -> RuleCheck {
 /// The lines of what implies the rule checked.
 fn implied(check: &RuleCheck) -> Vec<String> {
     let rule = &check.rule;
-    check
-        .implied_by
-        .iter()
-        .map(|c| c.implied_line(rule))
-        .collect()
+    check.implied_by.iter().map(|c| c.line(rule)).collect()
 }
 
 fn write_rule(dir: &Path, name: &str, rule: &Value) {
@@ -287,7 +283,7 @@ fn a_changed_operator_names_the_place() {
 
     let check = checked(dir.path(), Target::Document(looser));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(
         lines,
         ["changed [text]: 1 of 3 subject(s) differ: example short a.txt:1 only now"]
@@ -304,7 +300,7 @@ fn examples_the_two_versions_name_alike_are_two_subjects() {
 
     let check = checked(dir.path(), Target::Document(tighter));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(
         lines,
         [
@@ -382,7 +378,7 @@ fn the_examples_of_two_versions_run_at_the_params_of_the_project() {
 
     let check = checked(dir.path(), Target::Document(limit(">=")));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(
         lines,
         ["changed [text]: 1 of 1 subject(s) differ: example long a.txt:1 only now"]
@@ -423,7 +419,7 @@ fn examples_that_differ_in_their_attributes_are_two_examples() {
 
     let check = checked(dir.path(), Target::Document(sized(1)));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(
         lines,
         ["changed [text]: 1 of 2 subject(s) differ: example one a.txt:1 no longer"],
@@ -462,7 +458,7 @@ fn an_equal_rewrite_says_how_many_it_looked_at() {
 
     let check = checked(dir.path(), Target::Document(same));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(
         lines,
         ["changed [text]: no witness of a change in 2 subject(s); too few to tell"]
@@ -479,7 +475,7 @@ fn a_change_with_no_subject_says_so() {
 
     let check = checked(dir.path(), Target::Document(quiet));
 
-    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    let lines: Vec<_> = check.changed.iter().map(|c| c.line()).collect();
     assert_eq!(lines, ["changed [text]: no subject to compare"]);
 }
 
@@ -553,7 +549,7 @@ fn refused() {
         refused.to_string(),
         format!(
             "`local/new` was not written, it contradicts the rules in force:\n{}",
-            contradiction(&["local/a"], None).told()
+            contradiction(&["local/a"], None).line()
         )
     );
 }
@@ -584,16 +580,16 @@ fn refused_old_incomplete() {
 }
 
 #[test]
-fn contradiction_told() {
-    let told = contradiction(&["local/a", "local/b"], None).told();
+fn contradiction_line() {
+    let line = contradiction(&["local/a", "local/b"], None).line();
 
     assert_eq!(
-        told,
+        line,
         "contradicts [go] with local/a, local/b: on code shaped like a public type A, a public function B, no order satisfies them"
     );
     assert!(
         contradiction(&["local/a"], Some("local/a"))
-            .told()
+            .line()
             .ends_with("; settled, local/a supersedes another")
     );
 }

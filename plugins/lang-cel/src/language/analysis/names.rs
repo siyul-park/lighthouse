@@ -96,18 +96,11 @@ const MATH: &[&str] = &[
     "least",
 ];
 
-/// A standard function a call names.
-pub(super) struct Standard {
+/// A function a call names, of a library or of the standard.
+pub(super) struct Known {
     pub(super) symbol: (Symbol, Place),
     /// Whether the call is made on its namespace (`strings.quote(x)`), so the
     /// target is no value to walk.
-    pub(super) namespaced: bool,
-}
-
-/// A library function a call names.
-pub(super) struct LibraryCall {
-    pub(super) symbol: (Symbol, Place),
-    /// Whether the call is made on its namespace (`regex.matches(a, b)`).
     pub(super) namespaced: bool,
 }
 
@@ -153,7 +146,7 @@ pub(in crate::language) fn external_module(symbol: &Symbol) -> String {
 }
 
 /// The standard function `call` names, if it is one.
-pub(super) fn standard_target(call: &CallExpr) -> Option<Standard> {
+pub(super) fn standard_target(call: &CallExpr) -> Option<Known> {
     let on_namespace = call_namespace(call).filter(|name| namespaces().any(|n| n == *name));
     let (namespace, name, namespaced) = match on_namespace {
         Some(namespace) => (Some(namespace), base_name(&call.func_name), true),
@@ -179,7 +172,7 @@ pub(super) fn standard_target(call: &CallExpr) -> Option<Standard> {
     } else {
         return None;
     };
-    Some(Standard {
+    Some(Known {
         symbol: standard_symbol(&module, owner, name),
         namespaced,
     })
@@ -187,10 +180,7 @@ pub(super) fn standard_target(call: &CallExpr) -> Option<Standard> {
 
 /// The function of `libraries` that `call` names: a global one by its name or
 /// qualified by the namespace the call is made on, or a member of a value.
-pub(super) fn library_target(
-    call: &CallExpr,
-    libraries: &[CelLibraryManifest],
-) -> Option<LibraryCall> {
+pub(super) fn library_target(call: &CallExpr, libraries: &[CelLibraryManifest]) -> Option<Known> {
     let namespace = call_namespace(call);
     let qualified =
         namespace.map(|namespace| format!("{namespace}.{}", base_name(&call.func_name)));
@@ -203,7 +193,7 @@ pub(super) fn library_target(
                 && function.name == call.func_name
                 && call.target.is_some();
             if global || member {
-                return Some(LibraryCall {
+                return Some(Known {
                     symbol: library_symbol(&library.id, function),
                     namespaced: global && qualified.as_deref() == Some(function.name.as_str()),
                 });
