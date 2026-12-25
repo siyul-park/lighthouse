@@ -41,12 +41,3 @@ fn a_band_is_none_when_no_threshold_reaches_the_precision() {
 
     assert_eq!((band.upper, band.lower), (None, None));
 }
-
-#[test]
-fn auroc_counts_ties_half_and_needs_both_classes() {
-    let rows = [row(1.0), row(0.0), row(1.0)];
-    let refs: Vec<&Line> = rows.iter().collect();
-    // Fails 0.8 and 0.4 against the pass 0.4: one win, one tie.
-    assert_eq!(auroc(&[0.8, 0.4, 0.4], &refs), Some(0.75));
-    assert_eq!(auroc(&[0.8, 0.4], &refs[..1]), None);
-}

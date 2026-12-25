@@ -4,7 +4,7 @@
 use std::fmt;
 
 use lighthouse_model::Judgment;
-use lighthouse_protocol::stats::wilson;
+use lighthouse_protocol::stats::{auroc, wilson};
 use lighthouse_spec::Evaluation;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -165,31 +165,6 @@ fn brier(scored: &[(bool, f64)]) -> Option<f64> {
         .map(|&(fail, p)| (p - f64::from(u8::from(fail))).powi(2))
         .sum();
     (!scored.is_empty()).then_some(sum / scored.len() as f64)
-}
-
-/// The Mann-Whitney statistic over every (fail, pass) pair.
-fn auroc(scored: &[(bool, f64)]) -> Option<f64> {
-    let of = |want: bool| -> Vec<f64> {
-        scored
-            .iter()
-            .filter(|&&(fail, _)| fail == want)
-            .map(|&(_, p)| p)
-            .collect()
-    };
-    let (fails, passes) = (of(true), of(false));
-    if fails.is_empty() || passes.is_empty() {
-        return None;
-    }
-    let wins: f64 = fails
-        .iter()
-        .flat_map(|f| passes.iter().map(move |p| (f, p)))
-        .map(|(f, p)| match f.total_cmp(p) {
-            std::cmp::Ordering::Greater => 1.0,
-            std::cmp::Ordering::Equal => 0.5,
-            std::cmp::Ordering::Less => 0.0,
-        })
-        .sum();
-    Some(wins / (fails.len() * passes.len()) as f64)
 }
 
 /// Σ_b (n_b / N) · |mean(y)_b - mean(p)_b| over [`BINS`] equal-width bins,

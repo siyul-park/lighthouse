@@ -1,4 +1,4 @@
-use lighthouse_protocol::stats::{FOLDS, assign, fold, wilson};
+use lighthouse_protocol::stats::{FOLDS, assign, auroc, fold, wilson};
 
 #[test]
 fn the_fold_of_a_group_is_its_hash_modulo_the_folds() {
@@ -47,4 +47,37 @@ fn wilson_matches_the_published_example_and_bounds_the_extremes() {
     // Weights need not be whole.
     let (low, high) = wilson(0.7, 1.4);
     assert!(low < 0.5 && 0.5 < high);
+}
+
+#[test]
+fn auroc_counts_ties_half_and_needs_both_classes() {
+    // Positives 0.8 and 0.4 against the negative 0.4: one win, one tie.
+    assert_eq!(auroc(&[(true, 0.8), (false, 0.4), (true, 0.4)]), Some(0.75));
+    assert_eq!(auroc(&[(true, 0.8), (true, 0.4)]), None);
+    assert_eq!(auroc(&[(false, 0.8)]), None);
+    assert_eq!(auroc(&[]), None);
+}
+
+#[test]
+fn auroc_by_ranks_is_the_share_of_pairs_won() {
+    // Few distinct scores, so that most are tied.
+    let scored: Vec<(bool, f64)> = (0..200_u32)
+        .map(|i| (i % 3 == 0, f64::from((i * 7) % 11) / 10.0))
+        .collect();
+    let of = |want| scored.iter().filter(move |(positive, _)| *positive == want);
+    let wins: f64 = of(true)
+        .flat_map(|(_, p)| of(false).map(move |(_, n)| (p, n)))
+        .map(|(p, n)| {
+            if p > n {
+                1.0
+            } else if p == n {
+                0.5
+            } else {
+                0.0
+            }
+        })
+        .sum();
+    let pairs = (of(true).count() * of(false).count()) as f64;
+
+    assert_eq!(auroc(&scored), Some(wins / pairs));
 }
