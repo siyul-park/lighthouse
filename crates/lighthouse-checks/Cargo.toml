@@ -30,7 +30,6 @@ url = { workspace = true }
 insta.workspace = true
 jsonschema.workspace = true
 lighthouse-engine.workspace = true
-lighthouse-logic.workspace = true
 lighthouse-rpc.workspace = true
 tempfile.workspace = true
 lighthouse-test-support = { path = "../lighthouse-test-support" }

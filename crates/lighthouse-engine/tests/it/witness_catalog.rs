@@ -4,7 +4,6 @@
 
 use lighthouse_engine::{Basis, Cell, Oracle};
 use lighthouse_graph::{Graph, Options};
-use lighthouse_logic::Decidability;
 use lighthouse_spec::{AttributeParams, Config, Rule};
 use lighthouse_test_support::{bundled, lang_go, lang_rust, pooled, registry};
 use serde_json::{Map, Value};
@@ -59,7 +58,7 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         catalog
             .rules()
             .filter(|d| d.automated() && d.applies_to(language))
-            .filter(|d| lighthouse_logic::decidability(&cel, d).decidability == Decidability::Order)
+            .filter(|d| d.orders(&cel))
             .map(|d| (d, Map::new()))
             .collect()
     };

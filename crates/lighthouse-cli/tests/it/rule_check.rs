@@ -94,9 +94,7 @@ fn a_rule_that_orders_nothing_is_independent() {
         .args(["rule", "check", "probe.yaml"])
         .assert()
         .success()
-        .stdout(predicate::str::contains(
-            "local/probe: Independent; decidability",
-        ));
+        .stdout(predicate::str::contains("local/probe: Independent\n"));
 }
 
 #[test]
@@ -163,7 +161,6 @@ fn a_bundled_rule_is_independent_or_names_what_was_not_searched() {
     let checked: Value = serde_json::from_slice(&out.stdout).unwrap();
 
     assert_eq!(checked["rule"], "design/top-down-order");
-    assert_eq!(checked["decidability"], "order");
     let incomplete = !checked["incomplete"].as_array().unwrap().is_empty();
     assert_eq!(out.status.code(), Some(if incomplete { 3 } else { 0 }));
     assert_eq!(checked["contradicts"], json!([]), "{checked}");
