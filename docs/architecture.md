@@ -632,7 +632,7 @@ are reported by `core/no-unused-allow` so directives do not rot (when `--rule` l
 rule a directive names out of the run, nothing is said). A second `lighthouse:disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
 the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
-whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
+whether a directive is used depends on every other rule's findings. Prose that merely
 mentions a marker mid-line is not a directive. The providers report where the comments
 stand, and the host [joins and attaches them](plugin-protocol.md#comments): a directive
 is a comment of its own, and a block comment may hold several, one per line.

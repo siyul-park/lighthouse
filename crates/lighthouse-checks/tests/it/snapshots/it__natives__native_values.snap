@@ -222,62 +222,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "text": "// lighthouse:disable-next-line local/event -- shown"
     }
   ],
-  "file.directives": [
-    {
-      "closes": true,
-      "form": "disable-next-line",
-      "line": 2,
-      "marker": "lighthouse:disable-next-line",
-      "opens": false,
-      "place": {
-        "end": {
-          "col": 1,
-          "line": 2
-        },
-        "start": {
-          "col": 1,
-          "line": 2
-        }
-      },
-      "reason": "shown",
-      "rule": {
-        "file": "",
-        "kind": "Rule",
-        "labels": [],
-        "line": 0,
-        "name": "local/event",
-        "pack": "local",
-        "uid": ""
-      },
-      "rule_id": "local/event",
-      "rule_ids": [
-        "local/event"
-      ],
-      "rule_span": {
-        "end": {
-          "col": 53,
-          "line": 2
-        },
-        "start": {
-          "col": 1,
-          "line": 2
-        }
-      },
-      "settled": true,
-      "snippet": "// lighthouse:disable-next-line local/event -- shown",
-      "span": {
-        "end": {
-          "col": 53,
-          "line": 2
-        },
-        "start": {
-          "col": 1,
-          "line": 2
-        }
-      },
-      "used": false
-    }
-  ],
   "file.functions": 2,
   "file.generated": false,
   "file.language": "go",

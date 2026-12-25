@@ -11,8 +11,7 @@ use cel::{
 };
 use lighthouse_plugin::{Level, Reads};
 use lighthouse_spec::{
-    Anchor, Env, Languages, Origin, Origins, PARAMS, SharedProgram, SubjectKind, TemplatePart,
-    rooted_in,
+    Anchor, Env, Languages, Origin, Origins, SharedProgram, SubjectKind, TemplatePart,
 };
 
 /// How many hops from the node of a check a read may reach: the depth
@@ -41,9 +40,6 @@ pub(crate) struct Needs {
     request_file: bool,
     /// Whether some expression reads `request.module`.
     request_module: bool,
-    /// Whether `request.file.directives` is explicitly read (only available when
-    /// judging directive subjects after suppression).
-    file_directives: bool,
     /// The names bound where the walk is, innermost last, with what each holds.
     bound: Vec<(String, Bound)>,
     /// Where the values the expressions read come from: which fields are
@@ -231,11 +227,6 @@ impl Needs {
         self.module.dynamic || self.module.fields.contains(name)
     }
 
-    /// Whether the source explicitly reads `request.file.directives`.
-    pub(crate) fn reads_file_directives(&self) -> bool {
-        self.file_directives
-    }
-
     /// What a node `hop` hops from the node of the check needs: what is read of
     /// the nodes at that distance, and none of the others, so a related node is
     /// not built with what only the node is asked for.
@@ -243,7 +234,6 @@ impl Needs {
         Self {
             levels: vec![self.levels.get(hop).cloned().unwrap_or_default()],
             request_file: false,
-            file_directives: self.file_directives,
             origins: self.origins.unbound(),
             restricted: self.restricted.clone(),
             relations: self.relations.clone(),
@@ -342,11 +332,6 @@ impl Needs {
             None => {
                 self.unknown.fields.insert(name.to_owned());
             }
-        }
-        // The file value can be passed through a CEL variable or function
-        // parameter. No other model value has this field.
-        if name == "directives" && !rooted_in(operand, PARAMS) {
-            self.file_directives = true;
         }
     }
 

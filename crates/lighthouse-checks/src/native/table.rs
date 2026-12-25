@@ -585,14 +585,6 @@ pub(super) const HOST: &[HostNative] = &[
         NativeKind::Observation,
     ),
     row(
-        SubjectKind::File,
-        "directives",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the suppression directives of the file, judged after the rules",
-        DEFINED,
-        NativeKind::Observation,
-    ),
-    row(
         SubjectKind::Module,
         "path",
         r#"{"type":"string"}"#,

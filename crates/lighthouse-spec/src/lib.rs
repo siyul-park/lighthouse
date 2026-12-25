@@ -46,7 +46,7 @@ pub use expression::{
     root_reads,
 };
 use lighthouse_model::Schema;
-pub use origin::{Origin, Origins, is_root, rooted_in};
+pub use origin::{Origin, Origins, is_root};
 pub(crate) use pack::{Pack, Section};
 pub use project::{
     BUNDLED, CommandProtocol, Config, DocSpec, EnvironmentSpec, Evaluation, EventsSpec, FILE_NAME,

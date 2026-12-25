@@ -68,7 +68,6 @@ file.functions v1 {"type":"integer"}
 file.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
 file.text v1 {"type":"string"}
-file.directives v1 {"items":{"type":"object"},"type":"array"}
 module.path v1 {"type":"string"}
 module.name v1 {"type":"string"}
 module.language v1 {"type":"string"}

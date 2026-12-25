@@ -87,12 +87,6 @@ impl CelChecker {
             uses.fields(),
         )?;
         let needs = &variables.needs;
-        if needs.reads_file_directives() && select != SubjectKind::Directive {
-            return Err(Error::invalid(
-                id,
-                "`request.file.directives` is only available with `select: directive`",
-            ));
-        }
         let kind = (select == SubjectKind::Reference && abstain.is_none())
             .then(|| library::leading_equality(&condition))
             .flatten();

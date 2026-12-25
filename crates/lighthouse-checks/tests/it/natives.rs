@@ -77,7 +77,7 @@ const FAILING: [&str; 1] = ["symbol.tests"];
 const MEASURED: [&str; 1] = ["symbol.tests"];
 
 /// The fields that are identity, position or layout.
-const PLACES: [&str; 13] = [
+const PLACES: [&str; 12] = [
     "id",
     "qualified_name",
     "file",
@@ -90,7 +90,6 @@ const PLACES: [&str; 13] = [
     "span",
     "gap",
     "blank",
-    "directives",
 ];
 
 fn keys(of: impl Fn(&lighthouse_spec::Native) -> bool) -> Vec<String> {
@@ -161,16 +160,10 @@ mod fixture {
     ];
 
     fn rule(select: &str, scope: &str, fields: &[String]) -> String {
-        // The directives of a file are read of the file, by a rule that judges
-        // them.
-        let mut evidence: String = fields
+        let evidence: String = fields
             .iter()
-            .filter(|f| !(select == "file" && *f == "directives"))
             .map(|f| format!("      {f}: \"has(object.{f}) ? object.{f} : null\"\n"))
             .collect();
-        if select == "directive" {
-            evidence.push_str("      file_directives: request.file.directives\n");
-        }
         format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{select}\nspec:\n  title: Natives of {select}\n  context: A check.\n  scope: {{ subject: {scope}, tests: include }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: found\n    evidence:\n{evidence}{EXAMPLES}"
         )
@@ -210,10 +203,7 @@ mod fixture {
                 continue;
             };
             for (field, value) in diagnostic.evidence.as_object().into_iter().flatten() {
-                let key = match field.as_str() {
-                    "file_directives" => "file.directives".to_owned(),
-                    _ => format!("{select}.{field}"),
-                };
+                let key = format!("{select}.{field}");
                 let slot = found.entry(key).or_insert(Value::Null);
                 if slot.is_null() {
                     *slot = value.clone();

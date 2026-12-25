@@ -409,11 +409,6 @@ impl<'a> Builder<'a> {
         if self.needs.field("text") {
             value["text"] = json!(text.get());
         }
-        if self.needs.field("directives") {
-            value["directives"] = self
-                .directives(&file.path)
-                .map_or(Value::Null, Value::Array);
-        }
         value
     }
 
