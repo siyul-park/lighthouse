@@ -49,21 +49,21 @@ fn session_load_or_default() {
 #[test]
 fn session_registry() {
     let dir = project("error");
-    let (registry, registered) = session(dir.path()).registry().unwrap();
+    let registry = session(dir.path()).registry(None).unwrap();
     assert!(registry.checker("local/short").is_some());
     assert!(registry.checker("core/max-lines").is_some());
-    assert!(registered.incomplete.is_empty());
+    assert!(registry.checker("no/such-rule").is_none());
 }
 
 #[test]
-fn session_registry_from_started_plugins() {
+fn session_start_plugins() {
     let dir = project("error");
     let session = session(dir.path());
     let (first, started) = session.start_plugins(&Default::default()).unwrap();
     assert!(started.registered.incomplete.is_empty());
 
     // Registries made from one start are alike and need no process of their own.
-    let second = session.registry_from(&started).unwrap();
+    let second = session.registry(Some(&started)).unwrap();
     assert!(first.checker("local/short").is_some());
     assert_eq!(first.manifests(), second.manifests());
 }
@@ -72,7 +72,7 @@ fn session_registry_from_started_plugins() {
 fn session_engine_with() {
     let dir = project("error");
     let session = session(dir.path());
-    let (registry, _) = session.registry().unwrap();
+    let (registry, _) = session.start_plugins(&Default::default()).unwrap();
     let config = lighthouse_spec::Config::parse_inline(
         "plugins = [\"core\"]\n[rules]\n\"core/max-lines\" = \"warn\"\n",
     )
@@ -113,14 +113,6 @@ fn session_engine_kept() {
     let (engine, notices, _) = session(dir.path()).engine_kept(Some(&cache)).unwrap();
     assert!(engine.active("local/short"));
     assert!(notices.is_empty(), "{notices:?}");
-}
-
-#[test]
-fn session_in_process_registry() {
-    let dir = project("error");
-    let registry = session(dir.path()).in_process_registry().unwrap();
-    assert!(registry.checker("local/short").is_some());
-    assert!(registry.checker("no/such-rule").is_none());
 }
 
 #[test]

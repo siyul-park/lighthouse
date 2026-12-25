@@ -14,7 +14,7 @@ use lighthouse_checks::Composition;
 use lighthouse_engine::{CommandModels, ContradictionSearch, Engine, Orders};
 use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
-use lighthouse_rpc::{CommandModel, Found, Registered, StartOptions, Started};
+use lighthouse_rpc::{CommandModel, Found, StartOptions, Started};
 use lighthouse_spec::{Catalog, Files, Native, ProjectFiles, Projects, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
@@ -254,23 +254,33 @@ impl Session {
         Ok(found)
     }
 
-    /// The bundled and local plugins, the packs of the listed plugins, and the
-    /// language plugins the config lists, which are started here. A plugin that serves models is started
-    /// in the store.
-    pub fn registry(&self) -> Result<(Registry, Registered)> {
-        let (registry, started) = self.start_plugins(&StartOptions::default())?;
-        Ok((registry, started.registered))
+    /// The registry of the bundled checks, the packs of the listed plugins and
+    /// the project's local rules, with the `started` language plugins. No
+    /// process starts, so it is cheap and, without them, cannot fail on a
+    /// language plugin.
+    pub fn registry(&self, started: Option<&Started>) -> Result<Registry> {
+        let mut registry =
+            lighthouse_checks::registry_of(&self.comp, &self.base, crate::libraries()?)
+                .map_err(|e| e.to_string())?;
+        if self.local.is_some() {
+            lighthouse_checks::with_local(&self.comp, &mut registry, &self.catalog)?;
+        }
+        if let Some(started) = started {
+            started.register(&mut registry)?;
+        }
+        Ok(registry)
     }
 
     /// The language plugins the config lists, started once, and the registry
     /// with them. More registries can be built from them with
-    /// [`registry_from`](Self::registry_from); they share the processes, which
-    /// end with the returned value.
+    /// [`registry`](Self::registry); they share the processes, which end with
+    /// the returned value. A plugin that serves models is started in the
+    /// store.
     ///
     /// With a cache directory in `options` a plugin it holds the answer of is
     /// not started until a request needs it.
     pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<(Registry, Started)> {
-        let mut registry = self.in_process_registry()?;
+        let mut registry = self.registry(None)?;
         let started = lighthouse_rpc::start(
             &registry,
             &self.config,
@@ -281,14 +291,6 @@ impl Session {
         )?;
         started.register(&mut registry)?;
         Ok((registry, started))
-    }
-
-    /// A registry of the bundled and local plugins and the `started` ones; no
-    /// process starts.
-    pub fn registry_from(&self, started: &Started) -> Result<Registry> {
-        let mut registry = self.in_process_registry()?;
-        started.register(&mut registry)?;
-        Ok(registry)
     }
 
     /// An engine over `root` with `registry`, `config` and `catalog`, that
@@ -419,26 +421,6 @@ impl Session {
             local,
             ..self.clone()
         })
-    }
-
-    /// Plugins that run in this process only: the bundled ones and the local
-    /// rules. Nothing is started, so it is cheap and cannot fail on a
-    /// language plugin.
-    pub fn in_process_registry(&self) -> Result<Registry> {
-        let mut registry = self.bare_registry()?;
-        if self.local.is_some() {
-            lighthouse_checks::with_local(&self.comp, &mut registry, &self.catalog)?;
-        }
-        Ok(registry)
-    }
-
-    /// The registry of the bundled and listed checks alone: without the
-    /// project's local rules.
-    pub(crate) fn bare_registry(&self) -> Result<Registry> {
-        Ok(
-            lighthouse_checks::registry_of(&self.comp, &self.base, crate::libraries()?)
-                .map_err(|e| e.to_string())?,
-        )
     }
 
     /// How long signals are kept, in seconds.

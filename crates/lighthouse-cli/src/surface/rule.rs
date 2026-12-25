@@ -93,7 +93,7 @@ pub(super) struct RuleTested {
 /// `rule list`.
 pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let registry = session.in_process_registry()?;
+    let registry = session.registry(None)?;
     let enabled = active_rules(&session)?;
     let fixing = Fixing::of(&session)?;
     let rows = rule_rows(&session, &registry, args.all);
@@ -144,7 +144,7 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
 /// `rule show`.
 pub(crate) fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let registry = session.in_process_registry()?;
+    let registry = session.registry(None)?;
     let mut markdown = explain(&session.catalog, &registry, &args.id)?;
     let descriptor = match session.catalog.rule(&args.id) {
         Some(rule) => Fixing::of(&session)?.describe(rule, Aim::Rule(&args.id)),
