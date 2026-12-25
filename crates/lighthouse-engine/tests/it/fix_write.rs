@@ -14,14 +14,8 @@ use crate::support::*;
 
 /// A fixer that rewrites TODO in `a.toy` and also appends a line to `b.toy`:
 /// one fix over two files.
-struct Both(FixerManifest);
-
-impl Fixer for Both {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+fn both(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let end = |text: &str| {
             let lines = u32::try_from(text.lines().count()).unwrap() + 1;
             let at = lighthouse_model::Position {
@@ -55,14 +49,14 @@ impl Fixer for Both {
             ],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 fn pair(dir: &tempfile::TempDir, extra: &str) -> (Engine, FixPlan) {
     let plugin = Double::new(
         "pair",
         vec![Box::new(Word::new("pair/todo", "TODO"))],
-        vec![Box::new(Both(fixer("pair/both")))],
+        vec![Box::new(both("pair/both"))],
     );
     let engine = engine_of(
         dir,
@@ -201,7 +195,7 @@ fn a_file_whose_provider_does_not_analyze_overlays_is_not_fixed() {
     let plugin = Double::new(
         "plain",
         vec![Box::new(Word::new("plain/todo", "TODO"))],
-        vec![Box::new(Both(fixer("plain/todo")))],
+        vec![Box::new(both("plain/todo"))],
     )
     .with_languages(vec![Box::new(Toy(
         lighthouse_plugin::LanguageManifest::new("toy", vec!["**/*.toy".to_owned()]),

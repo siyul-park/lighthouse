@@ -242,40 +242,28 @@ impl Checker for Word {
 }
 
 /// Replaces the flagged word with `with`.
-pub struct Rewrite {
-    manifest: FixerManifest,
-    with: &'static str,
-    safety: Safety,
-}
-
-impl Fixer for Rewrite {
-    fn manifest(&self) -> &FixerManifest {
-        &self.manifest
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capability]) -> Fixes {
+    let manifest = FixerManifest {
+        id: id.to_owned(),
+        requires: requires.to_vec(),
+    };
+    Fixes::new(manifest, move |request: &FixRequest| {
         Ok(FixOutcome::Proposed {
-            description: format!("replace with {}", self.with),
+            description: format!("replace with {}", with),
             ops: vec![EditOp::Replace {
                 file: request.file.to_owned(),
                 span: request.finding.unwrap().span,
-                text: self.with.to_owned(),
+                text: with.to_owned(),
             }],
-            safety: self.safety,
+            safety: safety,
         })
-    }
+    })
 }
 
 /// Rewrites the whole line of the finding, so findings of one line propose
 /// the same edit.
-pub struct Line(pub FixerManifest);
-
-impl Fixer for Line {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+pub fn line(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let line = request.finding.unwrap().span.start.line;
         let text = request
             .text
@@ -298,22 +286,16 @@ impl Fixer for Line {
             }],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 /// Rewrites the finding and then the lines it is given, whole, in any file: a
 /// change of a declaration and of the places that refer to it.
-pub struct Spread {
-    manifest: FixerManifest,
+pub fn spread(
+    id: &str,
     lines: &'static [(&'static str, u32, &'static str, &'static str)],
-}
-
-impl Fixer for Spread {
-    fn manifest(&self) -> &FixerManifest {
-        &self.manifest
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let line = |file: &str, n: u32, old: &str, text: &str| EditOp::Replace {
             file: file.into(),
             span: Span {
@@ -331,7 +313,7 @@ impl Fixer for Spread {
             text: "DONE".to_owned(),
         }];
         ops.extend(
-            self.lines
+            lines
                 .iter()
                 .map(|(file, n, old, text)| line(file, *n, old, text)),
         );
@@ -340,7 +322,91 @@ impl Fixer for Spread {
             ops,
             safety: Safety::Safe,
         })
+    })
+}
+
+/// A rule that judges as its closure does, with any params.
+pub struct Checks {
+    manifest: CheckerManifest,
+    check: Box<Check>,
+}
+
+type Check = dyn Fn(&Context, &Params) -> Result<Vec<Diagnostic>, PluginError> + Send + Sync;
+
+impl Checks {
+    pub fn new(
+        manifest: CheckerManifest,
+        check: impl Fn(&Context, &Params) -> Result<Vec<Diagnostic>, PluginError>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        Self {
+            manifest,
+            check: Box::new(check),
+        }
     }
+}
+
+impl Checker for Checks {
+    fn manifest(&self) -> &CheckerManifest {
+        &self.manifest
+    }
+
+    fn validate(&self, _: &Params) -> Result<(), PluginError> {
+        Ok(())
+    }
+
+    fn check(&self, ctx: &Context, params: &Params) -> Result<Vec<Diagnostic>, PluginError> {
+        (self.check)(ctx, params)
+    }
+}
+
+/// A fixer that proposes what its closure does.
+pub struct Fixes {
+    manifest: FixerManifest,
+    fix: Box<Fix>,
+}
+
+type Fix = dyn Fn(&FixRequest) -> Result<FixOutcome, PluginError> + Send + Sync;
+
+impl Fixes {
+    pub fn new(
+        manifest: FixerManifest,
+        fix: impl Fn(&FixRequest) -> Result<FixOutcome, PluginError> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            manifest,
+            fix: Box::new(fix),
+        }
+    }
+}
+
+impl Fixer for Fixes {
+    fn manifest(&self) -> &FixerManifest {
+        &self.manifest
+    }
+
+    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, PluginError> {
+        (self.fix)(request)
+    }
+}
+
+/// Replaces the flagged word with `DONE`, but with `BAD` in `b.toy`, which
+/// the checks find worse.
+pub fn bad_in_b(id: &str, safety: Safety) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
+        let broken = request.file == Path::new("b.toy");
+        Ok(FixOutcome::Proposed {
+            description: "replace".to_owned(),
+            ops: vec![EditOp::Replace {
+                file: request.file.to_owned(),
+                span: request.finding.unwrap().span,
+                text: if broken { "BAD" } else { "DONE" }.to_owned(),
+            }],
+            safety,
+        })
+    })
 }
 
 /// The manifest of a fixer that needs nothing of a provider.
@@ -348,27 +414,6 @@ pub fn fixer(id: &str) -> FixerManifest {
     FixerManifest {
         id: id.to_owned(),
         requires: Vec::new(),
-    }
-}
-
-pub fn spread(
-    id: &str,
-    lines: &'static [(&'static str, u32, &'static str, &'static str)],
-) -> Spread {
-    Spread {
-        manifest: fixer(id),
-        lines,
-    }
-}
-
-pub fn rewrite(id: &str, with: &'static str, safety: Safety, requires: &[Capability]) -> Rewrite {
-    Rewrite {
-        manifest: FixerManifest {
-            id: id.to_owned(),
-            requires: requires.to_vec(),
-        },
-        with,
-        safety,
     }
 }
 
@@ -455,7 +500,7 @@ pub fn shared_fixers() -> Vec<Box<dyn Fixer>> {
             Safety::Safe,
             &[],
         )),
-        Box::new(Line(fixer("fake/line"))),
+        Box::new(line("fake/line")),
         Box::new(spread(
             "fake/callers",
             &[

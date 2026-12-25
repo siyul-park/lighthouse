@@ -7,12 +7,12 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Checker, CheckerManifest, Context, Error, FixRequest, Fixer, FixerManifest, Indexed,
-    LanguageManifest, LanguageProvider, Registry, Unit, Workspace,
+    Checker, CheckerManifest, Context, Error, FixRequest, Indexed, LanguageManifest,
+    LanguageProvider, Registry, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
 
-use crate::support::{Double, blank, fixer, registry_of};
+use crate::support::{Double, Fixes, blank, fixer, registry_of};
 
 struct Notes(LanguageManifest);
 
@@ -79,14 +79,8 @@ impl Checker for Marker {
 }
 
 /// Rewrites the flagged line, `TODO` into `DONE`.
-struct Done(FixerManifest);
-
-impl Fixer for Done {
-    fn manifest(&self) -> &FixerManifest {
-        &self.0
-    }
-
-    fn fix(&self, request: &FixRequest) -> Result<FixOutcome, Error> {
+fn done(id: &str) -> Fixes {
+    Fixes::new(fixer(id), move |request: &FixRequest| {
         let line = request.finding.unwrap().span.start.line;
         let text = request
             .text
@@ -117,7 +111,7 @@ impl Fixer for Done {
             }],
             safety: Safety::Safe,
         })
-    }
+    })
 }
 
 fn checkers() -> Vec<Box<dyn Checker>> {
@@ -146,7 +140,7 @@ fn registry() -> Registry {
         capabilities: vec![Capability::Overlays],
         ..LanguageManifest::new("notices", vec!["**/*.txt".to_owned()])
     });
-    let done = Done(fixer("fake/marker"));
+    let done = done("fake/marker");
     let fake = Double::new("fake", checkers(), vec![Box::new(done)]);
     registry_of(&[fake.with_languages(vec![Box::new(notes)])])
 }
