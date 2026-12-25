@@ -129,6 +129,7 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         rule: Some(finding.rule.clone()),
         status: StatusFilter::All,
     })?;
+    let mut rulings = store.standings_for(others.iter().map(|other| &other.observed))?;
     let mut out = Precedents::default();
     let mut recent = Vec::new();
     for other in others
@@ -138,12 +139,10 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         if other.suppression.is_some() {
             out.allowed += 1;
         }
-        if other.judgment.is_none() {
-            continue;
-        }
-        let Some(spec) = store.ruling(&other)?.map(|ruling| ruling.record.spec) else {
+        let Some(ruling) = rulings.remove(&other.fingerprint) else {
             continue;
         };
+        let spec = ruling.record.spec;
         match spec.judgment {
             Judgment::Pass => out.pass += 1,
             Judgment::Fail => out.fail += 1,
