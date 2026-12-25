@@ -5,11 +5,14 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 use lighthouse_graph::{Durability, Error, Graph, Options};
 use lighthouse_model::ucm::{File, Fragment, Host, Symbol, SymbolId, SymbolKind, Visibility};
 use lighthouse_plugin::{Plugin, Registry, Runtime, Workspace};
-use lighthouse_spec::{Catalog, Content, OVERLAY};
+use lighthouse_spec::{Catalog, Content, OVERLAY, SubjectKind};
 use serde_json::Value;
 
-use super::{ATTRIBUTE, Evaluated, set_params};
-use crate::Checks;
+use super::{ATTRIBUTE, Evaluated, set_params, subject};
+use crate::{
+    Checks,
+    native::{Built, Data, Natives},
+};
 
 /// The attribute `local/work`: how many statements the functions of a file
 /// have, scaled.
@@ -91,4 +94,37 @@ fn an_attribute_that_cannot_be_valued_now_is_incomplete_and_not_kept() {
         matches!(valued.as_deref(), Ok(Evaluated::Valued(_))),
         "{valued:?}"
     );
+}
+
+/// A node a graph holds is read with the attributes that are its fields, an
+/// attribute over a field of the same name.
+#[test]
+fn a_node_with_an_attribute_gives_the_attribute() {
+    let held = Data::Map(BTreeMap::from([
+        ("name".to_owned(), Data::Text("x".to_owned())),
+        ("work".to_owned(), Data::Null),
+    ]));
+    let natives = Arc::new(Natives::of(vec![(
+        "a::x".to_owned(),
+        Built::of(Some(held)),
+    )]));
+    let values = BTreeMap::from([("a::x".to_owned(), Data::Int(3))]);
+    let deps = vec![(
+        "work".to_owned(),
+        SubjectKind::Function,
+        Arc::new(Evaluated::Valued(values)),
+    )];
+
+    let node = subject(&natives, 0, &deps, "a::x").unwrap();
+
+    let cel::Value::Map(map) = cel::Value::try_from(node.val()).unwrap() else {
+        panic!("a node is a map");
+    };
+    let field = |name: &str| map.get(&cel::objects::Key::from(name.to_owned())).cloned();
+    assert_eq!(field("work"), Some(cel::Value::Int(3)));
+    assert_eq!(
+        field("name"),
+        Some(cel::Value::String(Arc::new("x".to_owned())))
+    );
+    assert_eq!(map.map.len(), 2);
 }

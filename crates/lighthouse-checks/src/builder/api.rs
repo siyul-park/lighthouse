@@ -106,7 +106,7 @@ impl Builder<'_> {
                 let detail = event.detail.as_deref().unwrap_or_default();
                 let ordinal = ordinal(&mut seen, (kind, detail));
                 EventSubject {
-                    native: cel_var(&event_value(event, &symbol.file, function.as_ref())),
+                    native: cel_var(event_value(event, &symbol.file, function.as_ref())),
                     span: event.span,
                     key: format!("{}#{kind}#{detail}#{ordinal}", symbol.id.as_str()),
                 }

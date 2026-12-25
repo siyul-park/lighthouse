@@ -8,7 +8,7 @@ use lighthouse_plugin::{Reads, Text, Workspace};
 use lighthouse_spec::SubjectKind;
 
 use super::host;
-use crate::{builder::Over, indexes::Computed, library::Needs};
+use crate::{builder::Over, eval::cel_var, indexes::Computed, library::Needs};
 
 /// The fields the table names for `subject`.
 fn table(subject: SubjectKind) -> BTreeSet<String> {
@@ -78,5 +78,61 @@ fn the_builder_emits_exactly_the_table_for_a_file_and_a_comment() {
     assert_eq!(
         emitted(builder.comment(comment, "// a")),
         table(SubjectKind::Comment)
+    );
+}
+
+/// A value of the runtime with its types named.
+fn typed(value: &cel::Value) -> String {
+    match value {
+        cel::Value::Null => "null".to_owned(),
+        cel::Value::Bool(b) => format!("bool {b}"),
+        cel::Value::Int(i) => format!("int {i}"),
+        cel::Value::UInt(u) => format!("uint {u}"),
+        cel::Value::Float(f) => format!("double {f}"),
+        cel::Value::String(s) => format!("string {s:?}"),
+        cel::Value::List(items) => {
+            format!(
+                "[{}]",
+                items.iter().map(typed).collect::<Vec<_>>().join(", ")
+            )
+        }
+        cel::Value::Map(map) => {
+            let mut entries: Vec<String> = map
+                .map
+                .iter()
+                .map(|(key, value)| format!("{key}: {}", typed(value)))
+                .collect();
+            entries.sort();
+            format!("{{{}}}", entries.join(", "))
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+fn read(var: &dyn cel::common::value::Val) -> String {
+    typed(&cel::Value::try_from(var).unwrap())
+}
+
+/// Every kind of JSON value is one type of the runtime: a whole number is an
+/// `int`, and one above `i64` a `double`, never a `uint`.
+#[test]
+fn each_kind_of_json_value_is_the_same_value_of_the_runtime() {
+    let value = serde_json::json!({
+        "null": null,
+        "bool": true,
+        "int": -3,
+        "whole": 7_u64,
+        "huge": u64::MAX,
+        "double": 1.5,
+        "text": "a",
+        "list": [1, [], "b"],
+        "map": { "k": {} },
+    });
+
+    assert_eq!(
+        read(cel_var(value).as_ref()),
+        "{bool: bool true, double: double 1.5, huge: double 18446744073709552000, int: int -3, \
+         list: [int 1, [], string \"b\"], map: {k: {}}, null: null, text: string \"a\", \
+         whole: int 7}"
     );
 }

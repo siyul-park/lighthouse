@@ -178,7 +178,7 @@ impl CelChecker {
             skipped: RefCell::default(),
             shared: FileScope::new(
                 &self.variables,
-                cel_var(&Value::Object(params.clone())),
+                cel_var(Value::Object(params.clone())),
                 Request::new(
                     &meta.id,
                     meta.severity.as_str(),

@@ -58,7 +58,7 @@ impl Evaluation<'_> {
     fn file_value(&self, file: &File, text: &Text) -> Var {
         let mut value = self.builder.file(file, text);
         attribute::inject_file(&mut value, &self.attributes);
-        cel_var(&value)
+        cel_var(value)
     }
 
     /// Tells the run what the check did not apply to, once: the subjects of a
@@ -180,7 +180,7 @@ impl Evaluation<'_> {
             let Some(place) = reference_anchor(ctx, file, reference) else {
                 continue;
             };
-            let value = cel_var(&self.builder.reference(reference, &file.path, id));
+            let value = cel_var(self.builder.reference(reference, &file.path, id));
             found.extend(self.judge_at(value, || Some(place), id, None)?);
         }
         Ok(found)
@@ -207,7 +207,7 @@ impl Evaluation<'_> {
             };
             let key = directive["snippet"].as_str().unwrap_or_default().to_owned();
             found.extend(self.judge(
-                cel_var(&directive),
+                cel_var(directive),
                 place,
                 &key,
                 self.module_of_file(file).as_deref(),
@@ -231,7 +231,7 @@ impl Evaluation<'_> {
                     if !admits_module(ctx, declared, module) {
                         continue;
                     }
-                    let value = cel_var(&self.builder.module(module, declared));
+                    let value = cel_var(self.builder.module(module, declared));
                     let place = Anchor {
                         file: declared.anchor.file.clone(),
                         span: top_of_file(),
@@ -250,7 +250,7 @@ impl Evaluation<'_> {
     fn check_rules(&self, documents: &Documents) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = Vec::new();
         for document in documents.list().iter().filter(|d| d.kind == "Rule") {
-            let value = cel_var(&base::document(document, documents.attributes_of(document)));
+            let value = cel_var(base::document(document, documents.attributes_of(document)));
             let place = Anchor {
                 file: document.file.clone(),
                 span: Span {

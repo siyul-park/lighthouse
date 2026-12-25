@@ -106,8 +106,8 @@ impl Request {
             file: Arc::default(),
             shared: None,
             module: None,
-            rule: cel_var(&json!({ "id": id, "severity": severity })),
-            language: cel_var(&Value::String(language.to_owned())),
+            rule: cel_var(json!({ "id": id, "severity": severity })),
+            language: cel_var(Value::String(language.to_owned())),
             language_text: language.to_owned(),
             finding: None,
         }
@@ -161,7 +161,7 @@ impl Request {
         let stated = || self.shared.as_ref()?.get("file").filter(|f| !f.is_null());
         self.file
             .get()
-            .or_else(|| stated().map(|file| self.file.get_or_init(|| cel_var(file))))
+            .or_else(|| stated().map(|file| self.file.get_or_init(|| cel_var(file.clone()))))
     }
 
     /// Holds the file of the run, once.

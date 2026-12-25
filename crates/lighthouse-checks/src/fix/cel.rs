@@ -114,6 +114,7 @@ impl EditsFixer {
         let file_value = (self.object == Some(Object::File))
             .then(|| request.values.get("file").filter(|f| !f.is_null()))
             .flatten()
+            .cloned()
             .map(cel_var);
         let read = attribute::read(request.queries, &self.attributes, request.file)?;
         let object = self
@@ -139,7 +140,7 @@ impl EditsFixer {
             language.unwrap_or_default(),
         );
         let asked = match finding {
-            Some(finding) => asked.about(cel_var(&json!({
+            Some(finding) => asked.about(cel_var(json!({
                 "message": finding.message,
                 "span": span(&finding.file, finding.span),
                 "symbol": finding.symbol.clone().unwrap_or_default(),
@@ -150,7 +151,7 @@ impl EditsFixer {
         };
         let file = FileScope::shared(
             &self.variables,
-            cel_var(&Value::Object(params)),
+            cel_var(Value::Object(params)),
             asked,
             Arc::clone(request.values),
         )
@@ -234,11 +235,11 @@ impl EditsFixer {
             language,
         );
         if let Some(file) = &file {
-            held.set_file(cel_var(file));
+            held.set_file(cel_var(file.clone()));
         }
         let scope = FileScope::new(
             &self.variables,
-            cel_var(&Value::Object(params)),
+            cel_var(Value::Object(params)),
             held,
             self.variables.shared.clone(),
         );

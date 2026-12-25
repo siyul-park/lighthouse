@@ -11,7 +11,6 @@ use std::{
     time::Instant,
 };
 
-use cel::common::types::CelNull;
 use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use lighthouse_model::{
@@ -436,7 +435,7 @@ pub(crate) fn subject(
 ) -> Option<Selected> {
     let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Selected::Made(overlaid(native, deps, id))
+        Selected::Made(native.with(fields_of(deps, Some(id))))
     } else {
         Selected::Held(Arc::clone(natives), place)
     })
@@ -448,7 +447,7 @@ pub(crate) fn node(mut value: Value, deps: &Values, id: &str) -> Var {
     if reads_nodes(deps) {
         inject(&mut value, deps, Some(id));
     }
-    cel_var(&value)
+    cel_var(value)
 }
 
 /// The values of attribute `id` in `file`, counted as asked for.
@@ -502,22 +501,6 @@ fn walk<E>(
 fn reads_nodes(deps: &Values) -> bool {
     deps.iter()
         .any(|(_, subject, _)| *subject != SubjectKind::File)
-}
-
-/// The node `native` with the values of the attributes of `deps` that are its
-/// fields, made without the JSON form in between.
-fn overlaid(native: &Data, deps: &Values, id: &str) -> Var {
-    let cel::Value::Map(map) = native.cel() else {
-        return cel_var(&Value::Null);
-    };
-    let mut fields = (*map.map).clone();
-    for (field, value) in fields_of(deps, Some(id)) {
-        fields.insert(field.to_owned().into(), value.cel());
-    }
-    Var::try_from(cel::Value::Map(cel::objects::Map {
-        map: Arc::new(fields),
-    }))
-    .unwrap_or_else(|_| Box::new(CelNull))
 }
 
 /// The values of the attributes of `deps` that are fields of the node `id` (the
@@ -625,7 +608,7 @@ fn run(graph: &Graph, id: &str, file: &str, nodes: &mut usize) -> Result<Evaluat
     }
     let common = FileScope::new(
         &block.variables,
-        cel_var(&Value::Object(params)),
+        cel_var(Value::Object(params)),
         request,
         block.variables.held(true),
     );
@@ -644,7 +627,7 @@ fn run(graph: &Graph, id: &str, file: &str, nodes: &mut usize) -> Result<Evaluat
         });
         if let Some(result) = block.value(&common, node, module).map_err(Stop::Failed)? {
             *nodes += 1;
-            values.insert(key, Data::from(&result));
+            values.insert(key, Data::from(result));
         }
         Ok(())
     };
@@ -715,7 +698,7 @@ fn file_value(
         return Err(Stop::incomplete(error.to_string()));
     }
     inject_file(&mut value, deps);
-    Ok(cel_var(&value))
+    Ok(cel_var(value))
 }
 
 #[cfg(test)]

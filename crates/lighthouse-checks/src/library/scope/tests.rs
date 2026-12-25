@@ -44,7 +44,7 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, Arc<SharedProgram>) {
 fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_> {
     FileScope::new(
         variables,
-        cel_var(&params),
+        cel_var(params),
         Request::new("test/scope", "", ""),
         variables.held(true),
     )
@@ -54,7 +54,7 @@ fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_>
 fn a_variable_that_fails_for_one_node_fails_that_node_only() {
     let (variables, root) = compiled(&[("v", "object.n == 2 ? [][0] : object.n")]);
     let file = file_scope(&variables, json!({}));
-    let (two, three) = (cel_var(&json!({ "n": 2 })), cel_var(&json!({ "n": 3 })));
+    let (two, three) = (cel_var(json!({ "n": 2 })), cel_var(json!({ "n": 3 })));
     let (failing, fine) = (
         NodeScope::new(&file, Some(two.as_ref())),
         NodeScope::new(&file, Some(three.as_ref())),
@@ -84,7 +84,7 @@ fn file_scope_shared() {
     let shared = |name: &str| {
         let values = json!({ "variables": { name: 7 } });
         let request = Request::new("test/scope", "", "");
-        FileScope::shared(&variables, cel_var(&json!({})), request, Arc::new(values))
+        FileScope::shared(&variables, cel_var(json!({})), request, Arc::new(values))
     };
 
     let held = shared("a").unwrap().held_values().unwrap();
@@ -113,7 +113,7 @@ fn a_variable_is_found_once_per_node_however_often_it_is_read() {
         ("w", "variables.v.map(x, variables.v.size() + x)"),
     ]);
     let file = file_scope(&variables, json!({}));
-    let (one, two) = (cel_var(&json!({ "n": 1 })), cel_var(&json!({ "n": 2 })));
+    let (one, two) = (cel_var(json!({ "n": 1 })), cel_var(json!({ "n": 2 })));
     let (first, second) = (
         NodeScope::new(&file, Some(one.as_ref())),
         NodeScope::new(&file, Some(two.as_ref())),
