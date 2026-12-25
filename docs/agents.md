@@ -181,12 +181,14 @@ The verdict is `forbidden` when a rule at `error` or `warn` fires (exit 1), `per
 when none does, or only at `info` (exit 0), and `unknown` when the analysis was incomplete
 and nothing certain fired (exit 3). It is open-world: `permitted` means that no enabled
 rule fires within what ran, and `undecided` lists the enabled rules only a model decides,
-which the answer does not cover. Each fired finding carries the fix its rule declares
-(`fix`: who makes it, `safe` or `unsafe`, whether it runs). No file is written, nothing is
-remembered and no model is asked; the answer is the one a `check` of a copy with the edit
-applied would give, which a test checks. A hunk that does not
-apply, or a refused edit, is a usage error (exit 2; `isError` for the tool) that names the
-file.
+which the answer does not cover. `fired` and `cleared` are each the report `check` gives
+of those findings (`status`, `counts`, then `groups`, or `findings` at `detail: "full"`,
+and the `incomplete` of the run it comes from); a group says how the fix of its rule runs
+(`fix`: who makes it, `safe` or `unsafe`, whether it runs). No judgment is offered, since
+nothing is recorded. No file is written, nothing is remembered and no model is asked; the
+answer is the one a `check` of a copy with the edit applied would give, which a test
+checks. A hunk that does not apply, or a refused edit, is a usage error (exit 2; `isError`
+for the tool) that names the file.
 
 ### Checking a rule against the others
 

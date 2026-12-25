@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Ask what a proposed edit would do: which rules fire or clear.\n\nThe edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `undecided` lists the enabled rules a model decides, which this answer cannot cover. Each fired finding carries the fix its rule declares. Exits 0 permitted, 1 forbidden, 3 unknown.\n\nExamples:\n  git diff | lighthouse rule ask --edit -\n  lighthouse rule ask --edit change.patch src/store --format json\n  lighthouse rule ask --edit change.patch --detail full --format json",
+  "description": "Ask what a proposed edit would do: which rules fire or clear.\n\nThe edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `undecided` lists the enabled rules a model decides, which this answer cannot cover. `fired` and `cleared` are each the report `check` gives of those findings; grouped by rule, a group says how the fix of its rule runs. Exits 0 permitted, 1 forbidden, 3 unknown.\n\nExamples:\n  git diff | lighthouse rule ask --edit -\n  lighthouse rule ask --edit change.patch src/store --format json\n  lighthouse rule ask --edit change.patch --detail full --format json",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule ask`.",
@@ -52,763 +52,563 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
   "outputSchema": {
     "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/answer.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `Answer` kind: what the rules say of an edit.",
+    "description": "The `Answer` kind: what the rules say of an edit. What was not analyzed is\nin the `incomplete` of each side: `fired` for the run with the edit,\n`cleared` for the run without it.",
     "properties": {
       "cleared": {
         "anyOf": [
           {
-            "description": "Grouped by rule, as `check` groups them.",
-            "items": {
-              "description": "The findings of one rule at one severity.",
-              "properties": {
-                "files": {
-                  "additionalProperties": {
-                    "items": {
-                      "maxItems": 4,
-                      "minItems": 4,
-                      "prefixItems": [
-                        {
-                          "format": "uint32",
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        {
-                          "format": "uint32",
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ],
-                      "type": "array"
-                    },
-                    "type": "array"
+            "description": "The report with the findings grouped by rule.",
+            "properties": {
+              "counts": {
+                "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+                "properties": {
+                  "allowed": {
+                    "description": "Findings source directives suppress.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
                   },
-                  "description": "By file, each `[line, col, message, fingerprint prefix]`.",
-                  "type": "object"
+                  "error": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "info": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "review": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "description": "Findings judgments kept out of the report.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warn": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
                 },
-                "fix": {
-                  "description": "The fix the rule declares, for the findings in it.",
-                  "properties": {
-                    "apply": {
-                      "description": "The command line.",
-                      "type": "string"
-                    },
-                    "by": {
-                      "description": "The `type` of the fix.",
-                      "enum": [
-                        "cel",
-                        "command",
-                        "model"
-                      ],
-                      "type": "string"
-                    },
-                    "runs": {
-                      "description": "False when the fix cannot run, and `why` says why.",
-                      "type": "boolean"
-                    },
-                    "safety": {
-                      "description": "The effective safety of the fix at best: a provider can only lower it.",
-                      "oneOf": [
-                        {
-                          "const": "safe",
-                          "description": "Mechanical and meaning-preserving: written by `--fix`.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "unsafe",
-                          "description": "Probably right but a judgment call: written only when the project allows\nit or the run asks for unsafe fixes, else previewed.",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "tool": {
-                      "description": "A tool call: the twin of a command line.",
-                      "properties": {
-                        "arguments": true,
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "arguments"
-                      ],
-                      "type": "object"
-                    },
-                    "why": {
-                      "anyOf": [
-                        {
-                          "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
-                          "oneOf": [
-                            {
-                              "const": "no agent binding",
-                              "description": "A model fix, and no agent that edits is bound to the rule.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "sandbox unavailable",
-                              "description": "The fix runs a program, and this machine has no sandbox to run it in.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "no budget",
-                              "description": "A model that costs, and `[models] budget` allows no request.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "budget spent",
-                              "description": "A model that costs, and the requests the budget allows were made.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "provider unavailable",
-                              "description": "Nothing serves the kind of fix the rule names.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "missing capability",
-                              "description": "The language provider of the file lacks a capability the block needs.",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "written": {
-                      "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[fix] unsafe`) or previewed. Absent for a `safe` fix.",
+                "required": [
+                  "error",
+                  "warn",
+                  "review"
+                ],
+                "type": "object"
+              },
+              "groups": {
+                "items": true,
+                "type": "array"
+              },
+              "incomplete": {
+                "description": "What was not checked: `[path, reason]` pairs.",
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
                       "type": [
-                        "boolean",
+                        "string",
                         "null"
                       ]
+                    },
+                    {
+                      "type": "string"
                     }
-                  },
-                  "required": [
-                    "by",
-                    "safety",
-                    "runs",
-                    "apply",
-                    "tool"
                   ],
-                  "type": [
-                    "object",
-                    "null"
-                  ]
+                  "type": "array"
                 },
-                "rule": {
+                "type": "array"
+              },
+              "judgments": {
+                "additionalProperties": {
                   "type": "string"
                 },
-                "severity": {
-                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
-                  "oneOf": [
-                    {
-                      "const": "error",
-                      "description": "Fails the run.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "warn",
-                      "description": "Fails the run only under `--strict` or past `--max-warnings`.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "info",
-                      "description": "Reported, never fails the run.",
-                      "type": "string"
-                    }
-                  ]
-                }
+                "description": "What each judgment says; present with `resolve`.",
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
-              "required": [
-                "rule",
-                "severity",
-                "files"
-              ],
-              "type": "object"
+              "omitted": {
+                "description": "What the limit left out.",
+                "properties": {
+                  "findings": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "groups": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "groups",
+                  "findings"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "resolve": {
+                "description": "How a judgment is recorded, said once for all groups; present when a\nshown finding of a recorded run asks for review.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "description": "How a run ended.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "clean"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "findings",
+                    "description": "Some finding is a rule's verdict.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "review",
+                    "description": "Every finding is a subject nothing decided, left to review.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "incomplete",
+                    "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
+                    "type": "string"
+                  }
+                ]
+              }
             },
-            "type": "array"
+            "required": [
+              "status",
+              "counts",
+              "groups"
+            ],
+            "type": "object"
           },
           {
-            "description": "One record per finding.",
-            "items": {
-              "description": "One finding.",
-              "properties": {
-                "col": {
-                  "format": "uint32",
-                  "minimum": 0,
-                  "type": "integer"
+            "description": "The report with one record per finding.",
+            "properties": {
+              "counts": {
+                "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+                "properties": {
+                  "allowed": {
+                    "description": "Findings source directives suppress.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "error": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "info": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "review": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "description": "Findings judgments kept out of the report.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warn": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
                 },
-                "evidence": true,
-                "fingerprint": {
-                  "type": "string"
-                },
-                "fix": {
-                  "description": "The fix the rule declares.",
+                "required": [
+                  "error",
+                  "warn",
+                  "review"
+                ],
+                "type": "object"
+              },
+              "findings": {
+                "items": true,
+                "type": "array"
+              },
+              "incomplete": {
+                "items": {
+                  "description": "A part of the project that was not checked, and why.",
                   "properties": {
-                    "apply": {
-                      "description": "The command line.",
-                      "type": "string"
-                    },
-                    "by": {
-                      "description": "The `type` of the fix.",
-                      "enum": [
-                        "cel",
-                        "command",
-                        "model"
-                      ],
-                      "type": "string"
-                    },
-                    "runs": {
-                      "description": "False when the fix cannot run, and `why` says why.",
-                      "type": "boolean"
-                    },
-                    "safety": {
-                      "description": "The effective safety of the fix at best: a provider can only lower it.",
-                      "oneOf": [
-                        {
-                          "const": "safe",
-                          "description": "Mechanical and meaning-preserving: written by `--fix`.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "unsafe",
-                          "description": "Probably right but a judgment call: written only when the project allows\nit or the run asks for unsafe fixes, else previewed.",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "tool": {
-                      "description": "A tool call: the twin of a command line.",
-                      "properties": {
-                        "arguments": true,
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "arguments"
-                      ],
-                      "type": "object"
-                    },
-                    "why": {
-                      "anyOf": [
-                        {
-                          "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
-                          "oneOf": [
-                            {
-                              "const": "no agent binding",
-                              "description": "A model fix, and no agent that edits is bound to the rule.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "sandbox unavailable",
-                              "description": "The fix runs a program, and this machine has no sandbox to run it in.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "no budget",
-                              "description": "A model that costs, and `[models] budget` allows no request.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "budget spent",
-                              "description": "A model that costs, and the requests the budget allows were made.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "provider unavailable",
-                              "description": "Nothing serves the kind of fix the rule names.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "missing capability",
-                              "description": "The language provider of the file lacks a capability the block needs.",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "written": {
-                      "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[fix] unsafe`) or previewed. Absent for a `safe` fix.",
+                    "path": {
                       "type": [
-                        "boolean",
+                        "string",
                         "null"
                       ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "`incomplete`.",
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "by",
-                    "safety",
-                    "runs",
-                    "apply",
-                    "tool"
+                    "type",
+                    "path",
+                    "reason"
                   ],
-                  "type": [
-                    "object",
-                    "null"
-                  ]
+                  "type": "object"
                 },
-                "line": {
-                  "format": "uint32",
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                "message": {
-                  "type": "string"
-                },
-                "path": {
-                  "type": "string"
-                },
-                "rule": {
-                  "type": "string"
-                },
-                "severity": {
-                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
-                  "oneOf": [
-                    {
-                      "const": "error",
-                      "description": "Fails the run.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "warn",
-                      "description": "Fails the run only under `--strict` or past `--max-warnings`.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "info",
-                      "description": "Reported, never fails the run.",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "symbol": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
+                "type": "array"
               },
-              "required": [
-                "rule",
-                "severity",
-                "path",
-                "line",
-                "col",
-                "message",
-                "evidence",
-                "fingerprint"
-              ],
-              "type": "object"
+              "judgments": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What each judgment says; present when a shown finding asks for review.",
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "omitted": {
+                "description": "Findings the limit left out.",
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "description": "How a run ended.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "clean"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "findings",
+                    "description": "Some finding is a rule's verdict.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "review",
+                    "description": "Every finding is a subject nothing decided, left to review.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "incomplete",
+                    "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
+                    "type": "string"
+                  }
+                ]
+              }
             },
-            "type": "array"
+            "required": [
+              "findings",
+              "incomplete",
+              "omitted",
+              "status",
+              "counts"
+            ],
+            "type": "object"
           }
         ],
-        "description": "Findings there now that the edit would remove."
+        "description": "Findings there now that the edit would remove, as `check` reports them."
       },
       "fired": {
         "anyOf": [
           {
-            "description": "Grouped by rule, as `check` groups them.",
-            "items": {
-              "description": "The findings of one rule at one severity.",
-              "properties": {
-                "files": {
-                  "additionalProperties": {
-                    "items": {
-                      "maxItems": 4,
-                      "minItems": 4,
-                      "prefixItems": [
-                        {
-                          "format": "uint32",
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        {
-                          "format": "uint32",
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ],
-                      "type": "array"
-                    },
-                    "type": "array"
+            "description": "The report with the findings grouped by rule.",
+            "properties": {
+              "counts": {
+                "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+                "properties": {
+                  "allowed": {
+                    "description": "Findings source directives suppress.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
                   },
-                  "description": "By file, each `[line, col, message, fingerprint prefix]`.",
-                  "type": "object"
+                  "error": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "info": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "review": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "description": "Findings judgments kept out of the report.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warn": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
                 },
-                "fix": {
-                  "description": "The fix the rule declares, for the findings in it.",
-                  "properties": {
-                    "apply": {
-                      "description": "The command line.",
-                      "type": "string"
-                    },
-                    "by": {
-                      "description": "The `type` of the fix.",
-                      "enum": [
-                        "cel",
-                        "command",
-                        "model"
-                      ],
-                      "type": "string"
-                    },
-                    "runs": {
-                      "description": "False when the fix cannot run, and `why` says why.",
-                      "type": "boolean"
-                    },
-                    "safety": {
-                      "description": "The effective safety of the fix at best: a provider can only lower it.",
-                      "oneOf": [
-                        {
-                          "const": "safe",
-                          "description": "Mechanical and meaning-preserving: written by `--fix`.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "unsafe",
-                          "description": "Probably right but a judgment call: written only when the project allows\nit or the run asks for unsafe fixes, else previewed.",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "tool": {
-                      "description": "A tool call: the twin of a command line.",
-                      "properties": {
-                        "arguments": true,
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "arguments"
-                      ],
-                      "type": "object"
-                    },
-                    "why": {
-                      "anyOf": [
-                        {
-                          "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
-                          "oneOf": [
-                            {
-                              "const": "no agent binding",
-                              "description": "A model fix, and no agent that edits is bound to the rule.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "sandbox unavailable",
-                              "description": "The fix runs a program, and this machine has no sandbox to run it in.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "no budget",
-                              "description": "A model that costs, and `[models] budget` allows no request.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "budget spent",
-                              "description": "A model that costs, and the requests the budget allows were made.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "provider unavailable",
-                              "description": "Nothing serves the kind of fix the rule names.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "missing capability",
-                              "description": "The language provider of the file lacks a capability the block needs.",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "written": {
-                      "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[fix] unsafe`) or previewed. Absent for a `safe` fix.",
+                "required": [
+                  "error",
+                  "warn",
+                  "review"
+                ],
+                "type": "object"
+              },
+              "groups": {
+                "items": true,
+                "type": "array"
+              },
+              "incomplete": {
+                "description": "What was not checked: `[path, reason]` pairs.",
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
                       "type": [
-                        "boolean",
+                        "string",
                         "null"
                       ]
+                    },
+                    {
+                      "type": "string"
                     }
-                  },
-                  "required": [
-                    "by",
-                    "safety",
-                    "runs",
-                    "apply",
-                    "tool"
                   ],
-                  "type": [
-                    "object",
-                    "null"
-                  ]
+                  "type": "array"
                 },
-                "rule": {
+                "type": "array"
+              },
+              "judgments": {
+                "additionalProperties": {
                   "type": "string"
                 },
-                "severity": {
-                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
-                  "oneOf": [
-                    {
-                      "const": "error",
-                      "description": "Fails the run.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "warn",
-                      "description": "Fails the run only under `--strict` or past `--max-warnings`.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "info",
-                      "description": "Reported, never fails the run.",
-                      "type": "string"
-                    }
-                  ]
-                }
+                "description": "What each judgment says; present with `resolve`.",
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
-              "required": [
-                "rule",
-                "severity",
-                "files"
-              ],
-              "type": "object"
+              "omitted": {
+                "description": "What the limit left out.",
+                "properties": {
+                  "findings": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "groups": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "groups",
+                  "findings"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "resolve": {
+                "description": "How a judgment is recorded, said once for all groups; present when a\nshown finding of a recorded run asks for review.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "description": "How a run ended.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "clean"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "findings",
+                    "description": "Some finding is a rule's verdict.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "review",
+                    "description": "Every finding is a subject nothing decided, left to review.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "incomplete",
+                    "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
+                    "type": "string"
+                  }
+                ]
+              }
             },
-            "type": "array"
+            "required": [
+              "status",
+              "counts",
+              "groups"
+            ],
+            "type": "object"
           },
           {
-            "description": "One record per finding.",
-            "items": {
-              "description": "One finding.",
-              "properties": {
-                "col": {
-                  "format": "uint32",
-                  "minimum": 0,
-                  "type": "integer"
+            "description": "The report with one record per finding.",
+            "properties": {
+              "counts": {
+                "description": "The counts of a run: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
+                "properties": {
+                  "allowed": {
+                    "description": "Findings source directives suppress.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "error": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "info": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "review": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "suppressed": {
+                    "description": "Findings judgments kept out of the report.",
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warn": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
                 },
-                "evidence": true,
-                "fingerprint": {
-                  "type": "string"
-                },
-                "fix": {
-                  "description": "The fix the rule declares.",
+                "required": [
+                  "error",
+                  "warn",
+                  "review"
+                ],
+                "type": "object"
+              },
+              "findings": {
+                "items": true,
+                "type": "array"
+              },
+              "incomplete": {
+                "items": {
+                  "description": "A part of the project that was not checked, and why.",
                   "properties": {
-                    "apply": {
-                      "description": "The command line.",
-                      "type": "string"
-                    },
-                    "by": {
-                      "description": "The `type` of the fix.",
-                      "enum": [
-                        "cel",
-                        "command",
-                        "model"
-                      ],
-                      "type": "string"
-                    },
-                    "runs": {
-                      "description": "False when the fix cannot run, and `why` says why.",
-                      "type": "boolean"
-                    },
-                    "safety": {
-                      "description": "The effective safety of the fix at best: a provider can only lower it.",
-                      "oneOf": [
-                        {
-                          "const": "safe",
-                          "description": "Mechanical and meaning-preserving: written by `--fix`.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "unsafe",
-                          "description": "Probably right but a judgment call: written only when the project allows\nit or the run asks for unsafe fixes, else previewed.",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "tool": {
-                      "description": "A tool call: the twin of a command line.",
-                      "properties": {
-                        "arguments": true,
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "arguments"
-                      ],
-                      "type": "object"
-                    },
-                    "why": {
-                      "anyOf": [
-                        {
-                          "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
-                          "oneOf": [
-                            {
-                              "const": "no agent binding",
-                              "description": "A model fix, and no agent that edits is bound to the rule.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "sandbox unavailable",
-                              "description": "The fix runs a program, and this machine has no sandbox to run it in.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "no budget",
-                              "description": "A model that costs, and `[models] budget` allows no request.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "budget spent",
-                              "description": "A model that costs, and the requests the budget allows were made.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "provider unavailable",
-                              "description": "Nothing serves the kind of fix the rule names.",
-                              "type": "string"
-                            },
-                            {
-                              "const": "missing capability",
-                              "description": "The language provider of the file lacks a capability the block needs.",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "written": {
-                      "description": "Whether an `unsafe` fix run without `--unsafe-fixes` is written\n(`[fix] unsafe`) or previewed. Absent for a `safe` fix.",
+                    "path": {
                       "type": [
-                        "boolean",
+                        "string",
                         "null"
                       ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "description": "`incomplete`.",
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "by",
-                    "safety",
-                    "runs",
-                    "apply",
-                    "tool"
+                    "type",
+                    "path",
+                    "reason"
                   ],
-                  "type": [
-                    "object",
-                    "null"
-                  ]
+                  "type": "object"
                 },
-                "line": {
-                  "format": "uint32",
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                "message": {
-                  "type": "string"
-                },
-                "path": {
-                  "type": "string"
-                },
-                "rule": {
-                  "type": "string"
-                },
-                "severity": {
-                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
-                  "oneOf": [
-                    {
-                      "const": "error",
-                      "description": "Fails the run.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "warn",
-                      "description": "Fails the run only under `--strict` or past `--max-warnings`.",
-                      "type": "string"
-                    },
-                    {
-                      "const": "info",
-                      "description": "Reported, never fails the run.",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "symbol": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
+                "type": "array"
               },
-              "required": [
-                "rule",
-                "severity",
-                "path",
-                "line",
-                "col",
-                "message",
-                "evidence",
-                "fingerprint"
-              ],
-              "type": "object"
+              "judgments": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What each judgment says; present when a shown finding asks for review.",
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "omitted": {
+                "description": "Findings the limit left out.",
+                "format": "uint",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "description": "How a run ended.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "clean"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "findings",
+                    "description": "Some finding is a rule's verdict.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "review",
+                    "description": "Every finding is a subject nothing decided, left to review.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "incomplete",
+                    "description": "Part of the project was not checked. It wins over the others: \"not\nchecked\" is never \"passed\".",
+                    "type": "string"
+                  }
+                ]
+              }
             },
-            "type": "array"
+            "required": [
+              "findings",
+              "incomplete",
+              "omitted",
+              "status",
+              "counts"
+            ],
+            "type": "object"
           }
         ],
-        "description": "Findings the edit would add to the files it edits and to `paths`."
-      },
-      "incomplete": {
-        "description": "Parts of the project not analyzed, as `check` reports them.",
-        "items": {
-          "description": "A part of the project that was not checked, and why.",
-          "properties": {
-            "path": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "reason": {
-              "type": "string"
-            },
-            "type": {
-              "description": "`incomplete`.",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "path",
-            "reason"
-          ],
-          "type": "object"
-        },
-        "type": "array"
+        "description": "Findings the edit would add to the files it edits and to `paths`, as\n`check` reports them."
       },
       "premises": {
         "items": {
@@ -897,8 +697,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "fired",
       "cleared",
       "unchanged",
-      "undecided",
-      "incomplete"
+      "undecided"
     ],
     "title": "Answer",
     "type": "object"

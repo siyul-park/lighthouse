@@ -1,7 +1,6 @@
 use std::{cmp::Reverse, collections::BTreeMap, fmt::Write, path::Path};
 
 use lighthouse_model::{Fingerprint, Judgment, Severity, squash};
-use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -9,6 +8,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     descriptor::Descriptor,
     expected::{ExampleKey, expected},
+    report::Briefing,
     text::{bounded, evidence, pairs},
 };
 
@@ -84,22 +84,6 @@ pub struct Entry {
     pub subject: Option<Value>,
 }
 
-/// What shapes the groups.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GroupOptions<'a> {
-    /// The rules findings cite.
-    pub catalog: Option<&'a Catalog>,
-    /// Keep at most this many findings.
-    pub limit: Option<usize>,
-    /// The groups are data for a program: hints name tool calls, not
-    /// command lines.
-    pub tool_form: bool,
-    /// How the check and the fix of each rule run, by rule id.
-    pub descriptors: Option<&'a BTreeMap<String, Descriptor>>,
-    /// The store holds nothing of the run: no judgment is offered.
-    pub unrecorded: bool,
-}
-
 /// Findings grouped by rule, then by file, as many as fit a limit.
 #[derive(Debug, Clone)]
 pub struct Grouped {
@@ -144,11 +128,11 @@ struct Instance {
 }
 
 impl Grouped {
-    /// The groups of `entries`: errors first, then the larger ones. At most
-    /// `limit` findings are kept, in that order; what does not fit is counted.
+    /// The groups of `entries` as `briefing` shapes them: errors first, then
+    /// the larger ones. At most `briefing.limit` findings are kept, in that
+    /// order; what does not fit is counted.
     /// Fingerprint prefixes are unique among all `entries`, shown or not.
-    pub fn of(entries: Vec<Entry>, options: &GroupOptions) -> Self {
-        let limit = options.limit;
+    pub fn of(entries: Vec<Entry>, briefing: &Briefing) -> Self {
         let fingerprints: Vec<&str> = entries.iter().map(|e| e.fingerprint.as_str()).collect();
         let prefixes = Fingerprint::prefixes(&fingerprints);
         let mut buckets: BTreeMap<(Severity, &str), Vec<(&Entry, &str)>> = BTreeMap::new();
@@ -160,12 +144,12 @@ impl Grouped {
         }
         let mut ordered: Vec<_> = buckets.into_iter().collect();
         ordered.sort_by_key(|((severity, rule), rows)| (*severity, Reverse(rows.len()), *rule));
-        let mut room = limit.unwrap_or(usize::MAX);
+        let mut room = briefing.limit.unwrap_or(usize::MAX);
         let mut grouped = Self {
             groups: Vec::new(),
             omitted_groups: 0,
             omitted_findings: 0,
-            unrecorded: options.unrecorded,
+            unrecorded: briefing.unrecorded,
         };
         for (_, rows) in ordered {
             let take = rows.len().min(room);
@@ -174,7 +158,7 @@ impl Grouped {
             if take == 0 {
                 grouped.omitted_groups += 1;
             } else {
-                grouped.groups.push(Group::build(rows, take, options));
+                grouped.groups.push(Group::build(rows, take, briefing));
             }
         }
         grouped
@@ -225,13 +209,13 @@ impl Grouped {
 
 impl Group {
     /// The first `take` of `rows` by file and position.
-    fn build(mut rows: Vec<(&Entry, &str)>, take: usize, options: &GroupOptions) -> Self {
+    fn build(mut rows: Vec<(&Entry, &str)>, take: usize, briefing: &Briefing) -> Self {
         rows.sort_by(|(a, _), (b, _)| (&a.path, a.line, a.col).cmp(&(&b.path, b.line, b.col)));
         rows.truncate(take);
         let first = rows[0].0;
         let review = rows.iter().any(|(entry, _)| entry.review);
         let mixed = review && rows.iter().any(|(entry, _)| !entry.review);
-        let rule = options.catalog.and_then(|c| c.rule(&first.rule));
+        let rule = briefing.catalog.and_then(|c| c.rule(&first.rule));
         let attributes: Vec<Map<String, Value>> =
             rows.iter().map(|(entry, _)| attributes(entry)).collect();
         let shared: Map<String, Value> = attributes[0]
@@ -272,11 +256,11 @@ impl Group {
             review,
             requirement: rule.map(|d| squash(&d.requirement)),
             expected: expecteds,
-            descriptor: options
+            descriptor: briefing
                 .descriptors
                 .and_then(|all| all.get(&first.rule))
                 .map(|descriptor| (descriptor.clone(), first.fingerprint.clone())),
-            tool_form: options.tool_form,
+            tool_form: briefing.tool_form,
             evidence: shared,
             files,
         }

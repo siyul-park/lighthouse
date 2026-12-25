@@ -13,9 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     descriptor::Descriptor,
     expected::{ExampleKey, Expected, expected},
-    group::{
-        Entry, GroupOptions, Grouped, Groups, Judgments, judgments, judgments_line, resolve_command,
-    },
+    group::{Entry, Grouped, Groups, Judgments, judgments, judgments_line, resolve_command},
     text::{evidence, evidence_line},
 };
 
@@ -81,17 +79,6 @@ pub enum Detail {
 }
 
 impl Briefing<'_> {
-    /// How the compact shape is cut.
-    pub fn group_options(&self) -> GroupOptions<'_> {
-        GroupOptions {
-            catalog: self.catalog,
-            limit: self.limit,
-            tool_form: self.tool_form,
-            descriptors: self.descriptors,
-            unrecorded: self.unrecorded,
-        }
-    }
-
     /// Whether the finding is a review task: no judgment stands for it, and no
     /// model decided it or its rule authored `warn` or `info`, whatever
     /// severity the configuration reports it at. An authored `error` is
@@ -340,7 +327,7 @@ fn compact_text(
     incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
-    let grouped = Grouped::of(entries(diagnostics, briefing), &briefing.group_options());
+    let grouped = Grouped::of(entries(diagnostics, briefing), briefing);
     let mut out = grouped.text();
     for item in incomplete {
         let _ = writeln!(out, "{}", incomplete_line(item));
@@ -436,7 +423,7 @@ fn compact(
     incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> Compact {
-    let grouped = Grouped::of(entries(diagnostics, briefing), &briefing.group_options());
+    let grouped = Grouped::of(entries(diagnostics, briefing), briefing);
     Compact {
         status: status(diagnostics, incomplete),
         counts: counts(diagnostics, briefing),

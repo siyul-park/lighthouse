@@ -17,7 +17,7 @@ use std::{collections::BTreeMap, path::Path};
 pub use strip::stripped;
 
 use lighthouse_ml::metrics::Rate;
-use lighthouse_model::{AgentKind, Attribution, Diagnostic, Role, SignalClass, SignalStatus};
+use lighthouse_model::{AgentKind, Attribution, Diagnostic, SignalClass, SignalStatus};
 use lighthouse_spec::RuleStatus;
 pub use lighthouse_store::Signal;
 use lighthouse_store::{NewSignal, SignalFilter, Store};
@@ -266,20 +266,8 @@ pub fn dismiss(session: &Session, id: &str, reason: &str, by: &Attribution) -> R
     let status = SignalStatus::Dismissed {
         reason: reason.trim().to_owned(),
     };
-    store.settle_signal(&signal.id, &status, &spelled(by))?;
+    store.settle_signal(&signal.id, &status, &by.to_string())?;
     Ok(store.signal(&signal.id)?)
-}
-
-/// `person:<id>` or `agent:<id>`, the way `--attributed-to` spells it.
-pub(crate) fn spelled(by: &Attribution) -> String {
-    let kind = match (by.kind, by.role) {
-        (AgentKind::Person, _) => "person",
-        (_, Some(Role::Model)) => "model",
-        _ => "agent",
-    };
-    by.id
-        .as_ref()
-        .map_or_else(|| kind.to_owned(), |id| format!("{kind}:{id}"))
 }
 
 fn finding(

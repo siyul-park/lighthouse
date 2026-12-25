@@ -139,3 +139,15 @@ fn a_person_outweighs_a_coding_agent_and_that_outweighs_a_model() {
     assert!(person.strength() > agent.strength());
     assert!(agent.strength() > model.strength());
 }
+
+#[test]
+fn an_attribution_is_written_as_attributed_to_spells_it() {
+    let of = |kind, id: Option<&str>| Attribution::new(kind, id.map(str::to_owned)).to_string();
+
+    assert_eq!(of(AgentKind::Person, Some("kim")), "person:kim");
+    assert_eq!(of(AgentKind::SoftwareAgent, None), "agent");
+    assert_eq!(
+        Attribution::model("local/x@1").to_string(),
+        "model:local/x@1"
+    );
+}
