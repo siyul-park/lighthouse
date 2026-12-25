@@ -2,6 +2,7 @@
 //! operations. Each call runs on the blocking pool because checks start
 //! processes and open SQLite.
 
+use lighthouse_session::take_skipped;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -77,13 +78,13 @@ impl ServerHandler for Lighthouse {
         let ctx = Context::agent(self.dir.clone(), agent(&context)).warmed(Arc::clone(&self.warm));
         let name = request.name.to_string();
         let args = request.arguments.map_or(Value::Null, Value::Object);
-        let outcome = tokio::task::spawn_blocking(move || {
+        let (outcome, skipped) = tokio::task::spawn_blocking(move || {
             let outcome = tools::call(&ctx, &name, args);
-            (name, outcome)
+            ((name, outcome), take_skipped())
         })
         .await
         .map_err(|e| McpError::internal_error(format!("tool panicked: {e}"), None))?;
-        let result = match outcome {
+        let mut result = match outcome {
             (name, None) => {
                 return Err(McpError::invalid_params(
                     format!("unknown tool `{name}`"),
@@ -106,6 +107,15 @@ impl ServerHandler for Lighthouse {
             ) => CallToolResult::success(vec![ContentBlock::text(text)]),
             (_, Some(Err(e))) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
         };
+        // A tool that lists its notices has said it already.
+        let said = serde_json::to_string(&result).unwrap_or_default();
+        for notice in skipped {
+            if !said.contains(&notice) {
+                result
+                    .content
+                    .push(ContentBlock::text(format!("lighthouse: {notice}")));
+            }
+        }
         Ok(result.into())
     }
 

@@ -776,3 +776,15 @@ fn prune_keeps_a_finding_another_store_judged_meanwhile() {
     assert_eq!(pruning.prune(None).unwrap(), 0);
     assert_eq!(pruning.history("f1").unwrap().len(), 1);
 }
+
+#[test]
+fn take_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join(".lighthouse")).unwrap();
+    fs::write(Store::log_path_in(dir.path()), "{\"apiVersion\":").unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    store.history("0123456789").unwrap_err();
+    Records::read(dir.path()).unwrap();
+    assert_eq!(lighthouse_store::take_skipped().len(), 1);
+    assert!(lighthouse_store::take_skipped().is_empty());
+}

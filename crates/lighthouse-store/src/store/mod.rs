@@ -430,8 +430,10 @@ impl Log {
     fn current(&self) -> Option<Arc<Records>> {
         let read = self.read.borrow();
         let read = read.as_ref()?;
-        read.covers(&Stamp::of(&self.path))
-            .then(|| Arc::clone(&read.records))
+        read.covers(&Stamp::of(&self.path)).then(|| {
+            log::tell(&read.records.notices);
+            Arc::clone(&read.records)
+        })
     }
 
     /// The records as the file has them now, its judgments oldest first. The

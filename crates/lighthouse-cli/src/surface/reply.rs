@@ -219,6 +219,16 @@ impl Reply {
         Self { code, ..self }
     }
 
+    /// The same reply, also saying each of `notices` it does not say yet.
+    pub(crate) fn telling(mut self, notices: &[String]) -> Self {
+        for line in Self::text(String::new()).with_notices(notices).notices {
+            if !self.notices.contains(&line) {
+                self.notices.push(line);
+            }
+        }
+        self
+    }
+
     /// The same reply with notices for stderr that say `notices`, a line each.
     pub fn with_notices(self, notices: &[String]) -> Self {
         let notices = notices.iter().map(|m| format!("lighthouse: {m}")).collect();

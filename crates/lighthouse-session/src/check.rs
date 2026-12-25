@@ -308,13 +308,7 @@ pub(crate) fn check_with(
         BTreeMap::new()
     } else {
         match Records::read(&root) {
-            Ok(records) => {
-                // A run that keeps its findings is told this by its store.
-                if !request.store {
-                    notices.extend_from_slice(&records.notices);
-                }
-                bound_ids(&records, &catalog)
-            }
+            Ok(records) => bound_ids(&records, &catalog),
             Err(error) => {
                 notices.push(format!("attached models were not used: {error}"));
                 BTreeMap::new()

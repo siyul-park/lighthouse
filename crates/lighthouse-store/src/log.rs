@@ -18,6 +18,7 @@
 
 use std::{
     borrow::Cow,
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs::{self, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
@@ -295,6 +296,25 @@ pub(crate) fn line<S: Spec + Serialize>(id: &str, spec: S) -> Result<String, Err
     Ok(canonical(&serde_json::to_value(record)?))
 }
 
+thread_local! {
+    /// What reading a log skipped since the last [`take_skipped`] on this
+    /// thread.
+    static SKIPPED: RefCell<BTreeSet<String>> = RefCell::default();
+}
+
+/// What reading the judgment log skipped on this thread since the last call:
+/// a last line an interrupted write cut short, a suppression that goes with
+/// no judgment. Every read of a log adds to it, so a frontend that asks after
+/// each request tells it whatever the request ran.
+pub fn take_skipped() -> Vec<String> {
+    SKIPPED.take().into_iter().collect()
+}
+
+/// Keeps `notices` for [`take_skipped`].
+pub(crate) fn tell(notices: &[String]) {
+    SKIPPED.with_borrow_mut(|skipped| skipped.extend(notices.iter().cloned()));
+}
+
 /// Every record of the log, in file order; none if there is no log. A line
 /// that is not valid JSON, a record of a kind this build does not write, or
 /// one whose id does not match its content is an error naming the line. The
@@ -372,6 +392,7 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
             )),
         }
     }
+    tell(&read.notices);
     Ok(read)
 }
 

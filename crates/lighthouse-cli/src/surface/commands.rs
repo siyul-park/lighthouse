@@ -2,6 +2,7 @@
 //! first line of a doc comment is the command's one-line summary (its MCP
 //! `title`), the whole comment its long help (its MCP `description`).
 
+use lighthouse_session::take_skipped;
 use std::sync::OnceLock;
 
 use clap::{Args, Subcommand};
@@ -578,8 +579,51 @@ pub enum Action {
     },
 }
 
-/// Runs the command.
+/// Runs the command; the reply also says what reading a judgment log skipped.
 pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
+    let reply = operate(ctx, action);
+    let skipped = take_skipped();
+    reply.map(|reply| reply.telling(&skipped))
+}
+
+/// The clap command of the agent-loop commands, built once, to walk by path.
+pub fn command() -> &'static clap::Command {
+    static TREE: OnceLock<clap::Command> = OnceLock::new();
+    TREE.get_or_init(|| {
+        let mut tree = <Tree as clap::CommandFactory>::command();
+        tree.build();
+        tree
+    })
+}
+
+/// The command at `path`, with the arguments it inherits built in.
+pub fn command_at(path: &[&str]) -> &'static clap::Command {
+    path.iter().fold(command(), |command, name| {
+        command
+            .find_subcommand(name)
+            .unwrap_or_else(|| panic!("no command `{name}`"))
+    })
+}
+
+/// The one-line summary and the long help of the command at `path`: what the
+/// tool of that command has as `title` and `description`.
+pub fn help(path: &[&str]) -> (String, String) {
+    let command = command_at(path);
+    let about = command
+        .get_about()
+        .map(ToString::to_string)
+        .unwrap_or_default();
+    let mut long = command
+        .get_long_about()
+        .map(ToString::to_string)
+        .unwrap_or_else(|| about.clone());
+    if let Some(examples) = command.get_after_long_help() {
+        long = format!("{long}\n\n{examples}");
+    }
+    (about, long)
+}
+
+fn operate(ctx: &Context, action: &Action) -> Result<Reply> {
     match action {
         Action::Check(command) => check::check(ctx, command),
         Action::Rule { command } => match command {
@@ -634,41 +678,4 @@ pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
             ConfigCommand::Show { args, output } => config::show(ctx, args, output.format),
         },
     }
-}
-
-/// The clap command of the agent-loop commands, built once, to walk by path.
-pub fn command() -> &'static clap::Command {
-    static TREE: OnceLock<clap::Command> = OnceLock::new();
-    TREE.get_or_init(|| {
-        let mut tree = <Tree as clap::CommandFactory>::command();
-        tree.build();
-        tree
-    })
-}
-
-/// The command at `path`, with the arguments it inherits built in.
-pub fn command_at(path: &[&str]) -> &'static clap::Command {
-    path.iter().fold(command(), |command, name| {
-        command
-            .find_subcommand(name)
-            .unwrap_or_else(|| panic!("no command `{name}`"))
-    })
-}
-
-/// The one-line summary and the long help of the command at `path`: what the
-/// tool of that command has as `title` and `description`.
-pub fn help(path: &[&str]) -> (String, String) {
-    let command = command_at(path);
-    let about = command
-        .get_about()
-        .map(ToString::to_string)
-        .unwrap_or_default();
-    let mut long = command
-        .get_long_about()
-        .map(ToString::to_string)
-        .unwrap_or_else(|| about.clone());
-    if let Some(examples) = command.get_after_long_help() {
-        long = format!("{long}\n\n{examples}");
-    }
-    (about, long)
 }

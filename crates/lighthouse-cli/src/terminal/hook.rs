@@ -20,6 +20,7 @@
 //! baseline; for the other events a broken config, broken local rules or a
 //! plugin that cannot start are told to the agent as "nothing was checked".
 
+use lighthouse_session::take_skipped;
 use std::{
     env,
     io::Write,
@@ -146,7 +147,11 @@ impl Hook<'_> {
 
 /// Runs the hook; a failure is reported on stderr and exits 1 (non-blocking).
 pub(crate) fn run(event: Event, allow_incomplete: bool, payload: &str, hook: &mut Hook<'_>) -> u8 {
-    match reply(event, allow_incomplete, payload, hook) {
+    let answered = reply(event, allow_incomplete, payload, hook);
+    for notice in take_skipped() {
+        let _ = writeln!(hook.err, "lighthouse: {notice}");
+    }
+    match answered {
         Ok(Some(reply)) => {
             let _ = writeln!(hook.out, "{reply}");
             0

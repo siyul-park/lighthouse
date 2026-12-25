@@ -74,6 +74,7 @@ mod sandbox;
 mod sarif_places;
 mod serve;
 mod skill;
+mod skipped;
 mod spec;
 mod support;
 mod suppress_convert;

@@ -12,7 +12,7 @@ pub struct Records {
     pub judgments: Vec<JudgmentRecord>,
     pub revisions: Vec<RevisionRecord>,
     /// What the reader skipped.
-    pub notices: Vec<String>,
+    pub(crate) notices: Vec<String>,
 }
 
 impl Records {
