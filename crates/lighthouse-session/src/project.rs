@@ -61,28 +61,23 @@ pub struct Session {
 }
 
 impl Session {
-    /// Loads `config`, or discovers `lighthouse.toml` upward from the current
-    /// directory, and the project's local rules.
-    pub fn load(config: Option<&Path>, user: &User) -> Result<Self> {
-        Self::load_in(&env::current_dir()?, config, user)
-    }
-
-    /// Like `load`, for the project `dir` belongs to.
-    pub fn load_in(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
+    /// The project `dir` belongs to, with its local rules: the one `config`
+    /// configures, with `dir` as its root, or the one the `lighthouse.toml`
+    /// found upward from `dir` configures. A relative `config` is read from
+    /// the process's working directory, not from `dir`.
+    pub fn load(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
         Self::open(dir, config, true, user)
     }
 
     /// Like `load`, but a missing `lighthouse.toml` means the default
-    /// configuration over the current directory.
-    pub fn load_or_default(config: Option<&Path>, user: &User) -> Result<Self> {
-        Self::open(&env::current_dir()?, config, false, user)
+    /// configuration over `dir`.
+    pub fn load_or_default(dir: &Path, config: Option<&Path>, user: &User) -> Result<Self> {
+        Self::open(dir, config, false, user)
     }
 
     /// The project that `dir` or a directory above it configures with a
     /// `lighthouse.toml`; `None` when there is none, an error when the config
-    /// or the local rules are broken. Unlike `load`, it never reads the
-    /// process's current directory, so a hook can name the project it was
-    /// started for.
+    /// or the local rules are broken.
     pub fn find_in(dir: &Path, user: &User) -> Result<Option<Self>> {
         for ancestor in dir.ancestors() {
             if let Some(path) = Config::file_in(ancestor) {
@@ -108,12 +103,7 @@ impl Session {
         }
     }
 
-    pub(crate) fn open(
-        here: &Path,
-        config: Option<&Path>,
-        required: bool,
-        user: &User,
-    ) -> Result<Self> {
+    fn open(here: &Path, config: Option<&Path>, required: bool, user: &User) -> Result<Self> {
         if let Some(path) = config {
             let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
             return Self::assemble(path, &text, here.to_owned(), user);
@@ -462,18 +452,14 @@ impl Session {
     }
 }
 
-/// The project root as commands that need no plugins see it: the current
-/// directory when `config` names the project file, else the directory of the
-/// `lighthouse.toml` found upward from it, else the current directory. Nothing
+/// The project root as commands that need no plugins see it from `dir`: `dir`
+/// when `config` names the project file, else the directory of the
+/// `lighthouse.toml` found upward from it, else `dir`. Nothing
 /// of the project is loaded, so a broken rule or catalog cannot get in
 /// the way.
-pub fn project_root(config: Option<&Path>) -> Result<PathBuf> {
-    let here = env::current_dir()?;
-    if config.is_some() {
-        return Ok(here);
-    }
-    let found = here.ancestors().find(|dir| Config::file_in(dir).is_some());
-    Ok(found.map_or(here.clone(), Path::to_owned))
+pub fn project_root(dir: &Path, config: Option<&Path>) -> PathBuf {
+    let found = dir.ancestors().find(|dir| Config::file_in(dir).is_some());
+    found.filter(|_| config.is_none()).unwrap_or(dir).to_owned()
 }
 
 /// The configuration file in `root`, if it has one.

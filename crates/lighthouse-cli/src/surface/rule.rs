@@ -1,7 +1,6 @@
 //! `rule list|show|create|update|test|eval`.
 
 use std::{
-    env,
     fmt::{Display, Write},
     fs,
     io::{Read, stdin},
@@ -286,9 +285,7 @@ pub(crate) fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<R
     };
     let mut check = |request: CheckRequest| -> lighthouse_session::Result<Checked> {
         match ctx.kept() {
-            Some(mut warm) => warm.check((&env::current_dir()?, ctx.config.as_deref()), |_| {
-                Ok(request)
-            }),
+            Some(mut warm) => warm.check((&ctx.dir, ctx.config.as_deref()), |_| Ok(request)),
             None => lighthouse_session::check(&session, &request),
         }
     };
@@ -549,7 +546,7 @@ fn write(
 ) -> Result<Reply> {
     let document: Value = parsed(text)?;
     let done = make(
-        &Session::load(ctx.config.as_deref(), &ctx.user)?,
+        &Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?,
         document,
         &ctx.attribution(None)?,
     )?;

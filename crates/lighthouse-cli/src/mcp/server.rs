@@ -2,7 +2,10 @@
 //! operations. Each call runs on the blocking pool because checks start
 //! processes and open SQLite.
 
-use std::sync::{Arc, Mutex};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
 use crate::surface::{Context, Reply, reply::Body, tools};
 use lighthouse_session::Warm;
@@ -27,12 +30,15 @@ const ANONYMOUS: &str = "mcp-agent";
 
 /// The server of one client: the project it keeps loaded serves every call.
 pub(crate) struct Lighthouse {
+    /// Where the client started the server.
+    dir: PathBuf,
     warm: Arc<Mutex<Warm>>,
 }
 
-impl Default for Lighthouse {
-    fn default() -> Self {
+impl Lighthouse {
+    pub(crate) fn new(dir: PathBuf) -> Self {
         Self {
+            dir,
             warm: Arc::new(Mutex::new(Warm::new(User::current()))),
         }
     }
@@ -60,7 +66,7 @@ impl ServerHandler for Lighthouse {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, McpError> {
-        Ok(ListToolsResult::with_all_items(definitions::all()))
+        Ok(ListToolsResult::with_all_items(definitions::all(&self.dir)))
     }
 
     async fn call_tool(
@@ -68,7 +74,7 @@ impl ServerHandler for Lighthouse {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, McpError> {
-        let ctx = Context::agent(agent(&context)).warmed(Arc::clone(&self.warm));
+        let ctx = Context::agent(self.dir.clone(), agent(&context)).warmed(Arc::clone(&self.warm));
         let name = request.name.to_string();
         let args = request.arguments.map_or(Value::Null, Value::Object);
         let outcome = tokio::task::spawn_blocking(move || {
@@ -127,8 +133,8 @@ impl ServerHandler for Lighthouse {
         _context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
         let uri = request.uri;
-        let wanted = uri.clone();
-        let read = tokio::task::spawn_blocking(move || resources::read(&wanted))
+        let (dir, wanted) = (self.dir.clone(), uri.clone());
+        let read = tokio::task::spawn_blocking(move || resources::read(&dir, &wanted))
             .await
             .map_err(|e| McpError::internal_error(format!("read panicked: {e}"), None))?;
         match read {

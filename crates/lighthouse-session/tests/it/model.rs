@@ -14,7 +14,7 @@ use lighthouse_session::{
 use tempfile::TempDir;
 
 use crate::fixture::kim;
-use crate::fixture::{canonical, in_dir, session, write};
+use crate::fixture::{canonical, session, write};
 
 const RULE: &str = "local/naming-ban";
 
@@ -135,6 +135,7 @@ fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
     EvalRequest {
         rule: RULE.to_owned(),
         labelling: Labelling {
+            dir: dir.to_owned(),
             repos: Vec::new(),
             table: Some(dir.join("labels.tsv")),
             config: None,
@@ -149,13 +150,11 @@ fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
 /// The model trained on the labels, as `<provider>/<model>@<digest>`.
 fn trained(dir: &Path) -> String {
     let labelling = request(dir, None).labelling;
-    let done = in_dir(dir, || {
-        lighthouse_session::model::train(&TrainRequest {
-            rule: RULE.to_owned(),
-            model: Some("fake/m1".to_owned()),
-            from_model: None,
-            labelling,
-        })
+    let done = lighthouse_session::model::train(&TrainRequest {
+        rule: RULE.to_owned(),
+        model: Some("fake/m1".to_owned()),
+        from_model: None,
+        labelling,
     })
     .unwrap();
     format!("fake/m1@{}", done.result.unwrap().result_files[0])
@@ -163,10 +162,7 @@ fn trained(dir: &Path) -> String {
 
 fn attached(dir: &Path) -> String {
     let model = trained(dir);
-    let done = in_dir(dir, || {
-        lighthouse_session::model::attach(&request(dir, Some(&model)), kim())
-    })
-    .unwrap();
+    let done = lighthouse_session::model::attach(&request(dir, Some(&model)), kim()).unwrap();
     assert!(done.reasons.is_empty(), "{:?}", done.reasons);
     model
 }
@@ -214,11 +210,11 @@ fn labelling() {
     let mut asked = request(dir.path(), None);
     // Without a table the rule has only its examples to be graded on.
     asked.labelling.table = None;
-    let report = in_dir(dir.path(), || lighthouse_session::model::eval(&asked)).unwrap();
+    let report = lighthouse_session::model::eval(&asked).unwrap();
     assert_eq!(report.labelled, 1, "the invalid example's subject");
     // A repository that is not there is an error that names it.
     asked.labelling.repos = vec![Repo::parse("gone=/no/such/dir").unwrap()];
-    let missing = in_dir(dir.path(), || lighthouse_session::model::eval(&asked));
+    let missing = lighthouse_session::model::eval(&asked);
     assert!(missing.err().unwrap().to_string().contains("/no/such/dir"));
 }
 
@@ -233,9 +229,8 @@ fn repo() {
         let mut asked = request(dir.path(), None);
         asked.labelling.repos =
             vec![Repo::parse(&format!("{name}={}", canonical(dir.path()).display())).unwrap()];
-        in_dir(elsewhere.path(), || lighthouse_session::model::eval(&asked))
-            .unwrap()
-            .labelled
+        asked.labelling.dir = elsewhere.path().to_owned();
+        lighthouse_session::model::eval(&asked).unwrap().labelled
     };
     assert_eq!(
         labelled_in("r"),
@@ -258,10 +253,7 @@ fn repo_parse() {
 fn eval() {
     let dir = bound();
     labelled(dir.path());
-    let report = in_dir(dir.path(), || {
-        lighthouse_session::model::eval(&request(dir.path(), None))
-    })
-    .unwrap();
+    let report = lighthouse_session::model::eval(&request(dir.path(), None)).unwrap();
     assert_eq!(report.rule, RULE);
     // Three reviewed rows and the one subject the invalid example shows.
     assert_eq!(report.labelled, 4);
@@ -273,7 +265,7 @@ fn eval() {
     let both = request(dir.path(), Some("fake/m1"));
     let mut exclusive = both;
     exclusive.candidate = Some(dir.path().join(".lighthouse/rules/ban.yaml"));
-    let refused = in_dir(dir.path(), || lighthouse_session::model::eval(&exclusive));
+    let refused = lighthouse_session::model::eval(&exclusive);
     assert!(refused.err().unwrap().to_string().contains("exclusive"));
 }
 
@@ -282,13 +274,11 @@ fn train() {
     let dir = declared();
     labelled(dir.path());
     let labelling = request(dir.path(), None).labelling;
-    let done = in_dir(dir.path(), || {
-        lighthouse_session::model::train(&TrainRequest {
-            rule: RULE.to_owned(),
-            model: Some("fake/m1".to_owned()),
-            from_model: None,
-            labelling,
-        })
+    let done = lighthouse_session::model::train(&TrainRequest {
+        rule: RULE.to_owned(),
+        model: Some("fake/m1".to_owned()),
+        from_model: None,
+        labelling,
     })
     .unwrap();
     assert_eq!(done.model, "fake/m1");
@@ -312,10 +302,8 @@ fn attach() {
     labelled(dir.path());
     let model = trained(dir.path());
 
-    let done = in_dir(dir.path(), || {
-        lighthouse_session::model::attach(&request(dir.path(), Some(&model)), kim())
-    })
-    .unwrap();
+    let done =
+        lighthouse_session::model::attach(&request(dir.path(), Some(&model)), kim()).unwrap();
     assert!(done.reasons.is_empty(), "{:?}", done.reasons);
     assert_eq!(done.model, model);
     assert!(done.revision.is_some());
@@ -329,16 +317,12 @@ fn attach() {
             .iter()
             .any(|m| m.binding == Binding::Attached && m.model == model)
     );
-    let again = in_dir(dir.path(), || {
-        lighthouse_session::model::attach(&request(dir.path(), Some(&model)), kim())
-    })
-    .unwrap();
+    let again =
+        lighthouse_session::model::attach(&request(dir.path(), Some(&model)), kim()).unwrap();
     assert!(again.revision.is_none());
     assert!(again.reasons.iter().any(|r| r.contains("already attached")));
 
-    let nameless = in_dir(dir.path(), || {
-        lighthouse_session::model::attach(&request(dir.path(), None), kim())
-    });
+    let nameless = lighthouse_session::model::attach(&request(dir.path(), None), kim());
     assert!(nameless.err().unwrap().to_string().contains("--model"));
 }
 
@@ -346,9 +330,8 @@ fn attach() {
 fn detach() {
     let dir = declared();
     labelled(dir.path());
-    let nothing = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, &User::default(), RULE, kim())
-    });
+    let nothing =
+        lighthouse_session::model::detach(dir.path(), None, &User::default(), RULE, kim());
     assert!(
         nothing
             .err()
@@ -358,10 +341,8 @@ fn detach() {
     );
 
     let model = attached(dir.path());
-    let done = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, &User::default(), RULE, kim())
-    })
-    .unwrap();
+    let done =
+        lighthouse_session::model::detach(dir.path(), None, &User::default(), RULE, kim()).unwrap();
     assert_eq!(
         (done.rule.as_str(), done.model.as_str()),
         (RULE, model.as_str())
@@ -374,9 +355,8 @@ fn detach() {
             .iter()
             .all(|m| m.binding != Binding::Attached)
     );
-    let unknown = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, &User::default(), "local/none", kim())
-    });
+    let unknown =
+        lighthouse_session::model::detach(dir.path(), None, &User::default(), "local/none", kim());
     assert!(unknown.err().unwrap().to_string().contains("unknown rule"));
 }
 
@@ -391,11 +371,9 @@ fn rebuild() {
             .join(format!(".lighthouse/models/sha256/{hex}.json"))
     };
     let rebuild = || -> Vec<(String, String)> {
-        in_dir(dir.path(), || {
-            lighthouse_session::model::rebuild(&RebuildRequest {
-                rules: Vec::new(),
-                labelling: request(dir.path(), None).labelling,
-            })
+        lighthouse_session::model::rebuild(&RebuildRequest {
+            rules: Vec::new(),
+            labelling: request(dir.path(), None).labelling,
         })
         .unwrap()
         .into_iter()

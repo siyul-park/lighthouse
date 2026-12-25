@@ -25,8 +25,8 @@ struct Outputs {
     reference: BTreeSet<PathBuf>,
 }
 
-pub(crate) fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
-    let Some(outputs) = outputs(config, reference)? else {
+pub(crate) fn generate(dir: &Path, config: Option<&Path>, reference: bool) -> Result<u8> {
+    let Some(outputs) = outputs(dir, config, reference)? else {
         return Ok(0);
     };
     let orphans = if reference {
@@ -56,8 +56,8 @@ pub(crate) fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
     Ok(0)
 }
 
-pub(crate) fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
-    let Some(outputs) = outputs(config, reference)? else {
+pub(crate) fn check(dir: &Path, config: Option<&Path>, reference: bool) -> Result<u8> {
+    let Some(outputs) = outputs(dir, config, reference)? else {
         return Ok(0);
     };
     let mut problems = Vec::new();
@@ -88,16 +88,16 @@ pub(crate) fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
 }
 
 /// The agent skill of this project: its catalog and configuration.
-pub(crate) fn skill_text(config: Option<&Path>) -> Result<String> {
-    skill_for(&Session::load_or_default(config, &User::current())?)
+pub(crate) fn skill_text(dir: &Path, config: Option<&Path>) -> Result<String> {
+    skill_for(&Session::load_or_default(dir, config, &User::current())?)
 }
 
 /// Every document `generate` writes and `check` compares, rendered before
 /// the first is written so that an error leaves the files as they are; `None`
 /// after saying that nothing is configured. Every path is resolved inside the
 /// root here, before anything changes.
-fn outputs(config: Option<&Path>, reference: bool) -> Result<Option<Outputs>> {
-    let session = Session::load_or_default(config, &User::current())?;
+fn outputs(dir: &Path, config: Option<&Path>, reference: bool) -> Result<Option<Outputs>> {
+    let session = Session::load_or_default(dir, config, &User::current())?;
     let mut files = configured_docs(&session)?;
     let mut own = BTreeSet::new();
     if reference {

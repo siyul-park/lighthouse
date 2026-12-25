@@ -12,20 +12,26 @@ use serde_json::json;
 
 #[test]
 fn context() {
-    assert_eq!(Context::person(None).caller, Caller::Person);
-    assert_ne!(Context::agent("claude").caller, Caller::Person);
+    assert_eq!(
+        Context::person(PathBuf::from("."), None).caller,
+        Caller::Person
+    );
+    assert_ne!(
+        Context::agent(PathBuf::from("."), "claude").caller,
+        Caller::Person
+    );
 }
 
 #[test]
 fn context_person() {
-    let ctx = Context::person(Some(PathBuf::from("lighthouse.toml")));
+    let ctx = Context::person(PathBuf::from("."), Some(PathBuf::from("lighthouse.toml")));
     assert_eq!(ctx.config, Some(PathBuf::from("lighthouse.toml")));
     assert!(!ctx.confined(), "a person at a terminal is not confined");
 }
 
 #[test]
 fn context_agent() {
-    let ctx = Context::agent("claude");
+    let ctx = Context::agent(PathBuf::from("."), "claude");
     assert_eq!(ctx.caller, Caller::Agent("claude".to_owned()));
     assert_eq!(ctx.config, None);
     assert!(ctx.confined());
@@ -33,18 +39,20 @@ fn context_agent() {
 
 #[test]
 fn context_attribution() {
-    let agent = Context::agent("claude").attribution(Some("agent")).unwrap();
+    let agent = Context::agent(PathBuf::from("."), "claude")
+        .attribution(Some("agent"))
+        .unwrap();
     assert_eq!(agent.kind, AgentKind::SoftwareAgent);
     assert_eq!(
         agent.id.as_deref(),
         Some("claude"),
         "the caller is the default"
     );
-    let named = Context::agent("claude")
+    let named = Context::agent(PathBuf::from("."), "claude")
         .attribution(Some("agent:other"))
         .unwrap();
     assert_eq!(named.id.as_deref(), Some("other"));
-    let error = Context::person(None)
+    let error = Context::person(PathBuf::from("."), None)
         .attribution(Some("robot"))
         .unwrap_err();
     assert!(error.to_string().contains("is not person or agent"));
@@ -57,18 +65,20 @@ fn context_paths() {
     write(&root, "a.txt", "a\n");
     let inside = vec![root.path().join("a.txt")];
 
-    let confined = Context::agent("claude")
+    let confined = Context::agent(PathBuf::from("."), "claude")
         .paths(root.path(), &inside)
         .unwrap();
     assert_eq!(confined, vec![inside[0].canonicalize().unwrap()]);
-    let error = Context::agent("claude")
+    let error = Context::agent(PathBuf::from("."), "claude")
         .paths(root.path(), &[outside.path().to_path_buf()])
         .unwrap_err();
     assert!(error.to_string().contains("is outside the project root"));
 
     let free = vec![outside.path().to_path_buf()];
     assert_eq!(
-        Context::person(None).paths(root.path(), &free).unwrap(),
+        Context::person(PathBuf::from("."), None)
+            .paths(root.path(), &free)
+            .unwrap(),
         free
     );
 }

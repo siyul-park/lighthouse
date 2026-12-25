@@ -1,7 +1,7 @@
 //! A project kept loaded between requests: it answers as a cold load does,
 //! and sees what changed on disk between them.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use lighthouse_engine::ModelOptions;
@@ -9,7 +9,7 @@ use lighthouse_report::Format;
 use lighthouse_session::environment::User;
 use lighthouse_session::{CheckRequest, Session, Warm};
 
-use crate::fixture::{LONG, in_dir, project, session, write};
+use crate::fixture::{LONG, project, session, write};
 
 /// The request every test makes: the whole project, remembered nowhere.
 fn request(session: &Session) -> CheckRequest {
@@ -121,13 +121,20 @@ fn a_change_to_a_plugin_listed_by_path_loads_the_project_again() {
     loads_again_at(dir.path(), dir.path());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_plugin_program_is_read_from_a_project_given_by_a_relative_path() {
     let dir = project("error");
-    let parent = dir.path().parent().unwrap();
-    let name = Path::new(dir.path().file_name().unwrap());
+    // Up from the working directory of the tests to the root, then down.
+    let up: PathBuf = std::env::current_dir()
+        .unwrap()
+        .components()
+        .skip(1)
+        .map(|_| "..")
+        .collect();
+    let relative = up.join(dir.path().strip_prefix("/").unwrap());
 
-    in_dir(parent, || loads_again_at(dir.path(), name));
+    loads_again_at(dir.path(), &relative);
 }
 
 /// A build that cannot be identified is not known to be the one that was

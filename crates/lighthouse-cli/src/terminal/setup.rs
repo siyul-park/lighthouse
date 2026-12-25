@@ -134,7 +134,7 @@ fn ours(group: &Value) -> bool {
 
 fn skill(config: Option<&Path>, root: &Path) -> Result<()> {
     let path = root.join(SKILL_FILE);
-    let text = docs::skill_text(config)?;
+    let text = docs::skill_text(root, config)?;
     match read_optional(&path)? {
         Some(current) if current == text => println!("{}: unchanged", path.display()),
         Some(current) if !current.contains(SKILL_MARKER) => println!(

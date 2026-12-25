@@ -91,6 +91,7 @@ fn gather(
     let (checked, engine) = check_owning(
         session,
         &CheckRequest {
+            paths: vec![labelling.dir.clone()],
             rules: vec![rule.to_owned()],
             store: false,
             cache: false,

@@ -34,7 +34,7 @@ fn a_user_file_sets_what_the_project_does_not() {
         file: Some(home.path().join("config.toml")),
         ..User::default()
     };
-    let session = lighthouse_session::Session::load_in(dir.path(), None, &user).unwrap();
+    let session = lighthouse_session::Session::load(dir.path(), None, &user).unwrap();
 
     let settings = environment::settings(&session, false);
 

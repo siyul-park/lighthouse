@@ -1,6 +1,6 @@
 //! The commands that set up and tend a project: `init`, `cache clean`.
 
-use std::{env, fs, path::Path};
+use std::{fs, path::Path};
 
 use lighthouse_model::{STATE_DIR, read_optional, write_atomic};
 use lighthouse_session::{
@@ -9,8 +9,8 @@ use lighthouse_session::{
 
 use crate::terminal::{Result, command::Agent, setup};
 
-pub(crate) fn cache_clean(config: Option<&Path>) -> Result<u8> {
-    let root = lighthouse_session::project_root(config)?;
+pub(crate) fn cache_clean(dir: &Path, config: Option<&Path>) -> Result<u8> {
+    let root = lighthouse_session::project_root(dir, config);
     let dir = lighthouse_session::cache::dir(&root);
     let had = lighthouse_session::cache::clean(&dir)?;
     println!(
@@ -25,8 +25,7 @@ pub(crate) fn cache_clean(config: Option<&Path>) -> Result<u8> {
     Ok(0)
 }
 
-pub(crate) fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
-    let dir = env::current_dir()?;
+pub(crate) fn init(dir: &Path, config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
     let path = dir.join(FILE_NAME);
     if path.exists() {
         if agent.is_none() {
@@ -45,8 +44,8 @@ pub(crate) fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
     }
     // A project with rules of its own extends the project that says where
     // their CEL is.
-    if local_dir(&dir).is_dir() {
-        match ensure_extends(&dir, AUTHORING)? {
+    if local_dir(dir).is_dir() {
+        match ensure_extends(dir, AUTHORING)? {
             Extended::Added(path) => println!("added {AUTHORING} to extends in {}", path.display()),
             Extended::Manual(path) => {
                 println!("add {AUTHORING} to extends in {} by hand", path.display());
@@ -66,7 +65,7 @@ pub(crate) fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
         }
     }
     if let Some(Agent::ClaudeCode) = agent {
-        setup::claude_code(config, &dir)?;
+        setup::claude_code(config, dir)?;
     }
     Ok(0)
 }

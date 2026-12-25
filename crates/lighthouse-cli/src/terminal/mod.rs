@@ -87,9 +87,11 @@ fn execute(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> u8 {
 
 fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8> {
     let config = cli.config.as_deref();
+    // Read here, once, and failed on only by a command that needs it.
+    let dir = env::current_dir();
     match &cli.command {
         Command::Surface(action) => {
-            let ctx = Context::person(cli.config.clone());
+            let ctx = Context::person(dir?, cli.config.clone());
             let ctx = match warm {
                 Some(warm) => ctx.warmed(Arc::clone(warm)),
                 None => ctx,
@@ -98,20 +100,20 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
         }
         Command::Cache {
             command: CacheCommand::Clean,
-        } => project::cache_clean(config),
+        } => project::cache_clean(&dir?, config),
         Command::Spec {
             command: SpecCommand::Validate { paths, examples },
-        } => spec::validate(config, paths, *examples),
+        } => spec::validate(&dir?, config, paths, *examples),
         Command::Schema { kind, write } => spec::schema(kind.as_deref(), write.as_deref()),
         Command::Docs { command } => match command {
-            DocsCommand::Generate { reference } => docs::generate(config, *reference),
-            DocsCommand::Check { reference } => docs::check(config, *reference),
+            DocsCommand::Generate { reference } => docs::generate(&dir?, config, *reference),
+            DocsCommand::Check { reference } => docs::check(&dir?, config, *reference),
         },
         Command::Completions { shell } => {
             reference::completions((*shell).into());
             Ok(0)
         }
-        Command::Init { agent } => project::init(config, *agent),
+        Command::Init { agent } => project::init(&dir?, config, *agent),
         Command::Internal {
             command:
                 InternalCommand::Bridge {
@@ -125,7 +127,7 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
             Ok(0)
         }
         Command::Serve { idle, command } => {
-            serve::command(config, (*idle, command.as_ref()), execute)
+            serve::command(&dir?, config, (*idle, command.as_ref()), execute)
         }
         Command::Hook {
             agent: Agent::ClaudeCode,

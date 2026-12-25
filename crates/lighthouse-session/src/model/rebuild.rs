@@ -34,7 +34,8 @@ pub struct Rebuilt {
 
 /// Makes the missing artifact of every selected attached model again.
 pub fn rebuild(request: &RebuildRequest) -> Result<Vec<Rebuilt>> {
-    let session = Session::load(request.labelling.config.as_deref(), &request.labelling.user)?;
+    let asked = &request.labelling;
+    let session = Session::load(&asked.dir, asked.config.as_deref(), &asked.user)?;
     let named = RuleSet::new(&request.rules)?;
     let records = Records::read(&session.root)?;
     let store = request.labelling.sessions()?.remove(0).1.store;

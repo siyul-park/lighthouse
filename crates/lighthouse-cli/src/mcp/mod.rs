@@ -7,7 +7,7 @@ mod definitions;
 mod resources;
 mod server;
 
-use std::error::Error;
+use std::{env, error::Error};
 
 use rmcp::{ServiceExt, transport::stdio};
 use server::Lighthouse;
@@ -20,8 +20,9 @@ pub fn serve() -> Result<(), Box<dyn Error + Send + Sync>> {
         .enable_all()
         .thread_stack_size(lighthouse_graph::WORKER_STACK)
         .build()?;
+    let dir = env::current_dir()?;
     runtime.block_on(async {
-        let running = Lighthouse::default().serve(stdio()).await?;
+        let running = Lighthouse::new(dir).serve(stdio()).await?;
         running.waiting().await?;
         Ok(())
     })
