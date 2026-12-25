@@ -82,3 +82,14 @@ fn the_namespaces_of_the_tables_are_those_of_the_environment() {
         assert!(cel.is_namespace(namespace), "{namespace}");
     }
 }
+
+#[test]
+fn only_the_roots_a_context_offers_are_read_from_no_declaration() {
+    assert_eq!(
+        site_texts(
+            "object + params + item + symbol + node",
+            ReferenceKind::Read
+        ),
+        ["symbol", "node"]
+    );
+}

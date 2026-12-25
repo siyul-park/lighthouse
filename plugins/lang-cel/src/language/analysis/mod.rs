@@ -25,16 +25,11 @@ use names::{external_symbol, library_target, standard_target};
 use spans::{call_span, expr_span, field_span};
 
 /// Root values supplied by check, fix and recipe contexts, not by the host file.
-const CONTEXT_VARIABLES: [&str; 12] = [
+const CONTEXT_VARIABLES: [&str; 7] = [
     "object",
     "params",
     "variables",
     "request",
-    "symbol",
-    "func",
-    "reference",
-    "module",
-    "node",
     "line",
     "tools",
     "item",
@@ -63,8 +58,8 @@ struct Expression<'e> {
     mapped: &'e Part<'e>,
     from: &'e SymbolId,
     doc_id: &'e str,
-    /// The block that holds it, resolved: a fix reads the variables of the
-    /// check that judges its language.
+    /// The blocks whose variables it reads: for a fix, those of the check
+    /// that judges its language.
     scopes: Vec<String>,
 }
 
