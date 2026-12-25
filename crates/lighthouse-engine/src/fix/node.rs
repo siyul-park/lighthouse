@@ -35,7 +35,7 @@ use super::{
     edits::{TextEdit, apply, keeps_declarations, self_overlap},
     lower::{Lowerer, Sources},
     model::choose_extent,
-    program::{self, Launch, NO_ATTRIBUTES},
+    program::{command_fix, filter},
     rewrite::{Base, Bounds, Change, Changes, accept},
 };
 
@@ -340,38 +340,12 @@ fn commanded(
         return Err("the fix has no program".to_owned());
     };
     let text = sources.text(&finding.file)?;
-    let launch = Launch {
-        program,
-        finding,
-        text: text.as_str(),
-        params: &ask.params,
-        attributes: view
-            .file(&finding.file)
-            .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
-    };
-    let changes = program::filter(&launch, runtime.workspace()).map_err(|(_, why)| why)?;
-    let extents = if fixing.scope == FixScope::Symbol {
-        vec![choose_extent(view, finding, text.as_str())?]
-    } else {
-        Vec::new()
-    };
-    let bounds = Bounds {
-        who: "the command",
-        scope: fixing.scope,
-        file: &finding.file,
-        extents: &extents,
-    };
-    let base = NodeBase { view, sources };
-    let after = accept(changes, &bounds, &base).map_err(|(_, why)| why)?;
-    let (edits, bases) = program::edits_of(&after, &base).map_err(|(_, why)| why)?;
-    Ok(Made {
-        description: fixing.description.clone(),
-        safety: Safety::Safe,
-        edits: edits.into(),
-        bases,
-        moves_only: false,
-        left: BTreeMap::new(),
-    })
+    command_fix(
+        (program, finding, text.as_str(), &ask.params),
+        (fixing.scope, &fixing.description),
+        &NodeBase { view, sources },
+        |launch| filter(launch, runtime.workspace()),
+    )
 }
 
 /// Whether the edits of a fix stay within its scope, else why they do not:
