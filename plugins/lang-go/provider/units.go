@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
+	"golang.org/x/mod/modfile"
 )
 
 // shape is how a request is analyzed: which directories are asked for and the
@@ -32,7 +33,9 @@ type shape struct {
 type planner struct {
 	r       *run
 	modules []moduleRoot
-	dirs    map[string]*directory
+	// gomods are the go.mod files read for the request, by module directory.
+	gomods map[string]*modfile.File
+	dirs   map[string]*directory
 	// reads are the files outside the project the answers depend on.
 	reads []string
 	// listed are the files the host listed: it sees the content of each.
@@ -260,7 +263,7 @@ func (d *dirDigest) seal(u *directory) {
 // plan reads the directories asked for, and those they import, to tell the
 // host what each imports and what an importer sees of it.
 func (r *run) plan(params sdk.IndexParams) *shape {
-	pl := &planner{r: r, dirs: map[string]*directory{}, listed: map[string]bool{}, vendors: map[string]map[string]bool{}}
+	pl := &planner{r: r, gomods: map[string]*modfile.File{}, dirs: map[string]*directory{}, listed: map[string]bool{}, vendors: map[string]map[string]bool{}}
 	for _, path := range params.Files {
 		pl.listed[path] = true
 	}
