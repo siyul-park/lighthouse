@@ -79,16 +79,16 @@ func (p *Provider) Index(params sdk.IndexParams) (sdk.IndexResult, error) {
 		return result, nil
 	}
 	r := newRun(params, opts)
-	snippets := r.fences(params)
+	regions := r.fences(params)
 	planned := r.times.measure(phasePlan)
 	shape := r.plan(params)
 	planned()
-	r.admit(snippets)
+	r.admit(regions)
 	r.index()
 	p.last = RunStats{Loads: r.loads, Packages: r.packages}
 	found := r.finish()
 	result := emptyResult()
-	result.Units = r.unitResults(shape, params, snippets, found)
+	result.Units = r.unitResults(shape, params, regions, found)
 	result.Notices = append(result.Notices, found.Notices...)
 	for _, gap := range found.Incomplete {
 		if gap.Path == "" {

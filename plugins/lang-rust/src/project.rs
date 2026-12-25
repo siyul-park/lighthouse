@@ -20,7 +20,7 @@ use self::cargo::TargetKind;
 pub(crate) mod cargo;
 
 /// The directory the host names the regions of a file in.
-pub(crate) const SNIPPETS_DIR: &str = ".lighthouse-snippets";
+pub(crate) const REGIONS_DIR: &str = ".lighthouse-snippets";
 
 #[derive(Default)]
 pub(crate) struct Tree {
@@ -126,7 +126,7 @@ impl Tree {
 
     /// Adds the file at `abs`, which an overlay stands in for, as the private
     /// module `name` of `parent`: code that is inside that module.
-    pub(crate) fn add_snippet(&mut self, parent: usize, name: &str, abs: &Path) {
+    pub(crate) fn add_region(&mut self, parent: usize, name: &str, abs: &Path) {
         let Load::New(file) = self.load(abs) else {
             return;
         };
@@ -184,7 +184,7 @@ impl Tree {
         let parsed = syn::parse_file(&text).or_else(|e| {
             if Path::new(&rel)
                 .components()
-                .any(|c| c.as_os_str() == SNIPPETS_DIR)
+                .any(|c| c.as_os_str() == REGIONS_DIR)
             {
                 statements(&text)
             } else {

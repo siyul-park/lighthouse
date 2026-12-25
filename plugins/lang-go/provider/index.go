@@ -46,9 +46,9 @@ type run struct {
 	loads, packages int
 	// chain is where the go command keeps its libraries, once read.
 	chain *toolchain
-	// snippetFiles are the units of the regions, by the file that stands for
+	// regionFiles are the units of the regions, by the file that stands for
 	// each: they are analysed with the rest but are no files of the request.
-	snippetFiles map[string]*snippet
+	regionFiles map[string]*regionUnit
 	// times is where the request's time goes.
 	times *timings
 }
@@ -102,7 +102,7 @@ func newRun(params sdk.IndexParams, opts options) *run {
 		excludedFiles:   map[string]bool{},
 		unloaded:        map[string]sdk.Incomplete{},
 		excludedClaimed: map[string]bool{},
-		snippetFiles:    map[string]*snippet{},
+		regionFiles:     map[string]*regionUnit{},
 		result:          answer{},
 		times:           &timings{},
 	}
@@ -160,7 +160,7 @@ func (r *run) finish() answer {
 	defer r.times.measure(phaseSerialise)()
 	paths := make([]string, 0, len(r.fragments))
 	for path := range r.fragments {
-		if r.emit[path] && r.snippetFiles[path] == nil {
+		if r.emit[path] && r.regionFiles[path] == nil {
 			paths = append(paths, path)
 		}
 	}
@@ -172,7 +172,7 @@ func (r *run) finish() answer {
 		return r.result.Sources[i].Path < r.result.Sources[j].Path
 	})
 	for path, reason := range r.problems {
-		if r.snippetFiles[path] != nil || !r.emit[path] {
+		if r.regionFiles[path] != nil || !r.emit[path] {
 			continue
 		}
 		r.result.Incomplete = append(r.result.Incomplete, sdk.Incomplete{Path: path, Reason: reason})
@@ -365,7 +365,7 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			u := newUnit(rel, file, pkg, src, res)
 			u.frag.File.Stem = r.stemOf(rel)
 			u.small = r.opts.SmallInterfaces
-			if s := r.snippetFiles[rel]; s != nil {
+			if s := r.regionFiles[rel]; s != nil {
 				u.place(s)
 			}
 			r.fragments[rel] = u.fragment()

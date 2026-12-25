@@ -23,8 +23,8 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-// snippet is one region as a unit the go command loads.
-type snippet struct {
+// regionUnit is one region as a unit the go command loads.
+type regionUnit struct {
 	ref *sdk.FileRef
 	// rel is the project-relative path of the unit's file.
 	rel string
@@ -87,38 +87,38 @@ func (k known) add(spec packageSpec) {
 // that uses the module around the Markdown file from outside, as an importer
 // does, or a file of the package an injection names. Their imports are
 // completed for all of them at once.
-func (r *run) fences(params sdk.IndexParams) []*snippet {
-	var snippets []*snippet
+func (r *run) fences(params sdk.IndexParams) []*regionUnit {
+	var regions []*regionUnit
 	modules := map[string]string{}
 	for _, u := range params.Units {
 		for i := range u.Files {
 			if u.Files[i].Region != nil {
-				snippets = append(snippets, r.snippet(&u.Files[i], modules))
+				regions = append(regions, r.regionUnit(&u.Files[i], modules))
 			}
 		}
 	}
-	r.complete(snippets)
-	return snippets
+	r.complete(regions)
+	return regions
 }
 
 // admit has the run analyse the fences with its files, in the loads it makes
 // for them: a fence is a file that stands in a directory beside its host.
-func (r *run) admit(snippets []*snippet) {
-	for _, s := range snippets {
+func (r *run) admit(regions []*regionUnit) {
+	for _, s := range regions {
 		if s.note != "" {
 			continue
 		}
 		r.requested[s.rel] = sdk.FileRef{Path: s.rel}
 		r.overlays[filepath.Join(r.root, filepath.FromSlash(s.rel))] = s.text
-		r.snippetFiles[s.rel] = s
+		r.regionFiles[s.rel] = s
 	}
 }
 
-// snippet is the unit of one region; modules holds the module roots found.
-func (r *run) snippet(ref *sdk.FileRef, modules map[string]string) *snippet {
-	// The region's path is `<dir of its host>/.lighthouse-snippets/<host>.<n>`.
+// regionUnit is the unit of one region; modules holds the module roots found.
+func (r *run) regionUnit(ref *sdk.FileRef, modules map[string]string) *regionUnit {
+	// The region's path is `<dir of its host>/.lighthouse-regions/<host>.<n>`.
 	// No disk has that directory: a fence of its own is an overlay, one package.
-	s := &snippet{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
+	s := &regionUnit{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
 	pkg, wrapper := "main", "main"
 	if into := contextString(ref.Region, packageKey); into != "" {
 		// Fences of many hosts share the package: the file and the wrapper
@@ -144,7 +144,7 @@ func (r *run) snippet(ref *sdk.FileRef, modules map[string]string) *snippet {
 // compile gives the text a region is compiled as: a file as it is, declarations
 // under a package clause, statements in a function, and the imports that name
 // what the region uses without importing.
-func (r *run) compile(s *snippet, pkg, wrapper, moduleDir string) {
+func (r *run) compile(s *regionUnit, pkg, wrapper, moduleDir string) {
 	src := s.ref.Region.Text
 	if parses(src, parser.PackageClauseOnly) {
 		s.text = []byte(src)
@@ -195,9 +195,9 @@ func (r *run) packageName(dir string) string {
 // complete gives each fence the imports it lacks. What goimports settles
 // depends on the names and the module only, and each call scans the module, so
 // the names of all the fences of a module are asked at once.
-func (r *run) complete(snippets []*snippet) {
-	groups := map[string][]*snippet{}
-	for _, s := range snippets {
+func (r *run) complete(regions []*regionUnit) {
+	groups := map[string][]*regionUnit{}
+	for _, s := range regions {
 		if s.form != nil && len(s.uses) > 0 {
 			groups[s.dir] = append(groups[s.dir], s)
 		}
@@ -219,10 +219,10 @@ func (r *run) complete(snippets []*snippet) {
 
 // regionResult is the answer for the regions: one fragment each, in the
 // coordinates of the region's text.
-func (r *run) regionResult(snippets []*snippet) answer {
+func (r *run) regionResult(regions []*regionUnit) answer {
 	var result answer
 	var untyped []string
-	for _, s := range snippets {
+	for _, s := range regions {
 		file := sdk.FileInfo{Path: s.ref.Path}
 		fragment := emptyFragment(file)
 		switch {
@@ -260,8 +260,8 @@ func (r *run) regionResult(snippets []*snippet) answer {
 // not the ones the uses make, each set is asked for on its own. A name no one
 // of these knows is left unresolved: prose defines names, and a fence that
 // uses them is a fragment.
-func (r *run) importDeclarations(dir string, fences []*snippet) map[string]string {
-	sets := map[string]*snippet{}
+func (r *run) importDeclarations(dir string, fences []*regionUnit) map[string]string {
+	sets := map[string]*regionUnit{}
 	union := map[string]bool{}
 	names := map[string]bool{}
 	for _, s := range fences {

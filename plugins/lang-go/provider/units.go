@@ -283,7 +283,7 @@ func (r *run) plan(params sdk.IndexParams) *shape {
 
 // unitResults splits what the run found into the answers of the units asked
 // for: the files of a directory and the regions of the host files.
-func (r *run) unitResults(s *shape, params sdk.IndexParams, snippets []*snippet, found answer) []sdk.UnitResult {
+func (r *run) unitResults(s *shape, params sdk.IndexParams, regions []*regionUnit, found answer) []sdk.UnitResult {
 	var out []sdk.UnitResult
 	for _, u := range params.Units {
 		if !regional(u) {
@@ -292,7 +292,7 @@ func (r *run) unitResults(s *shape, params sdk.IndexParams, snippets []*snippet,
 	}
 	for _, u := range params.Units {
 		if regional(u) {
-			out = append(out, r.regionsResult(u, snippets))
+			out = append(out, r.regionsResult(u, regions))
 		}
 	}
 	return out
@@ -350,8 +350,8 @@ func (r *run) directoryResult(s *shape, u sdk.UnitRef, found answer) sdk.UnitRes
 }
 
 // regionsResult is the answer for the fences of the host files.
-func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
-	found := r.regionResult(snippets)
+func (r *run) regionsResult(u sdk.UnitRef, regions []*regionUnit) sdk.UnitResult {
+	found := r.regionResult(regions)
 	hashes := make([]string, 0, len(u.Files))
 	for _, f := range u.Files {
 		hashes = append(hashes, f.Path, f.Digest)
@@ -364,7 +364,7 @@ func (r *run) regionsResult(u sdk.UnitRef, snippets []*snippet) sdk.UnitResult {
 		Api:        digest(hashes...),
 		Imports:    []string{},
 	}
-	for _, s := range snippets {
+	for _, s := range regions {
 		res.Incomplete = r.addGap(res.Incomplete, s.rel)
 	}
 	if res.Fragments == nil {
