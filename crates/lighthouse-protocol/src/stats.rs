@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use sha2::{Digest, Sha256};
+use crate::hash::Hasher;
 
 /// The number of folds, when there are groups enough.
 pub const FOLDS: usize = 5;
@@ -17,7 +17,9 @@ const Z: f64 = 1.959_963_984_540_054;
 /// Subjects of one group, one file, are never split between the part a model
 /// is fitted on and the part it is judged on.
 pub fn fold(group: &str, folds: usize) -> usize {
-    let digest = Sha256::digest(group.as_bytes());
+    let mut hasher = Hasher::new();
+    hasher.update(group);
+    let digest = hasher.finish();
     u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]) as usize % folds
 }
 
