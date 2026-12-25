@@ -110,7 +110,7 @@ impl Lookup<'_, '_> {
             .comments_in(&self.finding.file)
             .find(|c| c.span == self.finding.span)
             .ok_or("no comment is at the place of the finding")?;
-        Ok(cel_var(&self.builder.comment(comment, self.text)))
+        Ok(cel_var(self.builder.comment(comment, self.text)))
     }
 
     fn event(&self) -> Result<Var, String> {
@@ -147,7 +147,7 @@ impl Lookup<'_, '_> {
                 let declared = declared
                     .get(module.path.as_str())
                     .ok_or("the module is not declared")?;
-                Ok(cel_var(&self.builder.module(module, declared)))
+                Ok(cel_var(self.builder.module(module, declared)))
             }
             (None, _) => Err("no module is anchored at the file of the finding".to_owned()),
             _ => Err("several modules are anchored at the file of the finding".to_owned()),
@@ -170,7 +170,7 @@ impl Lookup<'_, '_> {
         let references: Vec<_> = self.project.references_in(file).collect();
         let ids = base::reference_ids(file, references.iter().copied());
         match ids.iter().position(|id| id == key) {
-            Some(at) => Ok(cel_var(&self.builder.reference(references[at], file, key))),
+            Some(at) => Ok(cel_var(self.builder.reference(references[at], file, key))),
             None => Err(format!("no reference is `{key}`")),
         }
     }

@@ -122,7 +122,7 @@ pub(crate) fn values(project: &dyn CodeModel) -> BTreeMap<String, crate::native:
         .filter_map(|module| {
             let declared = declared.get(module.path.as_str())?;
             let value = crate::base::module(module, declared);
-            Some((module.path.clone(), crate::native::Data::from(&value)))
+            Some((module.path.clone(), crate::native::Data::from(value)))
         })
         .collect()
 }

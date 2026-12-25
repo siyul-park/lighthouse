@@ -188,7 +188,7 @@ impl<'a> FileScope<'a> {
         let stated = || self.request.shared_variables()?.get(name);
         found(
             self.cells[at].get_or_init(|| match stated() {
-                Some(value) => Ok(cel_var(value)),
+                Some(value) => Ok(cel_var(value.clone())),
                 None => compute(
                     self.variables,
                     at,

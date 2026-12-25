@@ -3,11 +3,14 @@
 //! in, made once for the node and not for each judgment.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     sync::{Arc, OnceLock},
 };
 
-use cel::common::{types::CelNull, value::Val};
+use cel::common::{
+    types::{CelBool, CelDouble, CelInt, CelList, CelMap, CelMapKey, CelNull, CelString},
+    value::Val,
+};
 
 use serde::{
     Deserialize, Serialize,
@@ -64,44 +67,50 @@ pub(crate) enum Data {
     Map(BTreeMap<String, Data>),
 }
 
-impl From<&Value> for Data {
+impl From<Value> for Data {
     /// Whole numbers are `int` however they were written, so that arithmetic
     /// between an attribute and a literal never meets a `uint`.
-    fn from(value: &Value) -> Self {
+    fn from(value: Value) -> Self {
         match value {
             Value::Null => Self::Null,
-            Value::Bool(b) => Self::Bool(*b),
+            Value::Bool(b) => Self::Bool(b),
             Value::Number(n) => n
                 .as_i64()
                 .map(Self::Int)
                 .or_else(|| n.as_f64().map(Self::Float))
                 .unwrap_or(Self::Null),
-            Value::String(s) => Self::Text(s.clone()),
-            Value::Array(items) => Self::List(items.iter().map(Self::from).collect()),
-            Value::Object(map) => Self::Map(
-                map.iter()
-                    .map(|(k, v)| (k.clone(), Self::from(v)))
-                    .collect(),
-            ),
+            Value::String(s) => Self::Text(s),
+            Value::Array(items) => Self::List(items.into_iter().map(Self::from).collect()),
+            Value::Object(map) => {
+                Self::Map(map.into_iter().map(|(k, v)| (k, Self::from(v))).collect())
+            }
         }
     }
 }
 
 impl Data {
-    /// The tree as a value of the CEL runtime.
-    pub(crate) fn cel(&self) -> cel::Value {
-        use std::{collections::HashMap, sync::Arc};
+    /// The tree as a variable of the CEL runtime.
+    pub(crate) fn var(&self) -> Var {
+        self.with([])
+    }
+
+    /// The tree as [`Data::var`] has it, a map with `fields` added.
+    pub(crate) fn with<'d>(&'d self, fields: impl IntoIterator<Item = (&'d str, &'d Self)>) -> Var {
         match self {
-            Self::Null => cel::Value::Null,
-            Self::Bool(b) => cel::Value::Bool(*b),
-            Self::Int(i) => cel::Value::Int(*i),
-            Self::Float(f) => cel::Value::Float(*f),
-            Self::Text(s) => cel::Value::String(Arc::new(s.clone())),
-            Self::List(items) => cel::Value::List(Arc::new(items.iter().map(Self::cel).collect())),
-            Self::Map(map) => cel::Value::Map(cel::objects::Map::from(
+            Self::Null => Box::new(CelNull),
+            Self::Bool(b) => Box::new(CelBool::from(*b)),
+            Self::Int(i) => Box::new(CelInt::from(*i)),
+            Self::Float(f) => Box::new(CelDouble::from(*f)),
+            Self::Text(s) => Box::new(CelString::from(s.clone())),
+            Self::List(items) => Box::new(CelList::from(
+                items.iter().map(Self::var).collect::<Vec<Var>>(),
+            )),
+            Self::Map(map) => Box::new(CelMap::from(
                 map.iter()
-                    .map(|(k, v)| (k.clone(), v.cel()))
-                    .collect::<HashMap<String, cel::Value>>(),
+                    .map(|(k, v)| (k.as_str(), v))
+                    .chain(fields)
+                    .map(|(k, v)| (CelMapKey::from(k.to_owned()), v.var()))
+                    .collect::<HashMap<_, Var>>(),
             )),
         }
     }
@@ -140,11 +149,7 @@ impl Built {
     /// by the node: what judges it borrows it, and copies nothing.
     pub(crate) fn val(&self) -> Option<&dyn Val> {
         self.var
-            .get_or_init(|| {
-                self.native
-                    .as_ref()
-                    .map(|f| Var::try_from(f.cel()).unwrap_or_else(|_| Box::new(CelNull)))
-            })
+            .get_or_init(|| self.native.as_ref().map(Data::var))
             .as_deref()
     }
 }

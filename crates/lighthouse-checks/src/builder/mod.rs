@@ -324,10 +324,7 @@ impl<'a> Builder<'a> {
         path: Option<&str>,
     ) -> Option<crate::eval::Var> {
         let path = path.filter(|_| self.needs.request_module())?;
-        scope.module(path, || {
-            self.module_at(path)
-                .map(|value| crate::eval::cel_var(&value))
-        })
+        scope.module(path, || self.module_at(path).map(crate::eval::cel_var))
     }
 
     /// `value`, what the module at `path` is of itself, with the attributes
@@ -695,7 +692,7 @@ pub(crate) fn subject(
         .file(&symbol.file)
         .map_or("", |file| file.analysis_language());
     let builder = Builder::over(over, &needs, language);
-    let found = subject_value(&builder, kind, symbol).map(|value| Data::from(&value));
+    let found = subject_value(&builder, kind, symbol).map(Data::from);
     match builder.failure() {
         Some(error) => Err(error),
         None => Ok(found),
@@ -727,7 +724,7 @@ pub(crate) fn subjects<'a>(
         .map(|symbol| {
             (
                 symbol.id.as_str().to_owned(),
-                subject_value(&builder, kind, symbol).map(|value| Data::from(&value)),
+                subject_value(&builder, kind, symbol).map(Data::from),
             )
         })
         .collect();
@@ -752,7 +749,7 @@ pub(crate) fn comment_subject(
     let value = builder.comment(comment, text);
     match builder.failure() {
         Some(error) => Err(error),
-        None => Ok(Data::from(&value)),
+        None => Ok(Data::from(value)),
     }
 }
 

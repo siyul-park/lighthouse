@@ -3,17 +3,13 @@
 
 use std::{cell::RefCell, sync::Arc};
 
-use cel::{
-    Context, Program,
-    common::{types::CelNull, value::Val},
-    context::VariableResolver,
-};
+use cel::{Context, Program, common::value::Val, context::VariableResolver};
 use lighthouse_plugin::Error as PluginError;
 use serde_json::{Map, Value};
 
 use lighthouse_spec::{Env, SharedProgram, TemplatePart};
 
-use crate::{Error, library::Absent};
+use crate::{Error, library::Absent, native::Data};
 
 /// A piece of a message template.
 #[derive(Debug)]
@@ -225,29 +221,7 @@ pub(crate) fn to_json(value: &cel::Value) -> Value {
     }
 }
 
-/// A JSON value as CEL sees it. Whole numbers are `int` however they were
-/// written, so arithmetic between an attribute and a literal never meets a `uint`.
-pub(crate) fn cel_value(value: &Value) -> cel::Value {
-    use std::{collections::HashMap, sync::Arc};
-    match value {
-        Value::Null => cel::Value::Null,
-        Value::Bool(b) => cel::Value::Bool(*b),
-        Value::Number(n) => n
-            .as_i64()
-            .map(cel::Value::Int)
-            .or_else(|| n.as_f64().map(cel::Value::Float))
-            .unwrap_or(cel::Value::Null),
-        Value::String(s) => cel::Value::String(Arc::new(s.clone())),
-        Value::Array(items) => cel::Value::List(Arc::new(items.iter().map(cel_value).collect())),
-        Value::Object(map) => cel::Value::Map(cel::objects::Map::from(
-            map.iter()
-                .map(|(k, v)| (k.clone(), cel_value(v)))
-                .collect::<HashMap<String, cel::Value>>(),
-        )),
-    }
-}
-
 /// A JSON value as a variable of the CEL runtime.
-pub(crate) fn cel_var(value: &Value) -> Var {
-    Var::try_from(cel_value(value)).unwrap_or_else(|_| Box::new(CelNull))
+pub(crate) fn cel_var(value: Value) -> Var {
+    Data::from(value).var()
 }
