@@ -104,13 +104,13 @@ func (r *run) fences(params sdk.IndexParams) []*regionUnit {
 // admit has the run analyse the fences with its files, in the loads it makes
 // for them: a fence is a file that stands in a directory beside its host.
 func (r *run) admit(regions []*regionUnit) {
-	for _, s := range regions {
-		if s.note != "" {
+	for _, region := range regions {
+		if region.note != "" {
 			continue
 		}
-		r.requested[s.rel] = sdk.FileRef{Path: s.rel}
-		r.overlays[filepath.Join(r.root, filepath.FromSlash(s.rel))] = s.text
-		r.regionFiles[s.rel] = s
+		r.requested[region.rel] = sdk.FileRef{Path: region.rel}
+		r.overlays[filepath.Join(r.root, filepath.FromSlash(region.rel))] = region.text
+		r.regionFiles[region.rel] = region
 	}
 }
 
@@ -118,18 +118,18 @@ func (r *run) admit(regions []*regionUnit) {
 func (r *run) regionUnit(ref *sdk.FileRef, modules map[string]string) *regionUnit {
 	// The region's path is `<dir of its host>/.lighthouse-snippets/<host>.<n>`.
 	// No disk has that directory: a fence of its own is an overlay, one package.
-	s := &regionUnit{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
+	region := &regionUnit{ref: ref, module: ref.Path, rel: path.Join(ref.Path, "snippet.go")}
 	pkg, wrapper := "main", "main"
 	if into := contextString(ref.Region, packageKey); into != "" {
 		// Fences of many hosts share the package: the file and the wrapper
 		// are named by the whole path.
 		id := digest(ref.Path)[:16]
 		pkg, wrapper = r.packageName(into), "snippet_"+id
-		s.rel = path.Join(into, "zz_lighthouse_"+id+".go")
-		s.module, s.shared = "", true
+		region.rel = path.Join(into, "zz_lighthouse_"+id+".go")
+		region.module, region.shared = "", true
 		if pkg == "" {
-			s.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
-			return s
+			region.note = fmt.Sprintf("names `%s` in `context.%s`, which holds no Go package", into, packageKey)
+			return region
 		}
 	}
 	dir := path.Dir(path.Dir(ref.Path))
@@ -137,17 +137,17 @@ func (r *run) regionUnit(ref *sdk.FileRef, modules map[string]string) *regionUni
 	if !ok {
 		moduleDir = r.root
 	}
-	r.compile(s, pkg, wrapper, moduleDir)
-	return s
+	r.compile(region, pkg, wrapper, moduleDir)
+	return region
 }
 
 // compile gives the text a region is compiled as: a file as it is, declarations
 // under a package clause, statements in a function, and the imports that name
 // what the region uses without importing.
-func (r *run) compile(s *regionUnit, pkg, wrapper, moduleDir string) {
-	src := s.ref.Region.Text
+func (r *run) compile(region *regionUnit, pkg, wrapper, moduleDir string) {
+	src := region.ref.Region.Text
 	if parses(src, parser.PackageClauseOnly) {
-		s.text = []byte(src)
+		region.text = []byte(src)
 		return
 	}
 	head, tail := "package "+pkg+"\n\n", ""
@@ -155,20 +155,20 @@ func (r *run) compile(s *regionUnit, pkg, wrapper, moduleDir string) {
 	switch {
 	case parses("package p\n"+src, 0):
 	case isBody(src):
-		s.wrapper = wrapper
+		region.wrapper = wrapper
 		open, tail = "func "+wrapper+"() {\n", "\n}\n"
 	default:
-		s.note = "is not valid Go"
+		region.note = "is not valid Go"
 		return
 	}
-	s.form = func(imports string) []byte {
-		s.head = len(head + imports + open)
+	region.form = func(imports string) []byte {
+		region.head = len(head + imports + open)
 		return []byte(head + imports + open + src + tail)
 	}
-	s.text = s.form("")
-	s.dir = moduleDir
-	if file, err := parser.ParseFile(token.NewFileSet(), "", s.text, 0); err == nil {
-		s.uses = qualifiers(file, func(importPath string) string { return r.importedName(moduleDir, importPath) })
+	region.text = region.form("")
+	region.dir = moduleDir
+	if file, err := parser.ParseFile(token.NewFileSet(), "", region.text, 0); err == nil {
+		region.uses = qualifiers(file, func(importPath string) string { return r.importedName(moduleDir, importPath) })
 	}
 }
 
@@ -197,9 +197,9 @@ func (r *run) packageName(dir string) string {
 // the names of all the fences of a module are asked at once.
 func (r *run) complete(regions []*regionUnit) {
 	groups := map[string][]*regionUnit{}
-	for _, s := range regions {
-		if s.form != nil && len(s.uses) > 0 {
-			groups[s.dir] = append(groups[s.dir], s)
+	for _, region := range regions {
+		if region.form != nil && len(region.uses) > 0 {
+			groups[region.dir] = append(groups[region.dir], region)
 		}
 	}
 	dirs := make([]string, 0, len(groups))
@@ -209,9 +209,9 @@ func (r *run) complete(regions []*regionUnit) {
 	sort.Strings(dirs)
 	for _, dir := range dirs {
 		declarations := r.importDeclarations(dir, groups[dir])
-		for _, s := range groups[dir] {
-			if declaration := declarations[strings.Join(s.uses, ",")]; declaration != "" {
-				s.text = s.form(declaration)
+		for _, region := range groups[dir] {
+			if declaration := declarations[strings.Join(region.uses, ",")]; declaration != "" {
+				region.text = region.form(declaration)
 			}
 		}
 	}
@@ -222,22 +222,22 @@ func (r *run) complete(regions []*regionUnit) {
 func (r *run) regionResult(regions []*regionUnit) answer {
 	var result answer
 	var untyped []string
-	for _, s := range regions {
-		file := sdk.FileInfo{Path: s.ref.Path}
+	for _, region := range regions {
+		file := sdk.FileInfo{Path: region.ref.Path}
 		fragment := emptyFragment(file)
 		switch {
-		case strings.HasPrefix(s.note, "names "):
-			result.Incomplete = append(result.Incomplete, sdk.Incomplete{Path: s.ref.Path, Reason: s.note})
-		case s.note != "":
-			result.Notices = append(result.Notices, fmt.Sprintf("%s: the Go fence %s and is not analysed", s.ref.Region.Label, s.note))
+		case strings.HasPrefix(region.note, "names "):
+			result.Incomplete = append(result.Incomplete, sdk.Incomplete{Path: region.ref.Path, Reason: region.note})
+		case region.note != "":
+			result.Notices = append(result.Notices, fmt.Sprintf("%s: the Go fence %s and is not analysed", region.ref.Region.Label, region.note))
 		default:
-			if reason := r.problems[s.rel]; reason != "" {
-				untyped = append(untyped, s.ref.Region.Label+": "+reason)
+			if reason := r.problems[region.rel]; reason != "" {
+				untyped = append(untyped, region.ref.Region.Label+": "+reason)
 			}
-			if found := r.fragments[s.rel]; found != nil && len(found.Modules) > 0 {
+			if found := r.fragments[region.rel]; found != nil && len(found.Modules) > 0 {
 				shown := *found
 				shown.File = file
-				fragment = unwrap(&shown, s.wrapper)
+				fragment = unwrap(&shown, region.wrapper)
 			}
 		}
 		result.Fragments = append(result.Fragments, *fragment)
@@ -264,9 +264,9 @@ func (r *run) importDeclarations(dir string, fences []*regionUnit) map[string]st
 	sets := map[string]*regionUnit{}
 	union := map[string]bool{}
 	names := map[string]bool{}
-	for _, s := range fences {
-		sets[strings.Join(s.uses, ",")] = s
-		for _, use := range s.uses {
+	for _, region := range fences {
+		sets[strings.Join(region.uses, ",")] = region
+		for _, use := range region.uses {
 			union[use] = true
 			names[packageOf(use)] = true
 		}
@@ -277,14 +277,14 @@ func (r *run) importDeclarations(dir string, fences []*regionUnit) map[string]st
 		byName[name] = spec
 	}
 	out := map[string]string{}
-	for key, s := range sets {
+	for key, region := range sets {
 		if !ok {
-			out[key] = declaration(goimports(dir, s.text))
+			out[key] = declaration(goimports(dir, region.text))
 			continue
 		}
 		var specs []importSpec
 		seen := map[string]bool{}
-		for _, use := range s.uses {
+		for _, use := range region.uses {
 			name := packageOf(use)
 			if spec, found := byName[name]; found && !seen[name] {
 				seen[name] = true
