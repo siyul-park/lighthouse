@@ -65,8 +65,11 @@ class _Walk:
             if to is not None:
                 made["to"] = to
             arguments = sorted([*node.args, *node.keywords], key=_start)
+        passed = {id(argument) for argument in arguments}
         children = [
-            child for child in ast.iter_child_nodes(node) if not isinstance(child, OPERATORS) and child not in arguments
+            child
+            for child in ast.iter_child_nodes(node)
+            if not isinstance(child, OPERATORS) and id(child) not in passed
         ]
         spec = getattr(node, "format_spec", None)
         for slot, nodes in ("arguments", arguments), ("children", sorted(children, key=_start)):
