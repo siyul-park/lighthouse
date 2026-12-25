@@ -63,6 +63,9 @@ pub(super) enum Phase {
 pub(super) enum Taking<'a> {
     /// Those the run selected, in the files it fixes.
     Selected,
+    /// Those of them whose fix, at its safest, the run may write: what a round
+    /// that writes has a use for.
+    Writable,
     /// Whatever the run selected, those of `findings` in `files`: the
     /// findings that a change introduced, for the safe fixes that follow it.
     Introduced {
@@ -195,7 +198,8 @@ impl<'e> Proposer<'e> {
         self.note_hidden(outcome);
         let selected = self.select(outcome, &scopes, taking);
         // A named finding stands for every finding its file's fix is for.
-        let named = matches!(taking, Taking::Selected) && !self.run.fingerprints.is_empty();
+        let named =
+            !matches!(taking, Taking::Introduced { .. }) && !self.run.fingerprints.is_empty();
         let mut taken: BTreeSet<&Fingerprint> = selected.iter().map(|d| &d.fingerprint).collect();
         for finding in selected {
             let binding = self.binding(&finding.rule_id);
@@ -313,6 +317,9 @@ impl<'e> Proposer<'e> {
             .filter(|d| scopes.contains(&d.file))
             .filter(|d| match taking {
                 Taking::Selected => true,
+                Taking::Writable => self.binding(&d.rule_id).is_none_or(|binding| {
+                    self.permits(self.plan.safety(&d.rule_id, Safety::Safe, binding.cap))
+                }),
                 Taking::Introduced { files, findings } => {
                     files.contains(&d.file) && findings.contains(&d.fingerprint)
                 }
@@ -686,6 +693,14 @@ impl Proposer<'_> {
         if self.keeping {
             self.pending.borrow_mut().push(proposal.clone());
         }
+    }
+
+    /// Whether the run may write a fix of this safety, whoever makes it: a
+    /// `safe` fix always, an `unsafe` one as the run asks (`--unsafe-fixes`,
+    /// `--no-unsafe-fixes`) or else as the project's `[fix] unsafe` says.
+    pub(super) fn permits(&self, safety: Safety) -> bool {
+        let asked = self.run.unsafe_fixes;
+        safety == Safety::Safe || asked.unwrap_or(self.engine.config.fix().unsafe_fixes)
     }
 
     /// The preview kept for the finding `fingerprint`, if the graph has one.

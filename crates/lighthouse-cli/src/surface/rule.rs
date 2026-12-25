@@ -271,10 +271,7 @@ pub(crate) fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<R
         detail: args.detail.into(),
     };
     let mut check = |request: CheckRequest| -> lighthouse_session::Result<Checked> {
-        match ctx.kept() {
-            Some(mut warm) => warm.check((&ctx.dir, ctx.config.as_deref()), |_| Ok(request)),
-            None => lighthouse_session::check(&session, &request),
-        }
+        ctx.kept().check(ctx.at(), |_| Ok(request))
     };
     let answer = ask::what_if(&session, &question, &mut check)?;
     let code = answer.code();

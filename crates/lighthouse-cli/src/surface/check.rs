@@ -7,7 +7,7 @@ use lighthouse_model::exit;
 use lighthouse_report::Format;
 use lighthouse_session::{
     CheckRequest, Checked, FailOn, ModelOptions, Session,
-    fix::{self, Fixed, Selection, Targets},
+    fix::{Fixed, Selection, Targets},
 };
 
 use crate::surface::{
@@ -111,13 +111,7 @@ fn analyze(ctx: &Context, args: &CheckArgs) -> Result<Checked> {
             ..CheckRequest::default()
         })
     };
-    match ctx.kept() {
-        Some(mut warm) => warm.check((&ctx.dir, ctx.config.as_deref()), request),
-        None => {
-            let session = Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?;
-            lighthouse_session::check(&session, &request(&session)?)
-        }
-    }
+    ctx.kept().check(ctx.at(), request)
 }
 
 /// Fixes what `args` selects. `store` says whether the run is remembered and
@@ -133,22 +127,23 @@ fn apply(ctx: &Context, args: &FixArgs, store: bool, cache: bool) -> Result<Fixe
                 .into(),
         );
     }
-    let session = Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?;
-    let request = Selection {
-        targets: Targets {
-            paths: ctx.paths(&session.root, &args.paths)?,
-            fingerprints: args.fingerprints.clone(),
-            rules: args.rule.clone(),
-        },
-        dry_run: args.options.dry_run,
-        unsafe_fixes: args.options.unsafe_permission(),
-        fixer: args.options.fixer.clone(),
-        store,
-        models: ModelOptions {
-            off: args.no_models,
-            ..ModelOptions::default()
-        },
-        cache,
+    let request = |session: &Session| {
+        Ok(Selection {
+            targets: Targets {
+                paths: ctx.paths(&session.root, &args.paths)?,
+                fingerprints: args.fingerprints.clone(),
+                rules: args.rule.clone(),
+            },
+            dry_run: args.options.dry_run,
+            unsafe_fixes: args.options.unsafe_permission(),
+            fixer: args.options.fixer.clone(),
+            store,
+            models: ModelOptions {
+                off: args.no_models,
+                ..ModelOptions::default()
+            },
+            cache,
+        })
     };
-    fix::run(&session, &request)
+    ctx.kept().fix(ctx.at(), request)
 }
