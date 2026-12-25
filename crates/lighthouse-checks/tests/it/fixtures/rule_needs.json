@@ -238,40 +238,35 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "de73710618093c2e",
+        "class": "fbacad60174df8b4",
         "reads": {
           "dynamic": false,
           "fields": [
-            "call_cycle",
-            "callers",
-            "file",
-            "function",
             "id",
-            "implementation",
             "kind",
-            "language",
+            "lead",
             "line",
             "name",
+            "placed",
             "pos",
-            "references",
             "shared_after_last_caller",
-            "symbols",
-            "visibility"
+            "symbols"
           ],
           "related": [
             {
-              "attributes": [],
+              "attributes": [
+                "implied_owner",
+                "leads"
+              ],
               "dynamic": false,
               "fields": [
-                "file",
                 "id",
-                "implementation",
-                "kind",
+                "lead",
                 "line",
                 "name",
+                "placed",
                 "pos",
-                "shared_after_last_caller",
-                "test"
+                "shared_after_last_caller"
               ]
             }
           ]
@@ -280,36 +275,29 @@
       "subject": "symbol"
     },
     "fix": {
-      "class": "9703fca976037b7c",
+      "class": "49c08c96fd8885fa",
       "reads": {
         "dynamic": false,
         "fields": [
-          "call_cycle",
-          "callers",
-          "file",
-          "function",
           "id",
-          "kind",
-          "language",
-          "name",
-          "pos",
-          "references",
+          "lead",
+          "placed",
           "shared_after_last_caller",
-          "symbols",
-          "visibility"
+          "symbols"
         ],
         "related": [
           {
-            "attributes": [],
+            "attributes": [
+              "implied_owner",
+              "leads"
+            ],
             "dynamic": false,
             "fields": [
-              "file",
               "id",
-              "kind",
-              "name",
+              "lead",
+              "placed",
               "pos",
-              "shared_after_last_caller",
-              "test"
+              "shared_after_last_caller"
             ]
           }
         ]

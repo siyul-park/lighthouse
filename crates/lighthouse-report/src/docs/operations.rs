@@ -69,9 +69,11 @@ pub const OPERATIONS: &[Operation] = &[
     Operation {
         name: "move",
         summary: "Relocates a declaration, with its leading doc comments and attributes, \
-                  next to another one. Both must live in the same container (the same \
-                  file level, the same impl or class body); the blank-line separation \
-                  of the moved block is kept.",
+                  to right after another one. Both must live in the same container (the \
+                  same file level, the same impl or class body); the blank-line \
+                  separation of the moved block is kept. The moves of one fix are made \
+                  together, and a hidden declaration is not moved \
+                  ([fixer spec](../fixer-spec.md)).",
         params: &[
             Param {
                 name: "node",
@@ -81,9 +83,9 @@ pub const OPERATIONS: &[Operation] = &[
             },
             Param {
                 name: "anchor",
-                ty: "`before(node)` or `after(node)`",
+                ty: "`after(node)`",
                 required: true,
-                description: "The declaration it goes next to.",
+                description: "The declaration it goes after.",
             },
         ],
         example: "edits: \"[move(object, after(request.finding.evidence.caller))]\"",

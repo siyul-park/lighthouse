@@ -1,6 +1,6 @@
 //! The edit constructors of a `cel` fix: `remove`, `add`, `replace`, `move`,
 //! `rename` and `reorder`, with the anchors `before`, `after`, `start` and
-//! `end` that `add` and `move` take. A constructor builds a value that
+//! `end` that `add` takes; `move` takes `after`. A constructor builds a value that
 //! describes an edit and never touches a file; the fix run lowers the list
 //! an `edits` expression returns. They are overloads of the shared
 //! environment, so `replace` sits beside the strings extension's.

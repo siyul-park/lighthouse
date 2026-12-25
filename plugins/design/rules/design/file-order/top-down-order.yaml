@@ -43,63 +43,34 @@ spec:
     type: cel
     select: symbol
     variables:
-    # The production callers of a private function in source order, when every
-    # one of them lives in its file, it is never used as a value, and no call
-    # leads back to it; empty when the order cannot be judged with confidence.
-    # A package variable that calls it is a table of handlers, and the statements
-    # a module runs when it loads call it where it has to be defined already.
-    - name: local
+    # The declarations of the file with the one each is to follow: the first of
+    # its leads, or with `shared_after_last_caller` the last. A function that is
+    # a method of a type in all but name is reported by `design/prefer-method`;
+    # its order says nothing until its place agrees.
+    - name: led
       expression: >-
-        object.function == null || object.visibility != 'private' || object.name in ['main', 'init']
-          || size(object.references) > 0 || object.kind == 'test' ? [] :
-        cel.bind(callers, object.callers.filter(c, !c.test),
-          size(callers) == 0
-            || callers.exists(c, c.kind == 'var' || c.name == '<module>')
-            || !callers.all(c, c.file == object.file)
-            || callers.exists(c, c.id in object.call_cycle)
-          ? [] : callers.sortBy(c, c.pos))
-    # The types of the file that hold this one, but not those in a cycle of
-    # holding with it: inside a cycle there is no order to keep.
-    - name: held_by
-      expression: >-
-        object.kind != 'type' ? [] :
-        cel.bind(h, request.file.holding,
-        cel.bind(i, h.ids.indexOf(object.id),
-          i < 0 ? [] :
-          cel.bind(cycle, (h.cycles.filter(c, object.id in c) + [[]])[0],
-            h.holders[i].filter(x, !(x in cycle)))))
-    - name: holders
-      expression: "size(variables.held_by) == 0 ? [] : request.file.symbols.filter(a, a.kind == 'type' && a.id in variables.held_by)"
-    - name: users
-      expression: "object.function != null ? variables.local : variables.holders.sortBy(a, a.pos)"
+        request.file.symbols.filter(s, size(s.leads) > 0 && s.implied_owner == null)
+          .map(s, {'id': s.id, 'pos': s.pos, 'leads': s.leads,
+                   'lead': s.leads[params.shared_after_last_caller ? size(s.leads) - 1 : 0]})
+          .filter(s, !s.lead.placed)
+    - name: early
+      expression: variables.led.filter(s, s.pos <= s.lead.pos)
+    - name: early_ids
+      expression: variables.early.map(s, s.id)
     - name: lead
-      expression: 'size(variables.users) == 0 ? object : params.shared_after_last_caller ? variables.users[size(variables.users)
-        - 1] : variables.users[0]'
-    # The place of the declaration and of its lead in the layout, -1 when it is
-    # not placed.
-    - name: place
-      expression: object.declaration_rank
-    - name: lead_place
+      expression: variables.early[variables.early_ids.indexOf(object.id)].lead
+    # Those that move: the early ones, and what they would leave above them. In
+    # the order that puts each after its lead, something that stands below one
+    # of these comes before it.
+    - name: moving
       expression: >-
-        cel.bind(i, request.file.layout.placed_ids.indexOf(variables.lead.id), i < 0 ? -1 : request.file.layout.places[i])
-    # Whether the declaration, and its lead, are in the group `private`, where
-    # the callers decide the order of the members, not their owners.
-    - name: in_private
-      expression: object.declaration_group == 'private'
-    - name: lead_in_private
-      expression: request.file.layout.private_ids.indexOf(variables.lead.id) >= 0
-    - name: used_first
-      expression: |-
-        (object.kind == 'function' || object.kind == 'method' || object.kind == 'type') && size(variables.users) > 0 && object.pos <= variables.lead.pos
-        && !(variables.place >= 0 && variables.lead_place >= 0 && variables.place < variables.lead_place)
-        && !(variables.in_private && variables.lead_in_private)
-        && !(object.language == 'rust' && object.kind == 'method' && !object.implementation
-             && variables.lead.kind == 'method' && variables.lead.implementation)
-    - name: matched
-      expression: 'variables.used_first ? [''callers-first''] : []'
-    # A function that is a method of a type in all but name is reported by
-    # `design/prefer-method`; its order says nothing until its place agrees.
-    where: size(variables.matched)>0 && object.implied_owner == null
+        cel.bind(ids, request.file.symbols.map(s, s.id),
+        cel.bind(edges, variables.led.map(s, [ids.indexOf(s.lead.id), ids.indexOf(s.id)]).sortBy(e, e[0]),
+        cel.bind(leads, edges.map(e, e[0]),
+        cel.bind(passed, lists.range(size(ids)).map(i, cel.bind(first, leads.indexOf(i),
+            first < 0 ? [] : edges.slice(first, leads.lastIndexOf(i) + 1).map(e, e[1]))).usersFirst().anchors(),
+          variables.led.filter(s, passed[ids.indexOf(s.id)] >= 0)))))
+    where: object.id in variables.early_ids
     message: "{{ object.kind == 'type' ? 'type ' + object.name + ' is declared above ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '), which holds it; holders come first'
       : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.shared_after_last_caller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
     evidence:
@@ -110,7 +81,11 @@ spec:
   fix:
     safety: unsafe
     type: cel
-    edits: "object.kind != 'type' || object.language == 'go' ? [move(object, after(variables.lead))] : []"
+    # The order of the groups goes first: this is the order within them.
+    priority: -1
+    edits: >-
+      variables.moving.map(s, (params.shared_after_last_caller ? s.leads.filter(l, !l.placed) : [s.lead])
+        .map(l, move(s.id, after(l.id)))).flatten()
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G10 Vertical Separation

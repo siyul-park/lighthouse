@@ -7,8 +7,8 @@ use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, LineIndex, Params, Position, Safety, Severity, Span,
     ucm::{
-        Capability, EditOp, File, FixOutcome, Fragment, Node, Place, Reference, ReferenceKind,
-        Requirements, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
+        Capability, Comment, EditOp, File, FixOutcome, Fragment, Node, Place, Reference,
+        ReferenceKind, Requirements, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
@@ -139,6 +139,7 @@ impl LanguageProvider for Toy {
                     files: vec![File {
                         ..source.file.clone()
                     }],
+                    comments: line_comments(&source.file.path, source.text),
                     symbols,
                     places,
                     references,
@@ -149,6 +150,26 @@ impl LanguageProvider for Toy {
         }
         Ok(out)
     }
+}
+
+/// The `//` lines of `text`, each a comment.
+fn line_comments(file: &Path, text: &str) -> Vec<Comment> {
+    let lines = text.lines().zip(1..);
+    lines
+        .filter(|(line, _)| line.starts_with("//"))
+        .map(|(line, n)| Comment {
+            file: file.to_owned(),
+            span: Span {
+                start: Position { line: n, col: 1 },
+                end: Position {
+                    line: n,
+                    col: u32::try_from(line.len() + 1).unwrap(),
+                },
+            },
+            text: line.to_owned(),
+            attached_to: None,
+        })
+        .collect()
 }
 
 /// Flags every occurrence of a word as an error.

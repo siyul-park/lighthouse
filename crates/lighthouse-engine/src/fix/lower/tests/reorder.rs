@@ -136,7 +136,7 @@ fn reorder_declines_a_group_with_a_spec_the_order_does_not_list() {
 
     assert_eq!(
         why,
-        "`b` of a grouped declaration is not ordered; it stays in place"
+        "reorder: `b` of a grouped declaration is not ordered; it stays in place"
     );
 }
 
@@ -281,8 +281,38 @@ fn holding(text: &str, symbols: &[(&str, u32, u32)], held: &str, order: &[&str])
         owner: Owner::File(FILE.into()),
         order: order.iter().map(|name| id(name)).collect(),
     };
-    let edits = lowerer.lower(&op).unwrap();
+    let edits = lowerer.lower(&[op]).unwrap();
     apply(text, &edits.iter().collect::<Vec<_>>()).unwrap()
+}
+
+#[test]
+fn blocks_whose_hidden_members_share_a_line_with_them_keep_their_order() {
+    let text =
+        "impl B {\n    fn x() {}\n    fn b() {} }\n\nimpl A {\n    fn y() {}\n    fn a() {} }\n";
+    let symbols = [("B.x", 2, 2), ("B.b", 3, 3), ("A.y", 6, 6), ("A.a", 7, 7)];
+    let mut case = case(text, &symbols, vec![]);
+    let held = ["B.b", "A.a"].map(|n| SymbolId::new("m", &[], n, SymbolKind::Function));
+    // A provider ends their extents before the brace that closes the block.
+    let mut places = case.project.places.clone();
+    for place in places.iter_mut().filter(|p| held.contains(&p.symbol)) {
+        place.extent.as_mut().unwrap().end.col -= 2;
+    }
+    case.project = Project::merge([Fragment {
+        files: case.project.files.clone(),
+        symbols: case.project.symbols.clone(),
+        places,
+        ..Fragment::default()
+    }]);
+    let overlays = Overlays::new();
+    let sources = Sources::new(case.dir.path(), &case.project, &overlays);
+    let complete = |_: &str| true;
+    let lowerer = Lowerer::new(&case.project, &sources, &complete).holding(&held);
+    let op = EditOp::Reorder {
+        owner: Owner::File(FILE.into()),
+        order: vec![id("A.y"), id("B.x")],
+    };
+
+    assert!(lowerer.lower(&[op]).unwrap().is_empty());
 }
 
 #[test]
@@ -339,7 +369,7 @@ fn reorder_leaves_a_container_alone_when_two_kept_blocks_are_out_of_order() {
         order: vec![id("B.b"), id("A.a")],
     };
 
-    assert!(lowerer.lower(&op).unwrap().is_empty());
+    assert!(lowerer.lower(&[op]).unwrap().is_empty());
 }
 
 #[test]

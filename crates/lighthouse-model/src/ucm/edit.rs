@@ -7,14 +7,6 @@ use serde::{Deserialize, Serialize};
 use super::{Node, SymbolId};
 use crate::{Safety, Span};
 
-/// Where a moved declaration lands, relative to another one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Anchor {
-    Before(Node),
-    After(Node),
-}
-
 /// The declarations an op reorders: those that share a container with its
 /// members. Used to check that every member is in the named place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,8 +22,9 @@ pub enum Owner {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum EditOp {
-    /// Relocates a declaration with its extent.
-    Move { node: Node, anchor: Anchor },
+    /// Relocates a declaration with its extent to right after another. The
+    /// moves of one fix are made together.
+    Move { node: Node, after: Node },
     /// Removes a declaration with its extent.
     Delete { node: Node },
     /// Puts the listed declarations, which share a container, in this order

@@ -134,25 +134,33 @@ fn comments(text: &str) -> Vec<Comment> {
 impl Case {
     /// The file after lowering and applying `ops`, or why they were refused.
     fn run(&self, ops: &[EditOp]) -> Result<String, String> {
+        self.holding(ops, &[]).map(|(text, _)| text)
+    }
+
+    /// The same with `held` hidden, and why each declaration that was to move
+    /// and stayed did.
+    fn holding(&self, ops: &[EditOp], held: &[&str]) -> Result<(String, Vec<String>), String> {
         let overlays = Overlays::new();
         let sources = Sources::new(self.dir.path(), &self.project, &overlays);
         let complete = |_: &str| true;
-        let lowerer = Lowerer::new(&self.project, &sources, &complete);
-        let mut edits = Vec::new();
-        for op in ops {
-            edits.extend(lowerer.lower(op)?);
-        }
+        let held: Vec<SymbolId> = held
+            .iter()
+            .map(|name| SymbolId::new("m", &[], name, SymbolKind::Function))
+            .collect();
+        let lowerer = Lowerer::new(&self.project, &sources, &complete).holding(&held);
+        let edits = lowerer.lower(ops)?;
         if crate::fix::edits::self_overlap(&edits) {
             return Err("the edits of the fix overlap each other".to_owned());
         }
         let text = sources.text(Path::new(FILE))?;
-        apply(&text, &edits.iter().collect::<Vec<_>>())
+        let applied = apply(&text, &edits.iter().collect::<Vec<_>>())?;
+        Ok((applied, lowerer.into_left().into_values().collect()))
     }
 }
 
-fn after(node: &str, anchor: &str) -> EditOp {
+fn after(node: &str, target: &str) -> EditOp {
     EditOp::Move {
         node: id(node),
-        anchor: Anchor::After(id(anchor)),
+        after: id(target),
     }
 }

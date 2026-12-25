@@ -6,10 +6,7 @@ use std::{
     path::Path,
 };
 
-use lighthouse_model::{
-    LineIndex,
-    ucm::{Node, SymbolId},
-};
+use lighthouse_model::{LineIndex, ucm::SymbolId};
 
 use super::{Block, Lowerer, lines_of};
 
@@ -94,13 +91,13 @@ impl Lowerer<'_> {
     ) -> Result<BTreeMap<usize, Block>, String> {
         let text = self.sources.text(file)?;
         let containers = self.sources.containers(file)?;
-        let held: BTreeSet<usize> = self
+        let held: BTreeSet<Option<usize>> = self
             .held
             .iter()
-            .filter_map(|id| self.block(&Node::Symbol(id.clone())).ok())
-            .filter(|b| b.symbol.file == *file)
-            .filter_map(|b| b.container)
-            .collect();
+            .filter_map(|id| self.project.symbol(id))
+            .filter(|s| s.file == *file)
+            .map(|s| self.container_of(s))
+            .collect::<Result<_, _>>()?;
         let mut members: BTreeMap<usize, (usize, bool)> = BTreeMap::new();
         for (at, block) in blocks.iter().enumerate() {
             let Some(open) = block
@@ -133,7 +130,7 @@ impl Lowerer<'_> {
                 container: containers.at(head).open,
                 scope: None,
                 group: None,
-                pinned: !moves || held.contains(&open),
+                pinned: !moves || held.contains(&Some(open)),
             };
             found.insert(at, block);
         }
