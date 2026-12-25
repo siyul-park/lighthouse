@@ -69,5 +69,9 @@ fn the_rust_plugin_brings_no_pack() {
         ),
         ("a.rs", ""),
     );
-    assert!(said.contains("`rust/recommended`: pack `rust`"), "{said}");
+    assert!(
+        said.contains("`rust/recommended`: no plugin that was found has a pack `rust`"),
+        "{said}"
+    );
+    assert!(!said.contains("add it to `plugins`"), "{said}");
 }

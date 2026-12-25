@@ -403,10 +403,14 @@ impl Session {
     }
 
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
-    /// provides the pack is not listed.
+    /// provides the pack is not listed, or no plugin found has it.
     pub(crate) fn missing_pack(&self, name: &str, pack: &str) -> String {
-        let plugin = lighthouse_rpc::plugin_of_pack(pack, &self.plugin_dirs());
-        format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
+        match lighthouse_rpc::plugin_of_pack(pack, &self.plugin_dirs()) {
+            Some(plugin) => {
+                format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
+            }
+            None => format!("`{name}`: no plugin that was found has a pack `{pack}`"),
+        }
     }
 
     /// Fails when `extends` names a pack the shipped catalog lacks.

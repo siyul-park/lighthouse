@@ -274,17 +274,16 @@ pub fn listed(config: &Config, root: &Path, search: &[PathBuf]) -> Result<Discov
 }
 
 /// The plugin that provides the pack `pack`, for the message of a config that
-/// uses a pack whose plugin is not listed: the one of the search locations
-/// whose catalog holds the pack, else the plugin of the language, which is
-/// named `lang-<pack>`.
-pub fn plugin_of_pack(pack: &str, search: &[PathBuf]) -> String {
+/// uses a pack no listed plugin has: the one of the search locations whose
+/// catalog holds the pack, if one does.
+pub fn plugin_of_pack(pack: &str, search: &[PathBuf]) -> Option<String> {
     let holds = |dir: PathBuf| dir.join(pack).join("pack.yaml").is_file();
     discover(search)
         .map(|discovered| discovered.found)
         .unwrap_or_default()
         .iter()
         .find(|one| one.catalog_dir().is_some_and(holds))
-        .map_or_else(|| format!("lang-{pack}"), |one| one.id().to_owned())
+        .map(|one| one.id().to_owned())
 }
 
 /// The variables the plugins `listed` declare for every program and plugin
