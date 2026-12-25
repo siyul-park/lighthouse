@@ -1,15 +1,11 @@
 # core
 
-The bundled declarative plugin of the language-independent rules: size limits, source directives, rule naming and the formats of configuration files. Its pack `core` is in `rules/core`; the code that runs its checks is in `lighthouse-checks`, and the plugin also provides the plain-text fallback language.
+The pack `core`: rules that need no knowledge of code, on file size, suppressions, rule files and formatting. It is compiled into the binary and has no code of its own; the checks run in
+[lighthouse-checks](../../crates/lighthouse-checks/README.md). The rules are listed in [Rules](../../docs/rules.md).
 
-**Layer.** Bundled: it has no process, the binary embeds `rules/` and compiles the checks in.
+- `rules/core/pack.yaml` lists the sections and their rules.
+- `rules/core/authoring.yaml` is the shared configuration `core/authoring`, for projects that write rules: it checks the CEL in their rule files. `lighthouse rule create` adds it to `extends`.
 
-## Entry points
+A `uid` never changes: findings and judgments hang on it.
 
-- `lighthouse-plugin.toml`: the manifest; `catalog = "rules"` names the catalog.
-- `rules/core/pack.yaml`: the pack and its sections; one directory per section holds the rules.
-- `rules/core/authoring.yaml`: the shareable project `core/authoring`: where the CEL of Lighthouse's own resource files is (rules, packs, projects, recipes) as `injections`, and the `lang-yaml` and `lang-toml` plugins that host it. A project that writes rules extends it; `lighthouse init` and `rule create` add it.
-
-## Invariants
-
-- Rule ids (`core/<name>`) and uids never change: findings, judgments and docs links name them.
+Tests: `lighthouse rule test 'core/*'`.

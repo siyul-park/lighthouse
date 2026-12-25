@@ -1,18 +1,10 @@
 # Install
 
-Lighthouse is the `lighthouse` executable and its plugins. A release archive holds both: the plugins sit in `plugins/` next to the executable, where discovery finds them, so unpacking the archive is the whole install. Until the official release every build is the prerelease `v0.0.0-<sha12>` of a commit (`lighthouse --version` prints `0.0.0-<sha12>`); pin the one you use. Releases are built for `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `aarch64-apple-darwin` and `x86_64-apple-darwin`.
+Lighthouse is one executable and the plugins beside it. A release archive holds both, so unpacking it
+is the whole installation. There are archives for Linux and macOS, each on x86-64 and arm64.
 
-## GitHub Action
-
-```yaml
-- uses: actions/setup-node@v5
-  with: { node-version: 24 }
-- uses: siyul-park/lighthouse@v0.0.0-0123456789ab
-  with: { version: 0.0.0-0123456789ab }
-- run: lighthouse check
-```
-
-`version` is required and is the tag without its `v`. The action downloads the archive of the runner and `SHA256SUMS` from the release, checks the sum, unpacks to `$RUNNER_TOOL_CACHE/lighthouse/<version>/<target>` and adds that directory to `PATH`. A later run of the same version finds it in the tool cache. It never fetches `latest`.
+Every build so far is a prerelease of one commit, with the tag `v0.0.0-<first 12 digits of the commit>`.
+Pick one from the [releases](https://github.com/siyul-park/lighthouse/releases) and pin it.
 
 ## Install script
 
@@ -21,33 +13,45 @@ curl -fsSLO https://github.com/siyul-park/lighthouse/releases/download/v0.0.0-01
 sh install.sh --version v0.0.0-0123456789ab
 ```
 
-`--version` is required; `--prefix` (default `~/.local`) says where it goes. The script checks the sum of the archive, unpacks it to `<prefix>/lib/lighthouse/<version>/` and links `<prefix>/bin/lighthouse` to the executable there. The plugins stay next to the real executable, and discovery follows the link. Put `<prefix>/bin` on your `PATH`.
+It checks the sum of the archive, unpacks it to `~/.local/lib/lighthouse/<version>` and links
+`~/.local/bin/lighthouse` to it; `--prefix` names another place than `~/.local`. Put the `bin`
+directory on your `PATH`.
 
-`LIGHTHOUSE_DOWNLOAD_URL` replaces `https://github.com/siyul-park/lighthouse/releases/download`; it is for testing the script against a local mirror.
+To verify where an archive was built:
+`gh attestation verify <archive> --repo siyul-park/lighthouse`.
 
-Verify the provenance of an archive with `gh attestation verify <archive> --repo siyul-park/lighthouse`.
+## GitHub Action
+
+```yaml
+- uses: actions/setup-node@v5       # only for lang-typescript
+  with: { node-version: 24 }
+- uses: siyul-park/lighthouse@v0.0.0-0123456789ab
+  with: { version: 0.0.0-0123456789ab }
+- run: lighthouse check
+```
+
+`version` is required: the tag without its `v`. The action keeps the archive in the runner's tool cache.
+
+A check starts the programs the project names, its plugins among them, with the privileges of the
+job, like a build script. Run it only on code you would build.
 
 ## From source
 
-```sh
-make plugins cli
-```
+The [quick start](../README.md#quick-start) builds from source. The link it makes puts the plugins beside the
+executable, where they are looked for. Without it, name each plugin by its directory:
+`plugins = [{ id = "lang-go", path = "…/target/plugins/lang-go" }]`.
 
-This builds `target/plugins/` and `target/release/lighthouse`. Running the executable from `target/release/` does not find `target/plugins/`; name the plugins by `path` in `lighthouse.toml`, as this repository does, or copy `target/plugins` to `target/release/plugins`.
+## What your project needs besides
 
-## Tools Lighthouse runs
+An archive does not hold the toolchains of the languages. A check reports what is missing and
+exits with 3.
 
-The archive does not bundle the tools a plugin runs. Install the ones of the plugins your project lists:
-
-| Plugin | Needs |
+| For | Install |
 | --- | --- |
-| `lang-go` | `go`, on `PATH` |
-| `lang-typescript` | node 24 or later |
-| `lang-python` | python 3.11 or later |
-| fix sandbox, Linux only | bubblewrap (`bwrap`) |
-
-Lighthouse reports a tool it cannot find. CI images provide `go` and python 3.12; node 24 needs `actions/setup-node`.
-
-## CI
-
-Lighthouse starts the programs a project names, its plugins among them, with your privileges, like build scripts: only check code you have read. A CI job checks a revision it already runs.
+| `lang-go` | Go |
+| `lang-typescript` | Node 24 or newer |
+| `lang-python` | Python 3.11 or newer |
+| rules that run a program, on Linux | bubblewrap (`bwrap`), for the [sandbox](programs.md#sandbox) |
+| `core/formatted` | `goimports`, `rustfmt`, `prettier` or `ruff`, for the languages you check |
+| `markdown/links`, `markdown/gfm` | `lychee`; `markdownlint-cli2` |
+| `go/compiler-assertions` | `gcassert` |

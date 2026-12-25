@@ -1,23 +1,11 @@
 # model-http
 
-The model provider over the standard HTTP APIs: TypeSafe System One and the OpenAI Chat Completions family (OpenRouter, Ollama, vLLM, LM Studio).
+Models behind HTTP: services that speak OpenAI's Chat Completions or TypeSafe's System One. How to configure them is in [Models](../../docs/models.md#providers).
 
-**Layer.** Out-of-process plugin; depends on `lighthouse-protocol` and `async-openai` types only. Built by `make plugins`; its manifest provides the model `model-http`.
+- `openai` and `typesafe` have one function for each operation of the API and use its published bodies. `chat` turns a System One question into a chat and reads the probability from the `logprobs` of the answer.
+- A response without `logprobs` is an error. A number the model writes is never taken for a probability.
+- A provider that lists both protocols is asked by `typesafe`.
+- Only 429, 503 and 529 are tried again, after `Retry-After`.
+- A key is read from the environment when a request is made.
 
-## Entry points
-
-- `openai`, `typesafe`: one module per published protocol, one free function per operation used.
-- `chat`: adapts a System One request to Chat Completions (a prompt asking for `true` or `false`, P(fail) read from the logprobs of the answer token). It is the only use of Chat Completions: the logprobs adapter behind `classification`, never a generator.
-- `endpoint`: the provider `options`: `protocol`, `url`, `headers`, `body`, `timeout`.
-- `http`: the one I/O seam, `Client`, over one shared agent; `serve`: the handshake and handler, which picks the protocol a provider declares for `classify` (`typesafe` before `openai`).
-
-## Invariants
-
-- Request and response bodies are the published ones (protocol's `SystemOneRequest`/`SystemOneResponse`, `async-openai` types), used verbatim; there is no home-made API.
-- A key is a `${NAME}` in a header value, read from the environment when a request is made, never from configuration.
-- A model that returns no logprobs cannot classify: the request fails saying so; a number the model writes is never read as a probability.
-- Only a busy (429, 503) or overloaded (529) service is asked again, after its `Retry-After`; nothing else is retried.
-
-## Tests
-
-Unit tests in `src/` with `recording.rs` as the client; `cargo test -p model-http`. Models in [docs/models.md](../../docs/models.md).
+Tests: `cargo test -p model-http`, without a network.

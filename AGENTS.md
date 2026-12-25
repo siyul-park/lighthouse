@@ -32,14 +32,17 @@ target/release/lighthouse docs generate --reference  # rewrite the generated doc
 | --- | --- | --- |
 | Any change: steps, review, report | [docs/workflow.md](docs/workflow.md) | `make fast` |
 | Design or test structure, and why | [docs/principles](docs/principles), then [docs/rules.md](docs/rules.md) | `lighthouse check .` |
-| A rule, its check or examples | [docs/rule-pipeline.md](docs/rule-pipeline.md), [where a value belongs](docs/rule-pipeline.md#where-a-value-belongs), [docs/rules/attributes.md](docs/rules/attributes.md), [docs/rules/cel-functions.md](docs/rules/cel-functions.md) | `lighthouse rule test <id>` |
-| A generated document, its template | [docs/templates.md](docs/templates.md) | `lighthouse docs check` |
-| A fix | [docs/fixer-spec.md](docs/fixer-spec.md), [docs/rules/fix-operations.md](docs/rules/fix-operations.md) | `cargo test -p lighthouse-engine` |
-| A crate | its `README.md`; layers in [docs/architecture.md](docs/architecture.md#crates) | `cargo test -p <crate>` |
-| A language plugin or the wire | [docs/plugin-protocol.md](docs/plugin-protocol.md), the plugin's `README.md` | `cargo test -p lighthouse-rpc` |
+| Which crate owns what, and why it is so | [docs/architecture.md](docs/architecture.md), then the `README.md` of the crate | `cargo test -p <crate>` |
+| A rule, its check or examples | [docs/rule-pipeline.md](docs/rule-pipeline.md), [attributes](docs/rules/attributes.md), [CEL functions](docs/rules/cel-functions.md) | `lighthouse rule test <id>` |
+| A value a rule needs | [Where a value belongs](docs/rule-pipeline.md#where-a-value-belongs) | `cargo test -p lighthouse-checks` |
+| A fix | [docs/fixer-spec.md](docs/fixer-spec.md), [operations](docs/rules/fix-operations.md) | `cargo test -p lighthouse-engine` |
+| Judgments, directives, the log | [docs/judgments.md](docs/judgments.md) | `cargo test -p lighthouse-store` |
+| `lighthouse.toml` | [docs/configuration.md](docs/configuration.md) | `cargo test -p lighthouse-spec` |
+| A language plugin or the wire | [docs/plugin-protocol.md](docs/plugin-protocol.md), [docs/languages.md](docs/languages.md), the plugin's `README.md` | `cargo test -p lighthouse-rpc` |
 | Hooks, MCP, the skill | [docs/agents.md](docs/agents.md) | `cargo test -p lighthouse-cli` |
 | External programs, the sandbox | [docs/programs.md](docs/programs.md) | `cargo test -p lighthouse-process` |
 | Models | [docs/models.md](docs/models.md) | `cargo test -p lighthouse-ml` |
+| A generated document, its template | [docs/templates.md](docs/templates.md) | `lighthouse docs check --reference` |
 
 ## Conventions
 

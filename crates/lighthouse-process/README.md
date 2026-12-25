@@ -1,17 +1,9 @@
 # lighthouse-process
 
-Running a process: group, timeout, caps and sandbox policy. Layer L0. Never: what it runs.
+Runs a program: in a process group, with a time limit, a cap on its output and a sandbox. Every program Lighthouse starts for a check, a fix or a model goes through it. It does not know what it runs.
 
-Runs an external program under a time limit and an output cap, inside an OS sandbox; every caller of the tool that starts a program (a check, a fix, a verification command, a model provider) goes through it and says how it is sandboxed.
+- `run` and `run_lines` take an `Invocation` and give what the program printed and how it ended.
+- `Sandbox` isolates it with Seatbelt or namespaces ([Sandbox](../../docs/programs.md#sandbox)). Where that is not possible, the program does not run.
+- `copy_project` makes the copies in which fixes and examples run.
 
-**Depends on:** no workspace crate.
-
-## Entry points
-
-- `run`, `run_lines`, `Invocation`, `Ran`: one program, one result, with the environment and the exit-code meaning shared.
-- `Sandbox`, `Policy`: the OS-level isolation of a spawned process (Seatbelt, namespaces).
-- `copy_project`, `clone_file`: the scratch copies fixes and examples run in.
-
-## Tests
-
-`crates/lighthouse-process/tests/it`; `cargo test -p lighthouse-process`.
+Tests: `cargo test -p lighthouse-process`.
