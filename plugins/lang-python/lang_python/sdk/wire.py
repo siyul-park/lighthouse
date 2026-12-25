@@ -239,7 +239,6 @@ IndexParams = TypedDict(
     {
         "context": Context,
         "files": list[str],
-        "language": Required[str],
         "project": Required[ProjectRef],
         "tests": list[str],
         "units": Required[list[UnitRef]],

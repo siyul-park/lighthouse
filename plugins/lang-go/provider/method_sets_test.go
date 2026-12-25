@@ -125,7 +125,7 @@ func setsOf(t *testing.T, root string, ids ...string) methodSets {
 		units = asked
 	}
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-		Project: sdk.ProjectRef{Root: root}, Language: "go", Units: units, Files: projectFiles(t, root),
+		Project: sdk.ProjectRef{Root: root}, Units: units, Files: projectFiles(t, root),
 	})
 	require.NoError(t, err)
 	for _, unit := range result.Units {

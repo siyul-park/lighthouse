@@ -30,7 +30,6 @@ def request(
     context: dict[str, Any] = {"options": {} if options is None else {"python": options}}
     return {
         "project": {"root": root},
-        "language": "python",
         "units": units,
         "files": paths,
         "tests": host_tests(paths) if tests is None else tests,

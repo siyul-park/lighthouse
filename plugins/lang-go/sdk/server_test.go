@@ -44,10 +44,10 @@ const transcriptsGlob = "../../../protocol/conformance/*.json"
 func newHandler() stub {
 	return stub{
 		index: func(p sdk.IndexParams) (sdk.IndexResult, error) {
-			if p.Language == "panic" {
+			if p.Project.Root == "/panic" {
 				panic("boom")
 			}
-			if p.Language == "fail" {
+			if p.Project.Root == "/fail" {
 				return sdk.IndexResult{}, errors.New("no")
 			}
 			return sdk.IndexResult{Units: []sdk.UnitResult{}, Notices: []string{p.Project.Root}, Incomplete: []sdk.Incomplete{}}, nil
@@ -91,10 +91,10 @@ func TestServe(t *testing.T) {
 	t.Run("answers requests and stops after shutdown and exit", func(t *testing.T) {
 		var in strings.Builder
 		in.WriteString(request(t, 1, sdk.MethodInitialize, sdk.InitializeParams{ProtocolVersion: sdk.ProtocolVersion, WorkspaceFolders: []sdk.WorkspaceFolder{{URI: "file:///r%20x/", Name: "r x"}}}))
-		in.WriteString(request(t, 2, sdk.MethodIndex, sdk.IndexParams{Project: sdk.ProjectRef{Root: "/r"}, Language: "go", Units: []sdk.UnitRef{}}))
+		in.WriteString(request(t, 2, sdk.MethodIndex, sdk.IndexParams{Project: sdk.ProjectRef{Root: "/r"}, Units: []sdk.UnitRef{}}))
 		in.WriteString(request(t, 3, "nope", struct{}{}))
-		in.WriteString(request(t, 4, sdk.MethodIndex, sdk.IndexParams{Language: "panic"}))
-		in.WriteString(request(t, 5, sdk.MethodIndex, sdk.IndexParams{Language: "fail"}))
+		in.WriteString(request(t, 4, sdk.MethodIndex, sdk.IndexParams{Project: sdk.ProjectRef{Root: "/panic"}}))
+		in.WriteString(request(t, 5, sdk.MethodIndex, sdk.IndexParams{Project: sdk.ProjectRef{Root: "/fail"}}))
 		in.WriteString(request(t, 6, sdk.MethodIndex, "not an object"))
 		in.WriteString(request(t, 7, sdk.MethodShutdown, nil))
 		in.WriteString(frame(t, sdk.Message{Method: sdk.MethodExit}))
@@ -120,10 +120,10 @@ func TestServe(t *testing.T) {
 
 	t.Run("refuses a request before initialize until one succeeds", func(t *testing.T) {
 		var in strings.Builder
-		in.WriteString(request(t, 1, sdk.MethodIndex, sdk.IndexParams{Language: "go"}))
+		in.WriteString(request(t, 1, sdk.MethodIndex, sdk.IndexParams{}))
 		in.WriteString(request(t, 2, "nope", struct{}{}))
 		in.WriteString(request(t, 3, sdk.MethodInitialize, sdk.InitializeParams{ProtocolVersion: "0.0"}))
-		in.WriteString(request(t, 4, sdk.MethodIndex, sdk.IndexParams{Language: "go"}))
+		in.WriteString(request(t, 4, sdk.MethodIndex, sdk.IndexParams{}))
 		in.WriteString(request(t, 5, sdk.MethodInitialize, struct{}{}))
 		in.WriteString(request(t, 6, sdk.MethodShutdown, nil))
 		in.WriteString(frame(t, sdk.Message{Method: sdk.MethodExit}))

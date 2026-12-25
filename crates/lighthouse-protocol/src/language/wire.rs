@@ -362,8 +362,6 @@ impl Default for TestNaming {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct IndexParams {
     pub project: ProjectRef,
-    /// Registered provider key for this invocation.
-    pub language: String,
     /// Sorted by id.
     pub units: Vec<UnitRef>,
     /// Every file of the language that the project holds, sorted: what the

@@ -95,7 +95,6 @@ fn handshake_declares_languages_and_index_converts_the_result() {
         serde_json::from_str(&fs::read_to_string(fake.logs().join("log.request")).unwrap())
             .unwrap();
     let params = &request["params"];
-    assert_eq!(params["language"], "fake");
     assert_eq!(
         params["project"]["root"],
         fake.path().to_string_lossy().as_ref()

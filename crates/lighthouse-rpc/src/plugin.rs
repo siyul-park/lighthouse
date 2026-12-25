@@ -326,7 +326,6 @@ impl Provider {
             project: wire::ProjectRef {
                 root: ws.root.to_string_lossy().into_owned(),
             },
-            language: self.language.clone(),
             units: units
                 .iter()
                 .map(|unit| unit_ref(unit, source_globs.as_ref()))

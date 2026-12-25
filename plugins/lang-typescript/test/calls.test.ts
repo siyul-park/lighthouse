@@ -24,7 +24,6 @@ function callReferences(files: Record<string, string>): Placed[] {
   }
   const result = new Provider("lang-typescript", "0").index({
     project: { root },
-    language: "typescript",
     units: [{ id: "run.ts", files: [{ path: "run.ts", digest: "x" }] }],
     files: ["run.ts"],
     context: { options: {} },

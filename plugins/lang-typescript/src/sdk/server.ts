@@ -155,7 +155,7 @@ function route(provider: Provider, message: Incoming, session: Session): Outcome
   }
   switch (message.method) {
     case "lighthouse/index": {
-      const params = decode<IndexParams>(message.params, ["project", "language", "units"]);
+      const params = decode<IndexParams>(message.params, ["project", "units"]);
       if ("code" in params) return params;
       return { result: provider.index(params) };
     }

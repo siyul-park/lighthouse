@@ -978,10 +978,6 @@
           },
           "type": "array"
         },
-        "language": {
-          "description": "Registered provider key for this invocation.",
-          "type": "string"
-        },
         "project": {
           "$ref": "#/$defs/ProjectRef"
         },
@@ -1003,7 +999,6 @@
       },
       "required": [
         "project",
-        "language",
         "units"
       ],
       "type": "object"

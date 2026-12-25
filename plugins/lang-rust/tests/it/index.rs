@@ -110,7 +110,6 @@ pub(crate) fn exchange(
         project: wire::ProjectRef {
             root: root.to_string_lossy().into_owned(),
         },
-        language: "rust".to_owned(),
         units: vec![unit],
         files,
         tests: Vec::new(),

@@ -51,7 +51,6 @@ describe("the imports of a file", () => {
       write("b.ts", "export const b = 1;\n");
       const result = new Provider("lang-typescript", "0").index({
         project: { root },
-        language: "typescript",
         units: [{ id: "a.ts", files: [{ path: "a.ts", digest: "x" }] }],
         files: ["a.ts", "b.ts"],
         tests: [],

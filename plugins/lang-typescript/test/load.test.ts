@@ -20,7 +20,6 @@ function loads(text: string): string[] {
   fs.writeFileSync(path.join(root, "a.test.ts"), text);
   const result = new Provider("lang-typescript", "0").index({
     project: { root },
-    language: "typescript",
     units: [{ id: "a.test.ts", files: [{ path: "a.test.ts", digest: "x" }] }],
     files: ["a.test.ts"],
     tests: ["a.test.ts"],

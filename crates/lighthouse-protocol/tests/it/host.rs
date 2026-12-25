@@ -47,7 +47,6 @@ fn params(overlays: &[(&str, &str)]) -> IndexParams {
         project: ProjectRef {
             root: "/nonexistent-lighthouse-project".to_owned(),
         },
-        language: "lines".to_owned(),
         units: inputs
             .iter()
             .map(|(path, source_ast)| UnitRef {
@@ -225,7 +224,6 @@ fn serve_answers_the_handshake_and_an_index_request_until_exit() {
             INDEX,
             json!({
                 "project": { "root": "/p" },
-                "language": "lines",
                 "units": [{ "id": "a.lines", "files": [{ "path": "a.lines", "digest": "", "sourceAst": true }] }],
                 "context": { "overlays": [{ "path": "a.lines", "text": "x=1" }] },
             }),

@@ -119,7 +119,7 @@ fn fences(node: &Value, pointer: String, out: &mut Vec<(String, String, String)>
 
 /// Asks the plugin itself for the regions, as the adapter does: what a reply
 /// says outside the protocol schema is lost in the adapter, and fails here.
-fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted], files: &[String]) {
+fn hold_to_schema(plugin: &Path, root: &Path, hosted: &[Hosted], files: &[String]) {
     let regions = hosted
         .iter()
         .flat_map(|host| {
@@ -151,7 +151,6 @@ fn hold_to_schema(plugin: &Path, root: &Path, language: &str, hosted: &[Hosted],
             project: wire::ProjectRef {
                 root: root.to_string_lossy().into_owned(),
             },
-            language: language.to_owned(),
             units: vec![wire::UnitRef {
                 id: "#regions".to_owned(),
                 files: regions,
@@ -184,7 +183,7 @@ fn modelled(case: &Path, plugin: &Path) -> Value {
     // A page is no file of the project's code, also for the provider of its
     // own language.
     files.retain(|file| !pages.iter().any(|page| page.path == *file));
-    hold_to_schema(plugin, &root, &provider.manifest().id, &hosted, &files);
+    hold_to_schema(plugin, &root, &hosted, &files);
     let workspace = Workspace::new(&root);
     let mut indexed = index(&*provider, &workspace, "#regions", &sources, &files);
     let unit = indexed.units.remove(0);

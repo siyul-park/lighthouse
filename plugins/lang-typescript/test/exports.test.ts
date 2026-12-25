@@ -20,7 +20,6 @@ function visibilities(files: Record<string, string>, target: string, tests: stri
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), text);
   const result = new Provider("lang-typescript", "0").index({
     project: { root },
-    language: "typescript",
     units: [{ id: target, files: [{ path: target, digest: "x" }] }],
     files: [target],
     tests,

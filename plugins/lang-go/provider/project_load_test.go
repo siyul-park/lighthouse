@@ -154,10 +154,9 @@ func TestProviderReadsTheProjectFromSource(t *testing.T) {
 		units := unitRefs(t, root)
 		units = slices.DeleteFunc(units, func(u sdk.UnitRef) bool { return u.ID != "high" })
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    units,
-			Files:    projectFiles(t, root),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   units,
+			Files:   projectFiles(t, root),
 		})
 
 		require.NoError(t, err)

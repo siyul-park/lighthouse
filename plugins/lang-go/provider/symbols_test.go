@@ -59,11 +59,10 @@ func indexSource(t *testing.T, host string) (sdk.Source, answer) {
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(root, "example.go"), []byte(host), 0600))
 	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    oneUnit([]sdk.FileRef{{Path: "example.go", Digest: "test", SourceAST: true}}),
-		Files:    []string{"example.go"},
-		Context:  sdk.Context{Options: map[string]json.RawMessage{}},
+		Project: sdk.ProjectRef{Root: root},
+		Units:   oneUnit([]sdk.FileRef{{Path: "example.go", Digest: "test", SourceAST: true}}),
+		Files:   []string{"example.go"},
+		Context: sdk.Context{Options: map[string]json.RawMessage{}},
 	})
 	require.NoError(t, err)
 	require.Len(t, result.Sources, 1, "incomplete=%+v", result.Incomplete)
@@ -82,11 +81,10 @@ func TestSourceRangesAreThoseOfTheFileAsItIsRead(t *testing.T) {
 			writeTree(t, root, map[string]string{"go.mod": testModule, "c.go": host})
 
 			result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-				Project:  sdk.ProjectRef{Root: root},
-				Language: "go",
-				Units:    oneUnit([]sdk.FileRef{{Path: "c.go", Digest: "test", SourceAST: true}}),
-				Files:    []string{"c.go"},
-				Context:  sdk.Context{Options: cgoEnabled(t)},
+				Project: sdk.ProjectRef{Root: root},
+				Units:   oneUnit([]sdk.FileRef{{Path: "c.go", Digest: "test", SourceAST: true}}),
+				Files:   []string{"c.go"},
+				Context: sdk.Context{Options: cgoEnabled(t)},
 			})
 
 			require.NoError(t, err)
