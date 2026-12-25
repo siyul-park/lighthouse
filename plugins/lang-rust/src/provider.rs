@@ -19,7 +19,7 @@ use crate::{
     names::Index,
     project::cargo::{self, Manifests, Package, Target, TargetKind},
     project::{Root, Tree},
-    regions,
+    regions, tree as syntax_tree,
 };
 
 const LANGUAGE: &str = "rust";
@@ -74,7 +74,9 @@ impl language::LanguageProvider for Provider {
                 },
             },
             comments: Comments::line("//").with_block("/*", "*/"),
-            capabilities: ["calls", "extent", "overlays"].map(str::to_owned).to_vec(),
+            capabilities: ["calls", "extent", "overlays", "source-ast"]
+                .map(str::to_owned)
+                .to_vec(),
             ordered_declarations: false,
             units: Units {
                 by: UnitsBy::Manifest,
@@ -254,6 +256,7 @@ impl Analysis<'_> {
             .map(|(path, reason)| Incomplete { path, reason })
             .collect();
         out.reads = self.reads(&files);
+        syntax_trees(tree, unit, &mut out);
         out.fragments.sort_by(|a, b| a.file.path.cmp(&b.file.path));
         let reached: Vec<&crate::project::SourceFile> = tree
             .files
@@ -472,6 +475,31 @@ fn state_edition(
         }
         Err(reason) => {
             incomplete.insert((Some(rel), reason));
+        }
+    }
+}
+
+/// Adds the syntax tree of each file of `unit` it is asked of: of one that
+/// parsed, as another has no tree and is incomplete already.
+fn syntax_trees(tree: &Tree, unit: &UnitRef, out: &mut Found) {
+    for wanted in unit.files.iter().filter(|file| file.source_ast) {
+        let file = tree.files.iter().find(|file| file.rel == wanted.path);
+        let fragment = out
+            .fragments
+            .iter()
+            .find(|fragment| fragment.file.path == wanted.path);
+        let (Some(file), Some(fragment)) = (file, fragment) else {
+            continue;
+        };
+        if tree.problems.iter().any(|(rel, _)| *rel == file.rel) {
+            continue;
+        }
+        match syntax_tree::of(file, fragment) {
+            Ok(source) => out.sources.push(source),
+            Err(reason) => out.incomplete.push(Incomplete {
+                path: Some(wanted.path.clone()),
+                reason: format!("cannot expose Rust syntax tree: {reason}"),
+            }),
         }
     }
 }

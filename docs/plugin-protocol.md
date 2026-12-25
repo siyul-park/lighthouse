@@ -898,7 +898,8 @@ call passes no receiver, `Type::method(value, x)` binds `self`. It is absent for
 written as a pattern that names no single binding, for functions declared inside a body, for
 everything outside the project and for macros.
 
-Reports `extent` (from the first outer attribute or doc comment to the last token). Its references are syntactic or heuristic,
+Reports `calls`, `extent` (from the first outer attribute or doc comment to the last token), `overlays`
+and `source-ast`. Its references are syntactic or heuristic,
 so a host does not rename through them; an import stands at its `use` item.
 
 Reads sources with `syn` and `proc-macro2`; it resolves names itself and never
@@ -1011,6 +1012,14 @@ Rust with a notice.
   invocations that were not read (item position, or arguments that are not
   expressions) with an example; `include!` has a notice of its own. Attribute macros and derives leave the item as
   written.
+- [The syntax tree](#the-syntax-tree-of-a-code-host) is what `syn::visit` walks, `kind` being the
+  name of the `syn` type (`ExprCall`, `ItemFn`, `LitStr`); an enum such as `Expr` or `Item` is no
+  node. The `to` of a call is the symbol id its reference names (`d::check#function`). A `Macro`
+  node holds its path and, when the tokens are expressions, their `arguments`; its strings, and
+  those of an attribute's tokens, are `LitStr`, `LitByteStr` or `LitCStr` nodes even where nothing
+  parses, and nothing else of those tokens is in the tree. A doc comment is an `Attribute` with a
+  `LitStr`, as `syn` reads it. The line ends of a raw string or a comment are `\n`, as `rustc`
+  reads them. A byte or C string whose value is not UTF-8 has no `text`.
 
 ## `lang-typescript`
 
