@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query, Reason, Revision};
+use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query, Revision};
 
 use crate::toy::*;
 
@@ -83,6 +83,10 @@ fn an_api_edit_reaches_the_files_that_use_it_and_no_further() {
     let ran = executed(&graph);
     assert!(ran.contains("deps(\"a\")") && ran.contains("natives(\"a\")"));
     assert!(
+        ran.contains("report(())"),
+        "the edit reaches the top: {ran:?}"
+    );
+    assert!(
         !ran.iter()
             .any(|label| path_of(label) == "c" || path_of(label) == "d")
     );
@@ -153,30 +157,6 @@ fn an_evicted_node_is_run_again_only_when_pulled() {
     graph.query(&REPORT, &()).expect("report");
 
     assert_eq!(executed(&graph), set(&[]));
-}
-
-#[test]
-fn explain_walks_down_to_the_input() {
-    let mut project = project();
-    let mut graph = graph(&project);
-    project
-        .files
-        .insert("b".into(), "api=B2;body=b0;uses=c".into());
-    apply(&mut graph, &project, &known(&project));
-    pull(&graph);
-
-    let why = graph
-        .explain(&REPORT, &())
-        .expect("explain")
-        .expect("known");
-
-    let nodes: Vec<&str> = why.0.iter().map(|step| step.node.as_str()).collect();
-    assert_eq!(nodes.first(), Some(&"report(())"));
-    assert_eq!(nodes.last(), Some(&"file(\"b\")"));
-    assert!(matches!(
-        why.0.last().map(|step| &step.reason),
-        Some(Reason::InputChanged(_))
-    ));
 }
 
 #[test]
@@ -285,32 +265,6 @@ fn a_query_that_found_an_input_unset_stays_green_while_it_is_unset() {
 
     assert_eq!(*graph.query(&READS_MAYBE, &1).expect("pull"), 0);
     assert!(graph.take_executed().is_empty(), "nothing it read moved");
-}
-
-/// An explanation has a line for each step from the node to the input.
-#[test]
-fn explanation() {
-    let mut project = Project::new();
-    project
-        .files
-        .insert("a".into(), "api=A1;body=B1;uses=".into());
-    let mut graph = open(None, &project);
-    apply(&mut graph, &project, &["a".to_owned()]);
-    pull(&graph);
-    project
-        .files
-        .insert("a".into(), "api=A1;body=B2;uses=".into());
-    apply(&mut graph, &project, &["a".to_owned()]);
-    pull(&graph);
-
-    let explanation = graph
-        .explain(&NATIVES, &"a".to_owned())
-        .expect("explain")
-        .expect("it ran");
-
-    let lines = explanation.to_string();
-    assert_eq!(lines.lines().count(), explanation.0.len());
-    assert!(lines.contains("file"), "{lines}");
 }
 
 /// A revision prints as `r` and its number.

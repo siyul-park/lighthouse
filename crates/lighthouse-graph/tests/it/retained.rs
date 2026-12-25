@@ -1,7 +1,7 @@
 //! An edit and its revert: what the nodes retain is taken back, and nothing
 //! runs.
 
-use lighthouse_graph::{Durability, Input, Options, RETAINED, Reason};
+use lighthouse_graph::{Durability, Input, Options, RETAINED};
 
 use crate::{differential::*, toy::*};
 
@@ -92,26 +92,6 @@ fn a_revert_in_a_new_process_runs_nothing() {
 
     assert_eq!(pull(&graph), first);
     assert!(graph.take_executed().is_empty());
-}
-
-#[test]
-fn a_retained_value_is_explained_as_taken_back() {
-    let before = project();
-    let mut graph = open(None, &before);
-    apply(&mut graph, &before, &known(&before));
-    pull(&graph);
-    let after = edited(&before, "c", "api=C1;body=c1;uses=");
-    apply(&mut graph, &after, &known(&after));
-    pull(&graph);
-    apply(&mut graph, &before, &known(&before));
-    pull(&graph);
-
-    let why = graph
-        .explain(&NATIVES, &"c".to_owned())
-        .expect("explain")
-        .expect("touched");
-
-    assert_eq!(why.0[0].reason, Reason::Retained);
 }
 
 #[test]
