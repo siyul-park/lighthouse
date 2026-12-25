@@ -58,15 +58,6 @@ pub struct Query {
     pub all_tiers: bool,
 }
 
-/// The remembered findings that wait for review.
-#[derive(Default)]
-pub struct Listed {
-    pub findings: Vec<FindingRecord>,
-    /// What opening the store skipped in the log, such as a last line an
-    /// interrupted write cut short.
-    pub notices: Vec<String>,
-}
-
 /// A finding as `review show` gives it: the record, how its fix runs, and the
 /// brief for whoever fixes it by hand or with an agent of their own when its
 /// fix is absent, `unsafe` or not running (the `Finding` kind).
@@ -144,9 +135,9 @@ pub fn person(root: &Path) -> Attribution {
     Attribution::new(AgentKind::Person, id.filter(|id| !id.is_empty()))
 }
 
-/// The findings the store remembers that match `query`; `None` when no check
-/// has recorded anything yet.
-pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
+/// The remembered findings that match `query` and wait for review; `None`
+/// when no check has recorded anything yet.
+pub fn list(root: &Path, query: &Query) -> Result<Option<Vec<FindingRecord>>> {
     let Some(store) = Store::open_existing(root)? else {
         return Ok(None);
     };
@@ -155,14 +146,13 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
         rule: None,
         status: query.status,
     })?;
-    Ok(Some(Listed {
-        findings: found
+    Ok(Some(
+        found
             .into_iter()
             .filter(|f| named.matches(&f.rule))
             .filter(|f| query.all_tiers || waits(f, query.status))
             .collect(),
-        notices: store.notices()?,
-    }))
+    ))
 }
 
 /// The suppressions of `rule`, as the store remembers them; `None` when no

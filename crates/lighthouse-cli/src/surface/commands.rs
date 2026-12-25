@@ -2,7 +2,6 @@
 //! first line of a doc comment is the command's one-line summary (its MCP
 //! `title`), the whole comment its long help (its MCP `description`).
 
-use lighthouse_session::take_skipped;
 use std::sync::OnceLock;
 
 use clap::{Args, Subcommand};
@@ -579,13 +578,6 @@ pub enum Action {
     },
 }
 
-/// Runs the command; the reply also says what reading a judgment log skipped.
-pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
-    let reply = operate(ctx, action);
-    let skipped = take_skipped();
-    reply.map(|reply| reply.telling(&skipped))
-}
-
 /// The clap command of the agent-loop commands, built once, to walk by path.
 pub fn command() -> &'static clap::Command {
     static TREE: OnceLock<clap::Command> = OnceLock::new();
@@ -623,7 +615,8 @@ pub fn help(path: &[&str]) -> (String, String) {
     (about, long)
 }
 
-fn operate(ctx: &Context, action: &Action) -> Result<Reply> {
+/// Runs the command.
+pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
     match action {
         Action::Check(command) => check::check(ctx, command),
         Action::Rule { command } => match command {

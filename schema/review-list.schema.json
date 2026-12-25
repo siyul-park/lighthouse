@@ -25,12 +25,6 @@
             "null"
           ]
         },
-        "notices": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "omitted": {
           "description": "What the limit left out.",
           "properties": {
@@ -75,12 +69,6 @@
             "string",
             "null"
           ]
-        },
-        "notices": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
         },
         "omitted": {
           "description": "How many findings `limit` left out.",

@@ -57,7 +57,7 @@ fn waiting(root: &Path) -> usize {
     };
     review::list(root, &query)
         .unwrap()
-        .map_or(0, |listed| listed.findings.len())
+        .map_or(0, |listed| listed.len())
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn list() {
     )
     .unwrap()
     .unwrap();
-    assert!(elsewhere.findings.is_empty());
+    assert!(elsewhere.is_empty());
 
     let errors = project("error");
     remember(&session(errors.path()));
@@ -147,7 +147,7 @@ fn list() {
     )
     .unwrap()
     .unwrap();
-    assert_eq!(all.findings.len(), 1);
+    assert_eq!(all.len(), 1);
 }
 
 #[test]
@@ -344,7 +344,6 @@ fn accept() {
         )
         .unwrap()
         .unwrap()
-        .findings
         .len(),
         1
     );

@@ -1,6 +1,7 @@
 //! The terminal frontend: the command line, its setup and housekeeping
 //! commands, the agent hooks, and the printing of what operations return.
 
+use lighthouse_session::take_skipped;
 use std::{
     env,
     ffi::OsString,
@@ -76,13 +77,15 @@ fn payload(cli: &Cli) -> Option<String> {
 
 /// Runs the command; its exit code. A failure is told on stderr and exits 2.
 fn execute(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> u8 {
-    match run(cli, io, warm) {
-        Ok(code) => code,
-        Err(e) => {
-            let _ = writeln!(io.err, "lighthouse: {e}");
-            exit::USAGE
-        }
+    let code = run(cli, io, warm).unwrap_or_else(|e| {
+        let _ = writeln!(io.err, "lighthouse: {e}");
+        exit::USAGE
+    });
+    // Whatever the command read the judgment log for, and however it ended.
+    for notice in take_skipped() {
+        let _ = writeln!(io.err, "lighthouse: {notice}");
     }
+    code
 }
 
 fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8> {

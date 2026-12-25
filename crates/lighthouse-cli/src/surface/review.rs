@@ -36,8 +36,6 @@ pub(super) enum ReviewList {
     Compact {
         #[serde(flatten)]
         groups: Groups,
-        #[serde(skip_serializing_if = "Vec::is_empty")]
-        notices: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         note: Option<&'static str>,
     },
@@ -46,8 +44,6 @@ pub(super) enum ReviewList {
         tasks: Vec<FindingRecord>,
         /// How many findings `limit` left out.
         omitted: usize,
-        #[serde(skip_serializing_if = "Vec::is_empty")]
-        notices: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         note: Option<&'static str>,
     },
@@ -74,7 +70,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
     let tasks = recorded.unwrap_or_default();
     let reply = match format {
         Format::Text => {
-            let shown = page(tasks.findings, args.limit);
+            let shown = page(tasks, args.limit);
             let ids: Vec<&str> = shown.items.iter().map(|f| f.fingerprint.as_str()).collect();
             let mut text: String = (shown.items.iter().zip(Fingerprint::prefixes(&ids)))
                 .map(|(f, prefix)| row(f, prefix) + "\n")
@@ -84,19 +80,18 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
         }
         Format::Json => {
             let limit = args.limit.unwrap_or(JSON_LIMIT);
-            let notices = tasks.notices.clone();
             Reply::json(&match args.detail {
                 Detail::Compact => {
                     // What only the rows of findings need is not loaded
                     // without one.
-                    let (catalog, descriptors) = if tasks.findings.is_empty() {
+                    let (catalog, descriptors) = if tasks.is_empty() {
                         (None, None)
                     } else {
                         let descriptors = match ctx.session() {
-                            Ok(session) => Some(Fixing::of(&session)?.all(
-                                &session.catalog,
-                                tasks.findings.iter().map(|f| f.rule.as_str()),
-                            )),
+                            Ok(session) => Some(
+                                Fixing::of(&session)?
+                                    .all(&session.catalog, tasks.iter().map(|f| f.rule.as_str())),
+                            ),
                             Err(_) => None,
                         };
                         (catalog_at(&root, &ctx.user).ok(), descriptors)
@@ -108,19 +103,17 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
                         descriptors: descriptors.as_ref(),
                         ..Briefing::default()
                     };
-                    let entries = tasks.findings.iter().map(entry).collect();
+                    let entries = tasks.iter().map(entry).collect();
                     ReviewList::Compact {
                         groups: Grouped::of(entries, &briefing).data(),
-                        notices,
                         note,
                     }
                 }
                 Detail::Full => {
-                    let shown = page(tasks.findings, Some(limit));
+                    let shown = page(tasks, Some(limit));
                     ReviewList::Full {
                         tasks: shown.items,
                         omitted: shown.omitted,
-                        notices,
                         note,
                     }
                 }
@@ -129,7 +122,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
     };
     Ok(match note {
         Some(said) => reply.with_notices(&[said.into()]),
-        None => reply.with_notices(&tasks.notices),
+        None => reply,
     })
 }
 

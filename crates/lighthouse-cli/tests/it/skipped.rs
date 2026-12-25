@@ -1,6 +1,10 @@
 //! What reading the judgment log skipped is told by whatever read it.
 
-use std::path::Path;
+use std::{
+    fs::File,
+    path::Path,
+    time::{Duration, SystemTime},
+};
 
 use serde_json::json;
 
@@ -49,16 +53,28 @@ fn every_command_that_reads_the_log_tells_once_what_it_skipped() {
 }
 
 #[test]
-fn a_tool_that_read_the_log_tells_what_it_skipped_each_time() {
+fn a_command_that_fails_still_tells_what_it_skipped() {
     let dir = cut_short();
+    let (times, said) = told(dir.path(), &["model", "detach", "design/no-panic"]);
+    assert!(said.contains("no model is attached"), "{said}");
+    assert_eq!(times, 1, "{said}");
+}
+
+#[test]
+fn a_tool_tells_what_it_skipped_also_from_a_store_kept_open() {
+    let dir = cut_short();
+    // A log written just now is read again each time.
+    let log = File::options()
+        .write(true)
+        .open(dir.path().join(".lighthouse/judgments.jsonl"))
+        .unwrap();
+    log.set_modified(SystemTime::now() - Duration::from_secs(10))
+        .unwrap();
     let mut client = Client::start(dir.path());
-    // The second call reads nothing anew from a store kept open.
+    // The second check reads nothing anew: its store is kept.
     for _ in 0..2 {
-        let reply = client.request(
-            "tools/call",
-            json!({ "name": "model_list", "arguments": {} }),
-        );
+        let reply = client.request("tools/call", json!({ "name": "check", "arguments": {} }));
         let said = reply["result"]["content"].to_string();
-        assert!(said.contains("is cut short"), "{reply}");
+        assert_eq!(said.matches("is cut short").count(), 1, "{reply}");
     }
 }

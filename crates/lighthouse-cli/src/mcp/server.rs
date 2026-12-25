@@ -107,15 +107,11 @@ impl ServerHandler for Lighthouse {
             ) => CallToolResult::success(vec![ContentBlock::text(text)]),
             (_, Some(Err(e))) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
         };
-        // A tool that lists its notices has said it already.
-        let said = serde_json::to_string(&result).unwrap_or_default();
-        for notice in skipped {
-            if !said.contains(&notice) {
-                result
-                    .content
-                    .push(ContentBlock::text(format!("lighthouse: {notice}")));
-            }
-        }
+        result.content.extend(
+            skipped
+                .iter()
+                .map(|notice| ContentBlock::text(format!("lighthouse: {notice}"))),
+        );
         Ok(result.into())
     }
 

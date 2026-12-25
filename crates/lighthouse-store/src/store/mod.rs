@@ -121,12 +121,6 @@ impl Store {
         Ok(records)
     }
 
-    /// What reading the log skipped: a last line an interrupted write cut
-    /// short, a suppression that goes with no judgment.
-    pub fn notices(&self) -> Result<Vec<String>, Error> {
-        Ok(self.judged()?.notices.clone())
-    }
-
     /// Records what a run saw. Seen findings are inserted or refreshed (a
     /// resolved one is reopened); findings that were open inside the run's
     /// reported paths and rules and are not seen now are resolved, except

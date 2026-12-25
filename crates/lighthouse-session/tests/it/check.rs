@@ -238,7 +238,7 @@ fn check() {
             }
         )
         .unwrap()
-        .is_some_and(|listed| listed.findings.len() == 1)
+        .is_some_and(|listed| listed.len() == 1)
     );
 }
 
@@ -381,7 +381,7 @@ fn the_check_revision_of_a_finding_changes_with_the_block_of_its_language_only()
         let listed = lighthouse_session::review::list(dir.path(), &query)
             .unwrap()
             .unwrap();
-        listed.findings[0].check_revision.clone().unwrap()
+        listed[0].check_revision.clone().unwrap()
     };
 
     let first = revision("1", "1");
