@@ -186,7 +186,7 @@ pub(crate) fn changed(
                 .iter()
                 .map(|f| (f.path.as_str(), f.text()))
                 .collect();
-            seen.insert((e.language.clone(), format!("{files:?}")))
+            seen.insert((e.language.clone(), format!("{files:?}{:?}", e.attributes)))
         })
         .collect();
     let ran = match ran {
@@ -194,13 +194,14 @@ pub(crate) fn changed(
         None => project_run(after, vec![id.to_owned()])?,
     };
     let before_ran = project_run(before, vec![id.to_owned()])?;
-    let is = places(after, id, ran, &examples)?;
-    let was = places(before, id, before_ran, &examples)?;
+    let (is, mut unfinished) = places(after, id, ran, &examples)?;
+    let (was, unfinished_before) = places(before, id, before_ran, &examples)?;
+    unfinished.extend(unfinished_before);
     let languages: BTreeSet<&String> = examples
         .iter()
         .map(|e| &e.language)
-        .chain(was.0.keys())
-        .chain(is.0.keys())
+        .chain(was.keys())
+        .chain(is.keys())
         .collect();
     let none = BTreeSet::new();
     let witnesses = |some: &BTreeSet<(usize, String)>, other| {
@@ -210,8 +211,8 @@ pub(crate) fn changed(
     let changed = languages
         .into_iter()
         .map(|language| {
-            let old = was.0.get(language).unwrap_or(&none);
-            let new = is.0.get(language).unwrap_or(&none);
+            let old = was.get(language).unwrap_or(&none);
+            let new = is.get(language).unwrap_or(&none);
             Changed {
                 language: language.clone(),
                 subjects: old.union(new).count(),
@@ -221,7 +222,7 @@ pub(crate) fn changed(
             }
         })
         .collect();
-    Ok((changed, [was.1, is.1].concat()))
+    Ok((changed, unfinished))
 }
 
 /// Whether two rules select the same kind of subject in some language both

@@ -347,8 +347,48 @@ fn the_examples_of_two_versions_run_at_the_params_of_the_project() {
         lines,
         ["changed [text]: 1 of 1 subject(s) differ: example long a.txt:1 only now"]
     );
-    assert_eq!(check.verdict, CheckVerdict::Independent, "{check:?}");
-    assert_eq!(check.reason, None);
+}
+
+#[test]
+fn examples_that_differ_in_their_attributes_are_two_examples() {
+    let dir = project_with("warn", "\"local/sized\" = \"warn\"\n");
+    write(
+        dir.path(),
+        ".lighthouse/rules/size.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  params:\n    properties:\n      n: { type: integer, default: 0, description: The size. }\n  value:\n    type: cel\n    expression: 'params.n'\n",
+    );
+    let sized = |over: u64| {
+        let mut rule = longer_than("sized", 1);
+        rule["spec"]["check"]["where"] = json!(format!(
+            "request.file.size > {over} && object.path.endsWith(\".txt\")"
+        ));
+        let example = |name: &str, kind: &str, n: u64| {
+            let expect = if kind == "invalid" {
+                json!([{ "line": 1 }])
+            } else {
+                json!([])
+            };
+            json!({ "name": name, "language": "text", "kind": kind, "expect": expect,
+                "attributes": { "local/size": { "n": n } },
+                "files": [{ "path": "a.txt", "body": "a" }] })
+        };
+        rule["spec"]["examples"] = json!([
+            example("two", "invalid", 2),
+            example("one", if over == 0 { "invalid" } else { "valid" }, 1),
+            example("none", "valid", 0),
+        ]);
+        rule
+    };
+    write_rule(dir.path(), "sized", &sized(0));
+
+    let check = checked(dir.path(), Target::Document(sized(1)));
+
+    let lines: Vec<_> = check.changed.iter().map(|c| c.changed_line()).collect();
+    assert_eq!(
+        lines,
+        ["changed [text]: 1 of 2 subject(s) differ: example one a.txt:1 no longer"],
+        "{check:?}"
+    );
 }
 
 #[test]

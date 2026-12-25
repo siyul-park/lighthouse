@@ -359,13 +359,6 @@ pub(crate) fn compare_versions(
     let (before, _) = overlay(session, Target::Document(old))?;
     match compare::changed(&before, candidate, &check.rule, ran) {
         Ok((changed, unfinished)) => {
-            // Something was compared, so the rule is not undecided.
-            if changed.iter().any(|c| c.subjects > 0)
-                && check.reason.take().is_some()
-                && check.verdict == CheckVerdict::Undecided
-            {
-                check.verdict = CheckVerdict::Independent;
-            }
             check.changed = changed;
             check.unfinished(unfinished);
         }
