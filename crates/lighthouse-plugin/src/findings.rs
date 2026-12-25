@@ -11,6 +11,7 @@
 
 use std::{
     any::Any,
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
     sync::{
@@ -198,10 +199,7 @@ struct Pulled<'g> {
 impl Queries for Pulled<'_> {
     fn pull(&self, kind: &str, key: &str) -> Result<Arc<dyn Any + Send + Sync>, PluginError> {
         if kind == PATHS {
-            return match self.graph.input(&lighthouse_model::ucm::PATHS, &()) {
-                Ok(paths) => Ok(Arc::new(paths.map(|paths| paths.as_ref().clone()))),
-                Err(e) => Err(PluginError::Failed(e.to_string())),
-            };
+            return pulled(self.graph.input(&lighthouse_model::ucm::PATHS, &()));
         }
         let set = [&PROJECT_STATE, &THIS_RUN]
             .into_iter()
@@ -212,16 +210,10 @@ impl Queries for Pulled<'_> {
             {
                 unkept.store(true, Ordering::Relaxed);
             }
-            return match self.graph.input(input, &()) {
-                Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
-                Err(e) => Err(PluginError::Failed(e.to_string())),
-            };
+            return pulled(self.graph.input(input, &()));
         }
         if kind == READS.name() {
-            return match self.graph.input(&READS, &key.to_owned()) {
-                Ok(state) => Ok(Arc::new(state.map(|state| state.as_ref().clone()))),
-                Err(e) => Err(PluginError::Failed(e.to_string())),
-            };
+            return pulled(self.graph.input(&READS, &key.to_owned()));
         }
         if kind != BATCHED {
             return self.inner.pull(kind, key);
@@ -326,7 +318,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
         let rule = checker_of(runtime, rule)?;
         let held = Held::default();
         let view = View::new(graph, &held)?;
-        let mut workspace = runtime.workspace.clone();
+        let mut workspace = Cow::Borrowed(&runtime.workspace);
         let mut batches = Vec::new();
         for key in keys {
             batches.push((
@@ -400,12 +392,12 @@ fn judged(
     } else {
         Batch::default()
     };
-    let mut workspace = judging.workspace.unwrap_or(&runtime.workspace).clone();
+    let mut workspace = Cow::Borrowed(judging.workspace.unwrap_or(&runtime.workspace));
     if !identity.is_empty()
         && !file.is_empty()
         && let Some(text) = (runtime.overlaid)(graph, file)?
     {
-        workspace.overlays.insert(file.into(), text);
+        workspace.to_mut().overlays.insert(file.into(), text);
     }
     let queries = queries_of(graph, runtime, Some(unkept));
     let notices = Notices::default();
@@ -440,6 +432,16 @@ fn judged(
     })
 }
 
+/// What an input holds, `None` when the run did not set it, as a rule pulls it.
+fn pulled<V: Clone + Send + Sync + 'static>(
+    value: Result<Option<Arc<V>>, Error>,
+) -> Result<Arc<dyn Any + Send + Sync>, PluginError> {
+    match value {
+        Ok(value) => Ok(Arc::new(value.map(|value| value.as_ref().clone()))),
+        Err(e) => Err(PluginError::Failed(e.to_string())),
+    }
+}
+
 fn findings(
     graph: &Graph,
     (rule, file, variant): &(String, String, String),
@@ -469,7 +471,7 @@ fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
     let runtime = Runtime::of(graph)?;
     let rule = checker_of(runtime, rule)?;
     let identity = tools(graph, rule)?;
-    let mut workspace = runtime.workspace.clone();
+    let mut workspace = Cow::Borrowed(&runtime.workspace);
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let paths = batch_paths(graph, (&config, &view), files, &mut workspace)?;
@@ -501,14 +503,14 @@ fn batch_paths(
     graph: &Graph,
     (config, view): (&CheckConfig, &View),
     files: &[String],
-    workspace: &mut Workspace,
+    workspace: &mut Cow<Workspace>,
 ) -> Result<Vec<PathBuf>, Error> {
     let runtime = Runtime::of(graph)?;
     let mut paths = Vec::new();
     for file in files {
         (runtime.text)(graph, file)?;
         if let Some(text) = (runtime.overlaid)(graph, file)? {
-            workspace.overlays.insert(file.into(), text);
+            workspace.to_mut().overlays.insert(file.into(), text);
         }
         paths.push(PathBuf::from(file));
     }

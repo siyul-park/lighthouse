@@ -6,7 +6,10 @@ use lighthouse_model::{Diagnostic, slashed, ucm::SymbolId};
 use lighthouse_plugin::AttributeSource;
 use serde_json::{Map, Value, json};
 
-use crate::{Error, engine::Input};
+use crate::{
+    Error,
+    engine::{Input, by_path},
+};
 
 /// What was known about the subject of each finding, frozen into the finding's
 /// record so a later review can snapshot it without reading the code again.
@@ -15,7 +18,7 @@ pub(crate) struct FindingAttributes<'a> {
     graph: &'a Graph,
     /// What measures the code.
     measuring: Option<&'a dyn AttributeSource>,
-    lines: BTreeMap<&'a Path, usize>,
+    inputs: BTreeMap<&'a Path, &'a Input>,
 }
 
 impl<'a> FindingAttributes<'a> {
@@ -24,15 +27,11 @@ impl<'a> FindingAttributes<'a> {
         measuring: Option<&'a dyn AttributeSource>,
         inputs: &'a [Input],
     ) -> Self {
-        let lines = inputs
-            .iter()
-            .map(|i| (i.file.path.as_path(), i.text.lines().count()))
-            .collect();
         Self {
             project,
             graph,
             measuring,
-            lines,
+            inputs: by_path(inputs),
         }
     }
 
@@ -62,7 +61,7 @@ impl<'a> FindingAttributes<'a> {
         let record = self.project.file(file);
         Ok(json!({
             "path": slashed(file),
-            "lines": self.lines.get(file),
+            "lines": self.inputs.get(file).map(|input| input.text.lines().count()),
             "symbols": symbols.len(),
             "functions": functions,
             "test": record.map(|f| f.test),

@@ -77,11 +77,10 @@ impl Engine {
         inputs
     }
 
-    /// Whether a listed language claims the file at `rel`.
-    pub(super) fn claimed(&self, rel: &Path) -> bool {
-        self.providers
-            .iter()
-            .any(|&i| self.languages[i].claims(rel))
+    /// The first listed language that claims the file at `rel`.
+    pub(super) fn claimant(&self, rel: &Path) -> Option<usize> {
+        let claims = |i: &&usize| self.languages[**i].claims(rel);
+        self.providers.iter().find(claims).copied()
     }
 
     /// The input of one file if a listed language claims it, from its overlay
@@ -93,10 +92,7 @@ impl Engine {
         attributes: &GitAttributes,
         overlays: &Overlays,
     ) -> Option<Result<Input, Skipped>> {
-        let &language = self
-            .providers
-            .iter()
-            .find(|&&i| self.languages[i].claims(rel))?;
+        let language = self.claimant(rel)?;
         let text = match (overlays.get(rel), &content.readable) {
             (Some(text), _) => Text::held(text.clone()),
             (None, Readable::Text) => Text::at(self.ws.root.join(rel)),
@@ -139,10 +135,7 @@ impl Engine {
     /// The id of the language that claims the project-relative file at
     /// `rel`, as a run reads it; `None` when no provider does.
     pub fn language_of(&self, rel: &Path) -> Option<&str> {
-        let &language = self
-            .providers
-            .iter()
-            .find(|&&i| self.languages[i].claims(rel))?;
+        let language = self.claimant(rel)?;
         Some(self.provider(language).manifest().id.as_str())
     }
 

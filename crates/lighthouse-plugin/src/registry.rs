@@ -49,12 +49,10 @@ impl Registry {
         let id = manifest.id.as_str();
         let own = |model: &str| model == id;
         let qualified = |item: &str| plugin_of(item) == id && item.contains('/');
-        let mut seen = BTreeSet::new();
         claim(
             models.iter().map(|m| m.manifest().id.as_str()),
             own,
             |m| self.models.contains_key(m),
-            &mut BTreeSet::new(),
             id,
         )?;
         self.check_languages(&languages)?;
@@ -62,14 +60,12 @@ impl Registry {
             rules.iter().map(|r| r.manifest().id.as_str()),
             qualified,
             |r| self.checkers.contains_key(r),
-            &mut seen,
             id,
         )?;
         claim(
             fixers.iter().map(|f| f.manifest().id.as_str()),
             qualified,
             |f| self.fixers.contains_key(f),
-            &mut BTreeSet::new(),
             id,
         )?;
 
@@ -294,14 +290,14 @@ pub fn plugin_of(id: &str) -> &str {
 }
 
 /// Every id a plugin contributes is named as `named` demands, and neither
-/// `taken` already nor repeated in `seen`.
+/// `taken` already nor repeated.
 fn claim<'a>(
     ids: impl Iterator<Item = &'a str>,
     named: impl Fn(&str) -> bool,
     taken: impl Fn(&str) -> bool,
-    seen: &mut BTreeSet<&'a str>,
     plugin: &str,
 ) -> Result<(), Error> {
+    let mut seen = BTreeSet::new();
     for id in ids {
         if !named(id) {
             return Err(Error::Prefix {
