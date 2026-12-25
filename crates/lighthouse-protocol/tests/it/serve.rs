@@ -50,7 +50,7 @@ fn initialize_params() -> Value {
 }
 
 fn index_params() -> Value {
-    json!({ "project": { "root": "/p" }, "language": "x", "units": [] })
+    json!({ "project": { "root": "/p" }, "units": [] })
 }
 
 #[test]

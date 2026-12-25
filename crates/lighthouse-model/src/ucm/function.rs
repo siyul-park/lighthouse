@@ -17,8 +17,6 @@ pub struct FunctionSummary {
     pub top_level: u32,
     pub params: u32,
     pub returns: u32,
-    /// Leaf tokens of the body.
-    pub tokens: u32,
     /// Control-flow constructs in source order.
     pub flow: Vec<Flow>,
     /// The body is a single call that passes the receiver and every parameter

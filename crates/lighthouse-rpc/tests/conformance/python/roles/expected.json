@@ -23,7 +23,6 @@
           },
           "statements": 1,
           "symbol": "test_roles::assert_positive#function",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -39,7 +38,6 @@
           },
           "statements": 1,
           "symbol": "test_roles::make_sample#function",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -55,7 +53,6 @@
           },
           "statements": 1,
           "symbol": "test_roles::sample#function",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -70,7 +67,6 @@
           },
           "statements": 1,
           "symbol": "test_roles::test_it#test",
-          "tokens": 6,
           "topLevel": 1
         }
       ],

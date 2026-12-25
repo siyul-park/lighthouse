@@ -9,7 +9,6 @@
         {
           "statements": 0,
           "symbol": "other::B#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -74,7 +73,6 @@
         {
           "statements": 0,
           "symbol": "pkg::A#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

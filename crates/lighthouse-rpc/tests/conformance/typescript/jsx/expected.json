@@ -33,7 +33,6 @@
           },
           "statements": 1,
           "symbol": "src/view::Greeting#function",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -48,7 +47,6 @@
           },
           "statements": 1,
           "symbol": "src/view::Page::render#method",
-          "tokens": 30,
           "topLevel": 1
         }
       ],

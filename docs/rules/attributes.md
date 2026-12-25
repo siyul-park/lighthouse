@@ -10,7 +10,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `blocks` | native | observation | `{"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Constant declarations and Variable declarations | 1 | lang-go |
 | `comments` | native | observation | `{"items":{"$ref":"#/$defs/comment"},"type":"array"}` | all |  | go/ast, File.Comments | 2 | host |
-| `directives` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `edition` | native | observation | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
 | `functions` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
@@ -27,7 +26,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and `keys`, the named types it declares, has or asserts).
 - `comments`: the comments of the file
-- `directives`: the suppression directives of the file, judged after the rules
 - `edition`: The edition of the crate that contains the file, as Cargo resolves it.
 - `functions`: the number of functions and methods
 - `generated`: whether the file is generated
@@ -218,7 +216,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
 | `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
-| `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
 | `top_level_statements` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
 - `body`: the range of the body of a function, method or test, delimiters included, as the parser states it, the end exclusive; a body without delimiters is the range of its statements or expression. Null without a body
@@ -227,7 +224,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `max_nesting`: the deepest nesting level of the body, a flat body being 0; the body of a closure is one level deeper
 - `statements`: the number of statements in the body, case clauses counted as statements
-- `tokens`: the number of leaf tokens of the body
 - `top_level_statements`: the statements at the top level of the body
 
 ## comment

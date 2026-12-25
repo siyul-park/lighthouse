@@ -19,7 +19,7 @@ mod metrics;
 mod names;
 mod spans;
 
-use metrics::{Metrics, token_count};
+use metrics::Metrics;
 pub(super) use names::{external_module, function_catalog};
 use names::{external_symbol, library_target, standard_target};
 use spans::{call_span, expr_span, field_span};
@@ -106,7 +106,6 @@ impl<'a> Analysis<'a> {
         let scopes = self.effective(scope);
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
-            token_count(mapped.text),
             self.forwards_to(program, from, (doc_id, &scopes)),
         );
         summary.signature.results[0].text = metrics::result_type(program.expression()).to_owned();

@@ -24,7 +24,6 @@
           },
           "statements": 1,
           "symbol": "calls::Counter::new#method",
-          "tokens": 17,
           "topLevel": 1
         },
         {
@@ -39,7 +38,6 @@
           },
           "statements": 2,
           "symbol": "calls::Counter::bump#method",
-          "tokens": 13,
           "topLevel": 2
         },
         {
@@ -54,7 +52,6 @@
           },
           "statements": 1,
           "symbol": "calls::Counter::double#method",
-          "tokens": 12,
           "topLevel": 1
         },
         {
@@ -75,7 +72,6 @@
           },
           "statements": 1,
           "symbol": "calls::Counter::load#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -95,7 +91,6 @@
           },
           "statements": 1,
           "symbol": "calls::Counter::read#method",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -116,7 +111,6 @@
           },
           "statements": 1,
           "symbol": "calls::Counter::get#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -136,7 +130,6 @@
           },
           "statements": 1,
           "symbol": "calls::helper#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -157,7 +150,6 @@
           },
           "statements": 1,
           "symbol": "calls::wrapper#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -177,7 +169,6 @@
           },
           "statements": 1,
           "symbol": "calls::apply#function",
-          "tokens": 16,
           "topLevel": 1
         },
         {
@@ -192,7 +183,6 @@
           },
           "statements": 1,
           "symbol": "calls::unknown#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -210,7 +200,6 @@
           },
           "statements": 2,
           "symbol": "calls::literal#function",
-          "tokens": 22,
           "topLevel": 2
         },
         {
@@ -225,7 +214,6 @@
           },
           "statements": 1,
           "symbol": "calls::map#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -247,7 +235,6 @@
           },
           "statements": 1,
           "symbol": "calls::typed#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -262,7 +249,6 @@
           },
           "statements": 3,
           "symbol": "calls::chain#function",
-          "tokens": 21,
           "topLevel": 3
         },
         {
@@ -294,7 +280,6 @@
           },
           "statements": 9,
           "symbol": "calls::outside#function",
-          "tokens": 80,
           "topLevel": 8
         },
         {
@@ -315,7 +300,6 @@
           },
           "statements": 2,
           "symbol": "calls::arguments#function",
-          "tokens": 27,
           "topLevel": 2
         },
         {
@@ -335,7 +319,6 @@
           },
           "statements": 1,
           "symbol": "calls/math::square#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],

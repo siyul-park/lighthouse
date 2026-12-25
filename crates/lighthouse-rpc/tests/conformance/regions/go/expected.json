@@ -115,7 +115,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/crlf.md.2::Sample::Do#method",
-          "tokens": 17,
           "top_level": 1
         }
       ],
@@ -672,7 +671,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.1::main#function",
-          "tokens": 8,
           "top_level": 1
         },
         {
@@ -689,7 +687,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.3::Sample::Do#method",
-          "tokens": 17,
           "top_level": 1
         },
         {
@@ -706,7 +703,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.4::F#function",
-          "tokens": 8,
           "top_level": 1
         },
         {
@@ -723,7 +719,6 @@
           },
           "statements": 0,
           "symbol": "docs/.lighthouse-snippets/guide.md.5::init:snippet.go:1#function",
-          "tokens": 2,
           "top_level": 0
         },
         {
@@ -740,7 +735,6 @@
           },
           "statements": 0,
           "symbol": "docs/.lighthouse-snippets/guide.md.9::f#function",
-          "tokens": 2,
           "top_level": 0
         },
         {
@@ -757,7 +751,6 @@
           },
           "statements": 0,
           "symbol": "docs/.lighthouse-snippets/guide.md.12::Quoted#function",
-          "tokens": 2,
           "top_level": 0
         }
       ],
@@ -2023,7 +2016,6 @@
           },
           "statements": 1,
           "symbol": ".::extra#function",
-          "tokens": 5,
           "top_level": 1
         },
         {
@@ -2040,7 +2032,6 @@
           },
           "statements": 1,
           "symbol": ".::T::M#method",
-          "tokens": 5,
           "top_level": 1
         }
       ],
@@ -2285,7 +2276,6 @@
           },
           "statements": 2,
           "symbol": "tests/.lighthouse-snippets/guide.md.1::TestHello#function",
-          "tokens": 17,
           "top_level": 1
         }
       ],

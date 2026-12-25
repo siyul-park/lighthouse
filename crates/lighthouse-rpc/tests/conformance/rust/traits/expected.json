@@ -42,7 +42,6 @@
           },
           "statements": 1,
           "symbol": "traits::Shape::describe#method",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -58,7 +57,6 @@
           },
           "statements": 1,
           "symbol": "traits::Circle::Shape::area#method",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -80,7 +78,6 @@
           },
           "statements": 1,
           "symbol": "traits::show#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -102,7 +99,6 @@
           },
           "statements": 1,
           "symbol": "traits::show_impl#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -124,7 +120,6 @@
           },
           "statements": 1,
           "symbol": "traits::show_generic#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -146,7 +141,6 @@
           },
           "statements": 1,
           "symbol": "traits::show_where#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -169,7 +163,6 @@
           },
           "statements": 1,
           "symbol": "traits::show_path#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -184,7 +177,6 @@
           },
           "statements": 1,
           "symbol": "traits::Holder::area#method",
-          "tokens": 9,
           "topLevel": 1
         }
       ],

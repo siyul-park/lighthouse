@@ -21,7 +21,6 @@
           },
           "statements": 1,
           "symbol": "src/merge::Account::make#function",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -50,7 +49,6 @@
           },
           "statements": 1,
           "symbol": "src/merge::Level::parse#function",
-          "tokens": 15,
           "topLevel": 1
         },
         {
@@ -65,7 +63,6 @@
           },
           "statements": 1,
           "symbol": "src/merge::counter#function",
-          "tokens": 8,
           "topLevel": 1
         }
       ],

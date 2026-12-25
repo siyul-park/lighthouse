@@ -21,7 +21,6 @@
           },
           "statements": 1,
           "symbol": "macros::helper#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -36,7 +35,6 @@
           },
           "statements": 1,
           "symbol": "macros::other#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -51,7 +49,6 @@
           },
           "statements": 1,
           "symbol": "macros::hidden#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -66,7 +63,6 @@
           },
           "statements": 4,
           "symbol": "macros::std_macros#function",
-          "tokens": 42,
           "topLevel": 4
         },
         {
@@ -81,26 +77,22 @@
           },
           "statements": 1,
           "symbol": "macros::user_macro#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "macros::unreadable_macro#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "macros::attributed#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "forwardsTo": "macros::helper#function",
           "statements": 1,
           "symbol": "macros::entry#function",
-          "tokens": 6,
           "topLevel": 1
         }
       ],

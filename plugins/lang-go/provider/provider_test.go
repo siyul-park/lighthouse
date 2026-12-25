@@ -107,11 +107,10 @@ func TestProviderIndex(t *testing.T) {
 			files := goFiles(t, root)
 			for variant, options := range variants(t, dir) {
 				result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-					Project:  sdk.ProjectRef{Root: root},
-					Language: "go",
-					Units:    oneUnit(files),
-					Files:    filesOf(files),
-					Context:  sdk.Context{Options: options},
+					Project: sdk.ProjectRef{Root: root},
+					Units:   oneUnit(files),
+					Files:   filesOf(files),
+					Context: sdk.Context{Options: options},
 				})
 				require.NoError(t, err, "%s/%s", filepath.Base(dir), variant)
 				assertValid(t, schema, result, filepath.Base(dir)+"/"+variant+" index result")
@@ -125,10 +124,9 @@ func TestProviderIndex(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte("package p\n\nfunc Run() {}\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit([]sdk.FileRef{{Path: "p.go"}}),
-			Files:    filesOf([]sdk.FileRef{{Path: "p.go"}}),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit([]sdk.FileRef{{Path: "p.go"}}),
+			Files:   filesOf([]sdk.FileRef{{Path: "p.go"}}),
 		})
 
 		require.NoError(t, err)
@@ -147,10 +145,9 @@ func TestProviderIndex(t *testing.T) {
 			"package p\r\n\r\n/* é\r\n\r\n*/\r\nfunc a() {}\r\n\r\n// x\ry\r\nfunc b() {}\r\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit([]sdk.FileRef{{Path: "p.go"}}),
-			Files:    filesOf([]sdk.FileRef{{Path: "p.go"}}),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit([]sdk.FileRef{{Path: "p.go"}}),
+			Files:   filesOf([]sdk.FileRef{{Path: "p.go"}}),
 		})
 
 		require.NoError(t, err)
@@ -169,10 +166,9 @@ func TestProviderIndex(t *testing.T) {
 		files := []sdk.FileRef{{Path: "bad.go"}, {Path: "empty.go"}, {Path: "good.go"}}
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(files),
-			Files:    filesOf(files),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(files),
+			Files:   filesOf(files),
 		})
 
 		require.NoError(t, err)
@@ -209,10 +205,9 @@ func helper(t *testing.T)             {}
 		g := provider.New("lang-go", "test")
 
 		result, err := indexOf(g, sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit([]sdk.FileRef{{Path: "p_test.go"}, {Path: "p.go"}}),
-			Files:    filesOf([]sdk.FileRef{{Path: "p_test.go"}, {Path: "p.go"}}),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit([]sdk.FileRef{{Path: "p_test.go"}, {Path: "p.go"}}),
+			Files:   filesOf([]sdk.FileRef{{Path: "p_test.go"}, {Path: "p.go"}}),
 		})
 
 		require.NoError(t, err)
@@ -242,10 +237,9 @@ func helper(t *testing.T)             {}
 				"func use(t *T) {\n\trun()\n\tcount = 1\n\tcount++\n\t_ = count\n\tt.n = 2\n\t_ = errors.New(\"x\")\n\tlocal.Local()\n\t_ = T{}\n}\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(goFiles(t, root)),
-			Files:    filesOf(goFiles(t, root)),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(goFiles(t, root)),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)
@@ -274,10 +268,9 @@ func helper(t *testing.T)             {}
 			"package p\n\nfunc run() {}\n\nfunc use() {\n\trun()\n\trun()\n\tprintln()\n}\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(goFiles(t, root)),
-			Files:    filesOf(goFiles(t, root)),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(goFiles(t, root)),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)
@@ -304,10 +297,9 @@ func helper(t *testing.T)             {}
 				"func use(s *S, b *strings.Builder, f func()) {\n\ts.Lock()\n\tb.WriteString(fmt.Sprint(len(\"x\")))\n\tf()\n\tpanic(\"p\")\n}\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(goFiles(t, root)),
-			Files:    filesOf(goFiles(t, root)),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(goFiles(t, root)),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)
@@ -336,10 +328,9 @@ func helper(t *testing.T)             {}
 			"package p\n\nfunc run() {}\n\nfunc build() int { return 1 }\n\nvar handlers = map[string]func(){\"a\": run}\n\nvar size = build()\n"), 0o644))
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(goFiles(t, root)),
-			Files:    filesOf(goFiles(t, root)),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(goFiles(t, root)),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)
@@ -385,10 +376,9 @@ func helper(t *testing.T)             {}
 		t.Setenv("GOROOT", "")
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    oneUnit(goFiles(t, root)),
-			Files:    filesOf(goFiles(t, root)),
+			Project: sdk.ProjectRef{Root: root},
+			Units:   oneUnit(goFiles(t, root)),
+			Files:   filesOf(goFiles(t, root)),
 		})
 
 		require.NoError(t, err)
@@ -495,11 +485,10 @@ func indexWith(t *testing.T, g *provider.Provider, root string, options map[stri
 	}
 	files := hashedGoFiles(t, root)
 	result, err := indexOf(g, sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    oneUnit(files),
-		Files:    filesOf(files),
-		Context:  sdk.Context{Options: options},
+		Project: sdk.ProjectRef{Root: root},
+		Units:   oneUnit(files),
+		Files:   filesOf(files),
+		Context: sdk.Context{Options: options},
 	})
 	require.NoError(t, err)
 	result.Units = nil
@@ -528,10 +517,9 @@ func TestArgumentsOfCalls(t *testing.T) {
 			"\teach(rows)(name, func() {})\n\tprintln(x, \"a\", name)\n}\n"), 0o644))
 
 	result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    oneUnit(goFiles(t, root)),
-		Files:    filesOf(goFiles(t, root)),
+		Project: sdk.ProjectRef{Root: root},
+		Units:   oneUnit(goFiles(t, root)),
+		Files:   filesOf(goFiles(t, root)),
 	})
 
 	require.NoError(t, err)

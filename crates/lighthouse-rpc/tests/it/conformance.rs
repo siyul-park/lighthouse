@@ -252,7 +252,6 @@ fn index_overlaid(
         project: wire::ProjectRef {
             root: root.to_string_lossy().into_owned(),
         },
-        language: language.to_owned(),
         units: vec![unit_of(files, "unused")],
         files: files.to_vec(),
         tests: tests_of(language, files),
@@ -539,7 +538,6 @@ fn framing_survives_bodies_larger_than_one_read_and_mixed_case_headers() {
             project: wire::ProjectRef {
                 root: root.to_string_lossy().into_owned(),
             },
-            language: lang.id.to_owned(),
             units: vec![unit_of(&files, "0")],
             files: files.clone(),
             tests: Vec::new(),

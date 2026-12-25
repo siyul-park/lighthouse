@@ -29,7 +29,6 @@
           },
           "statements": 1,
           "symbol": "scopes::helper#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -50,7 +49,6 @@
           },
           "statements": 13,
           "symbol": "scopes::outer#function",
-          "tokens": 67,
           "topLevel": 7
         },
         {
@@ -65,7 +63,6 @@
           },
           "statements": 3,
           "symbol": "scopes::bump#function",
-          "tokens": 9,
           "topLevel": 3
         },
         {
@@ -80,7 +77,6 @@
           },
           "statements": 1,
           "symbol": "scopes::Holder::method#method",
-          "tokens": 15,
           "topLevel": 1
         }
       ],

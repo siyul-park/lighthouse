@@ -229,15 +229,6 @@ impl Comments {
         }
     }
 
-    /// The same syntax, with the text that is written before a directive.
-    #[must_use]
-    pub fn with_directive(self, directive: &str) -> Self {
-        Self {
-            directive: Some(directive.to_owned()),
-            ..self
-        }
-    }
-
     /// The comment that holds `directive` (text that starts with
     /// `lighthouse:`) as the host writes it: the declared prefix, or the line
     /// token and a space, or else a block comment around it. `None` when the
@@ -362,8 +353,6 @@ impl Default for TestNaming {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct IndexParams {
     pub project: ProjectRef,
-    /// Registered provider key for this invocation.
-    pub language: String,
     /// Sorted by id.
     pub units: Vec<UnitRef>,
     /// Every file of the language that the project holds, sorted: what the
@@ -891,8 +880,6 @@ pub struct FunctionSummary {
     pub params: u32,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub returns: u32,
-    /// Leaf tokens of the body.
-    pub tokens: u32,
     /// Control-flow constructs in source order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flow: Vec<Flow>,

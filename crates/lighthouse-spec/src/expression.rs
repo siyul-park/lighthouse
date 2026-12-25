@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use cel::common::ast::{EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue};
 
-use crate::{Env, Origin, Origins, is_root, origin::is_keyed, rooted_in};
+use crate::{Env, Origin, Origins, is_root, origin::is_keyed, origin::rooted_in};
 
 /// The value a check judges: the selected subject, whatever its kind.
 pub const OBJECT: &str = "object";

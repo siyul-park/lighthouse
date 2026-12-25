@@ -44,7 +44,6 @@ fn function(name: &str, file: &str, result: &str) -> (Symbol, Place, FunctionSum
         top_level: 0,
         params: 0,
         returns: 1,
-        tokens: 0,
         flow: Vec::new(),
         forwards_to: None,
         signature: Signature {

@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Required, TypedDict
 
-PROTOCOL_VERSION = "0.23"
+PROTOCOL_VERSION = "0.24"
 
 
 Implementation = TypedDict(
@@ -239,7 +239,6 @@ IndexParams = TypedDict(
     {
         "context": Context,
         "files": list[str],
-        "language": Required[str],
         "project": Required[ProjectRef],
         "tests": list[str],
         "units": Required[list[UnitRef]],
@@ -387,7 +386,6 @@ FunctionSummary = TypedDict(
         "signature": Signature,
         "statements": Required[int],
         "symbol": Required[str],
-        "tokens": Required[int],
         "topLevel": Required[int],
     },
     total=False,

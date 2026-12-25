@@ -12,7 +12,6 @@
         {
           "statements": 3,
           "symbol": "app[bin:app]::main#function",
-          "tokens": 27,
           "topLevel": 3
         }
       ],
@@ -174,7 +173,6 @@
           },
           "statements": 1,
           "symbol": "core_lib::Thing::size#method",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -192,7 +190,6 @@
           },
           "statements": 1,
           "symbol": "core_lib::make#function",
-          "tokens": 3,
           "topLevel": 1
         }
       ],

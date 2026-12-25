@@ -267,7 +267,6 @@
           },
           "statements": 1,
           "symbol": ".::Service::Run#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -282,7 +281,6 @@
           },
           "statements": 1,
           "symbol": ".::helper#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],

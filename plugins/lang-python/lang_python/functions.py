@@ -4,7 +4,6 @@ import ast
 
 from lang_python.symbols import FUNCTION_NODES, Decl, dotted, has_decorator, is_dunder
 from lang_python.project import DeclVal, Model, ParsedFile, Resolver, Scope, has_name, resolver_of, unwrap_annotation
-from lang_python.extent import start_of
 from lang_python.visibility import Reach
 from lang_python.flow import FlowWalker
 from lang_python.sdk.wire import FunctionSummary, Signature, TypeRef
@@ -188,7 +187,6 @@ class Functions:
             "symbol": decl.id,
             "statements": walker.count,
             "topLevel": 1 if isinstance(node, ast.Lambda) else len(statements),
-            "tokens": self._token_count(node, statements),
         }
         if walker.deepest:
             summary["maxNesting"] = walker.deepest
@@ -209,18 +207,6 @@ class Functions:
         if self.types.constructs(decl, self.resolver, self.module_scope):
             summary["constructs"] = True
         return summary
-
-    def _token_count(self, node: ast.AST, statements: list[ast.stmt]) -> int:
-        tokens = self.parsed.tokens
-        if isinstance(node, ast.Lambda):
-            return tokens.count(
-                (node.body.lineno, node.body.col_offset), (node.body.end_lineno, node.body.end_col_offset)
-            )
-        if not statements:
-            return 0
-        line, col = start_of(statements[0], self.parsed.lines)
-        last = statements[-1]
-        return tokens.count((line, col), (last.end_lineno, last.end_col_offset))
 
     def _target(self, expr: ast.expr, scope: Scope) -> str | None:
         """The project declaration a name stands for, else the name as written, its parts joined by `::`."""

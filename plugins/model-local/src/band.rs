@@ -54,32 +54,6 @@ pub(crate) fn band(p: &[f64], rows: &[&Line], precision: f64) -> Band {
     }
 }
 
-/// The probability that a fail is given a higher probability than a pass,
-/// ties counting half; `None` when a class is missing.
-pub(crate) fn auroc(p: &[f64], rows: &[&Line]) -> Option<f64> {
-    let of = |label: f64| -> Vec<f64> {
-        p.iter()
-            .zip(rows)
-            .filter(|(_, r)| r.label == label)
-            .map(|(p, _)| *p)
-            .collect()
-    };
-    let (fails, passes) = (of(1.0), of(0.0));
-    if fails.is_empty() || passes.is_empty() {
-        return None;
-    }
-    let wins: f64 = fails
-        .iter()
-        .flat_map(|f| passes.iter().map(move |p| (f, p)))
-        .map(|(f, p)| match f.total_cmp(p) {
-            std::cmp::Ordering::Greater => 1.0,
-            std::cmp::Ordering::Equal => 0.5,
-            std::cmp::Ordering::Less => 0.0,
-        })
-        .sum();
-    Some(wins / (fails.len() * passes.len()) as f64)
-}
-
 /// `p` to four decimals.
 pub(crate) fn rounded(p: f64) -> f64 {
     (p * DECIMALS).round() / DECIMALS

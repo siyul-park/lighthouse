@@ -9,7 +9,6 @@
         {
           "statements": 0,
           "symbol": "src/shared::dynamic#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -103,7 +102,6 @@
           },
           "statements": 5,
           "symbol": "src/u::run#function",
-          "tokens": 27,
           "topLevel": 5
         }
       ],

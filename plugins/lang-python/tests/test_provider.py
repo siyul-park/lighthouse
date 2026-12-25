@@ -326,11 +326,6 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(found["m::A::m#method"]["params"], 1)
         self.assertEqual(found["m::A::s#method"]["params"], 1)
 
-    def test_tokens_do_not_depend_on_the_interpreter_for_fstrings(self):
-        source = 'def f(x):\n    return f"a{x}b{x!r}"\n'
-        summary = fragment(index({"m.py": source}), "m.py")["functions"][0]
-        self.assertEqual(summary["tokens"], 2)
-
 
 class TestCaseTests(unittest.TestCase):
     def test_pytest_and_unittest_cases(self):

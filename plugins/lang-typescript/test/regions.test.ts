@@ -56,7 +56,6 @@ function index(root: string, regions: FileRef[]): IndexResult {
   const provider = new Provider("lang-typescript", "0");
   return provider.index({
     project: { root },
-    language: "typescript",
     units: [...sources(root), { id: "#regions", files: regions }],
     files: sources(root).map((unit) => unit.id),
     context: { options: {} },

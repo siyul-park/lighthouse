@@ -34,7 +34,6 @@
           },
           "statements": 1,
           "symbol": ".::Greet#function",
-          "tokens": 6,
           "topLevel": 1
         }
       ],
@@ -133,7 +132,6 @@
           },
           "statements": 1,
           "symbol": ".::newFixture#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -154,7 +152,6 @@
           },
           "statements": 1,
           "symbol": ".::fixture::label#method",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -169,7 +166,6 @@
           },
           "statements": 1,
           "symbol": ".::TestGreet#test",
-          "tokens": 14,
           "topLevel": 1
         },
         {
@@ -185,7 +181,6 @@
           },
           "statements": 1,
           "symbol": ".::BenchmarkGreet#test",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -203,7 +198,6 @@
           },
           "statements": 1,
           "symbol": ".::check#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -229,7 +223,6 @@
           },
           "statements": 3,
           "symbol": ".::assertGreeting#function",
-          "tokens": 19,
           "topLevel": 2
         },
         {
@@ -244,7 +237,6 @@
           },
           "statements": 1,
           "symbol": ".::measure#function",
-          "tokens": 11,
           "topLevel": 1
         }
       ],

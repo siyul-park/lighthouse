@@ -9,13 +9,11 @@
         {
           "statements": 2,
           "symbol": "app::app::init#method",
-          "tokens": 14,
           "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "app::app::defaults#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -37,7 +35,6 @@
           },
           "statements": 1,
           "symbol": "app::app::path#method",
-          "tokens": 21,
           "topLevel": 1
         }
       ],
@@ -278,7 +275,6 @@
           },
           "statements": 1,
           "symbol": "lib::lib#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -427,7 +423,6 @@
           },
           "statements": 1,
           "symbol": "run::usedAtLoad#function",
-          "tokens": 12,
           "topLevel": 1
         },
         {
@@ -442,7 +437,6 @@
           },
           "statements": 1,
           "symbol": "run::neverUsed#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],
@@ -661,7 +655,6 @@
           "maxNesting": 1,
           "statements": 2,
           "symbol": "run.test::run#test",
-          "tokens": 20,
           "topLevel": 1
         }
       ],

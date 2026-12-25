@@ -100,7 +100,6 @@
           },
           "statements": 33,
           "symbol": "src/flow::shapes#function",
-          "tokens": 241,
           "topLevel": 11
         },
         {
@@ -128,7 +127,6 @@
           },
           "statements": 7,
           "symbol": "src/flow::pick#function",
-          "tokens": 25,
           "topLevel": 1
         },
         {
@@ -158,7 +156,6 @@
           },
           "statements": 1,
           "symbol": "src/flow::fact#function",
-          "tokens": 18,
           "topLevel": 1
         },
         {
@@ -178,7 +175,6 @@
           },
           "statements": 1,
           "symbol": "src/flow::arrow#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -259,7 +255,6 @@
           },
           "statements": 12,
           "symbol": "src/flow::branches#function",
-          "tokens": 108,
           "topLevel": 2
         }
       ],

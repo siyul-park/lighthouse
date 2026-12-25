@@ -9,7 +9,6 @@
         {
           "statements": 0,
           "symbol": ".::Root#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -63,7 +62,6 @@
         {
           "statements": 0,
           "symbol": "tools::Tool#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

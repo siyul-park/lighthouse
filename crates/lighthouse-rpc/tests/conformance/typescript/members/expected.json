@@ -23,13 +23,11 @@
           },
           "statements": 1,
           "symbol": "src/m::Handler::handle#method",
-          "tokens": 1,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "src/m::Handler::callback#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -45,7 +43,6 @@
           },
           "statements": 0,
           "symbol": "src/m::Box::constructor#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -60,7 +57,6 @@
           },
           "statements": 1,
           "symbol": "src/m::Box::get#method",
-          "tokens": 7,
           "topLevel": 1
         }
       ],

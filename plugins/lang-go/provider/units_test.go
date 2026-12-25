@@ -187,10 +187,9 @@ func TestProviderUnits(t *testing.T) {
 		var alone []sdk.UnitResult
 		for _, unit := range unitRefs(t, root) {
 			result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-				Project:  sdk.ProjectRef{Root: root},
-				Language: "go",
-				Units:    []sdk.UnitRef{unit},
-				Files:    projectFiles(t, root),
+				Project: sdk.ProjectRef{Root: root},
+				Units:   []sdk.UnitRef{unit},
+				Files:   projectFiles(t, root),
 			})
 			require.NoError(t, err)
 			alone = append(alone, result.Units...)
@@ -206,10 +205,9 @@ func TestProviderUnits(t *testing.T) {
 		for _, unit := range unitRefs(t, root) {
 			g := provider.New("lang-go", "test")
 			_, err := g.Index(sdk.IndexParams{
-				Project:  sdk.ProjectRef{Root: root},
-				Language: "go",
-				Units:    []sdk.UnitRef{unit},
-				Files:    projectFiles(t, root),
+				Project: sdk.ProjectRef{Root: root},
+				Units:   []sdk.UnitRef{unit},
+				Files:   projectFiles(t, root),
 			})
 			require.NoError(t, err)
 			packages[unit.ID] = g.Stats().Packages
@@ -229,11 +227,10 @@ func TestProviderUnits(t *testing.T) {
 		require.Greater(t, len(units), 1)
 		gaps := func(asked []sdk.UnitRef) map[sdk.Incomplete]int {
 			result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-				Project:  sdk.ProjectRef{Root: root},
-				Language: "go",
-				Units:    asked,
-				Files:    projectFiles(t, root),
-				Context:  sdk.Context{Options: map[string]json.RawMessage{"go": options}},
+				Project: sdk.ProjectRef{Root: root},
+				Units:   asked,
+				Files:   projectFiles(t, root),
+				Context: sdk.Context{Options: map[string]json.RawMessage{"go": options}},
 			})
 			require.NoError(t, err)
 			require.Empty(t, result.Incomplete, "a gap of no unit is an answer the host cannot keep")
@@ -273,11 +270,10 @@ func TestProviderUnits(t *testing.T) {
 		require.NoError(t, err)
 
 		result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    unitRefs(t, root),
-			Files:    projectFiles(t, root),
-			Context:  sdk.Context{Options: map[string]json.RawMessage{"go": options}},
+			Project: sdk.ProjectRef{Root: root},
+			Units:   unitRefs(t, root),
+			Files:   projectFiles(t, root),
+			Context: sdk.Context{Options: map[string]json.RawMessage{"go": options}},
 		})
 
 		require.NoError(t, err)
@@ -392,10 +388,9 @@ func TestProviderStatesUnlistedReads(t *testing.T) {
 func unitsAt(t *testing.T, root string) []sdk.UnitResult {
 	t.Helper()
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    unitRefs(t, root),
-		Files:    projectFiles(t, root),
+		Project: sdk.ProjectRef{Root: root},
+		Units:   unitRefs(t, root),
+		Files:   projectFiles(t, root),
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.Incomplete)
@@ -412,10 +407,9 @@ func unitsListing(t *testing.T, root string, listed ...string) []sdk.UnitResult 
 	}
 	units = slices.DeleteFunc(units, func(u sdk.UnitRef) bool { return len(u.Files) == 0 })
 	result, err := provider.New("lang-go", "test").Index(sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    units,
-		Files:    slices.DeleteFunc(projectFiles(t, root), func(p string) bool { return !keep(p) }),
+		Project: sdk.ProjectRef{Root: root},
+		Units:   units,
+		Files:   slices.DeleteFunc(projectFiles(t, root), func(p string) bool { return !keep(p) }),
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.Incomplete)

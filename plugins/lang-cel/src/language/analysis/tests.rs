@@ -76,13 +76,6 @@ fn a_site_after_non_ascii_text_stays_on_its_bytes() {
 }
 
 #[test]
-fn tokens_are_counted_by_characters() {
-    assert_eq!(metrics::token_count("é + 'ü'"), 3);
-    assert_eq!(metrics::token_count("a && b == 'x y'"), 5);
-    assert_eq!(metrics::token_count("  "), 0);
-}
-
-#[test]
 fn the_namespaces_of_the_tables_are_those_of_the_environment() {
     let cel = lighthouse_spec::Env::standard().unwrap();
     for namespace in names::namespaces() {

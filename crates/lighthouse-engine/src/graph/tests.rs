@@ -131,7 +131,6 @@ fn summary(symbol: SymbolId, statements: u32) -> FunctionSummary {
         top_level: 1,
         params: 0,
         returns: 0,
-        tokens: 3,
         flow: Vec::new(),
         forwards_to: None,
         signature: Default::default(),

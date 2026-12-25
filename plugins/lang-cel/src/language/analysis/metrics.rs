@@ -110,12 +110,7 @@ impl Metrics {
         self.walk(&comp.result, nesting, None);
     }
 
-    pub(super) fn summary(
-        self,
-        symbol: SymbolId,
-        tokens: u32,
-        forwards_to: Option<Target>,
-    ) -> FunctionSummary {
+    pub(super) fn summary(self, symbol: SymbolId, forwards_to: Option<Target>) -> FunctionSummary {
         FunctionSummary {
             symbol,
             max_nesting: self.max_nesting,
@@ -123,7 +118,6 @@ impl Metrics {
             top_level: 1,
             params: 0,
             returns: 1,
-            tokens,
             flow: self.flow,
             forwards_to,
             signature: Signature {
@@ -138,50 +132,6 @@ impl Metrics {
             constructs: false,
         }
     }
-}
-
-/// How many tokens the source has: words, quoted strings, two-character
-/// operators and single characters, whatever their encoding.
-pub(super) fn token_count(source: &str) -> u32 {
-    let chars: Vec<char> = source.chars().collect();
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let mut at = 0;
-    let mut count = 0u32;
-    while at < chars.len() {
-        let c = chars[at];
-        if c.is_whitespace() {
-            at += 1;
-            continue;
-        }
-        count += 1;
-        if c == '\'' || c == '"' {
-            at += 1;
-            while at < chars.len() {
-                if chars[at] == '\\' {
-                    at = (at + 2).min(chars.len());
-                } else if chars[at] == c {
-                    at += 1;
-                    break;
-                } else {
-                    at += 1;
-                }
-            }
-        } else if word(c) {
-            at += 1;
-            while at < chars.len() && word(chars[at]) {
-                at += 1;
-            }
-        } else if let Some(next) = chars.get(at + 1)
-            && ["&&", "||", "==", "!=", "<=", ">=", "??", "?."]
-                .iter()
-                .any(|pair| pair.chars().eq([c, *next]))
-        {
-            at += 2;
-        } else {
-            at += 1;
-        }
-    }
-    count
 }
 
 /// The type of an expression where its form fixes it, else `dyn`: a boolean

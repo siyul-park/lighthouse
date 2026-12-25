@@ -64,7 +64,6 @@
           },
           "statements": 1,
           "symbol": ".::Custom::Error#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -110,7 +109,6 @@
           },
           "statements": 1,
           "symbol": ".::Custom::Is#method",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -133,7 +131,6 @@
           },
           "statements": 1,
           "symbol": ".::Fetch#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -162,7 +159,6 @@
           },
           "statements": 1,
           "symbol": ".::Open#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -189,7 +185,6 @@
           },
           "statements": 3,
           "symbol": ".::Must#function",
-          "tokens": 14,
           "topLevel": 2
         },
         {
@@ -229,7 +224,6 @@
           },
           "statements": 1,
           "symbol": ".::Compare#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -249,7 +243,6 @@
           },
           "statements": 1,
           "symbol": ".::NotNil#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -289,7 +282,6 @@
           },
           "statements": 1,
           "symbol": ".::AtEnd#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -325,7 +317,6 @@
           },
           "statements": 1,
           "symbol": ".::Wrapped#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -361,7 +352,6 @@
           },
           "statements": 1,
           "symbol": ".::Wrapping#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -381,7 +371,6 @@
           },
           "statements": 1,
           "symbol": ".::Plain#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -426,7 +415,6 @@
           },
           "statements": 3,
           "symbol": ".::Assert#function",
-          "tokens": 25,
           "topLevel": 2
         },
         {
@@ -470,7 +458,6 @@
           },
           "statements": 4,
           "symbol": ".::Kind#function",
-          "tokens": 18,
           "topLevel": 2
         },
         {
@@ -518,7 +505,6 @@
           },
           "statements": 4,
           "symbol": ".::Choose#function",
-          "tokens": 13,
           "topLevel": 2
         },
         {
@@ -559,7 +545,6 @@
           },
           "statements": 2,
           "symbol": ".::Closure#function",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -595,7 +580,6 @@
           },
           "statements": 1,
           "symbol": ".::ConstFormat#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -631,7 +615,6 @@
           },
           "statements": 1,
           "symbol": ".::Concat#function",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -654,7 +637,6 @@
           },
           "statements": 1,
           "symbol": ".::Dynamic#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -674,7 +656,6 @@
           },
           "statements": 1,
           "symbol": ".::Indexed#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
@@ -713,7 +694,6 @@
           },
           "statements": 1,
           "symbol": ".::Star#function",
-          "tokens": 15,
           "topLevel": 1
         },
         {
@@ -728,7 +708,6 @@
           },
           "statements": 1,
           "symbol": ".::NoArgs#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -768,7 +747,6 @@
           },
           "statements": 1,
           "symbol": ".::Reversed#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -817,7 +795,6 @@
           },
           "statements": 6,
           "symbol": ".::Mixed#function",
-          "tokens": 20,
           "topLevel": 2
         },
         {
@@ -856,7 +833,6 @@
           },
           "statements": 1,
           "symbol": ".::Local#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -895,7 +871,6 @@
           },
           "statements": 1,
           "symbol": ".::Both#function",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -932,7 +907,6 @@
           },
           "statements": 2,
           "symbol": ".::Timeout#function",
-          "tokens": 19,
           "topLevel": 2
         }
       ],
@@ -2703,7 +2677,6 @@
           },
           "statements": 1,
           "symbol": ".::Base::Close#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2719,7 +2692,6 @@
           },
           "statements": 1,
           "symbol": ".::Shielded::Close#method",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -2735,7 +2707,6 @@
           },
           "statements": 1,
           "symbol": ".::Leaf::Name#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2757,7 +2728,6 @@
           },
           "statements": 1,
           "symbol": ".::Use#function",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -2772,7 +2742,6 @@
           },
           "statements": 1,
           "symbol": ".::Pass#function",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -2793,7 +2762,6 @@
           },
           "statements": 1,
           "symbol": ".::Simple::Other#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2809,7 +2777,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::Name#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2825,7 +2792,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::Size#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2841,7 +2807,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::Mode#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2857,7 +2822,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::ModTime#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -2873,7 +2837,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::IsDir#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2889,7 +2852,6 @@
           },
           "statements": 1,
           "symbol": ".::entry::Sys#method",
-          "tokens": 4,
           "topLevel": 1
         },
         {
@@ -2911,7 +2873,6 @@
           },
           "statements": 4,
           "symbol": ".::Stat#function",
-          "tokens": 24,
           "topLevel": 3
         }
       ],

@@ -1,7 +1,6 @@
 //! What the provider reads off syn nodes besides spans: doc comments,
 //! attribute paths, token counts and the shape of a signature.
 
-use proc_macro2::{Spacing, TokenStream, TokenTree};
 use syn::{Attribute, Expr, ExprLit, Lit, Meta};
 
 /// Doc comment text: `///` and `#[doc = "..."]` lines, one leading space of
@@ -30,37 +29,6 @@ pub(crate) fn doc_of(attrs: &[Attribute]) -> Option<String> {
         .join("\n");
     let text = text.trim();
     (!text.is_empty()).then(|| text.to_owned())
-}
-
-/// Leaf tokens: identifiers, literals, operators (a run of joint punctuation
-/// is one operator) and each delimiter.
-pub(crate) fn count_tokens(stream: TokenStream) -> u32 {
-    let mut count = 0u32;
-    let mut joined = false;
-    for tree in stream {
-        match tree {
-            TokenTree::Group(group) => {
-                joined = false;
-                let delimiters = if group.delimiter() == proc_macro2::Delimiter::None {
-                    0
-                } else {
-                    2
-                };
-                count = count.saturating_add(delimiters + count_tokens(group.stream()));
-            }
-            TokenTree::Punct(punct) => {
-                if !joined {
-                    count = count.saturating_add(1);
-                }
-                joined = punct.spacing() == Spacing::Joint;
-            }
-            _ => {
-                joined = false;
-                count = count.saturating_add(1);
-            }
-        }
-    }
-    count
 }
 
 /// Parameters other than the receiver, and results (a tuple counts each

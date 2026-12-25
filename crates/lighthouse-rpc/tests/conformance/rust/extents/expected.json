@@ -112,7 +112,6 @@
           },
           "statements": 1,
           "symbol": "extents::extra#function",
-          "tokens": 3,
           "topLevel": 1
         },
         {
@@ -130,7 +129,6 @@
           },
           "statements": 1,
           "symbol": "extents::Limit::new#method",
-          "tokens": 8,
           "topLevel": 1
         },
         {
@@ -145,13 +143,11 @@
           },
           "statements": 1,
           "symbol": "extents::Limit::count#method",
-          "tokens": 5,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "extents/tests::new_starts_at_zero#test",
-          "tokens": 18,
           "topLevel": 1
         }
       ],

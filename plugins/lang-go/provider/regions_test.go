@@ -129,9 +129,8 @@ func TestProviderIndexRegions(t *testing.T) {
 		}
 
 		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
-			Project:  sdk.ProjectRef{Root: root},
-			Language: "go",
-			Units:    []sdk.UnitRef{{ID: "#regions", Files: regions}},
+			Project: sdk.ProjectRef{Root: root},
+			Units:   []sdk.UnitRef{{ID: "#regions", Files: regions}},
 		})
 
 		require.NoError(t, err)
@@ -356,10 +355,9 @@ func index(t *testing.T, root string, fences []fence, files []sdk.UnitRef) (answ
 		paths = append(paths, filesOf(unit.Files)...)
 	}
 	result, err := indexOf(g, sdk.IndexParams{
-		Project:  sdk.ProjectRef{Root: root},
-		Language: "go",
-		Units:    units,
-		Files:    paths,
+		Project: sdk.ProjectRef{Root: root},
+		Units:   units,
+		Files:   paths,
 	})
 	require.NoError(t, err)
 	return result, g

@@ -20,7 +20,6 @@
         {
           "statements": 0,
           "symbol": ".::Generated#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -105,7 +104,6 @@
         {
           "statements": 0,
           "symbol": ".::Unmarshal#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -190,7 +188,6 @@
         {
           "statements": 0,
           "symbol": ".::Mentions#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -256,7 +253,6 @@
           "forwardsTo": ".::Generated",
           "statements": 1,
           "symbol": ".::Plain#function",
-          "tokens": 5,
           "topLevel": 1
         }
       ],

@@ -144,7 +144,6 @@ fn summary(symbol: &Symbol, forwards_to: Option<Target>) -> FunctionSummary {
         top_level: 1,
         params: 0,
         returns: 0,
-        tokens: 0,
         flow: Vec::new(),
         forwards_to,
         signature: Default::default(),

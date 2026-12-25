@@ -40,7 +40,6 @@
           },
           "statements": 1,
           "symbol": "layout::add#function",
-          "tokens": 5,
           "topLevel": 1
         },
         {
@@ -60,13 +59,11 @@
           },
           "statements": 1,
           "symbol": "layout::private_sum#function",
-          "tokens": 11,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout/tests::adds#test",
-          "tokens": 15,
           "topLevel": 1
         },
         {
@@ -78,13 +75,11 @@
           "maxNesting": 1,
           "statements": 2,
           "symbol": "layout/tests::adds_many#test",
-          "tokens": 43,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout/tests::sums_privately#test",
-          "tokens": 18,
           "topLevel": 1
         }
       ],
@@ -465,7 +460,6 @@
         {
           "statements": 1,
           "symbol": "layout/more::from_a_file_module#test",
-          "tokens": 9,
           "topLevel": 1
         }
       ],
@@ -587,7 +581,6 @@
           },
           "statements": 1,
           "symbol": "layout[test:integration]/common::two#function",
-          "tokens": 3,
           "topLevel": 1
         }
       ],
@@ -645,7 +638,6 @@
         {
           "statements": 1,
           "symbol": "layout[test:integration]::through_the_public_api#test",
-          "tokens": 19,
           "topLevel": 1
         },
         {
@@ -657,13 +649,11 @@
           "maxNesting": 1,
           "statements": 3,
           "symbol": "layout[test:integration]::table_of_structs#test",
-          "tokens": 55,
           "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "layout[test:integration]::async_case#test",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -678,7 +668,6 @@
           },
           "statements": 1,
           "symbol": "layout[test:integration]::cases_by_attribute#test",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -697,7 +686,6 @@
           },
           "statements": 1,
           "symbol": "layout[test:integration]::test_case_by_path#test",
-          "tokens": 9,
           "topLevel": 1
         },
         {
@@ -712,13 +700,11 @@
           },
           "statements": 1,
           "symbol": "layout[test:integration]::one_case_is_a_scenario#test",
-          "tokens": 9,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "layout[test:integration]::not_a_test_by_path#function",
-          "tokens": 9,
           "topLevel": 1
         }
       ],
@@ -1443,7 +1429,6 @@
           "forwardsTo": "layout[test:integration]/common::two#function",
           "statements": 1,
           "symbol": "layout[test:other]::shares_the_helper#test",
-          "tokens": 8,
           "topLevel": 1
         }
       ],

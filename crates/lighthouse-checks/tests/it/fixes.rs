@@ -96,7 +96,7 @@ fn declared(names: &[&str], extents: bool) -> Project {
             .map(|name| {
                 serde_json::from_value(json!({
                     "symbol": id(name), "max_nesting": 0, "statements": 1, "top_level": 1,
-                    "params": 0, "returns": 0, "tokens": 1, "flow": [], "forwards_to": null,
+                    "params": 0, "returns": 0, "flow": [], "forwards_to": null,
                 }))
                 .unwrap()
             })

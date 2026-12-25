@@ -576,7 +576,6 @@ fn function(f: wire::FunctionSummary) -> Result<(core::FunctionSummary, bool), S
         top_level: f.top_level,
         params: f.params,
         returns: f.returns,
-        tokens: f.tokens,
         flow: f.flow.into_iter().map(flow).collect(),
         forwards_to: f.forwards_to.map(core::Target::Path),
         signature: core::Signature {

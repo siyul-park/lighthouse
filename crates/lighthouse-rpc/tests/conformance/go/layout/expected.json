@@ -57,13 +57,11 @@
           },
           "statements": 1,
           "symbol": "cmd/app::Greeting#function",
-          "tokens": 14,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": "cmd/app::main#function",
-          "tokens": 10,
           "topLevel": 1
         }
       ],
@@ -343,13 +341,11 @@
           },
           "statements": 1,
           "symbol": "internal/text::Count#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": "internal/text::hidden#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

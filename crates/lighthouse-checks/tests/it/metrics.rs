@@ -35,7 +35,6 @@ fn summary(symbol: &Symbol, nesting: u32, statements: u32, flow: &[Flow]) -> Fun
         top_level: 1,
         params: 0,
         returns: 0,
-        tokens: 0,
         flow: flow.to_vec(),
         forwards_to: None,
         signature: Default::default(),

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use cel::common::ast::{ComprehensionExpr, Expr, IdedExpr};
-use lighthouse_spec::{Origin, Origins, is_root, rooted_in};
+use lighthouse_spec::{Origin, Origins, is_root};
 
 fn expression(source: &str) -> IdedExpr {
     lighthouse_test_support::cel()
@@ -97,12 +97,6 @@ fn origins_leave() {
 fn is_root_names_only_the_root_itself() {
     assert!(is_root(&expression("params"), "params"));
     assert!(!is_root(&expression("params.a"), "params"));
-}
-
-#[test]
-fn rooted_in_follows_fields_and_indexes_to_the_root() {
-    assert!(rooted_in(&expression("params.a['b'].c"), "params"));
-    assert!(!rooted_in(&expression("object.a"), "params"));
 }
 
 #[test]

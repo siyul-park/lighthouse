@@ -90,7 +90,6 @@
           },
           "statements": 1,
           "symbol": "src/pkg/mod::compute#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -148,7 +147,6 @@
           ],
           "statements": 1,
           "symbol": "tests/test_mod::test_compute#test",
-          "tokens": 7,
           "topLevel": 1
         }
       ],

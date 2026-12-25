@@ -18,7 +18,6 @@
           "maxNesting": 2,
           "statements": 2,
           "symbol": "src/__tests__/sub::sub#test",
-          "tokens": 31,
           "topLevel": 1
         }
       ],
@@ -228,20 +227,17 @@
           },
           "statements": 1,
           "symbol": "src/calc.test::check#function",
-          "tokens": 12,
           "topLevel": 1
         },
         {
           "maxNesting": 2,
           "statements": 5,
           "symbol": "src/calc.test::add#test",
-          "tokens": 60,
           "topLevel": 2
         },
         {
           "statements": 1,
           "symbol": "src/calc.test::Calc#test",
-          "tokens": 22,
           "topLevel": 1
         },
         {
@@ -253,7 +249,6 @@
           "maxNesting": 1,
           "statements": 2,
           "symbol": "src/calc.test::table#test",
-          "tokens": 32,
           "topLevel": 1
         },
         {
@@ -267,7 +262,6 @@
           "maxNesting": 1,
           "statements": 2,
           "symbol": "src/calc.test::by hand#test",
-          "tokens": 22,
           "topLevel": 1
         },
         {
@@ -285,7 +279,6 @@
           },
           "statements": 1,
           "symbol": "src/calc.test::each %i#test",
-          "tokens": 17,
           "topLevel": 1
         }
       ],
@@ -1447,7 +1440,6 @@
           },
           "statements": 1,
           "symbol": "src/calc::add#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -1470,7 +1462,6 @@
           },
           "statements": 1,
           "symbol": "src/calc::sub#function",
-          "tokens": 7,
           "topLevel": 1
         },
         {
@@ -1493,7 +1484,6 @@
           },
           "statements": 1,
           "symbol": "src/calc::Calc::mul#method",
-          "tokens": 7,
           "topLevel": 1
         }
       ],

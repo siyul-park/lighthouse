@@ -445,36 +445,6 @@ fn a_member_call_with_a_known_wrong_receiver_is_rejected_at_load() {
 }
 
 #[test]
-fn file_directives_can_only_be_read_by_directive_checks() {
-    let bad = probe(
-        "file",
-        "select: file\nwhere: object.directives.size() > 0\nmessage: x",
-    );
-    let error =
-        lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &bad, |_| None)
-            .unwrap_err()
-            .to_string();
-    assert!(
-        error.contains("`request.file.directives` is only available with `select: directive`"),
-        "{error}"
-    );
-}
-
-#[test]
-fn file_directives_cannot_be_reached_through_a_variable() {
-    let check = "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.directives.size() > 0\nmessage: x";
-    let bad = probe("file", check);
-    let error =
-        lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &bad, |_| None)
-            .unwrap_err()
-            .to_string();
-    assert!(
-        error.contains("`request.file.directives` is only available with `select: directive`"),
-        "{error}"
-    );
-}
-
-#[test]
 fn the_check_revision_names_the_libraries_its_expressions_call() {
     let globs = probe(
         "symbol",

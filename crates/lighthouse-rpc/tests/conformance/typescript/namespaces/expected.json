@@ -19,7 +19,6 @@
           },
           "statements": 0,
           "symbol": "src/ns::Shapes::Circle::constructor#method",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -35,7 +34,6 @@
           },
           "statements": 1,
           "symbol": "src/ns::Shapes::Circle::area#method",
-          "tokens": 13,
           "topLevel": 1
         },
         {
@@ -53,7 +51,6 @@
           },
           "statements": 1,
           "symbol": "src/ns::Shapes::unit#function",
-          "tokens": 9,
           "topLevel": 1
         }
       ],

@@ -121,7 +121,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/crlf.md.1/snippet::demo#function",
-          "tokens": 6,
           "top_level": 1
         },
         {
@@ -144,7 +143,6 @@
           },
           "statements": 2,
           "symbol": "docs/.lighthouse-snippets/crlf.md.2/snippet::A::m#method",
-          "tokens": 8,
           "top_level": 1
         }
       ],
@@ -447,7 +445,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.1/snippet::demo#function",
-          "tokens": 6,
           "top_level": 1
         },
         {
@@ -470,7 +467,6 @@
           },
           "statements": 2,
           "symbol": "docs/.lighthouse-snippets/guide.md.4/snippet::A::m#method",
-          "tokens": 8,
           "top_level": 1
         },
         {
@@ -493,7 +489,6 @@
           },
           "statements": 2,
           "symbol": "docs/.lighthouse-snippets/guide.md.5/snippet::A::m#method",
-          "tokens": 8,
           "top_level": 1
         },
         {
@@ -516,7 +511,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.6/snippet::demo#function",
-          "tokens": 6,
           "top_level": 1
         },
         {
@@ -533,7 +527,6 @@
           },
           "statements": 1,
           "symbol": "docs/.lighthouse-snippets/guide.md.10/snippet::commented#function",
-          "tokens": 1,
           "top_level": 1
         }
       ],
@@ -1351,7 +1344,6 @@
           },
           "statements": 1,
           "symbol": "tests/.lighthouse-snippets/guide.md.1/snippet::test_greet#test",
-          "tokens": 7,
           "top_level": 1
         }
       ],

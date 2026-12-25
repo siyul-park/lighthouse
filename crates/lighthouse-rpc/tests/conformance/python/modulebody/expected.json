@@ -18,7 +18,6 @@
           },
           "statements": 1,
           "symbol": "body::setup#function",
-          "tokens": 2,
           "topLevel": 1
         },
         {
@@ -34,7 +33,6 @@
           },
           "statements": 1,
           "symbol": "body::main#function",
-          "tokens": 4,
           "topLevel": 1
         }
       ],
@@ -276,7 +274,6 @@
           },
           "statements": 1,
           "symbol": "quiet::f#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

@@ -29,7 +29,6 @@
           },
           "statements": 2,
           "symbol": "unicode::naïve#function",
-          "tokens": 9,
           "topLevel": 2
         },
         {
@@ -49,7 +48,6 @@
           },
           "statements": 1,
           "symbol": "unicode::helper#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],

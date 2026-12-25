@@ -47,7 +47,6 @@
           },
           "statements": 1,
           "symbol": ".::Add#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -67,7 +66,6 @@
           },
           "statements": 1,
           "symbol": ".::Double#function",
-          "tokens": 6,
           "topLevel": 1
         }
       ],
@@ -175,7 +173,6 @@
           },
           "statements": 5,
           "symbol": ".::TestAddTable#test",
-          "tokens": 81,
           "topLevel": 2
         },
         {
@@ -191,7 +188,6 @@
           },
           "statements": 3,
           "symbol": ".::TestNested#test",
-          "tokens": 42,
           "topLevel": 1
         },
         {
@@ -207,13 +203,11 @@
           },
           "statements": 1,
           "symbol": ".::TestPlain#test",
-          "tokens": 6,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::Testing#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -228,7 +222,6 @@
           },
           "statements": 1,
           "symbol": ".::helper#function",
-          "tokens": 10,
           "topLevel": 1
         },
         {
@@ -249,13 +242,11 @@
           },
           "statements": 2,
           "symbol": ".::BenchmarkAdd#test",
-          "tokens": 23,
           "topLevel": 1
         },
         {
           "statements": 1,
           "symbol": ".::ExampleDouble#test",
-          "tokens": 8,
           "topLevel": 1
         }
       ],

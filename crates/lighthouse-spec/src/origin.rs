@@ -266,7 +266,7 @@ pub fn is_root(expr: &IdedExpr, root: &str) -> bool {
 }
 
 /// Whether the expression is the root `root` or a field of it, at any depth.
-pub fn rooted_in(expr: &IdedExpr, root: &str) -> bool {
+pub(crate) fn rooted_in(expr: &IdedExpr, root: &str) -> bool {
     match &expr.expr {
         Expr::Ident(name) => name == root,
         Expr::Select(select) => rooted_in(&select.operand, root),

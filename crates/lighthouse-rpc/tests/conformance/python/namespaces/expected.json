@@ -18,7 +18,6 @@
           },
           "statements": 1,
           "symbol": "ns/a/mod::alpha#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],
@@ -80,7 +79,6 @@
           },
           "statements": 1,
           "symbol": "ns/b/other::beta#function",
-          "tokens": 2,
           "topLevel": 1
         }
       ],
@@ -142,7 +140,6 @@
           },
           "statements": 1,
           "symbol": "use::use#function",
-          "tokens": 16,
           "topLevel": 1
         }
       ],

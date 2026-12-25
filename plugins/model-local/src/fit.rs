@@ -2,10 +2,11 @@
 //! (calibration included, fitted inside each fold), and the simplest whose
 //! score is within one standard error of the best is refitted on all rows.
 
+use lighthouse_protocol::stats::auroc;
 use serde::Serialize;
 
 use crate::{
-    band::{Band, auroc, band},
+    band::{Band, band},
     candidates::{CANDIDATES, MIN_PER_CLASS, Model},
     folds::{brier, out_of_fold, squared_errors},
     rows::Line,
@@ -75,13 +76,18 @@ pub(crate) fn fit(rows: &[Line], precision: f64) -> Fitted {
     }
     let chosen = one_standard_error(&scored);
     let (name, fitter) = CANDIDATES[chosen.at];
+    let ranked: Vec<(bool, f64)> = refs
+        .iter()
+        .zip(&chosen.p)
+        .map(|(row, &p)| (row.label > 0.5, p))
+        .collect();
     Fitted {
         model: fitter(&refs),
         chosen: name,
         candidates,
         brier: chosen.brier,
         // A constant says nothing about ranking.
-        auroc: (name != "rate").then(|| auroc(&chosen.p, &refs)).flatten(),
+        auroc: (name != "rate").then(|| auroc(&ranked)).flatten(),
         band: band(&chosen.p, &refs, precision),
     }
 }

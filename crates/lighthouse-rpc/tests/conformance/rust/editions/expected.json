@@ -12,7 +12,6 @@
         {
           "statements": 0,
           "symbol": "explicit::explicit#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -69,7 +68,6 @@
         {
           "statements": 0,
           "symbol": "inherits::inherits#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
@@ -126,7 +124,6 @@
         {
           "statements": 0,
           "symbol": "unset::unset#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

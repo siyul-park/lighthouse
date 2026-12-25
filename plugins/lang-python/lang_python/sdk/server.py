@@ -140,7 +140,7 @@ class _Session:
         if not self.initialized:
             raise _Failure(NOT_INITIALIZED, "`%s` before `initialize`" % method)
         if method == "lighthouse/index":
-            return self.provider.index(_require(params, ("project", "language", "units")))
+            return self.provider.index(_require(params, ("project", "units")))
         if method == "shutdown":
             self.shutdown = True
             return None

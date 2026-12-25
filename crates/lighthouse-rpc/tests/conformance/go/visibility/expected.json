@@ -84,13 +84,11 @@
           },
           "statements": 1,
           "symbol": ".::Exported#function",
-          "tokens": 6,
           "topLevel": 1
         },
         {
           "statements": 0,
           "symbol": ".::unexported#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
@@ -111,7 +109,6 @@
           },
           "statements": 1,
           "symbol": ".::Public::Show#method",
-          "tokens": 6,
           "topLevel": 1
         },
         {
@@ -123,7 +120,6 @@
           },
           "statements": 0,
           "symbol": ".::Public::hide#method",
-          "tokens": 2,
           "topLevel": 0
         }
       ],

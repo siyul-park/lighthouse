@@ -12,37 +12,31 @@
         {
           "statements": 0,
           "symbol": "reexports/inner::f#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "reexports/inner::hidden#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "reexports/inner/deeper::g#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "reexports/inner/open::h#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "reexports/named::n#function",
-          "tokens": 2,
           "topLevel": 0
         },
         {
           "statements": 0,
           "symbol": "reexports/named::unexported#function",
-          "tokens": 2,
           "topLevel": 0
         }
       ],
