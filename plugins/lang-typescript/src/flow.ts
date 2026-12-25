@@ -19,12 +19,8 @@ export class FlowWalker {
 
   /** Measures a body: a block, or the expression of an arrow function. */
   run(body: ts.ConciseBody): void {
-    if (ts.isBlock(body)) {
-      this.walk(body);
-    } else {
-      this.count += 1;
-      this.walk(body);
-    }
+    if (!ts.isBlock(body)) this.count += 1;
+    this.walk(body);
   }
 
   private walk(node: ts.Node | undefined): void {
@@ -56,9 +52,7 @@ export class FlowWalker {
 
   private functionBody(node: ts.Node): void {
     const body = (node as ts.FunctionLikeDeclaration).body;
-    if (body === undefined) return;
-    if (!ts.isBlock(body)) this.count += 1;
-    this.walk(body);
+    if (body !== undefined) this.run(body);
   }
 
   private ifStatement(node: ts.IfStatement, chained: boolean): void {

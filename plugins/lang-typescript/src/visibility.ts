@@ -56,26 +56,19 @@ export class Reach {
 
   /** Whether the nearest package.json describes a package that is published, or none is found. */
   private published(file: ts.SourceFile): boolean {
-    let dir = path.dirname(file.fileName);
-    const visited: string[] = [];
-    let result = true;
-    while (relative(this.root, dir) !== undefined || dir === this.root) {
-      const known = this.packages.get(dir);
-      if (known !== undefined) {
-        result = known;
-        break;
-      }
-      visited.push(dir);
+    return this.publishes(path.dirname(file.fileName));
+  }
+
+  private publishes(dir: string): boolean {
+    if (relative(this.root, dir) === undefined && dir !== this.root) return true;
+    let known = this.packages.get(dir);
+    if (known === undefined) {
       const manifest = readPackage(path.join(dir, "package.json"));
-      if (manifest !== undefined) {
-        result = manifest.private !== true;
-        break;
-      }
-      if (dir === this.root) break;
-      dir = path.dirname(dir);
+      known =
+        manifest === undefined ? dir === this.root || this.publishes(path.dirname(dir)) : manifest.private !== true;
+      this.packages.set(dir, known);
     }
-    for (const seen of visited) this.packages.set(seen, result);
-    return result;
+    return known;
   }
 }
 
