@@ -1,5 +1,5 @@
 //! Running a command and a tool in process, against a project file the
-//! caller names. The project root is the current directory, which holds no
+//! caller names. The project root is the context's directory, which holds no
 //! rules of its own.
 
 use lighthouse_session::environment::User;
@@ -21,13 +21,11 @@ fn core_project() -> (tempfile::TempDir, Context) {
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("lighthouse.toml");
     std::fs::write(&config, lighthouse_test_support::project("plugins = []\n")).unwrap();
-    (
-        dir,
-        Context {
-            user: User::default(),
-            ..Context::person(Some(config))
-        },
-    )
+    let ctx = Context {
+        user: User::default(),
+        ..Context::person(dir.path().to_owned(), Some(config))
+    };
+    (dir, ctx)
 }
 
 #[test]

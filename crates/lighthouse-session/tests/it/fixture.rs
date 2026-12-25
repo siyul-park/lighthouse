@@ -3,19 +3,14 @@
 //! repository around it.
 
 use std::{
-    env, fs,
+    fs,
     path::{Path, PathBuf},
     process::Command,
-    sync::Mutex,
 };
 
 use lighthouse_model::{AgentKind, Attribution};
 use lighthouse_session::{Session, environment::User};
 use tempfile::TempDir;
-
-/// The process's working directory is shared, so whoever changes or reads it
-/// holds this.
-static CWD: Mutex<()> = Mutex::new(());
 
 /// A note must be short: a text file of more than two lines is a finding, and
 /// the fix keeps its first two lines with a command.
@@ -69,16 +64,6 @@ pub const LONG: &str = "a\nb\nc\n";
 /// that runs a program needs it on a machine whose sandbox is unavailable.
 pub const UNSANDBOXED: &str = "[sandbox]\nenabled = false\n";
 
-/// Runs `f` with `dir` as the working directory of the process.
-pub fn in_dir<T>(dir: &Path, f: impl FnOnce() -> T) -> T {
-    let _held = CWD.lock().unwrap_or_else(|e| e.into_inner());
-    let before = env::current_dir().unwrap();
-    env::set_current_dir(dir).unwrap();
-    let out = f();
-    env::set_current_dir(before).unwrap();
-    out
-}
-
 pub fn write(dir: &Path, name: &str, text: &str) {
     let path = dir.join(name);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -122,7 +107,7 @@ pub fn project_with(severity: &str, extra: &str) -> TempDir {
 }
 
 pub fn session(dir: &Path) -> Session {
-    Session::load_in(dir, None, &User::default()).unwrap()
+    Session::load(dir, None, &User::default()).unwrap()
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> String {

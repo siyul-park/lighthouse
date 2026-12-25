@@ -1,7 +1,6 @@
 //! `rule list|show|create|update|test|eval`.
 
 use std::{
-    env,
     fmt::{Display, Write},
     fs,
     io::{Read, stdin},
@@ -94,7 +93,7 @@ pub(super) struct RuleTested {
 /// `rule list`.
 pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let registry = session.in_process_registry()?;
+    let registry = session.registry(None)?;
     let enabled = active_rules(&session)?;
     let fixing = Fixing::of(&session)?;
     let rows = rule_rows(&session, &registry, args.all);
@@ -145,7 +144,7 @@ pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result
 /// `rule show`.
 pub(crate) fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let registry = session.in_process_registry()?;
+    let registry = session.registry(None)?;
     let mut markdown = explain(&session.catalog, &registry, &args.id)?;
     let descriptor = match session.catalog.rule(&args.id) {
         Some(rule) => Fixing::of(&session)?.describe(rule, Aim::Rule(&args.id)),
@@ -286,9 +285,7 @@ pub(crate) fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<R
     };
     let mut check = |request: CheckRequest| -> lighthouse_session::Result<Checked> {
         match ctx.kept() {
-            Some(mut warm) => warm.check((&env::current_dir()?, ctx.config.as_deref()), |_| {
-                Ok(request)
-            }),
+            Some(mut warm) => warm.check((&ctx.dir, ctx.config.as_deref()), |_| Ok(request)),
             None => lighthouse_session::check(&session, &request),
         }
     };
@@ -549,7 +546,7 @@ fn write(
 ) -> Result<Reply> {
     let document: Value = parsed(text)?;
     let done = make(
-        &Session::load(ctx.config.as_deref(), &ctx.user)?,
+        &Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?,
         document,
         &ctx.attribution(None)?,
     )?;

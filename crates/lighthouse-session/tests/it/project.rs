@@ -6,7 +6,7 @@ use std::fs;
 
 use lighthouse_session::Session;
 
-use crate::fixture::{canonical, in_dir, project, session, write};
+use crate::fixture::{canonical, project, session, write};
 
 #[test]
 fn session_load() {
@@ -14,12 +14,12 @@ fn session_load() {
     let nested = dir.path().join("deep/er");
     fs::create_dir_all(&nested).unwrap();
 
-    let found = in_dir(&nested, || Session::load(None, &User::default())).unwrap();
+    let found = Session::load(&nested, None, &User::default()).unwrap();
     assert_eq!(canonical(&found.root), canonical(dir.path()));
     assert!(found.catalog.rule("local/short").is_some());
 
     let empty = tempfile::tempdir().unwrap();
-    let missing = in_dir(empty.path(), || Session::load(None, &User::default()))
+    let missing = Session::load(empty.path(), None, &User::default())
         .err()
         .unwrap();
     assert!(
@@ -28,49 +28,42 @@ fn session_load() {
     );
 
     write(dir.path(), "other.toml", "not a project");
-    let broken = in_dir(dir.path(), || {
-        Session::load(Some(&dir.path().join("other.toml")), &User::default())
-    });
+    let named = dir.path().join("other.toml");
+    let broken = Session::load(dir.path(), Some(&named), &User::default());
     assert!(broken.is_err());
 }
 
 #[test]
 fn session_load_or_default() {
     let empty = tempfile::tempdir().unwrap();
-    let default = in_dir(empty.path(), || {
-        Session::load_or_default(None, &User::default())
-    })
-    .unwrap();
+    let default = Session::load_or_default(empty.path(), None, &User::default()).unwrap();
     assert_eq!(canonical(&default.root), canonical(empty.path()));
     assert!(default.config.plugins().is_empty());
     assert!(default.catalog.rule("local/short").is_none());
 
     let dir = project("error");
-    let own = in_dir(dir.path(), || {
-        Session::load_or_default(None, &User::default())
-    })
-    .unwrap();
+    let own = Session::load_or_default(dir.path(), None, &User::default()).unwrap();
     assert!(own.catalog.rule("local/short").is_some());
 }
 
 #[test]
 fn session_registry() {
     let dir = project("error");
-    let (registry, registered) = session(dir.path()).registry().unwrap();
+    let registry = session(dir.path()).registry(None).unwrap();
     assert!(registry.checker("local/short").is_some());
     assert!(registry.checker("core/max-lines").is_some());
-    assert!(registered.incomplete.is_empty());
+    assert!(registry.checker("no/such-rule").is_none());
 }
 
 #[test]
-fn session_registry_from_started_plugins() {
+fn session_start_plugins() {
     let dir = project("error");
     let session = session(dir.path());
     let (first, started) = session.start_plugins(&Default::default()).unwrap();
     assert!(started.registered.incomplete.is_empty());
 
     // Registries made from one start are alike and need no process of their own.
-    let second = session.registry_from(&started).unwrap();
+    let second = session.registry(Some(&started)).unwrap();
     assert!(first.checker("local/short").is_some());
     assert_eq!(first.manifests(), second.manifests());
 }
@@ -79,7 +72,7 @@ fn session_registry_from_started_plugins() {
 fn session_engine_with() {
     let dir = project("error");
     let session = session(dir.path());
-    let (registry, _) = session.registry().unwrap();
+    let (registry, _) = session.start_plugins(&Default::default()).unwrap();
     let config = lighthouse_spec::Config::parse_inline(
         "plugins = [\"core\"]\n[rules]\n\"core/max-lines\" = \"warn\"\n",
     )
@@ -123,24 +116,14 @@ fn session_engine_kept() {
 }
 
 #[test]
-fn session_in_process_registry() {
-    let dir = project("error");
-    let registry = session(dir.path()).in_process_registry().unwrap();
-    assert!(registry.checker("local/short").is_some());
-    assert!(registry.checker("no/such-rule").is_none());
-}
-
-#[test]
 fn project_root() {
     let dir = project("error");
     let nested = dir.path().join("a/b");
     fs::create_dir_all(&nested).unwrap();
-    let up = in_dir(&nested, || lighthouse_session::project_root(None)).unwrap();
+    let up = lighthouse_session::project_root(&nested, None);
     assert_eq!(canonical(&up), canonical(dir.path()));
-    let named = in_dir(&nested, || {
-        lighthouse_session::project_root(Some(&dir.path().join("lighthouse.toml")))
-    })
-    .unwrap();
+    let config = dir.path().join("lighthouse.toml");
+    let named = lighthouse_session::project_root(&nested, Some(&config));
     assert_eq!(canonical(&named), canonical(&nested));
 }
 

@@ -56,6 +56,8 @@ pub(crate) enum CheckFormat {
 /// What an operation needs to know besides its arguments.
 #[derive(Debug, Clone)]
 pub struct Context {
+    /// The directory of the caller, which the project is found from.
+    pub dir: PathBuf,
     /// The project file, when `--config` names one.
     pub config: Option<PathBuf>,
     pub caller: Caller,
@@ -68,8 +70,9 @@ pub struct Context {
 
 impl Context {
     /// A person at a terminal.
-    pub fn person(config: Option<PathBuf>) -> Self {
+    pub fn person(dir: PathBuf, config: Option<PathBuf>) -> Self {
         Self {
+            dir,
             config,
             caller: Caller::Person,
             warm: None,
@@ -78,8 +81,9 @@ impl Context {
     }
 
     /// A coding agent, named by its client.
-    pub fn agent(name: impl Into<String>) -> Self {
+    pub fn agent(dir: PathBuf, name: impl Into<String>) -> Self {
         Self {
+            dir,
             config: None,
             caller: Caller::Agent(name.into()),
             warm: None,
@@ -105,14 +109,14 @@ impl Context {
     /// The project, or the default one where there is none.
     pub(crate) fn session(&self) -> Result<Session> {
         match self.kept() {
-            Some(mut warm) => warm.session((&env::current_dir()?, self.config.as_deref()), false),
-            None => Session::load_or_default(self.config.as_deref(), &self.user),
+            Some(mut warm) => warm.session((&self.dir, self.config.as_deref()), false),
+            None => Session::load_or_default(&self.dir, self.config.as_deref(), &self.user),
         }
     }
 
     /// The project root, without loading the project.
-    pub(crate) fn root(&self) -> Result<PathBuf> {
-        project_root(self.config.as_deref())
+    pub(crate) fn root(&self) -> PathBuf {
+        project_root(&self.dir, self.config.as_deref())
     }
 
     /// Whether the caller is kept inside the project: paths must lie under
@@ -130,7 +134,7 @@ impl Context {
     /// this keeps out a slip, not a determined caller.
     pub fn attribution(&self, spec: Option<&str>) -> Result<Attribution> {
         let default = match &self.caller {
-            Caller::Person => person(&self.root()?),
+            Caller::Person => person(&self.root()),
             Caller::Agent(name) => Attribution::new(AgentKind::SoftwareAgent, Some(name.clone())),
         };
         let ambient = env::var(ATTRIBUTED_TO).ok().filter(|text| !text.is_empty());

@@ -7,6 +7,7 @@
 use lighthouse_engine::{ExampleRun, ModelOptions, Run, matched};
 use lighthouse_ml::{labels::Sample, metrics::Outcome};
 use lighthouse_model::{Diagnostic, Judgment};
+use lighthouse_rpc::StartOptions;
 use lighthouse_spec::{Example, ExampleKind, Rule};
 
 use super::attached;
@@ -31,7 +32,7 @@ pub(super) fn labels(
         .ok_or_else(|| format!("{} has no severity", rule.id()))?;
     let mut all = Vec::new();
     for example in &rule.examples {
-        let (registry, _) = session.registry()?;
+        let (registry, _) = session.start_plugins(&StartOptions::default())?;
         let injecting: Vec<String> = session
             .catalog
             .projects()

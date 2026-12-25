@@ -355,7 +355,7 @@ impl LabelSource {
     /// `plugins/<pack>/labels/<name>.tsv` when `rule` is one id and the file exists, and
     /// the repositories, inside the project when the caller is confined.
     pub(crate) fn resolve(&self, ctx: &Context, rule: Option<&str>) -> Result<Labelling> {
-        let root = ctx.root()?;
+        let root = ctx.root();
         let repos = self
             .repo
             .iter()
@@ -374,6 +374,7 @@ impl LabelSource {
             path.is_file().then_some(path)
         });
         Ok(Labelling {
+            dir: ctx.dir.clone(),
             user: ctx.user.clone(),
             repos,
             table,
@@ -674,7 +675,7 @@ fn new_judgment(
         suppress: None,
         proposed: false,
         attribution: ctx.attribution(attributed.attributed_to.as_deref())?,
-        commit: head(&ctx.root()?),
+        commit: head(&ctx.root()),
         expect_seen: None,
         lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
     })

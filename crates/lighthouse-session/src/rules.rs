@@ -387,7 +387,7 @@ fn registered_languages(session: &Session, plugins: &[Started]) -> Result<BTreeS
     let Some(first) = plugins.first() else {
         return Ok(BTreeSet::new());
     };
-    let probe = session.registry_from(first)?;
+    let probe = session.registry(Some(first))?;
     Ok(probe
         .languages()
         .iter()

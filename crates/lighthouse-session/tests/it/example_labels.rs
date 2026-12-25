@@ -7,7 +7,7 @@ use std::path::Path;
 
 use lighthouse_session::model::{EvalRequest, Labelling};
 
-use crate::fixture::{in_dir, write};
+use crate::fixture::write;
 
 const RULE: &str = "local/naming-ban";
 
@@ -69,12 +69,15 @@ fn project(examples: &str) -> tempfile::TempDir {
 fn eval(dir: &Path, candidate: Option<&Path>) -> lighthouse_ml::eval::EvalReport {
     let request = EvalRequest {
         rule: RULE.to_owned(),
-        labelling: Labelling::default(),
+        labelling: Labelling {
+            dir: dir.to_owned(),
+            ..Labelling::default()
+        },
         candidate: candidate.map(Path::to_path_buf),
         model: None,
         audit: None,
     };
-    in_dir(dir, || lighthouse_session::model::eval(&request)).unwrap()
+    lighthouse_session::model::eval(&request).unwrap()
 }
 
 fn rate(rate: Option<lighthouse_ml::metrics::Rate>) -> (usize, usize) {

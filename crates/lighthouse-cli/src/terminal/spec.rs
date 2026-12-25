@@ -17,11 +17,16 @@ use lighthouse_session::environment::User;
 
 /// Validates the documents under `paths`; the project's configuration and
 /// local rules when there are none. Returns 1 when anything is wrong.
-pub(crate) fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Result<u8> {
-    let root = lighthouse_session::project_root(config)?;
+pub(crate) fn validate(
+    dir: &Path,
+    config: Option<&Path>,
+    paths: &[PathBuf],
+    examples: bool,
+) -> Result<u8> {
+    let root = lighthouse_session::project_root(dir, config);
     // The documents under check may be the very ones that do not load.
     let user = User::current();
-    let session = match Session::load_or_default(config, &user) {
+    let session = match Session::load_or_default(dir, config, &user) {
         Ok(session) => session,
         Err(_) => Session::bare(root.clone(), &user)?,
     };
