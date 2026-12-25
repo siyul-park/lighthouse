@@ -12,7 +12,8 @@ spec:
     the inliner's budget or hides the bound compiles and passes every test,
     and shows up only as a benchmark regression. A `//gcassert:` directive
     states the intent where the code is, and gcassert checks it against what
-    the compiler decided.
+    the compiler decided. `go/recommended` does not hold the rule: a project
+    with such directives turns it on.
 
     The program is gcassert, found on `PATH` like lychee. gcassert prints one
     `path:line:` line for each assertion that does not hold on stderr, and
@@ -47,6 +48,7 @@ spec:
     <function>:`, so a variable that escapes is not found; hence the
     requirement names `inline` and `bce` only.
   severity: error
+  recommended: false
   check:
     type: command
     files: ["**/go.mod"]

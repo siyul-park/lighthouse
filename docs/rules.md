@@ -169,7 +169,7 @@ Rules for Go code, checked by the Go language provider. The rules that wrap Go t
 
 What the compiler decides is stated where the code is and held.
 
-- Every `//gcassert:inline` and `//gcassert:bce` directive MUST hold. ([`go/compiler-assertions`](rules/go/compiler-assertions.md))
+- Every `//gcassert:inline` and `//gcassert:bce` directive MUST hold. ([`go/compiler-assertions`](rules/go/compiler-assertions.md), *unchecked*)
 
 ### Modules
 
