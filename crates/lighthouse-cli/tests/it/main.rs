@@ -52,6 +52,7 @@ mod plugin_programs;
 mod preview;
 mod priority;
 mod program_nodes;
+mod program_reads;
 mod rebuild;
 mod reply;
 mod report_recall;

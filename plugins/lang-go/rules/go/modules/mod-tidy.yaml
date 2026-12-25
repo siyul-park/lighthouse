@@ -34,6 +34,7 @@ spec:
     files: ["**/go.mod"]
     command: [go, mod, tidy, -diff, -modfile, "{{ request.file.path }}"]
     cwd: file
+    reads: ["**/*.go", "**/go.mod", "**/go.sum", "**/go.work", "**/go.work.sum", "**/vendor/modules.txt"]
     output: status
     stream: stdout
     success: [0]

@@ -270,6 +270,11 @@ impl Checker for RuleChecker {
             .is_some_and(|rule| !rule.cacheable(self.meta.scope))
     }
 
+    fn program_reads(&self) -> Vec<Vec<String>> {
+        let command = self.kinds.command.as_ref();
+        command.map_or_else(Vec::new, |command| command.reads())
+    }
+
     fn reads(&self) -> Option<(&'static str, Reads)> {
         let (kind, reads) = self.read_where(SubjectKind::is_symbol)?;
         Some((kind.name(), reads))
