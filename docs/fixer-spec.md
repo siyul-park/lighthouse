@@ -120,9 +120,11 @@ fix:
   where another would edit its file, so it carries the follow-ups of its own change. A finding no safe fix clears still counts against the change. A run that names its own
   `--fixer` settles nothing.
 - **The formatter is a rule.** `core/formatted` (severity `error`) has one program per language
-  under `languages.<id>`: it checks with the tool's list mode (`gofmt -l`, `rustfmt --check -l`) and
-  fixes with the tool as a filter (`stdin: file`, `output: stdout`, `safe`, `priority: -100`); the
-  Rust one runs with the edition of the crate that holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
+  under `languages.<id>`, chosen, as every program is, by the language the file is written in and
+  not by that of its regions, for the program reads the file itself. It checks with the tool's list
+  mode (`gofmt -l`, `rustfmt --check -l`) and fixes with the tool as a filter (`stdin: file`,
+  `output: stdout`, `safe`, `priority: -100`); the Rust one runs with the edition of the crate that
+  holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
   package's, in its manifest or in the workspace it inherits from, else Cargo's default, 2015;
   `cargo fmt` formats every target, not the files it is given, and needs a manifest at the root). They are in the recommended sets of
   the language packs. To use another formatter, switch the rule off and add a

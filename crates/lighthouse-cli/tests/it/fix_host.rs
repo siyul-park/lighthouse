@@ -208,3 +208,82 @@ fn lines_added_outside_every_declaration_of_a_region_are_refused() {
     );
     assert!(read(&dir, "doc.md").starts_with("> ```go\n"));
 }
+
+/// A rule whose programs are by language, one of which the host file is in and
+/// the other its region.
+const MARKED: &str = r#"apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: local/marked
+spec:
+  title: Nothing is marked
+  context: A mark is work left.
+  scope:
+    subject: file
+  requirement: A file MUST NOT hold MARK.
+  severity: error
+  languages:
+    yaml:
+      check:
+        type: command
+        command: [sh, -c, "awk '/MARK/ { print FILENAME \":\" NR \": marked\" }' \"$1\"", sh, "{{ request.file.path }}"]
+      fix:
+        type: command
+        safety: safe
+        command: [sed, "s/MARK/DONE/"]
+        stdin: file
+        output: stdout
+    go:
+      check:
+        type: command
+        command: [sh, -c, "echo \"$1:1: read as Go\"", sh, "{{ request.file.path }}"]
+      fix:
+        type: command
+        safety: safe
+        command: [sed, "s/MARK/GO/"]
+        stdin: file
+        output: stdout
+  examples:
+    - name: marked
+      language: yaml
+      kind: invalid
+      fixed:
+        - path: a.yaml
+          body: "a: DONE\n"
+      files:
+        - path: a.yaml
+          body: "a: MARK\n"
+      expect:
+        - line: 1
+    - name: done
+      language: yaml
+      kind: valid
+      files:
+        - path: a.yaml
+          body: "a: DONE\n"
+"#;
+
+#[test]
+fn a_program_of_a_host_file_is_the_one_of_the_language_the_file_is_in() {
+    let select = "select = \"$.documents[0]['code']\", language = \"go\"";
+    let dir = configured(
+        "rules = { \"local/marked\" = \"error\" }\n",
+        lighthouse_test_support::lang_yaml(),
+        "code.yaml",
+        select,
+        "code: |\n  package p\n\n  // MARK\n",
+    );
+    write(&dir, ".lighthouse/rules/marked.yaml", MARKED);
+
+    let out = lighthouse(dir.path())
+        .args(["check", "--no-store", "--fix", "--rule", "local/marked"])
+        .output()
+        .unwrap();
+
+    assert_eq!(
+        read(&dir, "code.yaml"),
+        "code: |\n  package p\n\n  // DONE\n",
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}

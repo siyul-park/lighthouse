@@ -158,3 +158,33 @@ fn the_findings_of_a_command_equal_a_fresh_run_after_an_edit_and_its_undo() {
         assert_eq!(check(&project), fresh, "again after writing {text:?}");
     }
 }
+
+/// A YAML file whose only code is Go: a region of it is analyzed as Go, but
+/// a program reads the file, which is YAML.
+#[test]
+fn a_host_file_is_not_handed_to_the_formatter_of_its_regions() {
+    let project = project();
+    let dir = project.dir.path();
+    let config = format!(
+        "plugins = [{}, {}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"code\", files = [\"code.yaml\"], select = \"$.documents[0]['code']\", language = \"go\" }}]\n[sandbox]\nenabled = false\n[rules]\n\"core/formatted\" = \"error\"\n",
+        entry(&lighthouse_test_support::lang_go()),
+        entry(&lighthouse_test_support::lang_yaml()),
+    );
+    write(
+        dir,
+        "lighthouse.toml",
+        lighthouse_test_support::project(&config),
+    );
+    write(
+        dir,
+        "code.yaml",
+        "code: |\n  package p\n\n  // UNFORMATTED\n",
+    );
+
+    let found = check(&project);
+
+    let started = fs::read_to_string(&project.log).unwrap();
+    assert!(started.contains("c.go"), "{started}");
+    assert!(!started.contains("code.yaml"), "{started}");
+    assert!(!found.contains("code.yaml"), "{found}");
+}

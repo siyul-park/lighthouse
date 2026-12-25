@@ -477,7 +477,7 @@ impl<'e> Proposer<'e> {
         let language = outcome
             .project
             .file(&finding.file)
-            .map_or("", |f| f.analysis_language());
+            .map_or("", |f| f.language.as_str());
         let program = fix.of_language(language).map(|block| &block.program);
         if !program.is_some_and(is_filter) {
             return Ok(None);
