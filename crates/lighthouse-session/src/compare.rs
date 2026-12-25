@@ -194,9 +194,16 @@ pub(crate) fn changed(
         None => project_run(after, vec![id.to_owned()])?,
     };
     let before_ran = project_run(before, vec![id.to_owned()])?;
-    let (is, mut unfinished) = places(after, id, ran, &examples)?;
-    let (was, unfinished_before) = places(before, id, before_ran, &examples)?;
+    let mut lacking = BTreeSet::new();
+    let (is, mut unfinished) = places(after, id, ran, &examples, &mut lacking)?;
+    let (was, unfinished_before) = places(before, id, before_ran, &examples, &mut lacking)?;
     unfinished.extend(unfinished_before);
+    if !lacking.is_empty() {
+        unfinished.push(format!(
+            "{} example(s) need a plugin the project lacks and were not compared",
+            lacking.len()
+        ));
+    }
     let languages: BTreeSet<&String> = examples
         .iter()
         .map(|e| &e.language)
@@ -267,12 +274,14 @@ fn project_run(session: &Session, ids: Vec<String>) -> Result<ProjectRun> {
 }
 
 /// Where the rule `id` of `session` reports: what `ran` found in the project
-/// and what it finds on `examples`, and what could not run.
+/// and what it finds on `examples`, and what could not run. The examples that
+/// need a plugin the project lacks go to `lacking`, by their number.
 fn places(
     session: &Session,
     id: &str,
     ran: ProjectRun,
     examples: &[&Example],
+    lacking: &mut BTreeSet<usize>,
 ) -> Result<(Places, Vec<String>)> {
     let (mut places, mut unfinished) = (Places::new(), ran.unfinished);
     for (language, finding) in ran.found.iter().filter(|(_, d)| d.rule_id == id) {
@@ -310,8 +319,9 @@ fn places(
                         at.insert((n + 1, place));
                     }
                 }
-                // A plugin the example needs is missing: its test says so.
-                Ok(None) => {}
+                Ok(None) => {
+                    lacking.insert(n);
+                }
                 Err(why) => unfinished.push(format!(
                     "example {} could not be compared: {why}",
                     example.name

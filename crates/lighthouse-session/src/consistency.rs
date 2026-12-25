@@ -97,16 +97,17 @@ pub struct RuleCheck {
     /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
-    /// The rules in force that report every subject this one reports on
-    /// the project, when it reports at least
-    /// 5. Empirical: none reported otherwise among the subjects counted.
+    /// The rules in force that report every subject this one reports on the
+    /// project, when it reports at least 5. Empirical: none reported
+    /// otherwise among the subjects counted.
     pub implied_by: Vec<Implied>,
     /// Where the rule reports otherwise than the version the project has, in
     /// each language; only for a document whose id the project has.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changed: Vec<Changed>,
-    /// Why nothing was compared or searched, when the verdict is
-    /// `undecided`.
+    /// Why the rule could not be held to the other rules, when the verdict is
+    /// `undecided`; `changed` still tells how it differs from the version the
+    /// project has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// The conflicts the examples of the rule declare and still have with
@@ -139,8 +140,8 @@ pub enum CheckVerdict {
     Incomplete,
     /// Its examples declare conflicts with other rules.
     Conflicts,
-    /// Nothing decides it here: it was compared and searched against
-    /// nothing.
+    /// The rule could not be held to the other rules: it was compared and
+    /// searched against none.
     Undecided,
     /// Nothing was found.
     #[default]

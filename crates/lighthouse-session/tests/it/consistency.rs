@@ -392,6 +392,28 @@ fn examples_that_differ_in_their_attributes_are_two_examples() {
 }
 
 #[test]
+fn an_example_only_the_old_version_has_and_no_plugin_runs_is_told() {
+    let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
+    let mut old = longer_than("longer", 2);
+    let examples = old["spec"]["examples"].as_array_mut().unwrap();
+    for name in ["one", "two"] {
+        // CEL is written inside YAML, which the fixture lists no plugin for.
+        examples.push(json!({ "name": name, "language": "cel", "kind": "valid",
+            "files": [{ "path": format!("{name}.yaml"), "body": "" }] }));
+    }
+    write_rule(dir.path(), "longer", &old);
+
+    let check = checked(dir.path(), Target::Document(longer_than("longer", 3)));
+
+    assert!(
+        check.incomplete.contains(
+            &"2 example(s) need a plugin the project lacks and were not compared".to_owned()
+        ),
+        "{check:?}"
+    );
+}
+
+#[test]
 fn an_equal_rewrite_says_how_many_it_looked_at() {
     let dir = project_with("warn", "\"local/longer\" = \"warn\"\n");
     write_rule(dir.path(), "longer", &longer_than("longer", 2));

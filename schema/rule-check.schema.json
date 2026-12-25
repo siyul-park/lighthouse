@@ -183,7 +183,7 @@
       "type": "array"
     },
     "impliedBy": {
-      "description": "The rules in force that report every subject this one reports on\nthe project, when it reports at least\n5. Empirical: none reported otherwise among the subjects counted.",
+      "description": "The rules in force that report every subject this one reports on the\nproject, when it reports at least 5. Empirical: none reported\notherwise among the subjects counted.",
       "items": {
         "description": "A rule in force that reports every subject another does, in one language.",
         "properties": {
@@ -232,7 +232,7 @@
       "type": "array"
     },
     "reason": {
-      "description": "Why nothing was compared or searched, when the verdict is\n`undecided`.",
+      "description": "Why the rule could not be held to the other rules, when the verdict is\n`undecided`; `changed` still tells how it differs from the version the\nproject has.",
       "type": [
         "string",
         "null"
@@ -268,7 +268,7 @@
         },
         {
           "const": "undecided",
-          "description": "Nothing decides it here: it was compared and searched against\nnothing.",
+          "description": "The rule could not be held to the other rules: it was compared and\nsearched against none.",
           "type": "string"
         },
         {

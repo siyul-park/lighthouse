@@ -228,12 +228,12 @@ pub enum RuleCommand {
     /// the examples), when it reports at least 5 there, and `changed`, for a
     /// document whose id the project has and that judges otherwise, where
     /// the rule reports otherwise than that version on the project and the
-    /// examples. Both say how many subjects they looked at, and `changed`
-    /// under 5 that this is too few to tell; neither is a proof or
-    /// a finding. The verdict is
-    /// `contradicts`, `incomplete`, `conflicts`, `undecided` (nothing was
-    /// compared or searched, and `reason` says why) or `independent`. Exits 0
-    /// independent, undecided or conflicts, 1 a contradiction no rule
+    /// examples. Both say how many subjects the rules report, and `changed`,
+    /// with no witness in under 5, that this is too few to tell; neither is a
+    /// proof or a finding. The verdict is
+    /// `contradicts`, `incomplete`, `conflicts`, `undecided` (the rule could
+    /// not be held to the other rules, and `reason` says why) or
+    /// `independent`. Exits 0 independent, undecided or conflicts, 1 a contradiction no rule
     /// settles, 2 a usage error, 3 an analysis involving this rule that did
     /// not finish.
     ///
