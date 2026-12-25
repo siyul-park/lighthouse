@@ -122,6 +122,9 @@ class Indexing {
       addSource(this.found, rel, () => {
         const text = this.overlays.get(abs) ?? read(abs);
         const file = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true);
+        // No program reads the file, which would say what does not parse; the parser keeps it here.
+        const { parseDiagnostics } = file as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] };
+        if (parseDiagnostics !== undefined && parseDiagnostics.length > 0) throw new Error("the file does not parse");
         return treeOf(text, file, emptyFragment(rel));
       });
     }

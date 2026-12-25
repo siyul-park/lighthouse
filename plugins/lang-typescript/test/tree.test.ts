@@ -85,7 +85,8 @@ describe("the syntax tree", () => {
   });
 
   it("is not given for a file that is not UTF-8 or does not parse", () => {
-    for (const unit of [answer("q.ts", Buffer.from('const a = "\xe9";\n', "latin1")), answer("q.ts", "const = ;")]) {
+    const latin = Buffer.from('const a = "\xe9";\n', "latin1");
+    for (const unit of [answer("q.ts", latin), answer("q.ts", "const = ;"), answer("q.d.ts", "const = ;")]) {
       assert.equal(unit.sources, undefined);
       assert.ok(unit.incomplete!.length > 0);
     }
