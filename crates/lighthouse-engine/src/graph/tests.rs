@@ -13,7 +13,10 @@ use lighthouse_model::{
     },
 };
 
-use crate::graph::set_units;
+use crate::graph::{
+    set_units,
+    units::{API, EVERY, UNIT},
+};
 
 /// A tiny deterministic generator.
 struct Rng(u64);
@@ -587,5 +590,43 @@ fn what_is_kept_of_the_named_symbols_is_what_a_new_graph_reads_after_every_edit(
         let (fresh, _) = named(&World::new(world.specs.clone()));
 
         assert_eq!(kept, fresh, "{edit}");
+    }
+}
+
+/// A stored value is what the build that computed it gave: another build may
+/// hash an `api` otherwise, and an import recorded with its own hash would then
+/// never match the stored one, so its units would be asked round after round.
+#[test]
+fn another_build_computes_the_units_and_their_apis_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = |build: &str| {
+        let options = Options {
+            versions: [("binary".to_owned(), build.to_owned())].into(),
+            ..Options::default()
+        };
+        Graph::open(&dir.path().join("graph.db"), options).unwrap()
+    };
+    let unit = ("rust".to_owned(), "p0.rs".to_owned());
+    let every = ("rust".to_owned(), EVERY.to_owned());
+    let fragments = [spec("a", &["f"]).fragment("p0.rs")];
+    let ran = |graph: &mut Graph| {
+        set_units(graph, &fragments).unwrap();
+        graph.query(&UNIT, &unit).unwrap();
+        graph.query(&API, &every).unwrap();
+        graph.commit().unwrap();
+        graph.take_executed()
+    };
+    ran(&mut open("one"));
+    let again = ran(&mut open("two")).join("\n");
+
+    let ran_again = [
+        "units(",
+        "settings(",
+        "unit(",
+        r#"api(("rust", "*"))"#,
+        r#"api(("rust", "p0.rs"))"#,
+    ];
+    for query in ran_again {
+        assert!(again.contains(query), "{query} was kept: {again}");
     }
 }

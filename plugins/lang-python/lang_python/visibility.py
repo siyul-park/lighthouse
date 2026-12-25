@@ -5,7 +5,7 @@ import posixpath
 from lang_python.symbols import Decl, is_dunder
 from lang_python.project import Model
 from lang_python.modules import is_private_module, module_path
-from lang_python.project import REGIONS_DIR, DeclVal, Resolver, resolver_of, static_all
+from lang_python.project import REGIONS_DIR, DeclVal, Resolver, resolver_of
 from lang_python.sdk.wire import Visibility
 
 RANK: dict[Visibility, int] = {"private": 0, "internal": 1, "public": 2}
@@ -25,7 +25,6 @@ class Reach:
 
     def __init__(self, model: Model):
         self.model = model
-        self._exported: dict[str, frozenset[str]] = {}
         self._reexported: dict[str, frozenset[str]] = {}
 
     def visibility(self, decl: Decl, rel: str) -> Visibility:
@@ -45,7 +44,8 @@ class Reach:
     def _top_level(self, decl: Decl, rel: str) -> Visibility:
         if decl.name == "<module>":
             return "private"
-        names = self._all_names(rel)
+        parsed = self.model.file(rel)
+        names = None if parsed is None else resolver_of(self.model, parsed).exported
         lifted = decl.name in self._reexports(rel)
         if names is not None:
             public = decl.name in names or lifted
@@ -57,14 +57,6 @@ class Reach:
         if not public:
             return "private"
         return "internal" if is_private_module(decl.module) else "public"
-
-    def _all_names(self, rel: str) -> frozenset[str] | None:
-        """The names the module's `__all__` lists, when it states them statically."""
-        if rel not in self._exported:
-            parsed = self.model.file(rel)
-            listed = static_all(parsed.tree) if parsed is not None and parsed.tree is not None else None
-            self._exported[rel] = None if listed is None else frozenset(c.value for c in listed)  # type: ignore[assignment]
-        return self._exported[rel]  # type: ignore[return-value]
 
     def _reexports(self, rel: str) -> frozenset[str]:
         """The names of a module that a package above it re-exports: imported in its `__init__.py` and
@@ -87,10 +79,10 @@ class Reach:
 
     def _exports_through(self, init: str, rel: str) -> set[str]:
         parsed = self.model.file(init)
-        listed = self._all_names(init)
-        if parsed is None or parsed.decls is None or not listed:
+        if parsed is None or parsed.decls is None:
             return set()
         resolver: Resolver = resolver_of(self.model, parsed)
+        listed = resolver.exported or frozenset()
         names = set()
         for name in listed:
             binding = resolver.module_imports().get(name)

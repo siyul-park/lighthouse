@@ -16,7 +16,7 @@ use std::{
 
 #[cfg(test)]
 use lighthouse_graph::Durability;
-use lighthouse_graph::{Digest, Error, Graph, Input, Query};
+use lighthouse_graph::{Digest, Error, Graph, Input, Query, VERSION};
 #[cfg(test)]
 use lighthouse_model::ucm::{Fragment, Host, key};
 use lighthouse_plugin::UnitsBy;
@@ -225,6 +225,7 @@ pub(crate) fn every(
 /// The units of a language, sorted by id: it reads the paths of the files and
 /// nothing else, so a body edit never moves it.
 fn units(graph: &Graph, language: &String) -> Result<Vec<Unit>, Error> {
+    of_this_build(graph)?;
     let Some(provider) = graph.input(&PROVIDER, language)? else {
         return Ok(Vec::new());
     };
@@ -287,6 +288,7 @@ fn root_of(roots: &BTreeSet<String>, path: &str) -> String {
 
 /// The content of every settings file of the language, by path.
 fn settings(graph: &Graph, language: &String) -> Result<Digest, Error> {
+    of_this_build(graph)?;
     let mut hasher = blake3::Hasher::new();
     let Some(provider) = graph.input(&PROVIDER, language)? else {
         return Ok(hasher.finalize().into());
@@ -310,6 +312,7 @@ fn settings(graph: &Graph, language: &String) -> Result<Digest, Error> {
 /// The key of a unit: the provider's identity, the settings files, and its
 /// member paths with their content.
 fn unit(graph: &Graph, (language, id): &(String, String)) -> Result<Digest, Error> {
+    of_this_build(graph)?;
     let mut hasher = blake3::Hasher::new();
     let provider = graph.input(&PROVIDER, language)?;
     if let Some(provider) = &provider {
@@ -337,6 +340,7 @@ fn find<'a>(units: &'a [Unit], id: &str) -> Option<&'a Unit> {
 /// looked for. It reads no file, so a unit that imports another reads nothing
 /// of its body. Of every unit, it is the `api` of all of them.
 fn api(graph: &Graph, unit: &(String, String)) -> Result<String, Error> {
+    of_this_build(graph)?;
     if unit.1 == EVERY {
         return every(graph, &unit.0, |id| {
             let of = graph.query(&API, &(unit.0.clone(), id.to_owned()))?;
@@ -349,6 +353,14 @@ fn api(graph: &Graph, unit: &(String, String)) -> Result<String, Error> {
     Ok(graph
         .input(&FRAGMENT, unit)?
         .map_or_else(String::new, |stored| stored.api.clone()))
+}
+
+/// Ties a query to the build that runs it: a stored value of another build is
+/// computed again, as its code may give another (an `api` hashed otherwise
+/// never matches the import recorded of it).
+fn of_this_build(graph: &Graph) -> Result<(), Error> {
+    graph.input(&VERSION, &"binary".to_owned())?;
+    Ok(())
 }
 
 fn stat_of(path: &str) -> Option<(u64, i64)> {

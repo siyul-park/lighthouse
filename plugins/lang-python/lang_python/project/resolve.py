@@ -5,10 +5,11 @@ import builtins
 import importlib
 import posixpath
 from dataclasses import dataclass
+from functools import cached_property
 from types import ModuleType
 from typing import Callable, Iterator
 
-from lang_python.symbols import FUNCTION_NODES, Decl, dotted, walk_flat
+from lang_python.symbols import FUNCTION_NODES, Decl, dotted, has_decorator, walk_flat
 from lang_python.project.files import STDLIB, ModuleLoc
 from lang_python.project.model import Model, ParsedFile
 from lang_python.modules import module_path
@@ -173,6 +174,13 @@ class Resolver:
         parts = module.split(".")
         return [*parts, binding.name, *names] if isinstance(binding, _ImportName) else [*parts, *names]
 
+    @cached_property
+    def exported(self) -> frozenset[str] | None:
+        """The names the file's `__all__` lists, when it states them statically."""
+        listed = static_all(self.parsed.tree) if self.parsed.tree is not None else None
+        return None if listed is None else frozenset(c.value for c in listed)  # type: ignore[misc]
+
+    @cached_property
     def _star_modules(self) -> list[ModuleLoc]:
         """The project modules the file imports from with `*`."""
         found: list[ModuleLoc] = []
@@ -213,10 +221,11 @@ class Resolver:
                 found = target.decls.top.get(name)
                 if found is not None:
                     return DeclVal(found)
-                binding = Resolver(self.model, target).module_imports().get(name)
+                resolver = resolver_of(self.model, target)
+                binding = resolver.module_imports().get(name)
                 if binding is not None:
-                    return Resolver(self.model, target).bound(binding, depth + 1)
-                star = Resolver(self.model, target).star_value(name, depth + 1)
+                    return resolver.bound(binding, depth + 1)
+                star = resolver.star_value(name, depth + 1)
                 if star is not None:
                     return star
         sub = self._submodule(module, name)
@@ -239,14 +248,14 @@ class Resolver:
 
     def star_value(self, name: str, depth: int) -> Value | None:
         """A name some `from m import *` of the file brings in."""
-        for loc in self._star_modules():
+        for loc in self._star_modules:
             if loc.rel is None:
                 continue
             target = self.model.file(loc.rel)
             if target is None or target.tree is None:
                 continue
-            exported = static_all(target.tree)
-            if exported is not None and name not in {c.value for c in exported}:
+            exported = resolver_of(self.model, target).exported
+            if exported is not None and name not in exported:
                 continue
             if exported is None and name.startswith("_"):
                 continue
@@ -304,10 +313,10 @@ class Resolver:
     def _receiver_type(self, node: ast.AST, scope: Scope, every: list[ast.arg], types: dict[str, Decl]) -> None:
         """A method's first parameter holds its class, or the class itself for a classmethod."""
         owner = self._owner_class(scope)
-        if owner is None or not every or not isinstance(node, FUNCTION_NODES) or has_name(node, "staticmethod"):
+        if owner is None or not every or not isinstance(node, FUNCTION_NODES) or has_decorator(node, "staticmethod"):
             return
         types.setdefault(every[0].arg, owner)
-        if has_name(node, "classmethod") or node.name in CLASS_RECEIVERS:
+        if has_decorator(node, "classmethod") or node.name in CLASS_RECEIVERS:
             scope.cache["class_params"] = {every[0].arg}
 
     def _owner_class(self, scope: Scope) -> Decl | None:
@@ -434,19 +443,23 @@ class Resolver:
 
     # classes
 
-    def _bases(self, cls: Decl) -> tuple[list[Decl], bool]:
-        """The project classes a class derives from, and whether some base lies outside the project."""
+    def _base_classes(self, cls: Decl) -> Iterator[tuple["Resolver", Scope, ast.expr, Decl | None]]:
+        """Each base a class names, with the resolver and scope of its file and the project class it is, if one."""
         target = self.model.file(self.file_of(cls))
         node = cls.node
         if target is None or target.decls is None or not isinstance(node, ast.ClassDef):
-            return [], False
-        resolver = Resolver(self.model, target)
+            return
+        resolver = resolver_of(self.model, target)
         scope = target.scopes().module(target.tree)
-        found: list[Decl] = []
-        external = False
         for base in node.bases:
             expr = base.value if isinstance(base, ast.Subscript) else base
-            decl = resolver._class_of(expr, scope)
+            yield resolver, scope, expr, resolver._class_of(expr, scope)
+
+    def _bases(self, cls: Decl) -> tuple[list[Decl], bool]:
+        """The project classes a class derives from, and whether some base lies outside the project."""
+        found: list[Decl] = []
+        external = False
+        for _, _, expr, decl in self._base_classes(cls):
             if decl is not None and decl is not cls:
                 found.append(decl)
             elif (dotted(expr) or "").rsplit(".", 1)[-1] not in PLAIN_BASES:
@@ -461,20 +474,8 @@ class Resolver:
     def external_bases(self, cls: Decl) -> list[type]:
         """The classes of the standard library and the builtins a class derives from, read by importing the
         standard library module in this process (never a module of the project, never a third party)."""
-        target = self.model.file(self.file_of(cls))
-        node = cls.node
-        if target is None or target.decls is None or not isinstance(node, ast.ClassDef):
-            return []
-        resolver = Resolver(self.model, target)
-        scope = target.scopes().module(target.tree)
-        found: list[type] = []
-        for base in node.bases:
-            expr = base.value if isinstance(base, ast.Subscript) else base
-            if resolver._class_of(expr, scope) is None:
-                value = resolver._stdlib_class(expr, scope)
-                if value is not None:
-                    found.append(value)
-        return found
+        outside = (resolver._stdlib_class(e, scope) for resolver, scope, e, decl in self._base_classes(cls) if not decl)
+        return [value for value in outside if value is not None]
 
     def _stdlib_class(self, expr: ast.expr, scope: Scope) -> type | None:
         """The class a base expression names when it is a builtin or a name of the standard library."""
@@ -579,15 +580,6 @@ def _import_bindings(body: list[ast.stmt]) -> dict[str, Binding]:
                 if alias.name != "*":
                     found[alias.asname or alias.name] = _ImportName(stmt.level, stmt.module, alias.name)
     return found
-
-
-def has_name(node: ast.AST, last: str) -> bool:
-    """Whether a def or class has a decorator whose last dotted name is `last`."""
-    for decorator in getattr(node, "decorator_list", []):
-        target = decorator.func if isinstance(decorator, ast.Call) else decorator
-        if (dotted(target) or "").rsplit(".", 1)[-1] == last:
-            return True
-    return False
 
 
 def unwrap_annotation(annotation: ast.expr | None) -> ast.expr | None:
