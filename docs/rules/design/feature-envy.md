@@ -4,18 +4,16 @@
 
 `design/feature-envy` · symbol · info · cel · fix: unsafe · go, python, rust, typescript
 
-*A free function that uses several members of one type may be that type's behavior. This is a low-precision review candidate, not a deterministic finding. Constructors and entry points are excluded; exported functions are excluded unless a project explicitly opts them in.*
+*A free function that uses several members of one type may be that type's behavior. This is a low-precision review candidate, not a deterministic finding. Constructors, entry points and exported functions are excluded.*
 
-A function SHOULD live with the type whose behavior it principally uses; a function SHOULD NOT be placed elsewhere merely by historical accident.
+A function SHOULD live with the type whose behavior it mainly uses.
 
 Derived from: Fowler, Refactoring 2nd ed., Feature Envy; Lanza and Marinescu, Object-Oriented Metrics in Practice, 2006, Feature Envy detection strategy; Fowler, Refactoring 2nd ed., Move Function; Lanza and Marinescu, Object-Oriented Metrics in Practice, 2006; Martin, Clean Code (2008), G14 Feature Envy; Martin, Clean Code (2008), G17 Misplaced Responsibility; Martin, Clean Code (2008), G18 Inappropriate Static
 
 | param | default | meaning |
 | --- | --- | --- |
-| `envy` | `{"include_exported":false,"min_members":3,"min_statements":3}` | What makes a function a candidate for `envy`. `min_members`: Fewest distinct members of the type the function must use. `min_statements`: Fewest statements a function must have to be judged. `include_exported`: Also judge exported functions, whose callers outside the module would have to change. |
-| `kinds` | `[]` | Review feature envy against a type (`type`). |
-
-invalid with `kinds: ["type"]`:
+| `min_members` | `3` | Fewest distinct members of the type the function must use. |
+| `min_statements` | `3` | Fewest statements a function must have to be judged. |
 
 ```go invalid
 package sample
@@ -35,8 +33,6 @@ func summary(s *Store) int {
 	return n
 }
 ```
-
-valid with `kinds: ["type"]`:
 
 ```go valid
 package sample

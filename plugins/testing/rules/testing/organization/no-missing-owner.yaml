@@ -5,15 +5,15 @@ metadata:
   name: testing/no-missing-owner
   uid: eacf634c-615b-4072-a5a8-1f48e55bd82b
 spec:
-  title: Every public symbol has an owner test
+  title: Public symbols are tested
   context: >-
-    A public symbol without an owner test has no single place to read or extend
-    its specification. A public symbol should have one obvious top-level test
-    whose cases specify its behavior.
+    A public symbol that no test uses has no specification. The remedy is one
+    obvious top-level test whose cases specify its behavior. A symbol that some
+    test uses is not reported, also when no test is named after it.
 
-    The naming convention is the language's, not a policy: its provider
-    declares it (`conventions.test_naming`) and a project replaces parts of it
-    in `[languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`,
+    The naming convention is the language's, not a policy: its provider declares
+    it (`conventions.test_naming`) and a project replaces parts of it in
+    `[languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`,
     `ancestors`).
 
     Go: A function or type is owned by `TestName`, a method by
@@ -29,17 +29,19 @@ spec:
     (`get`, `store`), a method by `type_method`. Only crates with tests are
     judged. Integration tests count for every module in the crate, including
     public items re-exported from private modules. A method call on a value of
-    unknown type counts for the public methods of that name. Trait-implementation
-    methods and types without methods do not require a missing-owner test.
+    unknown type counts for the public methods of that name.
+    Trait-implementation methods and types without methods do not require a
+    missing-owner test.
 
-    TypeScript and JavaScript: a function, a class or a method with a body is owned
-    by a top-level test that names it. A signature without a body, such as a method
-    of a type literal, and a constructor are specified through their type.
+    TypeScript and JavaScript: a function, a class or a method with a body is
+    owned by a top-level test that names it. A signature without a body, such as
+    a method of a type literal, and a constructor are specified through their
+    type.
   scope:
     subject: test
     examples: exclude
   requirement: >-
-    A public symbol SHOULD have one top-level owner test function.
+    A public symbol that no test uses SHOULD get a top-level owner test.
   severity: warn
   params:
     properties:
@@ -55,12 +57,6 @@ spec:
         type: boolean
         default: false
         description: Also judge symbols public only inside the project.
-      include_data_types:
-        type: boolean
-        default: false
-        description: >-
-          Also require owner tests for types that declare no method; such a type
-          is specified by the functions that build and read it.
       exempt_methods:
         type: array
         default: [String, Error, Unwrap, GoString]
@@ -136,7 +132,7 @@ spec:
                  && object.function != null)
               : variables.owner == null)
           && !object.implementation
-          && (params.include_data_types || !object.data_only)
+          && !object.data_only
           && object.visibility in variables.visible
           && params.symbols.exists(k, k == object.kind)
           && !(object.kind == 'method' && params.exempt_methods.exists(m, m == object.name))

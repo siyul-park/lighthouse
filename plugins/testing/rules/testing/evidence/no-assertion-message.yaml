@@ -10,15 +10,16 @@ spec:
     A message that names the input stands in for a missing structure: one table
     case for each input, or one expectation for the whole result, so that the
     assertion's own diff shows what differs. A message also drifts from the code
-    it describes. A call passes one when an argument is bound to a parameter named
-    in `message_parameters`, so only calls whose callee the language provider
-    resolves are judged. The `fail` of Node's and Chai's `assert`, whose message is
-    the whole statement, is left out. Python's `assert x, "message"` is a statement, not a
-    call, and is not covered. Neither is `unittest` (`self.assertEqual(a, b,
-    "m")`), whose declarations the Python provider does not read, so Python has no
-    default library: name the project's own helpers in `assertions`. Rust's
-    assertion macros are not calls of a declaration either. A project decides
-    whether it wants this rule: set `enabled`.
+    it describes. A call passes one when an argument is bound to a parameter
+    named in `message_parameters`, so only calls whose callee the language
+    provider resolves are judged. The `fail` of Node's and Chai's `assert`,
+    whose message is the whole statement, is left out. Python's `assert x,
+    "message"` is a statement, not a call, and is not covered. Neither is
+    `unittest` (`self.assertEqual(a, b, "m")`), whose declarations the Python
+    provider does not read, so Python has no default library: name the project's
+    own helpers in `assertions`. Rust's assertion macros are not calls of a
+    declaration either. The rule is off until a project turns it on
+    (`testing/strict` does).
   scope:
     subject: test
     tests: only
@@ -49,11 +50,6 @@ spec:
   recommended: false
   params:
     properties:
-      enabled:
-        type: boolean
-        default: false
-        strictDefault: true
-        description: Report assertion calls that pass a failure message.
       assertions:
         type: array
         items:
@@ -79,7 +75,7 @@ spec:
         '^((node:)?assert(/strict)?|chai::assert|vitest::assert)::fail$'
     - name: messages
       expression: >-
-        params.enabled && object.kind == 'call'
+        object.kind == 'call'
         && !regex.matches(object.to.qualified_name, variables.fails)
         && params.assertions.exists(p, regex.matches(object.to.qualified_name, p))
           ? object.arguments.filter(a, has(a.parameter) && a.parameter in params.message_parameters)
@@ -100,7 +96,6 @@ spec:
     language: go
     kind: invalid
     params:
-      enabled: true
       assertions:
       - '^assert::'
     files:
@@ -152,7 +147,6 @@ spec:
     kind: valid
     canonical: true
     params:
-      enabled: true
       assertions:
       - '^assert::'
     files:
@@ -197,7 +191,6 @@ spec:
     language: go
     kind: valid
     params:
-      enabled: true
       assertions:
       - '^assert::'
     files:
@@ -237,7 +230,6 @@ spec:
     language: typescript
     kind: invalid
     params:
-      enabled: true
       assertions:
       - '^assert::'
     files:
@@ -261,7 +253,6 @@ spec:
     kind: valid
     canonical: true
     params:
-      enabled: true
       assertions:
       - '^assert::'
     files:
@@ -280,8 +271,6 @@ spec:
   - name: typescript-fail-states-only-its-message
     language: typescript
     kind: valid
-    params:
-      enabled: true
     files:
     - path: assert.ts
       body: |-
@@ -299,7 +288,6 @@ spec:
     language: python
     kind: invalid
     params:
-      enabled: true
       assertions:
       - '^checks::'
     files:
@@ -323,7 +311,6 @@ spec:
     kind: valid
     canonical: true
     params:
-      enabled: true
       assertions:
       - '^checks::'
     files:
@@ -343,7 +330,6 @@ spec:
     language: rust
     kind: invalid
     params:
-      enabled: true
       assertions:
       - '^store/checks::'
       message_parameters:
@@ -380,8 +366,6 @@ spec:
     language: rust
     kind: valid
     canonical: true
-    params:
-      enabled: true
     files:
     - path: src/lib.rs
       body: |-

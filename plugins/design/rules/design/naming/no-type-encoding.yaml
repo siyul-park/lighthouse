@@ -6,31 +6,23 @@ metadata:
   uid: '0219682f-3eb7-4361-b438-6a9765ea0b48'
 spec:
   title: Names do not encode representation
-  context: Hungarian prefixes, member prefixes and `I`-prefixed interface names duplicate
-    information available from types and declarations. Project-specific patterns can
-    opt into the check under the strict preset.
+  context: >-
+    Hungarian prefixes, member prefixes and `I`-prefixed interface names
+    duplicate information available from types and declarations. A project adds
+    patterns of its own in `encodings`.
   scope:
     subject: symbol
   languages:
     go: {}
-    python:
-      params:
-        enabled: true
+    python: {}
     rust: {}
     cel: {}
-    typescript:
-      params:
-        enabled: true
+    typescript: {}
   requirement: A name SHOULD NOT encode its type, scope, or interface status in a
     prefix when the declaration already supplies that information.
   severity: warn
   params:
     properties:
-      enabled:
-        type: boolean
-        default: false
-        strictDefault: true
-        description: Enable type-encoding findings in the strict project.
       encodings:
         type: array
         items:
@@ -56,7 +48,7 @@ spec:
   check:
     type: cel
     select: symbol
-    where: params.enabled && params.encodings.exists(e, regex.matches(object.name, e.pattern)
+    where: params.encodings.exists(e, regex.matches(object.name, e.pattern)
       && (!has(e.kinds) || object.kind in e.kinds))
     message: "{{ object.name + ' encodes its type or scope in its name; drop the prefix'
       }}"
@@ -76,8 +68,6 @@ spec:
   - name: encoding-go-invalid
     language: go
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: example.go
       body: |-
@@ -89,8 +79,6 @@ spec:
   - name: encoding-go-valid
     language: go
     kind: valid
-    params:
-      enabled: true
     files:
     - path: example.go
       body: |-
@@ -105,8 +93,6 @@ spec:
   - name: encoding-rust-invalid
     language: rust
     kind: invalid
-    params:
-      enabled: true
     files:
     - path: src/lib.rs
       body: pub fn m_total() {}
@@ -115,8 +101,6 @@ spec:
   - name: encoding-rust-valid
     language: rust
     kind: valid
-    params:
-      enabled: true
     files:
     - path: src/lib.rs
       body: |-
@@ -126,7 +110,6 @@ spec:
   - name: cel-type-prefix
     language: cel
     kind: invalid
-    params: { enabled: true }
     files:
     - path: rules/example.yaml
       body: |-
@@ -152,7 +135,6 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    params: { enabled: true }
     files:
     - path: rules/example.yaml
       body: |-

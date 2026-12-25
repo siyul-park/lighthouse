@@ -217,22 +217,11 @@ fn callers_leave_shared_other_file_value_and_recursive_helpers_alone() {
 }
 
 #[test]
-fn callers_ignore_test_callers_and_can_ask_for_the_last_caller() {
+fn callers_ignore_test_callers() {
     let (mut w, _, helper) = call_pair(false);
     let test = w.func("m", "TestHelper", "m/a_test.ucm");
     w.edge(ReferenceKind::Call, &test, &helper);
     assert!(w.check(CALLERS, json!({})).is_empty());
-
-    let mut w = World::default();
-    let first = w.func("m", "First", "m/a.ucm");
-    let leaf = w.func("m", "leaf", "m/a.ucm");
-    let second = w.func("m", "Second", "m/a.ucm");
-    w.private(&leaf);
-    w.edge(ReferenceKind::Call, &first, &leaf);
-    w.edge(ReferenceKind::Call, &second, &leaf);
-    assert!(w.check(CALLERS, json!({})).is_empty());
-    let strict = w.check(CALLERS, json!({ "shared_after_last_caller": true }));
-    assert_eq!(w.names(&strict), ["leaf"]);
 }
 
 #[test]

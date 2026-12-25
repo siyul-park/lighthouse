@@ -129,10 +129,7 @@ fn rule_reports_lines_beyond_the_limit() {
     let found = run_rule("a\nb\nc\n", &params(2)).unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].span.start.line, 3);
-    assert_eq!(
-        found[0].evidence,
-        json!({ "kind": "lines", "lines": 3, "max": 2 })
-    );
+    assert_eq!(found[0].evidence, json!({ "lines": 3, "max": 2 }));
     assert!(run_rule("a\nb\n", &params(2)).unwrap().is_empty());
 }
 
@@ -361,15 +358,8 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
             .params
             .is_empty()
     );
-    assert_eq!(
-        preset("design/strict")["design/no-redundant-qualifier"].params["members"],
-        json!(["field", "method", "variant"])
-    );
     assert!(!preset("core/recommended").contains_key("core/max-len"));
-    assert_eq!(
-        preset("core/strict")["core/max-len"].params["enabled"],
-        json!(true)
-    );
+    assert!(preset("core/strict").contains_key("core/max-len"));
     let testing = preset("testing/recommended");
     assert_eq!(testing.len(), 10);
     assert_eq!(

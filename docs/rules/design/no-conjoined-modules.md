@@ -6,7 +6,7 @@
 
 *Mutually dependent modules that share private state are not an ownership boundary; merge them or extract a single owner. The check identifies the conjoined shape from private reach and parent calls.*
 
-Modules SHOULD NOT be split when the parent and child share private implementation and call into each other.
+A module SHOULD NOT be split from its parent when the two share private implementation and call each other.
 
 Derived from: Lighthouse, docs/principles/design.md#principles
 

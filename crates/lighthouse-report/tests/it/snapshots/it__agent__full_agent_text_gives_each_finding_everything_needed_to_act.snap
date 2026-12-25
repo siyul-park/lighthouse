@@ -1,11 +1,11 @@
 ---
 source: crates/lighthouse-report/tests/it/agent.rs
-expression: "render(Format::Agent, &findings, &gap(), &briefing)"
+expression: "render(Format::Agent, &findings, &part(), &briefing)"
 ---
 design/coupling  warn  internal/jit/compile.go:350:1
   owner:       jit::compile#function
   message:     function coordinates 14 collaborators in its package
-  requirement: A function SHOULD NOT be a high fan-in/fan-out dependency hub or an oversized coordinator; such functions deserve review for responsibility and change propagation.
+  requirement: A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`).
   context:     Fan-in, fan-out and statement count identify dependency hubs and high fan-out coordinators (Henry–Kafura). They are advisory signals rather than proof of a defect.
   evidence:    callees=["a","b c"] fan_in=2 fan_out=14
   expected:    valid go example `hub-ordinary-fan` (sample.go), canonical
@@ -27,7 +27,7 @@ design/coupling  warn  internal/jit/compile.go:350:1
 design/no-redundant-symbol  info (authored warn)  src/lib.rs:7:1
   owner:       m::helper#function
   message:     private helper has one caller
-  requirement: A symbol SHOULD earn its existence by naming reusable behavior, a contract, an invariant, or a real abstraction; a forwarding wrapper or one-implementation private interface SHOULD be consolidated when it adds no distinct responsibility.
+  requirement: A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed.
   context:     One-use helpers are reviewed semantically: extract them only when they name a concept, remove duplication, isolate an abstraction level, serve as a function value, or provide a test seam. A private forwarding wrapper that adds no policy is inlined; a private interface with one implementation is replaced with the concrete type until another implementation exists.
   expected:    valid rust example `rust-valid` (src/lib.rs), canonical
                  /// Part of the example.

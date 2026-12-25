@@ -5,7 +5,7 @@ metadata:
   name: design/exported-doc
   uid: 0f0d0c43-b356-4aaf-902b-d47bdca2e5e2
 spec:
-  title: Exported symbols are documented
+  title: Public symbols are documented
   context: |-
     Public API changes need facts callers cannot read from the code: user-visible behavior, constraints, ownership.
     Go: Normal Go doc comments beginning with the symbol name. A method that implements an interface of the project or of a package the code can import is exempt (revive's `exported` rule, and golint before it, leave the well-known interface methods undocumented too): the interface fixes its name and contract.
@@ -24,8 +24,8 @@ spec:
         - interface
     rust: {}
     typescript: {}
-  requirement: Exported symbols SHOULD have doc comments in the language's standard
-    form.
+  requirement: >-
+    A public symbol SHOULD have a doc comment in the language's standard form.
   severity: warn
   params:
     properties:
@@ -34,11 +34,6 @@ spec:
         default: false
         description: Also require docs for symbols exported only inside the project,
           such as under an internal path.
-      exempt_interface_methods:
-        type: boolean
-        default: true
-        description: Do not require docs on a method that implements an interface
-          (or trait) method, since the interface fixes its name and contract.
       symbols:
         type: array
         items:
@@ -69,7 +64,7 @@ spec:
     where: |-
       object.language != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
            && (object.conventional_method
-               || (params.exempt_interface_methods && object.implementation && !object.test)))
+               || (object.implementation && !object.test)))
       && (!object.documented || (object.language == 'go' && object.kind in ['function', 'method', 'type', 'interface']
           && !regex.matches(object.doc, (object.kind in ['type', 'interface'] ? '^\\s*((A|An|The|This) )?' : '^\\s*') + object.name + '\\b')))
     message: |-
@@ -332,10 +327,10 @@ spec:
     files:
     - path: src/main.rs
       body: |-
-        pub fn exposed_in_name_only() {}
+        pub fn only_by_name() {}
 
         fn main() {
-            exposed_in_name_only();
+            only_by_name();
         }
   - name: rust-project-trait-impl
     language: rust
@@ -388,7 +383,7 @@ spec:
       body: |-
         pub struct Internal;
 
-        pub fn only_inside_the_project() {}
+        pub fn only_inside() {}
   - name: go-implements-an-interface-it-never-names
     language: go
     kind: valid

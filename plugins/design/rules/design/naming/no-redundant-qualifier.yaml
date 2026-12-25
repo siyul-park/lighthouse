@@ -6,17 +6,18 @@ metadata:
   uid: 469e6d33-f94a-4bff-96cf-c78a5afa1938
 spec:
   title: Names do not repeat their owner or module
-  context: Names already inherit the package, module or receiver in ordinary use.
-    The primary concept may equal its package name; a member may repeat its owner
-    only when an external wire name or implementation contract requires it. Members
-    that all share one prefix or suffix word repeat their owner's context the same
-    way (kind `affix`, reported once at the owner); three members is the default
-    threshold, following clippy's `struct_field_names` and `enum_variant_names`.
+  context: >-
+    Names already inherit the package, module or receiver in ordinary use. The
+    primary concept may equal its package name; a member may repeat its owner
+    only when an external wire name or implementation contract requires it. Only
+    variants are judged against their owner by default: a field or method often
+    names a wire field or its argument, and of the 34 of cel and this repository
+    that repeat their owner 15 should not.
   scope:
     subject: symbol
-  requirement: A symbol name SHOULD NOT repeat its package, module, or owner name
-    when the caller already supplies that context; an owner-equal primary concept
-    is exempt.
+  requirement: >-
+    A name SHOULD NOT repeat its package, module or owner, except the concept
+    the package is named for.
   severity: warn
   params:
     properties:
@@ -48,19 +49,7 @@ spec:
           - variant
         default:
         - variant
-        strictDefault: true
-        description: Member kinds checked for a repeated owner name and for a shared
-          affix; strict enables fields and methods.
-      affix:
-        type: boolean
-        default: false
-        strictDefault: true
-        description: Report an owner whose members all share one prefix or suffix word.
-      min_members:
-        type: integer
-        default: 3
-        description: Minimum number of members an owner needs before a shared affix
-          is reported.
+        description: Member kinds checked for a repeated owner name.
     additionalProperties: false
   languages:
     go: {}
@@ -99,17 +88,6 @@ spec:
       expression: object.owner != null && object.kind in params.members && variables.owner_key
         != '' && variables.key != variables.owner_key && (variables.key.startsWith(variables.owner_key
         + '_') || variables.key.endsWith('_' + variables.owner_key))
-    - name: members
-      expression: object.members.filter(m, m.kind in params.members)
-    - name: prefix
-      expression: variables.members.filter(m, size(m.words) > 0).map(m, m.words[0]).filter(w, w != '' && size(variables.members.filter(m,
-        m.words.join('_').startsWith(w + '_'))) == size(variables.members))
-    - name: suffix
-      expression: variables.members.filter(m, size(m.words) > 0).map(m, m.words[size(m.words) - 1]).filter(w, w != ''
-        && size(variables.members.filter(m, m.words.join('_').endsWith('_' + w))) == size(variables.members))
-    - name: affixed
-      expression: params.affix && object.kind in ['type', 'interface'] && size(variables.members)
-        >= params.min_members && (size(variables.prefix) > 0 || size(variables.suffix) > 0)
     - name: matched
       expression: >-
         (object.owner == null
@@ -118,20 +96,15 @@ spec:
           && !(object.kind == 'function' && object.name == 'main')
           && size(variables.repeated) > 0 ? ['qualifier'] : [])
         + (variables.member_repeated ? ['member'] : [])
-        + (variables.affixed ? ['affix'] : [])
     where: size(variables.matched)>0
-    message: "{{ variables.matched[0] == 'qualifier' ? object.kind + ' ' + object.name + ' repeats
-      its module name `' + variables.repeated[0].name + '`; callers already write it' : variables.matched[0]
-      == 'member' ? object.kind + ' ' + object.name + ' repeats its owner name; callers
-      already write it' : object.name + ' has ' + string(size(variables.members)) + ' members
-      sharing the ' + (size(variables.prefix) > 0 ? 'prefix ' + variables.prefix[0] : 'suffix ' + variables.suffix[0])
-      + '; use distinct names instead' }}"
+    message: >-
+      {{ object.kind + ' ' + object.name + (variables.matched[0] == 'qualifier'
+      ? ' repeats its module name `' + variables.repeated[0].name + '`' : ' repeats its owner name')
+      + '; callers already write it' }}
     evidence:
       kind: variables.matched[0]
       name: object.name
       owner: 'object.owner != null ? object.owner.name : ""'
-      members: "variables.matched[0] == 'affix' ? variables.members.map(m, m.id) : []"
-      affix: "variables.matched[0] != 'affix' ? '' : size(variables.prefix) > 0 ? variables.prefix[0] : variables.suffix[0]"
     identity:
       subject: object.id
   provenance:
@@ -234,70 +207,6 @@ spec:
         /// Part of the example.
         pub struct Store;
     canonical: false
-  - name: affix-go
-    language: go
-    kind: invalid
-    params:
-      members:
-      - field
-      affix: true
-    files:
-    - path: sample.go
-      body: "package sample\n\ntype Options struct {\n\toptA int\n\toptB int\n\toptC
-        int\n}\n"
-    expect:
-    - line: 3
-  - name: affix-go-distinct
-    language: go
-    kind: valid
-    params:
-      members:
-      - field
-      affix: true
-    files:
-    - path: sample.go
-      body: |
-        package sample
-
-        // Options is part of the example.
-        type Options struct {
-        	name string
-        	path string
-        	mode int
-        }
-  - name: affix-rust
-    language: rust
-    kind: invalid
-    params:
-      members:
-      - variant
-      affix: true
-    files:
-    - path: src/lib.rs
-      body: |
-        pub enum Kind {
-            LinkFile,
-            LinkDir,
-            LinkSym,
-        }
-    expect:
-    - line: 1
-  - name: affix-rust-distinct
-    language: rust
-    kind: valid
-    params:
-      members:
-      - variant
-      affix: true
-    files:
-    - path: src/lib.rs
-      body: |
-        /// Part of the example.
-        pub enum Kind {
-            File,
-            Dir,
-            Link,
-        }
   - name: cel-repeated-module-name
     language: cel
     kind: invalid

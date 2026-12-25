@@ -15,8 +15,9 @@ spec:
   languages:
     go: {}
     rust: {}
-  requirement: Production code SHOULD return errors instead of panicking or unwrapping
-    fallible results, except for explicitly named Must constructors and entry points.
+  requirement: >-
+    Production code SHOULD return errors instead of panicking or unwrapping;
+    tests, entry points and `Must` functions (`allow_prefixes`) are exempt.
   severity: warn
   recommended: false
   params:
@@ -28,9 +29,11 @@ spec:
           enum:
           - panic
           - unwrap
-        default: []
+        default:
+        - panic
+        - unwrap
         description: 'What to report: panic-capable calls (`panic`) or fallible unwrap
-          calls (`unwrap`). Both are enabled by the strict project.'
+          calls (`unwrap`).'
       allow_prefixes:
         type: array
         default:

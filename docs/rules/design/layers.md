@@ -4,9 +4,9 @@
 
 `design/layers` · reference · error · cel · go, python, rust, typescript
 
-*The project’s declared layer contract is deterministic: dependencies point down, and peer modules in different globs of one layer stay independent. Explicitly justified exceptions are listed in the project options.*
+*The project’s declared layer contract is deterministic: dependencies point down, and peer modules in different globs of one layer stay independent. Explicitly justified exceptions are listed in `ignore`.*
 
-A module MUST NOT depend on a module in a higher layer, and modules of one layer MUST remain independent when the layer contract says they are peers.
+A module MUST NOT import a module of a higher layer, a peer of its own layer (`independent`) or a `forbidden` module.
 
 Derived from: import-linter, layers, independence and forbidden contracts; ArchUnit, layeredArchitecture; Martin, Stable Dependencies Principle; Tarjan 1972, strongly connected components; Martin, Clean Code (2008), G13 Artificial Coupling; Martin, Clean Code (2008), G22 Make Logical Dependencies Physical; Martin, Clean Code (2008), ch. 10 Isolate from change
 

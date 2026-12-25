@@ -244,7 +244,7 @@ fn rule_list_and_explain() {
         .unwrap();
     let list = String::from_utf8(list.stdout).unwrap();
     for line in [
-        "core/max-lines\tinfo\tFiles stay small and cohesive",
+        "core/max-lines\tinfo\tFiles stay within the line limit",
         "design/complexity\tinfo\tFunctions stay within their complexity limits",
         "design/declaration-groups\terror\t",
         "design/no-mutable-globals\twarn\t",
@@ -286,7 +286,7 @@ fn rule_list_all_shows_status_of_every_rule() {
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     for line in [
-        "core/max-lines\timplemented\tinfo\tFiles stay small and cohesive",
+        "core/max-lines\timplemented\tinfo\tFiles stay within the line limit",
         "design/declaration-groups\timplemented\terror\tDeclarations follow ownership groups",
         "design/no-duplication\tjudged\tinfo\tBehavior has one implementation",
     ] {

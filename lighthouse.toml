@@ -37,7 +37,7 @@ files = ["docs/cli.md", "docs/mcp.md", "docs/rules/**", "skills/lighthouse/SKILL
 # Keep line width off in this repository; max-lines remains the default size check.
 "core/max-len" = "off"
 # Four words: visitor methods and field names from external formats are not ours to rename.
-"design/max-name-words" = { level = "warn", params = { enabled = true, max_words = 4 } }
+"design/max-name-words" = { level = "warn", params = { max_words = 4 } }
 
 # The workspace layers, top down: a crate imports crates of the layers below
 # it and never a peer of its own layer. The crate labels of binaries carry

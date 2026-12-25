@@ -161,7 +161,7 @@ pub(crate) fn rust() -> Fixture {
                         d,
                         "lighthouse.toml",
                         "\"local/probe\" = \"warn\"",
-                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, max_words = 1 } }",
+                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { max_words = 1 } }",
                     )
                 },
                 mostly_warm: false,
@@ -379,7 +379,7 @@ pub(crate) fn go() -> Fixture {
                         d,
                         "lighthouse.toml",
                         "\"local/probe\" = \"warn\"",
-                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, max_words = 1 } }",
+                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { max_words = 1 } }",
                     )
                 },
                 mostly_warm: false,

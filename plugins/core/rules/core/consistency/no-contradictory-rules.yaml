@@ -50,8 +50,8 @@ spec:
     go: {}
     rust: {}
   requirement: >-
-    The order rules in force together MUST be satisfiable: for every set of
-    up to two declarations some order must exist that none of them flags.
+    Order rules in force together MUST be satisfiable: every set of up to two
+    declarations has an order none of them flags.
   severity: error
   check:
     type: cel
@@ -223,7 +223,10 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "object.kind == 'function' && object.visibility == 'private' && request.file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > object.pos)"
+                where: >-
+                  object.kind == 'function' && object.visibility == 'private'
+                  && request.file.symbols.exists(f, f.kind == 'function'
+                  && f.visibility == 'public' && f.pos > object.pos)
                 message: "private function {{ object.name }} is declared above a public function"
                 identity:
                   subject: object.id
@@ -387,7 +390,10 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "object.kind == 'function' && object.visibility == 'private' && request.file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > object.pos)"
+                where: >-
+                  object.kind == 'function' && object.visibility == 'private'
+                  && request.file.symbols.exists(f, f.kind == 'function'
+                  && f.visibility == 'public' && f.pos > object.pos)
                 message: "private function {{ object.name }} is declared above a public function"
                 identity:
                   subject: object.id

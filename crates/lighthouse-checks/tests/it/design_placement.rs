@@ -16,20 +16,9 @@ use serde_json::{Value, json};
 
 const RULE: &str = "design/feature-envy";
 
-/// The limits of the kind `kind` (`envy` or `module`) as `overrides` change
-/// them from the defaults of the rule.
-fn limits(kind: &str, overrides: Value) -> Value {
-    let mut base = json!({ "min_members": 3, "min_statements": 3, "include_exported": false });
-    let _ = kind;
-    for (key, value) in overrides.as_object().unwrap() {
-        base[key] = value.clone();
-    }
-    base
-}
-
 /// The `(file, line)` of what the review of `design/prefer-method` offers a
-/// model for the kind `kind`: the same check with its `abstain` as `where`.
-fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)> {
+/// model: the same check with its `abstain` as `where`.
+fn candidates(world: &World, overrides: Value) -> Vec<(String, u32)> {
     let mut spec = serde_json::to_value(
         lighthouse_test_support::bundled()
             .rule(RULE)
@@ -58,7 +47,10 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
     // The bundled attributes are read by name, as a project's own rules do.
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
     let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
-    let params = json!({ "kinds": [kind], "envy": limits(kind, overrides) });
+    let mut params = json!({ "min_members": 3, "min_statements": 3 });
+    for (key, value) in overrides.as_object().unwrap() {
+        params[key] = value.clone();
+    }
     world
         .diagnose_with(
             &catalog,
@@ -75,7 +67,7 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
 }
 
 fn envy(world: &World, overrides: Value) -> Vec<(String, u32)> {
-    candidates(world, "type", overrides)
+    candidates(world, overrides)
 }
 
 /// A type `Store` with fields `items`, `total` and `extra` in module `m`, and a
@@ -153,7 +145,6 @@ fn feature_envy_leaves_exported_constructors_and_used_values_alone() {
         .unwrap()
         .visibility = Visibility::Public;
     assert!(envy(&w, json!({})).is_empty(), "exported");
-    assert_eq!(envy(&w, json!({ "include_exported": true })).len(), 1);
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     w.symbols

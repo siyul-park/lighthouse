@@ -182,7 +182,7 @@ fn sarif_describes_a_rule_by_the_rule_it_cites_and_links_its_docs() {
     assert_eq!(rules[0]["id"], "core/max-lines");
     assert_eq!(
         rules[0]["shortDescription"]["text"],
-        "Files stay small and cohesive"
+        "Files stay within the line limit"
     );
     assert_eq!(rules[0]["defaultConfiguration"]["level"], "note");
     assert_eq!(rules[0]["properties"]["status"], "accepted");

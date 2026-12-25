@@ -392,7 +392,7 @@ fn rule_language_keys_are_applicability_even_when_they_hold_params() {
 
     let rule = bundled("design/abbreviations");
     assert!(rule.applies_to("go"));
-    assert!(rule.applies_to("rust"));
+    assert!(!rule.applies_to("rust"));
     assert!(rule.applies_to("cel"));
     assert!(!rule.applies_to("yaml"));
     assert!(!rule.applies_to("toml"));

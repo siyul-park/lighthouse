@@ -15,8 +15,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: Modules SHOULD NOT be split when the parent and child share private implementation
-    and call into each other.
+  requirement: >-
+    A module SHOULD NOT be split from its parent when the two share private
+    implementation and call each other.
   severity: info
   check:
     type: cel
@@ -42,7 +43,6 @@ spec:
          + variables.reaches[0].substring(variables.reaches[0].lastIndexOf('::') + 2).split('#')[0]
          + '); merge them, or move what both use behind one owner' }}
     evidence:
-      kind: "'conjoined'"
       parent: variables.parent
       reaches: variables.reaches
     identity:

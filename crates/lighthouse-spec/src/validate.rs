@@ -380,29 +380,6 @@ fn param_schema<'a>(
                 format!("param `{key}` needs a description"),
             ));
         }
-        if property.strict_default
-            && !matches!(
-                property.kind,
-                Some(crate::ParamType::Boolean | crate::ParamType::Array)
-            )
-        {
-            return Err(Error::invalid(
-                id,
-                format!("param `{key}` uses `strictDefault` but is neither a boolean nor a list"),
-            ));
-        }
-        if property.strict_default
-            && property.kind == Some(crate::ParamType::Array)
-            && property
-                .items
-                .as_ref()
-                .is_none_or(|items| items.values.is_empty())
-        {
-            return Err(Error::invalid(
-                id,
-                format!("param `{key}` uses `strictDefault` but has no enumerated items"),
-            ));
-        }
     }
     if let Some(kinds) = schema.properties.get(KINDS) {
         kinds_shape(id, kinds)?;

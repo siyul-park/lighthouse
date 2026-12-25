@@ -12,9 +12,10 @@ spec:
     decision paths, cognitive complexity, and nesting.
   scope:
     subject: symbol
-  requirement: A function, with the helpers that only it calls, SHOULD stay within
-    the configured limits for lines, statements, decision paths, cognitive complexity,
-    and nesting.
+  requirement: >-
+    A function SHOULD stay within the limits for its role (`limits`) on lines,
+    statements, decision paths, cognitive complexity and nesting, counting its
+    single-use helpers in all but nesting.
   severity: info
   params:
     properties:
@@ -58,7 +59,7 @@ spec:
         description: 'The most each measure may have: an integer for every role, or
           an object with `default` and one entry per role (`function`, `method`, `constructor`,
           `implementation`, `entrypoint`, `test`); a role left out takes `default`,
-          and -1 is no limit. A project that sets an object replaces the whole option.'
+          and -1 is no limit. A project that sets an object replaces the whole param.'
       ignore_dispatch:
         type: boolean
         default: true

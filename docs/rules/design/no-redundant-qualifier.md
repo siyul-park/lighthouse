@@ -4,17 +4,15 @@
 
 `design/no-redundant-qualifier` · symbol · warn · cel · fix: unsafe · cel, go, python, rust, typescript
 
-*Names already inherit the package, module or receiver in ordinary use. The primary concept may equal its package name; a member may repeat its owner only when an external wire name or implementation contract requires it. Members that all share one prefix or suffix word repeat their owner's context the same way (kind `affix`, reported once at the owner); three members is the default threshold, following clippy's `struct_field_names` and `enum_variant_names`.*
+*Names already inherit the package, module or receiver in ordinary use. The primary concept may equal its package name; a member may repeat its owner only when an external wire name or implementation contract requires it. Only variants are judged against their owner by default: a field or method often names a wire field or its argument, and of the 34 of cel and this repository that repeat their owner 15 should not.*
 
-A symbol name SHOULD NOT repeat its package, module, or owner name when the caller already supplies that context; an owner-equal primary concept is exempt.
+A name SHOULD NOT repeat its package, module or owner, except the concept the package is named for.
 
 Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They Do; Martin, Clean Code (2008), N1 Choose Descriptive Names; Martin, Clean Code (2008), N2 Choose Names at the Appropriate Level of Abstraction; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), N6 Avoid Encodings
 
 | param | default | meaning |
 | --- | --- | --- |
-| `affix` | `false` | Report an owner whose members all share one prefix or suffix word. |
-| `members` | `["variant"]` | Member kinds checked for a repeated owner name and for a shared affix; strict enables fields and methods. |
-| `min_members` | `3` | Minimum number of members an owner needs before a shared affix is reported. |
+| `members` | `["variant"]` | Member kinds checked for a repeated owner name. |
 | `symbols` | `["function","type","interface","const","var"]`; python: `[]`; rust: `[]`; typescript: `[]` | Kinds of exported top-level symbols whose names are checked for a repeated qualifier. Empty for Rust: see its tuning. |
 
 ```go invalid

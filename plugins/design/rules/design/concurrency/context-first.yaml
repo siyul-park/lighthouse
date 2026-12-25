@@ -12,8 +12,9 @@ spec:
     subject: symbol
   languages:
     go: {}
-  requirement: A Go function that accepts `context.Context` SHOULD take it as its
-    first parameter, except for explicitly allowed framework types.
+  requirement: >-
+    A Go function that takes `context.Context` SHOULD take it as its first
+    parameter; only types in `allow_types_before` may come before it.
   severity: warn
   params:
     properties:
@@ -38,7 +39,6 @@ spec:
     message: "{{ 'context.Context should be the first parameter of ' + object.name
       }}"
     evidence:
-      kind: "'context-first'"
       params: variables.parameters.map(p,p.text)
     identity:
       subject: object.id

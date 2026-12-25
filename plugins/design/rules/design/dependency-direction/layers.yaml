@@ -8,7 +8,7 @@ spec:
   title: Dependencies point down the layers
   context: 'The project’s declared layer contract is deterministic: dependencies point
     down, and peer modules in different globs of one layer stay independent. Explicitly
-    justified exceptions are listed in the project options.'
+    justified exceptions are listed in `ignore`.'
   scope:
     subject: reference
     examples: exclude
@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: A module MUST NOT depend on a module in a higher layer, and modules
-    of one layer MUST remain independent when the layer contract says they are peers.
+  requirement: >-
+    A module MUST NOT import a module of a higher layer, a peer of its own layer
+    (`independent`) or a `forbidden` module.
   severity: error
   params:
     properties:
@@ -107,8 +108,6 @@ spec:
     evidence:
       from: object.from.module
       to: variables.target
-      from_layer: variables.from
-      to_layer: variables.to
       contract: variables.contract
     identity:
       subject: object.id

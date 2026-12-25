@@ -168,12 +168,8 @@ fn a_type_with_an_impl_beside_it_stays_and_says_why() {
 
 #[test]
 fn a_helper_one_of_whose_callers_it_cannot_follow_stays() {
-    let source = "fn helper() -> u8 {\n    1\n}\n\nfn other() -> u8 {\n    2\n}\n\npub fn first() -> u8 {\n    helper() + other()\n}\n\npub struct Store;\n\nimpl Store {\n    pub fn run(&self) -> u8 {\n        helper()\n    }\n}\n";
-    let params = "params = { shared_after_last_caller = true }";
-    let dir = rust_project(
-        source,
-        &format!("[rules]\n\"{RULE}\" = {{ level = \"warn\", {params} }}\n"),
-    );
+    let source = "fn helper() -> u8 {\n    1\n}\n\nfn other() -> u8 {\n    2\n}\n\npub struct Store;\n\nimpl Store {\n    pub fn run(&self) -> u8 {\n        helper()\n    }\n}\n\npub fn first() -> u8 {\n    helper() + other()\n}\n";
+    let dir = rust_project(source, "");
 
     fix(&dir, &[RULE]).stderr(predicate::str::contains(
         "`helper` and `run` are not in the same block",

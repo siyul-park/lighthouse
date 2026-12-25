@@ -177,7 +177,7 @@ fn a_parent_and_the_child_that_only_it_uses_share_private_members() {
     );
     assert_eq!(
         found[0].3,
-        json!({ "kind": "conjoined", "parent": "sample", "reaches": ["sample::secret#function"] })
+        json!({ "parent": "sample", "reaches": ["sample::secret#function"] })
     );
 }
 

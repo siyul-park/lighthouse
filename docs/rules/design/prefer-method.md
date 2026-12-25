@@ -6,13 +6,9 @@
 
 *Where a function lives tells readers who owns behavior. A private free function called only by methods of one type and that uses or takes that owner is likely that type's behavior under a separate name. Constructors, main and init are not reported. Feature envy and cross-module placement are separate review rules.*
 
-Methods SHOULD express receiver-owned behavior; a private free function called only by methods of one type SHOULD be a method of that type unless it is a genuine reusable helper.
+A private function that takes or uses a type and is called only by its methods SHOULD be a method of that type.
 
 Derived from: Martin, Clean Code (2008), G14 Feature Envy; Martin, Clean Code (2008), G17 Misplaced Responsibility; Martin, Clean Code (2008), G18 Inappropriate Static
-
-| param | default | meaning |
-| --- | --- | --- |
-| `require_owner_param` | `false` | Report only functions that take a value of the owner type as a parameter, the strongest sign that the owner should be the receiver. By default a function that takes one or calls or references the owner or one of its members is reported; a function that does neither is a helper with no more to do with the owner than with any other type. |
 
 ```go invalid
 package sample

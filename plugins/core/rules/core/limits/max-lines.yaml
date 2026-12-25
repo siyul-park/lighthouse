@@ -5,7 +5,7 @@ metadata:
   name: core/max-lines
   uid: e6ca5b54-89c2-4528-b9a1-8db7d6de564b
 spec:
-  title: Files stay small and cohesive
+  title: Files stay within the line limit
   context: >-
     Large files tend to mix responsibilities, and splitting by size alone
     creates arbitrary boundaries. The remedy is simpler code or a concept
@@ -22,7 +22,7 @@ spec:
     tests: include
     examples: exclude
   requirement: >-
-    A file SHOULD stay at or below the configured line limit (option `max`).
+    A file SHOULD stay at or below `max` lines.
   severity: info
   params:
     properties:
@@ -36,7 +36,6 @@ spec:
     where: object.lines > params.max
     message: "file has {{ object.lines }} lines, limit is {{ params.max }}"
     evidence:
-      kind: "'lines'"
       lines: object.lines
       max: params.max
     at:
@@ -187,14 +186,15 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    params: { max: 4 }
+    params: { max: 5 }
     files:
     - path: rules/example.yaml
       body: |-
         apiVersion: lighthouse/v1alpha1
         kind: Rule
         metadata: { name: example/rule }
-        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.', severity: warn, check: { type: cel, select: symbol, where: object.name == 'x', message: Example } }
+        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.',
+          severity: warn, check: { type: cel, select: symbol, where: object.name == 'x', message: Example } }
   - name: markdown-over-limit
     language: markdown
     kind: invalid

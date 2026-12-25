@@ -17,8 +17,9 @@ spec:
     python: {}
     rust: {}
     typescript: {}
-  requirement: When multiple execution paths implement the same public contract, tests
-    SHOULD prove parity across those paths.
+  requirement: >-
+    Execution paths that implement one public contract SHOULD be tested for
+    parity.
   severity: info
   check:
     type: model
@@ -374,7 +375,7 @@ spec:
             }
 
             fn put(&mut self, key: &str, value: &str) {
-                fs::write(self.dir.join(key), value).expect("write the value");
+                fs::write(self.dir.join(key), value).ok();
             }
         }
     - path: tests/store.rs
@@ -446,7 +447,7 @@ spec:
             }
 
             fn put(&mut self, key: &str, value: &str) {
-                fs::write(self.dir.join(key), value).expect("write the value");
+                fs::write(self.dir.join(key), value).ok();
             }
         }
     - path: tests/store.rs

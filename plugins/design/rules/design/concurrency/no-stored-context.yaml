@@ -22,7 +22,6 @@ spec:
     message: "{{ 'found a struct that stores a context.Context field: ' + object.name
       }}"
     evidence:
-      kind: "'stored-context'"
       symbol: object.id
     identity:
       subject: object.id

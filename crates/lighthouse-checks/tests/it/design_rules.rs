@@ -78,8 +78,6 @@ fn exported_doc_leaves_interface_implementations_to_the_interface() {
     w.implement(&read.id);
     // An implementation is the interface's to document, by default.
     assert_eq!(w.names(&w.check(DOC, json!({}))), ["Other"]);
-    let strict = w.check(DOC, json!({ "exempt_interface_methods": false }));
-    assert_eq!(w.names(&strict), ["Read", "Other"]);
 }
 
 #[test]
@@ -669,9 +667,10 @@ fn no_panic_reports_each_panicking_call_at_its_place() {
     calls_outside(&mut w, &run, "panic", 9);
     let must = w.func("m", "must_run", "m/a.ucm");
     calls_outside(&mut w, &must, "panic", 20);
-    assert!(
-        w.check("design/no-panic", json!({})).is_empty(),
-        "off by default"
+    assert_eq!(
+        w.check("design/no-panic", json!({})),
+        [("m/a.ucm".to_owned(), 9)],
+        "both kinds by default; must_run is exempt"
     );
     let found = w.check("design/no-panic", json!({ "kinds": ["panic"] }));
     assert_eq!(found, [("m/a.ucm".to_owned(), 9)], "len does not panic");

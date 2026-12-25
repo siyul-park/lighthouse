@@ -5,18 +5,24 @@ metadata:
   name: design/abbreviations
   uid: 18203a14-0d67-4227-b659-57dbe5594f03
 spec:
-  title: Standard abbreviations keep their spelling
-  context: Nonstandard abbreviations increase the number of terms readers must learn
-    and make the same concept appear under multiple spellings. Go writes common initialisms
-    in capitals (golint `commonInitialisms`, revive `var-naming`); Rust writes an acronym
-    as one word (Rust API Guidelines, C-CASE), so its list is empty; TypeScript does the same (Google
-    TypeScript Style Guide, treat acronyms as words, so `loadHttpUrl` and not `loadHTTPURL`).
-    A method whose name a language protocol dictates (`toJSON` for `JSON.stringify`, Go's `String`)
-    keeps it, as the methods `design/exported-doc` exempts; both read them from the attribute `design/conventional-method`, so the list is stated once.
+  title: Initialisms keep the spelling of the language
+  context: >-
+    Nonstandard abbreviations increase the number of terms readers must learn
+    and make the same concept appear under multiple spellings. Go writes common
+    initialisms in capitals (golint `commonInitialisms`, revive `var-naming`);
+    Python writes it in capitals inside a class name (PEP 8, `HTTPServerError`).
+    Rust writes an acronym as one word (Rust API Guidelines, C-CASE), which
+    clippy `upper_case_acronyms` checks, so Rust is not judged here. TypeScript
+    writes one word too (Google TypeScript Style Guide, treat acronyms as words,
+    so `loadHttpUrl` and not `loadHTTPURL`). A method whose name a language
+    protocol dictates (`toJSON` for `JSON.stringify`, Go's `String`) keeps it,
+    as the methods `design/exported-doc` exempts; both read them from the
+    attribute `design/conventional-method`, so the list is stated once.
   scope:
     subject: symbol
-  requirement: Names SHOULD use standard abbreviations and initialisms in their conventional
-    form, such as `HTTP`, `URL`, `ID`, and `JSON`.
+  requirement: >-
+    An initialism in a name SHOULD be spelled as the language does (`style`):
+    `UserID` in Go and Python, `UserId` in TypeScript, `user_id` in CEL.
   severity: warn
   check:
     type: cel
@@ -100,9 +106,6 @@ spec:
   languages:
     go: {}
     python: {}
-    rust:
-      params:
-        initialisms: []
     cel:
       params:
         style: snake
@@ -148,18 +151,6 @@ spec:
 
         // Identity is part of the example.
         func Identity() string { return "" }
-  - name: acronym-as-word-rust
-    language: rust
-    kind: valid
-    canonical: true
-    files:
-    - path: src/lib.rs
-      body: |
-        /// Part of the example.
-        pub struct Config {
-            pub http_url: String,
-            pub uuid: String,
-        }
   - name: cel-upper-case-initialism
     language: cel
     kind: invalid
@@ -207,15 +198,6 @@ spec:
             evidence:
               http_url: object.name
 
-  - name: rust-configured-initialism
-    language: rust
-    kind: invalid
-    params:
-      initialisms: [HTTP]
-    files:
-    - path: src/lib.rs
-      body: 'pub struct HttpClient;'
-    expect: [{ line: 1 }]
   - name: lower-camel-typescript-invalid
     language: typescript
     kind: invalid

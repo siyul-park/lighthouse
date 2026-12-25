@@ -484,7 +484,7 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
         &dir,
         "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, max_words = 4 }} }}\n",
+            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ max_words = 4 }} }}\n",
             entry(&plugin)
         )),
     );

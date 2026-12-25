@@ -138,73 +138,12 @@ fn plain() -> String {
 }
 
 #[test]
-fn strict_enables_every_kind_of_a_rule_that_enables_some_by_default() {
-    let narrow = with_kinds(NARROW);
-    let catalog = catalog(&[("a", &narrow), ("b", &plain())]);
-
-    let recommended = resolve(&catalog, "recommended");
-    assert!(recommended["p/a"].params.is_empty());
-    let strict = resolve(&catalog, "strict");
-    assert_eq!(strict["p/a"].level, Some(Severity::Warn));
-    assert_eq!(strict["p/a"].params["kinds"], json!(["a", "b", "c"]));
-    assert!(strict["p/b"].params.is_empty());
-}
-
-#[test]
-fn an_empty_default_leaves_kinds_off_until_the_strict_project() {
-    let off = "        type: array\n        items: { enum: [a] }\n        default: []\n";
-    let catalog = catalog(&[("a", &with_kinds(off)), ("b", &plain())]);
-
-    let recommended = resolve(&catalog, "recommended");
-    assert!(recommended["p/a"].params.is_empty());
-    let strict = resolve(&catalog, "strict");
-    assert_eq!(strict["p/a"].params["kinds"], json!(["a"]));
-}
-
-#[test]
-fn a_rule_that_enables_all_its_kinds_by_default_is_left_alone() {
-    let all = with_kinds(
-        "        type: array\n        items: { enum: [a, b] }\n        default: [a, b]\n",
-    );
-    let catalog = catalog(&[("a", &all)]);
-
-    assert!(!catalog.projects().names().any(|n| n == "p/strict"));
-}
-
-#[test]
-fn a_pack_without_narrow_kinds_has_no_strict_project() {
+fn a_pack_whose_rules_are_all_recommended_has_no_strict_project() {
     let catalog = catalog(&[("a", &plain())]);
 
     let projects = catalog.projects();
     let names: Vec<&str> = projects.names().collect();
     assert_eq!(names, ["p/recommended"]);
-}
-
-#[test]
-fn strict_default_enables_a_boolean_param_only_in_the_strict_project() {
-    let params = "  params:\n    properties:\n      enabled:\n        type: boolean\n        default: false\n        strictDefault: true\n        description: Enable the check.\n    additionalProperties: false\n";
-    let catalog = catalog(&[("a", &format!("{params}{CHECK}")), ("b", &plain())]);
-    assert!(resolve(&catalog, "recommended")["p/a"].params.is_empty());
-    assert_eq!(
-        resolve(&catalog, "strict")["p/a"].params["enabled"],
-        json!(true)
-    );
-}
-
-#[test]
-fn strict_default_enables_all_enum_values_for_an_array_param() {
-    let params = "  params:\n    properties:\n      symbols:\n        type: array\n        items: { enum: [field, method, variant] }\n        default: [variant]\n        strictDefault: true\n        description: Member kinds to check.\n    additionalProperties: false\n";
-    let catalog = catalog(&[("a", &format!("{params}{CHECK}")), ("b", &plain())]);
-    assert_eq!(
-        resolve(&catalog, "recommended")["p/a"]
-            .params
-            .get("symbols"),
-        None
-    );
-    assert_eq!(
-        resolve(&catalog, "strict")["p/a"].params["symbols"],
-        json!(["field", "method", "variant"])
-    );
 }
 
 #[test]

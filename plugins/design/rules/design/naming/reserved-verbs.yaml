@@ -6,10 +6,11 @@ metadata:
   uid: 15f5cfe6-e8fb-4ccc-a91a-8b1d247e4647
 spec:
   title: Action verbs name actions
-  context: The configured verb list follows the project convention. A function that
-    starts with a verb and returns a boolean is a query; one that starts with it and
-    returns something else is for a model to judge, since the rule depends on behavior,
-    not only a name prefix.
+  context: >-
+    The verb list follows the project convention. A result does not make a
+    function a query: an action may report its success (`Publish() bool`, as
+    `HashSet::insert` does). So a model judges every function that starts with a
+    verb and returns something.
   scope:
     subject: symbol
   languages:
@@ -18,8 +19,9 @@ spec:
     rust: {}
     cel: {}
     typescript: {}
-  requirement: Configured action verbs SHOULD name actions or state transitions, not
-    queries that return a boolean or report current state.
+  requirement: >-
+    A function name that starts with an action verb (`verbs`) SHOULD name an
+    action or state change, not a query.
   severity: warn
   check:
     type: cel
@@ -27,11 +29,11 @@ spec:
     variables:
     - name: reserved
       expression: "!object.test && size(object.words) > 0 && object.words[0] in params.verbs"
-    - name: query
-      expression: "size(object.results) == 1 && object.results[0].text in ['bool', 'boolean']"
-    where: variables.reserved && variables.query
-    abstain: variables.reserved && !variables.query && size(object.results) > 0
-    message: "{{ object.name + ' starts with the reserved action verb ' + object.words[0] + ' but answers a question; name it for the question or drop the verb' }}"
+    where: 'false'
+    abstain: variables.reserved && size(object.results) > 0
+    message: >-
+      {{ object.name + ' starts with the action verb ' + object.words[0]
+      + '; review whether it acts or only answers a question' }}
     evidence:
       name: object.name
       verb: object.words[0]
@@ -213,3 +215,22 @@ spec:
         def build_user(user_id: str) -> User:
             """Part of the example."""
             return User(user_id)
+  - name: go-action-reports-success
+    language: go
+    kind: valid
+    files:
+    - path: slot.go
+      body: |-
+        package slot
+
+        // Slot holds the first value it is given.
+        type Slot struct{ value string }
+
+        // Publish keeps the value and reports whether it was the first.
+        func (s *Slot) Publish(value string) bool {
+        	if s.value != "" {
+        		return false
+        	}
+        	s.value = value
+        	return true
+        }

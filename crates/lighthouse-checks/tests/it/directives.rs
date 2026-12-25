@@ -363,7 +363,7 @@ fn a_todo_below_a_directive_is_the_comment_the_directive_waives() {
         }
     }
     let config = Config::parse_inline(&format!(
-        "plugins = [{}]\n[rules]\n\"design/no-todo\" = {{ level = \"warn\", params = {{ enabled = true }} }}\n\"core/no-unused-allow\" = \"warn\"\n",
+        "plugins = [{}]\n[rules]\n\"design/no-todo\" = \"warn\"\n\"core/no-unused-allow\" = \"warn\"\n",
         plugins.join(", ")
     ))
     .unwrap();

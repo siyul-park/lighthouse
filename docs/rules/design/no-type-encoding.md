@@ -4,7 +4,7 @@
 
 `design/no-type-encoding` · symbol · warn · cel · cel, go, python, rust, typescript
 
-*Hungarian prefixes, member prefixes and `I`-prefixed interface names duplicate information available from types and declarations. Project-specific patterns can opt into the check under the strict preset.*
+*Hungarian prefixes, member prefixes and `I`-prefixed interface names duplicate information available from types and declarations. A project adds patterns of its own in `encodings`.*
 
 A name SHOULD NOT encode its type, scope, or interface status in a prefix when the declaration already supplies that information.
 
@@ -12,18 +12,13 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 
 | param | default | meaning |
 | --- | --- | --- |
-| `enabled` | `false`; python: `true`; typescript: `true` | Enable type-encoding findings in the strict project. |
 | `encodings` | `[{"pattern":"^m_[A-Za-z]"},{"pattern":"^(str\|sz\|psz\|lp\|lpsz\|arr\|dw)[A-Z]"},{"kinds":["interface"],"pattern":"^I[A-Z][a-z]"}]` | Prefixes that encode the type or scope of a name: a `pattern`, and the `kinds` of symbol it applies to (all when absent). |
-
-invalid with `enabled: true`:
 
 ```go invalid
 package sample
 
 type IReader interface{ Read() }
 ```
-
-valid with `enabled: true`:
 
 ```go valid
 package sample

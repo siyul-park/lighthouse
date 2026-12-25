@@ -5,20 +5,16 @@ metadata:
   name: testing/public-boundary
   uid: 88a25428-d3d8-43c5-adf4-a2d99a45ffa6
 spec:
-  title: Contract tests live outside the target
+  title: Tests use the public boundary
   context: >-
     Living outside the target makes private access impossible rather than
     discouraged. A test shows public usage and promised behavior; a private
     symbol is tested through the public boundary, never by exposing internals
     solely for tests.
 
-    Go: Tests live in `package <target>_test`. A test file inside the
-    target package is reported when it uses an unexported symbol of that
-    package; one that only uses exported symbols is left alone.
-
-    Python: Contract tests import only the package's public API.
-
-    TypeScript: Contract tests import only the package's public exports.
+    Go: Tests live in `package <target>_test`. A test file inside the target
+    package is reported when it uses an unexported symbol of that package; one
+    that only uses exported symbols is left alone.
   scope:
     subject: test
     tests: only
@@ -26,8 +22,7 @@ spec:
   languages:
     go: {}
   requirement: >-
-    Contract tests MUST live outside the target's private scope and MUST NOT
-    reference its private symbols.
+    A test file inside the package it tests MUST NOT use its private symbols.
   severity: error
   check:
     type: cel
@@ -47,17 +42,12 @@ spec:
       expression: variables.private_uses.map(p, p[1]).flatten().distinct().sortBy(x, x)
     - name: first_user
       expression: "size(variables.private_uses) > 0 ? variables.private_uses[0][0] : ''"
-    where: >-
-      has(request.module) && request.module.test_of == ''
-      && request.file.symbols.exists(s, s.uses.exists(u,
-        u.module == request.module.path && !u.test && u.visibility == 'private'))
+    where: request.module.test_of == '' && size(variables.private_uses) > 0
     message: >-
       test file {{ object.path }} lives inside the package it tests and uses its private
       symbols ({{ size(variables.private_symbols) }}); test through the public boundary
       from outside the package
     evidence:
-      kind: "'package'"
-      kinds: "['package']"
       test_file: object.path
       package: request.module.path
       private_symbols: variables.private_symbols

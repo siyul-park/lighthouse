@@ -27,7 +27,6 @@ spec:
       && !(object.name in ['i', 'j', 'k', 'v', 't', 'e'])
     message: "{{ 'review whether ' + object.name + ' is sufficiently descriptive for its scope' }}"
     evidence:
-      kind: "'short-name'"
       name: object.name
     identity:
       subject: object.id

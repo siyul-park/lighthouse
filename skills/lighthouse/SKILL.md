@@ -94,7 +94,7 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 ### core
 
-- `core/max-lines` (info) Files stay small and cohesive
+- `core/max-lines` (info) Files stay within the line limit
 - `core/allow-reason` (error) Allow a finding in source, with a reason
 - `core/no-unused-allow` (warn, fixable: unsafe) Allow directives suppress something
 - `core/rule-naming` (warn) Rule names follow the ESLint convention
@@ -122,19 +122,19 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `design/no-type-encoding` (warn) Names do not encode representation
 - `design/reserved-verbs` (warn) Action verbs name actions
 - `design/short-names` (warn) Names are long enough for their scope
-- `design/abbreviations` (warn) Standard abbreviations keep their spelling
+- `design/abbreviations` (warn) Initialisms keep the spelling of the language
 - `design/consistent-terms` (warn) One concept has one term
-- `design/no-mutable-globals` (warn) Mutable state has an explicit owner
+- `design/no-mutable-globals` (warn) Mutable state does not live in globals
 - `design/no-reassigned-globals` (info) Package variables are not reassigned
 - `design/context-first` (warn) Context is the first parameter
 - `design/no-stored-context` (warn) Types do not store request contexts
 - `design/error-identity` (warn) Error identity survives wrapping
 - `design/top-down-order` (warn, fixable: unsafe) Users precede what they use
 - `design/vertical-distance` (warn, fixable: unsafe) Related declarations stay close
-- `design/owner-file` (info) One owner has one cohesive file
+- `design/owner-file` (info) Methods live in the file of their type
 - `design/declaration-groups` (error, fixable: safe) Declarations follow ownership groups
 - `design/declaration-blocks` (warn) Related constants and variables share a block
-- `design/exported-doc` (warn, fixable: unsafe) Exported symbols are documented
+- `design/exported-doc` (warn, fixable: unsafe) Public symbols are documented
 - `design/no-noise-comment` (warn, fixable: unsafe) Comments add no noise
 - `design/no-detached-comment` (warn, fixable: unsafe) Comments stay attached to declarations
 
@@ -150,7 +150,7 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 ### testing
 
-- `testing/no-missing-owner` (warn) Every public symbol has an owner test
+- `testing/no-missing-owner` (warn) Public symbols are tested
 - `testing/no-duplicate-owner` (error) A public symbol has at most one owner test
 - `testing/standard-assertions` (warn, fixable: unsafe) Tests use standard assertions
 - `testing/consistent-case-style` (warn) A test level uses one case style
@@ -158,5 +158,5 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `testing/no-hidden-target` (warn) Tests expose the behavior they exercise
 - `testing/file-layout` (error, fixable: safe) A test file reads fixtures, tests, helpers
 - `testing/owner-file` (error) The tests of a source file live in its test file
-- `testing/public-boundary` (error) Contract tests live outside the target
+- `testing/public-boundary` (error) Tests use the public boundary
 - `testing/no-assertion-in-poll` (warn) A polling condition does not assert
