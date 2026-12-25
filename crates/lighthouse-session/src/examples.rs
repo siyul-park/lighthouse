@@ -60,14 +60,14 @@ pub(crate) fn run(
 ) -> Result<Found> {
     let failed = Mutex::new(None);
     let version_files = session.version_files()?;
-    let fresh = || registry(session, plugins, &failed, true);
+    // Planted rules are shown without the project's own local rules.
+    let bare = session.with_local(None)?;
+    let fresh = || registry(session, plugins, &failed);
     let testers: Vec<(&String, RuleTester<'_>)> = languages
         .iter()
         .map(|language| {
-            let tester = RuleTester::new(fresh, catalog).planting(
-                plant(session, catalog, (plugins, &failed)),
-                session.orders(),
-            );
+            let tester = RuleTester::new(fresh, catalog)
+                .planting(plant(&bare, catalog, (plugins, &failed)), session.orders());
             (
                 language,
                 tester
@@ -145,37 +145,18 @@ fn merge(units: Vec<Unit>) -> Found {
     found
 }
 
-/// A registry over the processes of the start the calling worker uses, with
-/// the project's local rules when `own`; when it cannot be built, the
-/// in-process rules alone, and `failed` says why.
-fn registry(
-    session: &Session,
-    plugins: &[Started],
-    failed: &Mutex<Option<String>>,
-    own: bool,
-) -> Registry {
+/// A registry over the processes of the start the calling worker uses; when it
+/// cannot be built, the in-process rules alone, and `failed` says why.
+fn registry(session: &Session, plugins: &[Started], failed: &Mutex<Option<String>>) -> Registry {
     let lane = rayon::current_thread_index().unwrap_or(0) % plugins.len().max(1);
     let note = |e: String| {
         if let Ok(mut failed) = failed.lock() {
             failed.get_or_insert(e);
         }
     };
-    let alone = || {
-        if own {
-            session.in_process_registry()
-        } else {
-            session.bare_registry()
-        }
-    };
-    let over = alone().and_then(|mut registry| {
-        if let Some(started) = plugins.get(lane) {
-            started.register(&mut registry)?;
-        }
-        Ok(registry)
-    });
-    over.unwrap_or_else(|e| {
+    session.registry(plugins.get(lane)).unwrap_or_else(|e| {
         note(e.to_string());
-        alone().unwrap_or_else(|e| {
+        session.registry(None).unwrap_or_else(|e| {
             note(e.to_string());
             Registry::default()
         })
@@ -184,16 +165,15 @@ fn registry(
 
 /// The planting of examples: the local rules an example writes are loaded
 /// over `catalog` and their rules registered, in a registry over the processes
-/// of the start the calling worker uses and without the project's own local
-/// rules, so that a rule about rules is shown on rules of its
-/// own.
+/// of the start the calling worker uses, of a `session` without local rules,
+/// so that a rule about rules is shown on rules of its own.
 fn plant<'a>(
     session: &'a Session,
     catalog: &'a Catalog,
     (plugins, failed): (&'a [Started], &'a Mutex<Option<String>>),
 ) -> Plant<'a> {
     Box::new(move |files| {
-        let registry = registry(session, plugins, failed, false);
+        let registry = registry(session, plugins, failed);
         let (registry, catalog) =
             lighthouse_checks::planted(&session.comp, registry, catalog, files)?;
         Ok(Planted { registry, catalog })

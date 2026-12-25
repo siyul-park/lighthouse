@@ -38,7 +38,7 @@ const LISTED: &str =
     "plugins = [{ id = \"lang-x\", path = \"plugins/lang-x\" }]\nextends = [\"x/recommended\"]\n";
 
 fn load(dir: &Path) -> lighthouse_session::Result<Session> {
-    Session::load_in(dir, None, &User::default())
+    Session::load(dir, None, &User::default())
 }
 
 #[test]

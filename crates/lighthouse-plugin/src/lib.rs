@@ -39,7 +39,7 @@ pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
 pub use findings::{
     BATCH, BATCHED, Batched, CHECK_CONFIG, COMMAND, CheckConfig, FINDINGS, Findings, Judging, Key,
-    PATHS, PROJECT_STATE, THIS_RUN, TOOL, judge, queries, run_batches, set_check_config,
+    PATHS, PROJECT_STATE, READS, THIS_RUN, TOOL, judge, queries, run_batches, set_check_config,
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 pub(crate) use lighthouse_protocol::LineIndex;
@@ -438,6 +438,10 @@ pub trait Checker: Send + Sync {
     /// when there are none, since what it reads may be outside the project.
     fn reads_project(&self) -> bool {
         false
+    }
+    /// The `reads` of each program of the rule that says what it reads.
+    fn program_reads(&self) -> Vec<Vec<String>> {
+        Vec::new()
     }
     /// The findings in each of `files` that one run of the rule's program over
     /// them tells; a file left out is not answered, and the rule judges it by

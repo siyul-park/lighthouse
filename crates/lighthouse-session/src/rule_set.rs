@@ -60,31 +60,18 @@ impl RuleSet {
         &self,
         known: impl IntoIterator<Item = &'a str>,
     ) -> Result<Vec<String>> {
-        let known: Vec<&str> = known.into_iter().collect();
-        let mut ids = Vec::new();
-        for pattern in &self.patterns {
-            let Some(glob) = &pattern.glob else {
-                ids.push(pattern.text.clone());
-                continue;
-            };
-            let before = ids.len();
-            ids.extend(
-                known
-                    .iter()
-                    .filter(|id| glob.is_match(id))
-                    .map(|id| (*id).to_owned()),
-            );
-            if ids.len() == before {
-                return Err(format!("no rule matches `{}`", pattern.text).into());
+        let (mut ids, unmatched) = self.resolve(known);
+        for text in unmatched {
+            if text.contains(GLOB_CHARS) {
+                return Err(format!("no rule matches `{text}`").into());
             }
+            ids.push(text);
         }
         ids.sort();
         ids.dedup();
         Ok(ids)
     }
-}
 
-impl RuleSet {
     /// The `known` ids the patterns select, sorted, and the patterns that
     /// select none of them.
     pub(crate) fn resolve<'a>(

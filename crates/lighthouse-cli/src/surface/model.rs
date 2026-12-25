@@ -86,7 +86,13 @@ pub(crate) fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> R
 /// `model detach`.
 pub(crate) fn detach(ctx: &Context, args: &ModelDetachArgs, format: Format) -> Result<Reply> {
     let approval = ctx.attribution(args.attributed.attributed_to.as_deref())?;
-    let detached = model::detach(ctx.config.as_deref(), &ctx.user, &args.id, approval)?;
+    let detached = model::detach(
+        &ctx.dir,
+        ctx.config.as_deref(),
+        &ctx.user,
+        &args.id,
+        approval,
+    )?;
     Reply::data(format, &detached, || detached_text(&detached))
 }
 

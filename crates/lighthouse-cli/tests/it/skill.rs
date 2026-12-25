@@ -24,8 +24,8 @@ fn skill_for_lists_every_rule_the_engines_registry_enables() {
     let session = Session::find_in(dir.path(), &user).unwrap().unwrap();
 
     // The registry the engine runs with has the language plugin started.
-    let (registry, registered) = session.registry().unwrap();
-    assert!(registered.incomplete.is_empty());
+    let (registry, started) = session.start_plugins(&Default::default()).unwrap();
+    assert!(started.registered.incomplete.is_empty());
     assert!(
         registry
             .languages()

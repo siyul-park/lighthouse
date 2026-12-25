@@ -380,6 +380,8 @@ program reads is not observed, so the findings of a `command` check depend on:
 
 - the text of the file, for a bundled or `independent` or `follows` command over a
   file, plus the list of the project's files where the file's siblings may be read;
+- for a command that says what it [`reads`](programs.md#what-a-program-reads), the
+  configuration, those files and what the providers say they read;
 - otherwise the hash of the project's files, the configuration and what the
   providers answered (the files outside the project they read included): any edit
   runs it again. Such an answer is kept only when it is complete and has no
@@ -914,7 +916,7 @@ Each flow is the path of one operation, as `crate::symbol`; a hop that only forw
 - **fix.** `cli::surface::check::fix` → `session::fix::run` → `Session::engine` → `engine::Engine::fix` (propose, settle, write; every round verifies with `Engine::check` on in-memory overlays, and `Engine::fix` is the only writer) → `session::findings::remember` → the reply.
 - **MCP.** `cli::mcp::server::call_tool` → `cli::surface::tools` (the tool of the name, its serde arguments) → the same `cli::surface` function the command calls. A tool is its command's twin: one function behind two argument parsers, kept equal by tests.
 - **hooks.** `cli::terminal::hook::run` → `answer_event` → `session::check` of the edited file (`PreToolUse` records the baseline, `PostToolUse` diffs against it) and `session::signal` (`capture_prompt`, `capture_findings`, `stop_context`, `digest`) → the reply as agent context.
-- **rule test.** `cli::surface::rule` → `session::rules::test_rules` → `Session::in_process_registry` → `engine::RuleTester::check` → `engine::ExampleRun::run_in`, one engine per example, because an engine owns its registry and each example is its own project.
+- **rule test.** `cli::surface::rule` → `session::rules::test_rules` → `Session::registry` → `engine::RuleTester::check` → `engine::ExampleRun::run_in`, one engine per example, because an engine owns its registry and each example is its own project.
 - **model.** `cli::surface::model` → `session::model::{eval, train, attach, rebuild}` (project, records and the model client from the engine) → `ml::{eval, train, attach, rebuild}` (labels, dataset, grading; no project) → `session` writes the revision to the log through `store`.
 - **signals.** `cli::terminal::hook` → `session::signal::capture_prompt` (strip, classify) → `store::Store::add_signal` → `Store::signals` (`SignalClass::SAID` is the one list of the classes worth surfacing) → `session::signal::{prompt_context, stop_context, digest}`.
 

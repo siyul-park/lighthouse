@@ -41,11 +41,12 @@ type Execute = fn(&Cli, &mut Io<'_>, Option<&Arc<Mutex<Warm>>>) -> u8;
 
 /// Runs `lighthouse serve`, whose server runs its commands with `execute`.
 pub(crate) fn command(
+    dir: &Path,
     config: Option<&Path>,
     (idle, command): (Duration, Option<&ServeCommand>),
     execute: Execute,
 ) -> Result<u8> {
-    let root = lighthouse_session::project_root(config)?;
+    let root = lighthouse_session::project_root(dir, config);
     match command {
         Some(ServeCommand::Stop) => {
             println!(

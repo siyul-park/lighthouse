@@ -1,7 +1,7 @@
 //! `check`, and `fix`: analyze the project, apply the fixes the catalog names,
 //! verified, and report.
 
-use std::{collections::BTreeMap, env, time::Instant};
+use std::{collections::BTreeMap, time::Instant};
 
 use lighthouse_model::exit;
 use lighthouse_report::Format;
@@ -112,9 +112,9 @@ fn analyze(ctx: &Context, args: &CheckArgs) -> Result<Checked> {
         })
     };
     match ctx.kept() {
-        Some(mut warm) => warm.check((&env::current_dir()?, ctx.config.as_deref()), request),
+        Some(mut warm) => warm.check((&ctx.dir, ctx.config.as_deref()), request),
         None => {
-            let session = Session::load(ctx.config.as_deref(), &ctx.user)?;
+            let session = Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?;
             lighthouse_session::check(&session, &request(&session)?)
         }
     }
@@ -133,7 +133,7 @@ fn apply(ctx: &Context, args: &FixArgs, store: bool, cache: bool) -> Result<Fixe
                 .into(),
         );
     }
-    let session = Session::load(ctx.config.as_deref(), &ctx.user)?;
+    let session = Session::load(&ctx.dir, ctx.config.as_deref(), &ctx.user)?;
     let request = Selection {
         targets: Targets {
             paths: ctx.paths(&session.root, &args.paths)?,

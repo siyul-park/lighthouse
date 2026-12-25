@@ -1,5 +1,7 @@
 //! Resources: the catalog index, one rendered rule, the effective config.
 
+use std::path::Path;
+
 use lighthouse_session::environment::User;
 use lighthouse_session::{Session, catalog_index, config_summary, rule_text};
 use rmcp::model::{Resource, ResourceTemplate};
@@ -32,8 +34,9 @@ pub(crate) fn templates() -> Vec<ResourceTemplate> {
 
 /// The text and MIME type of the resource at `uri`; `Err` names what is
 /// wrong with the uri.
-pub(crate) fn read(uri: &str) -> Result<(String, &'static str), String> {
-    let session = Session::load_or_default(None, &User::current()).map_err(|e| e.to_string())?;
+pub(crate) fn read(dir: &Path, uri: &str) -> Result<(String, &'static str), String> {
+    let session =
+        Session::load_or_default(dir, None, &User::current()).map_err(|e| e.to_string())?;
     if uri == CATALOG {
         return catalog_index(&session)
             .map(|text| (text, "text/plain"))
