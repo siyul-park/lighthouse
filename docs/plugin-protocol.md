@@ -200,8 +200,8 @@ source metadata. Each entry may contain a half-open UTF-8 byte `range`, a
 `textPointer` targeting a string scalar, and an optional `textMap` of extracted-text
 ranges to host-source ranges. Entries do not repeat their pointer; the pointer is the map
 key. Mapping ranges MUST be validated against the actual host text and MUST NOT be guessed
-by searching for equal source strings. A string that a `textPointer` names, with a `range` and no
-`textMap`, MUST be the bytes of its `range`.
+by searching for equal source strings. A string with a `range` and no `textMap` (nor `textPointer`)
+MUST be the bytes of its `range`.
 
 A `textPointer` names a string inside the node's subtree, except on a string that has no
 text of its own in the file, as a YAML alias. Its entry has no `range` and no `textMap`, and

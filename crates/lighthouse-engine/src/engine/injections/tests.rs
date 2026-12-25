@@ -85,7 +85,6 @@ fn source_projection_uses_text_pointer_without_searching_values() {
                     text_map: None,
                 },
             ),
-            ("/expr-node/kind".to_owned(), entry([0, 0])),
             (
                 "/expr-node/source".to_owned(),
                 lighthouse_plugin::Mapping {

@@ -95,6 +95,18 @@ impl Source<Value> {
                 validate_text_map(segments, text, host, Some(range), pointer)?;
             }
 
+            // A string that states no other map of itself is what the host
+            // writes in its range.
+            if entry.text_map.is_none()
+                && entry.text_pointer.is_none()
+                && let (Some([from, to]), Some(text)) = (entry.range, value.as_str())
+                && host.get(from as usize..to as usize) != Some(text)
+            {
+                return Err(format!(
+                    "the text at {pointer} is not what the host writes there, and it has no textMap"
+                ));
+            }
+
             // A string with no range of its own: its text is where another is.
             if range.is_none()
                 && entry.text_map.is_none()
@@ -115,11 +127,14 @@ impl Source<Value> {
                         "textPointer {target} is not inside the subtree at {pointer}"
                     ));
                 }
-                let held = pointer_value(&self.ast, target)
+                if pointer_value(&self.ast, target)
                     .and_then(Value::as_str)
-                    .ok_or_else(|| {
-                        format!("textPointer {target} does not resolve to a string scalar")
-                    })?;
+                    .is_none()
+                {
+                    return Err(format!(
+                        "textPointer {target} does not resolve to a string scalar"
+                    ));
+                }
                 let target_entry = self
                     .mapping
                     .get(target)
@@ -133,14 +148,6 @@ impl Source<Value> {
                         "textPointer {target} range is outside the source-bearing node {pointer}"
                     ));
                 }
-                (target_entry.text_map.is_some()
-                    || host.get(target_range[0]..target_range[1]) == Some(held))
-                .then_some(())
-                .ok_or_else(|| {
-                    format!(
-                        "the text at {target} is not what the host writes there, and it has no textMap"
-                    )
-                })?;
             }
         }
         Ok(())

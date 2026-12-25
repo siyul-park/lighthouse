@@ -206,6 +206,10 @@ func requireMapped(t *testing.T, host, text string, entry sdk.Mapping) {
 	for _, segment := range entry.TextMap {
 		require.Equal(t, read, segment.TextRange[0])
 		require.GreaterOrEqual(t, segment.SourceRange[0], written)
+		source := host[segment.SourceRange[0]:segment.SourceRange[1]]
+		if part := text[segment.TextRange[0]:segment.TextRange[1]]; len(part) == len(source) {
+			require.Equal(t, part, source)
+		}
 		read, written = segment.TextRange[1], segment.SourceRange[1]
 	}
 	require.Equal(t, uint32(len(text)), read)

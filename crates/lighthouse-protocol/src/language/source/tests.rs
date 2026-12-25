@@ -425,7 +425,7 @@ fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
     let held = || at(Some([0, 1]), None);
     let to = |target: &str| at(None, Some(target));
 
-    assert_eq!(source(to("/anchor"), held()).validate("x *a"), Ok(()));
+    assert_eq!(source(to("/anchor"), held()).validate("x *y"), Ok(()));
     for (alias, anchor, said) in [
         (at(None, None), held(), "has no mapping metadata"),
         (to("/gone"), held(), "does not resolve to a string"),
@@ -434,7 +434,7 @@ fn a_string_with_no_range_points_to_the_string_that_holds_its_text() {
         (to("/anchor"), to("/other"), "has no source range"),
         (to("/alias"), held(), "has no source range"),
     ] {
-        let refused = source(alias, anchor).validate("x *a").unwrap_err();
+        let refused = source(alias, anchor).validate("x *y").unwrap_err();
         assert!(refused.contains(said), "{refused}");
     }
 }

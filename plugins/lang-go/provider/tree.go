@@ -6,6 +6,7 @@ import (
 	"go/ast"
 	"go/token"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -19,6 +20,8 @@ type treeBuilder struct {
 	fset    *token.FileSet
 	calls   map[sdk.Position]string
 	mapping map[string]sdk.Mapping
+	// err is the first node the host text does not hold where the parser says.
+	err error
 }
 
 // visit is a node on the path to the one the walk is at.
@@ -97,17 +100,27 @@ func (b *treeBuilder) end(expr ast.Expr) int {
 // that is a range of it.
 func (b *treeBuilder) place(pointer string, start, end int) bool {
 	if start < 0 || end < start || end > len(b.host) {
+		b.lose(pointer, start)
 		return false
 	}
 	b.mapping[pointer] = sdk.Mapping{Range: &[2]uint32{uint32(start), uint32(end)}}
 	return true
 }
 
+// lose records that the node at pointer is not at offset of the host, as when
+// the tree is that of another text.
+func (b *treeBuilder) lose(pointer string, offset int) {
+	if b.err == nil {
+		b.err = fmt.Errorf("the node %s, at byte %d, is not in the text", pointer, offset)
+	}
+}
+
 // literal states the value of a string literal, when its source fixes one that
 // is text.
 func (b *treeBuilder) literal(at visit, lit *ast.BasicLit) {
 	start := b.offset(lit.Pos())
-	if start < 0 || start >= len(b.host) {
+	if !b.opens(start, `"`, "`") {
+		b.lose(at.pointer, start)
 		return
 	}
 	text, content, end := unquote(b.host, start)
@@ -119,7 +132,8 @@ func (b *treeBuilder) literal(at visit, lit *ast.BasicLit) {
 
 func (b *treeBuilder) comment(at visit, comment *ast.Comment) {
 	start := b.offset(comment.Slash)
-	if start < 0 || start+2 > len(b.host) {
+	if !b.opens(start, "//", "/*") {
+		b.lose(at.pointer, start)
 		return
 	}
 	from := start + 2
@@ -138,6 +152,13 @@ func (b *treeBuilder) comment(at visit, comment *ast.Comment) {
 	if b.place(at.pointer, start, end) {
 		b.text(at, unbroken(b.host, from, to), [2]int{from, to})
 	}
+}
+
+// opens reports whether the host writes one of marks at offset.
+func (b *treeBuilder) opens(offset int, marks ...string) bool {
+	return offset >= 0 && offset < len(b.host) && slices.ContainsFunc(marks, func(mark string) bool {
+		return strings.HasPrefix(b.host[offset:], mark)
+	})
 }
 
 // text gives the node of at its text, which the host writes in content.
@@ -224,6 +245,9 @@ func sourceTree(rel string, file *ast.File, fset *token.FileSet, host string, ca
 		path = append(path, next)
 		return true
 	})
+	if b.err != nil {
+		return sdk.Source{}, b.err
+	}
 	encoded, err := json.Marshal(root)
 	if err != nil {
 		return sdk.Source{}, fmt.Errorf("encode Go syntax tree: %w", err)

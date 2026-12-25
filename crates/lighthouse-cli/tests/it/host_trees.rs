@@ -1,6 +1,8 @@
 //! The syntax trees of host files: what an injection selects from, however
 //! deep a file nests.
 
+use std::path::PathBuf;
+
 use crate::support::{json, lighthouse, project, write};
 use lighthouse_test_support::{entry, lang_go, lang_markdown};
 use serde_json::{Value, json};
@@ -74,48 +76,86 @@ fn a_tree_above_the_bound_costs_only_the_injections_of_its_file() {
     assert!(gaps[0].1.contains("nests deeper"), "{gaps:?}");
 }
 
-/// What `check` says of a Go file whose strings `select` picks as CEL.
-fn checked_go(select: &str, source: &str) -> (Vec<Value>, Vec<(Value, String)>) {
+/// What `check` says of the project at `dir` of one Go file, whose strings
+/// `select` picks as CEL, and whose regions have `context`.
+fn go_project(select: &str, context: &str, source: &str) -> TempDir {
     let config = format!(
-        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.go\"], select = \"{select}\", language = \"cel\" }}]\n",
+        "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"*.go\"], select = \"{select}\", language = \"cel\"{context} }}]\n",
         entry(&lang_go()),
     );
     let dir = project(&config, &[("q.go", source)]);
     write(&dir, "go.mod", "module example.com/d\n\ngo 1.26\n");
-    said(&checked(&dir))
+    dir
 }
+
+fn checked_go(source: &str) -> (Vec<Value>, Vec<(Value, String)>) {
+    said(&checked(&go_project(PASSED, "", source)))
+}
+
+/// The first argument of every call of `check` of a Go file at the root.
+const PASSED: &str = "$..?(@.to == '.::check').arguments[0]";
 
 const PACKAGE: &str = "// Package d is one.\npackage d\n\nfunc check(string) {}\n\n";
 
+/// A host file of a language that gives syntax trees with a broken expression
+/// behind an escape, and where it is told: where the string starts in the
+/// host, and the place in what it holds.
+struct BrokenCel {
+    plugin: fn() -> PathBuf,
+    files: &'static [(&'static str, &'static str)],
+    select: &'static str,
+    told: [&'static str; 2],
+}
+
+const BROKEN: [BrokenCel; 1] = [BrokenCel {
+    plugin: lang_go,
+    files: &[
+        ("go.mod", "module example.com/d\n\ngo 1.26\n"),
+        (
+            "q.go",
+            "// Package d is one.\npackage d\n\nfunc check(string) {}\n\nfunc init() { check(\"\\\"a\\\" + )\") }\n",
+        ),
+    ],
+    select: PASSED,
+    told: ["at 6:22 does not parse", "<input>:1:7"],
+}];
+
 #[test]
-fn broken_cel_in_a_go_string_is_told_where_it_is() {
-    let source = format!("{PACKAGE}func init() {{ check(\"\\\"a\\\" + )\") }}\n");
+fn broken_cel_in_a_string_of_a_code_host_is_told_where_it_is() {
+    for case in BROKEN {
+        let config = format!(
+            "plugins = [{}]\nextends = [\"design/recommended\"]\ninjections = [{{ id = \"cel\", files = [\"q.*\"], select = \"{}\", language = \"cel\" }}]\n",
+            entry(&(case.plugin)()),
+            case.select,
+        );
+        let dir = project(&config, case.files);
 
-    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+        let (_, gaps) = said(&checked(&dir));
 
-    assert_eq!(gaps.len(), 1, "{gaps:?}");
-    assert_eq!(gaps[0].0, json!("q.go"));
-    assert!(gaps[0].1.contains("at 6:22 does not parse"), "{gaps:?}");
-    assert!(gaps[0].1.contains("<input>:1:7"), "{gaps:?}");
+        assert_eq!(gaps.len(), 1, "{gaps:?}");
+        for told in case.told {
+            assert!(gaps[0].1.contains(told), "{gaps:?}");
+        }
+    }
 }
 
 #[test]
 fn an_interpolated_string_costs_no_other_of_its_file() {
     let source = format!(
-        "{PACKAGE}func init() {{\n\tcheck(\"a\" + name)\n\tcheck(\"1 +\")\n}}\n\nvar name = \"b\"\n"
+        "{PACKAGE}func init() {{\n\tcheck(\"1 +\")\n\tcheck(\"a\" + name)\n}}\n\nvar name = \"b\"\n"
     );
 
-    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+    let (_, gaps) = checked_go(&source);
 
     assert_eq!(gaps.len(), 2, "{gaps:?}");
     assert!(
         gaps.iter()
-            .any(|gap| gap.1.contains("line 7: selected node")),
+            .any(|gap| gap.1.contains("at 7:9 does not parse")),
         "{gaps:?}"
     );
     assert!(
         gaps.iter()
-            .any(|gap| gap.1.contains("at 8:9 does not parse")),
+            .any(|gap| gap.1.contains("line 8: selected node")),
         "{gaps:?}"
     );
 }
@@ -124,8 +164,36 @@ fn an_interpolated_string_costs_no_other_of_its_file() {
 fn a_string_over_crlf_lines_is_read() {
     let source = format!("{PACKAGE}func init() {{ check(`1 +\n2 +`) }}\n").replace('\n', "\r\n");
 
-    let (_, gaps) = checked_go("$..?(@.to == '.::check').arguments[0]", &source);
+    let (_, gaps) = checked_go(&source);
 
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(gaps[0].1.contains("<input>:2:4"), "{gaps:?}");
+}
+
+/// The fingerprint of each finding of `check` on the unread value that a CEL
+/// string below `above` declares.
+fn fingerprints_below(above: &str) -> Vec<String> {
+    let source = format!("{PACKAGE}func init() {{\n{above}\tcheck(\"[1].map(x, x + 1)\")\n}}\n");
+    let context = ", context = { variable = { value = \"$.text\" } }";
+    let dir = go_project(PASSED, context, &source);
+    let out = lighthouse(dir.path())
+        .args(["check", "--no-store", "--rule", "design/no-unused-symbol"])
+        .args(["--format", "json", "--detail", "full"])
+        .output()
+        .unwrap();
+    json(&out)["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["fingerprint"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_statement_above_a_cel_string_keeps_the_fingerprints_of_its_findings() {
+    let before = fingerprints_below("");
+    let after = fingerprints_below("\tprintln(\"above\")\n");
+
+    assert!(!before.is_empty());
+    assert_eq!(before, after);
 }

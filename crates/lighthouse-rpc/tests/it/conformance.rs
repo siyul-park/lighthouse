@@ -674,34 +674,72 @@ fn walk(dir: &Path) -> Vec<PathBuf> {
 
 /// A file of a language that gives syntax trees, with strings a provider can get
 /// wrong: an escape, line ends of two bytes, a part of a string no source
-/// fixes and a broken expression behind an escape. `texts` are the values of
-/// the strings of its tree, in order.
+/// fixes and a broken expression behind an escape.
 struct Strings {
     language: &'static str,
     file: (&'static str, &'static str),
     source: &'static str,
-    texts: &'static [&'static str],
+    /// The value of each string of the tree, in order, and what the host writes
+    /// for each segment of its map: none for one the host writes as it is.
+    texts: &'static [(&'static str, &'static [&'static str])],
+    /// An expression whose value no source fixes: one node, with its range
+    /// alone.
+    unfixed: &'static str,
 }
 
 const STRINGS: [Strings; 1] = [Strings {
     language: "go",
     file: ("go.mod", "module example.com/p\n\ngo 1.26\n"),
     source: "package p\r\n\r\nvar escaped = \"a\\\"b\\u96ea\"\r\n\r\nvar lines = `one\r\ntwo`\r\n\r\nvar joined = \"x\" + name\r\n\r\nvar broken = \"\\\"a\\\" + )\"\r\n\r\nvar name = \"n\"\r\n",
-    texts: &["a\"b\u{96ea}", "one\ntwo", "x", "\"a\" + )", "n"],
+    texts: &[
+        ("a\"b\u{96ea}", &["a", "\\\"", "b", "\\u96ea"]),
+        ("one\ntwo", &["one", "\r\n", "two"]),
+        ("x", &[]),
+        ("\"a\" + )", &["\\\"", "a", "\\\"", " + )"]),
+        ("n", &[]),
+    ],
+    unfixed: "\"x\" + name",
 }];
 
-/// The `text` of every node of `tree` that is no comment, in order.
-fn strings_of<'a>(tree: &'a Value, found: &mut Vec<&'a str>) {
+/// The `text` of every node of `tree` that is no comment, in order, with the
+/// pointer of the node.
+fn strings_of<'a>(tree: &'a Value, pointer: &str, found: &mut Vec<(String, &'a str)>) {
     if tree["kind"] != "Comment"
         && let Some(text) = tree["text"].as_str()
     {
-        found.push(text);
+        found.push((pointer.to_owned(), text));
     }
     for key in ["children", "arguments"] {
-        for child in tree[key].as_array().into_iter().flatten() {
-            strings_of(child, found);
+        for (at, child) in tree[key].as_array().into_iter().flatten().enumerate() {
+            strings_of(child, &format!("{pointer}/{key}/{at}"), found);
         }
     }
+}
+
+/// The tree the plugin of `lang` gives of the file of `case`.
+fn tree_of(lang: &Lang, case: &Strings) -> wire::Source<Value> {
+    let file = format!("strings{}", lang.exts[0]);
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    fs::write(root.join(case.file.0), case.file.1).unwrap();
+    fs::write(root.join(&file), case.source).unwrap();
+
+    let mut plugin = Plugin::start(&(lang.plugin)(), &root);
+    plugin.initialize(&root);
+    let mut unit = unit_of(std::slice::from_ref(&file), "strings");
+    unit.files[0].source_ast = true;
+    let params = IndexParams {
+        project: wire::ProjectRef {
+            root: root.to_string_lossy().into_owned(),
+        },
+        units: vec![unit],
+        files: vec![file],
+        tests: Vec::new(),
+        context: wire::Context::default(),
+    };
+    let result = together(plugin.call::<Value>(wire::INDEX, params));
+    assert_eq!(plugin.finish(), Some(0));
+    serde_json::from_value(result["sources"][0].clone()).unwrap()
 }
 
 #[test]
@@ -714,33 +752,42 @@ fn the_strings_of_a_syntax_tree_are_their_values_at_their_places() {
             .iter()
             .find(|case| case.language == lang.id)
             .unwrap_or_else(|| panic!("{} gives trees and has no strings to check", lang.id));
-        let file = format!("strings{}", lang.exts[0]);
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().canonicalize().unwrap();
-        fs::write(root.join(case.file.0), case.file.1).unwrap();
-        fs::write(root.join(&file), case.source).unwrap();
-
-        let mut plugin = Plugin::start(&(lang.plugin)(), &root);
-        plugin.initialize(&root);
-        let mut unit = unit_of(std::slice::from_ref(&file), "strings");
-        unit.files[0].source_ast = true;
-        let params = IndexParams {
-            project: wire::ProjectRef {
-                root: root.to_string_lossy().into_owned(),
-            },
-            units: vec![unit],
-            files: vec![file.clone()],
-            tests: Vec::new(),
-            context: wire::Context::default(),
-        };
-        let result = together(plugin.call::<Value>(wire::INDEX, params));
-        assert_eq!(plugin.finish(), Some(0));
-
-        let source: wire::Source<Value> =
-            serde_json::from_value(result["sources"][0].clone()).unwrap();
+        let source = tree_of(lang, case);
         source.validate(case.source).unwrap();
+        let written = |[from, to]: [u32; 2]| &case.source[from as usize..to as usize];
+
         let mut found = Vec::new();
-        strings_of(&source.ast, &mut found);
-        assert_eq!(found, case.texts, "{}", lang.id);
+        strings_of(&source.ast, "", &mut found);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(pointer, text)| {
+                let entry = &source.mapping[&format!("{pointer}/text")];
+                let segments: Vec<_> = entry
+                    .text_map
+                    .iter()
+                    .flatten()
+                    .map(|segment| written(segment.source_range))
+                    .collect();
+                (*text, segments)
+            })
+            .collect();
+        let expected: Vec<_> = case
+            .texts
+            .iter()
+            .map(|(text, segments)| (*text, segments.to_vec()))
+            .collect();
+        assert_eq!(found, expected, "{}", lang.id);
+
+        let (pointer, entry) = source
+            .mapping
+            .iter()
+            .find(|(_, entry)| {
+                entry
+                    .range
+                    .is_some_and(|range| written(range) == case.unfixed)
+            })
+            .unwrap_or_else(|| panic!("{} places no {}", lang.id, case.unfixed));
+        assert_eq!(entry.text_pointer, None, "{}", lang.id);
+        assert_eq!(source.value_at(pointer).unwrap()["text"], Value::Null);
     }
 }
