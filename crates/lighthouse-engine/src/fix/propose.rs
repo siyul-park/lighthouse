@@ -151,32 +151,19 @@ impl Change {
 }
 
 impl<'e> Proposer<'e> {
-    /// A proposer that asks no model.
+    /// A proposer that asks the agents the project binds, and keeps the
+    /// fixes the run withholds in the graph when the engine has a cache.
     pub(super) fn new(engine: &'e Engine, plan: &'e FixPlan, run: &'e FixRun) -> Self {
         Self {
             engine,
             plan,
             run,
-            models: None,
-            keeping: false,
+            models: ModelFixer::new(engine, plan),
+            keeping: engine.cache.is_some(),
             pending: RefCell::default(),
             hidden: RefCell::default(),
             command_time: Cell::new(Duration::ZERO),
         }
-    }
-
-    /// The same, keeping the fixes the run withholds in the graph.
-    #[must_use]
-    pub(super) fn keeping(mut self, keeping: bool) -> Self {
-        self.keeping = keeping;
-        self
-    }
-
-    /// The same, asking the agents the project binds.
-    #[must_use]
-    pub(super) fn asking_models(mut self) -> Self {
-        self.models = ModelFixer::new(self.engine, self.plan);
-        self
     }
 
     /// Counts `event` for the fix by a model of `rule`.
@@ -434,10 +421,12 @@ impl<'e> Proposer<'e> {
                 asks.push(ask);
                 Slot::Asked(asks.len() - 1)
             }
-            (Ok(None), Some(command)) => Slot::Done(Box::new(
-                self.propose_command(outcome, finding, (binding, command), (sources, overlays))
-                    .map_err(|(_, reason)| reason),
-            )),
+            (Ok(None), Some(command)) => Slot::Done(Box::new(self.propose_command(
+                outcome,
+                finding,
+                (binding, command),
+                (sources, overlays),
+            ))),
             (Ok(None), None) => Slot::Done(Box::new(Err("the fix has no command".to_owned()))),
             (Err(reason), _) => Slot::Done(Box::new(Err(reason))),
         }

@@ -371,9 +371,8 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
             ));
         }
     }
-    let proposer = Proposer::new(engine, plan, run).keeping(engine.cache.is_some());
     let mut orchestrator = Orchestrator {
-        proposer: proposer.asking_models(),
+        proposer: Proposer::new(engine, plan, run),
         tally: run
             .initial
             .as_ref()
