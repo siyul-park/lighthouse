@@ -1,143 +1,114 @@
-//! The vocabulary the ordering checks share.
+//! The vocabulary the ordering checks share, as the natives tell it: what a
+//! declaration is, who owns a member and what follows what in a file.
 
-use lighthouse_checks::layout::{declarations_in, is_declaration, owner_key};
-use lighthouse_model::ucm::{
-    File, Fragment, MODULE_BODY, Place, Project, Symbol, SymbolId, SymbolKind, Visibility,
+use lighthouse_model::ucm::{MODULE_BODY, SymbolId, SymbolKind};
+use serde_json::json;
+
+use crate::{
+    rules::local,
+    support::{Subject, World, at},
 };
 
-use crate::support::at;
-
-/// The symbols and their places, each declared on the line given.
-fn placed(declared: &[(&Symbol, u32)]) -> (Vec<Symbol>, Vec<Place>) {
-    declared
-        .iter()
-        .map(|(symbol, line)| ((*symbol).clone(), Place::new(symbol.id.clone(), at(*line))))
-        .unzip()
-}
-
-fn symbol(name: &str, kind: SymbolKind, owner: Option<&Symbol>, _line: u32) -> Symbol {
-    let owners: Vec<&str> = owner.iter().map(|o| o.name.as_str()).collect();
-    Symbol {
-        id: SymbolId::new("m", &owners, name, kind),
-        kind,
-        visibility: Visibility::Public,
-        owner: owner.map(|o| o.id.clone()),
-        file: "m/a.go".into(),
-        name: name.to_owned(),
-        optional: false,
-        type_ref: None,
-        embedded: false,
-        implementation: false,
-        implements: Vec::new(),
-    }
-}
-
-fn file() -> File {
-    File {
-        path: "m/a.go".into(),
-        language: "go".to_owned(),
-        generated: false,
-        test: false,
-        attributes: Default::default(),
-        ..Default::default()
-    }
-}
-
-#[test]
-fn declarations_lists_each_module_of_a_file_in_source_order() {
-    let ty = symbol("Store", SymbolKind::Type, None, 3);
-    let method = symbol("Get", SymbolKind::Method, Some(&ty), 9);
-    let func = symbol("Open", SymbolKind::Function, None, 5);
-    let field = symbol("id", SymbolKind::Field, Some(&ty), 4);
-    let file = file();
-    let (symbols, places) = placed(&[(&method, 9), (&func, 5), (&field, 4), (&ty, 3)]);
-    let project = Project::merge([Fragment {
-        files: vec![file.clone()],
-        symbols,
-        places,
-        ..Fragment::default()
-    }]);
-    let lists = declarations_in(&project, &file);
-
-    let names: Vec<Vec<&str>> = lists
-        .iter()
-        .map(|l| l.iter().map(|s| s.name.as_str()).collect())
-        .collect();
-    assert_eq!(names, [["Store", "Open", "Get"]]);
-}
-
-#[test]
-fn declarations_in_a_test_file_are_all_in_source_order() {
-    let late = symbol("late", SymbolKind::Function, None, 9);
-    let early = symbol("early", SymbolKind::Function, None, 2);
-    let case = symbol("TestLate", SymbolKind::Function, None, 5);
-    let test_file = File {
-        test: true,
-        ..file()
+/// What a probe over every symbol of `world` says of each: its name, whether it
+/// is a declaration, its owner and the name of the one after it.
+fn told(world: &World) -> Vec<String> {
+    let plugin = local(
+        "symbol",
+        "select: symbol\nwhere: 'true'\nmessage: \"{{ object.name }} {{ object.declaration }} [{{ object.owner_key }}] {{ object.next == null ? '' : object.next.name }}\"",
+    )
+    .unwrap();
+    let subject = Subject {
+        plugin: &plugin,
+        id: "local",
     };
-    let (symbols, places) = placed(&[(&late, 9), (&case, 5), (&early, 2)]);
-    let project = Project::merge([Fragment {
-        files: vec![test_file.clone()],
-        symbols,
-        places,
-        ..Fragment::default()
-    }]);
-
-    let lists = declarations_in(&project, &test_file);
-
-    let names: Vec<Vec<&str>> = lists
-        .iter()
-        .map(|l| l.iter().map(|s| s.name.as_str()).collect())
-        .collect();
-    assert_eq!(names, [["early", "TestLate", "late"]]);
+    let mut told = world.messages_in(&subject, "local/probe", json!({}));
+    told.sort();
+    told
 }
 
 #[test]
-fn owner_key_names_the_owner_or_the_written_path_of_a_method() {
-    let ty = symbol("Store", SymbolKind::Type, None, 1);
-    let method = symbol("Get", SymbolKind::Method, Some(&ty), 2);
-    assert_eq!(owner_key(&method).as_deref(), Some(ty.id.as_str()));
-    let mut elsewhere = symbol("Get", SymbolKind::Method, None, 2);
-    elsewhere.id = SymbolId::parse("m::Other::Get#method").unwrap();
-    assert_eq!(owner_key(&elsewhere).as_deref(), Some("m::Other"));
-    assert_eq!(owner_key(&ty), None);
+fn a_declaration_is_followed_by_the_next_of_its_module_in_source_order() {
+    let mut w = World::default();
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    w.member(&store, "id", SymbolKind::Field, "m/a.ucm");
+    w.func("m/inner", "Nested", "m/a.ucm");
+    w.func("m", "Open", "m/a.ucm");
+    w.func("m", "Get", "m/a.ucm");
+
+    assert_eq!(
+        told(&w),
+        [
+            "Get true [] ",
+            "Nested true [] ",
+            "Open true [] Get",
+            "Store true [] Open",
+            "id false [m::Store#type] ",
+        ]
+    );
 }
 
 #[test]
-fn is_declaration_leaves_out_fields_and_members_of_interfaces() {
-    let ty = symbol("Store", SymbolKind::Type, None, 1);
-    let iface = symbol("Reader", SymbolKind::Interface, None, 2);
-    let field = symbol("id", SymbolKind::Field, Some(&ty), 3);
-    let method = symbol("Get", SymbolKind::Method, Some(&ty), 4);
-    let declared = symbol("Read", SymbolKind::Method, Some(&iface), 5);
-    let (symbols, places) = placed(&[
-        (&ty, 1),
-        (&iface, 2),
-        (&field, 3),
-        (&method, 4),
-        (&declared, 5),
-    ]);
-    let project = Project::merge([Fragment {
-        files: vec![file()],
-        symbols,
-        places,
-        ..Fragment::default()
-    }]);
-    assert!(is_declaration(&project, &ty));
-    assert!(is_declaration(&project, &method));
-    assert!(!is_declaration(&project, &field));
-    assert!(!is_declaration(&project, &declared));
+fn the_declarations_of_a_test_file_are_all_in_source_order() {
+    let mut w = World::default();
+    let late = w.func("m", "late", "m/a_test.ucm");
+    let case = w.func("m", "TestLate", "m/a_test.ucm");
+    let early = w.func("m", "early", "m/a_test.ucm");
+    for (symbol, line) in [(&late, 9), (&case, 5), (&early, 2)] {
+        let place = w.places.iter_mut().find(|p| p.symbol == symbol.id);
+        place.unwrap().span = at(line);
+    }
+
+    assert_eq!(
+        told(&w),
+        [
+            "TestLate true [] late",
+            "early true [] TestLate",
+            "late true [] ",
+        ]
+    );
 }
 
 #[test]
-fn the_body_of_a_module_is_no_declaration() {
-    let body = symbol(MODULE_BODY, SymbolKind::Function, None, 1);
-    let (symbols, places) = placed(&[(&body, 1)]);
-    let project = Project::merge([Fragment {
-        files: vec![file()],
-        symbols,
-        places,
-        ..Fragment::default()
-    }]);
-    assert!(!is_declaration(&project, &body));
+fn a_member_is_owned_by_its_type_or_the_written_path_of_its_id() {
+    let mut w = World::default();
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    w.member(&store, "Get", SymbolKind::Method, "m/a.ucm");
+    w.func("m", "Put", "m/a.ucm");
+    let elsewhere = w.symbols.last_mut().unwrap();
+    elsewhere.kind = SymbolKind::Method;
+    elsewhere.id = SymbolId::parse("m::Other::Put#method").unwrap();
+    let id = elsewhere.id.clone();
+    w.places.last_mut().unwrap().symbol = id;
+
+    assert_eq!(
+        told(&w),
+        [
+            "Get true [m::Store#type] Put",
+            "Put true [m::Other] ",
+            "Store true [] Get",
+        ]
+    );
+}
+
+#[test]
+fn a_field_a_member_of_an_interface_and_a_module_body_are_no_declarations() {
+    let mut w = World::default();
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    let reader = w.symbol("m", "Reader", SymbolKind::Interface, "m/a.ucm");
+    w.member(&store, "id", SymbolKind::Field, "m/a.ucm");
+    w.member(&reader, "Read", SymbolKind::Method, "m/a.ucm");
+    w.func("m", MODULE_BODY, "m/a.ucm");
+
+    let told = told(&w);
+
+    for (name, is_declaration) in [
+        ("Store", true),
+        ("Reader", true),
+        ("id", false),
+        ("Read", false),
+        (MODULE_BODY, false),
+    ] {
+        let said = format!("{name} {is_declaration} ");
+        assert!(told.iter().any(|line| line.starts_with(&said)), "{told:?}");
+    }
 }

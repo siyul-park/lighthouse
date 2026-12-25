@@ -562,16 +562,14 @@ impl RuleSpec {
     /// it and the rule authors `error`, and then as far as its `safety`
     /// allows; every other fix, a model's among them, is `unsafe`. A
     /// provider's claim can make it `unsafe`, never `safe` again. The
-    /// `configured` safety of the project (`[rules."<id>"] safety`) is
-    /// applied last and replaces all of that, as ruff's `extend-safe-fixes`
-    /// does.
-    pub fn fix_safety(&self, configured: Option<Safety>) -> Safety {
-        configured.unwrap_or_else(|| match self.primary_fix() {
+    /// project's `[rules."<id>"] safety` replaces all of that in the fix plan.
+    pub fn fix_safety(&self) -> Safety {
+        match self.primary_fix() {
             Some(fix) if fix.deterministic() && self.severity == Some(Severity::Error) => {
                 fix.safety
             }
             _ => Safety::Unsafe,
-        })
+        }
     }
 
     /// Whether a program decides the rule's findings, as opposed to agent

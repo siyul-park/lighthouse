@@ -11,7 +11,7 @@ The checks of the bundled rule packs and the machinery that compiles a rule's `c
 - `registry()`: one `Declarative` plugin per pack of the bundled catalog.
 - `Declarative::from_catalog`: the rules and fixers of one pack (also used for the project's own layer).
 - `reach`: how far a rule's attributes and functions reach, which keys the result cache.
-- `metrics`, `layout`: the measures of a function; the declaration order and owner vocabulary the ordering checks share.
+- `metrics`: the measures of a function.
 - `command`: wrapped linters (SARIF in, findings out).
 - `probe`: test hook, hidden from the docs.
 

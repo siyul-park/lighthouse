@@ -55,8 +55,8 @@ pub use project::{
     RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, Stage, Step, Surface,
     glob_set, is_relative,
 };
-pub(crate) use walk::{Entries, Raw, Walked};
-pub use walk::{Kind, RACY_NS, Stat, read_entries};
+pub use walk::Stat;
+pub(crate) use walk::{Entries, Kind, Raw, Walked, read_entries};
 
 use attribute::RESERVED_FIELDS;
 pub use attribute_use::{AttributeRef, AttributeUse};

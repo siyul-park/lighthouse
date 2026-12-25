@@ -49,7 +49,6 @@ pub(crate) struct Node {
     pub(crate) state: State,
     pub(crate) dirty: bool,
     pub(crate) value_dirty: bool,
-    pub(crate) cause: Cause,
     /// Earlier states, newest first, none that is the current one.
     pub(crate) traces: Vec<Trace>,
     /// The store has traces of the node that are not in `traces` yet.
@@ -91,18 +90,6 @@ pub(crate) enum State {
     Running(Arc<Frame>),
 }
 
-/// Why the node was last run, or that it was not.
-#[derive(Debug, Clone)]
-pub(crate) enum Cause {
-    Computed,
-    Evicted,
-    DepMoved(NodeId),
-    UnknownDep(NodeId),
-    InputChanged,
-    Retained,
-    Green,
-}
-
 /// The identity of a node: its kind and its encoded key.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct NodeId {
@@ -136,7 +123,6 @@ impl Node {
             state: State::Idle,
             dirty: false,
             value_dirty: false,
-            cause: Cause::Computed,
             traces: Vec::new(),
             traces_stored: false,
             traces_dirty: false,
@@ -204,7 +190,6 @@ impl Node {
         self.verified_at = revision;
         self.used_at = crate::shared::now();
         self.value_dirty = true;
-        self.cause = Cause::InputChanged;
     }
 }
 

@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
+use lighthouse_model::{Diagnostic, Position, Span, slashed, ucm::SymbolId};
 use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{CelCheck, Env, Rule, SharedProgram, SubjectKind};
@@ -14,7 +14,6 @@ use serde_json::{Value, json};
 use crate::{
     Error,
     eval::{Frame, compile, render, to_json},
-    glob::slashed,
 };
 
 /// The most characters of a subject's source put to a model.

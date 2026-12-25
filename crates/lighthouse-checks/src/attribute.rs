@@ -15,7 +15,7 @@ use cel::common::types::CelNull;
 use cel::common::value::Val;
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    Params,
+    Params, slashed,
     ucm::{CodeModel, File, Held, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
@@ -30,7 +30,6 @@ use crate::{
     Composition,
     builder::{Builder, Over},
     eval::{Var, cel_var, compile, to_json},
-    glob::slashed,
     graph::{Pull, Pulls, READS, native, workspace},
     indexes::Queried,
     library::Needs,

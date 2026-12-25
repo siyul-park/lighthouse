@@ -53,7 +53,7 @@ fn found(run: &Run) -> Vec<(String, String)> {
 fn fresh(root: &Path, patterns: &[String]) -> Vec<(PathBuf, String)> {
     ProjectFiles::new(root, patterns)
         .expect("patterns")
-        .walker_list()
+        .list()
         .files
         .into_iter()
         .filter_map(|rel| {

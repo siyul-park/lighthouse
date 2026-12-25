@@ -194,10 +194,7 @@ pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usi
         tests: setting.tests,
         hook: setting.hook.as_deref().and_then(super::hook_named),
     };
-    let shapes = match enumerate(language, alphabet, setting.bound) {
-        Ok(shapes) => shapes,
-        Err(why) => return Verdict::incomplete(vec![why]),
-    };
+    let shapes = enumerate(language, alphabet, setting.bound);
     let table = Table::of(&shapes, flags);
     let search = Search::over(&table, flags.keys(), setting.bound);
     let basis = if search.reasons.is_empty() {

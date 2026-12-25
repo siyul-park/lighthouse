@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use lighthouse_protocol::hash::{Hasher, short_digest};
 
-use crate::{Span, squash};
+use crate::{Span, slashed, squash};
 
 vocabulary!(Severity, "severity" {
     Error => "error",
@@ -369,7 +369,7 @@ impl Fingerprint {
     /// Hashes the rule, the symbol path (separators normalized to `/`) and the
     /// whitespace-normalized snippet.
     pub fn new(rule_id: &str, symbol_path: &str, snippet: &str) -> Self {
-        let symbol_path = symbol_path.replace('\\', "/");
+        let symbol_path = slashed(symbol_path.as_ref());
         let mut hash = Hasher::new();
         for part in [rule_id, symbol_path.as_str()] {
             hash.update(part);

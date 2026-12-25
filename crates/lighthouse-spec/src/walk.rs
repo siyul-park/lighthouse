@@ -1,8 +1,8 @@
 //! The walk of a project: the listing [`ProjectFiles`] gives, with the `lstat`
 //! of every file.
 //!
-//! The rules are the `ignore` crate walker's, which this is tested against
-//! ([`ProjectFiles::walker_list`]): `.gitignore` files from the root down
+//! The rules are the `ignore` crate walker's, which this is tested against:
+//! `.gitignore` files from the root down
 //! (the deepest match wins), the `info/exclude` of each repository found,
 //! then [`ProjectFiles::enters`] and `.gitattributes`. What a directory holds
 //! and the text of the ignore files are the `entries` and `content` of the
@@ -286,3 +286,6 @@ fn stat_all(root: &Path, files: &[PathBuf]) -> Vec<(PathBuf, Option<Stat>)> {
             .collect()
     })
 }
+
+#[cfg(test)]
+mod tests;

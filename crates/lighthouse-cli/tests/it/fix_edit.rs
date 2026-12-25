@@ -133,6 +133,21 @@ fn without_approval_a_verified_edit_is_a_preview_and_the_files_are_left_alone() 
 }
 
 #[test]
+fn a_safety_the_project_gives_a_rule_holds_for_its_fix_by_a_model() {
+    let (dir, _agent) = edited(RENAME, "", LISTED);
+    let config = read(&dir, "lighthouse.toml").replace(
+        "\"local/naming-ban\" = \"warn\"",
+        "\"local/naming-ban\" = { level = \"warn\", safety = \"safe\" }",
+    );
+    write(dir.path(), "lighthouse.toml", config);
+
+    let fixed = fix(dir.path(), json!({}));
+
+    assert_eq!(lib(&dir), format!("mod other;\n{FIXED}"));
+    assert_eq!(fixed["applied"][0]["safety"], "safe", "{fixed}");
+}
+
+#[test]
 fn an_edit_outside_the_file_of_the_findings_is_rejected_whole_under_the_scope_file() {
     let agent = format!("{RENAME}echo 'pub fn extra() {{}}' >> src/other.rs\n");
     let narrow = "[fix]\nunsafe = true\nscope = \"file\"\nrules = [\"local/naming-ban\"]\n";

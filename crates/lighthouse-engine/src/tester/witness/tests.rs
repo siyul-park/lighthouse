@@ -33,9 +33,9 @@ const NO_HOOK: Alphabet = Alphabet {
 #[test]
 fn shapes_are_counted_once_up_to_renaming() {
     let counts = |language, alphabet| -> Vec<(usize, usize)> {
-        (1..=MAX_BOUND)
+        (1..=3)
             .map(|n| {
-                let shapes = enumerate(language, alphabet, n).unwrap();
+                let shapes = enumerate(language, alphabet, n);
                 let arrangements = shapes.iter().map(|s| s.arrangements().len()).sum();
                 (shapes.len(), arrangements)
             })
@@ -62,7 +62,7 @@ fn shapes_are_counted_once_up_to_renaming() {
 
 #[test]
 fn shapes_come_smallest_first_and_every_owned_declaration_has_one_owner() {
-    let shapes = enumerate(Language::Go, GO_TESTS, 3).unwrap();
+    let shapes = enumerate(Language::Go, GO_TESTS, 3);
     let keys: Vec<(usize, usize)> = shapes.iter().map(|s| (s.size(), s.edges.len())).collect();
 
     assert!(keys.windows(2).all(|pair| pair[0] <= pair[1]));
@@ -81,7 +81,7 @@ fn shapes_come_smallest_first_and_every_owned_declaration_has_one_owner() {
 
 #[test]
 fn an_owned_declaration_needs_a_type_and_a_type_has_one_of_each() {
-    let shapes = enumerate(Language::Go, GO, 3).unwrap();
+    let shapes = enumerate(Language::Go, GO, 3);
 
     for shape in &shapes {
         let owners_of = |kind| -> Vec<usize> {
@@ -125,7 +125,6 @@ fn an_owned_declaration_needs_a_type_and_a_type_has_one_of_each() {
 fn the_kinds_of_a_language_are_its_own() {
     let kinds = |language, alphabet| -> Vec<DeclKind> {
         let mut kinds: Vec<DeclKind> = enumerate(language, alphabet, 2)
-            .unwrap()
             .iter()
             .flat_map(|s| s.decls.iter().map(|d| d.kind))
             .collect();
@@ -144,7 +143,7 @@ fn the_kinds_of_a_language_are_its_own() {
 
 #[test]
 fn only_what_a_test_can_call_is_tested() {
-    let shapes = enumerate(Language::Go, GO_TESTS, 3).unwrap();
+    let shapes = enumerate(Language::Go, GO_TESTS, 3);
     let tested: Vec<&Decl> = shapes
         .iter()
         .flat_map(|s| &s.decls)
@@ -160,7 +159,6 @@ fn only_what_a_test_can_call_is_tested() {
     );
     assert!(
         !enumerate(Language::Go, GO, 3)
-            .unwrap()
             .iter()
             .flat_map(|s| &s.decls)
             .any(|d| d.tested)
@@ -200,14 +198,6 @@ fn tests_are_ordered_too() {
         edges: Vec::new(),
     };
     assert_eq!(other.arrangements().len(), 2);
-}
-
-#[test]
-fn a_bound_above_the_largest_is_incomplete() {
-    assert_eq!(
-        enumerate(Language::Go, GO, MAX_BOUND + 1),
-        Err(Incomplete::Bound(MAX_BOUND + 1))
-    );
 }
 
 #[test]
@@ -253,20 +243,16 @@ fn verdict_incomplete() {
 
 #[test]
 fn scratch_digest() {
-    let shapes = enumerate(Language::Rust, RUST, 2).unwrap();
+    let shapes = enumerate(Language::Rust, RUST, 2);
     let digest = Scratch::digest(Language::Rust, RUST, &shapes);
 
     assert_eq!(digest, Scratch::digest(Language::Rust, RUST, &shapes));
     assert_ne!(digest, Scratch::digest(Language::Rust, RUST, &shapes[1..]));
-    let go = enumerate(Language::Go, GO, 2).unwrap();
+    let go = enumerate(Language::Go, GO, 2);
     assert_ne!(digest, Scratch::digest(Language::Go, GO, &go));
     assert_ne!(
         Scratch::digest(Language::Go, GO, &go),
-        Scratch::digest(
-            Language::Go,
-            NO_HOOK,
-            &enumerate(Language::Go, NO_HOOK, 2).unwrap()
-        )
+        Scratch::digest(Language::Go, NO_HOOK, &enumerate(Language::Go, NO_HOOK, 2))
     );
 }
 
@@ -283,7 +269,7 @@ fn a_rule_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
         tool: String::new(),
         injected: String::new(),
     };
-    let shapes = enumerate(Language::Rust, RUST, 2).unwrap();
+    let shapes = enumerate(Language::Rust, RUST, 2);
     let mut base = 0;
     let mut pairs = Vec::new();
     for shape in &shapes {
@@ -469,7 +455,7 @@ fn the_flags_are_found_with_the_params_of_the_attributes_the_rules_read() {
 
 #[test]
 fn constants_and_variables_are_always_separate_declarations() {
-    let shapes = enumerate(Language::Go, GO, 2).unwrap();
+    let shapes = enumerate(Language::Go, GO, 2);
     let scratch = Scratch::render(Language::Go, GO, &shapes).unwrap();
 
     for unit in scratch.units() {
@@ -526,7 +512,7 @@ fn a_constructor_and_an_option_builder_are_named_after_their_type() {
 #[test]
 fn arrangements_merged_under_renaming_differ_only_in_the_digits_of_names() {
     let digits = |text: &str| text.replace(|c: char| c.is_ascii_digit(), "#");
-    for shape in enumerate(Language::Go, GO_TESTS, 3).unwrap() {
+    for shape in enumerate(Language::Go, GO_TESTS, 3) {
         let mut classes: BTreeMap<_, Vec<String>> = BTreeMap::new();
         for source in permutations(shape.decls.len()) {
             let arrangement = Arrangement {
@@ -565,7 +551,7 @@ fn edge_sets_counted_by_isomorphism_agree_with_the_enumeration() {
             RUST_TESTS
         };
         let labels = alphabet.labels(language);
-        let shapes = enumerate(language, alphabet, 3).unwrap();
+        let shapes = enumerate(language, alphabet, 3);
         for decls in multisets(&labels) {
             let expected = isomorphism_classes(&decls);
             let counted = shapes.iter().filter(|s| s.decls == decls).count();
@@ -577,7 +563,7 @@ fn edge_sets_counted_by_isomorphism_agree_with_the_enumeration() {
 #[test]
 fn every_rendered_go_package_passes_vet() {
     let root = go_root();
-    let shapes = enumerate(Language::Go, GO_TESTS, 2).unwrap();
+    let shapes = enumerate(Language::Go, GO_TESTS, 2);
     let scratch = Scratch::render(Language::Go, GO_TESTS, &shapes).unwrap();
 
     assert!(scratch.units().len() > shapes.len());
@@ -589,7 +575,6 @@ fn every_rendered_go_package_passes_vet() {
 fn every_rendered_go_package_of_three_declarations_passes_vet() {
     let root = go_root();
     let shapes: Vec<Shape> = enumerate(Language::Go, GO_TESTS, 3)
-        .unwrap()
         .into_iter()
         .filter(|s| s.size() == 3)
         .collect();
@@ -600,7 +585,7 @@ fn every_rendered_go_package_of_three_declarations_passes_vet() {
 
 #[test]
 fn every_rendered_rust_crate_type_checks_with_the_toolchain_of_cargo() {
-    let shapes = enumerate(Language::Rust, RUST_TESTS, 2).unwrap();
+    let shapes = enumerate(Language::Rust, RUST_TESTS, 2);
     let scratch = Scratch::render(Language::Rust, RUST_TESTS, &shapes).unwrap();
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
 
@@ -614,7 +599,7 @@ fn every_rendered_rust_crate_type_checks_with_the_toolchain_of_cargo() {
 #[test]
 #[ignore = "slow: run by `make rules` in release"]
 fn every_rendered_rust_crate_of_three_declarations_type_checks() {
-    let shapes = enumerate(Language::Rust, RUST_TESTS, 3).unwrap();
+    let shapes = enumerate(Language::Rust, RUST_TESTS, 3);
     let scratch = Scratch::render(Language::Rust, RUST_TESTS, &shapes).unwrap();
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
 
@@ -627,7 +612,7 @@ fn every_rendered_rust_crate_of_three_declarations_type_checks() {
 
 #[test]
 fn a_package_holds_one_arrangement_and_names_its_files() {
-    let shapes = enumerate(Language::Go, GO_TESTS, 2).unwrap();
+    let shapes = enumerate(Language::Go, GO_TESTS, 2);
     let scratch = Scratch::render(Language::Go, GO_TESTS, &shapes).unwrap();
     let unit = scratch.units().iter().find(|u| u.files.len() == 2).unwrap();
 
@@ -651,7 +636,7 @@ fn a_package_holds_one_arrangement_and_names_its_files() {
 
 #[test]
 fn the_scratch_project_is_removed_when_dropped() {
-    let shapes = enumerate(Language::Rust, RUST, 2).unwrap();
+    let shapes = enumerate(Language::Rust, RUST, 2);
     let scratch = Scratch::render(Language::Rust, RUST, &shapes).unwrap();
     let root = scratch.root().to_owned();
 
