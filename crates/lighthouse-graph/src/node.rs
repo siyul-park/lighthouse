@@ -1,9 +1,9 @@
 use std::{
     any::Any,
-    sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
-use crate::{Durability, frame::Frame};
+use crate::{Durability, frame::Frame, query::Kind};
 
 /// How many earlier states a node keeps besides the current one.
 pub const RETAINED: usize = 3;
@@ -11,6 +11,8 @@ pub const RETAINED: usize = 3;
 /// A node and the signal that a claim on it was released.
 pub(crate) struct Slot {
     pub(crate) id: NodeId,
+    /// The kind of the node, once it was looked up.
+    pub(crate) kind: OnceLock<&'static dyn Kind>,
     pub(crate) node: Mutex<Node>,
     pub(crate) ready: Condvar,
 }
@@ -19,6 +21,7 @@ impl Slot {
     pub(crate) fn new(id: NodeId) -> Self {
         Self {
             id,
+            kind: OnceLock::new(),
             node: Mutex::new(Node::new()),
             ready: Condvar::new(),
         }
@@ -60,7 +63,7 @@ pub(crate) struct Node {
 
 /// An earlier state of a node: its value's digest, what it read, and where the
 /// bytes of the value are.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) struct Trace {
     pub(crate) digest: Digest,
     pub(crate) deps: Arc<[Dep]>,
@@ -77,11 +80,19 @@ pub(crate) enum Bytes {
     Stored(i64),
 }
 
-/// A node that was read, with the digest seen.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A node that was read, with the digest seen. It holds the node and not its
+/// name: every thread of a validation follows every dependency, and to look
+/// each up would have them all wait for the one lock of the graph's nodes.
+#[derive(Clone)]
 pub(crate) struct Dep {
-    pub(crate) id: NodeId,
+    pub(crate) slot: Arc<Slot>,
     pub(crate) digest: Digest,
+}
+
+impl PartialEq for Dep {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.slot, &other.slot) && self.digest == other.digest
+    }
 }
 
 /// Whether some thread is validating or running the node.

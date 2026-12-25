@@ -47,7 +47,9 @@ pub(crate) struct Shared {
 impl Drop for Shared {
     /// Frees the nodes on the threads of the pool: a graph holds what a run
     /// read, and one thread freeing all of it is what the process waits for
-    /// at its exit.
+    /// at its exit. Each node is emptied: one that read another in a revision
+    /// and was read by it in a later one holds it and is held by it, and
+    /// neither would be freed.
     fn drop(&mut self) {
         let slots = std::mem::take(
             self.slots
@@ -58,7 +60,11 @@ impl Drop for Shared {
         rayon::scope(|scope| {
             while !all.is_empty() {
                 let rest = all.split_off(all.len().saturating_sub(FREED_TOGETHER));
-                scope.spawn(move |_| drop(rest));
+                scope.spawn(move |_| {
+                    for slot in &rest {
+                        *slot.node.locked() = Node::new();
+                    }
+                });
             }
         });
     }
@@ -94,6 +100,15 @@ impl Shared {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(name)
             .map(|found| found.kind)
+    }
+
+    /// The kind of the node, if it is registered.
+    pub(crate) fn kind_of(&self, slot: &Slot) -> Option<&'static dyn Kind> {
+        let known = slot.kind.get().copied();
+        known.or_else(|| {
+            let kind = self.registered(&slot.id.kind)?;
+            Some(*slot.kind.get_or_init(|| kind))
+        })
     }
 
     pub(crate) fn slot(&self, id: &NodeId) -> Arc<Slot> {
@@ -172,12 +187,12 @@ impl Shared {
         Some(
             deps.into_iter()
                 .map(|(kind, key, digest)| Dep {
-                    id: NodeId {
+                    slot: self.slot(&NodeId {
                         kind: kinds
                             .get(kind.as_str())
                             .map_or_else(|| Arc::from(kind), |found| found.name.clone()),
                         key: key.into(),
-                    },
+                    }),
                     digest,
                 })
                 .collect(),
@@ -467,7 +482,7 @@ fn changes_of(node: &Node) -> Changes {
 fn deps_blob(deps: &[Dep]) -> Vec<u8> {
     let deps: Vec<(&str, &[u8], Digest)> = deps
         .iter()
-        .map(|dep| (&*dep.id.kind, &*dep.id.key, dep.digest))
+        .map(|dep| (&*dep.slot.id.kind, &*dep.slot.id.key, dep.digest))
         .collect();
     encode(&deps).unwrap_or_default()
 }

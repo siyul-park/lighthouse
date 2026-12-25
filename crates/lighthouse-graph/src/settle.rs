@@ -62,9 +62,9 @@ impl Graph {
         // The build, read before the query's own dependencies, decides too.
         let looked = kind.deciding().map_or(usize::MAX, |own| own + 1);
         for dep in deps.iter().take(looked) {
-            let known = self.shared.registered(&dep.id.kind);
+            let known = self.shared.kind_of(&dep.slot);
             let pulled = known
-                .map(|kind| self.pull(&dep.id, kind, false))
+                .map(|kind| self.pull(&dep.slot, kind, false))
                 .transpose()?;
             let moved = match pulled {
                 // Read as unset: whatever it is set to since is news.
