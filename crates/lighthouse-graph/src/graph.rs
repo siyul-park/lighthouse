@@ -238,14 +238,15 @@ impl Graph {
             kind: registered.name,
             key: encode(key)?.into(),
         };
-        let pulled = self.pull(&id, input, true)?;
+        let slot = self.shared.slot(&id);
+        let pulled = self.pull(&slot, input, true)?;
         if let Some(frame) = &self.frame {
             let durability = if pulled.missing {
                 Durability::Volatile
             } else {
                 pulled.durability
             };
-            frame.record(&id, pulled.digest, durability);
+            frame.record(&slot, pulled.digest, durability);
         }
         Ok(pulled.value.and_then(|value| value.downcast::<V>().ok()))
     }
@@ -383,9 +384,10 @@ impl Graph {
             kind: registered.name,
             key: encode(key)?.into(),
         };
-        let pulled = self.pull(&id, kind, true)?;
+        let slot = self.shared.slot(&id);
+        let pulled = self.pull(&slot, kind, true)?;
         if let Some(frame) = &self.frame {
-            frame.record(&id, pulled.digest, pulled.durability);
+            frame.record(&slot, pulled.digest, pulled.durability);
         }
         let value = pulled
             .value
@@ -408,5 +410,5 @@ pub fn holds<K: Key, V: Value>(
         kind: registered.name,
         key: encode(key)?.into(),
     };
-    Ok(!graph.pull(&id, input, false)?.missing)
+    Ok(!graph.pull(&graph.shared.slot(&id), input, false)?.missing)
 }

@@ -1,15 +1,18 @@
-use std::{collections::HashSet, sync::atomic::Ordering};
+use std::{
+    collections::HashSet,
+    sync::{Arc, atomic::Ordering},
+};
 
 use crate::{
     Error, Graph, Input, Key, Query, Revision, Value,
-    node::{Locked, NodeId},
+    node::{Locked, NodeId, Slot},
     query::{decode, encode},
 };
 
 /// The nodes a node read, directly or through what it read.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct Reads {
-    nodes: Vec<NodeId>,
+    nodes: Vec<Arc<Slot>>,
 }
 
 impl Reads {
@@ -17,8 +20,8 @@ impl Reads {
     pub fn keys<K: Key>(&self, kind: &str) -> Vec<K> {
         self.nodes
             .iter()
-            .filter(|id| &*id.kind == kind)
-            .filter_map(|id| decode(&id.key).ok())
+            .filter(|slot| &*slot.id.kind == kind)
+            .filter_map(|slot| decode(&slot.id.key).ok())
             .collect()
     }
 }
@@ -35,10 +38,18 @@ pub fn keys<K: Key, V: Value>(graph: &Graph, input: &'static Input<K, V>) -> Vec
         .slots
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    slots
-        .keys()
-        .filter(|id| &*id.kind == input.name())
-        .filter_map(|id| decode(&id.key).ok())
+    let of_kind: Vec<Arc<Slot>> = slots
+        .values()
+        .filter(|slot| &*slot.id.kind == input.name())
+        .cloned()
+        .collect();
+    // Loading a node takes `slots` under its lock: never the other way round.
+    drop(slots);
+    // One that a stored node only names, and nothing loaded, is not listed.
+    of_kind
+        .iter()
+        .filter(|slot| slot.node.locked().loaded)
+        .filter_map(|slot| decode(&slot.id.key).ok())
         .collect()
 }
 
@@ -62,16 +73,16 @@ pub fn reads<K: Key, V: Value>(
         kind: registered.name,
         key: encode(key)?.into(),
     };
-    let mut seen = HashSet::from([root.clone()]);
+    let root = graph.shared.slot(&root);
+    let mut seen = HashSet::from([Arc::as_ptr(&root)]);
     let mut found = Vec::new();
     let mut todo = vec![root.clone()];
-    while let Some(id) = todo.pop() {
-        let slot = graph.shared.slot(&id);
+    while let Some(slot) = todo.pop() {
         let deps = {
             let mut node = slot.node.locked();
-            graph.shared.load(&mut node, &id)?;
+            graph.shared.load(&mut node, &slot.id)?;
             if !node.present {
-                if id == root {
+                if Arc::ptr_eq(&slot, &root) {
                     return Ok(None);
                 }
                 continue;
@@ -79,20 +90,17 @@ pub fn reads<K: Key, V: Value>(
             node.deps.clone()
         };
         for dep in deps.iter() {
-            if except.contains(&&*dep.id.kind) || !seen.insert(dep.id.clone()) {
+            if except.contains(&&*dep.slot.id.kind) || !seen.insert(Arc::as_ptr(&dep.slot)) {
                 continue;
             }
             if let Some((since, until)) = moved {
-                let Some(slot) = graph.shared.slot_if_known(&dep.id) else {
-                    continue;
-                };
-                let at = Revision(slot.node.locked().changed_at);
+                let at = Revision(dep.slot.node.locked().changed_at);
                 if at <= since || until < at {
                     continue;
                 }
             }
-            found.push(dep.id.clone());
-            todo.push(dep.id.clone());
+            found.push(dep.slot.clone());
+            todo.push(dep.slot.clone());
         }
     }
     Ok(Some(Reads { nodes: found }))

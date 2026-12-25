@@ -82,3 +82,21 @@ fn the_keys_of_an_input_are_those_that_were_set() {
 
     assert_eq!(keys, ["a", "b", "c"]);
 }
+
+#[test]
+fn an_input_that_a_stored_node_only_names_is_no_key() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("graph.db");
+    let project = project();
+    let mut graph = open(Some(&path), &project);
+    apply(&mut graph, &project, &known(&project));
+    pull(&graph);
+    graph.commit().expect("commit");
+    drop(graph);
+
+    let graph = open(Some(&path), &project);
+    // Loads the node, with the names of what it read, and none of those.
+    assert!(NATIVES.is_fresh(&graph, &"a".to_owned()).expect("fresh"));
+
+    assert!(lighthouse_graph::keys(&graph, &CONFIG).is_empty());
+}

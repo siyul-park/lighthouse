@@ -9,7 +9,7 @@ use std::{
 use crate::{
     Durability, Error, Graph,
     frame::{Frame, cycle},
-    node::{Digest, Locked, Node, NodeId, Slot, State},
+    node::{Digest, Locked, Node, Slot, State},
     query::Kind,
 };
 
@@ -38,26 +38,25 @@ impl Graph {
     /// not need it.
     pub(crate) fn pull(
         &self,
-        id: &NodeId,
+        slot: &Arc<Slot>,
         kind: &'static dyn Kind,
         want_value: bool,
     ) -> Result<Pulled, Error> {
-        let slot = self.shared.slot(id);
         loop {
             let mut node = slot.node.locked();
-            self.shared.load(&mut node, id)?;
-            if let Some(pulled) = self.current(&slot, &mut node, kind, want_value)? {
+            self.shared.load(&mut node, &slot.id)?;
+            if let Some(pulled) = self.current(slot, &mut node, kind, want_value)? {
                 return Ok(pulled);
             }
             if let State::Running(owner) = &node.state {
                 let owner = owner.clone();
-                self.block(&slot, node, &owner)?;
+                self.block(slot, node, &owner)?;
                 continue;
             }
-            let frame = Frame::new(id.clone(), self.frame.clone());
+            let frame = Frame::new(slot.id.clone(), self.frame.clone());
             node.state = State::Running(frame.clone());
             drop(node);
-            self.run_claimed(&slot, &frame, kind, want_value)?;
+            self.run_claimed(slot, &frame, kind, want_value)?;
         }
     }
 

@@ -1,11 +1,60 @@
 //! An edit and its revert: what the nodes retain is taken back, and nothing
 //! runs.
 
-use lighthouse_graph::{Durability, Input, Options, RETAINED};
+use std::sync::{Arc, LazyLock};
+
+use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query, RETAINED};
+use serde::{Deserialize, Serialize};
 
 use crate::{differential::*, toy::*};
 
 static ANSWER: Input<String, String> = Input::new("answer").persisted();
+
+// `FIRST` reads `SECOND` in one turn, and `SECOND` reads `FIRST` in the other.
+static TURN: Input<(), bool> = Input::new("turn");
+static FIRST: Query<(), bool> = Query::new("first", first);
+static SECOND: Query<(), Held> = Query::new("second", second);
+/// Held by every value of `SECOND` that is alive.
+static HELD: LazyLock<Arc<()>> = LazyLock::new(Arc::default);
+
+#[derive(Serialize, Deserialize)]
+struct Held {
+    read: bool,
+    #[serde(skip)]
+    _alive: Option<Arc<()>>,
+}
+
+fn first(graph: &Graph, _: &()) -> Result<bool, Error> {
+    let turned = graph.input(&TURN, &())?.is_some_and(|turn| *turn);
+    Ok(!turned && graph.query(&SECOND, &())?.read)
+}
+
+fn second(graph: &Graph, _: &()) -> Result<Held, Error> {
+    let turned = graph.input(&TURN, &())?.is_some_and(|turn| *turn);
+    let read = turned && *graph.query(&FIRST, &())?;
+    Ok(Held {
+        read: !turned || read,
+        _alive: Some(Arc::clone(&HELD)),
+    })
+}
+
+#[test]
+fn dropping_the_graph_frees_nodes_that_hold_each_other() {
+    let mut graph = Graph::in_memory(Options::default()).expect("open");
+    let mut turn = |turned| {
+        graph
+            .set_input(&TURN, &(), turned, Durability::Volatile)
+            .expect("set");
+        graph.query(&FIRST, &()).expect("first");
+        graph.query(&SECOND, &()).expect("second");
+    };
+    turn(false);
+    turn(true);
+
+    drop(graph);
+
+    assert_eq!(Arc::strong_count(&HELD), 1);
+}
 
 fn project() -> Project {
     let mut project = Project::new();
