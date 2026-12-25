@@ -2,17 +2,22 @@ use std::{borrow::Cow, collections::BTreeMap};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, value::RawValue};
 
 use super::{lines::LineIndex, wire::Span};
 
 /// A provider-specific AST and its independent source-map sidecar.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Source {
+//
+// The tree travels as raw JSON, so that the message around it is read however
+// deep it nests; whoever reads the tree decodes it into a `Value`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[schemars(rename = "Source")]
+pub struct Source<T = Box<RawValue>> {
     /// Project-relative physical file path.
     pub path: String,
     /// Structurally faithful, provider-defined serialization of its parser AST.
-    pub ast: Value,
+    #[schemars(with = "Value")]
+    pub ast: T,
     /// Original host locations keyed by canonical JSON Pointer into `ast`.
     pub mapping: BTreeMap<String, Mapping>,
 }
@@ -45,7 +50,17 @@ pub struct TextMapSegment {
     pub source_range: [u32; 2],
 }
 
-impl Source {
+impl PartialEq for Source {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path
+            && self.mapping == other.mapping
+            && self.ast.get() == other.ast.get()
+    }
+}
+
+impl Eq for Source {}
+
+impl Source<Value> {
     /// Looks up a logical AST value using its canonical RFC 6901 pointer.
     pub fn value_at(&self, pointer: &str) -> Option<&Value> {
         pointer_value(&self.ast, pointer)

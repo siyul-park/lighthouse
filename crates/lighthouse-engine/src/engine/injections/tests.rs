@@ -207,7 +207,7 @@ fn unsupported_composite_candidates_are_errors_not_empty_success() {
 
 /// A YAML-shaped AST of an anchor and an alias of it: the alias points to the
 /// anchor, where its text is, and has no range of its own.
-fn aliased() -> Source {
+fn aliased() -> Source<Value> {
     Source {
         path: "doc.yaml".to_owned(),
         ast: serde_json::json!({"anchor": "x", "alias": "x"}),
@@ -249,7 +249,7 @@ fn an_alias_is_a_region_of_its_own_on_the_text_of_its_anchor() {
 
 /// A markdown-shaped AST: the code blocks of a document, each with the
 /// language and info string of its fence and the text of its body.
-fn document(blocks: &[(&str, &str, &[&str])]) -> Source {
+fn document(blocks: &[(&str, &str, &[&str])]) -> Source<Value> {
     let mut mapping = BTreeMap::from([("".to_owned(), entry([0, 1000]))]);
     let mut children = Vec::new();
     for (index, (lang, info, attributes)) in blocks.iter().enumerate() {
@@ -379,7 +379,7 @@ fn a_fence_in_a_list_is_found_below_the_top_of_the_document() {
 }
 
 /// The document of RFC 9535 section 2.5.2 (descendant segment).
-fn rfc_document() -> Source {
+fn rfc_document() -> Source<Value> {
     Source {
         path: "rfc.json".to_owned(),
         ast: serde_json::json!({"o": {"j": 1, "k": 2}, "a": [5, 3, [{"j": 4}, {"k": 6}]]}),

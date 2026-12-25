@@ -51,7 +51,7 @@ The protocol indexes by unit. A request carries `units`: each is the files of on
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
-The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
+The `sourceAst` flag is per file, so a batch requests ASTs only where an injection's file globs match. Providers that advertise the `source-ast` capability MUST return one `Source` per requested file, with `path`, provider-defined serialized `ast`, and a separate `mapping` keyed by canonical JSON Pointer. Each mapping entry can carry a half-open UTF-8 byte `range`, a `textPointer` to the source-text scalar of a node, or of a string whose text is elsewhere, and optional `textMap` segments from extracted-text bytes to original-host bytes. ASTs retain the parser/provider's structural shape; locations live in the sidecar rather than injected into every node. A file whose tree cannot be given is `incomplete` for the injections; the rest of what its unit answers is kept. Providers parse and map only: they do not receive or interpret `spec.injections`, selector filters, destination keys, or `context`. The shared core evaluates selectors, filters and context projections, validates mappings, resolves the destination provider key, and forwards each selected region through the same `lighthouse/index` method. Injections are core configuration and are not transported through provider context.
 
 ## Methods
 
@@ -878,7 +878,7 @@ so a host does not rename through them; an import stands at its `use` item.
 
 Reads sources with `syn` and `proc-macro2`; it resolves names itself and never
 runs cargo, a build script or the compiler, so analysis needs no network, no lock
-file and no toolchain. Its capability list is empty: every reference has
+file and no toolchain. It does not advertise `semantic-references`: every reference has
 `resolution: "syntactic"`, and rules that require `semantic-references` are skipped for
 Rust with a notice.
 

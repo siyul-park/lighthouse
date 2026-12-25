@@ -30,6 +30,11 @@ use crate::graph::Stored;
 const VARIABLE: &str = "variable";
 const DECLARATION: &str = "declaration";
 
+/// The most levels of JSON a source tree may nest. Its decoding, its selection
+/// and its drop recurse once a level: at this depth they stand in a stack of
+/// 256 KiB in a debug build, and the threads that run them have 2 MiB.
+const TREE_DEPTH: usize = 512;
+
 /// What the regions of a host unit were selected from, kept under the key of
 /// its answer. Persisted: a run that finds the key as it was selects nothing.
 pub(crate) static INJECTED: Kept<(String, String), Injected> = Kept::new("injected").persisted();
@@ -322,28 +327,31 @@ pub(super) fn shared(hosts: &[HostFile]) -> Vec<(PathBuf, Span)> {
     shared
 }
 
-/// The source ASTs a unit returned that can be used: for a file of the unit,
-/// once, and valid against its text. What is not is said in `made`.
+/// The source ASTs a unit returned that can be used, decoded: for a file of
+/// the unit, once, and valid against its text. What is not is said in `made`.
 fn accepted(
     sources: Vec<Source>,
     unit: &[PathBuf],
     files: &BTreeMap<&Path, &Input>,
     made: &mut Injected,
-) -> BTreeMap<PathBuf, Source> {
+) -> BTreeMap<PathBuf, Source<Value>> {
     let mut asts = BTreeMap::new();
     let mut seen = BTreeSet::new();
     let mut duplicates = BTreeSet::new();
 
-    let checked: Vec<Option<Result<(), String>>> = sources
-        .par_iter()
+    let checked: Vec<(PathBuf, Option<Result<Source<Value>, String>>)> = sources
+        .into_par_iter()
         .map(|source_ast| {
-            let path = Path::new(&source_ast.path);
-            let input = files.get(path).filter(|_| unit.iter().any(|p| p == path))?;
-            Some(source_ast.validate(&input.text))
+            let path = PathBuf::from(&source_ast.path);
+            let input = files.get(path.as_path()).filter(|_| unit.contains(&path));
+            let checked = input.map(|input| {
+                let source_ast = decoded(source_ast)?;
+                source_ast.validate(&input.text).map(|()| source_ast)
+            });
+            (path, checked)
         })
         .collect();
-    for (source_ast, checked) in sources.into_iter().zip(checked) {
-        let path = PathBuf::from(&source_ast.path);
+    for (path, checked) in checked {
         let Some(checked) = checked else {
             made.notices.insert(format!(
                 "{}: ignored source AST for an unrequested file",
@@ -362,21 +370,58 @@ fn accepted(
             }
             continue;
         }
-        if let Err(reason) = checked {
-            made.incomplete.push(Incomplete::new(
+        match checked {
+            Ok(source_ast) => {
+                asts.insert(path, source_ast);
+            }
+            Err(reason) => made.incomplete.push(Incomplete::new(
                 path,
                 format!("invalid source AST: {reason}"),
-            ));
-            continue;
+            )),
         }
-        asts.insert(path, source_ast);
     }
     asts
 }
 
+/// `source` with its tree decoded, unless it nests deeper than [`TREE_DEPTH`].
+fn decoded(source: Source) -> Result<Source<Value>, String> {
+    let text = source.ast.get();
+    if nesting(text) > TREE_DEPTH {
+        return Err(format!("its tree nests deeper than {TREE_DEPTH} levels"));
+    }
+    let mut reader = serde_json::Deserializer::from_str(text);
+    reader.disable_recursion_limit();
+    let ast = Value::deserialize(&mut reader).map_err(|e| e.to_string())?;
+    Ok(Source {
+        path: source.path,
+        ast,
+        mapping: source.mapping,
+    })
+}
+
+/// How many arrays and objects of the JSON `text` hold one another, at most.
+fn nesting(text: &str) -> usize {
+    let (mut depth, mut deepest) = (0usize, 0);
+    let (mut quoted, mut escaped) = (false, false);
+    for byte in text.bytes() {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' => escaped = quoted,
+            b'"' => quoted = !quoted,
+            b'[' | b'{' if !quoted => {
+                depth += 1;
+                deepest = deepest.max(depth);
+            }
+            b']' | b'}' if !quoted => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    deepest
+}
+
 fn select_rule(
     rule: &Injection<'_>,
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     named: Named<'_>,
 ) -> Result<Vec<Region>, String> {
     let spec = rule.spec;
@@ -441,7 +486,7 @@ fn select_rule(
 
 fn resolve_source<'a>(
     rule: &InjectionSpec,
-    source_ast: &'a Source,
+    source_ast: &'a Source<Value>,
     candidate: &Selected<'a>,
 ) -> Result<Selected<'a>, String> {
     let context = rule.context.as_ref();
@@ -504,7 +549,7 @@ fn resolve_source<'a>(
 
 fn resolve_context(
     rule: &InjectionSpec,
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
 ) -> Result<Value, String> {
     let Some(configured) = rule.context.as_ref().and_then(Value::as_object) else {
@@ -538,7 +583,7 @@ fn resolve_context(
 }
 
 fn resolve_identity(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
     value: &Value,
 ) -> Result<Value, String> {
@@ -566,7 +611,7 @@ fn resolve_identity(
 /// and of the selected value: the name is the one `name` selects, or the
 /// key of the selected value when a declaration has none.
 fn resolve_variable(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
     context_key: &str,
     value: &Value,
@@ -616,7 +661,7 @@ fn resolve_variable(
 }
 
 fn resolve_projection(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
     key: &str,
     value: &Value,
@@ -643,7 +688,7 @@ fn resolve_projection(
 }
 
 fn identity_values<'a>(
-    source: &'a Source,
+    source: &'a Source<Value>,
     candidate: &Selected<'a>,
     selector: &str,
 ) -> Result<Vec<Selected<'a>>, String> {
@@ -674,7 +719,7 @@ fn identity_values<'a>(
     Ok(scoped)
 }
 
-fn source_range(source_ast: &Source, pointer: &str) -> Result<[u32; 2], String> {
+fn source_range(source_ast: &Source<Value>, pointer: &str) -> Result<[u32; 2], String> {
     placing(source_ast, pointer)
         .and_then(|entry| entry.range)
         .ok_or_else(|| format!("selected AST value {pointer} has no original source range"))
@@ -683,7 +728,10 @@ fn source_range(source_ast: &Source, pointer: &str) -> Result<[u32; 2], String> 
 /// The entry that places the value at `pointer`: its own, or, for a string with
 /// no range of its own, that of the string its `textPointer` names, where its
 /// text is.
-fn placing<'a>(source_ast: &'a Source, pointer: &str) -> Option<&'a lighthouse_plugin::Mapping> {
+fn placing<'a>(
+    source_ast: &'a Source<Value>,
+    pointer: &str,
+) -> Option<&'a lighthouse_plugin::Mapping> {
     let entry = source_ast.mapping.get(pointer)?;
     match (entry.range, &entry.text_pointer) {
         (None, Some(target)) if source_ast.value_at(pointer).is_some_and(Value::is_string) => {
@@ -694,7 +742,7 @@ fn placing<'a>(source_ast: &'a Source, pointer: &str) -> Option<&'a lighthouse_p
 }
 
 fn evaluate<'a>(
-    source_ast: &'a Source,
+    source_ast: &'a Source<Value>,
     base_pointer: &str,
     query: &str,
 ) -> Result<Vec<Selected<'a>>, String> {
@@ -702,7 +750,7 @@ fn evaluate<'a>(
 }
 
 fn evaluate_selector<'a>(
-    source_ast: &'a Source,
+    source_ast: &'a Source<Value>,
     base_pointer: &str,
     selector: &Selector,
 ) -> Result<Vec<Selected<'a>>, String> {
@@ -764,7 +812,7 @@ fn member<'a>(parent: &Selected<'a>, member: &SelectorMember) -> Option<Selected
 
 /// The values of `object` below `pointer`, in the order of their source.
 fn object_children<'a>(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     pointer: &str,
     object: &'a Map<String, Value>,
 ) -> Vec<Selected<'a>> {
@@ -786,7 +834,7 @@ fn object_children<'a>(
 }
 
 /// Adds `parent` and every value below it, parents first.
-fn descend<'a>(source_ast: &Source, parent: &Selected<'a>, found: &mut Vec<Selected<'a>>) {
+fn descend<'a>(source_ast: &Source<Value>, parent: &Selected<'a>, found: &mut Vec<Selected<'a>>) {
     found.push(parent.clone());
     let children: Vec<Selected<'a>> = match parent.value {
         Value::Object(object) => object_children(source_ast, &parent.pointer, object),
@@ -806,7 +854,7 @@ fn descend<'a>(source_ast: &Source, parent: &Selected<'a>, found: &mut Vec<Selec
 }
 
 fn filter_matches(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
     filter: &SelectorFilter,
 ) -> Result<bool, String> {
@@ -826,7 +874,7 @@ fn filter_matches(
 }
 
 fn compare(
-    source_ast: &Source,
+    source_ast: &Source<Value>,
     candidate: &Selected<'_>,
     comparison: &SelectorComparison,
 ) -> Result<bool, String> {

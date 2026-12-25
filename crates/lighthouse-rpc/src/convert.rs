@@ -311,6 +311,8 @@ fn merged(
     Ok(whole)
 }
 
+/// Takes the source trees of a reply: one for each file that was asked for.
+/// What a tree holds is checked where it is read.
 fn source_records(
     sources: Vec<wire::Source>,
     by_path: &BTreeMap<PathBuf, &Source>,
@@ -319,36 +321,25 @@ fn source_records(
     required: &BTreeSet<PathBuf>,
 ) {
     let mut seen = BTreeSet::new();
-    let mut seen_paths = BTreeSet::new();
     for source_ast in sources {
         let path = PathBuf::from(&source_ast.path);
-        let Some(source) = by_path.get(&path) else {
+        if !by_path.contains_key(&path) {
             notices.push(format!(
                 "{}: ignored source AST, the file was not requested",
                 path.display()
             ));
-            continue;
-        };
-        if !seen.insert(path.clone()) {
+        } else if seen.insert(path.clone()) {
+            kept.push(source_ast);
+        } else {
             kept.retain(|previous| previous.path != source_ast.path);
             incomplete.insert(Incomplete::new(
-                path.clone(),
+                path,
                 "duplicate source AST record for one physical file",
             ));
-            continue;
         }
-        seen_paths.insert(path.clone());
-        if let Err(reason) = source_ast.validate(source.text) {
-            incomplete.insert(Incomplete::new(
-                path.clone(),
-                format!("invalid source AST: {reason}"),
-            ));
-            continue;
-        }
-        kept.push(source_ast);
     }
     for path in required {
-        if by_path.contains_key(path) && !seen_paths.contains(path) {
+        if by_path.contains_key(path) && !seen.contains(path) {
             incomplete.insert(Incomplete::new(
                 path.clone(),
                 "provider did not return a requested source AST",
