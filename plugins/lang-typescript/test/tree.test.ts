@@ -64,6 +64,12 @@ describe("the syntax tree", () => {
     assert.deepEqual(texts(unit.sources![0]!.ast as unknown as Node), ["d", "\\n", "\n  b ", "c"]);
   });
 
+  it("keeps the carriage return an escape writes", () => {
+    const unit = answer("q.ts", 'const a = "\\r\\n\\r";\n');
+
+    assert.deepEqual(texts(unit.sources![0]!.ast as unknown as Node), ["\r\n\r"]);
+  });
+
   it("gives no text for a character reference of JSX", () => {
     const unit = answer("q.tsx", 'const a = <A k="&amp;">&lt;</A>;\n');
 

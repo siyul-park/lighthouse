@@ -112,7 +112,9 @@ class Walk {
     const jsx = ts.isJsxText(node) || ts.isJsxAttribute(node.parent);
     const quotes = ts.isJsxText(node) ? 0 : 1;
     const content = this.content(start + quotes, end - quotes, jsx);
-    if (content !== undefined && content.value === node.text.replace(/\r\n?/g, "\n")) {
+    // `ts` keeps the line ends of JSX as the host writes them.
+    const read = jsx ? node.text.replace(/\r\n?/g, "\n") : node.text;
+    if (content !== undefined && content.value === read) {
       if (!content.value.isWellFormed() || (jsx && REFERENCE.test(content.value))) return;
       made.text = content.value;
       entry.textPointer = `${pointer}/text`;
