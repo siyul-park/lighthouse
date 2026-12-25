@@ -174,7 +174,7 @@ fn partial(others: &[(&str, &str)]) -> TempDir {
         dir.path(),
         "lighthouse.toml",
         lighthouse_test_support::project(&format!(
-            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n\"core/no-unused-allow\" = \"warn\"\n{enabled}"
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n\"core/no-unused-directive\" = \"warn\"\n{enabled}"
         )),
     );
     for (name, text) in others {
@@ -238,7 +238,7 @@ fn a_fix_of_directives_lists_the_gaps_of_the_rules_they_name() {
     let config = lighthouse_test_support::listing(&read(&dir, "lighthouse.toml"), &markdown);
     write(dir.path(), "lighthouse.toml", &config);
 
-    let (code, said) = dry_run(&dir, &["core/no-unused-allow"]);
+    let (code, said) = dry_run(&dir, &["core/no-unused-directive"]);
 
     assert_eq!(code, 3, "{said}");
     assert!(said.contains("0 fix(es) proposed"), "{said}");

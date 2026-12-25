@@ -1,11 +1,11 @@
 {
-  "core/allow-reason": "dce5251188b3ad80",
+  "core/directive-reason": "1430e1cdccd6ca45",
   "core/formatted": "6ec57ff154e00273",
   "core/max-len": "d436239b0e9b30a5",
   "core/max-lines": "be12f0f744da5cf4",
   "core/no-conflicting-rules": "26a5eeb0a3c1ae77",
   "core/no-contradictory-rules": "b02282fd8fbe6582",
-  "core/no-unused-allow": "03890d199900a96d",
+  "core/no-unused-directive": "92d5a044eee60356",
   "core/rule-naming": "5fe53edd15294a09",
   "design/abbreviations": "c0156350d5e2608d",
   "design/abstraction-level": "041426003b7c8ad7",

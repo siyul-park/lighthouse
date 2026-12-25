@@ -407,7 +407,7 @@ fn an_error_stays_reported_whatever_the_judgment() {
     lighthouse(dir.path()).arg("check").assert().code(1);
     let fingerprint = every(&dir, "all")
         .iter()
-        .find(|f| f["rule"] == "core/allow-reason")
+        .find(|f| f["rule"] == "core/directive-reason")
         .map(|f| f["fingerprint"].as_str().unwrap().to_owned())
         .unwrap();
     let out = lighthouse(dir.path())
@@ -762,7 +762,7 @@ fn source_annotations_allow_findings_and_are_counted() {
     let stale = "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
     write(&dir, "src/lib.rs", stale);
     let text = stdout(lighthouse(dir.path()).arg("check"));
-    assert!(text.contains("warn core/no-unused-allow"), "{text}");
+    assert!(text.contains("warn core/no-unused-directive"), "{text}");
 }
 
 #[test]

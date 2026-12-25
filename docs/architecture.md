@@ -622,10 +622,10 @@ because it is reviewed in the diff, and the report counts what it suppressed (`N
 it is a suppression of kind `inSource`, the same type a reviewer's `external` one has, and
 SARIF lists the suppressed finding with it. The reason is required on every form that disables: a
 directive without one is ignored and reported by the error rule
-`core/allow-reason`. A directive or range whose rule no longer fires there, or is not
+`core/directive-reason`. A directive or range whose rule no longer fires there, or is not
 enabled, an `lighthouse:enable` that closes nothing, a directive that names no id and an id that
 names no rule of the catalog (its own message, and no fix: nothing says what it should have been)
-are reported by `core/no-unused-allow` so directives do not rot (when `--rule` leaves the
+are reported by `core/no-unused-directive` so directives do not rot (when `--rule` leaves the
 rule a directive names out of the run, nothing is said). A second `lighthouse:disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
 the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because

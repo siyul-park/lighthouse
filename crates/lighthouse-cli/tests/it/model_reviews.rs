@@ -121,7 +121,9 @@ fn a_suppression_of_a_subject_only_all_models_lists_is_written_in_the_code() {
 
 /// A project whose directives are judged, with one over `fn_name`.
 fn directed(models: &str, fn_name: &str) -> TempDir {
-    let dir = project(&format!("\"core/no-unused-allow\" = \"warn\"\n{models}"));
+    let dir = project(&format!(
+        "\"core/no-unused-directive\" = \"warn\"\n{models}"
+    ));
     let source = read(&dir, "src/lib.rs").replace(
         &format!("pub fn {fn_name}()"),
         &format!("// lighthouse:disable-next-line local/naming-ban -- kept\npub fn {fn_name}()"),
@@ -136,7 +138,7 @@ fn unused(report: &Value) -> Vec<&str> {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| f["rule"] == "core/no-unused-allow")
+        .filter(|f| f["rule"] == "core/no-unused-directive")
         .map(|f| f["message"].as_str().unwrap())
         .collect()
 }

@@ -2,43 +2,42 @@
 apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
-  name: core/allow-reason
+  name: core/directive-reason
   uid: cd28a077-d029-4c54-b691-6ede8c9c6c9c
 spec:
-  title: Allow a finding in source, with a reason
+  title: Directives give a reason
   context: >-
-    A rule to accept a finding belongs next to the code it is about,
-    where a reviewer sees it change, and an exception without a reason cannot
-    be reviewed or revisited. A silenced check is the smell Martin calls
-    Overridden Safeties, so the way to silence one is narrow and explained.
+    A rule to accept a finding belongs next to the code it is about, where a
+    reviewer sees it change, and an exception without a reason cannot be
+    reviewed or revisited. A silenced check is the smell Martin calls Overridden
+    Safeties, so the way to silence one is narrow and explained.
 
     The forms are ESLint's directives, with ESLint's `--` before the
-    description, which is required here on every form that disables, and
-    there is no form without ids (ESLint `eslint-comments/require-description`,
+    description, which is required here on every form that disables, and there
+    is no form without ids (ESLint `eslint-comments/require-description`,
     golangci `nolintlint` with `require-explanation`, clippy
-    `allow_attributes_without_reason`). `lighthouse:disable-next-line <id>[, <id>]
-    -- <reason>` covers the next line and the symbol declared there, `lighthouse:disable-line
-    <id> -- <reason>` its own line, and `lighthouse:disable <id> -- <reason>`
-    everything from the comment to a matching `lighthouse:enable <id>` or to
-    the end of the file (the whole file above the first line that is neither
-    blank nor a comment; imports are code).
-
+    `allow_attributes_without_reason`). `lighthouse:disable-next-line <id>[,
+    <id>] -- <reason>` covers the next line and the symbol declared there,
+    `lighthouse:disable-line <id> -- <reason>` its own line, and
+    `lighthouse:disable <id> -- <reason>` everything from the comment to a
+    matching `lighthouse:enable <id>` or to the end of the file (the whole file
+    above the first line that is neither blank nor a comment; imports are code).
 
     ` -- ` separates the ids from the reason, as in ESLint, and ids are
     separated by commas: `lighthouse:disable a/b, c/d -- why`. A documentation
     comment (`///`, `//!`, `/** */`) never holds a directive.
 
     A directive is a comment of the language it is in: `//` in Go, Rust and
-    TypeScript, `#` in Python, TOML and YAML, and in Markdown an HTML comment
-    on a line of its own, above the block it is about
-    (`<!-- lighthouse:disable-next-line <id> -- <reason> -->`). The ` -- `
-    that gives the reason is not allowed in an HTML comment that is inline in
-    a paragraph (GFM 0.29: the text of a comment does not contain `--`), which
-    GitHub shows as text, so Markdown has the own-line form only.
+    TypeScript, `#` in Python, TOML and YAML, and in Markdown an HTML comment on
+    a line of its own, above the block it is about (`<!--
+    lighthouse:disable-next-line <id> -- <reason> -->`). The ` -- ` that gives
+    the reason is not allowed in an HTML comment that is inline in a paragraph
+    (GFM 0.29: the text of a comment does not contain `--`), which GitHub shows
+    as text, so Markdown has the own-line form only.
 
     The check reports a directive that gives no reason (kind `reason`); the
     directive is then ignored. One that suppresses nothing is
-    `core/no-unused-allow`.
+    `core/no-unused-directive`.
 
     A finding that is right to leave in place MAY be allowed this way: the
     comment suppresses the named rules there, whatever their severity, and
@@ -56,8 +55,8 @@ spec:
     typescript: {}
     yaml: {}
   requirement: >-
-    An allow directive MUST give a reason after `--`; a directive without
-    one is ignored and reported.
+    A `lighthouse:disable` directive of any form MUST give a reason after `--`;
+    one without a reason is ignored.
   severity: error
   check:
     type: cel

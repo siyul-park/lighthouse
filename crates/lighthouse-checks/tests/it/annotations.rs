@@ -78,7 +78,7 @@ fn an_allow_annotation_covers_every_severity_and_names_the_rules_it_does_not_use
         "// lighthouse:disable-next-line design/exported-doc, design/complexity -- generated\npub fn open() {}\n",
         "\"design/exported-doc\" = \"error\"\n\"design/complexity\" = \"warn\"\n",
     );
-    assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&outcome), ["core/no-unused-directive"]);
     assert!(outcome.diagnostics[0].message.contains("design/complexity"));
     assert_eq!(outcome.suppressed.len(), 1);
     assert_eq!(outcome.suppressed[0].diagnostic.severity, Severity::Error);
@@ -93,7 +93,7 @@ fn an_annotation_without_a_reason_is_ignored_and_reported() {
     );
     assert_eq!(
         rules_of(&outcome),
-        ["core/allow-reason", "design/exported-doc"]
+        ["core/directive-reason", "design/exported-doc"]
     );
     assert!(outcome.suppressed.is_empty());
     assert_eq!(outcome.diagnostics[0].severity, Severity::Error);
@@ -106,7 +106,7 @@ fn an_annotation_that_suppresses_nothing_is_reported_as_unused() {
         "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Documented.\npub fn open() {}\n",
         DOC_RULE,
     );
-    assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&outcome), ["core/no-unused-directive"]);
     assert_eq!(outcome.diagnostics[0].severity, Severity::Warn);
     assert!(
         outcome.diagnostics[0]
@@ -118,7 +118,7 @@ fn an_annotation_that_suppresses_nothing_is_reported_as_unused() {
         "// lighthouse:disable-next-line design/exported-doc -- the rule is off\npub fn open() {}\n",
         "",
     );
-    assert_eq!(rules_of(&disabled), ["core/no-unused-allow"]);
+    assert_eq!(rules_of(&disabled), ["core/no-unused-directive"]);
 }
 
 #[test]

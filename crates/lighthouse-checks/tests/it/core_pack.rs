@@ -76,7 +76,7 @@ fn a_rule_exists_for_a_rule_a_program_checks() {
     assert_eq!(meta.id, "core/max-lines");
     assert_eq!(meta.severity, Severity::Info);
     assert_eq!(meta.scope, RunScope::File);
-    for annotation in ["core/allow-reason", "core/no-unused-allow"] {
+    for annotation in ["core/directive-reason", "core/no-unused-directive"] {
         assert!(registry.checker(annotation).is_some(), "{annotation}");
     }
 }
@@ -235,7 +235,7 @@ fn the_bundled_fixes_say_what_each_rule_needs_to_be_fixed() {
     for id in [
         "design/vertical-distance",
         "design/no-noise-comment",
-        "core/no-unused-allow",
+        "core/no-unused-directive",
     ] {
         assert_eq!(safety(id).as_deref(), Some("unsafe"), "{id}");
     }
@@ -379,7 +379,7 @@ fn core_names_the_files_of_the_version_managers_that_serve_any_language() {
 fn the_directive_rules_need_a_language_that_declares_its_comments() {
     let catalog = lighthouse_test_support::bundled();
     let cel = lighthouse_test_support::cel();
-    for id in ["core/allow-reason", "core/no-unused-allow"] {
+    for id in ["core/directive-reason", "core/no-unused-directive"] {
         let rule = catalog
             .rule(id)
             .unwrap_or_else(|| panic!("{id} is bundled"));
