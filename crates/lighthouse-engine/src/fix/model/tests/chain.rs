@@ -23,15 +23,12 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, Models};
 
-use super::{FILE, finding, proposal, run, symbol};
+use super::{FILE, change, finding, run, symbol};
 use crate::fix::model::{Account, ModelFixer, edit::conflict, reach::reach, verify::judge};
 use crate::{
     Outcome, Overlays, Run,
     engine::{Pool, Refusal},
-    fix::{
-        propose::{Aim, Proposal},
-        rewrite::{Scratch, World},
-    },
+    fix::rewrite::{Scratch, World},
 };
 
 fn function(name: &str, file: &str, result: &str) -> (Symbol, Place, FunctionSummary) {
@@ -220,20 +217,12 @@ fn an_edit_that_removes_the_last_use_of_a_symbol_is_judged_by_what_the_symbol_ge
         },
         tally: Default::default(),
     };
-    for aim in [Aim::Finding, Aim::File] {
-        let edit = Proposal {
-            aim,
-            ..proposal(&target)
-        };
+    let verdict = judge(&[change(&target)], &before, &after);
 
-        let verdict = judge(&[edit], &[], &before, &after);
-
-        assert_eq!(
-            verdict.files[&PathBuf::from("b.go")],
-            "introduced design/unused at line 3",
-            "{aim:?}"
-        );
-    }
+    assert_eq!(
+        verdict.files[&PathBuf::from("b.go")],
+        "introduced design/unused at line 3"
+    );
 }
 
 #[test]

@@ -17,7 +17,7 @@ use std::{
     time::Instant,
 };
 
-use lighthouse_model::{Fingerprint, Incomplete, Preview, Safety};
+use lighthouse_model::{Fingerprint, Incomplete, Safety};
 use lighthouse_protocol::hash::Hasher;
 
 use super::{
@@ -41,9 +41,9 @@ pub(super) struct Orchestrator<'e> {
     /// The text of every file that stands in for the disk: nothing is written
     /// until the last round has been verified.
     overlays: Overlays,
-    /// The first text of every file the run changed, with its hash: what the
-    /// disk must still hold when the run writes.
-    original: BTreeMap<PathBuf, (String, String)>,
+    /// The first text of every file the run changed: what the disk must still
+    /// hold when the run writes.
+    original: BTreeMap<PathBuf, String>,
     /// The texts each file passed through, to stop an oscillation.
     trail: Trail,
     applied: Vec<Applied>,
@@ -56,11 +56,9 @@ pub(super) struct Orchestrator<'e> {
     /// Those of `incomplete` that refused a fix.
     refused: BTreeSet<Incomplete>,
     rounds: usize,
-    /// The fixes that stand applied in `texts`, by fingerprint, with what
-    /// they change: those the run withholds are reported and kept.
-    previewable: BTreeMap<Fingerprint, Previewable>,
-    /// `unsafe` fixes that were accepted and are left for a hand.
-    previews: Vec<PreviewedFix>,
+    /// `unsafe` fixes that were accepted and are left for a hand, by where
+    /// their findings are.
+    previews: BTreeMap<(PathBuf, u32, Fingerprint), PreviewedFix>,
     /// Where the time went.
     timings: FixTimings,
     /// The round the checks being made belong to.
@@ -71,14 +69,6 @@ pub(super) struct Orchestrator<'e> {
 struct Applied {
     report: AppliedFix,
     proposal: Proposal,
-}
-
-/// A fix that stands applied in the texts of the run.
-struct Previewable {
-    proposal: Proposal,
-    /// What it changes, `None` when that is shown for another finding of the
-    /// same change, or why it cannot be shown.
-    shown: Result<Option<Preview>, DeclinedFix>,
 }
 
 impl Orchestrator<'_> {
@@ -123,13 +113,7 @@ impl Orchestrator<'_> {
             self.refused.insert(part.clone());
             declined.insert(
                 p.fingerprint.clone(),
-                DeclinedFix {
-                    fingerprint: p.fingerprint,
-                    rule_id: p.rule_id,
-                    file: p.file,
-                    line: p.line,
-                    reason: incomplete::describe(part),
-                },
+                p.declined(incomplete::describe(part)),
             );
         }
         Ok((kept, declined))
@@ -361,11 +345,7 @@ impl Orchestrator<'_> {
     fn state_hash(&self) -> String {
         let mut hash = Hasher::new();
         for (path, text) in &self.overlays {
-            if self
-                .original
-                .get(path)
-                .is_some_and(|(first, _)| first == text)
-            {
+            if self.original.get(path).is_some_and(|first| first == text) {
                 continue;
             }
             hash.update(path.to_string_lossy().as_bytes());
@@ -409,8 +389,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         incomplete: BTreeSet::new(),
         refused: BTreeSet::new(),
         rounds: 0,
-        previewable: BTreeMap::new(),
-        previews: Vec::new(),
+        previews: BTreeMap::new(),
         timings: FixTimings::default(),
         round: 0,
     };

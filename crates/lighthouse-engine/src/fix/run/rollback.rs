@@ -4,25 +4,22 @@
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BTreeSet},
-    fs,
     path::{Path, PathBuf},
     time::Instant,
 };
-
-use lighthouse_model::Fingerprint;
-
-use lighthouse_protocol::hash;
 
 use super::{
     super::edits::{TextEdit, keeps_declarations, overlap},
     super::model::{Class, Event, Verdict, judge},
     super::preview::preview_of,
-    super::propose::Proposal,
-    super::{AppliedFix, DeclinedFix, FixedBy},
-    Applied, Orchestrator, Previewable,
+    super::propose::{Change, Proposal},
+    super::rewrite::standing_text,
+    super::{AppliedFix, FixedBy},
+    Applied, Orchestrator,
     blame::Blame,
     displaced::{displaced, moved_files, unordered},
     settle::{Joined, fold},
+    write::Round,
 };
 use crate::{Error, Outcome};
 
@@ -54,12 +51,11 @@ impl Orchestrator<'_> {
         // breaks a tie (the sort is stable). Safety is no key: what the run
         // may not write was set apart before, and takes no span.
         proposals.sort_by_key(|p| Reverse(p.priority));
-        let (kept, mut merged, dropped) = kept_proposals(proposals);
+        let (kept, dropped) = kept_proposals(proposals);
         self.decline_dropped(&dropped);
         let (mut kept, scattered) = self.keeping_declarations(kept);
-        merged.retain(|(_, same)| kept.iter().any(|k| &k.fingerprint == same));
-        for (p, why) in &scattered {
-            self.decline_proposal(p, why.clone());
+        for (change, why) in scattered {
+            self.decline_proposal(&change.proposal, why);
         }
         let mut candidates = self.round(&kept, before);
         let mut failed = std::mem::take(&mut candidates.failed);
@@ -80,7 +76,7 @@ impl Orchestrator<'_> {
         // files' symbols, before the safe fixes that follow touch them.
         let displaced = after.as_ref().map_or_else(BTreeMap::new, |run| {
             let projects = (&before.project, &run.project);
-            let mut found = displaced(&moved_files(&kept), projects);
+            let mut found = displaced(&moved_files(kept.iter().map(|c| &c.proposal)), projects);
             for (file, why) in unordered(&changed, projects) {
                 found.entry(file).or_insert(why);
             }
@@ -93,7 +89,7 @@ impl Orchestrator<'_> {
                 let outcome = self.settle(before, run, &changed, &kept);
                 self.timings.settle += started.elapsed();
                 (settled, followed, joined) = outcome?;
-                fold(&mut kept, &mut merged, &self.overlays, &candidates.bases);
+                fold(&mut kept, &self.overlays, &candidates.bases);
                 Some(settled)
             }
             None => None,
@@ -109,7 +105,7 @@ impl Orchestrator<'_> {
             for (file, why) in displaced {
                 failed.entry(file).or_insert(why);
             }
-            verdict = judge(&kept, &merged, before, after);
+            verdict = judge(&kept, before, after);
             failed.extend(verdict.files.clone());
         }
         prior.extend(joined.prior.clone());
@@ -120,24 +116,16 @@ impl Orchestrator<'_> {
             (failed, narrowed),
         )?;
         for (file, reason) in &rolled {
-            self.note_rolled(file, reason, (&kept, &merged), &joined);
+            self.note_rolled(file, reason, &kept, &joined);
         }
-        self.keep_previews((&kept, &merged), (&rolled, &verdict), &candidates.bases);
+        // Before the texts of the round move on: a preview is of them.
+        let stood = self.account(&kept, (&rolled, &verdict), &candidates, round);
         candidates.bases.extend(joined.bases.clone());
         for file in scope.iter().filter(|f| !rolled.contains_key(*f)) {
-            self.original.entry(file.clone()).or_insert_with(|| {
-                let base = candidates.bases.remove(file).unwrap_or_default();
-                let hash = hash::sha256(&base);
-                (base, hash)
-            });
+            self.original
+                .entry(file.clone())
+                .or_insert_with(|| candidates.bases.remove(file).unwrap_or_default());
         }
-        let stood = self.account(
-            (&kept, &merged),
-            &rolled,
-            &verdict,
-            &candidates.unchanged,
-            round,
-        );
         if stood {
             self.rounds = round;
         }
@@ -158,7 +146,7 @@ impl Orchestrator<'_> {
         &mut self,
         before: &Outcome,
         (scope, mut prior): (&[PathBuf], BTreeMap<PathBuf, Option<String>>),
-        (kept, joined): (&[Proposal], &Joined),
+        (kept, joined): (&[Change], &Joined),
         (mut failed, mut narrowed): (BTreeMap<PathBuf, String>, bool),
     ) -> Result<(BTreeMap<PathBuf, String>, Option<Outcome>), Error> {
         let mut rolled = BTreeMap::new();
@@ -187,36 +175,25 @@ impl Orchestrator<'_> {
         }
     }
 
-    /// `kept` without the proposals that move declarations in a file whose
+    /// `kept` without the changes that move declarations in a file whose
     /// edits of the round together would not keep its declarations, with why.
-    fn keeping_declarations(
-        &self,
-        kept: Vec<Proposal>,
-    ) -> (Vec<Proposal>, Vec<(Proposal, String)>) {
+    fn keeping_declarations(&self, kept: Vec<Change>) -> (Vec<Change>, Vec<(Change, String)>) {
         let broken = scattering(&kept, |file| self.standing_text(file));
-        let (gone, kept) = kept
-            .into_iter()
-            .partition::<Vec<_>, _>(|p| p.files.iter().any(|f| broken.contains_key(f)));
-        let gone = gone
-            .into_iter()
-            .filter_map(|p| {
-                let why = p.files.iter().find_map(|f| broken.get(f))?.clone();
-                Some((p, why))
-            })
-            .collect();
-        (kept, gone)
+        let mut gone = Vec::new();
+        let mut standing = Vec::new();
+        for change in kept {
+            match change.proposal.files.iter().find_map(|f| broken.get(f)) {
+                Some(why) => gone.push((change, why.clone())),
+                None => standing.push(change),
+            }
+        }
+        (standing, gone)
     }
 
     /// Says why `file` was rolled back and after the fixes of which rules: those
     /// that edit it, or the changed files it answers.
-    fn note_rolled(
-        &mut self,
-        file: &Path,
-        reason: &str,
-        proposals: (&[Proposal], &[(Proposal, Fingerprint)]),
-        joined: &Joined,
-    ) {
-        let by = joined.rules_for(file, proposals);
+    fn note_rolled(&mut self, file: &Path, reason: &str, kept: &[Change], joined: &Joined) {
+        let by = joined.rules_for(file, kept);
         let file = file.display();
         // A fix that stays is proposed again by the next round.
         let note = format!("rolled back {file}: {reason} (after the fixes of {by})");
@@ -225,36 +202,35 @@ impl Orchestrator<'_> {
         }
     }
 
-    /// Records what became of each kept proposal and those merged into it:
-    /// applied, or declined with the reason. True when something stayed applied.
+    /// Records what became of each proposal of the `kept` changes: applied,
+    /// or declined with the reason. A change that the run may not write is
+    /// shown once, for the first of its findings that stands, over the text
+    /// the round changed, else the one that stands in; in a dry run every
+    /// change is, because none is written. True when something stayed applied.
     fn account(
         &mut self,
-        (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
-        rolled: &BTreeMap<PathBuf, String>,
-        verdict: &Verdict,
-        unchanged: &BTreeSet<PathBuf>,
+        kept: &[Change],
+        (rolled, verdict): (&BTreeMap<PathBuf, String>, &Verdict),
+        round_texts: &Round,
         round: usize,
     ) -> bool {
         let mut any = false;
-        for proposal in kept {
-            let files = &proposal.files;
+        for change in kept {
+            let files = &change.proposal.files;
             let reason = match files.iter().find(|f| rolled.contains_key(*f)) {
-                Some(file) => Some(verdict.own.get(&proposal.fingerprint).map_or_else(
+                Some(file) => Some(verdict.own.get(&change.proposal.fingerprint).map_or_else(
                     || (Class::RolledBack, format!("rolled back: {}", rolled[file])),
                     Clone::clone,
                 )),
-                None if files.iter().all(|f| unchanged.contains(f)) => {
+                None if files.iter().all(|f| round_texts.unchanged.contains(f)) => {
                     Some((Class::Unchanged, "the fix changes nothing".to_owned()))
                 }
                 None => None,
             };
-            let covered = merged
-                .iter()
-                .filter(|(_, into)| *into == proposal.fingerprint)
-                .map(|(p, _)| p);
             // Those of them that are applied share the number of the change.
             self.changes += 1;
-            for p in std::iter::once(proposal).chain(covered) {
+            let mut shown = false;
+            for p in change.all() {
                 let model = p.fixer == FixedBy::Model;
                 // A finding the edit of a file did not fix is declined while
                 // the edit stands for the others.
@@ -271,10 +247,15 @@ impl Orchestrator<'_> {
                     self.proposer.note_model(&p.rule_id, Event::Verified);
                 }
                 any = true;
-                let preview = self
-                    .previewable
-                    .get(&p.fingerprint)
-                    .and_then(|standing| standing.shown.clone().ok().flatten());
+                let preview = (!shown && (self.proposer.run.dry_run || !self.permits(p.safety)))
+                    .then(|| {
+                        preview_of(p, |file| {
+                            let base = round_texts.bases.get(file).cloned();
+                            base.or_else(|| self.standing_text(file))
+                        })
+                    })
+                    .flatten();
+                shown |= preview.is_some();
                 self.applied.push(Applied {
                     report: AppliedFix {
                         fingerprint: p.fingerprint.clone(),
@@ -295,62 +276,6 @@ impl Orchestrator<'_> {
         any
     }
 
-    /// Keeps what every standing fix changes, in case the run may not write it
-    /// and leaves it for a hand to apply, or why it has none; in a dry run, of
-    /// every fix, because none is written. A change that several findings
-    /// share is shown once, for the first of them that stands. `bases` holds
-    /// the texts the round changed; a file it left as it was has the text it
-    /// stands in for.
-    fn keep_previews(
-        &mut self,
-        (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
-        (rolled, verdict): (&BTreeMap<PathBuf, String>, &Verdict),
-        bases: &BTreeMap<PathBuf, String>,
-    ) {
-        let standing: Vec<(&Proposal, &Fingerprint)> = kept
-            .iter()
-            .map(|p| (p, &p.fingerprint))
-            .chain(merged.iter().map(|(p, into)| (p, into)))
-            .filter(|(p, _)| {
-                (self.proposer.run.dry_run || !self.permits(p.safety))
-                    && !p.files.iter().any(|f| rolled.contains_key(f))
-                    && !verdict.own.contains_key(&p.fingerprint)
-            })
-            .collect();
-        let mut told = BTreeSet::new();
-        for (p, into) in standing {
-            let shown = if told.contains(into) {
-                Ok(None)
-            } else {
-                preview_of(p, |file| {
-                    bases
-                        .get(file)
-                        .cloned()
-                        .or_else(|| self.standing_text(file))
-                })
-                .map(Some)
-                .ok_or_else(|| DeclinedFix {
-                    fingerprint: p.fingerprint.clone(),
-                    rule_id: p.rule_id.clone(),
-                    file: p.file.clone(),
-                    line: p.line,
-                    reason: "left for review: its change could not be shown as a preview"
-                        .to_owned(),
-                })
-            };
-            if matches!(shown, Ok(Some(_))) {
-                told.insert(into);
-            }
-            self.previewable.insert(
-                p.fingerprint.clone(),
-                Previewable {
-                    proposal: p.clone(),
-                    shown,
-                },
-            );
-        }
-    }
-
     /// Declines the fixes by a model that collided with an earlier one of the
     /// round: they stand for nothing, and the user is told.
     fn decline_dropped(&mut self, dropped: &[Proposal]) {
@@ -367,36 +292,25 @@ impl Orchestrator<'_> {
     /// The text `file` has now: the one that stands in for it, else the
     /// one on disk.
     pub(super) fn standing_text(&self, file: &Path) -> Option<String> {
-        let root = &self.proposer.engine.ws.root;
-        self.overlays
-            .get(file)
-            .cloned()
-            .or_else(|| fs::read_to_string(root.join(file)).ok())
+        standing_text(&self.overlays, &self.proposer.engine.ws.root, file).ok()
     }
 
     pub(super) fn decline_proposal(&mut self, p: &Proposal, reason: String) {
-        self.declined.insert(
-            p.fingerprint.clone(),
-            DeclinedFix {
-                fingerprint: p.fingerprint.clone(),
-                rule_id: p.rule_id.clone(),
-                file: p.file.clone(),
-                line: p.line,
-                reason,
-            },
-        );
+        self.declined
+            .insert(p.fingerprint.clone(), p.declined(reason));
     }
 }
 
 /// The files whose edits among `kept` are all of fixes that only move
 /// declarations, and together would repeat or drop one, with why.
 pub(super) fn scattering(
-    kept: &[Proposal],
+    kept: &[Change],
     text: impl Fn(&Path) -> Option<String>,
 ) -> BTreeMap<PathBuf, String> {
-    let moved = moved_files(kept);
+    let proposals = || kept.iter().map(|c| &c.proposal);
+    let moved = moved_files(proposals());
     let mut by_file: BTreeMap<&PathBuf, Vec<&TextEdit>> = BTreeMap::new();
-    for edit in kept.iter().flat_map(|p| p.edits.iter()) {
+    for edit in proposals().flat_map(|p| p.edits.iter()) {
         if moved.contains(&edit.file) {
             by_file.entry(&edit.file).or_default().push(edit);
         }
@@ -411,13 +325,10 @@ pub(super) fn scattering(
         .collect()
 }
 
-/// Proposals in order, dropping the ones that collide with an earlier one. A
-/// proposal with exactly the edits of a kept one is covered by it, and
-/// returned with the fingerprint it merged into. The ones that collide are
-/// returned last.
-pub(super) fn kept_proposals(
-    proposals: Vec<Proposal>,
-) -> (Vec<Proposal>, Vec<(Proposal, Fingerprint)>, Vec<Proposal>) {
+/// Proposals in order as changes, dropping those that collide with an earlier
+/// one. A proposal with exactly the edits of a kept one is part of its change.
+/// The ones that collide are returned second.
+pub(super) fn kept_proposals(proposals: Vec<Proposal>) -> (Vec<Change>, Vec<Proposal>) {
     // The order of the edits of each proposal by file and place, found once:
     // two proposals are the same when their edits are, in that order.
     let placed = |p: &Proposal| {
@@ -428,40 +339,49 @@ pub(super) fn kept_proposals(
         });
         order
     };
-    let mut kept: Vec<(Proposal, Vec<usize>)> = Vec::new();
-    let mut merged = Vec::new();
+    let mut kept: Vec<(Change, Vec<usize>)> = Vec::new();
     let mut dropped = Vec::new();
     for proposal in proposals {
         // The proposals of one node share their edits, which are equal without
         // being looked at.
-        if let Some((same, _)) = kept.iter().find(|(k, _)| k.edits == proposal.edits) {
-            merged.push((proposal, same.fingerprint.clone()));
+        if let Some((same, _)) = kept
+            .iter_mut()
+            .find(|(k, _)| k.proposal.edits == proposal.edits)
+        {
+            same.others.push(proposal);
             continue;
         }
         let order = placed(&proposal);
-        let same = kept.iter().find(|(k, kept_order)| {
+        let same = kept.iter_mut().find(|(k, kept_order)| {
             kept_order.len() == order.len()
                 && kept_order
                     .iter()
                     .zip(&order)
-                    .all(|(&a, &b)| k.edits[a] == proposal.edits[b])
+                    .all(|(&a, &b)| k.proposal.edits[a] == proposal.edits[b])
         });
         if let Some((same, _)) = same {
-            merged.push((proposal, same.fingerprint.clone()));
+            same.others.push(proposal);
             continue;
         }
         let collides = proposal.edits.iter().any(|e| {
             kept.iter()
-                .flat_map(|(k, _)| k.edits.iter())
+                .flat_map(|(k, _)| k.proposal.edits.iter())
                 .any(|k| k.file == e.file && overlap(&k.range, &e.range))
         });
         if collides {
             dropped.push(proposal);
         } else {
-            kept.push((proposal, order));
+            let change = Change {
+                proposal,
+                others: Vec::new(),
+            };
+            kept.push((change, order));
         }
     }
-    (kept.into_iter().map(|(p, _)| p).collect(), merged, dropped)
+    (
+        kept.into_iter().map(|(change, _)| change).collect(),
+        dropped,
+    )
 }
 
 /// The changed files whose check got worse: more findings of error or warn
@@ -535,7 +455,7 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
 /// change reached, with the changed files it answers) one of whose causes
 /// failed. Fixes that share no file and no cause stay.
 pub(super) fn close_over(
-    kept: &[Proposal],
+    kept: &[Change],
     blamed: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     mut failed: BTreeMap<PathBuf, String>,
 ) -> BTreeMap<PathBuf, String> {
@@ -543,7 +463,7 @@ pub(super) fn close_over(
         let mut grew = false;
         let groups = kept
             .iter()
-            .map(|proposal| (proposal.files.as_slice(), None))
+            .map(|change| (change.proposal.files.as_slice(), None))
             .chain(
                 blamed
                     .iter()

@@ -109,6 +109,12 @@ pub(crate) fn overlap(a: &Range<usize>, b: &Range<usize>) -> bool {
     }
 }
 
+/// Whether a file is not what a fix was made over: `now`, its text, has
+/// another digest than `base`, or there is none.
+pub(crate) fn moved(base: &str, now: Option<&str>) -> bool {
+    now.is_none_or(|text| lighthouse_protocol::hash::sha256(text) != base)
+}
+
 /// Applies edits of one file to its text. Edits at the same offset apply by their
 /// `rank`, then in the order given. Ranges that are out of bounds, inside a character, or
 /// that overlap are an error: nothing here panics.

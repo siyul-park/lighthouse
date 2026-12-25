@@ -15,7 +15,7 @@ mod tests;
 use lighthouse_model::ucm::CodeModel;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
+    fs, io,
     path::{Path, PathBuf},
     sync::OnceLock,
 };
@@ -70,10 +70,7 @@ impl<'a> World<'a> {
 
     /// The text `path` has before the program runs.
     pub(in crate::fix) fn text(&self, path: &Path) -> Option<String> {
-        match self.overlays.get(path) {
-            Some(text) => Some(text.clone()),
-            None => fs::read_to_string(self.files.root().join(path)).ok(),
-        }
+        standing_text(self.overlays, self.files.root(), path).ok()
     }
 
     /// The digest of the files of the project as they stand.
@@ -129,6 +126,18 @@ pub(in crate::fix) struct Bounds<'a> {
     pub(in crate::fix) scope: FixScope,
     pub(in crate::fix) file: &'a Path,
     pub(in crate::fix) extents: &'a [Span],
+}
+
+/// The text `file` has: the one that stands in for it, else the one on disk.
+pub(in crate::fix) fn standing_text(
+    overlays: &Overlays,
+    root: &Path,
+    file: &Path,
+) -> io::Result<String> {
+    match overlays.get(file) {
+        Some(text) => Ok(text.clone()),
+        None => fs::read_to_string(root.join(file)),
+    }
 }
 
 /// The files `scratch` differs from the project in, with the digest of each

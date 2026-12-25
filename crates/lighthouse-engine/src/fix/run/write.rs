@@ -16,19 +16,11 @@ use super::{
     super::edits::{TextEdit, apply},
     super::lower::Sources,
     super::model::{self, Class, Event},
-    super::propose::Proposal,
-    super::{AppliedFix, DeclinedFix, EditUsage, FileChange, FixReport, FixedBy},
+    super::propose::Change,
+    super::{AppliedFix, EditUsage, FileChange, FixReport, FixedBy},
     Applied, Orchestrator,
 };
 use crate::{Error, Outcome};
-
-/// What became of the findings given to a model by rule, the requests that
-/// went to it, their cost, and the runs of an agent that edits.
-type ModelCounts = (
-    BTreeMap<String, crate::ModelCounts>,
-    lighthouse_model::Usage,
-    Option<EditUsage>,
-);
 
 /// What a round did to the files its proposals touch.
 #[derive(Default)]
@@ -57,19 +49,14 @@ impl Orchestrator<'_> {
         let changed: Vec<PathBuf> = self
             .overlays
             .iter()
-            .filter(|(path, text)| {
-                self.original
-                    .get(*path)
-                    .is_some_and(|(first, _)| first != *text)
-            })
+            .filter(|(path, text)| self.original.get(*path).is_some_and(|first| first != *text))
             .map(|(path, _)| path.clone())
             .collect();
         let mut skipped: BTreeMap<PathBuf, String> = BTreeMap::new();
         if !self.proposer.run.dry_run {
             for path in &changed {
-                let (_, hash) = &self.original[path];
                 match fs::read_to_string(self.proposer.engine.ws.root.join(path)) {
-                    Ok(now) if hash::sha256(&now) == *hash => {}
+                    Ok(now) if now == self.original[path] => {}
                     Ok(_) => {
                         skipped.insert(path.clone(), "changed concurrently".to_owned());
                     }
@@ -93,7 +80,7 @@ impl Orchestrator<'_> {
             .iter()
             .map(|path| FileChange {
                 path: (*path).clone(),
-                before: self.original[*path].0.clone(),
+                before: self.original[*path].clone(),
                 after: self.overlays[*path].clone(),
             })
             .collect();
@@ -135,14 +122,8 @@ impl Orchestrator<'_> {
                 .cloned()
                 .unwrap_or_default();
             self.declined.insert(
-                fix.fingerprint.clone(),
-                DeclinedFix {
-                    fingerprint: fix.fingerprint,
-                    rule_id: fix.rule_id,
-                    file: proposal.file,
-                    line: proposal.line,
-                    reason: format!("not written: the file {why}"),
-                },
+                fix.fingerprint,
+                proposal.declined(format!("not written: the file {why}")),
             );
         }
         self.note_unasked(&outcome, &changed);
@@ -168,7 +149,7 @@ impl Orchestrator<'_> {
             rounds: self.rounds,
             notices: self.notices,
             incomplete,
-            previews: self.previews,
+            previews: self.previews.into_values().collect(),
             models,
             usage,
             model_edits,
@@ -195,7 +176,14 @@ impl Orchestrator<'_> {
     /// requests that were made and what they cost, and the runs of an agent
     /// that edits; the fixes in `kept` were written. Empty when no model was
     /// asked.
-    fn model_counts(&mut self, kept: &[AppliedFix]) -> ModelCounts {
+    fn model_counts(
+        &mut self,
+        kept: &[AppliedFix],
+    ) -> (
+        BTreeMap<String, crate::ModelCounts>,
+        lighthouse_model::Usage,
+        Option<EditUsage>,
+    ) {
         for fix in kept.iter().filter(|a| a.fixer == FixedBy::Model) {
             self.proposer.note_model(&fix.rule_id, Event::Applied);
         }
@@ -249,17 +237,16 @@ impl Orchestrator<'_> {
         let mut done: Vec<&PathBuf> = Vec::new();
         for path in changed.iter().filter(|p| !skipped.contains_key(*p)) {
             let target = root.join(path);
-            let (_, hash) = &self.original[path];
             let guard = || {
                 sources.contain(path)?;
                 match fs::read_to_string(&target) {
-                    Ok(now) if hash::sha256(&now) == *hash => Ok(()),
+                    Ok(now) if now == self.original[path] => Ok(()),
                     _ => Err("changed concurrently".to_owned()),
                 }
             };
             if let Err(e) = write_atomic_guarded(&target, &self.overlays[path], &guard) {
                 for written in done {
-                    let _ = write_atomic(&root.join(written), &self.original[written].0);
+                    let _ = write_atomic(&root.join(written), &self.original[written]);
                 }
                 return Some((path.display().to_string(), e.to_string()));
             }
@@ -270,14 +257,14 @@ impl Orchestrator<'_> {
 
     /// The new text of every file the kept proposals edit. Files whose edits
     /// cannot be applied are `failed`.
-    pub(super) fn round(&self, kept: &[Proposal], before: &Outcome) -> Round {
+    pub(super) fn round(&self, kept: &[Change], before: &Outcome) -> Round {
         let sources = Sources::new(
             &self.proposer.engine.ws.root,
             &before.project,
             &self.overlays,
         );
         let mut by_file: BTreeMap<PathBuf, Vec<&TextEdit>> = BTreeMap::new();
-        for edit in kept.iter().flat_map(|p| p.edits.iter()) {
+        for edit in kept.iter().flat_map(|c| c.proposal.edits.iter()) {
             by_file.entry(edit.file.clone()).or_default().push(edit);
         }
         let mut out = Round::default();

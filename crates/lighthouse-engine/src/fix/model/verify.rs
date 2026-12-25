@@ -22,7 +22,7 @@ use crate::{
     Outcome,
     fix::{
         FixedBy,
-        propose::{Aim, Proposal},
+        propose::{Change, Proposal},
     },
 };
 
@@ -40,34 +40,15 @@ pub(in crate::fix) struct Verdict {
 
 /// Judges the fixes by a model among `kept`, and every fix of a finding a model
 /// decided, by the check of the state `after` them, which `before` them held
-/// the findings of. `merged` are the proposals that have the edits of a kept
-/// one and share its fate.
-pub(in crate::fix) fn judge(
-    kept: &[Proposal],
-    merged: &[(Proposal, Fingerprint)],
-    before: &Outcome,
-    after: &Outcome,
-) -> Verdict {
+/// the findings of. The proposals of one change share its fate.
+pub(in crate::fix) fn judge(kept: &[Change], before: &Outcome, after: &Outcome) -> Verdict {
     let known: BTreeSet<&Fingerprint> = before.diagnostics.iter().map(|d| &d.fingerprint).collect();
     let mut verdict = Verdict::default();
-    for proposal in kept.iter().filter(|p| p.fixer == FixedBy::Model) {
-        match proposal.aim {
-            Aim::Finding => {
-                if let Some((class, reason)) = flaw(proposal, (before, after), &known) {
-                    reject(&mut verdict, &[proposal], class, reason);
-                }
-            }
-            Aim::File => {
-                let sharing = merged
-                    .iter()
-                    .filter(|(_, into)| *into == proposal.fingerprint)
-                    .map(|(p, _)| p);
-                let group: Vec<&Proposal> = std::iter::once(proposal).chain(sharing).collect();
-                judge_file(&mut verdict, &group, (before, after), &known);
-            }
-        }
+    for change in kept.iter().filter(|c| c.proposal.fixer == FixedBy::Model) {
+        let group: Vec<&Proposal> = change.all().collect();
+        judge_file(&mut verdict, &group, (before, after), &known);
     }
-    reject_unasked(&mut verdict, kept, merged, (before, after));
+    reject_unasked(&mut verdict, kept, (before, after));
     verdict
 }
 
@@ -81,12 +62,7 @@ pub(in crate::fix) fn unasked(run: &Outcome) -> impl Iterator<Item = &Diagnostic
 /// Rejects the fix of a finding a model decided when the check `after` it could
 /// not ask about its rule again in a file it is about: the finding is not known
 /// to be gone, also when the edit moved its fingerprint.
-fn reject_unasked(
-    verdict: &mut Verdict,
-    kept: &[Proposal],
-    merged: &[(Proposal, Fingerprint)],
-    (before, after): (&Outcome, &Outcome),
-) {
+fn reject_unasked(verdict: &mut Verdict, kept: &[Change], (before, after): (&Outcome, &Outcome)) {
     let by_model: BTreeSet<&Fingerprint> = before
         .diagnostics
         .iter()
@@ -94,7 +70,7 @@ fn reject_unasked(
         .map(|d| &d.fingerprint)
         .collect();
     let open: BTreeSet<&Fingerprint> = unasked(before).map(|d| &d.fingerprint).collect();
-    for proposal in kept.iter().chain(merged.iter().map(|(p, _)| p)) {
+    for proposal in kept.iter().flat_map(Change::all) {
         if !by_model.contains(&proposal.fingerprint) {
             continue;
         }
@@ -179,31 +155,6 @@ fn unresolved<'p>(
         })
         .copied()
         .collect()
-}
-
-/// What is wrong with the fix after the check `after`, if anything. `known`
-/// holds the fingerprints of the findings before it.
-fn flaw(
-    proposal: &Proposal,
-    (before, after): (&Outcome, &Outcome),
-    known: &BTreeSet<&Fingerprint>,
-) -> Option<(Class, String)> {
-    // A rewrite that keeps the problem can change the text a fingerprint
-    // hashes, so a new finding of the rule in the file is the old one.
-    if after
-        .diagnostics
-        .iter()
-        .any(|d| d.fingerprint == proposal.fingerprint)
-        || new_in(&proposal.files, after, known)
-            .any(|d| d.rule_id == proposal.rule_id && d.file == proposal.file)
-    {
-        return Some((Class::Unresolved, UNRESOLVED.to_owned()));
-    }
-    regression(
-        &reach(&proposal.files, before, after),
-        (before, after),
-        known,
-    )
 }
 
 /// The findings of the check `after` in `files` that were not there before.

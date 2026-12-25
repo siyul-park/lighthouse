@@ -66,9 +66,7 @@ impl Engine {
         };
         let mut guard = self.lock_graph();
         let Some(graph) = guard.as_mut() else {
-            return Err(Error::Graph(lighthouse_graph::Error::Encode(
-                "the graph is not open".to_owned(),
-            )));
+            return Err(Error::not_open());
         };
         if let Some(attribute_source) = self.registry.attribute_source() {
             attribute_source.inputs(graph, &selected, &workspace)?;

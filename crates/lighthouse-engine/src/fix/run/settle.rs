@@ -30,7 +30,7 @@ use lighthouse_model::{Fingerprint, Preview, Safety};
 use super::{
     super::edits::{TextEdit, apply, replace_changed},
     super::preview::preview_of,
-    super::propose::{Phase, Proposal, Taking},
+    super::propose::{Change, Phase, Proposal, Taking},
     super::{AppliedFix, FixedBy},
     Applied, Orchestrator,
     blame::Blame,
@@ -57,15 +57,11 @@ pub(super) struct Joined {
 impl Joined {
     /// The rules of the fixes among `kept` and `merged` that edit `file` or
     /// the changed files it answers, as a list.
-    pub(super) fn rules_for(
-        &self,
-        file: &Path,
-        (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
-    ) -> String {
+    pub(super) fn rules_for(&self, file: &Path, kept: &[Change]) -> String {
         let causes = self.causes.get(file);
         let rules: BTreeSet<&str> = kept
             .iter()
-            .chain(merged.iter().map(|(p, _)| p))
+            .flat_map(Change::all)
             .filter(|p| {
                 p.files
                     .iter()
@@ -90,45 +86,30 @@ impl Joined {
     }
 }
 
-/// A safe fix that followed a change.
-pub(super) struct Followed {
-    proposal: Proposal,
-}
-
-/// Makes the edits of the fixes among `kept` and `merged` say the text each
-/// of their files ends with in `texts`, when the safe fixes that followed the
-/// change changed it further, so that a preview shows what the run would
-/// write. `bases` holds the texts the round started from. A file that several
-/// fixes edit keeps their edits: the follow-ups cannot be told apart there,
-/// and [`Orchestrator::report_follow_ups`] reports them.
-pub(super) fn fold(
-    kept: &mut [Proposal],
-    merged: &mut [(Proposal, Fingerprint)],
-    overlays: &Overlays,
-    bases: &BTreeMap<PathBuf, String>,
-) {
+/// Makes the edits of the `kept` changes say the text each of their files ends
+/// with in `texts`, when the safe fixes that followed the change changed it
+/// further, so that a preview shows what the run would write. `bases` holds the
+/// texts the round started from. A file that several fixes edit keeps their
+/// edits: the follow-ups cannot be told apart there, and
+/// [`Orchestrator::report_follow_ups`] reports them.
+pub(super) fn fold(kept: &mut [Change], overlays: &Overlays, bases: &BTreeMap<PathBuf, String>) {
     for index in 0..kept.len() {
-        let fingerprint = kept[index].fingerprint.clone();
-        let files = kept[index].files.clone();
-        for file in files {
+        for file in kept[index].proposal.files.clone() {
             let alone = editors(kept, &file) == 1;
             let (Some(base), Some(end)) = (bases.get(&file), overlays.get(&file)) else {
                 continue;
             };
-            if !alone || stands(&kept[index], &file, base, end) {
+            if !alone || stands(&kept[index].proposal, &file, base, end) {
                 continue;
             }
-            let model = kept[index].fixer == FixedBy::Model;
+            let change = &mut kept[index];
+            let model = change.proposal.fixer == FixedBy::Model;
             let edit = restated(&file, base, end, model);
-            let mut edits = Vec::clone(&kept[index].edits);
+            let mut edits = Vec::clone(&change.proposal.edits);
             edits.retain(|e| e.file != file);
             edits.extend(edit);
             let edits = Arc::new(edits);
-            let sharing = merged
-                .iter_mut()
-                .filter(|(_, into)| *into == fingerprint)
-                .map(|(p, _)| p);
-            for p in std::iter::once(&mut kept[index]).chain(sharing) {
+            for p in std::iter::once(&mut change.proposal).chain(&mut change.others) {
                 p.edits = Arc::clone(&edits);
             }
         }
@@ -136,9 +117,9 @@ pub(super) fn fold(
 }
 
 /// How many of `kept` edit `file`.
-fn editors(kept: &[Proposal], file: &Path) -> usize {
+fn editors(kept: &[Change], file: &Path) -> usize {
     kept.iter()
-        .filter(|p| p.files.iter().any(|f| f == file))
+        .filter(|c| c.proposal.files.iter().any(|f| f == file))
         .count()
 }
 
@@ -177,8 +158,8 @@ impl Orchestrator<'_> {
         before: &Outcome,
         mut after: Outcome,
         changed: &[PathBuf],
-        fixes: &[Proposal],
-    ) -> Result<(Outcome, Vec<Followed>, Joined), Error> {
+        fixes: &[Change],
+    ) -> Result<(Outcome, Vec<Proposal>, Joined), Error> {
         let mut followed = Vec::new();
         let mut joined = Joined::default();
         if self.proposer.run.fixer.is_some() || changed.is_empty() {
@@ -214,12 +195,12 @@ impl Orchestrator<'_> {
                 .collect();
             safe.sort_by_key(|p| Reverse(p.priority));
             let safe = Self::reportable(safe, fixes, |file| self.standing_text(file));
-            let (kept, merged, _) = kept_proposals(safe);
+            let (kept, _) = kept_proposals(safe);
             let round = self.round(&kept, &after);
             if round.texts.is_empty() {
                 break;
             }
-            let mut made = followed_in((&kept, &merged), &round.texts);
+            let mut made = followed_in(&kept, &round.texts);
             let mut prior: Vec<(PathBuf, Option<String>)> = round
                 .texts
                 .into_iter()
@@ -241,12 +222,7 @@ impl Orchestrator<'_> {
             let mut bad = worse(&Blame::new(self.proposer.engine, (&after, &next), &judged));
             if !bad.is_empty() && !seen.contains(&self.state_hash()) {
                 let undone = self.undo_files(&mut prior, close_over(&kept, &dependents, bad));
-                made.retain(|f| {
-                    !f.proposal
-                        .files
-                        .iter()
-                        .any(|file| undone.contains_key(file))
-                });
+                made.retain(|p| !p.files.iter().any(|file| undone.contains_key(file)));
                 bad = undone;
                 if !prior.is_empty() && !seen.contains(&self.state_hash()) {
                     next = self.recheck()?;
@@ -312,7 +288,7 @@ impl Orchestrator<'_> {
     /// has nothing to report there, and what it wrote would stay unreported.
     fn reportable(
         safe: Vec<Proposal>,
-        fixes: &[Proposal],
+        fixes: &[Change],
         standing: impl Fn(&Path) -> Option<String>,
     ) -> Vec<Proposal> {
         safe.into_iter()
@@ -343,12 +319,12 @@ impl Orchestrator<'_> {
     /// applied fix of its own rule, marked as a follow-up.
     pub(super) fn report_follow_ups(
         &mut self,
-        followed: Vec<Followed>,
-        (kept, joined): (&[Proposal], &Joined),
+        followed: Vec<Proposal>,
+        (kept, joined): (&[Change], &Joined),
         rolled: &BTreeMap<PathBuf, String>,
         round: usize,
     ) {
-        for Followed { proposal: p } in followed {
+        for p in followed {
             let files: Vec<PathBuf> = p
                 .files
                 .iter()
@@ -392,7 +368,7 @@ impl Orchestrator<'_> {
         let edits: Vec<TextEdit> = files
             .iter()
             .filter_map(|file| {
-                let (base, _) = self.original.get(file)?;
+                let base = self.original.get(file)?;
                 replace_changed(file, base, self.overlays.get(file)?)
             })
             .collect();
@@ -401,20 +377,15 @@ impl Orchestrator<'_> {
             edits: edits.into(),
             ..p.clone()
         };
-        preview_of(&whole, |file| {
-            self.original.get(file).map(|(base, _)| base.clone())
-        })
+        preview_of(&whole, |file| self.original.get(file).cloned())
     }
 }
 
-/// The fixes among `kept` and `merged`, limited to the files `texts` changed;
+/// The proposals of the `kept` changes, limited to the files `texts` changed;
 /// those that changed none are left out.
-fn followed_in(
-    (kept, merged): (&[Proposal], &[(Proposal, Fingerprint)]),
-    overlays: &Overlays,
-) -> Vec<Followed> {
+fn followed_in(kept: &[Change], overlays: &Overlays) -> Vec<Proposal> {
     kept.iter()
-        .chain(merged.iter().map(|(p, _)| p))
+        .flat_map(Change::all)
         .map(|p| Proposal {
             files: p
                 .files
@@ -425,7 +396,6 @@ fn followed_in(
             ..p.clone()
         })
         .filter(|p| !p.files.is_empty())
-        .map(|proposal| Followed { proposal })
         .collect()
 }
 

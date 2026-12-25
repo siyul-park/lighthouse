@@ -39,6 +39,15 @@ pub enum Error {
     Graph(#[from] lighthouse_graph::Error),
 }
 
+impl Error {
+    /// The graph of the engine is not open.
+    pub(crate) fn not_open() -> Self {
+        Self::Graph(lighthouse_graph::Error::Encode(
+            "the graph is not open".to_owned(),
+        ))
+    }
+}
+
 /// Where a plugin that is not installed was asked for, when an extended
 /// project asked for it.
 fn extended(from: &Option<String>) -> String {
