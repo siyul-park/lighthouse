@@ -7,7 +7,7 @@ use crate::support::{json, output, read, write};
 use std::{fs, path::Path};
 
 use lighthouse_model::{AgentKind, Attribution};
-use lighthouse_store::{RevisionSpec, append_revision};
+use lighthouse_store::{RevisionSpec, Store};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -193,7 +193,10 @@ fn a_model_that_is_a_service_is_not_local() {
         model: Some("openai/gpt".to_owned()),
         generated_at_time: "2026-10-11T00:00:00Z".to_owned(),
     };
-    append_revision(dir.path(), spec).unwrap();
+    Store::open(dir.path())
+        .unwrap()
+        .append_revision(spec)
+        .unwrap();
 
     let (code, rows) = rebuild(dir.path(), &[]);
 

@@ -8,7 +8,7 @@ use lighthouse_ml::attach::{attachable, evidence};
 use lighthouse_model::{Attribution, now};
 use lighthouse_plugin::{State, request_of};
 use lighthouse_spec::Rule;
-use lighthouse_store::{Records, RevisionSpec, append_revision};
+use lighthouse_store::{Records, RevisionSpec, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -70,7 +70,6 @@ pub fn attach(request: &EvalRequest, approval: Attribution) -> Result<Attachment
     let revision = if reasons.is_empty() {
         Some(append(
             &session,
-            &records,
             rule,
             approval,
             Some(&model),
@@ -109,7 +108,6 @@ pub fn detach(
         .ok_or_else(|| format!("no model is attached to `{rule}`"))?;
     let revision = append(
         &session,
-        &records,
         found,
         approval,
         None,
@@ -141,29 +139,23 @@ fn ask(session: &Session, rule: &Rule, model: &str) -> Result<()> {
     Ok(())
 }
 
-/// Appends a revision of `rule` on top of its latest to the log of
-/// `session`, approved by `approval`, binding `model` (none unbinds), and
-/// gives its id.
+/// Appends a revision of `rule` to the log of `session`, approved by
+/// `approval`, binding `model` (none unbinds), and gives its id.
 fn append(
     session: &Session,
-    records: &Records,
     rule: &Rule,
     approval: Attribution,
     model: Option<&str>,
     evaluation: Value,
 ) -> Result<String> {
-    let key = rule.key();
-    Ok(append_revision(
-        &session.root,
-        RevisionSpec {
-            rule: key.to_owned(),
-            parent: records.latest(key).map(|latest| latest.id.clone()),
-            meaning_version: Some(rule.meaning_version()),
-            check_revision: Some(rule.check_revision(None)),
-            evaluation,
-            approval,
-            model: model.map(str::to_owned),
-            generated_at_time: now(),
-        },
-    )?)
+    Ok(Store::open(&session.root)?.append_revision(RevisionSpec {
+        rule: rule.key().to_owned(),
+        parent: None,
+        meaning_version: Some(rule.meaning_version()),
+        check_revision: Some(rule.check_revision(None)),
+        evaluation,
+        approval,
+        model: model.map(str::to_owned),
+        generated_at_time: now(),
+    })?)
 }

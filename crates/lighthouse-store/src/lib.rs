@@ -31,7 +31,7 @@ pub use signal::{NewSignal, Signal, SignalFilter};
 pub use store::Store;
 
 pub use error::Error;
-pub use records::{Records, append_revision};
+pub use records::Records;
 
 /// The JSON Schema of every record kind the judgment log holds.
 pub fn descriptors() -> Vec<Schema> {

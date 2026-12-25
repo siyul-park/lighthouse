@@ -6,7 +6,7 @@ use crate::support::{json, output};
 use std::path::Path;
 
 use lighthouse_model::{AgentKind, Attribution};
-use lighthouse_store::{RevisionSpec, append_revision};
+use lighthouse_store::{RevisionSpec, Store};
 use serde_json::{Value, json};
 
 use crate::{
@@ -98,7 +98,10 @@ fn a_layer_below_that_decides_carries_what_the_explored_model_said() {
         model: Some(MODEL.to_owned()),
         generated_at_time: "2026-10-11T00:00:00Z".to_owned(),
     };
-    append_revision(dir.path(), spec).unwrap();
+    Store::open(dir.path())
+        .unwrap()
+        .append_revision(spec)
+        .unwrap();
 
     let out = output(
         dir.path(),
