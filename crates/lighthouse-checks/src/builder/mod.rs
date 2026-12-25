@@ -304,16 +304,22 @@ impl<'a> Builder<'a> {
         module: &lighthouse_model::ucm::Module,
         declared: &crate::modules::Declared,
     ) -> Value {
-        self.module_value(base::module(module, declared), &module.path, &|name| {
-            self.needs.field(name)
-        })
+        let value = base::module(module, declared);
+        let files = declared.files.iter();
+        let symbols = || {
+            files
+                .flat_map(|file| self.project.symbols_in(file))
+                .collect()
+        };
+        self.module_value(value, &module.path, symbols, &|name| self.needs.field(name))
     }
 
     /// The module at `path`, as the project says of it; `None` when it
     /// declares no symbol.
     pub(crate) fn module_at(&self, path: &str) -> Option<Value> {
         let value = self.indexes.module(path)?.json();
-        Some(self.module_value(value, path, &|name| self.needs.module_field(name)))
+        let symbols = || self.project.symbols().collect();
+        Some(self.module_value(value, path, symbols, &|name| self.needs.module_field(name)))
     }
 
     /// The module at `path` as `request.module` holds it for the judgments
@@ -328,14 +334,20 @@ impl<'a> Builder<'a> {
     }
 
     /// `value`, what the module at `path` is of itself, with the attributes
-    /// its check asks for.
-    fn module_value(&self, mut value: Value, path: &str, wanted: &dyn Fn(&str) -> bool) -> Value {
+    /// its check asks for; `declared` gives the symbols to look among. It is a
+    /// closure so that a rule that asks for no symbols reads none: what lists
+    /// the files or symbols of the project reads them all when called, not when
+    /// iterated, which took twice the instructions of a cold check.
+    fn module_value(
+        &self,
+        mut value: Value,
+        path: &str,
+        declared: impl FnOnce() -> Vec<&'a Symbol>,
+        wanted: &dyn Fn(&str) -> bool,
+    ) -> Value {
         if wanted("symbols") {
-            let mut symbols: Vec<&Symbol> = self
-                .project
-                .symbols()
-                .filter(|s| s.id.module() == path)
-                .collect();
+            let mut symbols = declared();
+            symbols.retain(|s| s.id.module() == path);
             symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] =
                 Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
