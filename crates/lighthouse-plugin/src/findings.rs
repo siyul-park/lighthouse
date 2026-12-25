@@ -21,7 +21,7 @@ use std::{
     time::Instant,
 };
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
+use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use lighthouse_model::{
     AttributeParams, Diagnostic, Params,
     ucm::{Applicability, CodeModel, HOST, Held, Host, View},
@@ -446,7 +446,6 @@ fn findings(
     graph: &Graph,
     (rule, file, variant): &(String, String, String),
 ) -> Result<Findings, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let config = configuration(graph, rule, variant)?;
     let judging = Judging {
         models: &NoModels,
@@ -466,7 +465,6 @@ fn runs_tools(graph: &Graph, (rule, _, _): &(String, String, String)) -> bool {
 
 fn command(graph: &Graph, key: &Key) -> Result<Batched, Error> {
     let (rule, variant, files) = key;
-    graph.input(&VERSION, &"binary".to_owned())?;
     let config = configuration(graph, rule, variant)?;
     let runtime = Runtime::of(graph)?;
     let rule = checker_of(runtime, rule)?;

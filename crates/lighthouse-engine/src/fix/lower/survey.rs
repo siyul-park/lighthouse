@@ -5,7 +5,7 @@
 
 use std::{collections::BTreeMap, ops::Range, path::Path, sync::Arc};
 
-use lighthouse_graph::{Error, Graph, Query, VERSION};
+use lighthouse_graph::{Error, Graph, Query};
 use lighthouse_model::ucm::{Held, Node, SymbolId, View};
 use lighthouse_plugin::Runtime;
 use serde::{Deserialize, Serialize};
@@ -78,7 +78,6 @@ impl Lowerer<'_> {
 }
 
 fn survey(graph: &Graph, file: &String) -> Result<Survey, Error> {
-    graph.input(&VERSION, &"binary".to_owned())?;
     let runtime = Runtime::of(graph)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;

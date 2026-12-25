@@ -7,7 +7,7 @@ use std::{
 };
 
 use crate::{
-    Durability, Error, Graph,
+    BUILD, Durability, Error, Graph, VERSION,
     frame::Frame,
     node::{Dep, Digest, Locked, Node, NodeId, Slot, Trace},
     query::{Kind, digest_bytes},
@@ -59,7 +59,8 @@ impl Graph {
     /// Whether one of the leading dependencies, validated in order up to the
     /// first that does, no longer has the digest recorded.
     fn moved(&self, deps: &[Dep], kind: &dyn Kind) -> Result<bool, Error> {
-        let looked = kind.deciding().unwrap_or(usize::MAX);
+        // The build, read before the query's own dependencies, decides too.
+        let looked = kind.deciding().map_or(usize::MAX, |own| own + 1);
         for dep in deps.iter().take(looked) {
             let known = self.shared.registered(&dep.id.kind);
             let pulled = known
@@ -209,6 +210,7 @@ impl Graph {
             return Ok(());
         };
         let started = Instant::now();
+        self.input(&VERSION, &BUILD.to_owned())?;
         let output = kind.execute(self, &slot.id.key)?;
         let cost = started.elapsed();
         let new_digest = digest_bytes(&output.blob);

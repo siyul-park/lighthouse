@@ -1,7 +1,7 @@
 //! A query that its first dependencies decide is current while they have not
 //! moved, whatever the rest of what it read has done.
 
-use lighthouse_graph::{Durability, Error, Graph, Input, Options, Query};
+use lighthouse_graph::{BUILD, Durability, Error, Graph, Input, Options, Query};
 
 static STATE: Input<(), u32> = Input::new("state");
 static DETAIL: Input<(), u32> = Input::new("detail");
@@ -54,4 +54,29 @@ fn a_query_that_was_never_computed_is_not_fresh() {
     assert!(!SUMMARY.is_fresh(&graph, &()).expect("fresh"));
     graph.query(&SUMMARY, &()).expect("pull");
     assert!(SUMMARY.is_fresh(&graph, &()).expect("fresh"));
+}
+
+/// A stored value is what one build computed: another may compute another, so
+/// every query is run again, also one whose first dependencies decide it and
+/// one that never asks for the build.
+#[test]
+fn another_build_runs_every_query_again() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("graph.db");
+    let ran = |build: &str| {
+        let options = Options {
+            versions: [(BUILD.to_owned(), build.to_owned())].into(),
+            verify: 0,
+            ..Options::default()
+        };
+        let mut graph = Graph::open(&path, options).expect("graph");
+        set(&mut graph, 1, 1);
+        graph.query(&SUMMARY, &()).expect("pull");
+        graph.commit().expect("commit");
+        graph.take_executed()
+    };
+
+    ran("one");
+    assert_eq!(ran("one"), Vec::<String>::new());
+    assert_eq!(ran("two"), ["summary(())"]);
 }
