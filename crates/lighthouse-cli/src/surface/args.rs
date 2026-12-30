@@ -520,16 +520,6 @@ impl ReviewAcceptArgs {
     }
 }
 
-/// `review convert`: the one-time move of external suppressions into the code.
-#[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct ReviewConvertArgs {
-    /// Who stands behind the decisions an agent made: `person:<id>` or
-    /// `agent:<id>`. Required, never defaulted.
-    #[arg(long, value_name = "WHO", required = true)]
-    pub(crate) attributed_to: String,
-}
-
 /// `review show` and `review history`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

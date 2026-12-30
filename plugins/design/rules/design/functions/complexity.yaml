@@ -6,9 +6,20 @@ metadata:
   uid: 374c95b6-7892-4e6b-a8db-d25efe157aab
 spec:
   title: Functions stay within their complexity limits
-  context: Function size and control-flow metrics are signals for simplifying the
-    function, not for moving the same complexity into another file or a helper used
-    only once; the remedy simplifies the behavior rather than relocating it. The single-use helpers of a function (functions only it calls, and theirs) count toward it, and the sum is reported at the function that calls them, never at its helpers. A role-specific limit may replace the default for lines, statements,
+  context: >-
+    Function size and control-flow metrics are signals for simplifying the
+    function, not for moving the same complexity into another file or a helper
+    used only once; the remedy simplifies the behavior rather than relocating it.
+    So a helper that only this function uses counts toward it, when the function
+    calls it itself and it is within the limits; the sum is reported at the
+    function that calls. A helper over a limit is reported for itself, and what a
+    helper calls in turn is its own.
+
+    A table in code form (one multi-way branch whose every arm is one return) and a
+    flat dispatch (one multi-way branch, nested at most two levels) are long
+    because they have many cases, not because they are hard to follow: their lines,
+    statements and decision paths are left out, of a table the cognitive complexity
+    too. A role-specific limit may replace the default for lines, statements,
     decision paths, cognitive complexity, and nesting.
   scope:
     subject: symbol
@@ -72,14 +83,6 @@ spec:
     variables:
     - name: metrics
       expression: object.metrics
-    # The measures with those of the functions only it calls.
-    - name: unit
-      expression: |-
-        {'lines': variables.metrics.lines + object.sole_callees.map(h, h.metrics.lines).sum(),
-         'statements': variables.metrics.statements + object.sole_callees.map(h, h.metrics.statements).sum(),
-         'cyclomatic': variables.metrics.cyclomatic
-           + object.sole_callees.map(h, h.metrics.measured, h.metrics.cyclomatic - 1).sum(),
-         'cognitive': variables.metrics.cognitive + object.sole_callees.map(h, h.metrics.cognitive).sum()}
     - name: role_limits
       expression: |-
         {'lines': type(params.limits.lines) == int ? params.limits.lines : params.limits.lines[?object.role].orValue(params.limits.lines[?'default'].orValue(-1)),
@@ -87,16 +90,31 @@ spec:
           'cyclomatic': type(params.limits.cyclomatic) == int ? params.limits.cyclomatic : params.limits.cyclomatic[?object.role].orValue(params.limits.cyclomatic[?'default'].orValue(-1)),
           'cognitive': type(params.limits.cognitive) == int ? params.limits.cognitive : params.limits.cognitive[?object.role].orValue(params.limits.cognitive[?'default'].orValue(-1)),
           'nesting': type(params.limits.nesting) == int ? params.limits.nesting : params.limits.nesting[?object.role].orValue(params.limits.nesting[?'default'].orValue(-1))}
+    # The functions only it uses that count toward it.
+    - name: helpers
+      expression: |-
+        object.sole_callees.filter(h, object.callees.exists(c, c.id == h.id)
+          && [[h.metrics.lines, variables.role_limits.lines], [h.metrics.statements, variables.role_limits.statements],
+              [h.metrics.cyclomatic, variables.role_limits.cyclomatic], [h.metrics.cognitive, variables.role_limits.cognitive]]
+            .all(m, m[1] < 0 || m[0] <= m[1]))
+    # The measures with those of its helpers.
+    - name: unit
+      expression: |-
+        {'lines': variables.metrics.lines + variables.helpers.map(h, h.metrics.lines).sum(),
+         'statements': variables.metrics.statements + variables.helpers.map(h, h.metrics.statements).sum(),
+         'cyclomatic': variables.metrics.cyclomatic
+           + variables.helpers.map(h, h.metrics.measured, h.metrics.cyclomatic - 1).sum(),
+         'cognitive': variables.metrics.cognitive + variables.helpers.map(h, h.metrics.cognitive).sum()}
     - name: subject
       expression: 'object.role == ''constructor'' ? object.constructor.type + '' needs'' : object.name
         + '' has'''
     - name: rows
       expression: |-
         [{'kind': 'lines', 'what': 'lines', 'own': variables.metrics.lines, 'all': variables.unit.lines,
-          'max': variables.role_limits.lines, 'skip': false,
+          'max': variables.role_limits.lines, 'skip': params.ignore_dispatch && object.dispatch != '',
           'hint': 'simplify it, or extract a concept that is reused'},
          {'kind': 'statements', 'what': 'statements', 'own': variables.metrics.statements, 'all': variables.unit.statements,
-          'max': variables.role_limits.statements, 'skip': false,
+          'max': variables.role_limits.statements, 'skip': params.ignore_dispatch && object.dispatch != '',
           'hint': 'simplify it, or extract a concept that is reused'},
          {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.metrics.cyclomatic, 'all': variables.unit.cyclomatic,
           'max': variables.role_limits.cyclomatic, 'skip': params.ignore_dispatch && object.dispatch != '',
@@ -105,9 +123,9 @@ spec:
           'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && object.dispatch == 'table',
           'hint': 'flatten the control flow'}]
     - name: folds
-      expression: 'variables.metrics.measured && size(object.sole_callees) > 0'
+      expression: 'variables.metrics.measured && size(variables.helpers) > 0'
     - name: helper_names
-      expression: "object.sole_callees.map(h, h.name).join(', ')"
+      expression: "variables.helpers.map(h, h.name).join(', ')"
     - name: judged
       expression: 'variables.metrics.measured ? variables.rows.filter(r, r.max >= 0 && !r.skip) : []'
     - name: found
@@ -313,7 +331,163 @@ spec:
         cyclomatic: 30
         cognitive: 30
         nesting: 4
+  - name: lines-helper-of-a-helper-does-not-count
+    language: go
+    kind: valid
+    files:
+    - path: sample.go
+      body: |-
+        package sample
 
+        func run() int {
+            return first() + 1
+        }
+
+        func first() int {
+            return second() + 1
+        }
+
+        func second() int {
+            return 1
+        }
+    params:
+      kinds:
+      - lines
+      limits:
+        lines: 6
+        statements: 40
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+  - name: lines-helper-over-the-limit-is-reported-for-itself
+    language: go
+    kind: invalid
+    files:
+    - path: sample.go
+      body: |-
+        package sample
+
+        func run() int {
+            return help() + 1
+        }
+
+        func help() int {
+            x := 1
+            x++
+            x++
+            return x
+        }
+    expect:
+    - line: 7
+    params:
+      kinds:
+      - lines
+      limits:
+        lines: 5
+        statements: 40
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+  - name: lines-rust-single-use-helper-counts
+    language: rust
+    kind: invalid
+    params:
+      kinds: [lines]
+      limits:
+        lines: 5
+        statements: -1
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub fn run() -> i32 {
+            help() + 1
+        }
+
+        fn help() -> i32 {
+            1
+        }
+    expect:
+    - line: 1
+  - name: lines-rust-helper-of-a-helper-does-not-count
+    language: rust
+    kind: valid
+    params:
+      kinds: [lines]
+      limits:
+        lines: 6
+        statements: 40
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub fn run() -> i32 {
+            first() + 1
+        }
+
+        fn first() -> i32 {
+            second() + 1
+        }
+
+        fn second() -> i32 {
+            1
+        }
+  - name: lines-flat-dispatch
+    language: go
+    kind: valid
+    files:
+    - path: sample.go
+      body: |-
+        package sample
+
+        func route(kind int) int {
+            n := 0
+            switch kind {
+            case 1:
+                n = 10
+            case 2:
+                n = 20
+            }
+            return n
+        }
+    params:
+      kinds:
+      - lines
+      - statements
+      limits:
+        lines: 5
+        statements: 3
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+  - name: lines-rust-flat-dispatch
+    language: rust
+    kind: valid
+    params:
+      kinds: [lines]
+      limits:
+        lines: 5
+        statements: 40
+        cyclomatic: 30
+        cognitive: 30
+        nesting: 4
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub fn route(kind: u8) -> u8 {
+            let base = 1;
+            match kind {
+                1 => 10,
+                2 => 20,
+                _ => base,
+            }
+        }
   - name: statements-many-statements
     language: go
     kind: invalid

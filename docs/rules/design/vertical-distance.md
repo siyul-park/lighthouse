@@ -4,7 +4,7 @@
 
 `design/vertical-distance` · symbol · warn · cel · fix: unsafe · go, rust
 
-*Vertical distance increases the effort required to compare related behavior. A declaration that interrupts its owner's method block should move back beside its peers. A helper's place after its first caller is `design/top-down-order`'s; keeping symmetric siblings (`encode`, `decode`) side by side is left to review.*
+*Vertical distance increases the effort required to compare related behavior. A declaration that interrupts its owner's method block should move back beside its peers. A helper's place after its first caller is `design/top-down-order`'s, so a private method that stands below a declaration that uses it is where it belongs; keeping symmetric siblings (`encode`, `decode`) side by side is left to review.*
 
 The methods of a type SHOULD be declared together; only the group order (`design/layout`) may separate them.
 

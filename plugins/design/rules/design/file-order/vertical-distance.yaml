@@ -10,7 +10,8 @@ spec:
     Vertical distance increases the effort required to compare related behavior.
     A declaration that interrupts its owner's method block should move back
     beside its peers. A helper's place after its first caller is
-    `design/top-down-order`'s; keeping symmetric siblings (`encode`, `decode`)
+    `design/top-down-order`'s, so a private method that stands below a declaration
+    that uses it is where it belongs; keeping symmetric siblings (`encode`, `decode`)
     side by side is left to review.
   scope:
     subject: symbol
@@ -68,7 +69,8 @@ spec:
     # under `blocks: type` a type's methods are one block, and nothing but its own
     # lies between them. In the group `private` only the members that are neither
     # reached from the previous one nor reach this one keep them apart (a helper
-    # is reached through calls and references within the file, eight deep).
+    # is reached through calls and references within the file, eight deep), and
+    # none does when one of them uses this one: it stands below its caller.
     # What the declaration before this one reaches through the file's uses.
     - name: previous_reach
       expression: >-
@@ -84,7 +86,8 @@ spec:
                   && variables.previous_place / 1000000 == request.file.layout.groups.indexOf('method')
                   && variables.place / 1000000 == variables.previous_place / 1000000 && p / 1000000 == variables.previous_place / 1000000)
               : false))
-        : !variables.previous_in_private ? []
+        : !variables.previous_in_private
+          || variables.gap.between.exists(b, request.file.layout.placed_ids.indexOf(object.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(b.id)], 1)) ? []
         : variables.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0
             && !(request.file.layout.placed_ids.indexOf(b.id) in variables.previous_reach)
             && !(request.file.layout.placed_ids.indexOf(object.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(b.id)], 8)))
@@ -370,6 +373,33 @@ spec:
         func cloneMap() int { return 2 }
 
         func (a A) boxI64() int { return 3 }
+  - name: gap-private-method-after-its-caller-valid
+    language: go
+    kind: valid
+    attributes:
+      design/layout:
+        groups: [public-type, private-type, public-function, method, private]
+        blocks: kind
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        type loader struct{}
+
+        // Run is part of the example.
+        func (a A) Run() int { return a.box() + clone() + loader{}.load(a) }
+
+        func (a A) box() int { return 1 }
+
+        func clone() int { return 2 }
+
+        func (l loader) load(a A) int { return a.boxI64() }
+
+        func (a A) boxI64() int { return 3 }
   - name: gap-private-helper-after-caller-valid
     language: go
     kind: valid
@@ -455,3 +485,44 @@ spec:
             }
         }
     canonical: true
+  - name: gap-rust-private-method-after-its-caller-valid
+    language: rust
+    kind: valid
+    attributes:
+      design/layout:
+        groups: [public-type, private-type, public-function, method, private]
+        blocks: kind
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub struct A;
+
+        struct Loader;
+
+        impl A {
+            /// Part of the example.
+            pub fn run(&self) -> i32 {
+                self.boxed() + cloned() + Loader.load(self)
+            }
+
+            fn boxed(&self) -> i32 {
+                1
+            }
+        }
+
+        fn cloned() -> i32 {
+            2
+        }
+
+        impl Loader {
+            fn load(&self, a: &A) -> i32 {
+                a.unboxed()
+            }
+        }
+
+        impl A {
+            fn unboxed(&self) -> i32 {
+                3
+            }
+        }

@@ -8,10 +8,8 @@ spec:
   title: The tests of a source file live in its test file
   context: >-
     A source file has one test file, named after it, and the tests of its
-    symbols are read there. This is the test-side twin of `design/owner-file`,
-    which keeps the members of an owner together in one source file; and it is
-    why `core/max-lines` asks for no split by size: a test file grows with its
-    source file, not apart from it.
+    symbols are read there. It is why `core/max-lines` asks for no split by size:
+    a test file grows with its source file, not apart from it.
 
     Go: `go test` runs the files named `*_test.go`, and the standard library
     names each after the file it tests (`strings.go`, `strings_test.go`). The
@@ -120,7 +118,7 @@ spec:
   provenance:
     wasDerivedFrom:
       - "Go standard library layout: tests of x.go are in x_test.go (https://pkg.go.dev/cmd/go#hdr-Test_packages)"
-      - "Lighthouse design/owner-file and core/max-lines"
+      - "Lighthouse core/max-lines"
   examples:
     - name: valid-pair
       language: go

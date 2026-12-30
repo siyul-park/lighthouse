@@ -59,7 +59,7 @@ spec:
       intro: >-
         Declaration order should let a reader follow ownership and behavior from
         public concepts to implementation mechanics.
-      rules: [declaration-groups, top-down-order, vertical-distance, owner-file, declaration-blocks]
+      rules: [declaration-groups, top-down-order, vertical-distance, declaration-blocks]
     - name: comments
       title: Comments
       intro: >-

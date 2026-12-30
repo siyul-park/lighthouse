@@ -11,7 +11,7 @@ design/exported-doc warn [review] — A public symbol SHOULD have a doc comment 
     func Helper() {}
   bar/bar.go:4:1 exported function Func1 must have a doc comment adc7d1d
   bar/bar.go:7:1 exported function Func2 must have a doc comment ab2cb8c {receiver=T} (note: judgment expired: rule changed)
-design/coupling warn [review] — A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`).
+design/coupling warn [review] — A function SHOULD NOT have both many callers and many callees (`hub`).
   expected:
     package sample
 
@@ -26,7 +26,7 @@ design/coupling warn [review] — A function SHOULD NOT be a large hub: many cal
     func a() { hub() }
     func b() { hub() }
   evidence: callees=["a","b c"] fan_in=2 fan_out=14 symbol=jit::compile#function
-  internal/jit/compile.go:350:1 function coordinates 14 collaborators in its package 5da1c26
+  internal/jit/compile.go:350:1 function is a dependency hub: fan-in=2 fan-out=14 5da1c26
 design/no-redundant-symbol info (authored warn) [review] — A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed.
   expected:
     /// Part of the example.

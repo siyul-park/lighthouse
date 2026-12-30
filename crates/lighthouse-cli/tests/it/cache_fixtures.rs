@@ -66,7 +66,7 @@ pub(crate) fn probe(prefix: &str, language: &str) -> String {
 
 pub(crate) fn toml(plugin: &Path) -> String {
     lighthouse_test_support::project(&format!(
-        "plugins = [{}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fan_in = 2, fan_out = 0, statements = 1, coordinator_fan_out = 12, coordinator_max_fan_in = 1, coordinator_statements = 15 }} }} }}\n",
+        "plugins = [{}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fan_in = 2, fan_out = 0, statements = 1 }} }} }}\n",
         entry(plugin)
     ))
 }

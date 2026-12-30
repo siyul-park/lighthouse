@@ -1,5 +1,3 @@
-pub mod propagation;
-
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_model::ucm::{CodeModel, FlowKind, FunctionSummary, Symbol, SymbolId, SymbolKind};
@@ -34,7 +32,7 @@ pub struct Measures {
 
 impl Measures {
     /// Measures `symbol`, whose summary is `summary`.
-    pub fn of(project: &dyn CodeModel, symbol: &Symbol, summary: &FunctionSummary) -> Self {
+    fn of(project: &dyn CodeModel, symbol: &Symbol, summary: &FunctionSummary) -> Self {
         let (mut cyclomatic, mut cognitive) = (1, 0);
         for flow in &summary.flow {
             cyclomatic += match flow.kind {

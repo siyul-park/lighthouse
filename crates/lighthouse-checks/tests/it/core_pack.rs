@@ -338,7 +338,6 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
             "design/no-type-encoding",
             "design/no-unused-symbol",
             "design/optional-options",
-            "design/owner-file",
             "design/plural-collections",
             "design/predicate-names",
             "design/prefer-method",

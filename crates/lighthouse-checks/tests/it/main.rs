@@ -47,7 +47,6 @@ mod rule_needs;
 mod rule_values;
 mod rules;
 mod rust;
-mod stability;
 mod support;
 mod test_of_attributes;
 mod testing_cases;

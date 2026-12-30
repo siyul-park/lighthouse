@@ -49,8 +49,7 @@ spec:
     - design/no-caller-dependency
   - ref: principles/design#file-order
     text: "Symbols with one owner and cohesive responsibility MUST share a file."
-    rules:
-    - design/owner-file
+    omitted: "no measure tells a file of one concern from a misplaced method well enough to check it"
   - ref: principles/design#file-order
     text: "Strongly related symbols MUST be physically close; direct collaborators SHOULD be adjacent."
     rules:
@@ -59,12 +58,10 @@ spec:
     text: "Files and declaration order MUST make ownership, responsibility, and relationships easy to read."
     rules:
     - design/top-down-order
-    - design/owner-file
   - ref: principles/design#principles
     text: "Physical separation MUST represent a real responsibility, ownership, or abstraction boundary."
     rules:
     - design/meaningful-separation
-    - design/owner-file
   - ref: principles/design#principles
     text: "**Abstract semantic duplication.** Multiple implementations of the same behavior or rule MUST converge on one owner; syntax similarity alone MUST NOT trigger abstraction."
     rules:
@@ -355,7 +352,6 @@ spec:
   - ref: principles/design#file-order
     text: "These ordering rules MUST NOT justify artificial file splits, wrappers, or duplicated helpers."
     rules:
-    - design/owner-file
     - design/no-redundant-symbol
   - ref: principles/design#comments
     text: "Comments MAY be added only when clearly necessary to preserve:"

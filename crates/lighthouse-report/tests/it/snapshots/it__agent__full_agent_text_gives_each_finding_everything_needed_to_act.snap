@@ -4,9 +4,9 @@ expression: "render(Format::Agent, &findings, &part(), &briefing)"
 ---
 design/coupling  warn  internal/jit/compile.go:350:1
   owner:       jit::compile#function
-  message:     function coordinates 14 collaborators in its package
-  requirement: A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`).
-  context:     Fan-in, fan-out and statement count identify dependency hubs and high fan-out coordinators (Henry–Kafura). They are advisory signals rather than proof of a defect.
+  message:     function is a dependency hub: fan-in=2 fan-out=14
+  requirement: A function SHOULD NOT have both many callers and many callees (`hub`).
+  context:     A function that many others call and that itself calls many carries every change of either side to the other (information flow, Henry and Kafura). The three limits are an advisory signal rather than proof of a defect. A function with many callees and few callers is no hub: it reads as the sequence of its steps or as the cases of a dispatch, and `design/complexity` judges its size.
   evidence:    callees=["a","b c"] fan_in=2 fan_out=14
   expected:    valid go example `hub-ordinary-fan` (sample.go), canonical
                  package sample

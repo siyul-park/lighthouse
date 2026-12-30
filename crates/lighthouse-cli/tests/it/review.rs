@@ -11,7 +11,7 @@ use tempfile::TempDir;
 pub(crate) const HELPER: &str = "pub fn run(x: Option<u8>) -> u8 {\n    x.unwrap()\n}\n";
 /// A type with more public methods than a type may have.
 const CROWDED: &str = "pub struct Big {\n    n: u8,\n}\nimpl Big {\n    pub fn a(&self) -> u8 {\n        self.n\n    }\n    pub fn b(&self) -> u8 {\n        self.n\n    }\n    pub fn c(&self) -> u8 {\n        self.n\n    }\n    pub fn d(&self) -> u8 {\n        self.n\n    }\n    pub fn e(&self) -> u8 {\n        self.n\n    }\n    pub fn f(&self) -> u8 {\n        self.n\n    }\n    pub fn g(&self) -> u8 {\n        self.n\n    }\n    pub fn h(&self) -> u8 {\n        self.n\n    }\n    pub fn i(&self) -> u8 {\n        self.n\n    }\n    pub fn j(&self) -> u8 {\n        self.n\n    }\n    pub fn k(&self) -> u8 {\n        self.n\n    }\n}\n";
-const LONG_NAME: &str = "/// Runs.\npub fn run_the_whole_thing_now() {}\n";
+pub(crate) const LONG_NAME: &str = "/// Runs.\npub fn run_the_whole_thing_now() {}\n";
 const DOCUMENTED: &str = "/// Runs.\npub fn run(x: u8) -> u8 {\n    x + 1\n}\n";
 
 /// A one-crate Rust project whose config enables the design rules, review
@@ -21,7 +21,7 @@ pub(crate) fn rust_project(files: &[(&str, &str)]) -> TempDir {
 }
 
 /// `rust_project`, with `rules` more lines of rule configuration.
-pub(crate) fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
+fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
     let config = format!(
         "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n{rules}",
         entry(&lighthouse_test_support::lang_rust()),
@@ -48,20 +48,24 @@ pub(crate) fn shown(dir: &TempDir, fingerprint: &str) -> Value {
     records(&out).remove(0)
 }
 
-/// The fingerprint of the finding of `rule` in `file`, among every finding.
-pub(crate) fn fingerprint_of_in(dir: &TempDir, rule: &str, file: &str) -> String {
-    let all = listing(dir, "all");
-    let found = all
-        .iter()
-        .find(|f| f["rule"] == rule && f["path"] == file)
-        .unwrap_or_else(|| panic!("no {rule} finding in {file}: {all:?}"));
-    found["fingerprint"].as_str().unwrap().to_owned()
-}
-
 pub(crate) fn fingerprint_of(dir: &TempDir, rule: &str) -> String {
     let all = listing(dir, "all");
     let found = all.iter().find(|f| f["rule"] == rule).unwrap();
     found["fingerprint"].as_str().unwrap().to_owned()
+}
+
+/// A looser limit changes the evidence of the finding of
+/// `design/max-name-words` on [`LONG_NAME`].
+pub(crate) fn change_the_evidence(dir: &TempDir) {
+    let plugin = lighthouse_test_support::lang_rust();
+    write(
+        dir,
+        "lighthouse.toml",
+        lighthouse_test_support::project(&format!(
+            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ max_words = 4 }} }}\n",
+            entry(&plugin)
+        )),
+    );
 }
 
 fn rules(records: &[Value]) -> Vec<&str> {
@@ -478,16 +482,7 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
     let quiet = stdout(lighthouse(dir.path()).arg("check"));
     assert!(!quiet.contains("words, limit is"), "{quiet}");
 
-    // A looser limit changes the evidence of the same finding.
-    let plugin = lighthouse_test_support::lang_rust();
-    write(
-        &dir,
-        "lighthouse.toml",
-        lighthouse_test_support::project(&format!(
-            "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ max_words = 4 }} }}\n",
-            entry(&plugin)
-        )),
-    );
+    change_the_evidence(&dir);
     let out = lighthouse(dir.path())
         .args(["check", "--format", "json", "--detail", "full"])
         .output()
@@ -503,6 +498,32 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
         notice.contains("judgment expired: evidence changed"),
         "{notice}"
     );
+}
+
+#[test]
+fn an_agents_judgment_takes_the_place_of_a_persons_that_has_expired_and_of_no_other() {
+    let dir = rust_project(&[("src/lib.rs", LONG_NAME)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    let fingerprint = fingerprint_of(&dir, "design/max-name-words");
+    let judge = |judgment: &str, by: &str| {
+        lighthouse(dir.path())
+            .args(["review", "resolve", &fingerprint, "--judgment", judgment])
+            .args(["--attributed-to", by])
+            .assert()
+            .success();
+    };
+    judge("pass", "person:kim");
+    judge("fail", "agent:claude-code");
+    assert_eq!(shown(&dir, &fingerprint)["judgment"], "pass");
+
+    change_the_evidence(&dir);
+    lighthouse(dir.path()).arg("check").assert().success();
+    assert_eq!(shown(&dir, &fingerprint)["standing"], "evidence-changed");
+    judge("fail", "agent:claude-code");
+
+    let finding = shown(&dir, &fingerprint);
+    assert_eq!(finding["judgment"], "fail", "{finding}");
+    assert_eq!(finding["standing"], "judged", "{finding}");
 }
 
 #[test]

@@ -18,8 +18,7 @@ use lighthouse_checks::Composition;
 use lighthouse_model::{Format, Resource, documents, kind_of, resource};
 use lighthouse_plugin::{Registry, plugin_of};
 use lighthouse_rpc::{Found, PluginSpec, Registered, StartOptions};
-use lighthouse_spec::{Catalog, Rule};
-use lighthouse_spec::{Config, ProjectSpec};
+use lighthouse_spec::{Catalog, Config, LOCAL_PACK, ProjectSpec, Rule};
 use serde_json::Value;
 
 use crate::{
@@ -203,6 +202,12 @@ impl Sets {
             if problems.iter().any(|p| p.path == *path) {
                 continue;
             }
+            if session.unloaded.is_some() {
+                notices.push(format!(
+                    "{path}: the search for contradictions was not done: the project does not load"
+                ));
+                continue;
+            }
             let Ok((registry, _)) = plugins(session, started) else {
                 notices.push(format!(
                     "{path}: the search for contradictions was not done: the plugins did not start"
@@ -271,7 +276,7 @@ impl Sets {
         let missing = |name: &str| {
             let pack = name.split_once('/')?.0;
             let known = bundled.iter().any(|id| id == pack)
-                || pack == lighthouse_spec::LOCAL_PACK
+                || pack == LOCAL_PACK
                 || config.lists(pack)
                 || provided.packs().iter().any(|p| p.id == pack);
             (!known).then(|| session.missing_pack(name, pack))
@@ -286,8 +291,12 @@ impl Sets {
                 problems.push(problem(path, why));
             }
         }
+        // What the project's own rules provide is not known when they did not load.
+        let unread = |name: &str| session.unloaded.is_some() && plugin_of(name) == LOCAL_PACK;
         for name in project.spec.extends.iter().filter(|n| {
-            !known.contains(*n) && !provided.projects().names().any(|p| p == n.as_str())
+            !known.contains(*n)
+                && !unread(n)
+                && !provided.projects().names().any(|p| p == n.as_str())
         }) {
             if missing(name).is_none() {
                 problems.push(problem(path, format!("extends unknown project `{name}`")));
@@ -339,6 +348,14 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
         examples,
         (&mut found.problems, &mut found.notices, &mut found.review),
     )?;
+    // What keeps the project from loading may lie outside `paths`.
+    if let Some(why) = &session.unloaded
+        && !found.problems.iter().any(|p| why.contains(&p.message))
+    {
+        let root = session.root.display().to_string();
+        let message = format!("the project does not load: {why}");
+        found.problems.push(problem(&root, message));
+    }
     Ok(found)
 }
 

@@ -28,17 +28,7 @@ Whether a module path matches a glob, by segment: `*` is a run of characters ins
 glob.matches('app/http', 'app/*')
 ```
 
-## `lang-cel/graph` 0.2.0
-
-### `graph.dominated` (step 3)
-
-The names reached from the names `by` that no name outside that reach leads to, except through `by`, in the order the edges first lead to them. The graph is given by its edges, each `[from, to]`. The names `by` are not listed. Errors on an edge that is not two names.
-
-- `graph.dominated(list<list<string>>, list<string>) -> list<string>`
-
-```text
-graph.dominated([['a', 'b'], ['b', 'c'], ['a', 'd'], ['e', 'd']], ['a']) == ['b', 'c']
-```
+## `lang-cel/graph` 0.3.0
 
 ### `graph.reach` (step 3)
 

@@ -48,7 +48,7 @@ fn run() {
 #[test]
 fn tool_open_world() {
     let dir = tempfile::tempdir().unwrap();
-    let session = Session::bare(PathBuf::from(dir.path()), &User::default()).unwrap();
+    let session = Session::bare(PathBuf::from(dir.path()), &User::default(), None).unwrap();
     for tool in tools() {
         assert!(
             !tool.open_world(&session),

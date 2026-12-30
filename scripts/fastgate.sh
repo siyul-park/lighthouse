@@ -7,7 +7,7 @@
 # Builds the release binary and the plugins (`make plugins cli`: nothing runs
 # when they are fresh; --no-build skips even that), copies each repository to a
 # temporary directory (the repository itself is never touched), and on the copy
-# runs the strict configuration of scripts/baseline.sh:
+# runs the strict configuration of scripts/baseline:
 #   1. cold with --no-cache, then cold with an empty cache (the write overhead);
 #   2. warm with nothing changed;
 #   3. warm after each edit of the script: a body-only edit, a rename of a
