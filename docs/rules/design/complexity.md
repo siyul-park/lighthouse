@@ -4,7 +4,7 @@
 
 `design/complexity` · symbol · info · cel · cel, go, python, rust, typescript
 
-*Function size and control-flow metrics are signals for simplifying the function, not for moving the same complexity into another file or a helper used only once; the remedy simplifies the behavior rather than relocating it. The single-use helpers of a function (functions only it calls, and theirs) count toward it, and the sum is reported at the function that calls them, never at its helpers. A role-specific limit may replace the default for lines, statements, decision paths, cognitive complexity, and nesting.*
+*Function size and control-flow metrics are signals for simplifying the function, not for moving the same complexity into another file or a helper used only once; the remedy simplifies the behavior rather than relocating it. So a helper that only this function uses counts toward it, when the function calls it itself and it is within the limits; the sum is reported at the function that calls. A helper over a limit is reported for itself, and what a helper calls in turn is its own. A table in code form (one multi-way branch whose every arm is one return) and a flat dispatch (one multi-way branch, nested at most two levels) are long because they have many cases, not because they are hard to follow: their lines, statements and decision paths are left out, of a table the cognitive complexity too. A role-specific limit may replace the default for lines, statements, decision paths, cognitive complexity, and nesting.*
 
 A function SHOULD stay within the limits for its role (`limits`) on lines, statements, decision paths, cognitive complexity and nesting, counting its single-use helpers in all but nesting.
 

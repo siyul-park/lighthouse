@@ -220,23 +220,25 @@ fn cognitive_complexity_and_depth_have_their_own_limits() {
 }
 
 #[test]
-fn the_measures_of_the_sole_callees_count_toward_their_caller() {
+fn the_measures_of_the_helpers_a_function_calls_itself_count_toward_it() {
     const REUSE: &str = "simplify it, or extract a concept that is reused";
     let mut w = World::default();
     let f = w.func("m", "f", "m/a.ucm");
     w.summarize(&f, 3, &branches(2));
-    let mut caller = f;
-    for (name, statements, ifs) in [("h1", 2, 1), ("h2", 4, 0)] {
+    let mut helper = |caller: &Symbol, name, statements, ifs| {
         let helper = w.func("m", name, "m/a.ucm");
         w.private(&helper);
         w.summarize(&helper, statements, &branches(ifs));
-        w.edge(ReferenceKind::Call, &caller, &helper);
-        caller = helper;
-    }
+        w.edge(ReferenceKind::Call, caller, &helper);
+        helper
+    };
+    helper(&f, "h1", 2, 1);
+    let second = helper(&f, "h2", 3, 0);
+    helper(&second, "of_h2", 1, 0);
     // Each limit is what `f` measures alone.
     for (kind, own, what, all, hint) in [
         ("lines", 1, "lines", 3, REUSE),
-        ("statements", 3, "statements", 9, REUSE),
+        ("statements", 3, "statements", 8, REUSE),
         (
             "cyclomatic",
             3,
