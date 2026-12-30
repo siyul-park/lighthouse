@@ -245,7 +245,7 @@ fn config(plugin: &Path) -> String {
 const CONFIG: &str = r#"extends = ["design/recommended"]
 
 [rules]
-"design/coupling" = { level = "warn", params = { hub = { fan_in = 2, fan_out = 2, statements = 1, coordinator_fan_out = 12, coordinator_max_fan_in = 1, coordinator_statements = 15 } } }
+"design/coupling" = { level = "warn", params = { hub = { fan_in = 2, fan_out = 2, statements = 1 } } }
 "#;
 
 fn line_of(source: &str, needle: &str) -> u32 {

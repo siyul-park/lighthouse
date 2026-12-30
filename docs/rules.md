@@ -33,7 +33,7 @@ Function structure should make meaningful behavior reusable and readable, not me
 - A function SHOULD stay at one level of abstraction: its steps express either intent or mechanics, not both. ([`design/abstraction-level`](rules/design/abstraction-level.md), *unchecked*)
 - A function SHOULD stay within the limits for its role (`limits`) on lines, statements, decision paths, cognitive complexity and nesting, counting its single-use helpers in all but nesting. ([`design/complexity`](rules/design/complexity.md))
 - A function SHOULD NOT have more parameters or results than the limit for its role (`limits`). ([`design/signature-size`](rules/design/signature-size.md))
-- A function SHOULD NOT be a large hub: many callers and many callees, or many callees and few callers (`hub`). ([`design/coupling`](rules/design/coupling.md))
+- A function SHOULD NOT have both many callers and many callees (`hub`). ([`design/coupling`](rules/design/coupling.md))
 - A symbol SHOULD name a behavior, contract, invariant or abstraction; a forwarding wrapper or one-implementation private interface that adds none SHOULD be removed. ([`design/no-redundant-symbol`](rules/design/no-redundant-symbol.md))
 - An unused private symbol of a checked kind (`symbols`) MUST be removed, unless it is a fixture, an entry point or implemented elsewhere. ([`design/no-unused-symbol`](rules/design/no-unused-symbol.md))
 - A symbol SHOULD NOT expose generic options, extension points, aliases, or parallel mechanisms without a distinct contract and a current use that needs them. ([`design/no-speculative-generality`](rules/design/no-speculative-generality.md), *unchecked*)

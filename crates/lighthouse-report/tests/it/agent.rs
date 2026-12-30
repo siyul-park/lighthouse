@@ -13,7 +13,7 @@ fn coupling() -> Diagnostic {
     let mut d = Diagnostic::new(
         "design/coupling",
         Severity::Warn,
-        "function coordinates 14 collaborators in its package",
+        "function is a dependency hub: fan-in=2 fan-out=14",
         "internal/jit/compile.go",
         span(350),
         Fingerprint::new("design/coupling", "jit::compile#function", ""),
@@ -95,7 +95,7 @@ fn mixed(count: usize) -> Vec<Diagnostic> {
                 let mut d = Diagnostic::new(
                     "design/coupling",
                     Severity::Warn,
-                    "function coordinates 14 collaborators in its package",
+                    "function is a dependency hub: fan-in=2 fan-out=14",
                     format!("internal/store/hub{}.go", i % 3),
                     span(i as u32 * 7 + 3),
                     Fingerprint::new("design/coupling", &symbol, ""),

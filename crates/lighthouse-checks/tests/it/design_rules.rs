@@ -433,12 +433,9 @@ fn hub_options() -> Value {
     hub(json!({ "fan_in": 2, "fan_out": 2, "statements": 1 }))
 }
 
-/// The params that report only hubs, with `overrides` over the defaults.
+/// The default params with `overrides` over them.
 fn hub(overrides: Value) -> Value {
-    let mut hub = json!({
-        "fan_in": 8, "fan_out": 6, "statements": 20,
-        "coordinator_fan_out": 12, "coordinator_max_fan_in": 1, "coordinator_statements": 15
-    });
+    let mut hub = json!({ "fan_in": 8, "fan_out": 6, "statements": 20 });
     for (key, value) in overrides.as_object().unwrap() {
         hub[key] = value.clone();
     }
@@ -488,21 +485,14 @@ fn coupling_counts_neither_other_packages_nor_tests() {
 }
 
 #[test]
-fn coupling_flags_a_coordinator_with_many_callees() {
+fn coupling_leaves_out_many_callees_of_few_callers() {
     let mut w = World::default();
     let run = w.func("m", "run", "m/a.ucm");
     for name in ["one", "two", "three"] {
         let step = w.func("m", name, "m/a.ucm");
         w.edge(ReferenceKind::Call, &run, &step);
     }
-    let params = hub(json!({
-        "fan_in": 100,
-        "coordinator_fan_out": 3,
-        "coordinator_max_fan_in": 0,
-        "coordinator_statements": 1,
-    }));
-    let found = w.check(COUPLE, params);
-    assert_eq!(w.names(&found), ["run"]);
+    assert!(w.check(COUPLE, hub_options()).is_empty());
 }
 
 fn type_ref(symbol: &str) -> lighthouse_model::ucm::TypeRef {
