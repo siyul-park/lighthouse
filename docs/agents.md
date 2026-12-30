@@ -132,6 +132,7 @@ the same without it. `lighthouse serve status` says whether it runs, `lighthouse
 ### Signals
 
 What you say in a session is often a decision that no rule holds yet. The prompt hook records each prompt as a signal, with a class: `directive`, `correction`, `preference`, `none`, or `abstain` when it cannot tell.
+What Claude Code puts into a prompt is not what you say: the message of another agent or task and a system notification are not recorded, and a block it inserts, such as `<system-reminder>`, is cut first.
 New and resolved findings of the session are signals too. Signals stay in `.lighthouse/lighthouse.db`, which is not committed. A prompt is kept as an excerpt of at most 200 characters, without code
 and with secrets removed, for 30 days.
 
