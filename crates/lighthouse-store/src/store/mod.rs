@@ -313,22 +313,6 @@ impl Store {
         Ok(id)
     }
 
-    /// Removes the suppression records of `fingerprints` from the judgment
-    /// log: the suppression now lives in the code. The judgments stay.
-    /// Returns how many records were removed.
-    pub fn retire_suppressions(&mut self, fingerprints: &BTreeSet<String>) -> Result<usize, Error> {
-        let Some(log) = &self.log else {
-            return Ok(0);
-        };
-        // The log is rewritten: no judgment may be appended meanwhile.
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let dropped = log::drop_suppressions(&log.path, fingerprints)?;
-        tx.commit()?;
-        Ok(dropped)
-    }
-
     /// Remembers the directives just written that allow findings, as the next
     /// run would find them. The digest of the last run is forgotten, so that
     /// the next one says which of them still stand even when it equals it.

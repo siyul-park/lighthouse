@@ -21,7 +21,7 @@ pub(crate) fn rust_project(files: &[(&str, &str)]) -> TempDir {
 }
 
 /// `rust_project`, with `rules` more lines of rule configuration.
-pub(crate) fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
+fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
     let config = format!(
         "plugins = [{}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n{rules}",
         entry(&lighthouse_test_support::lang_rust()),
@@ -46,16 +46,6 @@ pub(crate) fn shown(dir: &TempDir, fingerprint: &str) -> Value {
     let out =
         stdout(lighthouse(dir.path()).args(["review", "show", fingerprint, "--format", "json"]));
     records(&out).remove(0)
-}
-
-/// The fingerprint of the finding of `rule` in `file`, among every finding.
-pub(crate) fn fingerprint_of_in(dir: &TempDir, rule: &str, file: &str) -> String {
-    let all = listing(dir, "all");
-    let found = all
-        .iter()
-        .find(|f| f["rule"] == rule && f["path"] == file)
-        .unwrap_or_else(|| panic!("no {rule} finding in {file}: {all:?}"));
-    found["fingerprint"].as_str().unwrap().to_owned()
 }
 
 pub(crate) fn fingerprint_of(dir: &TempDir, rule: &str) -> String {

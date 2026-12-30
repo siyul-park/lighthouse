@@ -276,17 +276,6 @@ pub fn resolve_placed(
     settle(root, user, session, review)
 }
 
-/// Refuses an agent that names no id: whoever stands behind a suppression
-/// is someone `--attributed-to` names.
-pub(crate) fn named(by: &Attribution, what: &str) -> Result<()> {
-    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
-        return Err(
-            format!("an agent must name itself to {what} (`--attributed-to agent:<id>`)").into(),
-        );
-    }
-    Ok(())
-}
-
 /// Accepts the suppression an agent proposed for the finding `review` names:
 /// a `fail` by the acceptor, with the proposed justification, placed like a
 /// person's: written in the code when the target holds a directive, else
@@ -350,6 +339,17 @@ pub fn resolve_all(
         .iter()
         .map(|review| record(&mut store, review))
         .collect())
+}
+
+/// Refuses an agent that names no id: whoever stands behind a suppression
+/// is someone `--attributed-to` names.
+fn named(by: &Attribution, what: &str) -> Result<()> {
+    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
+        return Err(
+            format!("an agent must name itself to {what} (`--attributed-to agent:<id>`)").into(),
+        );
+    }
+    Ok(())
 }
 
 /// Places the accepted suppression of a `fail` and records the judgment: the

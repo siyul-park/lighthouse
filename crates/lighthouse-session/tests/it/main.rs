@@ -5,7 +5,6 @@ mod authoring;
 mod baseline;
 mod check;
 mod consistency;
-mod convert;
 mod descriptor;
 mod docs;
 mod environment;

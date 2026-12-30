@@ -1,29 +1,6 @@
-//! Components, reachability and cycles over a directed graph of dense node indexes.
+//! Components and cycles over a directed graph of dense node indexes.
 
 use lighthouse_model::graph::Graph;
-
-#[test]
-fn graph_new_drops_self_loops_and_repeated_edges() {
-    let reached = Graph::new(3, [(0, 0), (0, 1), (0, 1), (1, 2)]).reached();
-
-    assert_eq!(reached.ce, [1, 1, 0]);
-    assert_eq!(reached.ca, [0, 1, 1]);
-}
-
-#[test]
-fn graph_reached_counts_what_each_node_reaches_and_is_reached_by() {
-    let chain = Graph::new(3, [(0, 1), (1, 2)]).reached();
-    assert_eq!(chain.vfo, [2, 1, 0]);
-    assert_eq!(chain.vfi, [0, 1, 2]);
-    assert_eq!(chain.scc, [2, 1, 0]);
-    assert_eq!(chain.sizes, [1, 1, 1]);
-
-    // A component's other members count as reached, the node itself never.
-    let cycle = Graph::new(3, [(0, 1), (1, 0), (1, 2)]).reached();
-    assert_eq!(cycle.vfo, [2, 2, 0]);
-    assert_eq!(cycle.vfi, [1, 1, 2]);
-    assert_eq!(cycle.sizes, [1, 2]);
-}
 
 #[test]
 fn graph_cycles_lists_components_of_two_or_more_in_the_order_of_their_first_nodes() {

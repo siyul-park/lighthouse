@@ -77,7 +77,6 @@ mod serve;
 mod skill;
 mod spec;
 mod support;
-mod suppress_convert;
 mod suppress_propose;
 mod suppress_write;
 mod surface;

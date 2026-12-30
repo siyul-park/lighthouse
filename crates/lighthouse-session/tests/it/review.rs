@@ -30,11 +30,6 @@ fn remember(session: &Session) -> Vec<String> {
         .collect()
 }
 
-/// The fingerprint of the one finding of a checked project.
-pub(crate) fn remember_one(root: &Path) -> String {
-    remember(&session(root)).remove(0)
-}
-
 fn judgment(fingerprint: &str, judgment: Judgment) -> NewJudgment {
     NewJudgment {
         fingerprint: fingerprint.to_owned(),

@@ -1,5 +1,5 @@
-# The configuration the baseline runs a Rust and Go workspace with: the strict
-# preset of the design decisions. scripts/baseline.sh fills in @PLUGINS@.
+# The configuration corpus.sh and fastgate.sh check a Rust and Go workspace
+# with: the strict preset of the design rules. They fill in @PLUGINS@.
 apiVersion = "lighthouse/v1alpha1"
 kind = "Project"
 [metadata]
