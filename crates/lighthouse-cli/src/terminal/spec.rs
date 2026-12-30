@@ -28,7 +28,7 @@ pub(crate) fn validate(
     let user = User::current();
     let session = match Session::load_or_default(dir, config, &user) {
         Ok(session) => session,
-        Err(_) => Session::bare(root.clone(), &user)?,
+        Err(why) => Session::bare(root.clone(), &user, Some(why.to_string()))?,
     };
     let paths = if paths.is_empty() {
         let mut paths: Vec<PathBuf> = config_file(&root).into_iter().collect();

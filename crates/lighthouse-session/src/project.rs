@@ -58,6 +58,8 @@ pub struct Session {
     pub(crate) loading: Vec<(&'static str, Duration)>,
     /// What of the user's own the project was loaded with.
     pub(crate) user: User,
+    /// Why the project did not load, when this session stands in for it.
+    pub(crate) unloaded: Option<String>,
 }
 
 impl Session {
@@ -188,13 +190,14 @@ impl Session {
             comp,
             loading,
             user: user.clone(),
+            unloaded: None,
         })
     }
 
     /// A session over `root` with the default configuration and no local
     /// rules: for commands that must work on a project whose own files
-    /// are broken or out of date.
-    pub fn bare(root: PathBuf, user: &User) -> Result<Self> {
+    /// are broken or out of date; `unloaded` is why it did not load.
+    pub fn bare(root: PathBuf, user: &User, unloaded: Option<String>) -> Result<Self> {
         let comp = crate::compose()?;
         Ok(Self {
             config: Config::parse(DEFAULT_CONFIG)?,
@@ -209,6 +212,7 @@ impl Session {
             comp,
             loading: Vec::new(),
             user: user.clone(),
+            unloaded,
         })
     }
 

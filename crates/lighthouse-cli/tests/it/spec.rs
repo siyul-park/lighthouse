@@ -27,6 +27,34 @@ fn validate_names_what_is_wrong_across_documents() {
 }
 
 #[test]
+fn validate_names_the_rule_file_that_keeps_the_project_from_loading_whatever_is_validated() {
+    let go = lighthouse_test_support::lang_go();
+    let dir = project(
+        &format!(
+            "plugins = [{}]\nextends = [\"go/recommended\", \"local/recommended\"]\n",
+            lighthouse_test_support::entry(&go)
+        ),
+        &[(
+            ".lighthouse/rules/broken.yaml",
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/broken\nspec:\n  title: Broken\n",
+        )],
+    );
+
+    for paths in [&[][..], &["lighthouse.toml"]] {
+        lighthouse(dir.path())
+            .args(["spec", "validate"])
+            .args(paths)
+            .assert()
+            .code(1)
+            .stdout(predicate::str::contains(
+                "broken.yaml: missing field `context`",
+            ))
+            .stdout(predicate::str::contains(": 1 problem(s)"))
+            .stdout(predicate::str::contains("unknown project").not());
+    }
+}
+
+#[test]
 fn validate_finds_a_function_that_does_not_exist_in_a_branch_nothing_takes() {
     let dir = project(
         "plugins = []\n",
