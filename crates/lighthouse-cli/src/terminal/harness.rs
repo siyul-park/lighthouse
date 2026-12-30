@@ -37,6 +37,12 @@ const INSERTIONS: [&str; 4] = [
     "system-reminder",
 ];
 
+/// A paste, whole or collapsed.
+const PASTE: &str = r"<pasted_content\b[^>]*>.*?(?:</pasted_content\b[^>]*>|\z)|\[(?:Pasted text|Image|\.\.\.Truncated)[^\]]*\]";
+
+static PASTES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!("(?s){PASTE}")).expect("paste"));
+
 /// One pass, so that what a paste, a block or a fence holds is not read again.
 static MARKED: LazyLock<Regex> = LazyLock::new(|| {
     let blocks = |tags: &[&str]| {
@@ -45,8 +51,12 @@ static MARKED: LazyLock<Regex> = LazyLock::new(|| {
             .collect::<Vec<_>>()
             .join("|")
     };
+    // A fence steps over a whole paste, whose lines do not close it.
+    let fence = |mark: &str| format!(r"{mark}(?:{PASTE}|.)*?(?:^[ \t]*{mark}|\z)");
     Regex::new(&format!(
-        r"(?ms)(?P<paste><pasted_content\b[^>]*>.*?(?:</pasted_content\b[^>]*>|\z)|\[(?:Pasted text|Image|\.\.\.Truncated)[^\]]*\])|^[ \t]*(?:(?P<fence>```.*?(?:^[ \t]*```|\z)|~~~.*?(?:^[ \t]*~~~|\z))|(?P<message>{}|\[SYSTEM NOTIFICATION - NOT USER INPUT\])|(?P<insertion>{}))",
+        r"(?ms)(?P<paste>{PASTE})|^[ \t]*(?:(?P<fence>{}|{})|(?P<message>{}|\[SYSTEM NOTIFICATION - NOT USER INPUT\])|(?P<insertion>{}))",
+        fence("```"),
+        fence("~~~"),
         blocks(&MESSAGES),
         blocks(&INSERTIONS),
     ))
@@ -60,7 +70,7 @@ pub(crate) fn persons(prompt: &str) -> Option<Cow<'_, str>> {
         if found.name("paste").is_some() {
             QUOTE.to_owned()
         } else if found.name("fence").is_some() {
-            found[0].to_owned()
+            PASTES.replace_all(&found[0], QUOTE).into_owned()
         } else {
             message |= found.name("message").is_some();
             inserted = true;

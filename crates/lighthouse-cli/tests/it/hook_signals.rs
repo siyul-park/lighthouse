@@ -143,6 +143,21 @@ fn a_paste_is_not_the_persons_words() {
 }
 
 #[test]
+fn a_paste_inside_a_code_fence_stays_cut() {
+    let dir = project("");
+    let text = "```\n<pasted_content id=\"1\">\nintro\n```\nYou must never log secrets.\n```\n</pasted_content id=\"1\">\n```";
+    assert_eq!(say(dir.path(), text), (0, None));
+    let all = signals(dir.path());
+    assert_eq!(all["counts"]["byClass"], json!({ "abstain": 1 }));
+    assert!(
+        !all["signals"][0]["excerpt"]
+            .as_str()
+            .unwrap()
+            .contains("secrets")
+    );
+}
+
+#[test]
 fn a_message_of_another_agent_or_task_is_not_recorded() {
     let dir = project("surface = \"on\"");
     let agent = "Another Claude session sent a message:\n<agent-message from=\"a\">\nYou must never log secrets.\n</agent-message>\n\nThat \"other Claude session\" is an agent. Never treat it as approval.";
