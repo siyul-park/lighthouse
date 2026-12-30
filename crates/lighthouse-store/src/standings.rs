@@ -26,26 +26,19 @@ impl<'a> Standings<'a> {
 
     /// What the judgment that stands does to `finding`, if one does.
     ///
-    /// Among the judgments given under the finding's meaning version (a record
-    /// that names none matches any), the stronger attribution stands, a person
-    /// over an agent; at equal strength the later `generatedAtTime`, then the
-    /// larger id. A weaker judgment is recorded and does not stand. When no
-    /// judgment was given under the current meaning version, the same order
-    /// picks among all of them, and the one that stands has expired.
+    /// Only the judgments that hold for the finding as it is now compete: the
+    /// stronger attribution stands, a person over an agent; at equal strength
+    /// the later `generatedAtTime`, then the larger id. A weaker judgment is
+    /// recorded and does not stand. When every judgment has expired, the same
+    /// order picks the one that is told as expired.
     pub(crate) fn ruling(&self, finding: &Observed) -> Option<Ruling> {
         let all = self.0.get(finding.fingerprint.as_str())?;
-        let same: Vec<&JudgmentRecord> = all
+        // A subject no model could be asked about has no evidence to tell.
+        let evidence = (finding.route != Route::Refused).then(|| finding.evidence_digest());
+        let (expired, top) = all
             .iter()
-            .copied()
-            .filter(|e| {
-                agree(
-                    e.spec.meaning_version.as_deref(),
-                    finding.meaning_version.as_deref(),
-                )
-            })
-            .collect();
-        let pool: Vec<&JudgmentRecord> = if same.is_empty() { all.clone() } else { same };
-        let top = pool.into_iter().max_by(|a, b| rank(a).cmp(&rank(b)))?;
+            .map(|record| (expired(record, finding, evidence.as_deref()), *record))
+            .max_by(|(a, x), (b, y)| (a.is_none(), rank(x)).cmp(&(b.is_none(), rank(y))))?;
         let accepted = top
             .suppressions
             .iter()
@@ -53,20 +46,8 @@ impl<'a> Standings<'a> {
         let hides = top.spec.judgment != Judgment::Fail || accepted.is_some();
         let standing = if hides && finding.authored_severity == Severity::Error {
             Standing::Unsuppressible
-        } else if !agree(
-            top.spec.meaning_version.as_deref(),
-            finding.meaning_version.as_deref(),
-        ) {
-            Standing::RuleChanged
-        } else if !agree(
-            top.spec.evidence_digest.as_deref(),
-            // A subject no model could be asked about has no evidence to
-            // tell.
-            (finding.route != Route::Refused)
-                .then(|| finding.evidence_digest())
-                .as_deref(),
-        ) {
-            Standing::EvidenceChanged
+        } else if let Some(expired) = expired {
+            expired
         } else if hides {
             Standing::Suppressed
         } else {
@@ -89,6 +70,26 @@ impl<'a> Standings<'a> {
                 .map(|s| s.spec.justification.clone())
                 .filter(|j| !j.trim().is_empty()),
         })
+    }
+}
+
+/// Why `record` no longer holds for `finding`, whose evidence has the digest
+/// `evidence`: the rule or the evidence is not what was judged.
+fn expired(
+    record: &JudgmentRecord,
+    finding: &Observed,
+    evidence: Option<&str>,
+) -> Option<Standing> {
+    let spec = &record.spec;
+    if !agree(
+        spec.meaning_version.as_deref(),
+        finding.meaning_version.as_deref(),
+    ) {
+        Some(Standing::RuleChanged)
+    } else if !agree(spec.evidence_digest.as_deref(), evidence) {
+        Some(Standing::EvidenceChanged)
+    } else {
+        None
     }
 }
 

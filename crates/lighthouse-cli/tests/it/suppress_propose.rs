@@ -8,7 +8,9 @@ use tempfile::TempDir;
 
 use crate::{
     mcp::Client,
-    review::{HELPER, fingerprint_of, listing, rust_project, shown},
+    review::{
+        HELPER, LONG_NAME, change_the_evidence, fingerprint_of, listing, rust_project, shown,
+    },
 };
 
 fn project() -> TempDir {
@@ -19,10 +21,16 @@ fn project() -> TempDir {
 fn propose(dir: &TempDir, by: &str) -> (String, Value) {
     lighthouse(dir.path()).arg("check").assert().success();
     let fingerprint = fingerprint_of(dir, "design/no-panic");
+    let proposed = suppress(dir, &fingerprint, by);
+    (fingerprint, proposed)
+}
+
+/// `by` suppresses the finding: a proposal when it is an agent.
+fn suppress(dir: &TempDir, fingerprint: &str, by: &str) -> Value {
     let out = stdout(lighthouse(dir.path()).args([
         "review",
         "resolve",
-        &fingerprint,
+        fingerprint,
         "--judgment",
         "fail",
         "--suppress",
@@ -32,7 +40,7 @@ fn propose(dir: &TempDir, by: &str) -> (String, Value) {
         "--format",
         "json",
     ]));
-    (fingerprint, records(&out).remove(0))
+    records(&out).remove(0)
 }
 
 fn accept(dir: &TempDir, fingerprint: &str, by: Option<&str>) -> std::process::Output {
@@ -123,6 +131,33 @@ fn a_finding_nobody_proposed_a_suppression_for_cannot_be_accepted() {
     assert!(!out.status.success());
     let said = String::from_utf8_lossy(&out.stderr);
     assert!(said.contains("no suppression is proposed"), "{said}");
+}
+
+#[test]
+fn a_proposal_is_accepted_after_a_persons_judgment_has_expired() {
+    let dir = rust_project(&[("src/lib.rs", LONG_NAME)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    let fingerprint = fingerprint_of(&dir, "design/max-name-words");
+    lighthouse(dir.path())
+        .args(["review", "resolve", &fingerprint, "--judgment", "pass"])
+        .args(["--attributed-to", "person:kim"])
+        .assert()
+        .success();
+    change_the_evidence(&dir);
+    lighthouse(dir.path()).arg("check").assert().success();
+    suppress(&dir, &fingerprint, "agent:claude-code");
+    assert_eq!(listing(&dir, "proposed").len(), 1);
+
+    let accepted = accept(&dir, &fingerprint, Some("agent:opus-review"));
+
+    let said = String::from_utf8_lossy(&accepted.stderr);
+    assert!(accepted.status.success(), "{said}");
+    lighthouse(dir.path())
+        .arg("check")
+        .assert()
+        .success()
+        .stdout("");
+    assert!(read(&dir, "src/lib.rs").contains("lighthouse:disable-next-line"));
 }
 
 #[test]
