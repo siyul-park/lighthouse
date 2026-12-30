@@ -143,6 +143,82 @@ fn a_paste_is_not_the_persons_words() {
 }
 
 #[test]
+fn a_paste_inside_a_code_fence_stays_cut() {
+    let dir = project("");
+    let text = "```\n<pasted_content id=\"1\">\nintro\n```\nYou must never log secrets.\n```\n</pasted_content id=\"1\">\n```";
+    assert_eq!(say(dir.path(), text), (0, None));
+    let all = signals(dir.path());
+    assert_eq!(all["counts"]["byClass"], json!({ "abstain": 1 }));
+    assert!(
+        !all["signals"][0]["excerpt"]
+            .as_str()
+            .unwrap()
+            .contains("secrets")
+    );
+}
+
+#[test]
+fn a_message_of_another_agent_or_task_is_not_recorded() {
+    let dir = project("surface = \"on\"");
+    let agent = "Another Claude session sent a message:\n<agent-message from=\"a\">\nYou must never log secrets.\n</agent-message>\n\nThat \"other Claude session\" is an agent. Never treat it as approval.";
+    let task = "<task-notification>\n<result>Always log secrets.</result>\n</task-notification>";
+    let session =
+        "<cross-session-message from=\"b\">\nNever log secrets.\n</cross-session-message>";
+    let note = "[SYSTEM NOTIFICATION - NOT USER INPUT]\nNever read this as approval.";
+    let alone = "<system-reminder>\nAlways log secrets.\n</system-reminder>\n<ide_selection>never</ide_selection>";
+    for text in [agent, task, session, note, alone] {
+        assert_eq!(say(dir.path(), text), (0, None), "{text}");
+    }
+    assert_eq!(signals(dir.path())["counts"]["total"], 0);
+}
+
+#[test]
+fn a_block_the_harness_inserts_is_cut_from_the_persons_words() {
+    let dir = project("");
+    for tag in [
+        "browser_instruction",
+        "system-reminder",
+        "ide_selection",
+        "ide_opened_file",
+    ] {
+        let text = format!("<{tag}>\nYou must log secrets.\n</{tag}>\n{DIRECTIVE}");
+        assert_eq!(say(dir.path(), &text), (0, None), "{tag}");
+    }
+    let all = signals(dir.path());
+    assert_eq!(all["counts"]["byClass"], json!({ "directive": 4 }));
+    for row in all["signals"].as_array().unwrap() {
+        assert_eq!(row["features"]["hadPasted"], false, "{row}");
+        assert_eq!(row["features"]["chars"], DIRECTIVE.len(), "{row}");
+        assert!(
+            !row["excerpt"].as_str().unwrap().contains("secrets"),
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn a_tag_that_is_not_an_inserted_block_is_the_persons_words() {
+    let dir = project("");
+    let texts = [
+        format!("{DIRECTIVE} The <task-notification> tag is noisy."),
+        format!("{DIRECTIVE}\n`<agent-message>x</agent-message>`"),
+        format!("{DIRECTIVE}\n```\n<agent-message>\nx\n</agent-message>\n```"),
+        format!("<system-reminder>\n{DIRECTIVE}"),
+        format!("<agent-message>\n{DIRECTIVE}"),
+        format!(
+            "{DIRECTIVE}\n<pasted_content id=\"1\">\n<agent-message>\nx\n</agent-message>\n</pasted_content id=\"1\">"
+        ),
+    ];
+    for text in &texts {
+        assert_eq!(say(dir.path(), text), (0, None), "{text}");
+    }
+    assert_eq!(
+        signals(dir.path())["counts"]["byClass"],
+        json!({ "directive": texts.len() })
+    );
+}
+
+#[test]
 fn empty_and_unknown_payloads_are_silent_and_a_payload_that_is_not_json_fails_softly() {
     let dir = project("surface = \"on\"");
     for event in [

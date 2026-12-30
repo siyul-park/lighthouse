@@ -27,7 +27,7 @@ mod docs;
 
 mod hook;
 
-mod paste;
+mod harness;
 
 mod project;
 

@@ -35,7 +35,7 @@ use lighthouse_session::{
 };
 use serde_json::{Value, json};
 
-use crate::terminal::{Result, paste};
+use crate::terminal::{Result, harness};
 
 /// The session of a payload without a usable `session_id`.
 const NO_SESSION: &str = "-";
@@ -197,8 +197,10 @@ fn answer_event(
             let Some(prompt) = payload["prompt"].as_str() else {
                 return Ok(None);
             };
-            let signal =
-                signal::capture_prompt(&session, id.unwrap_or(NO_SESSION), &paste::quoted(prompt))?;
+            let Some(prompt) = harness::persons(prompt) else {
+                return Ok(None);
+            };
+            let signal = signal::capture_prompt(&session, id.unwrap_or(NO_SESSION), &prompt)?;
             Ok(session
                 .surfaces()
                 .then(|| signal::prompt_context(&session, &signal))
