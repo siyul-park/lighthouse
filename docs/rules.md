@@ -99,7 +99,6 @@ Declaration order should let a reader follow ownership and behavior from public 
 - Top-level declarations MUST follow the group order (`design/layout`), and a type's constructors MUST precede its other methods. ([`design/declaration-groups`](rules/design/declaration-groups.md))
 - Where the group order leaves it open, a private function SHOULD come after its first caller, and a type after the first type in its file that holds it. ([`design/top-down-order`](rules/design/top-down-order.md))
 - The methods of a type SHOULD be declared together; only the group order (`design/layout`) may separate them. ([`design/vertical-distance`](rules/design/vertical-distance.md))
-- A method SHOULD be declared in its type's file, unless its file holds a separate concern of the type. ([`design/owner-file`](rules/design/owner-file.md))
 - Go constants of one named type and visibility, and variables of one named type, SHOULD each be declared in one `const` or `var` block. ([`design/declaration-blocks`](rules/design/declaration-blocks.md))
 
 ### Comments

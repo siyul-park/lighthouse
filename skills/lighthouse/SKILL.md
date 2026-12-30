@@ -88,7 +88,7 @@ Do not memorize rule text; ask for it when a finding names a rule.
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.
 
-## Active rules (53)
+## Active rules (52)
 
 A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.
 
@@ -131,7 +131,6 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 - `design/declaration-groups` (error, fixable: safe) Declarations follow ownership groups
 - `design/top-down-order` (warn, fixable: unsafe) Users precede what they use
 - `design/vertical-distance` (warn, fixable: unsafe) The methods of a type stay together
-- `design/owner-file` (info) Methods live in the file of their type
 - `design/declaration-blocks` (warn) Related constants and variables share a block
 - `design/exported-doc` (warn, fixable: unsafe) Public symbols are documented
 - `design/no-noise-comment` (warn, fixable: unsafe) Comments add no noise
