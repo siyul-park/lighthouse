@@ -11,7 +11,7 @@ spec:
     is members). Members counts the public methods of a type (Sonar S1448). Cohesion
     finds a type with at least `min_methods` methods that fall in more than one connected
     group, where two methods are joined by a field they both use or by a call between
-    them (LCOM4, Hitz and Montazeri 1995). Methods that implement a contract someone else fixes, and methods that use no field and call no sibling (they have no instance state to be cohesive with, as a static method has none), are no nodes of the groups. Both are only signals; review the semantic
+    them (LCOM4, Hitz and Montazeri 1995). Methods that implement a contract someone else fixes, and methods that use no field and call no sibling (they have no instance state to be cohesive with, as a static method has none), are no nodes of the groups. A method alone in its group, an accessor or a counter, is no responsibility of its own, so only groups of two methods or more count. Both are only signals; review the semantic
     responsibilities rather than splitting by size alone.
   scope:
     subject: module
@@ -41,7 +41,8 @@ spec:
     variables:
     # Each type, by id: [id, name, public methods, groups], a group the joined
     # names of its methods, the largest first: the connected components of the
-    # graph whose edges join a member and a method that uses it (LCOM4). A
+    # graph whose edges join a member and a method that uses it (LCOM4), those of
+    # one method left out. A
     # guessed use joins too, so the guesses (`references`) are among the users
     # of a method. A member is a row [id, method name or '', is a public method,
     # users]: the nodes are read once.
@@ -60,8 +61,8 @@ spec:
                   r[3].filter(u, u in methods).map(u, ids.indexOf(u)).filter(i, i != used).map(i, [used, i]))).flatten(),
                 graph.scc(lists.range(size(ids)).map(i,
                     edges.filter(e, e[0] == i).map(e, e[1]) + edges.filter(e, e[1] == i).map(e, e[0])))
-                  .filter(g, size(g) > 1)
                   .map(g, g.map(i, names.slice(i, i + 1)[0]).filter(n, n != '').sort())
+                  .filter(g, size(g) > 1)
                   .map(g, string(1000000 - size(g)) + ' ' + g.join(', ')).sort().map(g, g.substring(7)))))])))
           .sortBy(t, t[0])
     - name: crowded
@@ -217,6 +218,49 @@ spec:
         func (s *Store) First() int  { return s.items[0] }
         // Last is part of the example.
         func (s *Store) Last() int   { return s.items[len(s.items)-1] }
+  - name: cohesion-go-lone-accessor-valid
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Store is part of the example.
+        type Store struct {
+        	items []int
+        	hits  int
+        }
+
+        // Add is part of the example.
+        func (s *Store) Add(x int) { s.items = append(s.items, x) }
+
+        // Count is part of the example.
+        func (s *Store) Count() int { return len(s.items) }
+
+        // First is part of the example.
+        func (s *Store) First() int { return s.items[0] }
+
+        // Hits is part of the example.
+        func (s *Store) Hits() int { return s.hits }
+  - name: cohesion-rust-lone-accessor-valid
+    language: rust
+    kind: valid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub struct Store {
+            items: Vec<i32>,
+            hits: u32,
+        }
+
+        impl Store {
+            fn add(&mut self, x: i32) { self.items.push(x); }
+            fn count(&self) -> usize { self.items.len() }
+            fn first(&self) -> i32 { self.items[0] }
+            fn hits(&self) -> u32 { self.hits }
+        }
   - name: cohesion-rust-invalid
     language: rust
     kind: invalid

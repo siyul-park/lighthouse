@@ -360,7 +360,7 @@ fn a_method_whose_only_tie_is_to_itself_is_no_group() {
 }
 
 #[test]
-fn a_call_joins_methods_and_a_field_one_method_uses_is_a_group_in_go_too() {
+fn a_call_joins_methods_and_a_method_alone_is_no_group_in_go_too() {
     let go = |methods: &str| {
         let source = format!(
             "package sample\n\ntype Store struct {{\n\titems []int\n\tnames []string\n}}\n\nfunc (s *Store) Add(x int) {{ s.items = append(s.items, x) }}\n\nfunc (s *Store) Sum() int {{ return len(s.items) }}\n\n{methods}"
@@ -368,12 +368,16 @@ fn a_call_joins_methods_and_a_field_one_method_uses_is_a_group_in_go_too() {
         let files = [("go.mod", "module example.com/app\n"), ("p.go", &source)];
         findings(RESPONSIBILITY, &files)
     };
-    let apart = go(
-        "func (s *Store) Name() string { return s.names[0] }\n\nfunc (s *Store) Put(x int) { s.Add(x) }\n",
-    );
+    let named = "func (s *Store) Name() string { return s.names[0] }\n\nfunc (s *Store) Put(x int) { s.Add(x) }\n";
+    assert_eq!(go(named), []);
+    let apart = go(&format!(
+        "{named}\nfunc (s *Store) Rename(n string) {{ s.names[0] = n }}\n"
+    ));
     assert_eq!(
         messages(&apart),
-        ["Store's methods form 2 unrelated groups (Add, Put, Sum | Name); split Store along them"],
+        [
+            "Store's methods form 2 unrelated groups (Add, Put, Sum | Name, Rename); split Store along them"
+        ],
         "{apart:#?}"
     );
     let joined = go(
